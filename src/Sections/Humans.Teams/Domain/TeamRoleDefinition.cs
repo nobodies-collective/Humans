@@ -31,13 +31,13 @@ internal sealed class TeamRoleDefinition
 
     public Instant UpdatedAt { get; set; }
 
-    /// <summary>Stored as a string; the same names as Roles' period, which the move carried over.</summary>
+    /// <summary>Stored as a string, by name.</summary>
     public RolePeriod Period { get; set; } = RolePeriod.YearRound;
 
     /// <summary>When false, hidden from volunteer-facing views; coordinators and admins still see it.</summary>
     public bool IsPublic { get; set; } = true;
 
-    /// <summary>At most one per team. Nothing reads it since the move to Roles.</summary>
+    /// <summary>At most one per team.</summary>
     public bool IsManagement { get; set; }
 
     public ICollection<TeamRoleAssignment> Assignments { get; } = new List<TeamRoleAssignment>();

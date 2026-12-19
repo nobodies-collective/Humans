@@ -137,14 +137,14 @@ internal sealed class SystemTeamSyncJob(
             {
                 step.Fixed(member.UserId, $"Promoted to Coordinator on {member.TeamName}");
                 logger.LogInformation(
-                    "Reconciled {UserName} to Coordinator on team {TeamId} (had IsManagement role assignment)",
+                    "Reconciled {UserName} to Coordinator on team {TeamId} (in the team's coordinator role)",
                     userName, member.TeamId);
             }
             else
             {
-                step.Fixed(member.UserId, $"Demoted to Member on {member.TeamName} (no IsManagement role)");
+                step.Fixed(member.UserId, $"Demoted to Member on {member.TeamName} (not in the team's coordinator role)");
                 logger.LogInformation(
-                    "Reconciled {UserName} to Member on team {TeamId} (no IsManagement role assignment)",
+                    "Reconciled {UserName} to Member on team {TeamId} (not in the team's coordinator role)",
                     userName, member.TeamId);
             }
 
