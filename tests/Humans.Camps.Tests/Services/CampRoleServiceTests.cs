@@ -855,7 +855,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         {
             Id = Guid.NewGuid(),
             Name = name,
-            Slug = slug ?? Base.Helpers.SlugHelper.GenerateSlug(name) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6),
+            Slug = slug ?? Base.Helpers.SlugHelper.GenerateSlug(name) + "-" + Guid.NewGuid().ToString("N")[..6],
             SlotCount = slotCount,
             MinimumRequired = minimumRequired,
             CreatedAt = Clock.GetCurrentInstant(),
@@ -872,7 +872,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var camp = new Camp
         {
             Id = Guid.NewGuid(),
-            Slug = $"camp-{Guid.NewGuid():N}".Substring(0, 12),
+            Slug = $"camp-{Guid.NewGuid():N}"[..12],
         };
         var season = new CampSeason
         {

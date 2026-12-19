@@ -783,8 +783,8 @@ public sealed class CampRepositoryTests : IDisposable
         var def = new CampRoleDefinition
         {
             Id = Guid.NewGuid(),
-            Name = $"Regular Role {Guid.NewGuid():N}".Substring(0, 30),
-            Slug = $"regular-{Guid.NewGuid():N}".Substring(0, 20),
+            Name = $"Regular Role {Guid.NewGuid():N}"[..30],
+            Slug = $"regular-{Guid.NewGuid():N}"[..20],
             SlotCount = 1,
             MinimumRequired = 0,
             SortOrder = 100,

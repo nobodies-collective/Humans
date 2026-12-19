@@ -13,7 +13,7 @@ public class RatchetTestRunnerTests : IDisposable
     public RatchetTestRunnerTests()
     {
         var repoRoot = RatchetTestRunner.LocateRepoRoot();
-        var unique = Guid.NewGuid().ToString("N").Substring(0, 8);
+        var unique = Guid.NewGuid().ToString("N")[..8];
         _baselineRelativePath = $"obj/ratchet-tests-scratch/{unique}.baseline.txt";
         _baselineAbsolutePath = Path.Combine(repoRoot, _baselineRelativePath);
         _scratchDir = Path.GetDirectoryName(_baselineAbsolutePath)!;

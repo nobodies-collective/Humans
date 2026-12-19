@@ -3671,7 +3671,7 @@ public sealed class CampServiceTests : CampsTestHarness
         {
             Id = Guid.NewGuid(),
             Name = $"{specialRole} Test",
-            Slug = $"{specialRole.ToString().ToLowerInvariant()}-test-{Guid.NewGuid():N}".Substring(0, 30),
+            Slug = $"{specialRole.ToString().ToLowerInvariant()}-test-{Guid.NewGuid():N}"[..30],
             SlotCount = 2,
             MinimumRequired = 0,
             SortOrder = 0,
@@ -3689,8 +3689,8 @@ public sealed class CampServiceTests : CampsTestHarness
         var def = new CampRoleDefinition
         {
             Id = Guid.NewGuid(),
-            Name = $"Regular {Guid.NewGuid():N}".Substring(0, 20),
-            Slug = $"regular-{Guid.NewGuid():N}".Substring(0, 20),
+            Name = $"Regular {Guid.NewGuid():N}"[..20],
+            Slug = $"regular-{Guid.NewGuid():N}"[..20],
             SlotCount = 2,
             MinimumRequired = 0,
             SortOrder = 100,
