@@ -31,7 +31,7 @@ public partial class VendoredAssetTests
         ["signalr/8.0.29"] = "93a9982c1c190d3c",
         ["tom-select/2.7.0"] = "abc01a0074c64d56",
         ["turf/7.5.1"] = "edab6367742dbb0b",
-        ["zxing-browser/0.1.5"] = "9a98233d49009074",
+        ["zxing-browser/0.2.1"] = "88959745f39b2180",
     };
 
     // "~/lib/…", "/lib/…" or "../lib/…" opening a string or url().
