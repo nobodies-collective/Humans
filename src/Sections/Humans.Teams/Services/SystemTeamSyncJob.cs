@@ -82,12 +82,11 @@ internal sealed class SystemTeamSyncJob(
     }
 
     /// <summary>
-    /// TeamMember.Role is Coordinator exactly when the member holds an IsManagement role assignment or sits in the
-    /// team's coordinator role in Roles.
+    /// TeamMember.Role is Coordinator exactly when the member sits in the team's coordinator role in Roles.
     /// </summary>
     public async Task ReconcileCoordinatorRolesAsync(SyncReport? report = null, CancellationToken cancellationToken = default)
     {
-        logger.LogDebug("Reconciling coordinator roles with IsManagement assignments");
+        logger.LogDebug("Reconciling coordinator roles with Roles' coordinator holders");
         var step = new SyncStepResult("Coordinator Role Reconciliation");
 
         var memberships = await teamService
@@ -96,8 +95,7 @@ internal sealed class SystemTeamSyncJob(
             .Where(r => r.IsCoordinator && string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal))
             .SelectMany(r => r.Holders.Select(h => (TeamId: r.Owner.Id, h.UserId)))
             .ToHashSet();
-        bool Coordinates(TeamRoleReconciliationMembership tm) =>
-            tm.HasManagementRoleAssignment || rolesCoordinators.Contains((tm.TeamId, tm.UserId));
+        bool Coordinates(TeamRoleReconciliationMembership tm) => rolesCoordinators.Contains((tm.TeamId, tm.UserId));
 
         var shouldBeCoordinator = memberships
             .Where(tm =>
