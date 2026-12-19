@@ -122,7 +122,7 @@ internal static class StatementLedger
         CheckBalances(closing, movement, issues);
 
         List<StatementSource> Sources(Dictionary<int, decimal> amounts) =>
-            amounts.Select(a => new StatementSource(a.Key, chart.GetValueOrDefault(a.Key)?.Name, a.Value)).ToList();
+            [.. amounts.Select(a => new StatementSource(a.Key, chart.GetValueOrDefault(a.Key)?.Name, a.Value))];
 
         var rows = StatementRows.Build(mode, report, Sources(opening), Sources(closing), Sources(movement), flows, adjustments, hasHistory, issues);
         var products = report == StatementReport.Income && from.Year == 2026 && to.Year == 2026

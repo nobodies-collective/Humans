@@ -231,7 +231,7 @@ internal sealed class EmailOutboxService(
     }
 
     private static List<object> Shape(IEnumerable<EmailOutboxMessage> messages, Func<EmailOutboxMessage, bool> readable) =>
-        messages.Select(object (m) => new
+        [.. messages.Select(object (m) => new
         {
             m.RecipientEmail,
             m.RecipientName,
@@ -241,7 +241,7 @@ internal sealed class EmailOutboxService(
             m.Status,
             CreatedAt = m.CreatedAt.ToIso8601(),
             SentAt = m.SentAt.ToIso8601()
-        }).ToList();
+        })];
 
     // Erasure runs per id across the whole chain, so archived ids' rows go too.
     private static readonly IReadOnlyDictionary<string, string?> Erasure =

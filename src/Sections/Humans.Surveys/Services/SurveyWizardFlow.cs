@@ -136,7 +136,7 @@ internal static class SurveyWizardFlow
         {
             result[answer.QuestionId.ToString()] = new SurveyWizardAnswer
             {
-                SelectedOptionValues = answer.SelectedOptionValues.ToList(),
+                SelectedOptionValues = [.. answer.SelectedOptionValues],
                 TextValue = answer.TextValue,
                 RatingValue = answer.RatingValue,
                 GridSelections = answer.GridSelections?.ToDictionary(

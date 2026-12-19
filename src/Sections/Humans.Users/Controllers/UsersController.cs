@@ -56,12 +56,12 @@ internal sealed class UsersController(
         {
             CurrentMonth = currentMonth,
             CurrentMonthName = new LocalDate(2000, currentMonth, 1).ToMonthName(),
-            Birthdays = people.Select(u => new BirthdayEntryViewModel
+            Birthdays = [.. people.Select(u => new BirthdayEntryViewModel
             {
                 UserId = u.Id,
                 DayOfMonth = u.Profile!.BirthdayDay!.Value,
                 TeamNames = teamsByUser.GetValueOrDefault(u.Id, [])
-            }).ToList()
+            })]
         });
     }
 

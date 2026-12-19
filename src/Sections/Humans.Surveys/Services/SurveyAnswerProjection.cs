@@ -75,7 +75,7 @@ internal sealed class SurveyAnswerProjection(Survey? survey, string culture)
     internal static IReadOnlyDictionary<string, IReadOnlyList<string>>? CopyGridSelections(SurveyAnswer answer)
         => answer.GridSelections?.ToDictionary(
             selection => selection.Key,
-            selection => (IReadOnlyList<string>)selection.Value.ToList(),
+            selection => (IReadOnlyList<string>)[.. selection.Value],
             StringComparer.Ordinal);
 
     internal static SurveyRankedBallot? CopyRankedBallot(SurveyAnswer answer)

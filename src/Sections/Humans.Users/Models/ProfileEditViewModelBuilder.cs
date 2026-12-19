@@ -43,7 +43,7 @@ internal static class ProfileEditViewModelBuilder
                 && string.IsNullOrEmpty(info.LastName)
                 && string.IsNullOrEmpty(profile?.EmergencyContactName),
             ContactFields = BuildLegacyContactFields(profile),
-            EditableContactFields = (profile?.ContactFields ?? []).Where(cf => cf.FieldType != default)
+            EditableContactFields = [.. (profile?.ContactFields ?? []).Where(cf => cf.FieldType != default)
                 .OrderBy(cf => cf.DisplayOrder).Select(cf => new ContactFieldEditViewModel
                 {
                     Id = cf.Id,
@@ -51,8 +51,8 @@ internal static class ProfileEditViewModelBuilder
                     CustomLabel = cf.CustomLabel,
                     Value = cf.Value,
                     Visibility = cf.Visibility
-                }).ToList(),
-            EditableVolunteerHistory = (profile?.VolunteerHistory ?? [])
+                })],
+            EditableVolunteerHistory = [.. (profile?.VolunteerHistory ?? [])
                 .OrderByDescending(cv => cv.Date)
                 .Select(cv => new VolunteerHistoryEntryEditViewModel
                 {
@@ -60,8 +60,8 @@ internal static class ProfileEditViewModelBuilder
                     DateString = cv.Date.ToInvariantDate(),
                     EventName = cv.EventName,
                     Description = cv.Description
-                }).ToList(),
-            EditableLanguages = (profile?.Languages ?? [])
+                })],
+            EditableLanguages = [.. (profile?.Languages ?? [])
                 .OrderByDescending(pl => pl.Proficiency)
                 .ThenBy(pl => pl.LanguageCode, StringComparer.OrdinalIgnoreCase)
                 .Select(pl => new ProfileLanguageEditViewModel
@@ -69,7 +69,7 @@ internal static class ProfileEditViewModelBuilder
                     Id = pl.Id,
                     LanguageCode = pl.LanguageCode,
                     Proficiency = pl.Proficiency
-                }).ToList()
+                })]
         };
     }
 

@@ -158,11 +158,13 @@ internal sealed class StripeMirrorService(
 
     /// <summary>Configured accounts first, in config order, then any account still mirrored but no longer configured.</summary>
     private List<(string Id, string Name)> AccountList(IEnumerable<string> mirroredIds) =>
-        _accounts.Select(a => (a.Id, a.Name))
-            .Concat(mirroredIds.Distinct(StringComparer.Ordinal)
-                .Where(id => !_accounts.Any(a => string.Equals(a.Id, id, StringComparison.Ordinal)))
-                .Select(id => (id, id)))
-            .ToList();
+        [
+            .. _accounts.Select(a => (a.Id, a.Name))
+,
+            .. mirroredIds.Distinct(StringComparer.Ordinal)
+                        .Where(id => !_accounts.Any(a => string.Equals(a.Id, id, StringComparison.Ordinal)))
+                        .Select(id => (id, id)),
+        ];
 
     private static bool Is(StripeBalanceTransaction t, string category) =>
         string.Equals(t.ReportingCategory, category, StringComparison.Ordinal);

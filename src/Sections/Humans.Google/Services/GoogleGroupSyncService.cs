@@ -821,8 +821,8 @@ internal sealed class GoogleGroupSyncService(
             .Select(g => new GroupClaim(
                 g.Key,
                 g.Count(),
-                g.Select(c => c.SourceName).Distinct(StringComparer.Ordinal).ToArray(),
-                g.SelectMany(c => c.UserIds).Distinct().ToArray(),
+                [.. g.Select(c => c.SourceName).Distinct(StringComparer.Ordinal)],
+                [.. g.SelectMany(c => c.UserIds).Distinct()],
                 syncSource))
             .ToList();
     }

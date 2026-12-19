@@ -1055,11 +1055,10 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
                     t.IsActive, t.IsSystemTeam, t.SystemTeamType, t.RequiresApproval,
                     t.IsPublicPage, t.IsHidden, t.IsPromotedToDirectory,
                     t.CreatedAt,
-                    t.Members
+                    [.. t.Members
                         .Where(m => m.LeftAt is null)
                         .Select(m => new TeamMemberInfo(
-                            m.Id, m.UserId, string.Empty, null, m.Role, m.JoinedAt))
-                        .ToList(),
+                            m.Id, m.UserId, string.Empty, null, m.Role, m.JoinedAt))],
                     t.ParentTeamId));
         }
 

@@ -878,7 +878,7 @@ public sealed class CampaignServiceTests
     {
         var cultures = CultureCatalog.SupportedCultureCodes;
         var resources = new System.Resources.ResourceManager(typeof(CampaignsResource));
-        var campaign = await SeedActiveCampaignWithCodesAsync(Enumerable.Range(0, cultures.Count + 1).Select(i => $"CODE-{i}").ToArray());
+        var campaign = await SeedActiveCampaignWithCodesAsync([.. Enumerable.Range(0, cultures.Count + 1).Select(i => $"CODE-{i}")]);
         var team = SeedTeam("Translated Notices");
         var recipients = cultures.Select(c => SeedUser(preferredLanguage: c)).ToArray();
         var fallback = SeedUser(preferredLanguage: "unsupported");

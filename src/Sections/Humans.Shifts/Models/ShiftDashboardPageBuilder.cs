@@ -47,11 +47,10 @@ internal sealed class ShiftDashboardPageBuilder(
 
         return new ShiftDashboardViewModel
         {
-            Shifts = shifts.ToList(),
-            Departments = deptTuples
+            Shifts = [.. shifts],
+            Departments = [.. deptTuples
                 .OrderBy(d => d.TeamName, StringComparer.Ordinal)
-                .Select(d => new DepartmentOption { TeamId = d.TeamId, Name = d.TeamName })
-                .ToList(),
+                .Select(d => new DepartmentOption { TeamId = d.TeamId, Name = d.TeamName })],
             SelectedDepartmentId = request.DepartmentId,
             SelectedRotaId = request.RotaId,
             SelectedStartDate = request.StartDate,
@@ -61,8 +60,8 @@ internal sealed class ShiftDashboardPageBuilder(
             FilterStartDate = request.FilterStartDate,
             FilterEndDate = request.FilterEndDate,
             EventSettings = es,
-            StaffingData = staffing.StaffingData.ToList(),
-            StaffingHours = staffing.StaffingHours.ToList(),
+            StaffingData = [.. staffing.StaffingData],
+            StaffingHours = [.. staffing.StaffingHours],
             Overview = overview with
             {
                 Departments = overview.Departments

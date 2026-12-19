@@ -256,7 +256,7 @@ public sealed class UserSetMembershipCalculatorTests
     private static TeamInfo Team(Guid id, SystemTeamType type, bool active, params UserInfo[] members) =>
         new(id, "Team", null, "team", active, type != SystemTeamType.None, type,
             false, false, false, false, UserFixtures.DefaultInstant,
-            members.Select(person => new TeamMemberInfo(Guid.NewGuid(), person.Id, "Member", null, TeamMemberRole.Member, Now)).ToList());
+            [.. members.Select(person => new TeamMemberInfo(Guid.NewGuid(), person.Id, "Member", null, TeamMemberRole.Member, Now))]);
 
     private static CommunicationPreferenceSnapshot Marketing(bool optedOut) =>
         new(MessageCategory.Marketing, optedOut, InboxEnabled: true, "Test", Now);

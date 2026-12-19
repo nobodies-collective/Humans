@@ -956,10 +956,9 @@ internal sealed class ExpenseReportService(
                 ct: ct));
         }
 
-        auditEntries = auditEntries
+        auditEntries = [.. auditEntries
             .DistinctBy(e => e.Id)
-            .OrderByDescending(e => e.OccurredAt)
-            .ToList();
+            .OrderByDescending(e => e.OccurredAt)];
 
         var shapedReports = allReports
             .OrderBy(r => r.CreatedAt)

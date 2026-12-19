@@ -183,7 +183,7 @@ internal static partial class ExpenseRecon
         DateTimeZone zone)
     {
         var transfersByAccount = transfers.Where(t => !t.IsWithdrawn).ToLookup(t => t.SupplierAccountNum);
-        return lines.GroupBy(l => l.CreditorUserId).Select(g =>
+        return [.. lines.GroupBy(l => l.CreditorUserId).Select(g =>
             {
                 var missing = g.Count(l => l.Status == ExpenseReconLineStatus.Missing);
                 if (!accountByUser.TryGetValue(g.Key, out var account))
@@ -240,8 +240,7 @@ internal static partial class ExpenseRecon
                     Status: status,
                     OpenTransfers: transfersByAccount[account].Where(t => !t.IsBooked)
                         .Select(ToTransfer).ToList());
-            })
-            .ToList();
+            })];
     }
 
     private static ExpenseReconOpenTransfer ToTransfer(SepaPayoutTransferRow t) =>

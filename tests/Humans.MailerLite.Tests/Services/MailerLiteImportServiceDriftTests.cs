@@ -28,7 +28,7 @@ public class MailerLiteImportServiceDriftTests
             subscribers.Add(Active("ml-alias", "alias@x.com"));
             harness.SetVerifiedMatch("alias@x.com", optedOutId);
         }
-        harness.MlReturns(subscribers.ToArray());
+        harness.MlReturns([.. subscribers]);
         harness.SetVerifiedMatch("out@x.com", optedOutId);
         harness.SetVerifiedMatch("in@x.com", optedInId);
         harness.SetMarketingOptedOut(optedOutId, optedOut: true);

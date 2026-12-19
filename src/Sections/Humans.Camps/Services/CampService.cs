@@ -1036,18 +1036,15 @@ internal sealed class CampService(
             .GroupBy(a => (a.CampSeasonId, a.Definition.SpecialRole))
             .ToDictionary(
                 group => group.Key,
-                group => (IReadOnlyList<Guid>)group
+                group => (IReadOnlyList<Guid>)[.. group
                     .Select(a => a.CampMember.UserId)
-                    .Distinct()
-                    .ToList());
+                    .Distinct()]);
 
         var memberRoles = assignments
             .GroupBy(a => a.CampMemberId)
             .ToDictionary(
                 group => group.Key,
-                group => (IReadOnlyList<(string Name, int SortOrder)>)group
-                    .Select(a => (a.Definition.Name, a.Definition.SortOrder))
-                    .ToList());
+                group => (IReadOnlyList<(string Name, int SortOrder)>)[.. group.Select(a => (a.Definition.Name, a.Definition.SortOrder))]);
 
         return new CampRoleProjection(specialRoleUserIds, memberRoles);
     }
@@ -1359,14 +1356,14 @@ internal sealed class CampService(
         List<CampHistoricalName>? historicalNameEntities = null;
         if (historicalNames is { Count: > 0 })
         {
-            historicalNameEntities = historicalNames.Select(oldName => new CampHistoricalName
+            historicalNameEntities = [.. historicalNames.Select(oldName => new CampHistoricalName
             {
                 Id = Guid.NewGuid(),
                 CampId = camp.Id,
                 Name = oldName.Trim(),
                 Source = CampNameSource.Manual,
                 CreatedAt = now
-            }).ToList();
+            })];
         }
 
         await _repo.CreateCampAsync(camp, season, member, leadAssignment, historicalNameEntities, cancellationToken);

@@ -149,7 +149,7 @@ internal static class SurveyQuestionResults
         string culture)
     {
         var options = choice.Options.OrderBy(o => o.Order).ToList();
-        return responses
+        return [.. responses
             .Select(r => (
                 Chosen: options
                     .Where(o => r.Answers.Any(a => a.QuestionId == choice.Id
@@ -159,8 +159,7 @@ internal static class SurveyQuestionResults
             .Where(x => !string.IsNullOrEmpty(x.Text))
             .GroupBy(x => string.Join(", ", x.Chosen.Select(o => o.Label.Resolve(culture, culture))), StringComparer.Ordinal)
             .OrderBy(g => g.First().Chosen.Select(o => options.IndexOf(o)).DefaultIfEmpty(int.MaxValue).Min())
-            .Select(g => new FreeTextGroup(g.Key, g.Select(x => x.Text!).ToList()))
-            .ToList();
+            .Select(g => new FreeTextGroup(g.Key, g.Select(x => x.Text!).ToList()))];
     }
 
     internal static RankedQuestionResult BuildRankedQuestionResult(

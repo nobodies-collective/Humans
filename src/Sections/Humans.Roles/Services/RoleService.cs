@@ -134,12 +134,11 @@ internal sealed class RoleService(
     }
 
     private static HashSet<Guid> CoordinatorOf(IEnumerable<Role> roles, string kind, Guid userId) =>
-        roles
+        [.. roles
             .Where(r => r.IsCoordinator
                         && string.Equals(r.OwnerKind, kind, StringComparison.Ordinal)
                         && r.Assignments.Any(a => a.UserId == userId))
-            .Select(r => r.OwnerId)
-            .ToHashSet();
+            .Select(r => r.OwnerId)];
 
     /// <summary>A coordinator role on the owner or an ancestor, counted only on active, non-system owners.</summary>
     private static bool Coordinates(Owner owner, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> coordinatorOf)

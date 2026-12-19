@@ -131,13 +131,13 @@ internal sealed partial class TicketCheckoutService(
             SalesCloseAt = save.SalesCloseAt,
             Capacity = save.Capacity,
             TicketVatRate = save.TicketVatRate,
-            Waves = save.Waves.OrderBy(w => w.EndsOn).ToList(),
-            VipTotalsMinor = save.VipTotalsMinor.Distinct().Order().ToList(),
-            PriceRules = save.PriceRules.ToList(),
-            ChildTypes = save.ChildTypes
+            Waves = [.. save.Waves.OrderBy(w => w.EndsOn)],
+            VipTotalsMinor = [.. save.VipTotalsMinor.Distinct().Order()],
+            PriceRules = [.. save.PriceRules],
+            ChildTypes = [.. save.ChildTypes
                 .Select(c => new TicketChildType { Name = c.Name.Trim(), UnderAge = c.UnderAge, PriceMinor = c.PriceMinor })
-                .OrderBy(c => c.UnderAge).ToList(),
-            DonationPurposes = save.DonationPurposes.Select(p => p.Trim()).ToList(),
+                .OrderBy(c => c.UnderAge)],
+            DonationPurposes = [.. save.DonationPurposes.Select(p => p.Trim())],
             ResaleOpenedAt = save.Switches.Resale == ResaleScheme.Off ? null : existing?.ResaleOpenedAt,
             Switches = save.Switches,
             TermsFolder = save.TermsFolder,
@@ -2880,7 +2880,7 @@ internal sealed partial class TicketCheckoutService(
 
         private Instant Since => ticketing.CancelledAt ?? now;
 
-        private List<TicketCheckoutOrder> Paid => orders.Where(o => o.State == TicketCheckoutOrderState.Paid).ToList();
+        private List<TicketCheckoutOrder> Paid => [.. orders.Where(o => o.State == TicketCheckoutOrderState.Paid)];
 
         public long Refundable(TicketCheckoutOrder order) =>
             new OrderDetail(order, refunds[order.Id].ToList(), [], tickets[order.Id].ToList()).RefundableMinor;

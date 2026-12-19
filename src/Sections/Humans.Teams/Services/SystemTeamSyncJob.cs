@@ -185,7 +185,7 @@ internal sealed class SystemTeamSyncJob(
         var eligibleSet = await ConsentService.GetConsentedUsersForTeamAsync(
             candidateIds, SystemTeamIds.Volunteers, cancellationToken);
 
-        await SyncTeamMembershipAsync(team, eligibleSet.ToList(), cancellationToken, step: step);
+        await SyncTeamMembershipAsync(team, [.. eligibleSet], cancellationToken, step: step);
         report?.Steps.Add(step);
     }
 
@@ -212,7 +212,7 @@ internal sealed class SystemTeamSyncJob(
         var eligibleSet = await ConsentService.GetConsentedUsersForTeamAsync(
             leadUserIds, SystemTeamIds.Coordinators, cancellationToken);
 
-        await SyncTeamMembershipAsync(team, eligibleSet.ToList(), cancellationToken, step: step);
+        await SyncTeamMembershipAsync(team, [.. eligibleSet], cancellationToken, step: step);
         report?.Steps.Add(step);
     }
 

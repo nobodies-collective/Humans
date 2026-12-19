@@ -290,7 +290,7 @@ internal sealed class ShiftRepository(
         var tags = await ctx.ShiftTags.AsNoTracking().ToListAsync(ct);
         return string.IsNullOrWhiteSpace(query)
             ? tags
-            : tags.Where(t => t.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+            : [.. tags.Where(t => t.Name.Contains(query, StringComparison.OrdinalIgnoreCase))];
     }
 
     public async Task<ShiftTag> GetOrCreateTagAsync(string name, CancellationToken ct = default)

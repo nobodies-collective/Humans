@@ -954,7 +954,7 @@ internal sealed class AssemblyVoteService(
     private static List<AssemblyVoteOption> OptionsFor(Guid voteId, AssemblyVoteDraft draft) =>
         draft.Kind != AssemblyVoteKind.RankedChoice
             ? []
-            : draft.Options
+            : [.. draft.Options
                 .Select(o => new AssemblyVoteOption
                 {
                     Id = Guid.NewGuid(),
@@ -964,8 +964,7 @@ internal sealed class AssemblyVoteService(
                     Label = new GovernanceLocalizedText(o.Label.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase)),
                     UserId = o.UserId,
                     Url = SafeInfoUrl(o.Url)
-                })
-                .ToList();
+                })];
 
     /// <summary>How far ahead of closing the reminder goes out.</summary>
     private static readonly Duration ReminderLeadTime = Duration.FromHours(24);
@@ -1038,7 +1037,7 @@ internal sealed class AssemblyVoteService(
             try
             {
                 var people = await users.GetUserInfosAsync(userIds, ct);
-                userIds = userIds.Select(id => people.GetValueOrDefault(id)?.Id ?? id).Distinct().ToList();
+                userIds = [.. userIds.Select(id => people.GetValueOrDefault(id)?.Id ?? id).Distinct()];
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -1209,7 +1208,7 @@ internal sealed class AssemblyVoteService(
 
         var infos = await users.GetUserInfosAsync(userIds, ct);
 
-        return roster
+        return [.. roster
             .Where(r => r.UserId is not null
                 && infos.TryGetValue(r.UserId.Value, out var info) && !info.IsTombstone
                 && !string.IsNullOrWhiteSpace(info.Email))
@@ -1220,13 +1219,12 @@ internal sealed class AssemblyVoteService(
                 var info = infos[representative.UserId!.Value];
                 return (
                     representative,
-                    (IReadOnlyList<AssemblyVoteRoster>)g.ToList(),
+                    (IReadOnlyList<AssemblyVoteRoster>)[.. g],
                     info,
                     info.Email!,
                     info.PreferredLanguage.IsSupportedCultureCode()
                         ? info.PreferredLanguage : CultureCatalog.DefaultCultureCode);
-            })
-            .ToList();
+            })];
     }
 
     private static string VoteUrl(Guid voteId) =>
@@ -1902,7 +1900,7 @@ internal sealed class AssemblyVoteService(
         var candidates = official.Concat(indicative).ToList();
         var infos = await users.GetUserInfosAsync(candidates, ct);
 
-        return candidates
+        return [.. candidates
             .Where(id => infos.TryGetValue(id, out var info) && info.State == UserState.Active)
             .Select(id => new AssemblyVoteRoster
             {
@@ -1912,8 +1910,7 @@ internal sealed class AssemblyVoteService(
                 Tier = tiers.GetValueOrDefault(id, MembershipTier.Volunteer),
                 IsBoardMember = boardMembers.Contains(id),
                 IsOfficial = official.Contains(id)
-            })
-            .ToList();
+            })];
     }
 
     /// <summary>
@@ -2558,11 +2555,10 @@ internal sealed class AssemblyVoteService(
     }
 
     private static List<AssemblyVote> AgendaVotes(IEnumerable<AssemblyVote> votes, Guid assemblyId) =>
-        votes
+        [.. votes
             .Where(v => v.GeneralAssemblyId == assemblyId)
             .OrderBy(v => v.AgendaOrder ?? int.MaxValue)
-            .ThenBy(v => v.CreatedAt)
-            .ToList();
+            .ThenBy(v => v.CreatedAt)];
 
     /// <summary>
     /// The draft as saved: an agenda item takes its acta date and its closing time from its

@@ -56,7 +56,7 @@ internal sealed class TeamMembersPageBuilder(
         {
             parentDepartmentName = parentTeam.Name;
             var allParentResources = await teamResourceService.GetTeamResourcesAsync(parentTeam.Id, ct);
-            parentDepartmentResources = allParentResources.Where(r => r.IsActive).OrderBy(r => r.ResourceType).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
+            parentDepartmentResources = [.. allParentResources.Where(r => r.IsActive).OrderBy(r => r.ResourceType).ThenBy(r => r.Name, StringComparer.Ordinal)];
         }
 
         var viewModel = new TeamMembersViewModel
@@ -69,13 +69,13 @@ internal sealed class TeamMembersPageBuilder(
             CanManageRoles = canManage && !team.IsSystemTeam,
             CanProvisionEmails = canManage,
             Members = members,
-            AllMemberUserIds = allMembers.Select(m => m.UserId).ToList(),
+            AllMemberUserIds = [.. allMembers.Select(m => m.UserId)],
             PendingRequests = pendingRequests,
             TotalCount = totalCount,
             PageNumber = page,
             PageSize = pageSize,
-            TeamResources = teamResources.Select(MapResourceAccess).ToList(),
-            ParentDepartmentResources = parentDepartmentResources.Select(MapResourceAccess).ToList(),
+            TeamResources = [.. teamResources.Select(MapResourceAccess)],
+            ParentDepartmentResources = [.. parentDepartmentResources.Select(MapResourceAccess)],
             ParentDepartmentName = parentDepartmentName,
             IsSensitive = team.IsSensitive,
             ActorUserId = actorUserId

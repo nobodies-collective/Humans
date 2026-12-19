@@ -107,14 +107,13 @@ internal static class CalendarOccurrenceExpander
             .Min();
         searchDate = LocalDate.Max(searchDate, ev.StartDate.Value);
         var searchStart = new CalDateTime(searchDate.ToDateTimeUnspecified(), hasTime: false);
-        return ical.GetOccurrences(searchStart, new EvaluationOptions())
+        return [.. ical.GetOccurrences(searchStart, new EvaluationOptions())
             .TakeWhile(o => LocalDate.FromDateTime(o.Period.StartTime.Value) < toDate)
             .Select(item =>
             {
                 var date = LocalDate.FromDateTime(item.Period.StartTime.Value);
                 return CreateOccurrence(ev, name, null, null, date, date.PlusDays(days), recurring: true);
-            })
-            .ToList();
+            })];
     }
 
     private static List<CalendarOccurrence> ExpandTimedOccurrences(
@@ -151,15 +150,14 @@ internal static class CalendarOccurrenceExpander
         // A repeated local hour can precede the instant cutoff even when its clock time is later.
         // Generate through a conservative local bound; OverlapsWindow checks the actual instants.
         var searchEnd = to.WithOffset(zone.MaxOffset).LocalDateTime.ToDateTimeUnspecified();
-        return ical.GetOccurrences(searchStart, new EvaluationOptions())
+        return [.. ical.GetOccurrences(searchStart, new EvaluationOptions())
             .TakeWhile(o => o.Period.StartTime.Value < searchEnd)
             .Select(item =>
             {
                 var start = LocalDateTime.FromDateTime(item.Period.StartTime.Value).InZoneLeniently(zone).ToInstant();
                 return CreateOccurrence(ev, name, start,
                     ev.EndUtc is null ? null : start.Plus(duration), null, null, recurring: true);
-            })
-            .ToList();
+            })];
     }
 
     private static CalendarOccurrence ApplyOverride(CalendarOccurrence occurrence, CalendarEventExceptionInfo ex)
@@ -199,7 +197,7 @@ internal static class CalendarOccurrenceExpander
         Instant from, Instant to, Guid? teamId, DateTimeZone? viewerZone = null)
     {
         var displayZone = viewerZone ?? OrganisationZone;
-        return snapshot.Where(e =>
+        return [.. snapshot.Where(e =>
         {
             if (teamId is not null && e.OwningTeamId != teamId) return false;
             if (e.Exceptions.Count > 0) return true;
@@ -213,7 +211,7 @@ internal static class CalendarOccurrenceExpander
             var duration = (e.EndUtc ?? e.StartUtc!.Value) - e.StartUtc!.Value;
             return e.StartUtc <= to &&
                 (e.RecurrenceUntilUtc is null || from - e.RecurrenceUntilUtc.Value <= duration);
-        }).ToList();
+        })];
     }
 
     public static CalendarEventInfo ToInfo(CalendarEvent ev)

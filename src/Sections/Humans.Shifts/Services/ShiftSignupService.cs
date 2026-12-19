@@ -243,9 +243,7 @@ internal sealed class ShiftSignupService(
 
             var blockId = Guid.NewGuid();
             autoConfirm = await IsAutoConfirmedAsync(userId, rota, enrollment, canApprove);
-            created = availableShifts
-                .Select(shift => (Signup: StageSignup(userId, shift.Id, enrollment, now, autoConfirm, blockId), shift.DayOffset))
-                .ToList();
+            created = [.. availableShifts.Select(shift => (Signup: StageSignup(userId, shift.Id, enrollment, now, autoConfirm, blockId), shift.DayOffset))];
 
             await repo.SaveChangesAsync();
         }
@@ -1234,7 +1232,7 @@ internal sealed class ShiftSignupService(
             }
         }
 
-        return shiftsInRange.Select(s => s.DayOffset).Where(conflictingDays.Contains).Distinct().ToList();
+        return [.. shiftsInRange.Select(s => s.DayOffset).Where(conflictingDays.Contains).Distinct()];
     }
 
     private async Task<(List<Shift> AvailableShifts, List<int> FullDayOffsets)> SelectCapacityAvailableRangeShiftsAsync(List<Shift> shiftsInRange)
@@ -1257,9 +1255,8 @@ internal sealed class ShiftSignupService(
         => string.Join(", ", dayOffsets.Select(offset => eventSettings.GateOpeningDate.PlusDays(offset).ToWeekdayDayMonth()));
 
     private static List<Shift> SelectAllDayRangeShifts(Rota rota, int startDayOffset, int endDayOffset) =>
-        rota.Shifts
+        [.. rota.Shifts
             .Where(s => s.IsAllDay && s.DayOffset >= startDayOffset && s.DayOffset <= endDayOffset)
-            .OrderBy(s => s.DayOffset)
-            .ToList();
+            .OrderBy(s => s.DayOffset)];
 
 }

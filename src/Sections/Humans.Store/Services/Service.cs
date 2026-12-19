@@ -532,7 +532,7 @@ internal sealed class Service(
 
         HashSet<Guid> orderingFor = allCounterparties
             ? []
-            : (await permissions.GetOwnersAsync(StorePermissions.TeamOrders, ct)).Select(o => o.Id).ToHashSet();
+            : [.. (await permissions.GetOwnersAsync(StorePermissions.TeamOrders, ct)).Select(o => o.Id)];
         var teams = (await teamService.GetTeamsAsync(ct)).Values
             .Where(t => t.ParentTeamId is null && (allCounterparties || orderingFor.Contains(t.Id)))
             .ToList();
@@ -1043,13 +1043,12 @@ internal sealed class Service(
         var stripePis = sessions.Where(s => s.PaymentIntentId is not null)
             .Select(s => s.PaymentIntentId!).ToHashSet(StringComparer.Ordinal);
         var orphans = stripeQueried
-            ? recorded
+            ? [.. recorded
                 .Where(p => !stripePis.Contains(p.PaymentIntentId))
                 .Select(p => new StripeOrphanPayment(
                     p.PaymentIntentId, p.OrderId,
                     orders.TryGetValue(p.OrderId, out var oo) ? oo.CounterpartyDisplayName : null,
-                    p.AmountEur, p.ReceivedAt))
-                .ToList()
+                    p.AmountEur, p.ReceivedAt))]
             : new List<StripeOrphanPayment>();
 
         return new StripeReconciliationReport(

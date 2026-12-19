@@ -217,9 +217,7 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
             .GroupBy(r => r.UserId)
             .ToDictionary(
                 g => g.Key,
-                g => (IReadOnlyList<(string, string)>)g
-                    .Select(r => (r.LoginProvider, r.ProviderKey))
-                    .ToList());
+                g => (IReadOnlyList<(string, string)>)[.. g.Select(r => (r.LoginProvider, r.ProviderKey))]);
     }
 
     public async Task ReassignLoginsToUserAsync(
@@ -475,7 +473,7 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
             return new HashSet<Guid>();
 
         await using var ctx = await CreateDbContextAsync(ct);
-        var userIdList = userIds is IList<Guid> list ? list : userIds.ToList();
+        var userIdList = userIds is IList<Guid> list ? list : [.. userIds];
 
         // Profileless users are skipped: consent suspension only applies to onboarded humans.
         var profiled = (await ctx.Profiles

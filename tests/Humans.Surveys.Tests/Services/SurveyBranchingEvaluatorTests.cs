@@ -6,10 +6,10 @@ namespace Humans.Surveys.Tests.Services;
 public class SurveyBranchingEvaluatorTests
 {
     private static BranchCondition Cond(BranchCombine c, params BranchClause[] cl)
-        => new() { Combine = c, Clauses = cl.ToList() };
+        => new() { Combine = c, Clauses = [.. cl] };
 
     private static BranchClause Clause(Guid q, BranchOperator op, params string[] vals)
-        => new() { QuestionId = q, Operator = op, OptionValues = vals.ToList() };
+        => new() { QuestionId = q, Operator = op, OptionValues = [.. vals] };
 
     private static Dictionary<Guid, AnswerState> NoAnswers() => new();
 

@@ -326,8 +326,8 @@ internal sealed class Service(
     }
 
     private static List<string> UnlinkedCategoryIds(Mirror m) =>
-        m.Entries.Where(e => e.CategoryId is not null && !m.CategoryByPleoId.ContainsKey(e.CategoryId))
-            .Select(e => e.CategoryId!).Distinct(StringComparer.Ordinal).ToList();
+        [.. m.Entries.Where(e => e.CategoryId is not null && !m.CategoryByPleoId.ContainsKey(e.CategoryId))
+            .Select(e => e.CategoryId!).Distinct(StringComparer.Ordinal)];
 
     public async Task<PleoCategoriesPage> GetCategoriesPageAsync(CancellationToken ct = default)
     {

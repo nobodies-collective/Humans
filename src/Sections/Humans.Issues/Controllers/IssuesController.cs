@@ -27,10 +27,9 @@ internal sealed class IssuesController(
     ILogger<IssuesController> logger) : HumansControllerBase(users)
 {
     // Roles from claims, not UserManager.GetRolesAsync, which misses CampAdmin etc.
-    private List<string> ClaimsRoles() => User.Claims
+    private List<string> ClaimsRoles() => [.. User.Claims
         .Where(c => string.Equals(c.Type, ClaimTypes.Role, StringComparison.Ordinal))
-        .Select(c => c.Value)
-        .ToList();
+        .Select(c => c.Value)];
 
     [HttpGet("")]
     public async Task<IActionResult> Index(
@@ -49,7 +48,7 @@ internal sealed class IssuesController(
         var statuses = viewMode switch
         {
             IssueViewMode.Open => Enum.GetValues<IssueStatus>().Where(s => !s.IsTerminal()).ToArray(),
-            IssueViewMode.Closed => Enum.GetValues<IssueStatus>().Where(s => s.IsTerminal()).ToArray(),
+            IssueViewMode.Closed => [.. Enum.GetValues<IssueStatus>().Where(s => s.IsTerminal())],
             _ => null
         };
 
@@ -82,15 +81,14 @@ internal sealed class IssuesController(
         if (isAdmin)
         {
             var distinct = await issues.GetDistinctReportersAsync();
-            reporterOptions = distinct
+            reporterOptions = [.. distinct
                 .OrderBy(r => r.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .Select(r => new ReporterDropdownItem
                 {
                     UserId = r.UserId,
                     DisplayName = r.DisplayName,
                     Count = r.Count
-                })
-                .ToList();
+                })];
         }
 
         var vm = new IssuePageViewModel
@@ -220,10 +218,9 @@ internal sealed class IssuesController(
 
     private async Task PopulateAssigneeOptionsAsync(IssueDetailViewModel vm)
     {
-        vm.AssigneeOptions = (await issues.GetAssignableUsersAsync(vm.Id))
+        vm.AssigneeOptions = [.. (await issues.GetAssignableUsersAsync(vm.Id))
             .OrderBy(person => person.BurnerName, StringComparer.OrdinalIgnoreCase)
-            .Select(person => new AssigneeOption { Id = person.Id, DisplayName = person.BurnerName })
-            .ToList();
+            .Select(person => new AssigneeOption { Id = person.Id, DisplayName = person.BurnerName })];
     }
 
     [HttpPost("{id}/Comments")]
@@ -372,7 +369,7 @@ internal sealed class IssuesController(
             ResolvedByUserId = i.ResolvedByUserId,
             IsHandler = isHandler,
             IsReporter = isReporter,
-            Thread = thread.Select(e => e switch
+            Thread = [.. thread.Select(e => e switch
             {
                 IssueCommentEvent c => new IssueThreadEventViewModel
                 {
@@ -390,7 +387,7 @@ internal sealed class IssuesController(
                     Description = a.Description
                 },
                 _ => throw new NotSupportedException($"Unknown thread event type {e.GetType().Name}")
-            }).ToList()
+            })]
         };
     }
 }

@@ -140,7 +140,7 @@ internal static class FormatGalleryModelBuilder
     // Two formatters that produce identical text in BOTH shown cultures are redundancy
     // candidates — flag each with the other's name so they can be eyeballed.
     private static List<FormatterCard> WithCollisions(List<FormatterCard> cards) =>
-        cards
+        [.. cards
             .Select(c => c with
             {
                 SameOutputAs = cards
@@ -150,8 +150,7 @@ internal static class FormatGalleryModelBuilder
                     .Select(o => o.Name)
                     .OrderBy(n => n, StringComparer.Ordinal)
                     .ToList(),
-            })
-            .ToList();
+            })];
 
     private static bool IsNullableValueParam(MethodInfo method)
     {

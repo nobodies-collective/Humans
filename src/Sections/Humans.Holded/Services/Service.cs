@@ -221,12 +221,12 @@ internal sealed class Service(
     {
         var rows = await GetAccountRowsAsync(ct);
         if (filter.Mismatched)
-            rows = rows.Where(r => !r.Archived && !r.Reconciled).ToList();
+            rows = [.. rows.Where(r => !r.Archived && !r.Reconciled)];
 
         var hiddenArchived = filter.ShowArchived ? 0 : rows.Count(r => r.Archived);
         var visible = rows.Where(r => filter.ShowArchived || !r.Archived).ToList();
         var hiddenEmpty = filter.ShowEmpty ? 0 : visible.Count(r => r.IsEmpty);
-        visible = visible.Where(r => filter.ShowEmpty || !r.IsEmpty).ToList();
+        visible = [.. visible.Where(r => filter.ShowEmpty || !r.IsEmpty)];
 
         var groups = visible
             .GroupBy(r => LeadingDigit(r.Number))
@@ -300,21 +300,24 @@ internal sealed class Service(
         var accounts = await repo.GetAccountsAsync(ct);
         var chartNumbers = accounts.Select(a => a.Number).ToHashSet();
 
-        return accounts
-            .Select(a =>
-            {
-                var hasLines = totals.TryGetValue(a.Number, out var t);
-                return MakeAccountRow(
-                    a.Number, a.Name, a.Balance,
-                    hasLines ? t!.Balance : null,
-                    hasLines ? t!.LineCount : 0,
-                    a.Debit != 0m || a.Credit != 0m,
-                    a.Archived);
-            })
-            .Concat(totals.Values
-                .Where(t => !chartNumbers.Contains(t.AccountNum))
-                .Select(t => MakeAccountRow(t.AccountNum, "", 0m, t.Balance, t.LineCount, false, false)))
-            .ToList();
+        return
+        [
+            .. accounts
+                        .Select(a =>
+                        {
+                            var hasLines = totals.TryGetValue(a.Number, out var t);
+                            return MakeAccountRow(
+                                a.Number, a.Name, a.Balance,
+                                hasLines ? t!.Balance : null,
+                                hasLines ? t!.LineCount : 0,
+                                a.Debit != 0m || a.Credit != 0m,
+                                a.Archived);
+                        })
+,
+            .. totals.Values
+                    .Where(t => !chartNumbers.Contains(t.AccountNum))
+                    .Select(t => MakeAccountRow(t.AccountNum, "", 0m, t.Balance, t.LineCount, false, false)),
+        ];
     }
 
     /// <summary>From the leading digit, not Holded's <c>group</c> field, which is Spanish free text we would have to

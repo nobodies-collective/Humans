@@ -59,7 +59,7 @@ internal sealed class EventsController(
                 SubmittedCount = summary.SubmittedCount,
                 ApprovedCount = summary.ApprovedCount,
                 PendingCount = summary.PendingCount,
-                Events = summary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new SubmissionEventRowViewModel
+                Events = [.. summary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new SubmissionEventRowViewModel
                 {
                     Id = e.Id,
                     Title = e.Title,
@@ -69,7 +69,7 @@ internal sealed class EventsController(
                     PriorityRank = e.PriorityRank,
                     CanEdit = e.CanEdit,
                     CanWithdraw = e.CanWithdraw
-                }).ToList()
+                })]
             });
         }
 
@@ -91,7 +91,7 @@ internal sealed class EventsController(
                 SubmittedCount = personalSummary.SubmittedCount,
                 ApprovedCount = personalSummary.ApprovedCount,
                 PendingCount = personalSummary.PendingCount,
-                Events = personalSummary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new SubmissionEventRowViewModel
+                Events = [.. personalSummary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new SubmissionEventRowViewModel
                 {
                     Id = e.Id,
                     Title = e.Title,
@@ -100,7 +100,7 @@ internal sealed class EventsController(
                     Status = e.Status,
                     CanEdit = e.CanEdit,
                     CanWithdraw = e.CanWithdraw
-                }).ToList()
+                })]
             },
             Barrios = barrioBlocks
         };
@@ -376,9 +376,9 @@ internal sealed class EventsController(
             ? await guide.GetActiveVenuesAsync()
             : [];
 
-        model.Categories = categories.OrderBy(c => c.DisplayOrder).ToList();
+        model.Categories = [.. categories.OrderBy(c => c.DisplayOrder)];
         if (model is IndividualEventFormViewModel individual)
-            individual.Venues = venues.OrderBy(v => v.DisplayOrder).ToList();
+            individual.Venues = [.. venues.OrderBy(v => v.DisplayOrder)];
         model.TimeZoneId = burn.TimeZoneId;
 
         model.EventDays = BuildEventDayOptions(burn);

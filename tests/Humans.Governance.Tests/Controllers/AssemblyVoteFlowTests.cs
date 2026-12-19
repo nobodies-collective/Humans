@@ -147,12 +147,12 @@ public sealed class AssemblyVoteFlowTests
     }
 
     private AssemblyVoteSteps Steps(params AssemblyVoteListItem[] mine) =>
-        AssemblyVoteSteps.For(Agenda(mine.Select(m => m.Id).ToArray()), mine);
+        AssemblyVoteSteps.For(Agenda([.. mine.Select(m => m.Id)]), mine);
 
     private void Arrange(params AssemblyVoteListItem[] mine)
     {
         _votes.GetAgendaAsync(_assemblyId, Arg.Any<bool>(), Arg.Any<CancellationToken>())
-            .Returns(Agenda(mine.Select(m => m.Id).ToArray()));
+            .Returns(Agenda([.. mine.Select(m => m.Id)]));
         _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns(mine);
     }
 

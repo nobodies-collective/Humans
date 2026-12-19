@@ -59,7 +59,7 @@ public sealed class GoogleSyncLogActivityLogTests
     [HumansFact]
     public async Task GetRecentAsync_AppliesLimitToNewestRows()
     {
-        await SeedAsync(Enumerable.Range(0, 5).Select(i => Entry(T0.Plus(Duration.FromHours(i)))).ToArray());
+        await SeedAsync([.. Enumerable.Range(0, 5).Select(i => Entry(T0.Plus(Duration.FromHours(i))))]);
 
         var rows = await Repo().GetRecentAsync(null, null, null, null, null, null, 2);
 

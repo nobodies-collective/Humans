@@ -648,10 +648,9 @@ internal sealed class TeamService(
             var childUserIds = childMemberUserIdsByParentTeam.GetValueOrDefault(team.Id)
                 ?? [];
 
-            result[team.GoogleGroupEmail!] = directUserIds
+            result[team.GoogleGroupEmail!] = [.. directUserIds
                 .Concat(childUserIds)
-                .Distinct()
-                .ToArray();
+                .Distinct()];
         }
 
         return result;
@@ -2337,13 +2336,13 @@ internal sealed class TeamService(
             : await UserService.GetUserInfosAsync(userIds, ct);
         return teams.ToDictionary(pair => pair.Key, pair => pair.Value.Team with
         {
-            Members = pair.Value.Members.Select(member =>
+            Members = [.. pair.Value.Members.Select(member =>
             {
                 users.TryGetValue(member.UserId, out var user);
                 return new TeamMemberInfo(
                     member.TeamMemberId, member.UserId, user?.BurnerName ?? string.Empty,
                     user?.Email, member.Role, member.JoinedAt);
-            }).ToList(),
+            })],
         });
     }
 
@@ -2355,7 +2354,7 @@ internal sealed class TeamService(
         var childIdsByParent = teams
             .Where(t => t.ParentTeamId.HasValue)
             .GroupBy(t => t.ParentTeamId!.Value)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)g.Select(t => t.Id).ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)[.. g.Select(t => t.Id)]);
         var pendingCounts = await repo.GetPendingCountsByTeamIdsAsync(
             teams.Select(t => t.Id).ToList(), ct);
 

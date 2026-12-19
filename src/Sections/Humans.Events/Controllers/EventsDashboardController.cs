@@ -62,17 +62,17 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
                 }
             }
 
-            model.CoverageByDay = dayCounts
+            model.CoverageByDay = [.. dayCounts
                 .OrderBy(kv => kv.Key)
                 .Select(kv => new DayCoverageRow
                 {
                     DayLabel = gateOpeningDate.Value.PlusDays(kv.Key).ToWeekdayDayMonth(),
                     ApprovedCount = kv.Value
-                }).ToList();
+                })];
         }
 
         var categories = await guide.GetActiveCategoriesAsync();
-        model.CoverageByCategory = categories.OrderBy(c => c.DisplayOrder).Select(cat =>
+        model.CoverageByCategory = [.. categories.OrderBy(c => c.DisplayOrder).Select(cat =>
         {
             var catEvents = allEvents.Where(e => e.CategoryId == cat.Id).ToList();
             return new CategoryCoverageRow
@@ -83,11 +83,11 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
                 PendingCount = catEvents.Count(e => e.Status == EventStatus.Pending),
                 RejectedCount = catEvents.Count(e => e.Status == EventStatus.Rejected)
             };
-        }).ToList();
+        })];
 
         var campEvents = allEvents.Where(e => e.CampId.HasValue).ToList();
         var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
-        model.TopCamps = campEvents
+        model.TopCamps = [.. campEvents
             .GroupBy(e => e.CampId!.Value)
             .Select(g =>
             {
@@ -101,8 +101,7 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
                 };
             })
             .OrderByDescending(c => c.SubmittedCount)
-            .Take(20)
-            .ToList();
+            .Take(20)];
 
         return View(model);
     }

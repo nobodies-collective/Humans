@@ -1429,7 +1429,7 @@ internal sealed class ShiftManagementService(
         if (period == ShiftPeriod.Build && subPeriod is not null)
         {
             var (start, end) = BuildSubPeriodClassifier.BoundsFor(subPeriod.Value, es);
-            periodShifts = periodShifts.Where(s => s.Shift.DayOffset >= start && s.Shift.DayOffset < end).ToList();
+            periodShifts = [.. periodShifts.Where(s => s.Shift.DayOffset >= start && s.Shift.DayOffset < end)];
         }
 
         // All-day shifts collapse into one bucket; others group by whole-hour duration.
@@ -1744,7 +1744,7 @@ internal sealed class ShiftManagementService(
         if (period == ShiftPeriod.Build && subPeriod is not null)
         {
             var (start, end) = BuildSubPeriodClassifier.BoundsFor(subPeriod.Value, es);
-            offsets = offsets.Where(d => d >= start && d < end).ToList();
+            offsets = [.. offsets.Where(d => d >= start && d < end)];
         }
 
         return offsets;

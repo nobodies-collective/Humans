@@ -107,10 +107,9 @@ internal sealed class PermissionOverviewService(
         {
             var keys = string.Equals(roleName, RoleNames.Admin, StringComparison.Ordinal)
                 ? allKeys
-                : allPermissions
+                : [.. allPermissions
                     .Where(p => p.AdminRoles.Contains(roleName, StringComparer.Ordinal))
-                    .Select(p => p.Key)
-                    .ToList();
+                    .Select(p => p.Key)];
             if (keys.Count == 0)
                 continue;
 

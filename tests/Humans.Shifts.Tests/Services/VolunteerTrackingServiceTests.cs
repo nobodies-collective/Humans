@@ -924,7 +924,7 @@ public class VolunteerTrackingServiceTests
             Id = Guid.NewGuid(),
             UserId = userId,
             EventSettingsId = eventSettingsId,
-            AvailableDayOffsets = days.ToList(),
+            AvailableDayOffsets = [.. days],
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
         };
@@ -1010,8 +1010,8 @@ public class VolunteerTrackingServiceTests
         IReadOnlyList<VolunteerBuildStatus> buildStatuses,
         IReadOnlyList<GeneralAvailability> availabilities) : IVolunteerTrackingRepository
     {
-        public List<VolunteerBuildStatus> BuildStatuses { get; } = buildStatuses.ToList();
-        public List<GeneralAvailability> Availabilities { get; } = availabilities.ToList();
+        public List<VolunteerBuildStatus> BuildStatuses { get; } = [.. buildStatuses];
+        public List<GeneralAvailability> Availabilities { get; } = [.. availabilities];
 
         public List<(Guid UserId, Guid EventSettingsId, LocalDate? Date, string? Notes, Guid? SetByUserId, Instant? SetAt)> UpsertCalls { get; } =
             [];
@@ -1069,14 +1069,14 @@ public class VolunteerTrackingServiceTests
                     Id = Guid.NewGuid(),
                     UserId = userId,
                     EventSettingsId = eventSettingsId,
-                    AvailableDayOffsets = dayOffsets.ToList(),
+                    AvailableDayOffsets = [.. dayOffsets],
                     CreatedAt = now,
                     UpdatedAt = now,
                 });
             }
             else
             {
-                existing.AvailableDayOffsets = dayOffsets.ToList();
+                existing.AvailableDayOffsets = [.. dayOffsets];
                 existing.UpdatedAt = now;
             }
 

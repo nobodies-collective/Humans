@@ -833,11 +833,10 @@ internal sealed class ShiftAdminController(
         if (string.IsNullOrWhiteSpace(tagIds))
             return [];
 
-        return tagIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        return [.. tagIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(id => Guid.TryParse(id, out var guid) ? guid : (Guid?)null)
             .Where(id => id.HasValue)
-            .Select(id => id!.Value)
-            .ToList();
+            .Select(id => id!.Value)];
     }
 
     private Task<bool> CanManageDepartmentAsync(TeamInfo team) =>

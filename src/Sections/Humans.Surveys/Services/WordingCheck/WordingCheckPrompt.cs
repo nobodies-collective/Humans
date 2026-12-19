@@ -231,7 +231,7 @@ internal static class WordingCheckPrompt
             var options = q.Options.OrderBy(o => o.Order).Select(o => (JsonNode?)Text(o.Label)).ToArray();
             if (q.Type == SurveyQuestionType.Grid)
             {
-                node["gridRows"] = new JsonArray((q.GridRows ?? []).Select(r => (JsonNode?)Text(r.Label)).ToArray());
+                node["gridRows"] = new JsonArray([.. (q.GridRows ?? []).Select(r => (JsonNode?)Text(r.Label))]);
                 node["gridColumns"] = new JsonArray(options);
                 node["oneAnswerPerRow"] = q.GridSelectionMode == GridSelectionMode.Single;
             }

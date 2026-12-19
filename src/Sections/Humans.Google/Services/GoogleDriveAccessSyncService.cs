@@ -267,7 +267,7 @@ internal sealed class GoogleDriveAccessSyncService(
             {
                 error += "; automatic sync paused. Repair or relink the resource, then retry from Google Sync Status.";
                 await resourceRepository.RejectDriveResourceAsync(claim.FolderId, passStart, CancellationToken.None);
-                Guid[] ids = claim.Resources.Count == 0 ? [Guid.Empty] : claim.Resources.Select(r => r.Id).ToArray();
+                Guid[] ids = claim.Resources.Count == 0 ? [Guid.Empty] : [.. claim.Resources.Select(r => r.Id)];
                 foreach (var id in ids)
                     await googleSyncLog.LogAsync(GoogleSyncLogAction.ResourceRejected, id,
                         $"Drive resource {claim.FolderId}: automatic sync paused after permission listing returned 404",
@@ -285,7 +285,7 @@ internal sealed class GoogleDriveAccessSyncService(
         {
             var member = plan.Members[i];
             if (member.UserId is { } userId && claim.Claim.MemberTeamLinks?.TryGetValue(userId, out var links) == true)
-                plan.Members[i] = member with { TeamLinks = links.ToList() };
+                plan.Members[i] = member with { TeamLinks = [.. links] };
         }
         await HydrateExtraMembersAsync(plan.Members, ct);
         var errors = new List<string>();

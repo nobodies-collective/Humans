@@ -1682,7 +1682,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             PurchasedAt = syncedAt,
             SyncedAt = syncedAt,
             MatchedUserId = buyerId,
-            Attendees = attendees.Select((a, i) => new TicketAttendee
+            Attendees = [.. attendees.Select((a, i) => new TicketAttendee
             {
                 Id = Guid.NewGuid(),
                 VendorTicketId = $"{vendorOrderId}_tkt_{i}",
@@ -1695,7 +1695,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 MatchedUserId = a.UserId,
                 VendorEventId = vendorEventId,
                 SyncedAt = syncedAt,
-            }).ToList(),
+            })],
         });
     }
 
@@ -1839,8 +1839,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             IsHidden: false,
             IsPromotedToDirectory: false,
             Instant.FromUtc(2026, 1, 1, 0, 0),
-            userIds.Select(userId => new TeamMemberInfo(
+            [.. userIds.Select(userId => new TeamMemberInfo(
                     Guid.NewGuid(), userId, string.Empty, null,
-                    TeamMemberRole.Member, Instant.FromUtc(2026, 1, 1, 0, 0)))
-                .ToList());
+                    TeamMemberRole.Member, Instant.FromUtc(2026, 1, 1, 0, 0)))]);
 }

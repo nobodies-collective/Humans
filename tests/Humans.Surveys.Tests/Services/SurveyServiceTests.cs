@@ -1808,9 +1808,7 @@ public class SurveyServiceTests
         teamId, "Team", null, "team",
         IsActive: true, IsSystemTeam: false, SystemTeamType.None, RequiresApproval: false,
         IsPublicPage: false, IsHidden: false, IsPromotedToDirectory: false, Instant.MinValue,
-        memberUserIds
-            .Select(u => new TeamMemberInfo(Guid.NewGuid(), u, "M", null, TeamMemberRole.Member, Instant.MinValue))
-            .ToList());
+        [.. memberUserIds.Select(u => new TeamMemberInfo(Guid.NewGuid(), u, "M", null, TeamMemberRole.Member, Instant.MinValue))]);
 
     [HumansTheory]
     [InlineData("missing")]
@@ -4211,7 +4209,7 @@ public class SurveyServiceTests
             .Where(answer => survey.Questions.Any(question => question.Id == answer.QuestionId && question.PageNumber != 1))
             .ToDictionary(answer => answer.QuestionId.ToString(), answer => new SurveyWizardAnswer
             {
-                SelectedOptionValues = answer.SelectedOptionValues.ToList(),
+                SelectedOptionValues = [.. answer.SelectedOptionValues],
                 TextValue = answer.TextValue,
                 RatingValue = answer.RatingValue,
                 RankedValue = answer.RankedValue,
@@ -4849,8 +4847,7 @@ public class SurveyServiceTests
         Order = order,
         Type = type,
         Prompt = L($"Q{order.ToString(System.Globalization.CultureInfo.InvariantCulture)}"),
-        Options = opts.Select(o => new SurveyQuestionOption { Id = Guid.NewGuid(), QuestionId = id, Order = o.Order, Value = o.Value, Label = L(o.Label) })
-            .ToList(),
+        Options = [.. opts.Select(o => new SurveyQuestionOption { Id = Guid.NewGuid(), QuestionId = id, Order = o.Order, Value = o.Value, Label = L(o.Label) })],
     };
 
     private static SurveyQuestion RatingQuestion(Guid id, Guid surveyId, int order, int min, int max) => new()
@@ -4885,11 +4882,11 @@ public class SurveyServiceTests
             Anonymity = anonymity,
             InputMethod = inputMethod,
             SubmittedAt = submittedAt,
-            Answers = answers.ToList(),
+            Answers = [.. answers],
         };
 
     private static SurveyAnswer ChoiceAnswer(Guid questionId, params string[] values) =>
-        new() { Id = Guid.NewGuid(), QuestionId = questionId, SelectedOptionValues = values.ToList() };
+        new() { Id = Guid.NewGuid(), QuestionId = questionId, SelectedOptionValues = [.. values] };
 
     private static SurveyAnswer RatingAnswer(Guid questionId, int value) =>
         new() { Id = Guid.NewGuid(), QuestionId = questionId, RatingValue = value };

@@ -365,7 +365,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
 
         var result = await _service.As(_caller, admin.Id).UpdateRoleDefinitionAsync(
             role.Id, role.Name, role.Description, newSlotCount,
-            Enumerable.Repeat(SlotPriority.None, newSlotCount).ToList(), role.SortOrder,
+            [.. Enumerable.Repeat(SlotPriority.None, newSlotCount)], role.SortOrder,
             role.IsManagement, role.Period);
 
         result.Succeeded.Should().Be(succeeds);
@@ -859,9 +859,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             Name = name,
             SlotCount = slotCount,
             IsManagement = isManagement,
-            Priorities = Enumerable.Range(0, slotCount)
-                .Select(i => i == 0 ? SlotPriority.Critical : SlotPriority.Important)
-                .ToList(),
+            Priorities = [.. Enumerable.Range(0, slotCount).Select(i => i == 0 ? SlotPriority.Critical : SlotPriority.Important)],
             SortOrder = sortOrder,
             CreatedAt = Clock.GetCurrentInstant(),
             UpdatedAt = Clock.GetCurrentInstant()

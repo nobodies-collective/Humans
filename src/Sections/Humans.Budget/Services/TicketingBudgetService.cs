@@ -41,7 +41,7 @@ internal sealed class TicketingBudgetService(
             List<TicketingWeeklyActualsInput> weeklyActuals;
             using (new CultureScope("en"))
             {
-                weeklyActuals = orders
+                weeklyActuals = [.. orders
                     .Where(o => o.IsForEvent(activeYear.PlatformEventId, paidOnly: true))
                     .GroupBy(o => o.PurchasedAt.InUtc().Date.With(DateAdjusters.PreviousOrSame(IsoDayOfWeek.Monday)))
                     .Where(g => g.Key < currentWeekMonday)
@@ -63,8 +63,7 @@ internal sealed class TicketingBudgetService(
                             // Null FeeTax = enriched before Stripe's tax bucket was captured: unknown, not zero.
                             StripeFeesTaxUnknown: g.Where(o => o.FeeTax is null).Sum(o => o.StripeFee ?? 0m),
                             StripeFeesUntaxed: g.Where(o => o.FeeTax == 0m).Sum(o => o.StripeFee ?? 0m));
-                    })
-                    .ToList();
+                    })];
             }
 
             return await budgetService.SyncTicketingActualsAsync(

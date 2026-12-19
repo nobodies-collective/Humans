@@ -71,7 +71,7 @@ public class GuideRoleResolverTests
         IsHidden: false,
         IsPromotedToDirectory: false,
         CreatedAt: _clock.GetCurrentInstant(),
-        Members: members.ToList());
+        Members: [.. members]);
 
     private TeamMemberInfo Member(Guid userId, TeamMemberRole role) => new(
         TeamMemberId: Guid.NewGuid(),

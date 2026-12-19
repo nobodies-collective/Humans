@@ -152,7 +152,7 @@ internal sealed class DebugController(
         var model = new DbStatsViewModel
         {
             TotalQueryCount = queryStatistics.TotalCount,
-            Entries = snapshot.Select(e => new DbStatEntryViewModel
+            Entries = [.. snapshot.Select(e => new DbStatEntryViewModel
             {
                 Operation = e.Operation,
                 Table = e.Table,
@@ -160,7 +160,7 @@ internal sealed class DebugController(
                 AverageMs = Math.Round(e.AverageMilliseconds, 2),
                 MaxMs = Math.Round(e.MaxMilliseconds, 2),
                 TotalMs = Math.Round(e.TotalMilliseconds, 2)
-            }).ToList()
+            })]
         };
         return View(model);
     }
@@ -189,7 +189,7 @@ internal sealed class DebugController(
             TotalHits = cacheStatsProvider.TotalHits,
             TotalMisses = cacheStatsProvider.TotalMisses,
             TotalActiveEntries = cacheStatsProvider.TotalActiveEntries,
-            Entries = snapshot.Select(e =>
+            Entries = [.. snapshot.Select(e =>
             {
                 entryCounts.TryGetValue(e.KeyType, out var activeCount);
                 CacheKeys.Metadata.TryGetValue(e.KeyType, out var meta);
@@ -203,8 +203,8 @@ internal sealed class DebugController(
                     Ttl = meta?.Ttl ?? "-",
                     Type = meta?.Type.ToString() ?? "-"
                 };
-            }).ToList(),
-            DecoratorEntries = decoratorCacheStats
+            })],
+            DecoratorEntries = [.. decoratorCacheStats
                 .OrderBy(s => s.Name, StringComparer.Ordinal)
                 .Select(s => new DecoratorCacheStatEntryViewModel
                 {
@@ -216,8 +216,7 @@ internal sealed class DebugController(
                     BulkInvalidations = s.BulkInvalidations,
                     HitRatePercent = s.HitRatePercent,
                     IsWarmedUp = s.IsWarmedUp,
-                })
-                .ToList()
+                })]
         };
         return View(model);
     }

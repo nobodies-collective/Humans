@@ -734,10 +734,9 @@ internal sealed class UserService(
             await repo.UpdateUserEmailsAsync(changed, ct);
     }
 
-    private static readonly TrackedLock[] ProfileStubLocks = Enumerable
+    private static readonly TrackedLock[] ProfileStubLocks = [.. Enumerable
         .Range(0, 32)
-        .Select(i => new TrackedLock($"UserService.ProfileStub[{i}]"))
-        .ToArray();
+        .Select(i => new TrackedLock($"UserService.ProfileStub[{i}]"))];
 
     private static TrackedLock ProfileStubLockFor(Guid userId) =>
         ProfileStubLocks[(uint)userId.GetHashCode() % (uint)ProfileStubLocks.Length];
@@ -1117,7 +1116,7 @@ internal sealed class UserService(
         var allEmails = await repo.GetAllUserEmailsAsync(ct);
         var emailsByUser = allEmails
             .GroupBy(e => e.UserId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<UserEmail>)g.ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<UserEmail>)[.. g]);
 
         var loginsByUser = await repo.GetExternalLoginsByUserIdsAsync(userIds, ct);
 
@@ -1127,7 +1126,7 @@ internal sealed class UserService(
         var allContactFields = await repo.GetAllContactFieldsAsync(ct);
         var contactFieldsByUser = allContactFields
             .GroupBy(c => c.UserId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<ContactField>)g.ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<ContactField>)[.. g]);
 
         return users.Select(user =>
         {

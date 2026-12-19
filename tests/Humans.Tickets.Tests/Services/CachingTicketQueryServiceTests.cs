@@ -282,9 +282,9 @@ public sealed class CachingTicketQueryServiceTests
     /// <summary>Loads the order projection and each user's holdings, then forgets those calls.</summary>
     private async Task PrimeAsync(params Guid[] users)
     {
-        SeedOrders(users.Select(u => MakeOrder(Guid.NewGuid(), matchedUserId: u, attendees: [
+        SeedOrders([.. users.Select(u => MakeOrder(Guid.NewGuid(), matchedUserId: u, attendees: [
             MakeAttendee(matchedUserId: u, status: TicketAttendeeStatus.Valid),
-        ])).ToArray());
+        ]))]);
         foreach (var user in users)
             SeedHoldings(user, new UserTicketHoldings(1, [], TicketCount: 1));
 

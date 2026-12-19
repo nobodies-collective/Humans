@@ -201,7 +201,7 @@ public class TicketingBudgetServiceTests
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
@@ -235,7 +235,7 @@ public class TicketingBudgetServiceTests
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
@@ -273,7 +273,7 @@ public class TicketingBudgetServiceTests
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
@@ -302,7 +302,7 @@ public class TicketingBudgetServiceTests
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
                 Arg.Any<CancellationToken>())
             .Returns(2);
 
@@ -333,7 +333,7 @@ public class TicketingBudgetServiceTests
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
@@ -362,7 +362,7 @@ public class TicketingBudgetServiceTests
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
                 Arg.Any<CancellationToken>())
             .Returns(0);
 
@@ -414,7 +414,7 @@ public class TicketingBudgetServiceTests
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
@@ -446,7 +446,7 @@ public class TicketingBudgetServiceTests
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
                 Arg.Any<CancellationToken>())
             .Returns(0);
 
@@ -480,7 +480,7 @@ public class TicketingBudgetServiceTests
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
@@ -505,7 +505,7 @@ public class TicketingBudgetServiceTests
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 

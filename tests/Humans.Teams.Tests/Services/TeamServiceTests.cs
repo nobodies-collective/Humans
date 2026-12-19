@@ -727,10 +727,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await SaveAllAsync();
         var actions = refusal switch
         {
-            "too-many" => Enumerable.Range(0, 4)
-                .Select(i => new TeamPageCallToActionInput($"Action {i}", "/join", CallToActionStyle.Secondary)).ToList(),
-            "two-primary" => Enumerable.Range(0, 2)
-                .Select(i => new TeamPageCallToActionInput($"Action {i}", "/join", CallToActionStyle.Primary)).ToList(),
+            "too-many" => [.. Enumerable.Range(0, 4).Select(i => new TeamPageCallToActionInput($"Action {i}", "/join", CallToActionStyle.Secondary))],
+            "two-primary" => [.. Enumerable.Range(0, 2).Select(i => new TeamPageCallToActionInput($"Action {i}", "/join", CallToActionStyle.Primary))],
             _ => new List<TeamPageCallToActionInput>()
         };
 

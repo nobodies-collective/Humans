@@ -304,7 +304,7 @@ internal sealed class TeamAdminController(
             IsChildTeam = team.ParentTeamId.HasValue,
             CanManage = true,
             CanToggleManagement = canToggleManagement,
-            RoleDefinitions = definitions.Select(d => TeamRoleDefinitionViewModel.FromSnapshot(d)).ToList(),
+            RoleDefinitions = [.. definitions.Select(d => TeamRoleDefinitionViewModel.FromSnapshot(d))],
             MemberOptions = memberOptions
         };
 

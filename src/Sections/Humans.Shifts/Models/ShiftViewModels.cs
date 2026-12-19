@@ -345,8 +345,8 @@ internal sealed class ShiftInfoViewModel
 
     internal static readonly string[] ToggleQuirkOptions = ["Sober Shift", "Work In Shade", "Quiet Work", "Physical Work OK", "No Heights"];
 
-    private static readonly string[] StoredSkillOptions = SkillOptions.Where(s => !string.Equals(s, "Other", StringComparison.Ordinal)).ToArray();
-    private static readonly string[] StoredLanguageOptions = LanguageOptions.Where(l => !string.Equals(l, "Other", StringComparison.Ordinal)).ToArray();
+    private static readonly string[] StoredSkillOptions = [.. SkillOptions.Where(s => !string.Equals(s, "Other", StringComparison.Ordinal))];
+    private static readonly string[] StoredLanguageOptions = [.. LanguageOptions.Where(l => !string.Equals(l, "Other", StringComparison.Ordinal))];
 
     internal static readonly Dictionary<string, string> SkillEmoji = new(StringComparer.Ordinal)
     {
@@ -390,11 +390,11 @@ internal sealed class ShiftInfoViewModel
 
         var viewModel = new ShiftInfoViewModel
         {
-            SelectedSkills = skills.Where(s => !s.StartsWith("Other:", StringComparison.Ordinal)).ToList(),
+            SelectedSkills = [.. skills.Where(s => !s.StartsWith("Other:", StringComparison.Ordinal))],
             SkillOtherText = skills.FirstOrDefault(s => s.StartsWith("Other:", StringComparison.Ordinal))?[6..].Trim(),
             SelectedQuirks = ExtractToggleQuirks(quirks),
             TimePreference = ExtractTimePreference(quirks),
-            SelectedLanguages = languages.Where(l => !l.StartsWith("Other:", StringComparison.Ordinal)).ToList(),
+            SelectedLanguages = [.. languages.Where(l => !l.StartsWith("Other:", StringComparison.Ordinal))],
             LanguageOtherText = languages.FirstOrDefault(l => l.StartsWith("Other:", StringComparison.Ordinal))?[6..].Trim(),
         };
 
@@ -410,7 +410,7 @@ internal sealed class ShiftInfoViewModel
         => quirks.FirstOrDefault(q => TimePreferenceOptions.Contains(q, StringComparer.Ordinal));
 
     internal static List<string> ExtractToggleQuirks(IReadOnlyList<string> quirks)
-        => quirks.Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal)).ToList();
+        => [.. quirks.Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal))];
 
     internal static List<string> MergeQuirks(string? timePreference, List<string> toggleQuirks)
     {
@@ -421,10 +421,9 @@ internal sealed class ShiftInfoViewModel
     }
 
     internal static List<string> ExtractUnknownQuirks(IReadOnlyList<string> quirks)
-        => quirks
+        => [.. quirks
             .Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal) &&
-                !ToggleQuirkOptions.Contains(q, StringComparer.Ordinal))
-            .ToList();
+                !ToggleQuirkOptions.Contains(q, StringComparer.Ordinal))];
 
     internal static List<string> MergeSkills(List<string>? selectedSkills, string? skillOtherText, IReadOnlyList<string>? existingSkills)
         => MergeSelections(selectedSkills, skillOtherText, existingSkills, StoredSkillOptions);
@@ -446,7 +445,7 @@ internal sealed class ShiftInfoViewModel
         result.AddRange((existing ?? []).Where(value =>
             !value.StartsWith("Other:", StringComparison.Ordinal) &&
             !storedOptions.Contains(value, StringComparer.Ordinal)));
-        return result.Distinct(StringComparer.Ordinal).ToList();
+        return [.. result.Distinct(StringComparer.Ordinal)];
     }
 
     internal static List<string> MergePersistedQuirks(
@@ -456,7 +455,7 @@ internal sealed class ShiftInfoViewModel
     {
         var result = MergeQuirks(timePreference, selectedQuirks ?? []);
         result.AddRange(ExtractUnknownQuirks(existingQuirks ?? []));
-        return result.Distinct(StringComparer.Ordinal).ToList();
+        return [.. result.Distinct(StringComparer.Ordinal)];
     }
 }
 

@@ -36,7 +36,7 @@ internal sealed class ShiftViewService(
         var tagPrefs = await _management.GetVolunteerTagPreferencesForUsersAsync(ids, ct).ConfigureAwait(false);
         var tagPrefsByUser = tagPrefs
             .GroupBy(t => t.UserId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<VolunteerTagPreference>)g.ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<VolunteerTagPreference>)[.. g]);
 
         Dictionary<Guid, GeneralAvailability> availabilityByUser = [];
         Dictionary<Guid, IReadOnlyList<ShiftUserSignup>> signupsByUser = [];
@@ -56,7 +56,7 @@ internal sealed class ShiftViewService(
                     .Where(signup => wanted.Contains(signup.UserId))
                     .Select(signup => new ShiftUserSignup(signup, s.Shift, r.Rota))))
                 .GroupBy(s => s.Signup.UserId)
-                .ToDictionary(g => g.Key, g => (IReadOnlyList<ShiftUserSignup>)g.ToList());
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<ShiftUserSignup>)[.. g]);
 
             calendar = activeEvent;
         }

@@ -487,7 +487,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         var ordered = string.Equals(sortDir, "desc", StringComparison.Ordinal)
             ? rows.OrderByDescending(key)
             : rows.OrderBy(key);
-        return ordered.ThenBy(r => r.SupplierAccountNum).ToList();
+        return [.. ordered.ThenBy(r => r.SupplierAccountNum)];
     }
 
     [HttpGet("Creditors/{accountNum:int}")]
@@ -531,7 +531,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
             else
                 groups.Add([line]);
         }
-        return groups.Select(g => new CreditorStatementLineVm(g, StatementDescription(g, memberName))).ToList();
+        return [.. groups.Select(g => new CreditorStatementLineVm(g, StatementDescription(g, memberName)))];
     }
 
     private static bool IsPayment(CreditorLedgerLine line) =>

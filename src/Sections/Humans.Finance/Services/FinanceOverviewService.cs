@@ -362,12 +362,11 @@ internal sealed class FinanceOverviewService(
     {
         decimal Balance(int num) => balances.GetValueOrDefault(num);
 
-        List<FinanceAccountLineVm> Accounts(Func<int, bool> match) => chart
+        List<FinanceAccountLineVm> Accounts(Func<int, bool> match) => [.. chart
             .Where(a => match(a.Number) && (!a.Archived || Balance(a.Number) != 0m))
             .Select(a => new FinanceAccountLineVm(a.Number, a.Name, Balance(a.Number),
                 sources?.GetValueOrDefault(a.Number),
-                a.Number == bankFeedAccount ? bankFeed : null))
-            .ToList();
+                a.Number == bankFeedAccount ? bankFeed : null))];
 
         var receivables = ReceivableGroups
             .Select(g => new FinanceAccountLineVm(

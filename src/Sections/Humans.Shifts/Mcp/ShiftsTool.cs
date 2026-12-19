@@ -49,7 +49,7 @@ internal sealed class ShiftsTool(
         {
             var rows = await shifts.GetRotasByDepartmentAsync(department!.Id, burn.Id, ct);
             plans = rows.Select(r => new Plan(r.Rota, department.Name,
-                r.Shifts.Select(s => new Slot(s.Shift, s.ConfirmedCount)).ToArray()));
+                [.. r.Shifts.Select(s => new Slot(s.Shift, s.ConfirmedCount))]));
         }
         else
         {
@@ -60,7 +60,7 @@ internal sealed class ShiftsTool(
             if (browse.Status == ShiftBrowseStatus.Closed) throw new McpException("Shift browsing is closed.");
             var rows = await shifts.GetBrowseShiftsAsync(new ShiftBrowseQuery(burn.Id, department?.Id, Flags: browse.Flags), ct);
             plans = rows.GroupBy(r => r.Rota.Id).Select(g => new Plan(g.First().Rota, g.First().DepartmentName,
-                g.Select(s => new Slot(s.Shift, s.ConfirmedCount)).ToArray()));
+                [.. g.Select(s => new Slot(s.Shift, s.ConfirmedCount))]));
         }
 
         string Date(int day) => LocalDatePattern.Iso.Format(burn.GateOpeningDate.PlusDays(day));

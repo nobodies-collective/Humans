@@ -56,7 +56,7 @@ internal static class SurveyQuestionMapping
 
     /// <summary>Maps builder input to tracked entities, assigning new ids where the input id is null.</summary>
     internal static List<SurveyQuestion> MapQuestions(Guid surveyId, SurveyEditInput input)
-        => input.Questions.Select(q =>
+        => [.. input.Questions.Select(q =>
         {
             var questionId = q.Id ?? Guid.NewGuid();
             return new SurveyQuestion
@@ -75,35 +75,35 @@ internal static class SurveyQuestionMapping
                 RatingMaxLabel = q.RatingMaxLabel,
                 GridSelectionMode = q.Type == SurveyQuestionType.Grid ? q.GridSelectionMode : null,
                 GridRows = q.Type == SurveyQuestionType.Grid
-                    ? (q.GridRows ?? []).ToList()
+                    ? [.. (q.GridRows ?? [])]
                     : null,
                 InformationImages = q.Type == SurveyQuestionType.Information
-                    ? (q.InformationImages ?? []).Select(image => new SurveyInformationImage(
+                    ? [.. (q.InformationImages ?? []).Select(image => new SurveyInformationImage(
                         image.Id!.Value,
                         image.StoragePath!,
                         image.ContentType!,
                         image.FileName!,
                         image.Label,
-                        image.AltText)).ToList()
+                        image.AltText))]
                     : null,
                 RankedSettings = q.Type == SurveyQuestionType.RankedChoice
                     ? q.RankedSettings ?? RankedQuestionSettings.Default
                     : null,
                 RankedUnavailableOptionValues = q.Type == SurveyQuestionType.RankedChoice
-                    ? (q.RankedUnavailableOptionValues ?? []).Distinct(StringComparer.Ordinal).ToList()
+                    ? [.. (q.RankedUnavailableOptionValues ?? []).Distinct(StringComparer.Ordinal)]
                     : null,
                 Comment = q.Type is SurveyQuestionType.SingleChoice or SurveyQuestionType.MultiChoice
                     ? q.Comment
                     : null,
                 ShowIf = q.ShowIf,
-                Options = q.Options.Select(o => new SurveyQuestionOption
+                Options = [.. q.Options.Select(o => new SurveyQuestionOption
                 {
                     Id = o.Id ?? Guid.NewGuid(),
                     QuestionId = questionId,
                     Order = o.Order,
                     Value = o.Value,
                     Label = o.Label,
-                }).ToList(),
+                })],
             };
-        }).ToList();
+        })];
 }

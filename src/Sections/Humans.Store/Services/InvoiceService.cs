@@ -701,7 +701,7 @@ internal sealed class InvoiceService(
             List<HoldedBankMovementDto> matches;
             if (!leg.IsStripe)
             {
-                matches = feed.Where(m => string.Equals(m.Id, p.ExternalRef, StringComparison.Ordinal)).ToList();
+                matches = [.. feed.Where(m => string.Equals(m.Id, p.ExternalRef, StringComparison.Ordinal))];
                 if (matches.Count == 1 && matches[0].Amount != p.AmountEur)
                     return (lines, waiting, string.Create(CultureInfo.InvariantCulture, $"Bank line {p.ExternalRef} is EUR {matches[0].Amount:0.00}, ")
                         + string.Create(CultureInfo.InvariantCulture, $"but its payment on the order is EUR {p.AmountEur:0.00}."));
@@ -714,7 +714,7 @@ internal sealed class InvoiceService(
                 if (amount != p.AmountEur)
                     return (lines, waiting, string.Create(CultureInfo.InvariantCulture, $"Stripe shows EUR {amount:0.00} for {Describe(p)}, ")
                         + string.Create(CultureInfo.InvariantCulture, $"but the order records EUR {p.AmountEur:0.00}."));
-                matches = feed.Where(m => m.Amount == amount && m.BookedAt == created).ToList();
+                matches = [.. feed.Where(m => m.Amount == amount && m.BookedAt == created)];
             }
 
             switch (matches.Count)

@@ -214,7 +214,7 @@ internal sealed class AssemblyVoteDraftFormViewModel
             BallotDisclosure = draft.BallotDisclosure,
             AssemblyDate = draft.AssemblyDate,
             ClosesAt = draft.ClosesAt.InZone(orgZone).LocalDateTime,
-            Options = draft.Options
+            Options = [.. draft.Options
                 .OrderBy(o => o.Order)
                 .Select(o => new AssemblyVoteDraftOptionFormRow
                 {
@@ -222,8 +222,7 @@ internal sealed class AssemblyVoteDraftFormViewModel
                     Label = new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase),
                     UserId = o.UserId,
                     Url = o.Url
-                })
-                .ToList(),
+                })],
             GeneralAssemblyId = draft.GeneralAssemblyId,
             AgendaOrder = draft.AgendaOrder,
             ItemType = draft.GeneralAssemblyId is null ? null

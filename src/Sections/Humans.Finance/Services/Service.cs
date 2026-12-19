@@ -322,7 +322,7 @@ internal sealed class Service(
         var plan = await GetProvisioningPlanAsync(blockStart, ct);
         var toAdd = plan.Rows.Where(r => string.Equals(r.State, "ToAdd", StringComparison.Ordinal)).ToList();
         if (!addAll)
-            toAdd = toAdd.Take(1).ToList();
+            toAdd = [.. toAdd.Take(1)];
 
         var now = clock.GetCurrentInstant();
         var created = 0;
@@ -1114,9 +1114,7 @@ internal sealed class Service(
             .GroupBy(x => x.Account!.Value)
             .ToDictionary(
                 g => g.Key,
-                g => (IReadOnlyList<CreditorContactBinding>)g
-                    .Select(x => ToBinding(x.Binding))
-                    .ToList());
+                g => (IReadOnlyList<CreditorContactBinding>)[.. g.Select(x => ToBinding(x.Binding))]);
 
         // The contact is missing from Holded's list or has no creditor number. Nothing retries these, so they are
         // returned, not dropped: unreturned is unbindable.
@@ -1139,9 +1137,7 @@ internal sealed class Service(
                     .Where(d => !string.IsNullOrEmpty(d.ContactId))
                     .GroupBy(d => d.ContactId!, StringComparer.Ordinal)
                     .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
-            flaggedUsers = (await FindDuplicateDocumentsAsync(purchaseDocs, contactById, ct))
-                .Select(m => m.Booking.CreditorUserId)
-                .ToHashSet();
+            flaggedUsers = [.. (await FindDuplicateDocumentsAsync(purchaseDocs, contactById, ct)).Select(m => m.Booking.CreditorUserId)];
         }
 
         // An unbooked transfer means the balance is still open in Holded, so paying again would pay twice. A withdrawn
@@ -2955,7 +2951,7 @@ internal sealed class Service(
     }
 
     private static List<string> SplitRefs(string? joined) =>
-        (joined ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        [.. (joined ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
     private static bool HasUnconfirmedRef(string? joined) =>
         SplitRefs(joined).Any(r => r.StartsWith("unconfirmed:", StringComparison.Ordinal));
@@ -2963,12 +2959,11 @@ internal sealed class Service(
     /// <summary>Leaves out <c>unconfirmed:</c> sentinels (never replaced by the document id) and the <c>entry:</c>
     /// token: Holded cannot link a ledger entry to a bank line.</summary>
     private static List<HoldedReconcileDocumentRef> PaymentRefs(string? joined) =>
-        (joined ?? "")
+        [.. (joined ?? "")
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(r => !r.StartsWith("unconfirmed:", StringComparison.Ordinal)
                         && !r.StartsWith(SepaPayoutTransferRow.JournalEntryRefPrefix, StringComparison.Ordinal))
-            .Select(r => new HoldedReconcileDocumentRef(r, HoldedReconcileDocumentType.Payment))
-            .ToList();
+            .Select(r => new HoldedReconcileDocumentRef(r, HoldedReconcileDocumentType.Payment))];
 
     /// <summary>For a reconcile that cannot be trusted on acceptance alone (a remainder left out, or chunks): asks
     /// Holded, and anything but <c>reconciled</c> stays pending. A line still <c>partial</c> after every euro was named
@@ -3053,7 +3048,7 @@ internal sealed class Service(
     /// <summary>Approved and still owing. A draft books nothing to the ledger, so paying one posts against nothing.</summary>
     internal static List<HoldedPurchaseDocInfo> OpenDocs(
         IReadOnlyList<HoldedPurchaseDocInfo> docs) =>
-        docs.Where(d => d.IsApproved && d.PaymentsPending > 0m).ToList();
+        [.. docs.Where(d => d.IsApproved && d.PaymentsPending > 0m)];
 
     private const string ReconciledStatus = "reconciled";
 
@@ -3089,7 +3084,7 @@ internal sealed class Service(
     /// <summary>A withdrawn transfer was cancelled at the bank, so no line pays it and no file total includes it. Every
     /// pairing path reads through this.</summary>
     internal static List<SepaPayoutTransferRow> Live(IEnumerable<SepaPayoutTransferRow> rows) =>
-        rows.Where(r => !r.IsWithdrawn).ToList();
+        [.. rows.Where(r => !r.IsWithdrawn)];
 
     /// <summary>Any account when the line names none (Sabadell drops the remittance text). More than one is ambiguous.
     /// Only files inside the feed window count, or an old row would make every later same-amount transfer ambiguous
@@ -3097,10 +3092,9 @@ internal sealed class Service(
     private List<SepaPayoutTransferRow> UnbookedMatches(
         IReadOnlyList<SepaPayoutTransferRow> rows, int? account, decimal amount, LocalDate lineDate,
         int tolerance) =>
-        rows.Where(r => r.BookedAt is null && !r.IsWithdrawn && (account is null || r.SupplierAccountNum == account)
+        [.. rows.Where(r => r.BookedAt is null && !r.IsWithdrawn && (account is null || r.SupplierAccountNum == account)
                         && r.Amount == amount && !IsStale(r)
-                        && InWindow(r, lineDate, tolerance, bounded: account is null))
-            .ToList();
+                        && InWindow(r, lineDate, tolerance, bounded: account is null))];
 
     /// <summary>No more than <paramref name="tolerance"/> days before the file date, and for a line only the date ties
     /// (<paramref name="bounded"/>, textless) no more than that after. A line naming the account may be later.</summary>
@@ -3148,20 +3142,18 @@ internal sealed class Service(
             || claimants.Any(x => x.Account is not null || !x.Matches.SetEquals(ids)
                                   || TextlessLineFitsAFile(rows, x.Line, tolerance)))
             return [];
-        return claimants
+        return [.. claimants
             .OrderBy(x => x.Line.Id, StringComparer.Ordinal)
-            .Zip(set.OrderBy(r => r.SupplierAccountNum), (x, r) => (x.Line, r))
-            .ToList();
+            .Zip(set.OrderBy(r => r.SupplierAccountNum), (x, r) => (x.Line, r))];
     }
 
     /// <summary>More than one is ambiguous and waits for a human.</summary>
     private List<Guid> BatchFiles(
         IReadOnlyList<SepaPayoutTransferRow> rows, HoldedBankMovementDto m,
         IReadOnlyList<HoldedBankMovementDto> feed, int tolerance) =>
-        rows.Where(r => !r.IsWithdrawn).GroupBy(r => r.FileId)
+        [.. rows.Where(r => !r.IsWithdrawn).GroupBy(r => r.FileId)
             .Where(g => BatchLineRefusal(g.ToList(), m, rows, feed, tolerance) is null)
-            .Select(g => g.Key)
-            .ToList();
+            .Select(g => g.Key)];
 
     /// <summary>Judged on this line and file alone; other files and lines are the caller's ambiguity check. The amount
     /// must be the file's total, exactly: nothing is split by guesswork.</summary>
@@ -3469,8 +3461,7 @@ internal sealed class Service(
     /// <summary>Safe in a download filename.</summary>
     private static string FileSlug(string name)
     {
-        var cleaned = new string(SepaText.Normalize(name, 32).ToLowerInvariant()
-            .Select(c => char.IsAsciiLetterOrDigit(c) ? c : ' ').ToArray());
+        var cleaned = new string([.. SepaText.Normalize(name, 32).ToLowerInvariant().Select(c => char.IsAsciiLetterOrDigit(c) ? c : ' ')]);
         var slug = string.Join('-', cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries));
         return slug.Length == 0 ? "sepa" : slug;
     }

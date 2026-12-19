@@ -126,20 +126,19 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
 
     private static List<CashFlowCategoryRow> BuildCategoryRows(List<CashFlowEntry> items)
     {
-        return items
+        return [.. items
             .GroupBy(x => new { x.CategoryName, x.GroupName })
             .Select(cg => new CashFlowCategoryRow
             {
                 CategoryName = cg.Key.CategoryName,
                 GroupName = cg.Key.GroupName,
                 Amount = cg.Sum(x => x.Amount)
-            })
-            .ToList();
+            })];
     }
 
     private static List<CashFlowPeriodGroup> GroupByPeriod(List<CashFlowEntry> items, bool isWeekly)
     {
-        return items
+        return [.. items
             .GroupBy(x =>
             {
                 var date = x.Date!.Value;
@@ -152,8 +151,7 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                     ? $"{g.Key.ToWeekdayDayMonth()} - {g.Key.PlusDays(6).ToDate()}"
                     : g.Key.ToYearMonth().ToMonthYear(),
                 g.Key,
-                g.ToList()))
-            .ToList();
+                [.. g]))];
     }
 
     internal sealed record CashFlowEntry(string GroupName, string CategoryName, decimal Amount, LocalDate? Date);

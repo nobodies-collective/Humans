@@ -789,11 +789,10 @@ internal sealed class BudgetService(
     }
 
     private async Task<List<BudgetableTeamRef>> GetBudgetableTeamsAsync() =>
-        (await teamService.GetTeamsAsync()).Values
+        [.. (await teamService.GetTeamsAsync()).Values
             .Where(t => t.IsActive && t.HasBudget)
             .OrderBy(t => t.Name, StringComparer.Ordinal)
-            .Select(t => new BudgetableTeamRef(t.Id, t.Name))
-            .ToList();
+            .Select(t => new BudgetableTeamRef(t.Id, t.Name))];
 
     public async Task<int> SyncDepartmentsAsync(Guid budgetYearId)
     {

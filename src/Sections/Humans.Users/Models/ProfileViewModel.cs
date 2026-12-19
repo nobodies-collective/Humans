@@ -206,7 +206,7 @@ internal sealed class ContactFieldViewModel
         ContactFieldType.Email => $"mailto:{Value}",
 #pragma warning restore CS0618
         ContactFieldType.Phone => $"tel:{Value}",
-        ContactFieldType.WhatsApp => $"https://wa.me/{new string(Value.Where(char.IsDigit).ToArray())}",
+        ContactFieldType.WhatsApp => $"https://wa.me/{new string([.. Value.Where(char.IsDigit)])}",
         ContactFieldType.Telegram => Value.StartsWith('@') ? $"https://t.me/{Value[1..]}" : $"https://t.me/{Value}",
         _ => null
     };

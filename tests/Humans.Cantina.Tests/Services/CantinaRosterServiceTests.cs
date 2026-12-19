@@ -134,7 +134,7 @@ public class CantinaRosterServiceTests
         var burn = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(burn);
         _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>()).Returns(people);
-        SetupHumans(people.Select((id, i) => Human(id, $"Cook {i}", allergies: ["Other"], allergyOther: "Peanuts")).ToArray());
+        SetupHumans([.. people.Select((id, i) => Human(id, $"Cook {i}", allergies: ["Other"], allergyOther: "Peanuts"))]);
 
         await _service.GetWeeklyRosterAsync(0, RosterDisclosure.HealthReveal(actorId));
         _audit.ReceivedCalls().Should().ContainSingle();

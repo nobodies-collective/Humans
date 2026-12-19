@@ -70,11 +70,10 @@ internal sealed class EventsExportController(
 
         if (maxSlots.HasValue && maxSlots.Value > 0)
         {
-            allOccurrences = allOccurrences
+            allOccurrences = [.. allOccurrences
                 .OrderBy(o => o.PriorityRank ?? int.MaxValue)
                 .ThenBy(o => o.StartAt)
-                .Take(maxSlots.Value)
-                .ToList();
+                .Take(maxSlots.Value)];
         }
 
         var dayGroups = allOccurrences
@@ -84,7 +83,7 @@ internal sealed class EventsExportController(
             .Select(g => new PrintGuideDayGroup
             {
                 DayLabel = g.Key.ToWeekdayDayMonth(),
-                Entries = g.OrderBy(e => e.StartAt).ToList()
+                Entries = [.. g.OrderBy(e => e.StartAt)]
             })
             .ToList();
 

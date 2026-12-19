@@ -27,11 +27,10 @@ internal sealed class GovernanceBoardVotingController(
 
         var viewModel = new BoardVotingDashboardViewModel
         {
-            BoardMembers = boardMembers
+            BoardMembers = [.. boardMembers
                 .OrderBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)
-                .Select(m => m.UserId)
-                .ToList(),
-            Applications = applications
+                .Select(m => m.UserId)],
+            Applications = [.. applications
                 .OrderBy(a => a.MembershipTier)
                 .ThenBy(a => a.SubmittedAt)
                 .Select(a =>
@@ -48,7 +47,7 @@ internal sealed class GovernanceBoardVotingController(
                     appVm.VotesByBoardMember[vote.BoardMemberUserId] = vote;
                 }
                 return appVm;
-            }).ToList(),
+            })],
         };
 
         return View("~/Views/Governance/BoardVoting/Index.cshtml", viewModel);
@@ -76,9 +75,7 @@ internal sealed class GovernanceBoardVotingController(
             SignificantContribution = application.SignificantContribution,
             RoleUnderstanding = application.RoleUnderstanding,
             SubmittedAt = application.SubmittedAt,
-            Votes = application.Votes
-                .OrderBy(v => v.VotedAt)
-                .ToList(),
+            Votes = [.. application.Votes.OrderBy(v => v.VotedAt)],
             CurrentUserVote = currentVote?.Vote,
             CurrentUserNote = currentVote?.Note,
             CanFinalize = isAdmin

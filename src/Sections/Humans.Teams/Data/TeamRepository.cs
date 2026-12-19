@@ -76,7 +76,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             .GroupBy(d => d.TeamId)
             .ToDictionary(
                 g => g.Key,
-                g => (IReadOnlyList<TeamRoleDefinition>)g.ToList());
+                g => (IReadOnlyList<TeamRoleDefinition>)[.. g]);
     }
 
     public async Task<IReadOnlyList<Team>> GetAllForAdminAsync(CancellationToken ct = default) =>
@@ -932,7 +932,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         {
             var removeIds = userIdsToRemove is IList<Guid> list
                 ? list
-                : userIdsToRemove.ToList();
+                : [.. userIdsToRemove];
             var members = await db.TeamMembers
                 .Include(tm => tm.RoleAssignments)
                 .Where(tm => tm.TeamId == teamId && tm.LeftAt == null && removeIds.Contains(tm.UserId))

@@ -54,8 +54,8 @@ internal static class ShiftSignupBucketer
         }
 
         return new ShiftSignupBuckets(
-            upcoming.OrderBy(s => s.AbsoluteStart).ToList(),
-            pending.OrderBy(s => s.AbsoluteStart).ToList(),
-            past.OrderByDescending(s => s.AbsoluteStart).ToList());
+            [.. upcoming.OrderBy(s => s.AbsoluteStart)],
+            [.. pending.OrderBy(s => s.AbsoluteStart)],
+            [.. past.OrderByDescending(s => s.AbsoluteStart)]);
     }
 }

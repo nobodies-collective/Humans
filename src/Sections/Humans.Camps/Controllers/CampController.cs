@@ -375,10 +375,8 @@ internal sealed class CampController(
             var memberUsers = await _userService.GetUserInfosAsync(memberUserIds);
             string MemberName(CampMemberRowViewModel m) =>
                 memberUsers.TryGetValue(m.UserId, out var u) ? u.BurnerName : "";
-            viewModel.PendingMembers = viewModel.PendingMembers
-                .OrderBy(MemberName, StringComparer.OrdinalIgnoreCase).ToList();
-            viewModel.ActiveMembers = viewModel.ActiveMembers
-                .OrderBy(MemberName, StringComparer.OrdinalIgnoreCase).ToList();
+            viewModel.PendingMembers = [.. viewModel.PendingMembers.OrderBy(MemberName, StringComparer.OrdinalIgnoreCase)];
+            viewModel.ActiveMembers = [.. viewModel.ActiveMembers.OrderBy(MemberName, StringComparer.OrdinalIgnoreCase)];
         }
 
         // Full is informational only: it must not disable camp management, so role management stays available.
@@ -414,14 +412,12 @@ internal sealed class CampController(
             return;
         }
 
-        viewModel.PendingMembers = season.PendingMembers
+        viewModel.PendingMembers = [.. season.PendingMembers
             .OrderBy(m => m.RequestedAt)
-            .Select(MapCampMemberRow)
-            .ToList();
-        viewModel.ActiveMembers = season.ActiveMembers
+            .Select(MapCampMemberRow)];
+        viewModel.ActiveMembers = [.. season.ActiveMembers
             .OrderBy(m => m.RequestedAt)
-            .Select(MapCampMemberRow)
-            .ToList();
+            .Select(MapCampMemberRow)];
         viewModel.EeSlotCount = season.EeSlotCount;
         viewModel.EeGrantedCount = viewModel.ActiveMembers.Count(m => m.HasEarlyEntry);
     }
@@ -1107,7 +1103,7 @@ internal sealed class CampController(
             HideHistoricalNames = camp.HideHistoricalNames,
             TimesAtNowhere = camp.TimesAtNowhere,
             HistoricalNames = [.. camp.HistoricalNames],
-            ImageUrls = camp.Images.OrderBy(image => image.SortOrder).Select(image => image.Url).ToList(),
+            ImageUrls = [.. camp.Images.OrderBy(image => image.SortOrder).Select(image => image.Url)],
             CurrentSeason = new CampSeasonDetailViewModel
             {
                 Id = season.Id,
@@ -1158,10 +1154,9 @@ internal sealed class CampController(
             ? await _campService.GetVisibleCampingAsync(eventId)
             : null;
         bool CanSee(Guid id) => manages || id == userId || visible?.GetValueOrDefault(id)?.CampId == season.CampId;
-        vm.Roster = activeMembers.Where(m => CanSee(m.UserId))
+        vm.Roster = [.. activeMembers.Where(m => CanSee(m.UserId))
             .OrderBy(m => m.RequestedAt)
-            .Select(MapCampMemberRow)
-            .ToList();
+            .Select(MapCampMemberRow)];
 
         var panel = await BuildRolesPanelAsync(season, canManage: false);
         vm.RolesPanel = new CampRolesPanelViewModel

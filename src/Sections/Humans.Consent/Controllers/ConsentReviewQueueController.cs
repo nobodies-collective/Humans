@@ -30,8 +30,8 @@ internal sealed class ConsentReviewQueueController(
 
         var viewModel = new ConsentReviewQueueIndexViewModel
         {
-            PendingReviews = data.Pending.Select(u => MapToItem(u, data)).ToList(),
-            FlaggedReviews = data.Flagged.Select(u => MapToItem(u, data)).ToList()
+            PendingReviews = [.. data.Pending.Select(u => MapToItem(u, data))],
+            FlaggedReviews = [.. data.Flagged.Select(u => MapToItem(u, data))]
         };
 
         return View(viewModel);

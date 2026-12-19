@@ -403,7 +403,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             (contributor, DrivePermissionLevel.Contributor)
         };
         var service = CreateService(new StaticSource("folder-1",
-            reverseClaims ? claims.Reverse().ToArray() : claims));
+            reverseClaims ? [.. claims.Reverse()] : claims));
         StubUsers((viewer, "Viewer", "m.e.m.b.e.r+viewer@gmail.com"),
             (contributor, "Contributor", "member+contributor@googlemail.com"));
         StubFolder("folder-1");
@@ -1648,7 +1648,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             _usersById[u.UserId] = UserInfoFixtures.FromUser(user);
         }
 
-        WireUserLookups(users.Select(u => (u.UserId, u.Email)).ToArray());
+        WireUserLookups([.. users.Select(u => (u.UserId, u.Email))]);
     }
 
     private void StubUsersWithNoEmail(Guid userId)

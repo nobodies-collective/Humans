@@ -40,10 +40,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => Teams.ToDictionary(kv => kv.Key, kv => kv.Value with
             {
-                Members = _memberships.Where(m => m.TeamId == kv.Key)
+                Members = [.. _memberships.Where(m => m.TeamId == kv.Key)
                     .Select(m => new TeamMemberInfo(
-                        Guid.NewGuid(), m.UserId, "Member", null, TeamMemberRole.Member, Clock.GetCurrentInstant()))
-                    .ToList()
+                        Guid.NewGuid(), m.UserId, "Member", null, TeamMemberRole.Member, Clock.GetCurrentInstant()))]
             }));
 
         _legalDocumentSyncService

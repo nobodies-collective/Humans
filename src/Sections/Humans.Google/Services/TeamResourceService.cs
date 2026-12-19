@@ -434,7 +434,7 @@ internal sealed partial class TeamResourceService(
         var resourcesByTeam = await repository.GetActiveByTeamIdsAsync(teamIds, ct);
         return resourcesByTeam.ToDictionary(
             kvp => kvp.Key,
-            kvp => (IReadOnlyList<GoogleResourceSnapshot>)kvp.Value.Select(ToSnapshot).ToList());
+            kvp => (IReadOnlyList<GoogleResourceSnapshot>)[.. kvp.Value.Select(ToSnapshot)]);
     }
 
     public async Task<IReadOnlyDictionary<Guid, TeamResourceSummary>> GetTeamResourceSummariesAsync(

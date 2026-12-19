@@ -889,7 +889,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         }
 
         lineItemsChanged += ZeroDroppedActualWeeks(
-            weeklyActuals.Select(w => w.Monday).ToHashSet(), revenueCategory, feesCategory, now);
+            [.. weeklyActuals.Select(w => w.Monday)], revenueCategory, feesCategory, now);
 
         // Refresh the learned parameters BEFORE materializing projected weeks, so projections never lag one sync behind.
         if (weeklyActuals.Count > 0 && ticketingGroup.TicketingProjection is not null)

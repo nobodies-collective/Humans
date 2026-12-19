@@ -57,7 +57,7 @@ internal static class DriveAccessClaims
         var memberLinks = claims
             .SelectMany(claim => claim.MemberTeamLinks ?? new Dictionary<Guid, IReadOnlyList<TeamLink>>())
             .GroupBy(entry => entry.Key)
-            .ToDictionary(group => group.Key, group => (IReadOnlyList<TeamLink>)group.SelectMany(entry => entry.Value).ToList());
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<TeamLink>)[.. group.SelectMany(entry => entry.Value)]);
 
         return new GoogleDriveAccessClaim(access, claims.SelectMany(c => c.LinkedTeams ?? []).ToList(), memberLinks,
             claims.Select(c => c.ResourceName).FirstOrDefault(n => n is not null));

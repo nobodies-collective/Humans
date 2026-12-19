@@ -199,11 +199,10 @@ public class SystemTeamSyncJobBarrioLeadsTests
             IsActive: true, IsSystemTeam: true, SystemTeamType: SystemTeamType.BarrioLeads,
             RequiresApproval: false, IsPublicPage: false, IsHidden: true,
             IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
-            Members: team.ActiveMemberUserIds
+            Members: [.. team.ActiveMemberUserIds
                 .Select(uid => new TeamMemberInfo(
                     Guid.NewGuid(), uid, string.Empty, null,
-                    TeamMemberRole.Member, Instant.MinValue))
-                .ToList());
+                    TeamMemberRole.Member, Instant.MinValue))]);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo> { [teamId] = teamInfo });
         return team;

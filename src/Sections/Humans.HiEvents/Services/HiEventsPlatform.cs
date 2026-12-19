@@ -536,7 +536,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     }
 
     private static List<HiEventsProduct> CarriersOf(IReadOnlyList<HiEventsProduct> products, string productType) =>
-        products.Where(p => string.Equals(p.ProductType, productType, StringComparison.Ordinal)).ToList();
+        [.. products.Where(p => string.Equals(p.ProductType, productType, StringComparison.Ordinal))];
 
     private static bool IsVisibleCarrier(HiEventsProduct product) =>
         product.ProductType is "TICKET" or "GENERAL" && product.IsHidden != true;

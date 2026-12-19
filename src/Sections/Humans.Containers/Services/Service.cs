@@ -561,7 +561,7 @@ internal sealed class Service(
         var collection = new System.Text.Json.Nodes.JsonObject
         {
             ["type"] = "FeatureCollection",
-            ["features"] = new System.Text.Json.Nodes.JsonArray(features.ToArray()),
+            ["features"] = new System.Text.Json.Nodes.JsonArray([.. features]),
         };
 
         return collection.ToJsonString();

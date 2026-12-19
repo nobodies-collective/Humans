@@ -89,8 +89,8 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
             IsPublicPage = team.IsPublicPage,
             ShowCoordinatorsOnPublicPage = team.ShowCoordinatorsOnPublicPage,
             CallsToAction = links is null
-                ? (team.CallsToAction ?? []).Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style }).ToList()
-                : links.Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style }).ToList(),
+                ? [.. (team.CallsToAction ?? []).Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style })]
+                : [.. links.Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style })],
         };
         Validate(model);
         foreach (var link in model.CallsToAction)

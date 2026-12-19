@@ -292,7 +292,7 @@ internal sealed class SurveyBuilderViewModel
             PublicSlug = e.PublicSlug,
             MadeForId = e.MadeForId,
             ShareResults = e.ShareResults,
-            Questions = e.Questions.Select(SurveyQuestionBuilderViewModel.FromInput).ToList(),
+            Questions = [.. e.Questions.Select(SurveyQuestionBuilderViewModel.FromInput)],
             Teams = teams,
         };
     }
@@ -384,7 +384,7 @@ internal sealed class SurveyQuestionBuilderViewModel
         RatingMaxLabel = SurveyBuilderViewModel.ToDict(q.RatingMaxLabel),
         ShowIfCombine = q.ShowIf?.Combine ?? BranchCombine.All,
         ShowIfClauses = q.ShowIf?.Clauses.Select(SurveyBranchClauseBuilderViewModel.FromClause).ToList() ?? [],
-        Options = q.Options.Select(SurveyOptionBuilderViewModel.FromInput).ToList(),
+        Options = [.. q.Options.Select(SurveyOptionBuilderViewModel.FromInput)],
         GridSelectionMode = q.GridSelectionMode ?? Humans.Surveys.Contracts.GridSelectionMode.Single,
         GridRows = q.GridRows?.Select(SurveyGridRowBuilderViewModel.FromInput).ToList() ?? [],
         InformationImages = q.InformationImages?
@@ -449,14 +449,14 @@ internal sealed class SurveyBranchClauseBuilderViewModel
     {
         QuestionId = QuestionId!.Value,
         Operator = Operator,
-        OptionValues = OptionValues.Where(v => !string.IsNullOrWhiteSpace(v)).ToList(),
+        OptionValues = [.. OptionValues.Where(v => !string.IsNullOrWhiteSpace(v))],
     };
 
     public static SurveyBranchClauseBuilderViewModel FromClause(BranchClause c) => new()
     {
         QuestionId = c.QuestionId,
         Operator = c.Operator,
-        OptionValues = c.OptionValues.ToList(),
+        OptionValues = [.. c.OptionValues],
     };
 }
 

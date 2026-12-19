@@ -963,7 +963,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         var childIdsByParent = teams
             .Where(t => t.ParentTeamId.HasValue)
             .GroupBy(t => t.ParentTeamId!.Value)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)g.Select(t => t.Id).ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)[.. g.Select(t => t.Id)]);
         var pendingRows = await TeamsDb.TeamJoinRequests.AsNoTracking()
             .Where(r => r.Status == TeamJoinRequestStatus.Pending)
             .ToListAsync();
@@ -986,7 +986,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
                 t.IsHidden,
                 t.IsPromotedToDirectory,
                 t.CreatedAt,
-                t.Members
+                [.. t.Members
                     .Where(m => m.LeftAt is null)
                     .Select(m =>
                     {
@@ -999,8 +999,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
                             email,
                             m.Role,
                             m.JoinedAt);
-                    })
-                    .ToList(),
+                    })],
                 ParentTeamId: t.ParentTeamId,
                 GoogleGroupPrefix: t.GoogleGroupPrefix,
                 HasBudget: t.HasBudget,

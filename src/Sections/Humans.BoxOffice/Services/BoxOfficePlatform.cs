@@ -89,7 +89,7 @@ internal sealed class BoxOfficePlatform(
             Locale = StripeLocales.Contains(language) ? language.ToLowerInvariant() : "auto",
             ExpiresAt = expiresAt.ToDateTimeUtc(),
             // Stripe has no zero-amount line; a free line changes nothing in what is charged.
-            LineItems = request.Lines.Where(l => l.AmountMinor > 0).Select(l => new SessionLineItemOptions
+            LineItems = [.. request.Lines.Where(l => l.AmountMinor > 0).Select(l => new SessionLineItemOptions
             {
                 Quantity = 1,
                 PriceData = new SessionLineItemPriceDataOptions
@@ -101,7 +101,7 @@ internal sealed class BoxOfficePlatform(
                         Name = l.HolderName is { } name ? $"{l.Description} ({name})" : l.Description,
                     },
                 },
-            }).ToList(),
+            })],
             Metadata = sessionMetadata,
             PaymentIntentData = new SessionPaymentIntentDataOptions
             {

@@ -168,8 +168,8 @@ internal sealed class ShiftManagerTool(
     private async Task<Guid[]> TagIdsAsync(string[] tags, CancellationToken ct)
     {
         var known = await shifts.GetTagsAsync(ct: ct);
-        return tags.Select(tag => known.FirstOrDefault(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase))?.Id
-            ?? throw new McpException("Unknown tag. Read shifts for this team to list tags.")).Distinct().ToArray();
+        return [.. tags.Select(tag => known.FirstOrDefault(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase))?.Id
+            ?? throw new McpException("Unknown tag. Read shifts for this team to list tags.")).Distinct()];
     }
 
     private static int Offset(string text, BurnSettingsInfo burn)

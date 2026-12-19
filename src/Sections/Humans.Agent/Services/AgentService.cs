@@ -422,7 +422,7 @@ internal sealed class AgentService(
             CachedTokens = usage.CacheReadTokens,
             Model = usage.Model ?? string.Empty,
             DurationMs = durationMs,
-            FetchedDocs = fetchedDocs.ToArray(),
+            FetchedDocs = [.. fetchedDocs],
             Outcome = string.Equals(finalUsage.StopReason, "error", StringComparison.Ordinal) ? AgentTurnOutcome.Failed : null,
             HandedOffToFeedbackId = null
         };

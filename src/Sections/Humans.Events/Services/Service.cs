@@ -683,8 +683,7 @@ internal sealed class EventService(
     {
         var pref = await repo.GetPreferenceAsync(userId, ct);
         if (pref == null) return [];
-        return (JsonSerializer.Deserialize<List<string>>(pref.ExcludedCategorySlugs) ?? [])
-            .Select(slug => slug.ToLowerInvariant()).ToList();
+        return [.. (JsonSerializer.Deserialize<List<string>>(pref.ExcludedCategorySlugs) ?? []).Select(slug => slug.ToLowerInvariant())];
     }
 
     public Task SavePreferenceAsync(Guid userId, List<string> slugs, CancellationToken ct = default)

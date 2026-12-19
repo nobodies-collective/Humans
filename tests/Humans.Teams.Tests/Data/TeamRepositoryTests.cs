@@ -270,7 +270,7 @@ public sealed class TeamRepositoryTests : IDisposable
             duplicate && coordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member);
         var definition = await SeedRoleDefinitionAsync(team, isManagement: coordinator);
         definition.SlotCount = duplicate ? 2 : 1;
-        definition.Priorities = Enumerable.Repeat(SlotPriority.Critical, definition.SlotCount).ToList();
+        definition.Priorities = [.. Enumerable.Repeat(SlotPriority.Critical, definition.SlotCount)];
         TeamRoleAssignment? expected = null;
         if (assigned)
         {

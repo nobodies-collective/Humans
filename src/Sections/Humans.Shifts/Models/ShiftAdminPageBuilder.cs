@@ -49,7 +49,7 @@ internal sealed class ShiftAdminPageBuilder(
             ShiftListEmail = rotas.Count > 0 && listOwner is not null
                 ? ShiftGoogleGroupSource.ListEmail(listOwner, request.EventSettings.Year)
                 : null,
-            Rotas = rotas.ToList(),
+            Rotas = [.. rotas],
             PendingSignups = staffing.PendingSignups,
             TotalSlots = staffing.TotalSlots,
             ConfirmedCount = staffing.ConfirmedCount,
@@ -57,11 +57,11 @@ internal sealed class ShiftAdminPageBuilder(
             CanApproveSignups = request.CanApprove,
             VolunteerProfiles = profileDict,
             Users = userLookup,
-            StaffingData = staffingSnapshot.StaffingData.ToList(),
-            StaffingHours = staffingSnapshot.StaffingHours.ToList(),
+            StaffingData = [.. staffingSnapshot.StaffingData],
+            StaffingHours = [.. staffingSnapshot.StaffingHours],
             Now = request.Now,
             AllDepartments = allDepartments,
-            AllTags = allTags.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList(),
+            AllTags = [.. allTags.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)],
             IncompleteOnboardingFilter = request.IncompleteOnboarding
         };
     }
@@ -90,7 +90,7 @@ internal sealed class ShiftAdminPageBuilder(
         }
 
         if (incompleteOnboarding)
-            pendingSignups = (await FilterToIncompleteOnboardingAsync(pendingSignups, ct)).ToList();
+            pendingSignups = [.. (await FilterToIncompleteOnboardingAsync(pendingSignups, ct))];
 
         return (pendingSignups, totalSlots, confirmedCount);
     }
@@ -132,13 +132,12 @@ internal sealed class ShiftAdminPageBuilder(
 
     private async Task<List<DepartmentOption>> LoadTransferDepartmentsAsync(TeamInfo currentDepartment, CancellationToken ct)
     {
-        return (await teamService.GetTeamsAsync(ct)).Values
+        return [.. (await teamService.GetTeamsAsync(ct)).Values
             .Where(t => t.ParentTeamId is null
                         && t.SystemTeamType == SystemTeamType.None
                         && t.Id != currentDepartment.Id)
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(t => new DepartmentOption { TeamId = t.Id, Name = t.Name })
-            .ToList();
+            .Select(t => new DepartmentOption { TeamId = t.Id, Name = t.Name })];
     }
 
     private static IReadOnlyList<Guid> GetRelevantUserIds(

@@ -274,7 +274,7 @@ internal sealed class ShiftsController(
         model.Past = buckets.Past;
 
         if (es is not null && userView.Availability is not null)
-            model.AvailableDayOffsets = userView.Availability.AvailableDayOffsets.ToList();
+            model.AvailableDayOffsets = [.. userView.Availability.AvailableDayOffsets];
 
         return View(model);
     }

@@ -288,7 +288,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
                 else row.Pending += minors;
             }
         }
-        return rows.Values.ToList();
+        return [.. rows.Values];
     }
 }
 

@@ -725,7 +725,7 @@ internal sealed class GoogleWorkspaceSyncService(
 
         return new AllGroupsResult
         {
-            Groups = groupInfos.ToList(),
+            Groups = [.. groupInfos],
             ExpectedSettings = expectedSettings
         };
     }

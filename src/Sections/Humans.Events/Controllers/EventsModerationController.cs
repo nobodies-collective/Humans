@@ -49,7 +49,7 @@ internal sealed class EventsModerationController(
             RejectedCount = counts.GetValueOrDefault(EventStatus.Rejected),
             ResubmitRequestedCount = counts.GetValueOrDefault(EventStatus.ResubmitRequested),
             WithdrawnCount = counts.GetValueOrDefault(EventStatus.Withdrawn),
-            Events = events.Select(e => BuildRow(e, tz, campsById)).ToList()
+            Events = [.. events.Select(e => BuildRow(e, tz, campsById))]
         };
 
         return View(model);
@@ -350,14 +350,14 @@ Guid? eventSettingsId = null)
             PriorityRank = e.PriorityRank,
             SubmittedAt = ToLocalDateTime(e.SubmittedAt, tz),
             Status = e.Status,
-            DuplicateCandidates = e.DuplicateCandidates.Select(other => new DuplicateCandidateViewModel
+            DuplicateCandidates = [.. e.DuplicateCandidates.Select(other => new DuplicateCandidateViewModel
             {
                 Title = other.Title,
                 StartAt = ToLocalDateTime(other.StartAt, tz),
                 DurationMinutes = other.DurationMinutes,
                 Status = other.Status
-            }).ToList(),
-            History = e.ModerationHistory
+            })],
+            History = [.. e.ModerationHistory
                 .OrderByDescending(a => a.CreatedAt)
                 .Select(a => new ModerationHistoryItemViewModel
                 {
@@ -365,7 +365,7 @@ Guid? eventSettingsId = null)
                     Action = a.Action,
                     Reason = a.Reason,
                     CreatedAt = ToLocalDateTime(a.CreatedAt, tz)
-                }).ToList()
+                })]
         };
     }
 

@@ -77,6 +77,6 @@ internal sealed class ProgramFormViewModel
         SourceKey = p.SourceKey,
         GrantsExpireOn = p.GrantsExpireOn,
         Status = p.Status,
-        ManagerUserIds = p.ManagerUserIds.ToList()
+        ManagerUserIds = [.. p.ManagerUserIds]
     };
 }

@@ -457,9 +457,7 @@ internal sealed class VolunteerTrackingService(
             : null;
 
     private static List<DayOffSummary> BuildDayOffSummaries(VolunteerBuildStatus? buildStatus) =>
-        (buildStatus?.DayOffs ?? [])
-            .Select(dayOff => new DayOffSummary(dayOff.DayOffset, dayOff.Reason))
-            .ToList();
+        [.. (buildStatus?.DayOffs ?? []).Select(dayOff => new DayOffSummary(dayOff.DayOffset, dayOff.Reason))];
 
     public async Task<VolunteerBuildStripDto?> GetUserBuildStripAsync(
         Guid userId, CancellationToken ct = default)

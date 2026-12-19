@@ -480,13 +480,12 @@ internal sealed class CampRoleService(
 
         return seasons.ToDictionary(
             season => season.CampSeasonId,
-            season => (IReadOnlyList<CampDirectoryRoleSummary>)definitions
+            season => (IReadOnlyList<CampDirectoryRoleSummary>)[.. definitions
                 .Select(def => new CampDirectoryRoleSummary(
                     def.Name,
                     countLookup[season.CampSeasonId].FirstOrDefault(r => r.DefinitionId == def.Id).Count,
                     def.SlotCount)
-                { SortOrder = def.SortOrder })
-                .ToList());
+                { SortOrder = def.SortOrder })]);
     }
 
     public async Task<CampComplianceMatrixData?> BuildComplianceMatrixAsync(Guid eventSettingsId, CancellationToken ct = default)
@@ -506,7 +505,7 @@ internal sealed class CampRoleService(
             .GroupBy(a => (a.CampSeasonId, a.CampRoleDefinitionId))
             .ToDictionary(
                 g => g.Key,
-                g => (IReadOnlyList<Guid>)g.Select(a => a.CampMember.UserId).Distinct().ToList());
+                g => (IReadOnlyList<Guid>)[.. g.Select(a => a.CampMember.UserId).Distinct()]);
 
         var rows = seasons
             .Where(s => s.Status is CampSeasonStatus.Active or CampSeasonStatus.Full)
@@ -629,15 +628,14 @@ internal sealed class CampRoleService(
                 Guid[] fallbackIds = [];
                 if (def.SpecialRole != CampSpecialRole.Lead)
                 {
-                    fallbackIds = leadsByCampAndYear.Keys
+                    fallbackIds = [.. leadsByCampAndYear.Keys
                         .Where(k => k.Year == year
                             && !assignmentsByCampSlugYear.ContainsKey((k.CampId, def.Slug, year)))
                         .SelectMany(k => leadsByCampAndYear[k])
-                        .Distinct()
-                        .ToArray();
+                        .Distinct()];
                 }
 
-                result[key] = directIds.Concat(fallbackIds).Distinct().ToArray();
+                result[key] = [.. directIds.Concat(fallbackIds).Distinct()];
             }
         }
 

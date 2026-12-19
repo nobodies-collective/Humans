@@ -332,7 +332,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         var childIdsByParent = teams
             .Where(t => t.ParentTeamId.HasValue)
             .GroupBy(t => t.ParentTeamId!.Value)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)g.Select(t => t.Id).ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)[.. g.Select(t => t.Id)]);
         var infos = teams.ToDictionary(
             t => t.Id,
             t => new TeamInfo(
@@ -348,7 +348,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                 t.IsHidden,
                 t.IsPromotedToDirectory,
                 t.CreatedAt,
-                t.Members
+                [.. t.Members
                     .Where(m => m.LeftAt is null)
                     .Select(m => new TeamMemberInfo(
                         m.Id,
@@ -356,8 +356,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                         string.Empty,
                         null,
                         m.Role,
-                        m.JoinedAt))
-                    .ToList(),
+                        m.JoinedAt))],
                 ParentTeamId: t.ParentTeamId,
                 GoogleGroupPrefix: t.GoogleGroupPrefix,
                 HasBudget: t.HasBudget,

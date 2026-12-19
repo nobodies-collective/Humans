@@ -37,20 +37,13 @@ internal sealed class TeamController(
 
         var viewModel = new TeamIndexViewModel
         {
-            MyTeams = directory.MyTeams
-                .OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            Departments = directory.Departments
+            MyTeams = [.. directory.MyTeams.OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)],
+            Departments = [.. directory.Departments
                 .OrderBy(
                     t => directory.IsAuthenticated ? t.SortKey : t.Name,
-                    StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            SystemTeams = directory.SystemTeams
-                .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            HiddenTeams = directory.HiddenTeams
-                .OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
+                    StringComparer.OrdinalIgnoreCase)],
+            SystemTeams = [.. directory.SystemTeams.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)],
+            HiddenTeams = [.. directory.HiddenTeams.OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)],
             CanCreateTeam = directory.CanCreateTeam,
             IsAuthenticated = directory.IsAuthenticated
         };
@@ -106,10 +99,8 @@ internal sealed class TeamController(
             PageContentUpdatedByUserId = team.PageContentUpdatedByUserId,
             IsAuthenticated = teamPage.IsAuthenticated,
             CanEditPageContent = teamPage.CanCurrentUserManage,
-            RoleDefinitions = teamPage.RoleDefinitions
-                .Select(role => TeamRoleDefinitionViewModel.FromSnapshot(role))
-                .ToList(),
-            Resources = teamPage.Resources.OrderBy(r => r.ProvisionedAt).Select(resource => new TeamResourceLinkViewModel
+            RoleDefinitions = [.. teamPage.RoleDefinitions.Select(role => TeamRoleDefinitionViewModel.FromSnapshot(role))],
+            Resources = [.. teamPage.Resources.OrderBy(r => r.ProvisionedAt).Select(resource => new TeamResourceLinkViewModel
             {
                 Name = resource.Name,
                 Url = resource.Url,
@@ -121,7 +112,7 @@ internal sealed class TeamController(
                     GoogleResourceType.Group => "fa-solid fa-users",
                     _ => "fa-solid fa-link"
                 }
-            }).ToList(),
+            })],
             Members = members,
             ParentTeam = team.ParentTeam,
             ChildTeams = teamPage.ChildTeams.OrderBy(child => child.Name, StringComparer.Ordinal).ToList(),
@@ -622,13 +613,12 @@ internal sealed class TeamController(
         Guid? excludeTeamId)
     {
         var allTeams = await teamService.GetTeamsAsync();
-        return allTeams.Values
+        return [.. allTeams.Values
             .Where(t => t.IsActive && !t.IsSystemTeam
                 && t.ParentTeamId is null
                 && t.Id != excludeTeamId)
             .OrderBy(t => t.Name, StringComparer.Ordinal)
-            .Select(t => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(t.Name, t.Id.ToString()))
-            .ToList();
+            .Select(t => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(t.Name, t.Id.ToString()))];
     }
 
     private async Task PopulateEligibleParentsAsync(TeamFormViewModelBase model, Guid? excludeTeamId)

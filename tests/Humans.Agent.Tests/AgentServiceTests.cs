@@ -871,7 +871,7 @@ public class AgentServiceTests
         };
         if (hasErrorFinalizer)
             interrupted.Add(new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "error")));
-        client.EnqueueTurn(interrupted.ToArray());
+        client.EnqueueTurn([.. interrupted]);
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var token in service.AskAsync(new AgentTurnRequest(
