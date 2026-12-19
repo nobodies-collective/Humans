@@ -260,7 +260,8 @@ public sealed class Section :
 
     internal const string ProfilePicturesByUserIdKey = "users.profile-pictures-by-user-id";
 
-    IEnumerable<Handover> ISectionHandovers.Handovers() => [TombstoneStateHandover.Handover];
+    IEnumerable<Handover> ISectionHandovers.Handovers() =>
+        [TombstoneStateHandover.Handover, LeftoverMergeRequestsHandover.Handover];
 
     IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [

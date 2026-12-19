@@ -61,7 +61,7 @@ Per-event singleton controlling the placement phase and map overlays. The curren
 | IsContainerPlacementOpen | bool | Whether barrio leads can place, annotate or clear their containers' placements |
 | ContainerPlacementOpenedAt | Instant? | When container placement was last opened |
 | ContainerPlacementClosedAt | Instant? | When container placement was last closed |
-| RegistrationInfo | text? | Neither written nor read. Camps owns the Register page text; the column awaits its drop. |
+| RegistrationInfo | text? | Not written. Camps owns the Register page text; only Camps' `camps.registration-info-from-city-planning` handover reads it, and the column's drop names that handover as `Before`. |
 | LimitZoneGeoJson | text? | GeoJSON FeatureCollection — site boundary |
 | OfficialZonesGeoJson | text? | GeoJSON FeatureCollection — named overlay zones |
 | UpdatedAt | Instant | Last modification |

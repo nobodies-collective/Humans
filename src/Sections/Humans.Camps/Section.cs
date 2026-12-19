@@ -38,6 +38,7 @@ public sealed class Section :
     ISectionAdminNav,
     ISectionAdminTiles,
     ISectionChrome,
+    ISectionHandovers,
     ISectionHelp,
     ISectionNav,
     ISectionPermissions,
@@ -170,6 +171,8 @@ public sealed class Section :
             AdminLink<CampComplianceController>("Compliance", nameof(CampComplianceController.Compliance), "fa-solid fa-clipboard-check", CampsPolicies.Compliance, weight: 20),
         ]),
     ];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [RegistrationInfoHandover.Handover];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 
