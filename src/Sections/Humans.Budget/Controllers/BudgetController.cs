@@ -31,8 +31,6 @@ internal sealed class BudgetController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
-
             var isFinanceAdmin = (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
             var editableTeamIds = (await permissions.GetOwnersAsync(BudgetPermissions.Edit))
                 .Select(o => o.Id).ToHashSet();
@@ -50,7 +48,7 @@ internal sealed class BudgetController(
             {
                 Year = activeYear,
                 EditableTeamIds = editableTeamIds,
-                IsFinanceAdmin = isFinanceAdmin
+                IsFinanceAdmin = isFinanceAdmin,
             };
             return View(model);
         }
@@ -67,8 +65,6 @@ internal sealed class BudgetController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
-
             var activeYear = await budgetService.GetActiveYearAsync();
             if (activeYear is null)
             {
@@ -87,11 +83,9 @@ internal sealed class BudgetController(
                 TotalIncome = summary.TotalIncome,
                 TotalExpenses = summary.TotalExpenses,
                 NetBalance = summary.NetBalance,
-                IncomeSlices = summary.IncomeSlices.OrderBy(slice => slice.BudgetCategoryId is null)
-                    .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
-                ExpenseSlices = summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null)
-                    .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
-                CanEditBudget = canEditSomewhere || (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded
+                IncomeSlices = [.. summary.IncomeSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
+                ExpenseSlices = [.. summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
+                CanEditBudget = canEditSomewhere || (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded,
             };
             return View(model);
         }
@@ -108,8 +102,6 @@ internal sealed class BudgetController(
     {
         try
         {
-            if (GetCurrentUserId() is null) return NotFound();
-
             var category = await budgetService.GetCategoryByIdAsync(id);
             if (category is null) return NotFound();
             if (!(await authService.AuthorizeAsync(User, category, BudgetOperationRequirement.View)).Succeeded)
@@ -121,10 +113,9 @@ internal sealed class BudgetController(
             {
                 Category = category,
                 CanEdit = canEdit,
-                Teams = (await teamService.GetTeamsAsync()).Values
+                Teams = [.. (await teamService.GetTeamsAsync()).Values
                     .Where(team => team.IsActive)
-                    .OrderBy(t => t.Name, StringComparer.Ordinal)
-                    .ToList()
+                    .OrderBy(t => t.Name, StringComparer.Ordinal)],
             };
             return View(model);
         }
@@ -141,8 +132,6 @@ internal sealed class BudgetController(
     public async Task<IActionResult> CreateLineItem(Guid budgetCategoryId, string description, [BindRequired] decimal amount,
         Guid? responsibleTeamId, string? notes, LocalDate? expectedDate, [BindRequired] int vatRate)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var authResult = await AuthorizeCategoryEditAsync(budgetCategoryId);
         if (authResult is not null) return authResult;
 
@@ -159,7 +148,7 @@ internal sealed class BudgetController(
                 budgetCategoryId, description, amount, responsibleTeamId, notes, expectedDate, vatRate);
             if (result.Refusal is not null)
             {
-                logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
+                logger.LogWarning("Rejected budget line item input for actor {ActorId}", CurrentUserId);
                 SetError(localizer["Budget_Flash_LineCreateFailed"].Value);
                 return RedirectToAction(nameof(CategoryDetail), new { id = budgetCategoryId });
             }
@@ -179,8 +168,6 @@ internal sealed class BudgetController(
     public async Task<IActionResult> UpdateLineItem(Guid id, string description, [BindRequired] decimal amount,
         Guid? responsibleTeamId, string? notes, LocalDate? expectedDate, [BindRequired] int vatRate)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var categoryId = await budgetService.GetLineItemCategoryIdAsync(id);
         if (categoryId is null) return NotFound();
 
@@ -200,7 +187,7 @@ internal sealed class BudgetController(
                 id, description, amount, responsibleTeamId, notes, expectedDate, vatRate);
             if (result.Refusal is not null)
             {
-                logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
+                logger.LogWarning("Rejected budget line item input for actor {ActorId}", CurrentUserId);
                 SetError(localizer["Budget_Flash_LineUpdateFailed"].Value);
                 return RedirectToAction(nameof(CategoryDetail), new { id = categoryId.Value });
             }
@@ -219,8 +206,6 @@ internal sealed class BudgetController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteLineItem(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var categoryId = await budgetService.GetLineItemCategoryIdAsync(id);
         if (categoryId is null) return NotFound();
 
@@ -232,7 +217,7 @@ internal sealed class BudgetController(
             var result = await budgetService.DeleteLineItemAsync(id);
             if (result.Refusal is not null)
             {
-                logger.LogWarning("Budget line item deletion refused for {LineItemId}, actor {ActorId}", id, userId);
+                logger.LogWarning("Budget line item deletion refused for {LineItemId}, actor {ActorId}", id, CurrentUserId);
                 SetError(localizer["Budget_Flash_LineDeleteFailed"].Value);
             }
             else

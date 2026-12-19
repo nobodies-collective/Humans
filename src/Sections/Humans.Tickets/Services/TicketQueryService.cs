@@ -86,7 +86,7 @@ internal sealed class TicketQueryService(
             .GroupBy(t => t.OriginalTicketAttendeeId)
             .ToDictionary(g => g.Key, g => g.MaxBy(t => t.DecidedAt)!);
 
-        return orders.Select(o => Project(o, transfersByAttendee)).ToList();
+        return [.. orders.Select(o => Project(o, transfersByAttendee))];
     }
 
     public async Task<TicketAttendeeInfo?> FindCurrentEventAttendeeByBarcodeAsync(
@@ -108,7 +108,7 @@ internal sealed class TicketQueryService(
     public async Task<List<string>> GetAvailableTicketTypesAsync(CancellationToken ct = default)
     {
         var types = await ticketRepository.GetDistinctTicketTypesAsync(ct);
-        return types.ToList();
+        return [.. types];
     }
 
     public async Task<OrdersPageResult> GetOrdersPageAsync(
@@ -127,7 +127,7 @@ internal sealed class TicketQueryService(
             search, sortBy, sortDesc, page, pageSize,
             parsedStatus, filterTicketType, filterMatched, ct);
 
-        return new OrdersPageResult { Rows = rows.ToList(), TotalCount = totalCount };
+        return new OrdersPageResult { Rows = [.. rows], TotalCount = totalCount };
     }
 
     public async Task<AttendeesPageResult> GetAttendeesPageAsync(
@@ -147,7 +147,7 @@ internal sealed class TicketQueryService(
             search, sortBy, sortDesc, page, pageSize,
             filterTicketType, parsedStatus, filterMatched, filterOrderId, filterMultipleTickets, ct);
 
-        return new AttendeesPageResult { Rows = rows.ToList(), TotalCount = totalCount };
+        return new AttendeesPageResult { Rows = [.. rows], TotalCount = totalCount };
     }
 
     public async Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(CancellationToken ct = default)
@@ -156,7 +156,7 @@ internal sealed class TicketQueryService(
         var rows = await ticketRepository.GetAttendeeExportDataAsync(ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketAttendeesExported, "Tickets", Guid.Empty,
             $"Attendee list exported: {rows.Count} rows", actorUserId);
-        return rows.ToList();
+        return [.. rows];
     }
 
     public async Task<List<OrderExportRow>> GetOrderExportDataAsync(CancellationToken ct = default)
@@ -165,7 +165,7 @@ internal sealed class TicketQueryService(
         var rows = await ticketRepository.GetOrderExportDataAsync(ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketOrdersExported, "Tickets", Guid.Empty,
             $"Order list exported: {rows.Count} rows", actorUserId);
-        return rows.ToList();
+        return [.. rows];
     }
 
     public async Task<List<DonationExportRow>> GetDonationExportDataAsync(CancellationToken ct = default)
@@ -198,7 +198,7 @@ internal sealed class TicketQueryService(
                     $"Donation: {line.DonationPurpose ?? "General"}", line.AmountMinor / 100m));
         }
 
-        rows = rows.OrderBy(r => r.PurchasedAt).ToList();
+        rows = [.. rows.OrderBy(r => r.PurchasedAt)];
 
         await auditLog.LogAsync(
             TicketsAuditActions.TicketDonationsExported,
@@ -220,7 +220,7 @@ internal sealed class TicketQueryService(
         PurchasedAt: o.PurchasedAt,
         MatchedUserId: o.MatchedUserId,
         IsCurrentEvent: false,
-        Attendees: o.Attendees.Select(a =>
+        Attendees: [.. o.Attendees.Select(a =>
         {
             transfersByAttendee.TryGetValue(a.Id, out var tr);
             var hasTransfer = a.Status == TicketAttendeeStatus.Void && tr is not null;
@@ -235,7 +235,7 @@ internal sealed class TicketQueryService(
                 TransferredToName: hasTransfer ? tr!.ReceiverLegalName : null,
                 TransferredAt: hasTransfer ? tr!.DecidedAt : null,
                 CheckedInAt: a.CheckedInAt);
-        }).ToList(),
+        })],
         StripeFee: o.StripeFee,
         ApplicationFee: o.ApplicationFee,
         FeeTax: o.FeeTax);
@@ -252,7 +252,7 @@ internal sealed class TicketQueryService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [TicketOrders] = SalesRecordRetention,
-            [TicketAttendeeMatches] = SalesRecordRetention
+            [TicketAttendeeMatches] = SalesRecordRetention,
         };
 
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
@@ -280,13 +280,12 @@ internal sealed class TicketQueryService(
         HashSet<Guid> notAttendingSet = [];
         if (activeEvent is not null)
         {
-            notAttendingSet = (await GetAllParticipationsAsync(ct))
+            notAttendingSet = [.. (await GetAllParticipationsAsync(ct))
                 .Where(ep => ep.EventSettingsId == activeEvent.Id && ep.Status == ParticipationStatus.NotAttending)
-                .Select(ep => ep.UserId)
-                .ToHashSet();
+                .Select(ep => ep.UserId)];
         }
 
-        candidateIds = candidateIds.Where(id => !notAttendingSet.Contains(id)).ToList();
+        candidateIds = [.. candidateIds.Where(id => !notAttendingSet.Contains(id))];
         if (candidateIds.Count == 0)
         {
             return new WhoHasntBoughtResult
@@ -306,7 +305,7 @@ internal sealed class TicketQueryService(
                 .Where(m => candidateIdSet.Contains(m.UserId))
                 .Select(m => (m.UserId, team.Name)))
             .GroupBy(m => m.UserId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(m => m.Name).ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)[.. g.Select(m => m.Name)]);
 
         var usersById = allUsers.ToDictionary(u => u.Id);
         var tiers = await governanceService.GetMembershipTiersAsync(ct);
@@ -336,10 +335,9 @@ internal sealed class TicketQueryService(
         if (search.HasSearchTerm(1))
         {
             var term = search.Trim();
-            emailMatchUserIds = allUsers
+            emailMatchUserIds = [.. allUsers
                 .Where(u => u.UserEmails.Any(e => e.IsVerified && e.Email.ContainsOrdinalIgnoreCase(term)))
-                .Select(u => u.Id)
-                .ToHashSet();
+                .Select(u => u.Id)];
         }
 
         var filtered = FilterWhoHasntBoughtRows(
@@ -415,18 +413,17 @@ internal sealed class TicketQueryService(
                 (emailMatchUserIds is not null && emailMatchUserIds.Contains(r.UserId)));
         }
 
-        return filtered.ToList();
+        return [.. filtered];
     }
 
     private async Task<HashSet<Guid>> GetCurrentEventTicketHolderIdsAsync(CancellationToken ct)
     {
         var checkoutOrders = await GetCheckoutTicketOrdersAsync(ct);
-        return checkoutOrders
+        return [.. checkoutOrders
             .Where(o => o.IsCurrentEvent)
             .SelectMany(o => o.Attendees)
             .Where(a => a.Status == TicketAttendeeStatus.Valid && a.MatchedUserId is not null)
-            .Select(a => a.MatchedUserId!.Value)
-            .ToHashSet();
+            .Select(a => a.MatchedUserId!.Value)];
     }
 
     public async Task<TicketDashboardStats> GetDashboardStatsAsync(CancellationToken ct = default)
@@ -540,7 +537,7 @@ internal sealed class TicketQueryService(
             UnmatchedOrderCount = unmatchedCount,
             FeesByPaymentMethod = feesByMethod,
             DailySalesPoints = dailySalesPoints,
-            RecentOrders = recentOrders.ToList(),
+            RecentOrders = [.. recentOrders],
             LastSyncAt = syncState?.LastSyncAt,
         };
     }

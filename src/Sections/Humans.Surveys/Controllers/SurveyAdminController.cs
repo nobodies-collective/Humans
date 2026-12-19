@@ -219,9 +219,7 @@ internal sealed class SurveyAdminController(
     [Authorize(Policy = SurveysPolicies.Read)]
     public async Task<IActionResult> Official(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Forbid();
-
-        var link = await surveyService.GetOfficialLinkAsync(id, userId);
+        var link = await surveyService.GetOfficialLinkAsync(id, CurrentUserId);
         if (link?.InvitationToken is { } token)
         {
             return RedirectToAction(nameof(SurveyController.Answer), "Survey", new { t = token });
@@ -356,18 +354,16 @@ internal sealed class SurveyAdminController(
         Guid id,
         [FromServices] ISurveyPreviewEmailService previewEmailService)
     {
-        if (GetCurrentUserId() is not { } actorId) return Forbid();
-
         var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
 
-        var result = await previewEmailService.SendToUserAsync(id, actorId);
+        var result = await previewEmailService.SendToUserAsync(id, CurrentUserId);
         if (result.RecipientEmail is not null)
             SetSuccess(localizer["Surveys_PreviewEmailQueued", result.RecipientEmail]);
         else
         {
             logger.LogWarning("Survey preview email rejected for survey {SurveyId}, user {UserId}: {Reason}",
-                id, actorId, result.ErrorKey);
+                id, CurrentUserId, result.ErrorKey);
             SetError(localizer[result.ErrorKey ?? "Surveys_PreviewQueueFailed"]);
         }
 
@@ -381,16 +377,14 @@ internal sealed class SurveyAdminController(
         Guid id,
         [FromServices] ISurveyPreviewEmailService previewEmailService)
     {
-        if (GetCurrentUserId() is not { } actorId) return Forbid();
-
         var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
 
-        var result = await previewEmailService.PreviewForUserAsync(id, actorId);
+        var result = await previewEmailService.PreviewForUserAsync(id, CurrentUserId);
         if (result.Preview is null)
         {
             logger.LogWarning("Survey email preview rejected for survey {SurveyId}, user {UserId}: {Reason}",
-                id, actorId, result.ErrorKey);
+                id, CurrentUserId, result.ErrorKey);
             SetError(localizer[result.ErrorKey ?? "Surveys_PreviewFailed"]);
             return RedirectToAction(nameof(Edit), new { id });
         }
@@ -409,11 +403,9 @@ internal sealed class SurveyAdminController(
     [RequestSizeLimit(55 * 1024 * 1024)] // Five 10 MB Information images plus multipart overhead; service enforces each image cap.
     public async Task<IActionResult> Save(SurveyBuilderViewModel model, string? submitAction)
     {
-        if (GetCurrentUserId() is not { } actorId) return Forbid();
-
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected invalid survey builder form for user {UserId}, survey {SurveyId}", actorId, model.Id);
+            logger.LogWarning("Rejected invalid survey builder form for user {UserId}, survey {SurveyId}", CurrentUserId, model.Id);
             await PrepareBuilderForRenderAsync(model);
             return View("Builder", model);
         }
@@ -501,11 +493,10 @@ internal sealed class SurveyAdminController(
             Cultures = others
                 .Select(c => (c, texts.Count(text => SurveyTexts.Text(text.Text, c).Length == 0)))
                 .ToList(),
-            Fields = texts
+            Fields = [.. texts
                 .Select(text => new SurveyTranslateField(text.Key, text.Kind, text.QuestionNumber,
                     SurveyTexts.Text(text.Text, source),
-                    posted?.GetValueOrDefault(text.Key) ?? SurveyTexts.Text(text.Text, target)))
-                .ToList(),
+                    posted?.GetValueOrDefault(text.Key) ?? SurveyTexts.Text(text.Text, target)))],
         };
     }
 
@@ -611,7 +602,7 @@ internal sealed class SurveyAdminController(
             AudienceTeamName = audienceTeamName,
             AudienceLoggedInSince = detail.Editable.AudienceLoggedInSince?.InZone(OrgZone).Date,
             NewRecipientCount = newRecipientCount,
-            Invitations = statuses.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList(),
+            Invitations = [.. statuses.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)],
             IsAsociadoVote = detail.Editable.IsAsociadoVote,
             CanManage = SurveysRoles.ManagesEverySurvey(User),
         };
@@ -736,10 +727,9 @@ internal sealed class SurveyAdminController(
     private async Task<IReadOnlyList<TeamInfo>> LoadTeamsAsync()
     {
         var teams = await teamService.GetTeamsAsync();
-        return teams.Values
+        return [.. teams.Values
             .Where(t => t.IsActive)
-            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     private async Task PrepareBuilderForRenderAsync(
