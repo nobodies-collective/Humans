@@ -708,14 +708,14 @@
     <value>S'ha aixecat la suspensió del human.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
-    <value>Equip “{0}” creat correctament.</value>
+    <value>Equip “{0}” creat.</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Admin_TeamCreateError" xml:space="preserve">
     <value>S'ha produït un error en crear l'equip.</value>
   </data>
   <data name="Admin_TeamUpdated" xml:space="preserve">
-    <value>Equip actualitzat correctament.</value>
+    <value>Equip actualitzat.</value>
   </data>
   <data name="Admin_TeamDeactivated" xml:space="preserve">
     <value>Equip desactivat.</value>
