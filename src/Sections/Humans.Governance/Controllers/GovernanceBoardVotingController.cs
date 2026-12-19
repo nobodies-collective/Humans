@@ -61,10 +61,7 @@ internal sealed class GovernanceBoardVotingController(
         if (application is null)
             return NotFound();
 
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
-
-        var currentVote = application.Votes.FirstOrDefault(v => v.BoardMemberUserId == currentUserId);
+        var currentVote = application.Votes.FirstOrDefault(v => v.BoardMemberUserId == CurrentUserId);
         var isAdmin = RoleChecks.IsAdmin(User);
 
         var viewModel = new BoardVotingDetailViewModel
@@ -96,8 +93,6 @@ internal sealed class GovernanceBoardVotingController(
     [Authorize(Policy = PolicyNames.BoardOnly)]
     public async Task<IActionResult> Vote(Guid applicationId, [BindRequired] VoteChoice vote, string? note)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid board decision form for application {ApplicationId}", applicationId);
@@ -105,7 +100,7 @@ internal sealed class GovernanceBoardVotingController(
         }
 
         var result = await applicationDecisionService.CastBoardVoteAsync(
-            applicationId, currentUserId, vote, note);
+            applicationId, CurrentUserId, vote, note);
 
         if (!result.Success)
         {
@@ -129,8 +124,6 @@ internal sealed class GovernanceBoardVotingController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Finalize(BoardVotingFinalizeModel model)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid board decision form for application {ApplicationId}", model.ApplicationId);
@@ -153,10 +146,10 @@ internal sealed class GovernanceBoardVotingController(
 
         var result = model.Approved
             ? await applicationDecisionService.ApproveAsync(
-                model.ApplicationId, currentUserId,
+                model.ApplicationId, CurrentUserId,
                 model.DecisionNote, meetingDate.Value)
             : await applicationDecisionService.RejectAsync(
-                model.ApplicationId, currentUserId,
+                model.ApplicationId, CurrentUserId,
                 model.DecisionNote ?? string.Empty, meetingDate.Value);
 
         if (!result.Success)
