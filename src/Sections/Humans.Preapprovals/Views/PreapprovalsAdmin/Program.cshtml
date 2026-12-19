@@ -191,7 +191,7 @@ else if (!canCommit)
 
 @if (Model.Applications.Any())
 {
-    <h2 class="h4 mt-4">Applications <span class="badge bg-secondary">@Model.Applications.Count()</span></h2>
+    <h2 class="h4 mt-4">Applications <span class="badge bg-warning text-dark">@Model.Applications.Count()</span></h2>
     <partial name="_Table" model="applicationsTable" />
 }
 

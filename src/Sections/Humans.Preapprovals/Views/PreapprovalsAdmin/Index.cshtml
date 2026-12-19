@@ -5,7 +5,7 @@
     Func<ProgramInfo, IHtmlContent> applicationsCell = @<text>
         @if (item.OpenApplications > 0)
         {
-            <span class="badge bg-secondary">@item.OpenApplications</span>
+            <span class="badge bg-warning text-dark">@item.OpenApplications</span>
         }
     </text>;
     Func<ProgramInfo, IHtmlContent> statusCell = @<text>
