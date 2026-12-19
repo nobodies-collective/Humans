@@ -1758,12 +1758,8 @@ a:hover {
 .mw-720 { max-width: 720px; }
 .mw-760 { max-width: 760px; }
 /* Height steps for maps, charts and scrolling panes; never more than three. h-* fixes the height, mh-* caps it. */
-.h-280 { height: 280px; }
 .mh-280 { max-height: 280px; }
-.h-500 { height: 500px; }
 .mh-500 { max-height: 500px; }
-.h-60vh { height: 60vh; }
-.mh-60vh { max-height: 60vh; }
 
 /* Finance: sign-based coloring for monetary figures — green = positive, red = negative, never the reverse. */
 .finance-positive {
@@ -3229,30 +3225,6 @@ body.city-map-fullscreen main {
     border: 1px solid var(--h-border);
     border-radius: var(--h-radius-sm);
 }
-
-/* Rideshare map legend: each swatch is the mark the map draws, from the chart tokens. */
-.map-swatch-offer,
-.map-swatch-mine {
-    display: inline-block;
-    width: 24px;
-    height: 4px;
-    vertical-align: middle;
-}
-
-.map-swatch-offer { background: var(--h-chart-success); }
-.map-swatch-mine { background: var(--h-chart-cat-4); }
-
-.map-swatch-request {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-    border: 2px solid var(--h-bg-elevated);
-    border-radius: 50%;
-    background: var(--h-chart-cat-8);
-    vertical-align: middle;
-}
-
-.map-swatch-destination { color: var(--h-chart-danger); }
 
 .city-map-container-body {
     fill: var(--container-fill);
