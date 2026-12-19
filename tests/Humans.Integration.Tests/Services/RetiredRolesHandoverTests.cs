@@ -28,7 +28,7 @@ public class RetiredRolesHandoverTests(HumansTestDatabase database) : Integratio
             VALUES
                 (gen_random_uuid(), '{noInfo}', 'ShiftsNoInfo', now() - interval '30 days', NULL, now(), '{noInfo}'),
                 (gen_random_uuid(), '{feedback}', 'FeedbackAdmin', now() - interval '30 days', now() + interval '30 days', now(), '{feedback}'),
-                (gen_random_uuid(), '{ended}', 'NoInfoAdmin', now() - interval '30 days', '2026-01-01T00:00:00Z', now(), '{ended}'),
+                (gen_random_uuid(), '{ended}', 'NoInfoAdmin', now() - interval '30 days', now() - interval '29 days', now(), '{ended}'),
                 (gen_random_uuid(), '{future}', 'ShiftsNoInfo', now() + interval '1 day', NULL, now(), '{future}'),
                 (gen_random_uuid(), '{board}', 'Board', now() - interval '30 days', NULL, now(), '{board}');
             """);
@@ -37,10 +37,10 @@ public class RetiredRolesHandoverTests(HumansTestDatabase database) : Integratio
 
         (await ApplyAsync()).Should().Be(2);
 
-        (await EndedAsync(noInfo)).Should().Be("True");
-        (await EndedAsync(feedback)).Should().Be("True");
-        (await ScalarAsync($"""SELECT "ValidTo"::text FROM auth_role_assignments WHERE "UserId" = '{ended}'"""))
-            .Should().StartWith("2026-01-01", "an ended row keeps its end");
+        (await EndedAsync(noInfo)).Should().Be("true");
+        (await EndedAsync(feedback)).Should().Be("true");
+        (await ScalarAsync($"""SELECT ("ValidTo" < now() - interval '28 days')::text FROM auth_role_assignments WHERE "UserId" = '{ended}'"""))
+            .Should().Be("true", "an ended row keeps its end");
         (await ScalarAsync($"""SELECT ("ValidTo" IS NULL)::text FROM auth_role_assignments WHERE "UserId" = '{future}'"""))
             .Should().Be("true", "a role not started yet is not active");
         (await ScalarAsync($"""SELECT ("ValidTo" IS NULL)::text FROM auth_role_assignments WHERE "UserId" = '{board}'"""))
