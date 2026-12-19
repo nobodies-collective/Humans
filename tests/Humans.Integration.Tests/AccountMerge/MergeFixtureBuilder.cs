@@ -354,7 +354,7 @@ public sealed class MergeFixtureBuilder
         {
             Id = teamId,
             Name = name,
-            Slug = $"team-{teamId:N}".Substring(0, 12),
+            Slug = $"team-{teamId:N}"[..12],
             IsActive = true,
             CreatedAt = _now,
             UpdatedAt = _now,
@@ -492,8 +492,8 @@ public sealed class MergeFixtureBuilder
         _teamsDb.Teams.Add(new Team
         {
             Id = teamId,
-            Name = $"ConsentTeam-{teamId:N}".Substring(0, 16),
-            Slug = $"team-{teamId:N}".Substring(0, 12),
+            Name = $"ConsentTeam-{teamId:N}"[..16],
+            Slug = $"team-{teamId:N}"[..12],
             IsActive = true,
             CreatedAt = _now,
             UpdatedAt = _now,
