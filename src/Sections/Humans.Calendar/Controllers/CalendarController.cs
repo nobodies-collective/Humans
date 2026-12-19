@@ -22,7 +22,7 @@ internal sealed class CalendarController(
     ICalendarFeedTokenService feedTokens,
     ICalendarQueries calendarRead,
     ICalendarService calendar,
-    ITeamService teams,
+    ITeamService teamService,
     IClock clock,
     IOrgTimeZone orgTimeZone,
     Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> localizer,
@@ -30,7 +30,7 @@ internal sealed class CalendarController(
 {
     private readonly ICalendarQueries _calendarRead = calendarRead;
     private readonly ICalendarService _calendar = calendar;
-    private readonly ITeamService _teams = teams;
+    private readonly ITeamService _teams = teamService;
     private readonly ICalendarFeedTokenService _feedTokens = feedTokens;
     private readonly IClock _clock = clock;
     private readonly IOrgTimeZone _orgTimeZone = orgTimeZone;

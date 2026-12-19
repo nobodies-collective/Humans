@@ -18,14 +18,14 @@ using Humans.LLMs.Contracts;
 namespace Humans.Agent.Services;
 
 internal sealed class AgentService(
-    IAgentSettingsService settings,
+    IAgentSettingsService settingsService,
     IAgentRateLimitStore rateLimit,
     IAgentDistressCheck distressCheck,
     IAgentRepository repo,
     IAgentUserContextProvider snapshots,
     IAgentPreloadCorpusBuilder preload,
     IAgentPromptAssembler assembler,
-    IAgentToolDispatcher tools,
+    IAgentToolDispatcher toolDispatcher,
     ILLMsService llms,
     IClock clock,
     ILogger<AgentService> logger,
@@ -34,14 +34,14 @@ internal sealed class AgentService(
     // Keep turns for one user serialized through final usage billing, across request scopes.
     private static readonly ConcurrentDictionary<Guid, TrackedLock> TurnLocks = new();
 
-    private readonly IAgentSettingsService _settings = settings;
+    private readonly IAgentSettingsService _settings = settingsService;
     private readonly IAgentRateLimitStore _rateLimit = rateLimit;
     private readonly IAgentDistressCheck _distressCheck = distressCheck;
     private readonly IAgentRepository _repo = repo;
     private readonly IAgentUserContextProvider _snapshots = snapshots;
     private readonly IAgentPreloadCorpusBuilder _preload = preload;
     private readonly IAgentPromptAssembler _assembler = assembler;
-    private readonly IAgentToolDispatcher _tools = tools;
+    private readonly IAgentToolDispatcher _tools = toolDispatcher;
     private readonly ILLMsService _llms = llms;
     private readonly IClock _clock = clock;
     private readonly ILogger<AgentService> _logger = logger;

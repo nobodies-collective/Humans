@@ -789,9 +789,7 @@ internal sealed class GoogleGroupSyncService(
     /// Both trigger auto-provision; a real permission problem fails CreateGroup the same way.
     /// </summary>
     private static bool IsGroupNotFound(GoogleClientError? error)
-        => error is
-    { StatusCode: 404 } or
-    { StatusCode: 403 };
+        => error is { StatusCode: 404 } or { StatusCode: 403 };
 
     private sealed record GroupMembershipPlan(
         List<MemberSyncStatus> Members,

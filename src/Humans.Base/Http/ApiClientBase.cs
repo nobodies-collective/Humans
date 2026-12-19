@@ -11,15 +11,13 @@ namespace Humans.Base.Http;
 /// through <see cref="Transient"/> and <see cref="Permanent"/>.
 /// </summary>
 /// <remarks>Applies <paramref name="baseUrl"/> on first HTTP use when the client has no base address.</remarks>
-/// <param name="http">The typed client.</param>
-/// <param name="baseUrl">Used when <paramref name="http"/> has no base address.</param>
 public abstract class ApiClientBase(HttpClient http, string? baseUrl)
 {
     private readonly Lazy<HttpClient> _http = new(() =>
-        {
-            http.BaseAddress ??= new Uri(baseUrl!);
-            return http;
-        });
+    {
+        http.BaseAddress ??= new Uri(baseUrl!);
+        return http;
+    });
 
     protected HttpClient Http => _http.Value;
 

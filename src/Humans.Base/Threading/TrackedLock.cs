@@ -11,7 +11,6 @@ namespace Humans.Base.Threading;
 /// The logger is passed at acquire time (not construction) so instances can be stored
 /// in static fields without a DI dependency.
 /// </remarks>
-/// <remarks>Creates a named lock with optional timeout and log-threshold overrides.</remarks>
 /// <param name="name">Human-readable name used in log messages and exception text.</param>
 /// <param name="timeout">Maximum time to wait before throwing <see cref="TimeoutException"/>. Defaults to 60 seconds.</param>
 /// <param name="debugThreshold">Wait ≥ this logs at Debug. Defaults to 1 second.</param>

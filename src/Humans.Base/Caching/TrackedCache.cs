@@ -10,7 +10,6 @@ namespace Humans.Base.Caching;
 /// Implements <see cref="IHostedService"/>: warmOnStartup=true → StartAsync calls WarmAllAsync.
 /// Inherit for single-dict decorators, compose for multi-dict. Each instance surfaces as <see cref="ICacheStats"/>.
 /// </summary>
-/// <remarks>Constructs a TrackedCache.</remarks>
 /// <param name="name">Stable identifier for /Debug/CacheStats.</param>
 /// <param name="warmOnStartup">When true, StartAsync triggers WarmAllAsync; load-all readers call EnsureWarmedAsync on demand.</param>
 /// <param name="logger">Surfaces startup-warmup failures at Warning before they're swallowed — see memory/architecture/no-startup-guards.md.</param>
