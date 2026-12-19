@@ -17,6 +17,7 @@
         .Template(SharedLocalizer["Common_Status"], pendingStatusCell)
         .Column(Localizer["Workgroups_AppliedOn"], w => w.AppliedAt, o => o.Date())
         .Css("align-middle")
+        .Empty(Localizer["Workgroups_NoPending"].Value)
         .Build();
 
     Func<WorkgroupInfo, IHtmlContent> archiveStatusCell = @<text>
@@ -32,6 +33,7 @@
         .Column(Localizer["Workgroups_Reasons"], w => w.Reasons, o => o.Css("small text-muted"))
         .Column(Localizer["Workgroups_Ended"], w => w.EndedAt, o => o.Date())
         .Css("align-middle")
+        .Empty(Localizer["Workgroups_NoArchive"].Value)
         .Build();
 
 }
@@ -88,21 +90,7 @@ else
 }
 
 <h2 class="h4 mt-4">@Localizer["Workgroups_Pending"] <span class="badge bg-secondary">@Model.Pending.Count</span></h2>
-@if (Model.Pending.Count == 0)
-{
-    <empty-state>@Localizer["Workgroups_NoPending"]</empty-state>
-}
-else
-{
-    <partial name="_Table" model="pendingTable" />
-}
+<partial name="_Table" model="pendingTable" />
 
 <h2 class="h4 mt-4">@Localizer["Workgroups_Archive"] <span class="badge bg-secondary">@Model.Archive.Count</span></h2>
-@if (Model.Archive.Count == 0)
-{
-    <empty-state>@Localizer["Workgroups_NoArchive"]</empty-state>
-}
-else
-{
-    <partial name="_Table" model="archiveTable" />
-}
+<partial name="_Table" model="archiveTable" />

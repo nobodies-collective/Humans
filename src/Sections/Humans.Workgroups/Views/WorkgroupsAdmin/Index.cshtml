@@ -18,6 +18,7 @@
         .Template("", registerCell, o => o.NoSort().Css("text-end"))
         .RowCss(w => w.IsRegistrationOverdue(Model.Now) ? "table-danger" : null)
         .Css("align-middle")
+        .Empty("Nothing waiting on the Secretary.")
         .Build();
 
     Func<Tuple<WorkgroupInfo, WorkgroupDocumentInfo>, IHtmlContent> dispositionCell =
@@ -29,6 +30,7 @@
         .Template("", dispositionCell, o => o.NoSort().Css("text-end"))
         .RowCss(x => x.Item1.HasOverdueDisposition(Model.Now) ? "table-warning" : null)
         .Css("align-middle")
+        .Empty("Nothing delivered is waiting on a Board reply.")
         .Build();
 
     Func<WorkgroupInfo, IHtmlContent> flagsCell = @<text>
@@ -44,6 +46,7 @@
         .Column("Holded account", w => w.HoldedAccountNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture))
         .Template("Flags", flagsCell)
         .Css("align-middle")
+        .Empty("No active groups.")
         .Build();
 
     var dormantTable = TableModel.For(Model.Register.Where(w => w.Status == WorkgroupStatus.Dormant).ToList())
@@ -51,6 +54,7 @@
         .Column("Reason", w => w.DormantReason)
         .Column("Ended", w => w.EndedAt, o => o.Date())
         .Css("align-middle")
+        .Empty("No dormant groups.")
         .Build();
 }
 
@@ -65,48 +69,20 @@
 
 @if (string.IsNullOrWhiteSpace(Model.RootDriveFolderId))
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         No root Drive folder configured. Registration is refused until one is set on
         <a asp-action="Settings">Settings</a>.
     </div>
 }
 
 <h2 class="h5 mt-4">Pending applications</h2>
-@if (pendingTable.RowCount == 0)
-{
-    <empty-state>Nothing waiting on the Secretary.</empty-state>
-}
-else
-{
-    <partial name="_Table" model="pendingTable" />
-}
+<partial name="_Table" model="pendingTable" />
 
 <h2 class="h5 mt-4">Awaiting disposition</h2>
-@if (awaitingTable.RowCount == 0)
-{
-    <empty-state>Nothing delivered is waiting on a Board reply.</empty-state>
-}
-else
-{
-    <partial name="_Table" model="awaitingTable" />
-}
+<partial name="_Table" model="awaitingTable" />
 
 <h2 class="h5 mt-4">Active groups</h2>
-@if (activeTable.RowCount == 0)
-{
-    <empty-state>No active groups.</empty-state>
-}
-else
-{
-    <partial name="_Table" model="activeTable" />
-}
+<partial name="_Table" model="activeTable" />
 
 <h2 class="h5 mt-4">Archive</h2>
-@if (dormantTable.RowCount == 0)
-{
-    <empty-state>No dormant groups.</empty-state>
-}
-else
-{
-    <partial name="_Table" model="dormantTable" />
-}
+<partial name="_Table" model="dormantTable" />

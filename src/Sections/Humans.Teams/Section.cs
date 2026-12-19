@@ -14,6 +14,7 @@ using Humans.Issues.Contracts;
 using Humans.Teams.Authorization;
 using Humans.Teams.Contracts;
 using Humans.Teams.Data;
+using Humans.Teams.Domain;
 using Humans.Teams.Services;
 using Humans.Teams.Mcp;
 using Humans.Teams.Services.Demo;
@@ -72,6 +73,11 @@ public sealed class Section :
             [RolePeriod.Build] = "bg-info",
             [RolePeriod.Event] = "bg-success",
             [RolePeriod.Strike] = "bg-secondary",
+
+            [TeamJoinRequestStatus.Pending] = "bg-warning text-dark",
+            [TeamJoinRequestStatus.Approved] = "bg-success",
+            [TeamJoinRequestStatus.Rejected] = "bg-danger",
+            [TeamJoinRequestStatus.Withdrawn] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, TeamsAuditActions>();

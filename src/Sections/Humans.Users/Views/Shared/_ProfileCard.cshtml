@@ -35,7 +35,7 @@
                 }
             </div>
         }
-        <div class="mt-2 text-muted" style="font-size: 0.8rem;">
+        <div class="mt-2 text-muted small">
             @if (Model.MemberSince.HasValue)
             {
                 <span>@Localizer["Users_ProfileCard_Joined", Model.MemberSince.Value.ToMonthYear()]</span>
