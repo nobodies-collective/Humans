@@ -6,8 +6,6 @@ using Humans.Auth.Contracts;
 using Humans.Google.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Roles.Contracts;
-using Humans.Base.Enums;
-using SlotPriority = Humans.Teams.Contracts.SlotPriority;
 
 namespace Humans.Teams.Services;
 
@@ -140,58 +138,6 @@ internal sealed class TeamPageService(
         await systemRoleService.IsUserAdminAsync(userId, cancellationToken)
         || await systemRoleService.IsUserBoardMemberAsync(userId, cancellationToken)
         || await systemRoleService.IsUserTeamsAdminAsync(userId, cancellationToken);
-
-    public async Task<IReadOnlyList<TeamRosterSlotSummary>> GetRosterAsync(
-        string? priority,
-        string? status,
-        string? period,
-        CancellationToken cancellationToken = default)
-    {
-        var teams = await teamService.GetTeamsAsync(cancellationToken);
-        var definitions = teams.Values
-            .Where(team => team.IsActive && team.SystemTeamType == SystemTeamType.None)
-            .SelectMany(team => team.RoleDefinitions ?? [])
-            .ToList();
-        var slots = new List<TeamRosterSlotSummary>();
-        foreach (var definition in definitions)
-        {
-            for (var slotIndex = 0; slotIndex < definition.SlotCount; slotIndex++)
-            {
-                var assignment = definition.Assignments.FirstOrDefault(a => a.SlotIndex == slotIndex);
-                var slotPriority = slotIndex < definition.Priorities.Count
-                    ? definition.Priorities[slotIndex]
-                    : SlotPriority.None;
-
-                slots.Add(new TeamRosterSlotSummary(
-                    definition.TeamName,
-                    definition.TeamSlug,
-                    definition.Name,
-                    definition.Description,
-                    definition.Id,
-                    slotIndex + 1,
-                    slotPriority.ToString(),
-                    definition.Period.ToString(),
-                    assignment is not null,
-                    assignment?.AssignedUserId,
-                    definition.IsPublic));
-            }
-        }
-
-        IEnumerable<TeamRosterSlotSummary> filtered = slots;
-
-        if (!string.IsNullOrEmpty(priority))
-            filtered = filtered.Where(s => string.Equals(s.Priority, priority, StringComparison.OrdinalIgnoreCase));
-
-        if (string.Equals(status, "Open", StringComparison.OrdinalIgnoreCase))
-            filtered = filtered.Where(s => !s.IsFilled);
-        else if (string.Equals(status, "Filled", StringComparison.OrdinalIgnoreCase))
-            filtered = filtered.Where(s => s.IsFilled);
-
-        if (!string.IsNullOrEmpty(period))
-            filtered = filtered.Where(s => string.Equals(s.Period, period, StringComparison.OrdinalIgnoreCase));
-
-        return filtered.ToList();
-    }
 
     public async Task<TeamPageDetailResult?> GetTeamPageDetailAsync(
         string slug,
@@ -332,7 +278,6 @@ internal sealed class TeamPageService(
                     .Where(c => c.IsActive && c.IsPublicPage && !c.IsHidden)
                     .Select(MapTeamLink)
                     .ToList(),
-                RoleDefinitions: [],
                 Resources: [],
                 IsAuthenticated: false,
                 IsCurrentUserMember: false,
@@ -375,7 +320,6 @@ internal sealed class TeamPageService(
                 .Where(c => c.IsActive && (!c.IsHidden || canSeeHiddenTeams))
                 .Select(MapTeamLink)
                 .ToList(),
-            RoleDefinitions: team.RoleDefinitions ?? [],
             Resources: [],
             IsAuthenticated: true,
             IsCurrentUserMember: isCurrentUserMember,
