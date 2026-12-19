@@ -28,7 +28,7 @@
             @c.Name
             @if (Model.IsPlaced)
             {
-                <span class="badge bg-success fw-normal">@Localizer["Containers_MapPlaced"]</span>
+                <status-badge value="@ContainerPlacementState.Placed" text="@Localizer["Containers_MapPlaced"].Value" class="fw-normal" />
             }
         </div>
         @if (!string.IsNullOrEmpty(c.Description))

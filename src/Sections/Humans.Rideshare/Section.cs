@@ -3,6 +3,7 @@ using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models.Tables;
+using Humans.Rideshare.Models;
 using Humans.Gdpr.Contracts;
 using Humans.Rideshare.Contracts;
 using Humans.Rideshare.Data;
@@ -78,6 +79,7 @@ public sealed class Section :
             [InterestStatus.Accepted] = "bg-success",
             [InterestStatus.Declined] = "bg-secondary",
             [InterestStatus.Withdrawn] = "bg-dark",
+            [RideRequestMatch.Matched] = "bg-success",
         });
     }
 
