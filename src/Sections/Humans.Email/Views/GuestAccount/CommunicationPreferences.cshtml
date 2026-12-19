@@ -10,7 +10,7 @@
 }
 
 <div class="row">
-    <div class="col-12">
+    <div class="col-lg-8">
         @if (string.IsNullOrEmpty(Model.UnsubscribeToken))
         {
         }
@@ -45,10 +45,10 @@
 
                 Func<CategoryPreferenceItem, IHtmlContent> categoryCell = @<text>
                     <div class="fw-semibold">@CategoryName(item)</div>
-                    <div class="form-text mb-0">@Localizer[$"Email_CommPrefs_Description_{item.Category}"]</div>
+                    <div class="form-text mb-0 fw-normal">@Localizer[$"Email_CommPrefs_Description_{item.Category}"]</div>
                     @if (item.IsLocked)
                     {
-                        <div class="form-text text-warning-emphasis mb-0">
+                        <div class="form-text text-warning-emphasis mb-0 fw-normal">
                             <i class="fa-solid fa-lock fa-xs me-1"></i>@Localizer["Email_CommPrefs_TicketingLocked"]
                         </div>
                     }

@@ -31,7 +31,7 @@ else
                 .Column("Template", r => r.TemplateName, o => o.Code().Css("small"))
                 .Column("Would add Sent", r => r.SentCount, o => o.Number().Css("text-success"))
                 .Column("Would add Failed", r => r.FailedCount, o => o.Number().Css("text-danger"))
-                .Empty("No rows to add. New ones appear once more email has been sent.")
+                .Empty("No rows to add: every date and template already has a count.")
                 .Build();
         }
         <partial name="_Table" model="sampleTable" />

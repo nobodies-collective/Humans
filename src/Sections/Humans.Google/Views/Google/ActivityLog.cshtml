@@ -48,7 +48,7 @@
         .Column("Trigger", e => e.Source.ToString())
         .Template("Result", resultCell, c => c.NoSort())
         .RowCss(e => e.Success ? null : "table-danger")
-        .Empty("No sync log entries match. Change or clear the filters.")
+        .Empty("No sync log entries here. Sync runs add them; clear any filters to see all.")
         .Build();
 }
 

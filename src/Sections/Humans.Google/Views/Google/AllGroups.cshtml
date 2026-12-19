@@ -140,7 +140,7 @@
                                 @if (!string.IsNullOrWhiteSpace(group.LinkedTeamSlug))
                                 {
                                     <a asp-controller="Team" asp-action="Details" asp-route-slug="@group.LinkedTeamSlug"
-                                       class="badge bg-secondary text-decoration-none">
+                                       class="badge bg-light text-dark border text-decoration-none">
                                         @group.LinkedTeamName
                                     </a>
                                 }
