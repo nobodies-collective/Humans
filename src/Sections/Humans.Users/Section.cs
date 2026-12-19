@@ -1,5 +1,4 @@
 using DnsClient;
-using Humans.Base.Extensions;
 using System.Globalization;
 using Humans.Base;
 using Humans.Base.Authorization;
@@ -259,8 +258,6 @@ public sealed class Section :
 
     internal const string LegacyIdentityEmailsKey = "users.legacy-identity-emails";
 
-    internal const string LeftoverMergeRequestsKey = "users.leftover-merge-requests";
-
     internal const string ProfilePicturesByUserIdKey = "users.profile-pictures-by-user-id";
 
     IEnumerable<Handover> ISectionHandovers.Handovers() => [TombstoneStateHandover.Handover];
@@ -271,10 +268,6 @@ public sealed class Section :
             "Create a verified UserEmail row from the legacy User.Email Identity column",
             "The legacy-column fallback in User.Email / UserInfo.Email",
             LegacyEmailsStatusAsync, ApplyLegacyEmailsAsync),
-        new(LeftoverMergeRequestsKey, SectionName,
-            "Dismiss merge requests left from before merges were self-service: removes each pending email, the accounts are untouched",
-            "The leftover-request listing and dismiss code in AccountMergeService",
-            LeftoverMergeRequestsStatusAsync, ApplyLeftoverMergeRequestsAsync),
         new(ProfilePicturesByUserIdKey, SectionName,
             "Copy each profile picture to a file named by its user id, so the profile id can go; the old file is deleted once the profile points at the copy. Moves nothing while any file is missing",
             "The profile-id fallback in ProfilePictureKeys.Resolve, ahead of dropping Profile.Id",
@@ -294,28 +287,6 @@ public sealed class Section :
         var cache = sp.GetRequiredService<IUserInfoSliceRefresher>();
         return sp.GetRequiredService<UserService>().RekeyProfilePicturesAsync(
             actorUserId, userId => cache.RefreshAsync(userId, CancellationToken.None), ct);
-    }
-
-    private static async Task<BackfillStatus> LeftoverMergeRequestsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Address", "Asked by", "Already on", "Asked"],
-            [.. (await sp.GetRequiredService<IAccountMergeService>().GetPendingRequestsAsync(ct))
-                .Select(r => (IReadOnlyList<string>)
-                [
-                    r.Email, r.TargetUser.Id.ToString(), r.SourceUser.Id.ToString(),
-                    r.CreatedAt.ToInvariantTimestamp(),
-                ])]);
-
-    private static async Task<int> ApplyLeftoverMergeRequestsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
-    {
-        var merges = sp.GetRequiredService<IAccountMergeService>();
-        var dismissed = 0;
-        foreach (var request in await merges.GetPendingRequestsAsync(ct))
-        {
-            var result = await merges.RejectAsync(
-                request.Id, actorUserId, "Dismissed: merges are self-service now.", ct);
-            if (result.Refusal is null) dismissed++;
-        }
-        return dismissed;
     }
 
     private static async Task<BackfillStatus> LegacyEmailsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
