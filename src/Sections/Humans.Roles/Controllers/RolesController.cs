@@ -56,7 +56,7 @@ internal sealed class RolesController(
                     manageable.Contains(o.Owner) ? Url.Action(nameof(Owner), new { kind = o.Owner.Kind, key = o.Key })! : o.Url,
                     [.. here.Where(r => r.IsCoordinator).SelectMany(r => r.Holders).Select(h => h.UserId).Distinct()],
                     here.Count,
-                    here.Sum(r => r.SlotCount - r.Holders.Count),
+                    here.Sum(r => r.OpenCount),
                     o.IsHidden);
             })
             .OrderBy(r => r.Owner, StringComparer.OrdinalIgnoreCase)
