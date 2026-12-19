@@ -125,7 +125,7 @@ public sealed class CampRepositoryTests : IDisposable
                 CampId = camp.Id,
                 Name = "Old Name",
                 Source = CampNameSource.Manual,
-                CreatedAt = _clock.GetCurrentInstant()
+                CreatedAt = _clock.GetCurrentInstant(),
             },
         };
 

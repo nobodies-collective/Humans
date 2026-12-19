@@ -63,7 +63,7 @@ public class EventIdentityViewTests
                 new() { EventId = Guid.NewGuid(), SubmitterUserId = id, DurationMinutes = 60 },
                 new() { EventId = Guid.NewGuid(), SubmitterUserId = unusedId, Host = host, DurationMinutes = 60 },
                 new() { EventId = Guid.NewGuid(), CampName = "Test Camp", DurationMinutes = 60 },
-            ] }],
+            ], }],
         }, users);
         browse.Should().Contain(HtmlEncoder.Default.Encode(name)).And.Contain(HtmlEncoder.Default.Encode(host))
             .And.Contain("Test Camp").And.NotContain("Unused member");
@@ -99,7 +99,7 @@ public class EventIdentityViewTests
                 Id = id,
                 DurationMinutes = minutes,
                 IsAllDay = allDay,
-                IsCampEvent = form == EventForm.ModeratorCamp
+                IsCampEvent = form == EventForm.ModeratorCamp,
             },
         };
         var path = form switch

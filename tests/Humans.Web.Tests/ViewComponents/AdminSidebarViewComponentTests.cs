@@ -36,7 +36,7 @@ public class AdminSidebarViewComponentTests
             ]),
             new("Sandbox", [
                 new("Fixtures", "Sandbox", "Index", null, null, "icon", PolicyNames.AdminOnly,
-                     EnvironmentGate: env => !env.IsProduction())
+                     EnvironmentGate: env => !env.IsProduction()),
             ]),
         ];
     }
@@ -153,7 +153,7 @@ public class AdminSidebarViewComponentTests
         nav.Groups().Returns([
             new AdminNavGroup("Example", [
                 new("Dashboard", "Example", "Index", null, null, "icon", PolicyNames.AnyAdminRole,
-                    PillCount: _ => ValueTask.FromResult<int?>(++reads)) { IsEnabled = _ => false }
+                    PillCount: _ => ValueTask.FromResult<int?>(++reads)) { IsEnabled = _ => false },
             ]),
         ]);
         var auth = AlwaysAllow();
@@ -180,7 +180,7 @@ public class AdminSidebarViewComponentTests
                 new("Visible", "Example", "Index", null, null, "icon", PolicyNames.AnyAdminRole,
                     PillCount: _ => ValueTask.FromResult<int?>(++reads)),
                 new("Restricted", "Example", "Review", null, null, "icon", PolicyNames.AdminOnly,
-                    PillCount: _ => ValueTask.FromResult<int?>(++reads))
+                    PillCount: _ => ValueTask.FromResult<int?>(++reads)),
             ]),
         ]);
         var context = MakeSut(auth, "Admin", "Index").ViewComponentContext;

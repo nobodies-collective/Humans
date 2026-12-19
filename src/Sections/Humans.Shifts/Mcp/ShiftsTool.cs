@@ -86,7 +86,7 @@ internal sealed class ShiftsTool(
                     Hidden = !p.Rota.IsVisibleToVolunteers,
                     Shifts = p.Slots.Length,
                     Confirmed = p.Slots.Sum(s => s.Confirmed),
-                    Needed = p.Slots.Sum(s => Math.Max(0, s.Shift.MinVolunteers - s.Confirmed))
+                    Needed = p.Slots.Sum(s => Math.Max(0, s.Shift.MinVolunteers - s.Confirmed)),
                 }).ToArray(),
             };
 
@@ -120,7 +120,7 @@ internal sealed class ShiftsTool(
                     Max = s.Shift.MaxVolunteers,
                     s.Confirmed,
                     s.Shift.AdminOnly,
-                    s.Shift.Description
+                    s.Shift.Description,
                 }).ToArray(),
         };
     }

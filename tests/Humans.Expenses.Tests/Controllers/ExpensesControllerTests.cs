@@ -123,7 +123,7 @@ public sealed class ExpensesControllerTests
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                         [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
-                }
+                },
             },
         };
 

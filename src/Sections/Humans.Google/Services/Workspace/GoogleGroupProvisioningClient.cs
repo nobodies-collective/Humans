@@ -38,7 +38,7 @@ internal sealed class GoogleGroupProvisioningClient(
                 Parent = $"customers/{_settings.CustomerId}",
                 Labels = new Dictionary<string, string>(StringComparer.Ordinal)
                 {
-                    ["cloudidentity.googleapis.com/groups.discussion_forum"] = ""
+                    ["cloudidentity.googleapis.com/groups.discussion_forum"] = "",
                 },
             };
 

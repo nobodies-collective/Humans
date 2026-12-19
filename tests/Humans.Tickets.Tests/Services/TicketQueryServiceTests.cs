@@ -233,7 +233,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(hasActor
                         ? [new Claim(ClaimTypes.NameIdentifier, actor.ToString())] : [], "Test"))
-                }
+                },
             },
         };
         Func<Task<IActionResult>> read = export switch
@@ -313,7 +313,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     Id = Guid.NewGuid(), VendorTicketId = "other", TicketOrderId = orderId,
                     AttendeeName = "Other", AttendeeEmail = "other@example.org", TicketTypeName = "Full Week",
                     Price = 100m, Status = TicketAttendeeStatus.Valid, VendorEventId = "event",
-                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0), MatchedUserId = Guid.NewGuid()
+                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0), MatchedUserId = Guid.NewGuid(),
                 },
             ]);
         await SaveAllAsync();
@@ -378,7 +378,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     Status = TicketAttendeeStatus.Void,
                     VendorEventId = "ev_test",
                     SyncedAt = Instant.FromUtc(2026, 3, 2, 10, 5),
-                }
+                },
             ],
         };
 
@@ -555,7 +555,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             Attendees =
             [
                 MakePricedAttendee(orderId, "tkt_live", "Full Week", 100m, TicketAttendeeStatus.Valid),
-                MakePricedAttendee(orderId, "tkt_void", "Full Week", 100m, TicketAttendeeStatus.Void)
+                MakePricedAttendee(orderId, "tkt_void", "Full Week", 100m, TicketAttendeeStatus.Void),
             ],
         });
         await SaveAllAsync();
@@ -592,7 +592,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             Attendees =
             [
                 MakePricedAttendee(orderId, "tkt_original", "Full Week", 315m, TicketAttendeeStatus.Void),
-                MakePricedAttendee(orderId, "tkt_reissued", "Full Week", 315m, TicketAttendeeStatus.Valid)
+                MakePricedAttendee(orderId, "tkt_reissued", "Full Week", 315m, TicketAttendeeStatus.Valid),
             ],
         });
         await SaveAllAsync();
@@ -626,7 +626,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 MakePricedAttendee(orderId, "tkt_fw_1", "Full Week", 100m, TicketAttendeeStatus.Valid),
                 MakePricedAttendee(orderId, "tkt_fw_2", "Full Week", 100m, TicketAttendeeStatus.CheckedIn),
                 MakePricedAttendee(orderId, "tkt_fw_early", "Full Week", 80m, TicketAttendeeStatus.Valid),
-                MakePricedAttendee(orderId, "tkt_vip", "VIP", 420m, TicketAttendeeStatus.Valid)
+                MakePricedAttendee(orderId, "tkt_vip", "VIP", 420m, TicketAttendeeStatus.Valid),
             ],
         });
         await SaveAllAsync();
@@ -673,7 +673,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             Attendees =
             [
                 MakePricedAttendee(paidOrderId, "tkt_valid", "Full Week", 100m, TicketAttendeeStatus.Valid),
-                MakePricedAttendee(paidOrderId, "tkt_void", "Full Week", 100m, TicketAttendeeStatus.Void)
+                MakePricedAttendee(paidOrderId, "tkt_void", "Full Week", 100m, TicketAttendeeStatus.Void),
             ],
         });
 
@@ -692,7 +692,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             SyncedAt = Instant.FromUtc(2026, 3, 2, 12, 0),
             Attendees =
             [
-                MakePricedAttendee(refundedOrderId, "tkt_refunded", "VIP", 400m, TicketAttendeeStatus.Valid)
+                MakePricedAttendee(refundedOrderId, "tkt_refunded", "VIP", 400m, TicketAttendeeStatus.Valid),
             ],
         });
 
@@ -849,7 +849,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 MakeAttendee(orderId, "tkt_weekend", "Weekend"),
                 MakeAttendee(orderId, "tkt_vip", "VIP"),
                 MakeAttendee(orderId, "tkt_full_week", "Full Week"),
-                MakeAttendee(orderId, "tkt_weekend_duplicate", "Weekend")
+                MakeAttendee(orderId, "tkt_weekend_duplicate", "Weekend"),
             ],
         });
         await SaveAllAsync();
@@ -1017,7 +1017,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     AttendeeName = "A1", TicketTypeName = "Full Week",
                     Price = 100m, Status = TicketAttendeeStatus.Valid,
                     VendorEventId = "ev_test",
-                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0)
+                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
                 },
                 new TicketAttendee
                 {
@@ -1027,7 +1027,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     Price = 400m, Status = TicketAttendeeStatus.Valid,
                     VendorEventId = "ev_test",
                     SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0)
-                }
+                },
             ],
         };
         TicketsDb.TicketOrders.Add(order);
@@ -1202,7 +1202,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     AttendeeName = "Zara", TicketTypeName = "Full Week",
                     Price = 100m, Status = TicketAttendeeStatus.Valid,
                     VendorEventId = "ev_test",
-                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0)
+                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
                 },
                 new TicketAttendee
                 {
@@ -1212,7 +1212,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     Price = 400m, Status = TicketAttendeeStatus.Valid,
                     VendorEventId = "ev_test",
                     SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0)
-                }
+                },
             ],
         };
 
@@ -1557,7 +1557,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     Barcode = "BC-001",
                     VendorEventId = "ev_test",
                     SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
-                }
+                },
             ],
         };
 

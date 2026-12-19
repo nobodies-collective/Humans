@@ -794,7 +794,7 @@ internal sealed class EventService(
             {
                 p.UserId,
                 p.ExcludedCategorySlugs,
-                UpdatedAt = p.UpdatedAt.ToIso8601()
+                UpdatedAt = p.UpdatedAt.ToIso8601(),
             }).ToList(),
         };
 

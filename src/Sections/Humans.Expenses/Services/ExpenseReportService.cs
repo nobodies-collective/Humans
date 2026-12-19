@@ -996,7 +996,7 @@ internal sealed class ExpenseReportService(
                             l.Attachment.OriginalFileName,
                             l.Attachment.ContentType,
                             l.Attachment.SizeBytes,
-                        }
+                        },
                 }).ToList(),
             }).ToList();
 

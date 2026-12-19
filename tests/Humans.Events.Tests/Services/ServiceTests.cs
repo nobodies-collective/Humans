@@ -266,7 +266,7 @@ public sealed class EventServiceTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
-                }
+                },
             },
         };
 
@@ -615,7 +615,7 @@ public sealed class EventServiceTests
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(
                             [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-                    }
+                    },
                 },
             };
             var response = await controller.UpdatePreferences(new EventsApiController.UpdatePreferencesRequest

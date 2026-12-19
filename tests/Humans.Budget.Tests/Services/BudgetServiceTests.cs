@@ -2221,7 +2221,7 @@ public sealed class BudgetServiceTests
                 new(Guid.NewGuid(), "Sales", 0m, ExpenditureType.OpEx, null, 0,
                 [new(Guid.NewGuid(), "Income", 110m, null, null, new LocalDate(2026, 5, 1), 10, false, false, 0)]),
                 new(Guid.NewGuid(), "Ops", 0m, ExpenditureType.OpEx, null, 0,
-                [new(Guid.NewGuid(), "Equipment", -12.1m, null, null, new LocalDate(2026, 5, 1), 21, false, false, 0)])
+                [new(Guid.NewGuid(), "Equipment", -12.1m, null, null, new LocalDate(2026, 5, 1), 21, false, false, 0)]),
             ]),
         ];
 

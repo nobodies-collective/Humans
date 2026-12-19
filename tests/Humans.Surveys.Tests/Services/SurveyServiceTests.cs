@@ -2511,7 +2511,7 @@ public class SurveyServiceTests
             new() { Id = Guid.NewGuid(), SurveyId = survey.Id, UserId = firstUser,
                 SentAt = now - Duration.FromDays(8), LatestEmailStatus = EmailOutboxStatus.Sent, },
             new() { Id = Guid.NewGuid(), SurveyId = survey.Id, UserId = secondUser,
-                SentAt = now - Duration.FromDays(8), LatestEmailStatus = EmailOutboxStatus.Sent },
+                SentAt = now - Duration.FromDays(8), LatestEmailStatus = EmailOutboxStatus.Sent, },
         };
         _repo.GetInvitationsDueForReminderAsync(Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns(invitations);
@@ -5729,7 +5729,7 @@ public class SurveyServiceTests
                 .Returns(new List<SurveyInvitation> { new()
                 {
                     Id = Guid.NewGuid(), SurveyId = survey.Id, UserId = id,
-                    CreatedAt = _clock.GetCurrentInstant(), Completed = true
+                    CreatedAt = _clock.GetCurrentInstant(), Completed = true,
                 }, });
         }
         var authored = SurveyWith(SurveyStatus.Draft, null, null, createdByUserId: survivorId);

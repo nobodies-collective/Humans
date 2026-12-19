@@ -68,7 +68,7 @@ internal static class ProfileEditViewModelBuilder
                 {
                     Id = pl.Id,
                     LanguageCode = pl.LanguageCode,
-                    Proficiency = pl.Proficiency
+                    Proficiency = pl.Proficiency,
                 })],
         };
     }

@@ -107,7 +107,7 @@ internal sealed class TeamMembersPageBuilder(
             GoogleResourceType.SharedDrive => "fa-solid fa-hard-drive",
             GoogleResourceType.DriveFile => "fa-solid fa-file",
             GoogleResourceType.Group => "fa-solid fa-users",
-            _ => "fa-solid fa-link"
+            _ => "fa-solid fa-link",
         },
     };
 

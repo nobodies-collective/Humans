@@ -449,7 +449,7 @@ public class OrderAuthorizationHandlerTests
                     EeGrantedCount: null,
                     JoinedMemberCount: null)
                 {
-                    LeadUserIds = [leadUserId]
+                    LeadUserIds = [leadUserId],
                 },
             ]);
 

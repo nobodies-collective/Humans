@@ -18,7 +18,7 @@ public class AssemblyVoteDraftFormViewModelTests
             [
                 new() { Label = new(StringComparer.Ordinal) { ["en"] = "Alice" } },
                 new() { Label = new(StringComparer.Ordinal) { ["en"] = " " } },
-                new() { Label = new(StringComparer.Ordinal) { ["en"] = "Bob" } }
+                new() { Label = new(StringComparer.Ordinal) { ["en"] = "Bob" } },
             ],
         };
 

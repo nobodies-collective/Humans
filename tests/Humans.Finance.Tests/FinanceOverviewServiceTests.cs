@@ -214,7 +214,7 @@ public class FinanceOverviewServiceTests
                 ViewContext = new ViewContext
                 {
                     HttpContext = new DefaultHttpContext()
-                }
+                },
             },
         };
 

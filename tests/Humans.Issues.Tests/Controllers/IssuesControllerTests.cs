@@ -63,7 +63,7 @@ public sealed class IssuesControllerTests
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                         [new Claim(ClaimTypes.NameIdentifier, reporterId.ToString())], "test"))
-                }
+                },
             },
         };
 
@@ -397,7 +397,7 @@ public sealed class IssuesControllerTests
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                         [new Claim(ClaimTypes.NameIdentifier, adminId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)],
                         "test"))
-                }
+                },
             },
         };
 
@@ -428,7 +428,7 @@ public sealed class IssuesControllerTests
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                         [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-                }
+                },
             },
         };
 

@@ -829,7 +829,7 @@ internal sealed class PreapprovalService(
                 Program = g.Program.Name,
                 g.MaxAmount,
                 Status = g.Status.ToString(),
-                DecidedAt = g.DecidedAt.ToIso8601()
+                DecidedAt = g.DecidedAt.ToIso8601(),
             }).ToList(),
         };
         var hasDecisions = decisions.ProgramsCreated.Count + decisions.ManagerOf.Count

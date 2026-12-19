@@ -392,7 +392,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
                 [memberId] = UserInfoFixtures.FromUser(new User { Id = memberId, DisplayName = "Second-team human", CreatedAt = Clock.GetCurrentInstant() }) with
                 {
                     UserEmails = [new UserEmailInfo(Guid.NewGuid(), email, true, false, null, null, null, null,
-                        Clock.GetCurrentInstant(), Clock.GetCurrentInstant())]
+                        Clock.GetCurrentInstant(), Clock.GetCurrentInstant())],
                 },
             });
 

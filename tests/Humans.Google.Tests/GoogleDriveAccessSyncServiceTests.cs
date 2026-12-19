@@ -1537,7 +1537,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             [
                 .. inheritedRoles.Select(role => new global::Google.Apis.Drive.v3.Data.Permission.PermissionDetailsData
                     { Inherited = true, Role = role, PermissionType = "member" }),
-                new() { Inherited = false, Role = directRole, PermissionType = "file" }
+                new() { Inherited = false, Role = directRole, PermissionType = "file" },
             ],
         };
         return (DrivePermission)typeof(GoogleDrivePermissionsClient)

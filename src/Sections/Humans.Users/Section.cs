@@ -199,7 +199,7 @@ public sealed class Section :
             Features =
             [
                 Of("All humans list", ("Board", Allowed), ("UsersAdmin", Allowed), ("Admin", Allowed)),
-            ]
+            ],
         },
     ];
 
@@ -212,7 +212,7 @@ public sealed class Section :
             HumansLink,
             AdminLink<UsersAdminAccountMergesController>("Account merges", nameof(UsersAdminAccountMergesController.Index), "fa-solid fa-code-merge", PolicyNames.AdminOnly, weight: 30),
             AdminLink<ProfileAdminController>("Email problems", nameof(ProfileAdminController.EmailProblems), "fa-solid fa-envelope-circle-check", PolicyNames.AdminOnly, weight: 40),
-            AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly, weight: 45)
+            AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly, weight: 45),
         ]),
     ];
 
@@ -224,7 +224,7 @@ public sealed class Section :
             [
                 HumansLink with { Label = "Find a human" },
                 new("Roles", "SystemRoles", "Roles", null, null, "fa-solid fa-id-badge", UsersPolicies.Read)
-            ]
+            ],
         },
     ];
 

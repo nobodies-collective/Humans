@@ -145,7 +145,7 @@ public sealed class CampAuthorizationHandlerTests
             {
                 "lead" => LeadCampId,
                 "other" => OtherCampId,
-                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             },
         };
 
@@ -190,7 +190,7 @@ public sealed class CampAuthorizationHandlerTests
                     JoinedMemberCount: null)
                 {
                     LeadUserIds = isLeadCamp ? [UserId] : [],
-                    WorkshopLeadUserIds = isLeadCamp ? [WorkshopUserId] : []
+                    WorkshopLeadUserIds = isLeadCamp ? [WorkshopUserId] : [],
                 },
             ]);
     }

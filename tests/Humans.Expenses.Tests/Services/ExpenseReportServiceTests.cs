@@ -3895,7 +3895,7 @@ public sealed class ExpenseReportServiceTests
                             ExpenditureType.CapEx,
                             teamId,
                             0,
-                            [])
+                            []),
                     ]),
             ]);
 

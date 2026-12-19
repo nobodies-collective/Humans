@@ -117,7 +117,7 @@ internal sealed class CampDirectoryPageBuilder(
                 {
                     Name = s.Name,
                     FilledCount = s.Filled,
-                    SlotCount = s.SlotCount
+                    SlotCount = s.SlotCount,
                 })],
         };
 

@@ -35,7 +35,7 @@ public class AgentToolDispatcherTests
             Events =
             [
                 BuildVoluntoldEvent(actor, viewer),
-                BuildUnmappedEvent()
+                BuildUnmappedEvent(),
             ],
         };
 

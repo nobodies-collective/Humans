@@ -172,7 +172,7 @@ public sealed class Section :
             Features =
             [
                 Of("Legal documents", ("Board", Allowed), ("Admin", Allowed)),
-            ]
+            ],
         },
     ];
 
@@ -181,7 +181,7 @@ public sealed class Section :
         AdminGroup([
             AdminLink<ConsentReviewQueueController>("Review queue", nameof(ConsentReviewQueueController.Index), "fa-solid fa-clipboard-check", PolicyNames.ReviewQueueAccess,
                 pillCount: ReviewQueuePillCountAsync),
-            AdminLink<AdminLegalDocumentsController>("Legal documents", nameof(AdminLegalDocumentsController.LegalDocuments), "fa-solid fa-scale-balanced", PolicyNames.BoardOrAdmin)
+            AdminLink<AdminLegalDocumentsController>("Legal documents", nameof(AdminLegalDocumentsController.LegalDocuments), "fa-solid fa-scale-balanced", PolicyNames.BoardOrAdmin),
         ]),
     ];
 

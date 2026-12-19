@@ -104,7 +104,7 @@ internal sealed class DuplicateAccountService(
                         Accounts =
                         [
                             BuildAccountInfo(infoMap[id1]),
-                            BuildAccountInfo(infoMap[id2])
+                            BuildAccountInfo(infoMap[id2]),
                         ],
                     };
                 }

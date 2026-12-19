@@ -72,7 +72,7 @@ public sealed class ProfileCardViewComponentTests
                                 string.Equals(claim, "valid", StringComparison.Ordinal) ? cookieId.ToString() : claim)], "test"))
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
+                },
             },
         };
 
@@ -151,7 +151,7 @@ public sealed class ProfileCardViewComponentTests
                             [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
+                },
             },
         };
 
@@ -189,7 +189,7 @@ public sealed class ProfileCardViewComponentTests
                 {
                     HttpContext = new DefaultHttpContext(),
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
+                },
             },
         };
 
@@ -237,7 +237,7 @@ public sealed class ProfileCardViewComponentTests
                             [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
-                }
+                },
             },
         };
         var result = (await component.InvokeAsync(userId, viewMode)).Should().BeOfType<ViewViewComponentResult>().Which;

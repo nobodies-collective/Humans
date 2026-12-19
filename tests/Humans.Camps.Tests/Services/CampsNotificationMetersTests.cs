@@ -102,7 +102,7 @@ public sealed class CampsNotificationMetersTests : IDisposable
                 {
                     EventSettingsId = eventSettingsId ?? CurrentEventId,
                     LeadUserIds = [leadUserId],
-                    Members = [pendingMember]
+                    Members = [pendingMember],
                 },
             ]);
     }

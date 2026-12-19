@@ -120,7 +120,7 @@ public class CampAdminViewTests
             ("CampAdmin", "RoleDrillDown", new CampRoleDrillDownViewModel
             {
                 RouteKey = "lead", RoleName = "Lead", Event = selected, EventOptions = [selected],
-                Camps = [new("Camp", "camp", [])]
+                Camps = [new("Camp", "camp", [])],
             }),
         };
 
@@ -151,7 +151,7 @@ public class CampAdminViewTests
             Seasons = [new CampSeason
             {
                 EventSettingsId = future.EventSettingsId, Name = "Autumn Camp", Year = 2026,
-                Members = [new CampMember { UserId = userId, Status = CampMemberStatus.Active }]
+                Members = [new CampMember { UserId = userId, Status = CampMemberStatus.Active }],
             }],
         });
         var camps = Substitute.For<ICampManagement>();
@@ -174,7 +174,7 @@ public class CampAdminViewTests
                             [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
+                },
             },
         };
 
@@ -201,7 +201,7 @@ public class CampAdminViewTests
             Seasons = [new CampSeason
             {
                 CampId = campId, EventSettingsId = eventId, Name = "Autumn Camp", Year = 2026,
-                Status = CampSeasonStatus.Active
+                Status = CampSeasonStatus.Active,
             }],
         });
         var model = new MyCampsViewModel

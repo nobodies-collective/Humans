@@ -60,7 +60,7 @@ internal sealed class UsersController(
             {
                 UserId = u.Id,
                 DayOfMonth = u.Profile!.BirthdayDay!.Value,
-                TeamNames = teamsByUser.GetValueOrDefault(u.Id, [])
+                TeamNames = teamsByUser.GetValueOrDefault(u.Id, []),
             })],
         });
     }

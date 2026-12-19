@@ -78,7 +78,7 @@ public sealed class MyCampsViewComponentTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = httpContext }
+                ViewContext = new ViewContext { HttpContext = httpContext },
             },
         };
 }

@@ -1164,7 +1164,7 @@ internal sealed class CampController(
             CanManage = false,
             Rows = [.. panel.Rows.Select(row => row with
             {
-                FilledSlots = [.. row.FilledSlots.Where(slot => CanSee(slot.UserId))]
+                FilledSlots = [.. row.FilledSlots.Where(slot => CanSee(slot.UserId))],
             })],
         };
     }

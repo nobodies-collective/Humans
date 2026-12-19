@@ -59,7 +59,7 @@ public class ShiftSignupsBucketingTests
                 DayOffset = 1,
                 StartTime = new LocalTime(8, 0),
                 Duration = Duration.FromHours(4),
-                Rota = new Rota { TeamId = summary.TeamId }
+                Rota = new Rota { TeamId = summary.TeamId },
             },
         };
         IReadOnlyDictionary<Guid, string> noTeams = new Dictionary<Guid, string>();

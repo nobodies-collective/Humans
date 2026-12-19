@@ -68,7 +68,7 @@ internal sealed class EventsController(
                     Status = e.Status,
                     PriorityRank = e.PriorityRank,
                     CanEdit = e.CanEdit,
-                    CanWithdraw = e.CanWithdraw
+                    CanWithdraw = e.CanWithdraw,
                 })],
             });
         }
@@ -99,7 +99,7 @@ internal sealed class EventsController(
                     StartAt = ToLocalDateTime(e.StartAt, tz),
                     Status = e.Status,
                     CanEdit = e.CanEdit,
-                    CanWithdraw = e.CanWithdraw
+                    CanWithdraw = e.CanWithdraw,
                 })],
             },
             Barrios = barrioBlocks,

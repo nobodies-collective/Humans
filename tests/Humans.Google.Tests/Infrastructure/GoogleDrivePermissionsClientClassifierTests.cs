@@ -33,7 +33,7 @@ public class GoogleDrivePermissionsClientClassifierTests
             Message = "Bad request.",
             Errors =
             [
-                new SingleError { Reason = "duplicate", Message = "duplicate entry" }
+                new SingleError { Reason = "duplicate", Message = "duplicate entry" },
             ],
         };
 
@@ -49,7 +49,7 @@ public class GoogleDrivePermissionsClientClassifierTests
             Message = "Bad request.",
             Errors =
             [
-                new SingleError { Reason = "alreadyExists" }
+                new SingleError { Reason = "alreadyExists" },
             ],
         };
 
@@ -79,7 +79,7 @@ public class GoogleDrivePermissionsClientClassifierTests
             Message = "Bad request.",
             Errors =
             [
-                new SingleError { Reason = "invalidSharingRequest", Message = "shared drive requires manager role" }
+                new SingleError { Reason = "invalidSharingRequest", Message = "shared drive requires manager role" },
             ],
         };
 
@@ -122,7 +122,7 @@ public class GoogleDrivePermissionsClientInheritedErrorClassifierTests
             Message = "The user does not have sufficient permissions for this file.",
             Errors =
             [
-                new SingleError { Reason = "cannotDeletePermission", Message = "Cannot delete inherited permission" }
+                new SingleError { Reason = "cannotDeletePermission", Message = "Cannot delete inherited permission" },
             ],
         };
 
@@ -150,7 +150,7 @@ public class GoogleDrivePermissionsClientInheritedErrorClassifierTests
             Message = "Forbidden.",
             Errors =
             [
-                new SingleError { Reason = "insufficientFilePermissions", Message = "caller lacks permission" }
+                new SingleError { Reason = "insufficientFilePermissions", Message = "caller lacks permission" },
             ],
         };
 

@@ -16,7 +16,7 @@ public class AdminSectionNameViewComponentTests
         [
             new("Debug", [
                 new("Logs",     "Debug", "Logs",    null, null, "icon", null),
-                new("DB stats", "Debug", "DbStats", null, null, "icon", null)
+                new("DB stats", "Debug", "DbStats", null, null, "icon", null),
             ]),
         ];
     }
@@ -35,7 +35,7 @@ public class AdminSectionNameViewComponentTests
                 {
                     RouteData = new RouteData { Values = { ["controller"] = controller, ["action"] = action } },
                     ViewData = viewData
-                }
+                },
             },
         };
         return ((ContentViewComponentResult)sut.Invoke()).Content;

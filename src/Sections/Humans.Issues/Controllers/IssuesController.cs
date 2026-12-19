@@ -377,16 +377,16 @@ internal sealed class IssuesController(
                     At = c.At,
                     ActorUserId = c.ActorUserId,
                     Content = c.Content,
-                    ActorIsReporter = c.ActorIsReporter
+                    ActorIsReporter = c.ActorIsReporter,
                 },
                 IssueAuditEvent a => new IssueThreadEventViewModel
                 {
                     Type = "audit",
                     At = a.At,
                     ActorUserId = a.ActorUserId,
-                    Description = a.Description
+                    Description = a.Description,
                 },
-                _ => throw new NotSupportedException($"Unknown thread event type {e.GetType().Name}")
+                _ => throw new NotSupportedException($"Unknown thread event type {e.GetType().Name}"),
             })],
         };
     }

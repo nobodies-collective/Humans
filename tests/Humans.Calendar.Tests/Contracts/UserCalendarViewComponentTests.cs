@@ -39,7 +39,7 @@ public sealed class UserCalendarViewComponentTests
                 {
                     HttpContext = new DefaultHttpContext(),
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
+                },
             },
         };
 

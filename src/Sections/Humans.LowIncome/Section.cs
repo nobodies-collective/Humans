@@ -18,7 +18,7 @@ public sealed class Section : SectionBase, ISectionAdminNav
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<LowIncomeAdminController>("Grants", nameof(LowIncomeAdminController.Index), "fa-solid fa-hand-holding-heart", PolicyNames.AdminOnly)
+            AdminLink<LowIncomeAdminController>("Grants", nameof(LowIncomeAdminController.Index), "fa-solid fa-hand-holding-heart", PolicyNames.AdminOnly),
         ]),
     ];
 

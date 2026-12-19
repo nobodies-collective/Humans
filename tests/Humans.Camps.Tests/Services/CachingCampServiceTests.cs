@@ -341,7 +341,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                         JoinedMemberCount: 1)
                     {
                         LeadUserIds = [leadUserId]
-                    }
+                    },
                 ]),
         };
         _innerSubstitute.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())

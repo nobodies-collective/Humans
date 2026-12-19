@@ -118,7 +118,7 @@ public class TicketControllerTests
                 new() { CampaignTitle = "Zeta", CodesGranted = 1, TotalDiscount = 10m },
                 new() { CampaignTitle = "alpha", CodesGranted = 2, TotalDiscount = 10m, CreatedAt = earlier },
                 new() { CampaignTitle = "alpha", CodesGranted = 1, TotalDiscount = 10m, CreatedAt = later },
-                new() { CampaignTitle = "Largest", CodesGranted = 1, TotalDiscount = 80m }
+                new() { CampaignTitle = "Largest", CodesGranted = 1, TotalDiscount = 80m },
             ],
         };
         var queries = Substitute.For<ITicketManagement>();

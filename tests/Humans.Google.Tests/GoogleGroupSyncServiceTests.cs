@@ -1387,7 +1387,7 @@ public sealed class GoogleGroupSyncServiceTests
             {
                 [teamId] =
                 [
-                    ToSnapshot(resource)
+                    ToSnapshot(resource),
                 ],
             });
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>())

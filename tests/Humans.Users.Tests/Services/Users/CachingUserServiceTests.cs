@@ -317,7 +317,7 @@ public class CachingUserServiceTests
             {
                 "remove" => [],
                 "update" => [email with { IsVerified = true }],
-                _ => [email]
+                _ => [email],
             },
         };
         var cached = CreateSut();

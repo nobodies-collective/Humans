@@ -23,7 +23,7 @@ public class AssemblyBallotFormViewModelTests
             RankedOptions =
             [
                 new AssemblyRankedBallotOptionRow { OptionKey = "alpha", Selection = 1 },
-                new AssemblyRankedBallotOptionRow { OptionKey = "beta", Selection = 1 }
+                new AssemblyRankedBallotOptionRow { OptionKey = "beta", Selection = 1 },
             ],
         };
 

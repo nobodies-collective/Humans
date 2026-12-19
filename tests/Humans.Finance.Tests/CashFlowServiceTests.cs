@@ -260,7 +260,7 @@ public class CashFlowServiceTests
         [
             new BudgetGroupDetail(groupId, _yearId, "Ops", 0, false, false, false, null,
             [
-                new BudgetCategoryDetail(categoryId, "Supplies", 0m, ExpenditureType.OpEx, null, 0, items)
+                new BudgetCategoryDetail(categoryId, "Supplies", 0m, ExpenditureType.OpEx, null, 0, items),
             ]),
         ]);
     }

@@ -77,7 +77,7 @@ public sealed class HumanSummaryViewComponentTests
                 {
                     HttpContext = new DefaultHttpContext(),
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
+                },
             },
         };
 
@@ -108,7 +108,7 @@ public sealed class HumanSummaryViewComponentTests
                 {
                     HttpContext = new DefaultHttpContext(),
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
+                },
             },
         };
 

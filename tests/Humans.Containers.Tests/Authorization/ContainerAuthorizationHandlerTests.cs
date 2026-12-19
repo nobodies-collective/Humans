@@ -245,7 +245,7 @@ public sealed class ContainerAuthorizationHandlerTests
                     JoinedMemberCount: null)
                 {
                     LeadUserIds = isLead ? [LeadUserId] : [],
-                    EventSettingsId = eventId
+                    EventSettingsId = eventId,
                 },
             ]);
 

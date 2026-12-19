@@ -258,7 +258,7 @@ public sealed class IssuesServiceTests
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                         [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], "test"))
-                }
+                },
             },
         };
         Task<IActionResult> ReadAsync() => detail
@@ -2128,7 +2128,7 @@ public sealed class IssuesServiceTests
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                         [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-                }
+                },
             },
         };
     }

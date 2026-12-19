@@ -1075,7 +1075,7 @@ internal sealed class ShiftSignupService(
             {
                 day.DayOffset,
                 day.Reason,
-                MarkedAt = day.MarkedAt.ToIso8601()
+                MarkedAt = day.MarkedAt.ToIso8601(),
             }).ToList(),
         }).ToList());
 

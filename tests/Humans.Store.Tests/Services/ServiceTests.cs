@@ -157,7 +157,7 @@ public class ServiceTests
                 {
                     Id = higherBalanceId, CampSeasonId = seasonId, Year = 2026,
                     Lines = { new() { Id = Guid.NewGuid(), ProductId = product.Id, Qty = 2, UnitPriceSnapshot = 1m } },
-                    Payments = { new() { AmountEur = 20m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid } }
+                    Payments = { new() { AmountEur = 20m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid } },
                 },
             ]);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -305,7 +305,7 @@ public class ServiceTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m },
             },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -356,7 +356,7 @@ public class ServiceTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m },
             },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -389,7 +389,7 @@ public class ServiceTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m },
             },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -1718,7 +1718,7 @@ public class ServiceTests
                 new OrderPaymentDto(Guid.NewGuid(), 30m, PaymentMethod.Stripe, PaymentStatus.Pending, "pi_pending", null, Instant.FromUtc(2026, 5, 1, 0, 0), null),
                 new OrderPaymentDto(Guid.NewGuid(), -10m, PaymentMethod.Refund, PaymentStatus.Pending, null, "re_pending", default, null),
                 new OrderPaymentDto(Guid.NewGuid(), 40m, PaymentMethod.Stripe, PaymentStatus.Paid, "pi_paid", null, default, null),
-                new OrderPaymentDto(Guid.NewGuid(), 50m, PaymentMethod.Stripe, PaymentStatus.Failed, "pi_failed", null, default, null)
+                new OrderPaymentDto(Guid.NewGuid(), 50m, PaymentMethod.Stripe, PaymentStatus.Failed, "pi_failed", null, default, null),
             ],
         };
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
@@ -2968,7 +2968,7 @@ public class ServiceTests
                     EeGrantedCount: null,
                     JoinedMemberCount: null)
                 {
-                    LeadUserIds = [leadUserId]
+                    LeadUserIds = [leadUserId],
                 },
             ]);
 

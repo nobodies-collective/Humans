@@ -73,7 +73,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
         },
         new("gate.arrivals", "Gate", ArrivalsAsync, TicketsPolicies.Read, Weight: 25)
         {
-            Tools = [TerminalLink with { Label = "Gate terminal" }]
+            Tools = [TerminalLink with { Label = "Gate terminal" }],
         },
     ];
 

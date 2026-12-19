@@ -65,7 +65,7 @@ internal sealed class DevelopmentBudgetSeeder(
                 new("Timber and structural hardware", -29972.43m, "Primary materials for shade, shelving, and public-facing structures.", new LocalDate(2026, 4, 11), 21),
                 new("Power distro cabling", -16547.28m, "Cables, connectors, and protective runs for key install areas.", new LocalDate(2026, 5, 20), 21),
                 new("Workshop consumables", -10303.02m, "Blades, fixings, abrasives, and adhesives.", new LocalDate(2026, 6, 14), 21),
-                new("Strike and recovery transport", -7649.21m, "Shared van hire and late-stage teardown extras.", new LocalDate(2026, 7, 13), 21)
+                new("Strike and recovery transport", -7649.21m, "Shared van hire and late-stage teardown extras.", new LocalDate(2026, 7, 13), 21),
             ]),
     ];
 
@@ -99,7 +99,7 @@ internal sealed class DevelopmentBudgetSeeder(
             [
                 new("Battery bank expansion", -28224.04m, "Additional storage for overnight critical loads.", new LocalDate(2026, 3, 29), 21),
                 new("Storage and workshop racks", -14236.90m, "Safer storage layout for tools and spares.", new LocalDate(2026, 4, 18), 21),
-                new("Weatherproof staging fixes", -21730.01m, "Reinforcement and replacement of high-wear materials.", new LocalDate(2026, 6, 2), 21)
+                new("Weatherproof staging fixes", -21730.01m, "Reinforcement and replacement of high-wear materials.", new LocalDate(2026, 6, 2), 21),
             ]),
     ];
 
@@ -123,7 +123,7 @@ internal sealed class DevelopmentBudgetSeeder(
             [
                 new("Stripe variable fees", -9303.94m, "Percentage fees across card payments.", new LocalDate(2026, 1, 18), 21),
                 new("TicketTailor application fees", -13393.93m, "Vendor fees net of waived organizer promos.", new LocalDate(2026, 3, 7), 21),
-                new("Refund handling and chargebacks", -1966.94m, "Refund costs and disputed payment handling.", new LocalDate(2026, 6, 11), 0)
+                new("Refund handling and chargebacks", -1966.94m, "Refund costs and disputed payment handling.", new LocalDate(2026, 6, 11), 0),
             ]),
     ];
 

@@ -56,7 +56,7 @@ public sealed class GovernanceWorkgroupsViewComponentTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() }
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
             },
         };
 

@@ -201,7 +201,7 @@ public sealed class Section :
                 Of("View tickets & orders", ("Board", Allowed), ("TicketsAdmin", Allowed)),
                 Of("Post-event hold", ("Board", Denied), ("TicketsAdmin", Allowed)),
                 Of("Discount codes", ("Board", Allowed), ("TicketsAdmin", Allowed)),
-            ]
+            ],
         },
     ];
 
@@ -219,7 +219,7 @@ public sealed class Section :
             AdminLink<TicketsOnsiteAdminController>("Onsite roster", nameof(TicketsOnsiteAdminController.Index), "fa-solid fa-clipboard-list", PolicyNames.ScannerAccess, weight: 30),
             SalesLink,
             // Also places the support pages (report, refunds, resale queue, ticket) in the admin shell; they name Sales as their parent.
-            FindOrderLink
+            FindOrderLink,
         ]),
     ];
 
@@ -227,7 +227,7 @@ public sealed class Section :
     [
         new AdminTile("tickets.holders", "Tickets", TicketHoldersAsync, TicketsPolicies.Read, Weight: 20)
         {
-            Tools = [FindOrderLink, SalesLink]
+            Tools = [FindOrderLink, SalesLink],
         },
     ];
 

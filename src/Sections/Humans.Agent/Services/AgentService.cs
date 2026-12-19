@@ -749,7 +749,7 @@ internal sealed class AgentService(
                 CreatedAt = m.CreatedAt.ToIso8601(),
                 m.Model,
                 m.Outcome,
-                m.HandedOffToFeedbackId
+                m.HandedOffToFeedbackId,
             }).ToList(),
         }).ToList();
         return [new UserDataSlice(AgentConversations, shaped)];

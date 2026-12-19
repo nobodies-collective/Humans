@@ -605,7 +605,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             {
                 MakeCampInfo(campId, "camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Camp") with
                 {
-                    LeadUserIds = [userId]
+                    LeadUserIds = [userId],
                 }]),
             });
 
@@ -649,7 +649,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             {
                 MakeCampInfo(Guid.NewGuid(), "other-camp", [MakeCampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), 2026, "Other Camp") with
                 {
-                    LeadUserIds = [userId]
+                    LeadUserIds = [userId],
                 }]),
             });
 

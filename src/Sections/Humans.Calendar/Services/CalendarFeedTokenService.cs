@@ -72,7 +72,7 @@ internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditL
                     OriginalStartUtc = p.Edit.OriginalOccurrenceStartUtc.ToIso8601(),
                     OriginalDate = p.Edit.OriginalOccurrenceDate.ToInvariantDate(),
                     p.Edit.IsCancelled,
-                    CreatedAt = p.Edit.CreatedAt.ToIso8601()
+                    CreatedAt = p.Edit.CreatedAt.ToIso8601(),
                 })
                 .ToList(),
         })];

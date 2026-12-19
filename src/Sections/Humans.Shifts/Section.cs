@@ -195,7 +195,7 @@ public sealed class Section :
                 Of("Approve/refuse signups", ("Volunteer", Denied), ("Coordinator", Allowed), ("ShiftsAdmin", Allowed)),
                 Of("Voluntell", ("Volunteer", Denied), ("Coordinator", Allowed), ("ShiftsAdmin", Allowed)),
                 Of("Staffing dashboard", ("Volunteer", Denied), ("Coordinator", Allowed), ("ShiftsAdmin", Allowed)),
-            ]
+            ],
         },
     ];
 
@@ -221,7 +221,7 @@ public sealed class Section :
     [
         new AdminTile("shifts.coverage", "Shifts", CoverageAsync, ShiftsPolicies.DepartmentRead, Weight: 10)
         {
-            Tools = [DashboardLink with { Label = "Coverage" }, WorkloadLink]
+            Tools = [DashboardLink with { Label = "Coverage" }, WorkloadLink],
         },
     ];
 

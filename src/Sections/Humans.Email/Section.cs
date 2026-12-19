@@ -53,7 +53,7 @@ public sealed class Section :
             Features =
             [
                 Of("Email outbox", ("Admin", Allowed)),
-            ]
+            ],
         },
     ];
 
@@ -123,7 +123,7 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<EmailController>("Preview", nameof(EmailController.EmailPreview), "fa-solid fa-envelope", PolicyNames.AdminOnly, weight: 0),
-            OutboxLink
+            OutboxLink,
         ]),
     ];
 

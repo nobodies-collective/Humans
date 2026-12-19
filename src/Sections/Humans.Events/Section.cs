@@ -116,15 +116,15 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<EventsDashboardController>("Dashboard", nameof(EventsDashboardController.Index), "fa-solid fa-chart-line", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled },
+                with { IsEnabled = GuideEnabled, },
             AdminLink<EventsModerationController>("Moderation", nameof(EventsModerationController.Index), "fa-solid fa-gavel", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled },
+                with { IsEnabled = GuideEnabled, },
             AdminLink<EventsAdminController>("Categories", nameof(EventsAdminController.Categories), "fa-solid fa-tags", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled },
+                with { IsEnabled = GuideEnabled, },
             AdminLink<EventsAdminController>("Venues", nameof(EventsAdminController.Venues), "fa-solid fa-location-dot", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled },
+                with { IsEnabled = GuideEnabled, },
             AdminLink<EventsExportController>("Export", nameof(EventsExportController.Index), "fa-solid fa-file-export", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled }
+                with { IsEnabled = GuideEnabled },
         ]),
     ];
 
@@ -147,7 +147,7 @@ public sealed class Section :
                 new("", Divider: true, Policy: EventsPolicies.Read),
                 new("Guide Settings", RawHref: "/Settings#event-guide", Policy: EventsPolicies.Manage),
                 new("Guide Categories", Controller: "EventsAdmin", Action: "Categories", Policy: EventsPolicies.Read),
-                new("Guide Venues", Controller: "EventsAdmin", Action: "Venues", Policy: EventsPolicies.Read)
+                new("Guide Venues", Controller: "EventsAdmin", Action: "Venues", Policy: EventsPolicies.Read),
             ]),
     ];
 

@@ -563,7 +563,7 @@ internal sealed class IssuesService(
             {
                 c.Content,
                 IsFromUser = c.SenderUserId == userId,
-                CreatedAt = c.CreatedAt.ToIso8601()
+                CreatedAt = c.CreatedAt.ToIso8601(),
             }),
         }).ToList();
 

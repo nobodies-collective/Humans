@@ -48,7 +48,7 @@ public sealed class Section :
             [
                 Of("View system roles", ("Board", Allowed), ("UsersAdmin", Allowed), ("Admin", Allowed)),
                 Of("Assign or revoke system roles", ("Board", Denied), ("UsersAdmin", Allowed), ("Admin", Allowed)),
-            ]
+            ],
         },
     ];
 
@@ -113,7 +113,7 @@ public sealed class Section :
     [
         new("Users", [
             AdminLink<SystemRolesController>("Roles", nameof(SystemRolesController.Roles), "fa-solid fa-id-badge", UsersPolicies.Read, weight: 10),
-            AdminLink<SystemRolePermissionsController>("Role permissions", nameof(SystemRolePermissionsController.Index), "fa-solid fa-key", PolicyNames.AdminOnly, weight: 11)
+            AdminLink<SystemRolePermissionsController>("Role permissions", nameof(SystemRolePermissionsController.Index), "fa-solid fa-key", PolicyNames.AdminOnly, weight: 11),
         ]),
     ];
 

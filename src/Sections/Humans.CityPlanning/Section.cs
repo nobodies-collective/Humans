@@ -121,7 +121,7 @@ public sealed class Section :
                 Of("Place / move any container", ("Barrio Lead", Denied), ("Map Admin", Allowed)),
                 Of("Clear container placement", ("Barrio Lead", Allowed), ("Map Admin", Allowed)),
                 Of("Measure distances", ("Barrio Lead", Allowed), ("Map Admin", Allowed)),
-            ]
+            ],
         },
     ];
 
@@ -129,7 +129,7 @@ public sealed class Section :
     [
         AdminGroup([
             // The page also admits city-planning team members; they reach it from the member-side City page.
-            AdminLink<CityPlanningController>("Barrio map", nameof(CityPlanningController.Admin), "fa-solid fa-map", CampsPolicies.Manage)
+            AdminLink<CityPlanningController>("Barrio map", nameof(CityPlanningController.Admin), "fa-solid fa-map", CampsPolicies.Manage),
         ]),
     ];
 

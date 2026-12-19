@@ -174,7 +174,7 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
                         TestGroupName,
                         GoogleResourceType.Group,
                         TestGroupUrl,
-                        IsActive: true)
+                        IsActive: true),
                 ],
             });
         _teamService.GetTeamAsync(TestTeamId, Arg.Any<CancellationToken>())

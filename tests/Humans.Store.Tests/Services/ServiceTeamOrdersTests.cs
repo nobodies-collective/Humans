@@ -321,7 +321,7 @@ public class ServiceTeamOrdersTests
             new Product {
                 Id = productId, Year = 2026, Name = "Tent", Description = "x",
                 UnitPriceEur = 10m, VatRatePercent = 0m,
-                OrderableUntil = new LocalDate(2026,12,31), IsActive = true },
+                OrderableUntil = new LocalDate(2026,12,31), IsActive = true, },
         ]);
         _repo.GetOrdersForTeamsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(deptId)),
@@ -330,7 +330,7 @@ public class ServiceTeamOrdersTests
                 Id = orderId, TeamId = deptId, Year = 2026, State = OrderState.Open,
                 Lines = { new OrderLine {
                     Id = Guid.NewGuid(), OrderId = orderId, ProductId = productId,
-                    Qty = 7, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m }}, }]);
+                    Qty = 7, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m },}, }]);
 
         var result = await _service.GetStoreSummaryAsync(null);
 
@@ -400,7 +400,7 @@ public class ServiceTeamOrdersTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = Guid.NewGuid(),
-                        Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m }
+                        Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m },
             },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -425,12 +425,12 @@ public class ServiceTeamOrdersTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = Guid.NewGuid(),
-                        Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m },
+                        Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m, },
             },
             Payments = new List<Payment>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
-                        MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_paid" }
+                        MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_paid" },
             },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -463,7 +463,7 @@ public class ServiceTeamOrdersTests
             Payments = new List<Payment>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
-                        MethodName = PaymentMethod.Stripe, Status = status, StripePaymentIntentId = "pi_x" }
+                        MethodName = PaymentMethod.Stripe, Status = status, StripePaymentIntentId = "pi_x" },
             },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);

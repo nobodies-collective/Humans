@@ -58,9 +58,9 @@ internal static class ExpenseReportMapper
                     SizeBytes = l.Attachment.SizeBytes,
                     UploadedByUserId = l.Attachment.UploadedByUserId,
                     UploadedAt = l.Attachment.UploadedAt,
-                    HoldedUploadedAt = l.Attachment.HoldedUploadedAt
+                    HoldedUploadedAt = l.Attachment.HoldedUploadedAt,
                 },
-            SortOrder = l.SortOrder
+            SortOrder = l.SortOrder,
         })],
     };
 }

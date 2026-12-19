@@ -85,7 +85,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         {
             HttpContext = new DefaultHttpContext
             {
-                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
             },
         };
         var controller = new GovernanceVotesController(_fx.Users, votes,
@@ -327,7 +327,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         {
             Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                ["en"] = new string('t', 201)
+                ["en"] = new string('t', 201),
             },
         };
 
@@ -348,7 +348,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["en"] = "Test vote",
-                ["es"] = new string('t', 201)
+                ["es"] = new string('t', 201),
             },
         };
 

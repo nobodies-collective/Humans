@@ -803,7 +803,7 @@ static async Task WriteDetailedHealthResponseAsync(HttpContext context, HealthRe
             e => new
             {
                 status = e.Value.Status.ToString(),
-                duration = e.Value.Duration.ToString()
+                duration = e.Value.Duration.ToString(),
             },
             StringComparer.Ordinal),
     };

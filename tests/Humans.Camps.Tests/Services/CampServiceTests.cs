@@ -3087,7 +3087,7 @@ public sealed class CampServiceTests : CampsTestHarness
                     memberUserId,
                     CampMemberStatus.Active,
                     requestedAt,
-                    HasEarlyEntry: false)
+                    HasEarlyEntry: false),
             ],
         };
         var pendingFutureSeason = MakeCampSeasonInfo(campId, 2027, CampSeasonStatus.Pending);
@@ -3570,7 +3570,7 @@ public sealed class CampServiceTests : CampsTestHarness
                     Guid.NewGuid(), userId, status, requestedAt, HasEarlyEntry: false)
                 {
                     Roles = roles.Select((name, index) => (name, index)).ToList()
-                }
+                },
             ],
         };
         return new CampInfo(

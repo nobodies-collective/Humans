@@ -52,7 +52,7 @@ public sealed class SurveyPreviewEmailServiceTests
                         "null-email" => null,
                         "empty-email" => "",
                         "blank-email" or "blank-email-send" => " \t ",
-                        _ => "author@example.org"
+                        _ => "author@example.org",
                     },
                 });
             emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())

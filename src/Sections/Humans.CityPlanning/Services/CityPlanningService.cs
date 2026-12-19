@@ -548,7 +548,7 @@ internal sealed class CityPlanningService(
                     campSlug = data.CampSlug,
                     year = evt.Year,
                     eventName = evt.EventName,
-                    areaSqm = p.AreaSqm
+                    areaSqm = p.AreaSqm,
                 },
             };
         }).ToList();

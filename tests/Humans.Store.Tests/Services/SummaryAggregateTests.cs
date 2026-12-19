@@ -101,7 +101,7 @@ public class SummaryAggregateTests
                     Qty = 3,
                     UnitPriceSnapshot = 10m,
                     VatRateSnapshot = 21m,
-                    DepositAmountSnapshot = null
+                    DepositAmountSnapshot = null,
                 },
             },
             Payments =
@@ -113,7 +113,7 @@ public class SummaryAggregateTests
                     AmountEur = 20m,
                     MethodName = PaymentMethod.Manual,
                     ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
-                }
+                },
             },
         };
         _repo.GetOrdersForCampSeasonsAsync(
@@ -163,7 +163,7 @@ public class SummaryAggregateTests
             new Product { Id = productX, Year = 2026, Name = "X", Description = "x",
                 UnitPriceEur = 5m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true, },
             new Product { Id = productY, Year = 2026, Name = "Y", Description = "y",
-                UnitPriceEur = 7m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true },
+                UnitPriceEur = 7m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true, },
         ]);
 
         Order Order(Guid id, Guid season, params (Guid pid, int qty, decimal price)[] lines)
@@ -180,7 +180,7 @@ public class SummaryAggregateTests
                     Qty = l.qty,
                     UnitPriceSnapshot = l.price,
                     VatRateSnapshot = 0m,
-                    DepositAmountSnapshot = null
+                    DepositAmountSnapshot = null,
                 })],
             };
 
@@ -223,7 +223,7 @@ public class SummaryAggregateTests
             .Returns([MakeCampInfo(seasonId, "Camp Z", "z")]);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
             new Product { Id = deadProductId, Year = 2026, Name = "Retired", Description = "x",
-                UnitPriceEur = 1m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = false },
+                UnitPriceEur = 1m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = false, },
         ]);
         _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -238,7 +238,7 @@ public class SummaryAggregateTests
                             Id = Guid.NewGuid(), OrderId = orderId, ProductId = deadProductId,
                             Qty = 2, UnitPriceSnapshot = 1m, VatRateSnapshot = 0m
                         }
-                    }
+                    },
                 },
             ]);
 
@@ -265,7 +265,7 @@ public class SummaryAggregateTests
             ]);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
             new Product { Id = productId, Year = 2026, Name = "P", Description = "x",
-                UnitPriceEur = 10m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true },
+                UnitPriceEur = 10m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true, },
         ]);
 
         Order Order(Guid id, Guid season, int qty, decimal paid) => new()
@@ -278,7 +278,7 @@ public class SummaryAggregateTests
                 new OrderLine
                 {
                     Id = Guid.NewGuid(), OrderId = id, ProductId = productId,
-                    Qty = qty, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m
+                    Qty = qty, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m,
                 },
             },
             Payments = paid == 0m
@@ -286,7 +286,7 @@ public class SummaryAggregateTests
                 : new List<Payment>
                 {
                     new() { Id = Guid.NewGuid(), OrderId = id, AmountEur = paid,
-                        MethodName = PaymentMethod.Manual, ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0) }
+                        MethodName = PaymentMethod.Manual, ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0) },
                 },
         };
 
@@ -329,7 +329,7 @@ public class SummaryAggregateTests
         // Catalog price dropped to 8 after the line was added at 10.
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
             new Product { Id = productId, Year = 2026, Name = "Tent", Description = "x",
-                UnitPriceEur = 8m, VatRatePercent = 21m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true },
+                UnitPriceEur = 8m, VatRatePercent = 21m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true, },
         ]);
 
         var order = new Order
@@ -343,7 +343,7 @@ public class SummaryAggregateTests
                 {
                     Id = Guid.NewGuid(), OrderId = orderId, ProductId = productId,
                     Qty = 3, UnitPriceSnapshot = 10m, VatRateSnapshot = 21m
-                }
+                },
             },
         };
         _repo.GetOrdersForCampSeasonsAsync(

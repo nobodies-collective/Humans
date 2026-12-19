@@ -741,7 +741,7 @@ internal sealed class WorkgroupService(
                     c.Response,
                     Hidden = c.HiddenAt is not null,
                     c.HiddenReason,
-                    CreatedAt = c.CreatedAt.ToIso8601()
+                    CreatedAt = c.CreatedAt.ToIso8601(),
                 })
                 .ToList()),
         ];

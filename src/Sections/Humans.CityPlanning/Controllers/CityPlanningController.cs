@@ -350,7 +350,7 @@ internal sealed class CityPlanningController(
                 .OrderBy(g => g.CampName, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g with
                 {
-                    Containers = [.. g.Containers.OrderBy(c => c.Container.Name, StringComparer.OrdinalIgnoreCase)]
+                    Containers = [.. g.Containers.OrderBy(c => c.Container.Name, StringComparer.OrdinalIgnoreCase)],
                 })],
         };
 

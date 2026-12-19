@@ -158,7 +158,7 @@ internal sealed class DebugController(
                 Count = e.Count,
                 AverageMs = Math.Round(e.AverageMilliseconds, 2),
                 MaxMs = Math.Round(e.MaxMilliseconds, 2),
-                TotalMs = Math.Round(e.TotalMilliseconds, 2)
+                TotalMs = Math.Round(e.TotalMilliseconds, 2),
             })],
         };
         return View(model);

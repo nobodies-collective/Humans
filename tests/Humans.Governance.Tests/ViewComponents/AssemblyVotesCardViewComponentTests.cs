@@ -45,7 +45,7 @@ public sealed class AssemblyVotesCardViewComponentTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { User = User } }
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { User = User } },
             },
         };
         return await component.InvokeAsync();

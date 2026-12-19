@@ -448,7 +448,7 @@ public class UserEmailServiceTests
             new()
             {
                 Id = otherId, UserId = userId, Email = "other@example.com",
-                IsVerified = true, IsPrimary = true
+                IsVerified = true, IsPrimary = true,
             },
         };
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
@@ -471,7 +471,7 @@ public class UserEmailServiceTests
             new()
             {
                 Id = targetId, UserId = userId, Email = "unverified@example.com",
-                IsVerified = false, IsPrimary = false
+                IsVerified = false, IsPrimary = false,
             },
         };
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())

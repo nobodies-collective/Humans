@@ -57,7 +57,7 @@ internal static class ScreenProviders
                 id = PleoEntry, family = "CARD_PURCHASE", subFamily = "IN_STORE", status = "COMPLETED",
                 transactionValue = new { currency = "EUR", minors = 500 },
                 merchant = new { name = "Screen market" },
-                note = "Screen card purchase"
+                note = "Screen card purchase",
             }),
         ]);
         card.SearchAccountsAsync(Arg.Any<CancellationToken>()).Returns([]);

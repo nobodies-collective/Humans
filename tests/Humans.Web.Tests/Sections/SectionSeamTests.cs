@@ -78,7 +78,7 @@ public class SectionSeamTests
             new AdminNavItem("Roles",    "CampAdmin", "Roles", null, null, "icon", null),
         ])),
         new Nav(new AdminNavGroup("Governance", [
-            new AdminNavItem("Voting", "GovernanceBoardVoting", "BoardVoting", null, null, "icon", null)
+            new AdminNavItem("Voting", "GovernanceBoardVoting", "BoardVoting", null, null, "icon", null),
         ])),
     ]);
 
@@ -248,7 +248,7 @@ public class SectionSeamTests
                 ViewContext = new ViewContext
                 {
                     HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) }
-                }
+                },
             },
         };
 

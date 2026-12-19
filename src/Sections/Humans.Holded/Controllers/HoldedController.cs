@@ -34,7 +34,7 @@ internal sealed class HoldedController(
                 .Select(group => group with
                 {
                     Accounts = [.. group.Accounts.OrderBy(account => account.Number)],
-                    Subgroups = [.. group.Subgroups.OrderBy(sub => sub.Number).Select(sub => sub with { Accounts = [.. sub.Accounts.OrderBy(account => account.Number)] })]
+                    Subgroups = [.. group.Subgroups.OrderBy(sub => sub.Number).Select(sub => sub with { Accounts = [.. sub.Accounts.OrderBy(account => account.Number)] })],
                 })],
         });
     }

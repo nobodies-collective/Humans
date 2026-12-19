@@ -120,7 +120,7 @@ public sealed class Section :
             AdminLink<FinanceController>("Supplier recon", nameof(FinanceController.SupplierRecon), "fa-solid fa-file-invoice", FinancePolicies.Read),
             AdminLink<FinanceController>("Stripe recon", nameof(FinanceController.StripeRecon), "fa-brands fa-stripe-s", FinancePolicies.Read),
             AdminLink<FinanceController>("Account map", nameof(FinanceController.HoldedAccounts), "fa-solid fa-diagram-project", FinancePolicies.Read),
-            AdminLink<FinanceController>("Unmatched docs", nameof(FinanceController.HoldedUnmatched), "fa-solid fa-question", FinancePolicies.Read)
+            AdminLink<FinanceController>("Unmatched docs", nameof(FinanceController.HoldedUnmatched), "fa-solid fa-question", FinancePolicies.Read),
         ]),
     ];
 

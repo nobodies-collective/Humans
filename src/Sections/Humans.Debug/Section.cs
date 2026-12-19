@@ -29,7 +29,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             Features =
             [
                 Of("Configuration status", ("Board", Allowed), ("Admin", Allowed)),
-            ]
+            ],
         },
     ];
 

@@ -259,7 +259,7 @@ internal sealed class BackdoorIssuesController(
                     actorUserId = c.ActorUserId,
                     actorName = c.ActorDisplayName,
                     actorIsReporter = c.ActorIsReporter,
-                    content = c.Content
+                    content = c.Content,
                 },
                 IssueAuditEvent a => new
                 {
@@ -268,9 +268,9 @@ internal sealed class BackdoorIssuesController(
                     actorUserId = a.ActorUserId,
                     actorName = a.ActorDisplayName,
                     action = a.Action,
-                    description = a.Description
+                    description = a.Description,
                 },
-                _ => throw new NotSupportedException()
+                _ => throw new NotSupportedException(),
             }),
         };
 

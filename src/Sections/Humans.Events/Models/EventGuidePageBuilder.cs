@@ -70,7 +70,7 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                 .Select(g => new ScheduleDayGroup
                 {
                     DayLabel = g.First().DayLabel,
-                    Items = [.. g.OrderBy(i => i.StartAt)]
+                    Items = [.. g.OrderBy(i => i.StartAt)],
                 })],
         };
 
@@ -150,7 +150,7 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                     DayLabel = gateOpeningDate != null
                         ? gateOpeningDate.Value.PlusDays(g.Key).ToWeekdayDayMonth()
                         : g.First().StartAt.Date.ToWeekdayDayMonth(),
-                    Items = [.. g.OrderBy(i => i.StartAt)]
+                    Items = [.. g.OrderBy(i => i.StartAt)],
                 })],
         };
 

@@ -110,7 +110,7 @@ internal sealed class TeamController(
                     GoogleResourceType.DriveFile => "fa-solid fa-file",
                     GoogleResourceType.SharedDrive => "fa-solid fa-hard-drive",
                     GoogleResourceType.Group => "fa-solid fa-users",
-                    _ => "fa-solid fa-link"
+                    _ => "fa-solid fa-link",
                 },
             })],
             Members = members,
@@ -602,7 +602,7 @@ internal sealed class TeamController(
                 GoogleResourceType.SharedDrive => "Shared Drive",
                 GoogleResourceType.Group => "Google Group",
                 GoogleResourceType.DriveFile => "Drive File",
-                _ => r.ResourceType.ToString()
+                _ => r.ResourceType.ToString(),
             },
         });
         return Json(result);

@@ -28,7 +28,7 @@ public class BalanceCalculatorTests
         {
             Lines = new List<OrderLine>
             {
-                new() { Id = lineId, Qty = 2, UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
+                new() { Id = lineId, Qty = 2, UnitPriceSnapshot = 50m, VatRateSnapshot = 21m },
             },
         };
 
@@ -49,7 +49,7 @@ public class BalanceCalculatorTests
         {
             Lines = new List<OrderLine>
             {
-                new() { Id = lineId, Qty = 1, UnitPriceSnapshot = 30m, VatRateSnapshot = 21m, DepositAmountSnapshot = 100m }
+                new() { Id = lineId, Qty = 1, UnitPriceSnapshot = 30m, VatRateSnapshot = 21m, DepositAmountSnapshot = 100m },
             },
         };
 
@@ -76,7 +76,7 @@ public class BalanceCalculatorTests
             Payments = new List<Payment>
             {
                 new() { AmountEur = 50m, MethodName = PaymentMethod.Stripe },
-                new() { AmountEur = -10m, MethodName = PaymentMethod.Manual }
+                new() { AmountEur = -10m, MethodName = PaymentMethod.Manual },
             },
         };
 
@@ -101,7 +101,7 @@ public class BalanceCalculatorTests
             Payments = new List<Payment>
             {
                 new() { AmountEur = 150m, MethodName = PaymentMethod.Stripe },
-                new() { AmountEur = 30m, MethodName = PaymentMethod.DepositReturn }
+                new() { AmountEur = 30m, MethodName = PaymentMethod.DepositReturn },
             },
         };
 
@@ -146,7 +146,7 @@ public class BalanceCalculatorTests
             {
                 new() { AmountEur = 40m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid },
                 new() { AmountEur = 30m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Pending },
-                new() { AmountEur = 25m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Failed }
+                new() { AmountEur = 25m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Failed },
             },
         };
 
@@ -168,7 +168,7 @@ public class BalanceCalculatorTests
             },
             Payments = new List<Payment>
             {
-                new() { AmountEur = 50m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Pending }
+                new() { AmountEur = 50m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Pending },
             },
         };
 
@@ -206,7 +206,7 @@ public class BalanceCalculatorTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), ProductId = productId, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, DepositAmountSnapshot = 10m }
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, DepositAmountSnapshot = 10m },
             },
         };
         var current = Prices((productId, 60m, 10m, 25m));
@@ -262,7 +262,7 @@ public class BalanceCalculatorTests
             },
             Payments = new List<Payment>
             {
-                new() { AmountEur = 100m, MethodName = PaymentMethod.Stripe }
+                new() { AmountEur = 100m, MethodName = PaymentMethod.Stripe },
             },
         };
         var current = Prices((productId, 60m, 0m, null));
@@ -279,7 +279,7 @@ public class BalanceCalculatorTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), ProductId = productId, Qty = 2,
-                        UnitPriceSnapshot = snapshotUnit, VatRateSnapshot = snapshotVat }
+                        UnitPriceSnapshot = snapshotUnit, VatRateSnapshot = snapshotVat },
             },
         };
 

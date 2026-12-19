@@ -98,7 +98,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             // so a Board gate would leave authors with a page they may use and no way to reach it.
             AdminLink<SurveyAdminController>("Surveys", nameof(SurveyAdminController.Index), "fa-solid fa-square-poll-vertical", PolicyNames.AppAccess),
             AdminLink<SurveyAdminController>("Approvals", nameof(SurveyAdminController.Queue), "fa-solid fa-square-poll-vertical", SurveysPolicies.Read,
-                pillCount: PillCounts.PendingApprovalQueueAsync)
+                pillCount: PillCounts.PendingApprovalQueueAsync),
         ]),
     ];
 

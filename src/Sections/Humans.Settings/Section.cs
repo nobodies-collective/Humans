@@ -49,7 +49,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<SettingsController>("Event settings", nameof(SettingsController.Index), "fa-solid fa-calendar-days", PolicyNames.AdminOnly, weight: 0)
+            AdminLink<SettingsController>("Event settings", nameof(SettingsController.Index), "fa-solid fa-calendar-days", PolicyNames.AdminOnly, weight: 0),
         ]),
     ];
 

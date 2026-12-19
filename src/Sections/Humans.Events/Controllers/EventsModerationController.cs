@@ -364,7 +364,7 @@ Guid? eventSettingsId = null)
                     ActorUserId = a.ActorUserId,
                     Action = a.Action,
                     Reason = a.Reason,
-                    CreatedAt = ToLocalDateTime(a.CreatedAt, tz)
+                    CreatedAt = ToLocalDateTime(a.CreatedAt, tz),
                 })],
         };
     }

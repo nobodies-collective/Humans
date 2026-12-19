@@ -765,7 +765,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
                 Visibility = ContactFieldVisibility.BoardOnly,
                 DisplayOrder = 3,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             },
         };
 

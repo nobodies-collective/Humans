@@ -72,7 +72,7 @@ internal sealed class ShiftDashboardPageBuilder(
                         Subgroups = [.. r.Subgroups
                             .OrderByDescending(s => s.IsDirect)
                             .ThenBy(s => s.TotalSlots == 0 ? 0 : 100.0 * s.FilledSlots / s.TotalSlots)
-                            .ThenBy(s => s.Name, StringComparer.Ordinal)]
+                            .ThenBy(s => s.Name, StringComparer.Ordinal)],
                     })],
             },
             CoordinatorActivity = OrderCoordinatorRows(coordinatorActivity),

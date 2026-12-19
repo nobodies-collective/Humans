@@ -438,7 +438,7 @@ internal sealed class TeamService(
             TeamRoles = tm.RoleAssignments.Select(tra => new
             {
                 RoleName = tra.TeamRoleDefinition.Name,
-                AssignedAt = tra.AssignedAt.ToIso8601()
+                AssignedAt = tra.AssignedAt.ToIso8601(),
             }),
         }).ToList());
 
@@ -454,7 +454,7 @@ internal sealed class TeamService(
             {
                 h.Status,
                 ChangedAt = h.ChangedAt.ToIso8601(),
-                h.Notes
+                h.Notes,
             }).ToList(),
         }).ToList());
 

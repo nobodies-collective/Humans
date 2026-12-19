@@ -104,7 +104,7 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                 IncomeTotal = unscheduledIncome,
                 ExpenseTotal = unscheduledExpense,
                 Net = unscheduledIncome + unscheduledExpense,
-                Categories = unscheduledCategories
+                Categories = unscheduledCategories,
             },
         };
     }

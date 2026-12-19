@@ -44,7 +44,7 @@ public class ShiftDashboardControllerTests
                 Subgroup("Power", false, 3, 2),
                 Subgroup("Zero", false, 0, 0),
                 Subgroup("Plumbing", false, 3, 0),
-                Subgroup("Direct", true, 3, 3)
+                Subgroup("Direct", true, 3, 3),
             ]),
         ]);
         var recent = Instant.FromUtc(2026, 7, 1, 12, 0);

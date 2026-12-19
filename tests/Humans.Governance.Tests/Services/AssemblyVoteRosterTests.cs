@@ -181,7 +181,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                 UserName = "s@x.com",
                 Email = "s@x.com",
                 PreferredLanguage = "en",
-                State = UserState.Suspended
+                State = UserState.Suspended,
             }),
         };
         _fx.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())

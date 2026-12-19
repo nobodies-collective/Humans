@@ -82,7 +82,7 @@ public class ExpenseReportServiceGdprTests
                 SortOrder = 1,
                 AttachmentId = null,
                 Attachment = null,
-            }
+            },
         },
     };
 

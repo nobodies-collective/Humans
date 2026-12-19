@@ -363,7 +363,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                     RequestServices = services,
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                         [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "Test"))
-                }
+                },
             },
         };
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
@@ -1442,7 +1442,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
                         new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test"))
-                }
+                },
             },
         };
 
@@ -1473,7 +1473,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
                         new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test"))
-                }
+                },
             },
         };
 

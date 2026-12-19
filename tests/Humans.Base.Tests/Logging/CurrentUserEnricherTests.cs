@@ -17,7 +17,7 @@ public class CurrentUserEnricherTests
         {
             HttpContext = new DefaultHttpContext
             {
-                User = BuildAuthenticatedPrincipal(userId)
+                User = BuildAuthenticatedPrincipal(userId),
             },
         };
         var enricher = new CurrentUserEnricher(accessor);
@@ -38,7 +38,7 @@ public class CurrentUserEnricherTests
         {
             HttpContext = new DefaultHttpContext
             {
-                User = new ClaimsPrincipal(new ClaimsIdentity()) // no auth scheme = unauthenticated
+                User = new ClaimsPrincipal(new ClaimsIdentity()), // no auth scheme = unauthenticated
             },
         };
         var enricher = new CurrentUserEnricher(accessor);
