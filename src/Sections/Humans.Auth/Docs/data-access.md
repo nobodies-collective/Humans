@@ -53,6 +53,8 @@ Repository: `ISystemRoleRepository`.
 |-------|------------|
 | `Auth.HeldRoles` TrackedCache (`CachingSystemRoleService`, injected concretely) | yes (wholesale `Clear()` right after each repository write) |
 
+The handovers `auth.role-renames` and `auth.end-retired-roles` (`Data/RoleRenamesHandover.cs`, `Data/RetiredRolesHandover.cs`) write `auth_role_assignments` in SQL, outside the repository and the cache: retired, they run at start-up before the cache warms, so they have no reload.
+
 Cross-section calls via `IUserService`, `ISystemTeamSync`,
 `IAuditLogService`, `INotificationEmitter`. Implements `IUserDataContributor` for GDPR exports
 and `IUserMerge` for account merges.

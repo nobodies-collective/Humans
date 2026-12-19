@@ -31,6 +31,7 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionHelp,
     ISectionAdminNav,
+    ISectionHandovers,
     ISectionRoles,
     IUserPart
 {
@@ -114,6 +115,8 @@ public sealed class Section :
             AdminLink<SystemRolePermissionsController>("Role permissions", nameof(SystemRolePermissionsController.Index), "fa-solid fa-key", PolicyNames.AdminOnly, weight: 11)
         ])
     ];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [RetiredRolesHandover.Handover, RoleRenamesHandover.Handover];
 
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
