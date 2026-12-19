@@ -11,14 +11,6 @@
             <span class="badge bg-danger ms-1">@Localizer["Workgroups_RegistrationOverdue"]</span>
         }
     </text>;
-    var pendingTable = TableModel.For(Model.Pending)
-        .Link(SharedLocalizer["Common_General"], w => w.Name, w => Url.Action("Details", new { slug = w.Slug }))
-        .Template(Localizer["Workgroups_Coordinators"], coordinatorsCell)
-        .Template(SharedLocalizer["Common_Status"], pendingStatusCell)
-        .Column(Localizer["Workgroups_AppliedOn"], w => w.AppliedAt, o => o.Date())
-        .Css("align-middle")
-        .Empty(Localizer["Workgroups_NoPending"].Value)
-        .Build();
 
     Func<WorkgroupInfo, IHtmlContent> archiveStatusCell = @<text>
         <status-badge value="@item.Status" localizer="@Localizer" />
@@ -27,14 +19,6 @@
             <span class="text-muted small ms-1">(@Localizer.EnumDisplay(reason))</span>
         }
     </text>;
-    var archiveTable = TableModel.For(Model.Archive)
-        .Link(SharedLocalizer["Common_General"], w => w.Name, w => Url.Action("Details", new { slug = w.Slug }))
-        .Template(SharedLocalizer["Common_Status"], archiveStatusCell)
-        .Column(Localizer["Workgroups_Reasons"], w => w.Reasons, o => o.Css("small text-muted"))
-        .Column(Localizer["Workgroups_Ended"], w => w.EndedAt, o => o.Date())
-        .Css("align-middle")
-        .Empty(Localizer["Workgroups_NoArchive"].Value)
-        .Build();
 
 }
 
@@ -90,7 +74,35 @@ else
 }
 
 <h2 class="h4 mt-4">@Localizer["Workgroups_Pending"] <span class="badge bg-secondary">@Model.Pending.Count</span></h2>
-<partial name="_Table" model="pendingTable" />
+@if (Model.Pending.Count == 0)
+{
+    <empty-state>@Localizer["Workgroups_NoPending"]</empty-state>
+}
+else
+{
+    var pendingTable = TableModel.For(Model.Pending)
+        .Link(SharedLocalizer["Common_General"], w => w.Name, w => Url.Action("Details", new { slug = w.Slug }))
+        .Template(Localizer["Workgroups_Coordinators"], coordinatorsCell)
+        .Template(SharedLocalizer["Common_Status"], pendingStatusCell)
+        .Column(Localizer["Workgroups_AppliedOn"], w => w.AppliedAt, o => o.Date())
+        .Css("align-middle")
+        .Build();
+    <partial name="_Table" model="pendingTable" />
+}
 
 <h2 class="h4 mt-4">@Localizer["Workgroups_Archive"] <span class="badge bg-secondary">@Model.Archive.Count</span></h2>
-<partial name="_Table" model="archiveTable" />
+@if (Model.Archive.Count == 0)
+{
+    <empty-state>@Localizer["Workgroups_NoArchive"]</empty-state>
+}
+else
+{
+    var archiveTable = TableModel.For(Model.Archive)
+        .Link(SharedLocalizer["Common_General"], w => w.Name, w => Url.Action("Details", new { slug = w.Slug }))
+        .Template(SharedLocalizer["Common_Status"], archiveStatusCell)
+        .Column(Localizer["Workgroups_Reasons"], w => w.Reasons, o => o.Css("small text-muted"))
+        .Column(Localizer["Workgroups_Ended"], w => w.EndedAt, o => o.Date())
+        .Css("align-middle")
+        .Build();
+    <partial name="_Table" model="archiveTable" />
+}

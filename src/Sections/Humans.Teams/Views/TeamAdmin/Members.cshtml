@@ -214,7 +214,7 @@
                     <form asp-controller="TeamAdmin" asp-action="ProvisionEmail" asp-route-slug="@Model.TeamSlug" asp-route-userId="@item.LiveUserId" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
                         <div class="input-group input-group-sm flex-nowrap">
-                            <input type="text" name="emailPrefix" class="form-control form-control-sm w-auto"
+                            <input type="text" name="emailPrefix" class="form-control form-control-sm w-auto flex-grow-0"
                                    size="12" placeholder="username" required />
                             <span class="input-group-text">@@nobodies.team</span>
                             <button type="submit" class="btn btn-sm btn-outline-primary"

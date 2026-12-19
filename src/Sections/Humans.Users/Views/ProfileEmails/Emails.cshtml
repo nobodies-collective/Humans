@@ -87,7 +87,7 @@
             <div class="card-header">
                 <h5 class="mb-0">@Localizer["Users_Emails_YourEmails"]</h5>
             </div>
-            <div class="card-body p-0">
+            <div class="card-body p-2 p-md-0">
                 @if (Model.WorkspaceLockedEmailId.HasValue)
                 {
                     <div class="px-3 pt-3">
@@ -96,207 +96,211 @@
                         </small>
                     </div>
                 }
-                @{
-                    Func<EmailRowViewModel, IHtmlContent> emailCell = @<text>
-                        <code>@item.Email</code>
-                        @if (item.HasOrphanProviderTag)
-                        {
-                            <div class="small text-warning">
-                                <i class="fa-solid fa-triangle-exclamation me-1"></i>
-                                @Localizer["Users_EmailGrid_OrphanProviderTag", item.Provider ?? string.Empty]
-                            </div>
-                        }
-                    </text>;
-                    Func<EmailRowViewModel, IHtmlContent> statusCell = @<text>
-                        @if (item.IsVerified)
-                        {
-                            <span class="badge bg-success">
-                                <i class="fa-solid fa-check me-1"></i>@Localizer["Users_EmailGrid_StatusVerified"]
-                            </span>
-                        }
-                        else if (item.IsPendingVerification)
-                        {
-                            <span class="badge bg-warning text-dark">
-                                <i class="fa-solid fa-clock me-1"></i>@Localizer["Users_EmailGrid_StatusPending"]
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary">@Localizer["Users_Emails_Unverified"]</span>
-                        }
-                    </text>;
-                    Func<EmailRowViewModel, IHtmlContent> primaryCell = @<text>
-                        @{
-                            var workspaceLocked = Model.WorkspaceLockedEmailId.HasValue;
-                            var isLockedRow = workspaceLocked && Model.WorkspaceLockedEmailId == item.Id;
-                            var primaryChecked = isLockedRow ? true : item.IsPrimary;
-                            var primaryDisabled = workspaceLocked || !item.IsVerified;
-                        }
-                        @* Buttons, not radios: independent forms can't form a radio group, and admins need to unselect. *@
-                        @{
-                            var showClearPrimary = !isLockedRow && item.IsPrimary
-                                && hasMultiplePrimary;
-                        }
-                        @if (primaryChecked)
-                        {
-                            <span class="d-inline-flex align-items-center">
-                                <i class="fa-solid fa-circle-check text-success me-1" role="img" aria-label="@Localizer["Users_EmailGrid_Primary"]"></i>
-                                @if (showClearPrimary && canEdit)
-                                {
-                                    <form asp-action="@(Model.IsAdminContext ? "AdminClearPrimary" : "ClearPrimary")"
-                                          asp-route-id="@(Model.IsAdminContext ? Model.TargetUserId : (Guid?)null)"
-                                          method="post" class="d-inline ms-1"
-                                          data-confirm="@Localizer["Users_EmailGrid_ConfirmClearPrimary"].Value">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="emailId" value="@item.Id" />
-                                        <button type="submit" class="btn btn-link btn-sm text-muted p-0"
-                                                title="@Localizer["Users_EmailGrid_Clear"].Value">
-                                            <i class="fa-solid fa-xmark"></i>
-                                        </button>
-                                    </form>
-                                }
-                            </span>
-                        }
-                        else if (!primaryDisabled && !canEdit)
-                        {
-                            <span class="text-muted small">—</span>
-                        }
-                        else if (!primaryDisabled)
-                        {
-                            <form asp-action="@(Model.IsAdminContext ? "AdminSetPrimary" : "SetPrimary")"
-                                  asp-route-id="@(Model.IsAdminContext ? Model.TargetUserId : (Guid?)null)"
-                                  method="post" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="emailId" value="@item.Id" />
-                                <button type="submit" class="btn btn-outline-secondary btn-sm">
-                                    @Localizer["Users_EmailGrid_SetPrimary"]
-                                </button>
-                            </form>
-                        }
-                        else if (workspaceLocked && item.IsVerified)
-                        {
-                            @* Verified but Workspace lock held elsewhere — don't claim "verify first" *@
-                            <span class="text-muted small" title="@Localizer["Users_EmailGrid_WorkspaceLocked"].Value">—</span>
-                        }
-                        else
-                        {
-                            <span class="text-muted small">@Localizer["Users_Emails_VerifyFirst"]</span>
-                        }
-                    </text>;
-                    Func<EmailRowViewModel, IHtmlContent> googleCell = @<text>
-                        <div title="@Localizer["Users_EmailGrid_GoogleColumnTooltip"]">
-                            <vc:workspace-identity user-id="@Model.TargetUserId" mode="cell" email-id="@item.Id" admin-context="@Model.IsAdminContext" />
-                        </div>
-                    </text>;
-                    Func<EmailRowViewModel, IHtmlContent> visibilityCell = @<text>
-                        @if (item.IsVerified)
-                        {
-                            <form asp-action="@(Model.IsAdminContext ? "AdminSetVisibility" : "SetEmailVisibility")"
-                                  asp-route-id="@(Model.IsAdminContext ? Model.TargetUserId : (Guid?)null)"
-                                  method="post" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="emailId" value="@item.Id" />
-                                <select name="visibility" class="form-select form-select-sm js-auto-submit w-auto d-inline-block"
-                                        aria-label="@Localizer["Users_EmailGrid_Visibility"]"
-                                        disabled="@(canEdit ? null : "disabled")">
-                                    <option value="" selected="@(item.Visibility == null ? "selected" : null)">@Localizer["Users_Emails_Visibility_Hidden"]</option>
-                                    <option value="AllActiveProfiles" selected="@(item.Visibility == ContactFieldVisibility.AllActiveProfiles ? "selected" : null)">@Localizer["Users_Emails_Visibility_AllHumans"]</option>
-                                    <option value="MyTeams" selected="@(item.Visibility == ContactFieldVisibility.MyTeams ? "selected" : null)">@Localizer["Users_Emails_Visibility_MyTeams"]</option>
-                                    <option value="CoordinatorsAndBoard" selected="@(item.Visibility == ContactFieldVisibility.CoordinatorsAndBoard ? "selected" : null)">@Localizer["Users_Emails_Visibility_CoordinatorsBoard"]</option>
-                                    <option value="BoardOnly" selected="@(item.Visibility == ContactFieldVisibility.BoardOnly ? "selected" : null)">@Localizer["Users_Emails_Visibility_BoardOnly"]</option>
-                                </select>
-                            </form>
-                        }
-                        else
-                        {
-                            <span class="text-muted small">—</span>
-                        }
-                    </text>;
-                    Func<EmailRowViewModel, IHtmlContent> actionsCell = @<text>
-                        @if (canManuallyVerify && !item.IsVerified && string.IsNullOrEmpty(item.Provider))
-                        {
-                            <form asp-action="AdminVerifyEmail"
-                                  asp-route-id="@Model.TargetUserId"
-                                  method="post" class="d-inline me-1"
-                                  data-confirm="@Localizer["Users_EmailGrid_ConfirmAdminVerify"].Value">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="emailId" value="@item.Id" />
-                                <button type="submit" class="btn btn-outline-success btn-sm">
-                                    <i class="fa-solid fa-check me-1"></i>@Localizer["Users_EmailGrid_AdminVerify"]
-                                </button>
-                            </form>
-                        }
-                        @* No destructive action on the last remaining email row *@
-                        @if (Model.Emails.Count > 1 && canEdit)
-                        {
-                            @if (!string.IsNullOrEmpty(item.Provider))
+                @if (Model.Emails.Count == 0)
+                {
+                    <empty-state class="p-3">@Localizer["Users_EmailGrid_Empty"]</empty-state>
+                }
+                else
+                {
+                        Func<EmailRowViewModel, IHtmlContent> emailCell = @<text>
+                            <code>@item.Email</code>
+                            @if (item.HasOrphanProviderTag)
                             {
-                                @if (Model.IsAdminContext)
-                                {
-                                    <form asp-action="AdminUnlink"
-                                          asp-route-id="@Model.TargetUserId"
-                                          asp-route-emailId="@item.Id"
-                                          method="post" class="d-inline"
-                                          data-confirm="@Localizer["Users_EmailGrid_ConfirmUnlink"].Value">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-outline-warning btn-sm">
-                                            <i class="fa-solid fa-link-slash me-1"></i>@Localizer["Users_EmailGrid_Unlink"]
-                                        </button>
-                                    </form>
-                                }
-                                else
-                                {
-                                    <form asp-action="Unlink"
-                                          asp-route-id="@item.Id"
-                                          method="post" class="d-inline"
-                                          data-confirm="@Localizer["Users_EmailGrid_ConfirmUnlink"].Value">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-outline-warning btn-sm">
-                                            <i class="fa-solid fa-link-slash me-1"></i>@Localizer["Users_EmailGrid_Unlink"]
-                                        </button>
-                                    </form>
-                                }
+                                <div class="small text-warning">
+                                    <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                                    @Localizer["Users_EmailGrid_OrphanProviderTag", item.Provider ?? string.Empty]
+                                </div>
                             }
-                            @* Never offer delete for the primary (promote another first) or a
-                               ticket-linked email. Admins use AdminDelete, which re-validates. *@
-                            else if (item.IsPrimary)
+                        </text>;
+                        Func<EmailRowViewModel, IHtmlContent> statusCell = @<text>
+                            @if (item.IsVerified)
                             {
-                                <span class="text-muted small" title="@Localizer["Users_EmailGrid_DeletePrimaryBlocked"].Value">
-                                    <i class="fa-solid fa-lock me-1"></i>@Localizer["Users_EmailGrid_DeletePrimaryBlocked"]
+                                <span class="badge bg-success">
+                                    <i class="fa-solid fa-check me-1"></i>@Localizer["Users_EmailGrid_StatusVerified"]
                                 </span>
                             }
-                            else if (item.IsTicketLinked)
+                            else if (item.IsPendingVerification)
                             {
-                                <span class="text-muted small" title="@Localizer["Users_EmailGrid_DeleteTicketLinkedBlocked"].Value">
-                                    <i class="fa-solid fa-ticket me-1"></i>@Localizer["Users_EmailGrid_DeleteTicketLinkedBlocked"]
+                                <span class="badge bg-warning text-dark">
+                                    <i class="fa-solid fa-clock me-1"></i>@Localizer["Users_EmailGrid_StatusPending"]
                                 </span>
                             }
                             else
                             {
-                                <form asp-action="@(Model.IsAdminContext ? "AdminDeleteEmail" : "DeleteEmail")"
+                                <span class="badge bg-secondary">@Localizer["Users_Emails_Unverified"]</span>
+                            }
+                        </text>;
+                        Func<EmailRowViewModel, IHtmlContent> primaryCell = @<text>
+                            @{
+                                var workspaceLocked = Model.WorkspaceLockedEmailId.HasValue;
+                                var isLockedRow = workspaceLocked && Model.WorkspaceLockedEmailId == item.Id;
+                                var primaryChecked = isLockedRow ? true : item.IsPrimary;
+                                var primaryDisabled = workspaceLocked || !item.IsVerified;
+                            }
+                            @* Buttons, not radios: independent forms can't form a radio group, and admins need to unselect. *@
+                            @{
+                                var showClearPrimary = !isLockedRow && item.IsPrimary
+                                    && hasMultiplePrimary;
+                            }
+                            @if (primaryChecked)
+                            {
+                                <span class="d-inline-flex align-items-center">
+                                    <i class="fa-solid fa-circle-check text-success me-1" role="img" aria-label="@Localizer["Users_EmailGrid_Primary"]"></i>
+                                    @if (showClearPrimary && canEdit)
+                                    {
+                                        <form asp-action="@(Model.IsAdminContext ? "AdminClearPrimary" : "ClearPrimary")"
+                                              asp-route-id="@(Model.IsAdminContext ? Model.TargetUserId : (Guid?)null)"
+                                              method="post" class="d-inline ms-1"
+                                              data-confirm="@Localizer["Users_EmailGrid_ConfirmClearPrimary"].Value">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="emailId" value="@item.Id" />
+                                            <button type="submit" class="btn btn-link btn-sm text-muted p-0"
+                                                    title="@Localizer["Users_EmailGrid_Clear"].Value">
+                                                <i class="fa-solid fa-xmark"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </span>
+                            }
+                            else if (!primaryDisabled && !canEdit)
+                            {
+                                <span class="text-muted small">—</span>
+                            }
+                            else if (!primaryDisabled)
+                            {
+                                <form asp-action="@(Model.IsAdminContext ? "AdminSetPrimary" : "SetPrimary")"
                                       asp-route-id="@(Model.IsAdminContext ? Model.TargetUserId : (Guid?)null)"
-                                      method="post" class="d-inline"
-                                      data-confirm="@Localizer["Users_Emails_ConfirmRemove"].Value">
+                                      method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="emailId" value="@item.Id" />
-                                    <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="@SharedLocalizer["Common_Delete"]">
-                                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                        @Localizer["Users_EmailGrid_SetPrimary"]
                                     </button>
                                 </form>
                             }
-                        }
-                    </text>;
-                    var emailsTable = TableModel.For(Model.Emails)
-                        .Template(Localizer["Users_EmailGrid_Email"].Value, emailCell, c => c.Phone(PhonePriority.Primary), sortBy: r => r.Email)
-                        .Template(Localizer["Users_EmailGrid_Status"].Value, statusCell, c => c.Phone(PhonePriority.Key))
-                        .Template(Localizer["Users_EmailGrid_Primary"].Value, primaryCell, c => c.NoSort().Phone(PhonePriority.Key))
-                        .Template(Localizer["Users_EmailGrid_Google"].Value, googleCell, c => c.NoSort().Phone(PhonePriority.Key))
-                        .Template(Localizer["Users_EmailGrid_Visibility"].Value, visibilityCell, c => c.NoSort().Phone(PhonePriority.Key))
-                        .Template(Localizer["Users_EmailGrid_Actions"].Value, actionsCell, c => c.NoSort().End().Phone(PhonePriority.Action))
-                        .Empty(Localizer["Users_EmailGrid_Empty"].Value)
-                        .Build();
+                            else if (workspaceLocked && item.IsVerified)
+                            {
+                                @* Verified but Workspace lock held elsewhere — don't claim "verify first" *@
+                                <span class="text-muted small" title="@Localizer["Users_EmailGrid_WorkspaceLocked"].Value">—</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">@Localizer["Users_Emails_VerifyFirst"]</span>
+                            }
+                        </text>;
+                        Func<EmailRowViewModel, IHtmlContent> googleCell = @<text>
+                            <div title="@Localizer["Users_EmailGrid_GoogleColumnTooltip"]">
+                                <vc:workspace-identity user-id="@Model.TargetUserId" mode="cell" email-id="@item.Id" admin-context="@Model.IsAdminContext" />
+                            </div>
+                        </text>;
+                        Func<EmailRowViewModel, IHtmlContent> visibilityCell = @<text>
+                            @if (item.IsVerified)
+                            {
+                                <form asp-action="@(Model.IsAdminContext ? "AdminSetVisibility" : "SetEmailVisibility")"
+                                      asp-route-id="@(Model.IsAdminContext ? Model.TargetUserId : (Guid?)null)"
+                                      method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="emailId" value="@item.Id" />
+                                    <select name="visibility" class="form-select form-select-sm js-auto-submit w-auto d-inline-block"
+                                            aria-label="@Localizer["Users_EmailGrid_Visibility"]"
+                                            disabled="@(canEdit ? null : "disabled")">
+                                        <option value="" selected="@(item.Visibility == null ? "selected" : null)">@Localizer["Users_Emails_Visibility_Hidden"]</option>
+                                        <option value="AllActiveProfiles" selected="@(item.Visibility == ContactFieldVisibility.AllActiveProfiles ? "selected" : null)">@Localizer["Users_Emails_Visibility_AllHumans"]</option>
+                                        <option value="MyTeams" selected="@(item.Visibility == ContactFieldVisibility.MyTeams ? "selected" : null)">@Localizer["Users_Emails_Visibility_MyTeams"]</option>
+                                        <option value="CoordinatorsAndBoard" selected="@(item.Visibility == ContactFieldVisibility.CoordinatorsAndBoard ? "selected" : null)">@Localizer["Users_Emails_Visibility_CoordinatorsBoard"]</option>
+                                        <option value="BoardOnly" selected="@(item.Visibility == ContactFieldVisibility.BoardOnly ? "selected" : null)">@Localizer["Users_Emails_Visibility_BoardOnly"]</option>
+                                    </select>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">—</span>
+                            }
+                        </text>;
+                        Func<EmailRowViewModel, IHtmlContent> actionsCell = @<text>
+                            @if (canManuallyVerify && !item.IsVerified && string.IsNullOrEmpty(item.Provider))
+                            {
+                                <form asp-action="AdminVerifyEmail"
+                                      asp-route-id="@Model.TargetUserId"
+                                      method="post" class="d-inline me-1"
+                                      data-confirm="@Localizer["Users_EmailGrid_ConfirmAdminVerify"].Value">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="emailId" value="@item.Id" />
+                                    <button type="submit" class="btn btn-outline-success btn-sm">
+                                        <i class="fa-solid fa-check me-1"></i>@Localizer["Users_EmailGrid_AdminVerify"]
+                                    </button>
+                                </form>
+                            }
+                            @* No destructive action on the last remaining email row *@
+                            @if (Model.Emails.Count > 1 && canEdit)
+                            {
+                                @if (!string.IsNullOrEmpty(item.Provider))
+                                {
+                                    @if (Model.IsAdminContext)
+                                    {
+                                        <form asp-action="AdminUnlink"
+                                              asp-route-id="@Model.TargetUserId"
+                                              asp-route-emailId="@item.Id"
+                                              method="post" class="d-inline"
+                                              data-confirm="@Localizer["Users_EmailGrid_ConfirmUnlink"].Value">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-outline-warning btn-sm">
+                                                <i class="fa-solid fa-link-slash me-1"></i>@Localizer["Users_EmailGrid_Unlink"]
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="Unlink"
+                                              asp-route-id="@item.Id"
+                                              method="post" class="d-inline"
+                                              data-confirm="@Localizer["Users_EmailGrid_ConfirmUnlink"].Value">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-outline-warning btn-sm">
+                                                <i class="fa-solid fa-link-slash me-1"></i>@Localizer["Users_EmailGrid_Unlink"]
+                                            </button>
+                                        </form>
+                                    }
+                                }
+                                @* Never offer delete for the primary (promote another first) or a
+                                   ticket-linked email. Admins use AdminDelete, which re-validates. *@
+                                else if (item.IsPrimary)
+                                {
+                                    <span class="text-muted small" title="@Localizer["Users_EmailGrid_DeletePrimaryBlocked"].Value">
+                                        <i class="fa-solid fa-lock me-1"></i>@Localizer["Users_EmailGrid_DeletePrimaryBlocked"]
+                                    </span>
+                                }
+                                else if (item.IsTicketLinked)
+                                {
+                                    <span class="text-muted small" title="@Localizer["Users_EmailGrid_DeleteTicketLinkedBlocked"].Value">
+                                        <i class="fa-solid fa-ticket me-1"></i>@Localizer["Users_EmailGrid_DeleteTicketLinkedBlocked"]
+                                    </span>
+                                }
+                                else
+                                {
+                                    <form asp-action="@(Model.IsAdminContext ? "AdminDeleteEmail" : "DeleteEmail")"
+                                          asp-route-id="@(Model.IsAdminContext ? Model.TargetUserId : (Guid?)null)"
+                                          method="post" class="d-inline"
+                                          data-confirm="@Localizer["Users_Emails_ConfirmRemove"].Value">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="emailId" value="@item.Id" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="@SharedLocalizer["Common_Delete"]">
+                                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                }
+                            }
+                        </text>;
+                        var emailsTable = TableModel.For(Model.Emails)
+                            .Template(Localizer["Users_EmailGrid_Email"].Value, emailCell, c => c.Phone(PhonePriority.Primary), sortBy: r => r.Email)
+                            .Template(Localizer["Users_EmailGrid_Status"].Value, statusCell, c => c.Phone(PhonePriority.Key))
+                            .Template(Localizer["Users_EmailGrid_Primary"].Value, primaryCell, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Users_EmailGrid_Google"].Value, googleCell, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Users_EmailGrid_Visibility"].Value, visibilityCell, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Users_EmailGrid_Actions"].Value, actionsCell, c => c.NoSort().End().Phone(PhonePriority.Action))
+                            .Build();
+                    <partial name="_Table" model="emailsTable" />
                 }
-                <partial name="_Table" model="emailsTable" />
             </div>
         </div>
 
@@ -305,7 +309,7 @@
         {
             <div class="card mb-4 border-danger" id="userinfo-emails">
                 <div class="card-header">
-                    <h5 class="mb-0 text-danger"><i class="fa-solid fa-user-shield me-1"></i><code>UserInfo</code> derived emails <small class="ms-2 opacity-75">(Admin only)</small></h5>
+                    <h5 class="mb-0 text-danger"><i class="fa-solid fa-user-shield me-1"></i><code>UserInfo</code> derived emails <small class="ms-2">(Admin only)</small></h5>
                 </div>
                 <div class="card-body p-0">
                     @{
@@ -328,7 +332,7 @@
         {
             <div class="card mb-4 border-danger" id="external-logins">
                 <div class="card-header">
-                    <h5 class="mb-0 text-danger"><i class="fa-solid fa-user-shield me-1"></i>AspNetUserLogins <small class="ms-2 opacity-75">(Admin only)</small></h5>
+                    <h5 class="mb-0 text-danger"><i class="fa-solid fa-user-shield me-1"></i>AspNetUserLogins <small class="ms-2">(Admin only)</small></h5>
                     <small class="text-muted">Authoritative store for OAuth identity. The <code>UserEmail</code> provider tag above is a per-row pointer; this is the truth.</small>
                 </div>
                 <div class="card-body p-0">
@@ -364,7 +368,7 @@
             @* Admin raw UserEmail dump — diagnostic, no formatting *@
             <div class="card mb-4 border-danger" id="raw-user-emails">
                 <div class="card-header">
-                    <h5 class="mb-0 text-danger"><i class="fa-solid fa-user-shield me-1"></i>Raw <code>user_emails</code> rows <small class="ms-2 opacity-75">(Admin only)</small></h5>
+                    <h5 class="mb-0 text-danger"><i class="fa-solid fa-user-shield me-1"></i>Raw <code>user_emails</code> rows <small class="ms-2">(Admin only)</small></h5>
                     <small class="text-muted">Every column verbatim. Admin diagnostic.</small>
                 </div>
                 <div class="card-body p-0">
@@ -399,7 +403,7 @@
             {
                 <div class="card mb-4 border-danger" id="admin-add-verified">
                     <div class="card-header">
-                        <h5 class="mb-0 text-danger"><i class="fa-solid fa-user-shield me-1"></i>Add verified email directly <small class="ms-2 opacity-75">(Admin only)</small></h5>
+                        <h5 class="mb-0 text-danger"><i class="fa-solid fa-user-shield me-1"></i>Add verified email directly <small class="ms-2">(Admin only)</small></h5>
                         <small class="text-muted">Inserts a verified <code>user_emails</code> row with no verification flow. Use to restore a row deleted in error.</small>
                     </div>
                     <div class="card-body">
