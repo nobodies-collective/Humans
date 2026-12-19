@@ -17,6 +17,7 @@ using Humans.Teams.Data;
 using Humans.Teams.Domain;
 using Humans.Teams.Services;
 using Humans.Teams.Mcp;
+using Humans.Teams.Models;
 using Humans.Teams.Services.Demo;
 using Humans.Base.Demo;
 using Humans.Teams.ViewComponents;
@@ -78,6 +79,10 @@ public sealed class Section :
             [TeamJoinRequestStatus.Approved] = "bg-success",
             [TeamJoinRequestStatus.Rejected] = "bg-danger",
             [TeamJoinRequestStatus.Withdrawn] = "bg-secondary",
+
+            [TeamFlag.Active] = "bg-success",
+            [TeamFlag.Inactive] = "bg-secondary",
+            [TeamFlag.Hidden] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, TeamsAuditActions>();

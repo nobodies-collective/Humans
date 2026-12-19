@@ -39,17 +39,17 @@
         }
         @if (w.IsSensitive)
         {
-            <span class="badge bg-dark"><i class="fa-solid fa-lock me-1"></i>@Localizer["Workgroups_Sensitive"]</span>
+            <status-badge value="@WorkgroupFlag.Sensitive" text="@Localizer["Workgroups_Sensitive"].Value" />
         }
         @if (Model.CanSeeContent)
         {
             @if (w.IsOpenForComment(Model.Now))
             {
-                <span class="badge bg-primary">@Localizer["Workgroups_OpenForComment"]</span>
+                <status-badge value="@WorkgroupFlag.OpenForComment" text="@Localizer["Workgroups_OpenForComment"].Value" />
             }
             @if (w.IsUpdateDue(Model.Now))
             {
-                <span class="badge bg-warning text-dark">@Localizer["Workgroups_UpdateDue"]</span>
+                <status-badge value="@WorkgroupFlag.UpdateDue" text="@Localizer["Workgroups_UpdateDue"].Value" />
             }
         }
     </page-header-subtitle>
@@ -421,7 +421,7 @@
                         <span class="d-flex gap-1">
                             @if (d.IsOpenForComment(Model.Now))
                             {
-                                <span class="badge bg-primary">@Localizer["Workgroups_OpenForComment"]</span>
+                                <status-badge value="@WorkgroupFlag.OpenForComment" text="@Localizer["Workgroups_OpenForComment"].Value" />
                             }
                             <status-badge value="@d.Status" localizer="@Localizer" />
                         </span>

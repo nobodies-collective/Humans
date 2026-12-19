@@ -8,7 +8,7 @@
         <status-badge value="@item.Status" localizer="@Localizer" />
         @if (item.IsRegistrationOverdue(Model.Now))
         {
-            <span class="badge bg-danger ms-1">@Localizer["Workgroups_RegistrationOverdue"]</span>
+            <status-badge value="@WorkgroupFlag.RegistrationOverdue" text="@Localizer["Workgroups_RegistrationOverdue"].Value" class="ms-1" />
         }
     </text>;
 
@@ -51,17 +51,17 @@ else
                         <div class="text-end">
                             @if (w.IsSensitive)
                             {
-                                <span class="badge bg-dark"><i class="fa-solid fa-lock me-1"></i>@Localizer["Workgroups_Sensitive"]</span>
+                                <status-badge value="@WorkgroupFlag.Sensitive" text="@Localizer["Workgroups_Sensitive"].Value" />
                             }
                             @if (!w.IsSensitive || w.IsMember(Model.CurrentUserId))
                             {
                                 @if (w.IsOpenForComment(Model.Now))
                                 {
-                                    <span class="badge bg-primary">@Localizer["Workgroups_OpenForComment"]</span>
+                                    <status-badge value="@WorkgroupFlag.OpenForComment" text="@Localizer["Workgroups_OpenForComment"].Value" />
                                 }
                                 @if (w.IsUpdateDue(Model.Now))
                                 {
-                                    <span class="badge bg-warning text-dark">@Localizer["Workgroups_UpdateDue"]</span>
+                                    <status-badge value="@WorkgroupFlag.UpdateDue" text="@Localizer["Workgroups_UpdateDue"].Value" />
                                 }
                             }
                         </div>

@@ -28,7 +28,7 @@
         }
         else if (Model.IsSuspended)
         {
-            <span class="badge bg-danger">@Localizer["Users_ProfileCard_Suspended"]</span>
+            <status-badge value="@AccountBadge.Suspended" text="@Localizer["Users_ProfileCard_Suspended"].Value" />
         }
         else
         {

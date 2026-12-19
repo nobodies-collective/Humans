@@ -16,7 +16,7 @@
     Func<WorkgroupInfo, IHtmlContent> flagsCell = @<text>
         @if (item.IsUpdateDue(Model.Now))
         {
-            <span class="badge bg-warning text-dark">Update due</span>
+            <status-badge value="@WorkgroupFlag.UpdateDue" text="Update due" />
         }
     </text>;
 

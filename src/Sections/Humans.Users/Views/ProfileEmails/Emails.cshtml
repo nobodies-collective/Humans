@@ -115,19 +115,15 @@
                         Func<EmailRowViewModel, IHtmlContent> statusCell = @<text>
                             @if (item.IsVerified)
                             {
-                                <span class="badge bg-success">
-                                    <i class="fa-solid fa-check me-1"></i>@Localizer["Users_EmailGrid_StatusVerified"]
-                                </span>
+                                <status-badge value="@EmailVerificationBadge.Verified" text="@Localizer["Users_EmailGrid_StatusVerified"].Value" />
                             }
                             else if (item.IsPendingVerification)
                             {
-                                <span class="badge bg-warning text-dark">
-                                    <i class="fa-solid fa-clock me-1"></i>@Localizer["Users_EmailGrid_StatusPending"]
-                                </span>
+                                <status-badge value="@EmailVerificationBadge.Pending" text="@Localizer["Users_EmailGrid_StatusPending"].Value" />
                             }
                             else
                             {
-                                <span class="badge bg-secondary">@Localizer["Users_Emails_Unverified"]</span>
+                                <status-badge value="@EmailVerificationBadge.Unverified" text="@Localizer["Users_Emails_Unverified"].Value" />
                             }
                         </text>;
                         Func<EmailRowViewModel, IHtmlContent> primaryCell = @<text>
@@ -345,9 +341,7 @@
                         Func<ExternalLoginRowViewModel, IHtmlContent> loginFlagsCell = @<text>
                             @if (item.HasOrphanLogin)
                             {
-                                <span class="badge bg-warning text-dark" title="No UserEmail row is tagged with this (Provider, ProviderKey) for this user. Self-heals on next OAuth sign-in via reconcile.">
-                                    <i class="fa-solid fa-triangle-exclamation me-1"></i>No matching UserEmail tag
-                                </span>
+                                <status-badge value="@ExternalLoginBadge.Unmatched" text="No matching UserEmail tag" title="No UserEmail row is tagged with this (Provider, ProviderKey) for this user. Self-heals on next OAuth sign-in via reconcile." />
                             }
                             else
                             {
