@@ -50,7 +50,7 @@ public class AccountProvisioningServiceTests
             return Task.FromResult(true);
         }
 
-        // --- Methods not exercised by these tests ---
+        // Not exercised by these tests.
         public Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default) =>
             throw new NotSupportedException();
         public Task<bool> SetPreferredLanguageAsync(Guid userId, string preferredLanguage, CancellationToken ct = default) =>

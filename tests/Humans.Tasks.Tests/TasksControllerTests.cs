@@ -621,8 +621,8 @@ public sealed class TasksControllerTests
         asSeeAll.Tasks.Select(t => t.Id).Should().Contain(hidden.Id);
     }
 
-    private async Task<TaskInfo> TitledAsync(string title, SlotPriority priority, Guid? team = null, LocalDate? due = null) =>
-        await _kit.CreateAsync(TaskTestKit.Input(team, title, due: due is { } d ? new TaskDateInput(false, d) : null) with { Priority = priority });
+    private Task<TaskInfo> TitledAsync(string title, SlotPriority priority, Guid? team = null, LocalDate? due = null) =>
+        _kit.CreateAsync(TaskTestKit.Input(team, title, due: due is { } d ? new TaskDateInput(false, d) : null) with { Priority = priority });
 
     private static TaskListViewModel IndexModel(IActionResult r) =>
         r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which;

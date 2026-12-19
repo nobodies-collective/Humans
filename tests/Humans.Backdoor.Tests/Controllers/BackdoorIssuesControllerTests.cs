@@ -154,7 +154,7 @@ public class BackdoorIssuesControllerTests
         ResolvedAt: null,
         CommentCount: 0);
 
-    private void StubList(Action<IssueListFilter>? capture = null) =>
+    private void StubList(Action<IssueListFilter>? capture) =>
         _issues
             .GetIssueListAsync(
                 capture is null ? Arg.Any<IssueListFilter>() : Arg.Do(capture),

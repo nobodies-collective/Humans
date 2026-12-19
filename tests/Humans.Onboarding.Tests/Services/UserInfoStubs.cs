@@ -9,7 +9,7 @@ namespace Humans.Onboarding.Tests.Services;
 /// </summary>
 internal static class UserInfoStubs
 {
-    internal static UserInfo MakeUserInfo(Guid userId, ProfileInfo? profile = null, string displayName = "User",
+    internal static UserInfo MakeUserInfo(Guid userId, ProfileInfo? profile, string displayName = "User",
         string? burnerName = null, string firstName = "", string lastName = "")
     {
         var info = profile ?? UserFixtures.Profile();

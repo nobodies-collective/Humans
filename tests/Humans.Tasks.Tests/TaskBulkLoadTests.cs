@@ -36,7 +36,7 @@ public sealed class TaskBulkLoadTests
 
     private Task<BulkLoadResult> LoadAsync(params BulkLoadTask[] tasks) => LoadAsync(false, tasks);
 
-    private async Task<IReadOnlyList<TaskInfo>> StoredAsync() => await _kit.Service.GetTasksAsync();
+    private Task<IReadOnlyList<TaskInfo>> StoredAsync() => _kit.Service.GetTasksAsync();
 
     private static string[] Fields(BulkLoadResult result) => [.. result.Problems.Select(p => p.Field)];
 

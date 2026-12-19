@@ -244,8 +244,6 @@ public class ExpenseReconTests
         only2025.Members.Should().ContainSingle("members are all-time");
     }
 
-    // --- the service: mirror reads plus the cached contact list ---
-
     private readonly IFinanceRepository _repo = Substitute.For<IFinanceRepository>();
     private readonly IHoldedService _holded = TestContacts.Holded();
     private readonly IExpenseHoldedBookingService _expenses = Substitute.For<IExpenseHoldedBookingService>();
@@ -326,8 +324,6 @@ public class ExpenseReconTests
         report.IsAvailable.Should().BeFalse();
         await _expenses.DidNotReceive().GetHoldedReconLinesAsync(Arg.Any<CancellationToken>());
     }
-
-    // --- the nightly job ---
 
     [HumansTheory]
     [InlineData(0, 0, LogLevel.Information)]

@@ -68,7 +68,6 @@ internal sealed class SurveysCaller(
         Task<bool> ReadsResultsAsync() => HoldsAsync(userId, SurveysPermissions.Results, makerId, madeForId, ct);
     }
 
-    /// <summary>Whether the caller runs a survey made by <paramref name="makerId"/> for <paramref name="madeForId"/>.</summary>
     public async Task<bool> RunsAsync(Guid makerId, Guid? madeForId, CancellationToken ct = default) =>
         await GetUserIdAsync(ct) is { } userId && await HoldsAsync(userId, SurveysPermissions.Run, makerId, madeForId, ct);
 

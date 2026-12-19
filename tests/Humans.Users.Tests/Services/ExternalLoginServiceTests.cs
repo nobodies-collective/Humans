@@ -86,7 +86,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
 
     private static ExternalLoginInfo MakeLoginInfo(
         string providerKey,
-        string email = "user@example.com",
+        string email,
         bool emailVerified = true,
         string? displayName = "Test Human")
     {

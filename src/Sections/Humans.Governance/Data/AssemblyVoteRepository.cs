@@ -20,8 +20,8 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .Include(v => v.Options)
             .ToListAsync(ct), ct);
 
-    public async Task AddAsync(AssemblyVote vote, CancellationToken ct = default) =>
-        await InsertAsync(vote, ct);
+    public Task AddAsync(AssemblyVote vote, CancellationToken ct = default) =>
+        InsertAsync(vote, ct);
 
     public async Task<bool> UpdateAsync(
         AssemblyVote vote,
@@ -491,8 +491,8 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .AsNoTracking()
             .ToListAsync(ct), ct);
 
-    public async Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default) =>
-        await InsertAsync(assembly, ct);
+    public Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default) =>
+        InsertAsync(assembly, ct);
 
     public async Task<bool> UpdateAssemblyAsync(
         GeneralAssembly assembly, LocalDate assemblyDate, Instant itemClosesAt, CancellationToken ct = default)
@@ -528,8 +528,8 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         return true;
     }
 
-    private async Task<T> WithContextAsync<T>(
+    private Task<T> WithContextAsync<T>(
         Func<GovernanceDbContext, Task<T>> action,
         CancellationToken ct) =>
-        await RunAsync(ctx => action(ctx), ct);
+        RunAsync(ctx => action(ctx), ct);
 }

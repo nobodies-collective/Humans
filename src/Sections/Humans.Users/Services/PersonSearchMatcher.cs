@@ -52,20 +52,20 @@ internal static class PersonSearchMatcher
         var includeLegal = (fields & PersonSearchFields.LegalName) != PersonSearchFields.None;
         var includeAdmin = (fields & PersonSearchFields.Admin) != PersonSearchFields.None;
 
-        // ── Exact-name bucket: resolved display name, folded full-string equality (not substring/token). Public. ──
+        // Exact-name bucket: resolved display name, folded full-string equality (not substring/token). Public.
         if (includeExactName && string.Equals(Fold(user.BurnerName), foldedQuery, StringComparison.Ordinal))
             return new PersonSearchMatch(Label("Users_Search_ExactName"), null, null, ScoreExactName);
 
-        // ── Name bucket: the already-resolved UserInfo.BurnerName. Public. ──
+        // Name bucket: the already-resolved UserInfo.BurnerName. Public.
         if (includeName && AllTokensIn(user.BurnerName, tokens))
             return new PersonSearchMatch(Label("Users_Search_Name"), null, null, ScoreNameTier(Fold(user.BurnerName), foldedQuery));
 
-        // ── Legal name: FirstName/LastName. Admin/coordinator only — never public. ──
+        // Legal name: FirstName/LastName. Admin/coordinator only — never public.
         if (includeLegal && AllTokensIn(user.FullName, tokens))
             return new PersonSearchMatch(
                 Label("Users_Profile_LegalName"), null, null, ScoreNameTier(Fold(user.FullName), foldedQuery));
 
-        // ── Bio bucket: public long-form + CV + AllActiveProfiles ContactFields + publicly-exposed emails. ──
+        // Bio bucket: public long-form + CV + AllActiveProfiles ContactFields + publicly-exposed emails.
         if (includeBio)
         {
             if (FoldedContains(p.City, foldedQuery))
@@ -101,7 +101,7 @@ internal static class PersonSearchMatcher
             }
         }
 
-        // ── Admin bucket: all verified emails + non-public ContactFields. Admin/board only. ──
+        // Admin bucket: all verified emails + non-public ContactFields. Admin/board only.
         if (includeAdmin)
         {
             foreach (var email in user.AllVerifiedEmails)

@@ -478,7 +478,7 @@ public class MembershipRequiredFilterTests
         string? role,
         string authenticationType,
         MethodInfo? actionMethod,
-        Type? explicitControllerType = null)
+        Type? explicitControllerType)
     {
         ClaimsIdentity identity;
         if (authenticated)

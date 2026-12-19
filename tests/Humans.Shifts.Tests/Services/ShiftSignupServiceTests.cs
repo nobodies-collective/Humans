@@ -2657,24 +2657,24 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await AssertNoShiftSignupChangeAsync(coordinatorId);
     }
 
-    private async Task AssertReviewNoticeSentAsync(Guid volunteerId, string? body) =>
-        await Notifier.Received(1).SendAsync(
+    private Task AssertReviewNoticeSentAsync(Guid volunteerId, string? body) =>
+        Notifier.Received(1).SendAsync(
             ShiftsNotificationSources.ShiftSignupReviewed,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.SequenceEqual(new[] { volunteerId })),
             body, "/Shifts/Mine", Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
-    private async Task AssertNoReviewNoticeSentAsync() =>
-        await Notifier.DidNotReceive().SendAsync(
+    private Task AssertNoReviewNoticeSentAsync() =>
+        Notifier.DidNotReceive().SendAsync(
             ShiftsNotificationSources.ShiftSignupReviewed,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
-    private async Task AssertNoShiftSignupChangeAsync(Guid coordinatorId) =>
-        await Notifier.DidNotReceive().SendAsync(
+    private Task AssertNoShiftSignupChangeAsync(Guid coordinatorId) =>
+        Notifier.DidNotReceive().SendAsync(
             ShiftsNotificationSources.ShiftSignupChange,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(c => c.Contains(coordinatorId)),
@@ -3039,16 +3039,16 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         return signup;
     }
 
-    private static async Task AssertShiftAssignedSentAsync(INotificationEmitter n, int times) =>
-        await n.Received(times).SendAsync(
+    private static Task AssertShiftAssignedSentAsync(INotificationEmitter n, int times) =>
+        n.Received(times).SendAsync(
             ShiftsNotificationSources.ShiftAssigned,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
-    private static async Task AssertShiftAssignedNotSentAsync(INotificationEmitter n) =>
-        await n.DidNotReceive().SendAsync(
+    private static Task AssertShiftAssignedNotSentAsync(INotificationEmitter n) =>
+        n.DidNotReceive().SendAsync(
             ShiftsNotificationSources.ShiftAssigned,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),
