@@ -89,7 +89,8 @@ up this table as checks get built.
 - R13. Group by nearness: more space between groups (`mb-4`) than inside one (`mb-3`). Space before borders,
   borders before boxes. `look`
 - R14. Strong left edge: labels, fields, headings and text share one left line, and fields side by side share one
-  label line. Centred text is for empty states and single-task cards. `look`
+  label line. Centred text is for empty states, single-task cards, and a message or hero page built with
+  `<page-hero>`. `look`
 - R15. Most used first. Reference text, explanations and rare, advanced or dangerous actions go last, or behind a
   `<details>` or a menu. `look`
 - R16. A member page is one column on a phone and works at 390px wide: nothing scrolls sideways, nothing is
