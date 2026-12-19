@@ -7,13 +7,13 @@ namespace Humans.Surveys.Contracts;
 public static class SurveysPermissions
 {
     /// <summary>
-    /// Make, edit and submit the group's surveys, and download their results once a survey closes. The group's
-    /// coordinators hold it. Includes <see cref="View"/>.
+    /// Make, edit and submit the group's surveys, and read their results with names, and download them, once a survey
+    /// closes. The group's coordinators hold it. Includes <see cref="View"/>.
     /// </summary>
     public const string Manage = "Surveys.Manage";
 
     /// <summary>
-    /// See the group's surveys, and read their results with names once a survey closes. Every member of the group
+    /// See the group's surveys: the list and the rehearsal, never the answers or results. Every member of the group
     /// holds it.
     /// </summary>
     public const string View = "Surveys.View";

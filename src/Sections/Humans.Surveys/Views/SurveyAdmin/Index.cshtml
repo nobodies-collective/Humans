@@ -6,7 +6,7 @@
     bool CanEdit(SurveyAdminSummary s) =>
         Model.ManagesEverySurvey || (s.Status == SurveyStatus.Draft && s.CanRun);
     bool CanReadResults(SurveyAdminSummary s) =>
-        Model.SeesEverySurvey || (s.Status == SurveyStatus.Closed && (s.CanView || s.ShareResults));
+        Model.SeesEverySurvey || (s.Status == SurveyStatus.Closed && (s.CanRun || s.ShareResults));
     int Rate(SurveyAdminSummary s) =>
         s.InvitedCount > 0 ? (int)Math.Round(100.0 * s.ResponseCount / s.InvitedCount) : 0;
 

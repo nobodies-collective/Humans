@@ -14,8 +14,8 @@ internal enum SurveyOperation
     Submit,
 
     /// <summary>
-    /// Surveys Admin, Board and Admin see every survey's results; the group's members (or the maker of a no-group
-    /// survey) see them once it closes.
+    /// Surveys Admin, Board and Admin see every survey's results; the group's coordinators (or the maker of a no-group
+    /// survey) see them once it closes. A group's members never do.
     /// </summary>
     ViewResults,
 
@@ -27,7 +27,7 @@ internal enum SurveyOperation
 
     /// <summary>
     /// Rehearsal, including sending the invitation to yourself. Surveys Admin, Board and Admin may rehearse any survey;
-    /// anyone else only one they see: their work group's, or their own.
+    /// anyone else only one they see: their work group's, or their own. Seeing a survey shows none of its answers.
     /// </summary>
     Preview,
 }
