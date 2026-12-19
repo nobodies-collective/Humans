@@ -243,9 +243,7 @@ internal sealed class ShiftSignupService(
 
             var blockId = Guid.NewGuid();
             autoConfirm = await IsAutoConfirmedAsync(userId, rota, enrollment, canApprove);
-            created = availableShifts
-                .Select(shift => (Signup: StageSignup(userId, shift.Id, enrollment, now, autoConfirm, blockId), shift.DayOffset))
-                .ToList();
+            created = [.. availableShifts.Select(shift => (Signup: StageSignup(userId, shift.Id, enrollment, now, autoConfirm, blockId), shift.DayOffset))];
 
             await repo.SaveChangesAsync();
         }
@@ -299,7 +297,7 @@ internal sealed class ShiftSignupService(
             CreatedAt = now,
             UpdatedAt = now,
             Enrolled = enrollment.Voluntold,
-            EnrolledByUserId = enrollment.Voluntold ? enrollment.ActorUserId : null
+            EnrolledByUserId = enrollment.Voluntold ? enrollment.ActorUserId : null,
         };
 
         repo.AddRange([signup]);
@@ -403,7 +401,7 @@ internal sealed class ShiftSignupService(
         var warnings = new List<string>();
         var existingSignups = await GetActiveUserSignupsAsync(group[0].UserId);
         var conflictingDays = await GetConflictingRangeDaysAsync(
-            group.Select(s => s.Shift).ToList(), existingSignups, calendar);
+            [.. group.Select(s => s.Shift)], existingSignups, calendar);
         if (conflictingDays.Count > 0)
             warnings.Add(localizer["Shifts_Signup_RangeConflictDays", FormatRangeDayList(calendar, conflictingDays)].Value);
 
@@ -647,7 +645,7 @@ internal sealed class ShiftSignupService(
             [VolunteerEventProfiles] = null,
             [GeneralAvailability] = null,
             [VolunteerBuildStatuses] = null,
-            [ShiftTagPreferences] = null
+            [ShiftTagPreferences] = null,
         };
 
     /// <summary>Cancels live commitments, then deletes the profile, availability, build-status and tag rows.</summary>
@@ -934,7 +932,7 @@ internal sealed class ShiftSignupService(
             if (calendar is not null) calendarsById[id] = calendar;
         }
 
-        return signups
+        return [.. signups
             .Where(s => calendarsById.ContainsKey(s.Shift.Rota.EventSettingsId))
             .Select(s =>
             {
@@ -947,7 +945,7 @@ internal sealed class ShiftSignupService(
                     TimeZoneId: calendar.TimeZoneId,
                     ReviewedByUserId: s.ReviewedByUserId,
                     ReviewedAt: s.ReviewedAt);
-            }).ToList();
+            })];
     }
 
     public async Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct)
@@ -967,7 +965,7 @@ internal sealed class ShiftSignupService(
             if (calendar is not null) calendarsById[id] = calendar;
         }
 
-        return signups
+        return [.. signups
             .Where(ss => calendarsById.ContainsKey(ss.Shift.Rota.EventSettingsId))
             .Select(ss =>
             {
@@ -990,7 +988,7 @@ internal sealed class ShiftSignupService(
                     End: ss.Shift.GetAbsoluteEnd(es),
                     Location: null,
                     Url: "/Shifts/Mine");
-            }).ToList();
+            })];
     }
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
@@ -1041,7 +1039,7 @@ internal sealed class ShiftSignupService(
             ss.StatusReason,
             CreatedAt = ss.CreatedAt.ToIso8601(),
             UpdatedAt = ss.UpdatedAt.ToIso8601(),
-            ReviewedAt = ss.ReviewedAt.ToIso8601()
+            ReviewedAt = ss.ReviewedAt.ToIso8601(),
         }).ToList());
 
         var vepSlice = new UserDataSlice(VolunteerEventProfiles, volunteerEventProfiles.Select(vep => new
@@ -1050,19 +1048,19 @@ internal sealed class ShiftSignupService(
             vep.Quirks,
             vep.Languages,
             CreatedAt = vep.CreatedAt.ToIso8601(),
-            UpdatedAt = vep.UpdatedAt.ToIso8601()
+            UpdatedAt = vep.UpdatedAt.ToIso8601(),
         }).ToList());
 
         var availabilitySlice = new UserDataSlice(GeneralAvailability, generalAvailability.Select(ga => new
         {
             EventName = eventNamesById.TryGetValue(ga.EventSettingsId, out var eventName) ? eventName : string.Empty,
             ga.AvailableDayOffsets,
-            UpdatedAt = ga.UpdatedAt.ToIso8601()
+            UpdatedAt = ga.UpdatedAt.ToIso8601(),
         }).ToList());
 
         var tagPreferenceSlice = new UserDataSlice(ShiftTagPreferences, tagPreferences.Select(vtp => new
         {
-            TagName = vtp.ShiftTag.Name
+            TagName = vtp.ShiftTag.Name,
         }).ToList());
 
         var buildStatusSlice = new UserDataSlice(VolunteerBuildStatuses, buildStatuses.Select(bs => new
@@ -1076,8 +1074,8 @@ internal sealed class ShiftSignupService(
             {
                 day.DayOffset,
                 day.Reason,
-                MarkedAt = day.MarkedAt.ToIso8601()
-            }).ToList()
+                MarkedAt = day.MarkedAt.ToIso8601(),
+            }).ToList(),
         }).ToList());
 
         return [signupSlice, vepSlice, availabilitySlice, tagPreferenceSlice, buildStatusSlice];
@@ -1086,9 +1084,7 @@ internal sealed class ShiftSignupService(
     private async Task<IReadOnlyList<ShiftSignup>> GetActiveUserSignupsAsync(Guid userId)
     {
         var signups = await repo.GetForUsersAsync([userId]);
-        return signups
-            .Where(signup => signup.Status is SignupStatus.Pending or SignupStatus.Confirmed)
-            .ToList();
+        return [.. signups.Where(signup => signup.Status is SignupStatus.Pending or SignupStatus.Confirmed)];
     }
 
     private async Task<string?> CheckOverlapAsync(Guid userId, Shift targetShift, BurnSettingsInfo es)
@@ -1233,7 +1229,7 @@ internal sealed class ShiftSignupService(
             }
         }
 
-        return shiftsInRange.Select(s => s.DayOffset).Where(conflictingDays.Contains).Distinct().ToList();
+        return [.. shiftsInRange.Select(s => s.DayOffset).Where(conflictingDays.Contains).Distinct()];
     }
 
     private async Task<(List<Shift> AvailableShifts, List<int> FullDayOffsets)> SelectCapacityAvailableRangeShiftsAsync(List<Shift> shiftsInRange)
@@ -1256,9 +1252,8 @@ internal sealed class ShiftSignupService(
         => string.Join(", ", dayOffsets.Select(offset => eventSettings.GateOpeningDate.PlusDays(offset).ToWeekdayDayMonth()));
 
     private static List<Shift> SelectAllDayRangeShifts(Rota rota, int startDayOffset, int endDayOffset) =>
-        rota.Shifts
+        [.. rota.Shifts
             .Where(s => s.IsAllDay && s.DayOffset >= startDayOffset && s.DayOffset <= endDayOffset)
-            .OrderBy(s => s.DayOffset)
-            .ToList();
+            .OrderBy(s => s.DayOffset)];
 
 }

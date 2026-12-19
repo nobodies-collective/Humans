@@ -36,6 +36,6 @@ public class EnumStringStabilityTests
         },
         {
             typeof(Humans.Roles.Contracts.RolePeriod), ["YearRound", "Build", "Event", "Strike"]
-        }
+        },
     };
 }

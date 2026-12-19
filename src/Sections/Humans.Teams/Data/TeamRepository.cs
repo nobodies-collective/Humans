@@ -114,14 +114,14 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix"
+            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix",
         })
         {
             return ((Npgsql.PostgresException)ex.InnerException).ConstraintName switch
             {
                 "IX_teams_Slug" => TeamUpdateConflict.SlugTaken,
                 "IX_teams_CustomSlug" => TeamUpdateConflict.CustomSlugTaken,
-                _ => TeamUpdateConflict.GroupPrefixTaken
+                _ => TeamUpdateConflict.GroupPrefixTaken,
             };
         }
     }
@@ -139,7 +139,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix"
+            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix",
         })
         {
             db.Entry(team).State = EntityState.Detached;
@@ -147,7 +147,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             {
                 "IX_teams_Slug" => TeamUpdateConflict.SlugTaken,
                 "IX_teams_CustomSlug" => TeamUpdateConflict.CustomSlugTaken,
-                _ => TeamUpdateConflict.GroupPrefixTaken
+                _ => TeamUpdateConflict.GroupPrefixTaken,
             };
         }
 
@@ -171,7 +171,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         team.UpdatedAt = now;
 
         await db.SaveChangesAsync(ct);
-        return activeMembers.Select(m => m.UserId).Distinct().ToList();
+        return [.. activeMembers.Select(m => m.UserId).Distinct()];
     }
 
     public async Task<int> EraseMembersAsync(Guid teamId, CancellationToken ct = default)
@@ -357,7 +357,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             return true;
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique" })
+        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique", })
         {
             return false;
         }
@@ -379,7 +379,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             return true;
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique" })
+        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique", })
         {
             return false;
         }
@@ -675,7 +675,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         {
             var removeIds = userIdsToRemove is IList<Guid> list
                 ? list
-                : userIdsToRemove.ToList();
+                : [.. userIdsToRemove];
             var members = await db.TeamMembers
                 .Include(tm => tm.RoleAssignments)
                 .Where(tm => tm.TeamId == teamId && tm.LeftAt == null && removeIds.Contains(tm.UserId))

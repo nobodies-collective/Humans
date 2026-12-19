@@ -103,7 +103,7 @@ public class AccountProvisioningServiceTests
         public Task<IReadOnlyList<Profile>> GetAllProfilesAsync(CancellationToken ct = default) =>
             throw new NotSupportedException();
         public Task<(string ContentType, string? StorageKey)?> GetProfilePictureLocationAsync(
-            Guid profileId, CancellationToken ct = default) =>
+            Guid userId, CancellationToken ct = default) =>
             throw new NotSupportedException();
         public Task<IReadOnlyList<ProfileLanguage>> GetLanguagesAsync(
             Guid profileId, CancellationToken ct = default) =>
@@ -472,7 +472,7 @@ public class AccountProvisioningServiceTests
             Id = Guid.NewGuid(),
             UserId = Guid.NewGuid(),
             Email = row.Email,
-            IsVerified = false
+            IsVerified = false,
         });
         var plannedEmailId = string.Equals(change, "Missing", StringComparison.Ordinal) ? Guid.NewGuid() : row.Id;
         Func<Task> act = () => _service.ReplaceUnverifiedEmailAsync(
@@ -795,7 +795,7 @@ public class AccountProvisioningServiceTests
                 IsVerified = true,
                 IsPrimary = true,
                 CreatedAt = _clock.GetCurrentInstant(),
-                UpdatedAt = _clock.GetCurrentInstant()
+                UpdatedAt = _clock.GetCurrentInstant(),
             });
         }
         var attempts = 0;
