@@ -183,7 +183,7 @@ public sealed class IssuesServiceTests
             LastName = "User",
             PreferredLanguage = "en",
             State = UserState.Active,
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
         _db.Users.Add(user);
         _roleService.GetActiveForUserAsync(userId, Arg.Any<CancellationToken>())
@@ -220,14 +220,14 @@ public sealed class IssuesServiceTests
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Role, RoleNames.Admin)], "test"))
+                new Claim(ClaimTypes.Role, RoleNames.Admin)], "test")),
         };
         var controller = new IssuesController(mutations, authorization, _userService,
             Domain.TestIssueQueues.Shipped(), services.GetRequiredService<IStringLocalizer<IssuesResource>>(),
             NullLogger<IssuesController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = context },
-            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.UpdateSection(issue.issueId, new UpdateIssueSectionModel { Section = "Teams" });
@@ -257,9 +257,9 @@ public sealed class IssuesServiceTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], "test"))
-                }
-            }
+                        [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], "test")),
+                },
+            },
         };
         Task<IActionResult> ReadAsync() => detail
             ? controller.Detail(issueId, partial: true)
@@ -413,7 +413,7 @@ public sealed class IssuesServiceTests
             var screenshot = new FormFile(content, 0, content.Length, "Screenshot", "shot.png")
             {
                 Headers = new HeaderDictionary(),
-                ContentType = "image/png"
+                ContentType = "image/png",
             };
 
             var act = () => service.As(_caller, Guid.NewGuid()).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
@@ -511,7 +511,7 @@ public sealed class IssuesServiceTests
             Title = "Screenshot problem",
             Description = "Details",
             Category = IssueCategory.Bug,
-            Screenshot = screenshot
+            Screenshot = screenshot,
         });
 
         if (ajax) result.Should().BeOfType<BadRequestObjectResult>();
@@ -971,7 +971,7 @@ public sealed class IssuesServiceTests
         ("Status", (s, issueId, _) => s.UpdateStatusAsync(issueId, IssueStatus.Resolved)),
         ("Assignee", (s, issueId, assigneeId) => s.UpdateAssigneeAsync(issueId, assigneeId)),
         ("Section", (s, issueId, _) => s.UpdateSectionAsync(issueId, "Teams")),
-        ("GitHub", (s, issueId, _) => s.SetGitHubIssueNumberAsync(issueId, 1234))
+        ("GitHub", (s, issueId, _) => s.SetGitHubIssueNumberAsync(issueId, 1234)),
     ];
 
     public static TheoryData<string, Func<IIssueTriage, Guid, Guid, Task<IssueMutationResult>>, bool> PersistenceFailures
@@ -1103,8 +1103,12 @@ public sealed class IssuesServiceTests
             _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
         return new CommittedScene
         {
-            Request = request, ReporterId = reporterId, IssueId = issueId, AssigneeId = assignee.Id,
-            Reporter = reporter, Service = service
+            Request = request,
+            ReporterId = reporterId,
+            IssueId = issueId,
+            AssigneeId = assignee.Id,
+            Reporter = reporter,
+            Service = service,
         };
     }
 
@@ -1577,7 +1581,7 @@ public sealed class IssuesServiceTests
             Description = "Description",
             Status = IssueStatus.Open,
             CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant() - Duration.FromHours(2)
+            UpdatedAt = _clock.GetCurrentInstant() - Duration.FromHours(2),
         };
         var newer = new Issue
         {
@@ -1588,7 +1592,7 @@ public sealed class IssuesServiceTests
             Description = "Description",
             Status = IssueStatus.Open,
             CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
         var middle = new Issue
         {
@@ -1599,7 +1603,7 @@ public sealed class IssuesServiceTests
             Description = "Description",
             Status = IssueStatus.Open,
             CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant() - Duration.FromHours(1)
+            UpdatedAt = _clock.GetCurrentInstant() - Duration.FromHours(1),
         };
         await _issuesDb.Issues.AddRangeAsync(older, newer, middle);
         await _issuesDb.SaveChangesAsync();
@@ -1797,7 +1801,7 @@ public sealed class IssuesServiceTests
             IssueId = bobIssue,
             SenderUserId = aliceId,
             Content = "Alice's comment on Bob's issue",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         });
         await _issuesDb.SaveChangesAsync();
 
@@ -1840,7 +1844,7 @@ public sealed class IssuesServiceTests
             IssueId = other,
             SenderUserId = mergedAway,
             Content = "Comment before merge",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         });
         await _issuesDb.SaveChangesAsync();
 
@@ -1918,7 +1922,7 @@ public sealed class IssuesServiceTests
             () => _service.UpdateStatusAsync(issueId, IssueStatus.Resolved),
             () => _service.UpdateAssigneeAsync(issueId, reporterId),
             () => _service.UpdateSectionAsync(issueId, "Camps"),
-            () => _service.SetGitHubIssueNumberAsync(issueId, 42)
+            () => _service.SetGitHubIssueNumberAsync(issueId, 42),
         };
 
         foreach (var mutate in mutations)
@@ -2013,7 +2017,7 @@ public sealed class IssuesServiceTests
             CreatedAt = now,
             UpdatedAt = now,
             ResolvedAt = withResolvedFields ? now : null,
-            ResolvedByUserId = withResolvedFields ? Guid.NewGuid() : null
+            ResolvedByUserId = withResolvedFields ? Guid.NewGuid() : null,
         };
         _issuesDb.Issues.Add(issue);
         await _issuesDb.SaveChangesAsync();
@@ -2036,7 +2040,7 @@ public sealed class IssuesServiceTests
             CreatedAt = resolvedAt,
             UpdatedAt = resolvedAt,
             ResolvedAt = status.IsTerminal() ? resolvedAt : null,
-            ScreenshotStoragePath = screenshotPath
+            ScreenshotStoragePath = screenshotPath,
         };
         _issuesDb.Issues.Add(issue);
         await _issuesDb.SaveChangesAsync();
@@ -2165,9 +2169,9 @@ public sealed class IssuesServiceTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-                }
-            }
+                        [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+                },
+            },
         };
     }
 
@@ -2400,7 +2404,7 @@ public sealed class IssuesServiceTests
             CreatedAt = oldResolved,
             UpdatedAt = oldResolved,
             ResolvedAt = oldResolved,
-            ScreenshotStoragePath = key
+            ScreenshotStoragePath = key,
         });
         await _issuesDb.SaveChangesAsync();
 
@@ -2432,7 +2436,7 @@ public sealed class IssuesServiceTests
             CreatedAt = oldResolved,
             UpdatedAt = oldResolved,
             ResolvedAt = oldResolved,
-            ScreenshotStoragePath = $"uploads/issues/{issueId}/missing.png"
+            ScreenshotStoragePath = $"uploads/issues/{issueId}/missing.png",
         });
         await _issuesDb.SaveChangesAsync();
 

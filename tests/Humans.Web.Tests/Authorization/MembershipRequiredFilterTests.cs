@@ -312,13 +312,12 @@ public class MembershipRequiredFilterTests
         AssertBlocksAsync(ProfileViewActions(), state, redirectAction, redirectController);
 
     private static List<System.Reflection.MethodInfo> AdminEmailActions() =>
-        typeof(ProfileEmailsController).GetMethods()
-            .Where(m => m.Name.StartsWith("Admin", StringComparison.Ordinal)).ToList();
+        [.. typeof(ProfileEmailsController).GetMethods().Where(m => m.Name.StartsWith("Admin", StringComparison.Ordinal))];
 
     private static List<System.Reflection.MethodInfo> ProfileViewActions() =>
-        typeof(ProfileViewController).GetMethods()
+        [.. typeof(ProfileViewController).GetMethods()
             .Where(m => m.DeclaringType == typeof(ProfileViewController)
-                && !m.IsDefined(typeof(AllowAnonymousAttribute), true)).ToList();
+                && !m.IsDefined(typeof(AllowAnonymousAttribute), true))];
 
     private async Task AssertBlocksAsync(
         List<System.Reflection.MethodInfo> actions, UserState state, string redirectAction, string redirectController)

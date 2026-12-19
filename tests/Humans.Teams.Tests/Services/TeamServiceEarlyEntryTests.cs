@@ -77,7 +77,7 @@ public sealed class TeamServiceEarlyEntryTests
             Id = Guid.NewGuid(),
             Name = "Alpha",
             Slug = "alpha",
-            SystemTeamType = system ? SystemTeamType.Volunteers : SystemTeamType.None
+            SystemTeamType = system ? SystemTeamType.Volunteers : SystemTeamType.None,
         };
         _repo.FindForMutationAsync(team.Id, Arg.Any<CancellationToken>()).Returns(team);
         _repo.UpdateTeamAsync(team, Arg.Any<CancellationToken>()).Returns(conflict);
@@ -127,7 +127,7 @@ public sealed class TeamServiceEarlyEntryTests
         _repo.GetEarlyEntryGrantsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TeamEarlyEntryGrant>
             {
-                Grant(teamId, userId, "Flaming Lotus", new LocalDate(2026, 7, 5), teamName: "Pyro")
+                Grant(teamId, userId, "Flaming Lotus", new LocalDate(2026, 7, 5), teamName: "Pyro"),
             });
 
         var entries = await _service.GetEarlyEntriesAsync(CancellationToken.None);
@@ -526,7 +526,7 @@ public sealed class TeamServiceEarlyEntryTests
             .Returns(call =>
             {
                 source.LeftAt = call.Arg<Instant>();
-                return Array.Empty<TeamRoleAssignment>();
+                return [];
             });
         _systemTeamSync.SyncMembershipForUserAsync(sourceId, SystemTeamType.Coordinators, Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("sync unavailable")), Task.CompletedTask);

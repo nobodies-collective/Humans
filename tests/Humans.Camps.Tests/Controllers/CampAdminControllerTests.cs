@@ -97,7 +97,7 @@ public class CampAdminControllerTests
             {
                 Seasons = [new CampSeasonInfo(Guid.NewGuid(), camp.Id, 2026, null,
                     "Camp name", "", "en", [], CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.Yes,
-                    AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { EventSettingsId = eventId, LeadUserIds = [leadId] }]
+                    AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { EventSettingsId = eventId, LeadUserIds = [leadId] }],
             };
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId, audit: audit);
         var ct = controller.HttpContext.RequestAborted;
@@ -106,7 +106,7 @@ public class CampAdminControllerTests
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), ct)
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [leadId] = MakeUser(leadId) with { BurnerName = "Lead", IdentityEmailColumn = "lead@example.org" }
+                [leadId] = MakeUser(leadId) with { BurnerName = "Lead", IdentityEmailColumn = "lead@example.org" },
             });
 
         var file = (await controller.ExportCamps()).Should().BeOfType<FileContentResult>().Which;
@@ -221,12 +221,12 @@ public class CampAdminControllerTests
         {
             Name = parameter.Name!,
             ParameterType = parameter.ParameterType,
-            ParameterInfo = parameter
+            ParameterInfo = parameter,
         };
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = parameter
+            CacheToken = parameter,
         });
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal);
         if (submitted is not null)
@@ -389,7 +389,7 @@ public class CampAdminControllerTests
             ["Slug"] = "worker",
             ["SlotCount"] = "3",
             ["MinimumRequired"] = "0",
-            ["SortOrder"] = "0"
+            ["SortOrder"] = "0",
         };
         if (omitted is not null)
             fields.Remove(omitted);
@@ -398,7 +398,7 @@ public class CampAdminControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(CampRoleDefinitionFormViewModel)
+            CacheToken = typeof(CampRoleDefinitionFormViewModel),
         });
         var context = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -525,7 +525,7 @@ public class CampAdminControllerTests
         camps.GetSettingsAsync().Returns(new CampSettingsInfo(2026, [2026])
         {
             ActiveEventSettingsId = active ? older.EventSettingsId : null,
-            Events = [older, newer]
+            Events = [older, newer],
         });
         var selected = active ? older : newer;
         IReadOnlyList<CampEventRegistration> options;

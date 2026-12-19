@@ -31,7 +31,7 @@ public class ShiftTests
         MinVolunteers = 2,
         MaxVolunteers = 5,
         CreatedAt = Instant.MinValue,
-        UpdatedAt = Instant.MinValue
+        UpdatedAt = Instant.MinValue,
     };
 
     [HumansFact]
@@ -156,7 +156,7 @@ public class ShiftTests
         {
             IsAllDay = true,
             StartTime = new LocalTime(0, 0),
-            Duration = Duration.FromHours(24)
+            Duration = Duration.FromHours(24),
         };
         shift.IsAllDay.Should().BeTrue();
     }

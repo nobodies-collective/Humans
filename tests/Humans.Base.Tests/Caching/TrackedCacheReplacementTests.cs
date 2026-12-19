@@ -207,7 +207,7 @@ public class TrackedCacheReplacementTests
         sut.AsReadOnlyDictionary.Should().BeEquivalentTo(new Dictionary<int, string>
         {
             [1] = "fresh",
-            [2] = "old-two"
+            [2] = "old-two",
         });
     }
 

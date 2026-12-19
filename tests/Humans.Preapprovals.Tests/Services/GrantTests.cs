@@ -55,7 +55,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
                 ProgramId = program.Id,
                 UserId = replacement,
                 AddedByUserId = replacement,
-                AddedAt = Clock.GetCurrentInstant()
+                AddedAt = Clock.GetCurrentInstant(),
             });
             await db.SaveChangesAsync();
         }
@@ -98,7 +98,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         {
             "issue" => (await service.As(Caller, actor).IssueAsync(program.Id, unavailable, null, null)).Refusal,
             "batch" => (await service.As(Caller, actor).IssueManyAsync(program.Id, [valid, unavailable])).Refusal,
-            _ => (await service.ApplyAsync(program.Id, unavailable, "Changed note", null)).Refusal
+            _ => (await service.ApplyAsync(program.Id, unavailable, "Changed note", null)).Refusal,
         };
 
         refusal!.Key.Should().Be(PreapprovalErrorKeys.PersonUnavailable);
@@ -129,7 +129,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         { "approve", GrantStatus.Applied, (t, actor, program, _, grant, ct) => t.NewService().As(t.Caller, actor).ApproveAsync(program, grant, null, ct), 1, 1, 1 },
         { "decline", GrantStatus.Applied, (t, actor, program, _, grant, ct) => t.NewService().As(t.Caller, actor).DeclineAsync(program, grant, "Declined", ct), 1, 1, 1 },
         { "revoke", GrantStatus.Open, (t, actor, program, _, grant, ct) => t.NewService().As(t.Caller, actor).RevokeAsync(program, grant, "Revoked", ct), 1, 1, 1 },
-        { "change-amount", GrantStatus.Open, (t, actor, program, _, grant, ct) => t.NewService().As(t.Caller, actor).ChangeAmountAsync(program, grant, 400m, ct), 1, 1, 1 }
+        { "change-amount", GrantStatus.Open, (t, actor, program, _, grant, ct) => t.NewService().As(t.Caller, actor).ChangeAmountAsync(program, grant, 400m, ct), 1, 1, 1 },
     };
 
     [HumansTheory]
@@ -174,7 +174,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         {
             SeedUser("English manager"),
             SeedUser("Spanish manager", language: "es"),
-            SeedUser("Second Spanish manager", language: "es")
+            SeedUser("Second Spanish manager", language: "es"),
         };
         var program = await SeedProgramAsync(managers: managers);
         var applicant = SeedUser("Applicant");
@@ -574,7 +574,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
                 ("approve", GrantStatus.Applied, async (t, actor, program, grant) => (await t.NewService().As(t.Caller, actor).ApproveAsync(program, grant, null)).Refusal?.Key),
                 ("decline", GrantStatus.Applied, async (t, actor, program, grant) => (await t.NewService().As(t.Caller, actor).DeclineAsync(program, grant, "Declined")).Refusal?.Key),
                 ("revoke", GrantStatus.Claimed, async (t, actor, program, grant) => (await t.NewService().As(t.Caller, actor).RevokeAsync(program, grant, "Revoked")).Refusal?.Key),
-                ("amount", GrantStatus.Claimed, async (t, actor, program, grant) => (await t.NewService().As(t.Caller, actor).ChangeAmountAsync(program, grant, 400m)).Refusal?.Key)
+                ("amount", GrantStatus.Claimed, async (t, actor, program, grant) => (await t.NewService().As(t.Caller, actor).ChangeAmountAsync(program, grant, 400m)).Refusal?.Key),
             ];
             var rows = new TheoryData<string, GrantStatus, Func<GrantTests, Guid, Guid, Guid, Task<string?>>, bool>();
             foreach (var (name, seeded, call) in mutations)

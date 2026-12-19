@@ -70,7 +70,7 @@ public class EventsControllerTests
         var controller = new EventsAdminController(_guide, _settings,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<EventsAdminController>.Instance, _users)
         {
-            ControllerContext = BuildController(Guid.NewGuid()).ControllerContext
+            ControllerContext = BuildController(Guid.NewGuid()).ControllerContext,
         };
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers(options => options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider()));
@@ -84,14 +84,14 @@ public class EventsControllerTests
             ["MaxPrintSlots"] = printLimit,
             ["SubmissionOpenAt"] = "2026-07-01T12:00",
             ["SubmissionCloseAt"] = "2026-07-31T12:00",
-            ["GuidePublishAt"] = "2026-08-01T12:00"
+            ["GuidePublishAt"] = "2026-08-01T12:00",
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(GuideSettingsViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(GuideSettingsViewModel)
+            CacheToken = typeof(GuideSettingsViewModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -213,7 +213,7 @@ public class EventsControllerTests
         var controller = new EventsAdminController(_guide, _settings,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<EventsAdminController>.Instance, _users)
         {
-            ControllerContext = BuildController(Guid.NewGuid()).ControllerContext
+            ControllerContext = BuildController(Guid.NewGuid()).ControllerContext,
         };
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -227,14 +227,14 @@ public class EventsControllerTests
             ["Slug"] = "updated-category",
             ["DisplayOrder"] = "0",
             ["IsActive"] = choice ? "true" : "false",
-            ["IsSensitive"] = choice ? "true" : "false"
+            ["IsSensitive"] = choice ? "true" : "false",
         };
         if (omitted is not null) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(type);
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = type
+            CacheToken = type,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -401,7 +401,7 @@ public class EventsControllerTests
             PriorityRank = isCamp ? 2 : null,
             DurationMinutes = 180,
             IsRecurring = true,
-            RecurrenceDays = "0,1"
+            RecurrenceDays = "0,1",
         };
         _guide.GetEventForModerationAsync(existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
         _guide.GetCampEventAsync(existing.Id, campId, Arg.Any<CancellationToken>()).Returns(existing);
@@ -431,7 +431,7 @@ public class EventsControllerTests
             ["IsRecurring"] = checkedChoices ? "true" : "false",
             ["RecurrenceDays"] = "0,1",
             ["IsAllDay"] = checkedChoices && !isCamp ? "true" : "false",
-            ["PriorityRank"] = "1"
+            ["PriorityRank"] = "1",
         };
         fields.Remove(isCamp ? "IsAllDay" : "PriorityRank");
         if (string.Equals(scenario, "validBlankRank", StringComparison.Ordinal)) fields["PriorityRank"] = "";
@@ -444,7 +444,7 @@ public class EventsControllerTests
                 "invalidTimeNegative" => "-01:00:00",
                 "invalidTimeDays" => "1.00:00:00",
                 "invalidTimeOverflow" => "10675199.02:48:05.4775807",
-                _ => "23:59"
+                _ => "23:59",
             };
         }
         if (scenario.Contains("Schedule", StringComparison.Ordinal) || scenario.StartsWith("validDateE", StringComparison.Ordinal)
@@ -455,7 +455,7 @@ public class EventsControllerTests
             {
                 "invalidScheduleEarly" => "00:00",
                 "invalidScheduleLate" => "23:30",
-                _ => "09:30"
+                _ => "09:30",
             };
         }
         var type = isModerator ? typeof(AdminEventFormViewModel)
@@ -464,7 +464,7 @@ public class EventsControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = type
+            CacheToken = type,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -524,7 +524,7 @@ public class EventsControllerTests
             saved.StartAt.Should().Be(expectedDate.At(expectedTime)
                 .InZoneLeniently(DateTimeZoneProviders.Tzdb[timeZoneId]).ToInstant());
         }
-    
+
     }
 
     [HumansFact]
@@ -574,14 +574,14 @@ public class EventsControllerTests
             Title = "Changed",
             StartDate = new LocalDate(2026, 8, 1),
             IsRecurring = true,
-            RecurrenceDays = "0,3"
+            RecurrenceDays = "0,3",
         };
         var barrio = new CampEventFormViewModel
         {
             Title = "Changed",
             StartDate = new LocalDate(2026, 8, 1),
             IsRecurring = true,
-            RecurrenceDays = "0,3"
+            RecurrenceDays = "0,3",
         };
 
         var result = await submit(new RecurrenceCall(controller, guideEvent.Id, camp.Slug, individual, barrio));
@@ -591,7 +591,7 @@ public class EventsControllerTests
         _guide.ReceivedCalls().Should().NotContain(call =>
             call.GetMethodInfo().Name == nameof(IEventManagement.SubmitEventAsync)
             || call.GetMethodInfo().Name == nameof(IEventManagement.ResubmitAsync));
-    
+
     }
 
     [HumansFact]
@@ -603,7 +603,7 @@ public class EventsControllerTests
         var approved = new ApprovedEventView(Guid.NewGuid(), null, null, submitterId, Guid.NewGuid(), "music", "Music", false,
             null, "Event", "Description", null, null, Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null);
         _guide.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { approved });
+            .Returns([approved]);
         var controller = BuildController(userId);
 
         var result = await controller.Browse(null, null, null, null);
@@ -778,7 +778,7 @@ public class EventsControllerTests
         {
             SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
             SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
-            GuidePublishAt = Instant.FromUtc(2026, 6, 1, 0, 0)
+            GuidePublishAt = Instant.FromUtc(2026, 6, 1, 0, 0),
         };
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings);
         _clock.GetCurrentInstant().Returns(Instant.FromUtc(2026, 5, 15, 0, 0));
@@ -816,7 +816,7 @@ public class EventsControllerTests
         var settings = (await _guide.GetGuideSettingsAsync())! with
         {
             SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0)
+            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
         };
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(missingGuide ? null : settings);
         _settings.GetEventSettingsByIdAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
@@ -828,7 +828,7 @@ public class EventsControllerTests
         {
             EventSettingsId = settings.EventSettingsId,
             LeadUserIds = workshopLead ? [] : [userId],
-            WorkshopLeadUserIds = workshopLead ? [userId] : []
+            WorkshopLeadUserIds = workshopLead ? [userId] : [],
         };
         var selectedCamp = new CampInfo(campId, "selected", "camp@example.org", "", false, 0, [selected]);
         var otherCampId = Guid.NewGuid();
@@ -874,14 +874,14 @@ public class EventsControllerTests
             default, default, default, default, 1, null, null, null, 0, null, null)
         {
             LeadUserIds = [userId],
-            EventSettingsId = settings.EventSettingsId
+            EventSettingsId = settings.EventSettingsId,
         };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
         _camps.GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>()).Returns([camp]);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings with
         {
             SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0)
+            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
         });
         _guide.GetUserSubmissionsSummaryAsync(userId, Arg.Any<CancellationToken>()).Returns(new EventSubmissionsSummary(0, 0, 0, []));
         var older = new EventInfo(
@@ -971,7 +971,7 @@ public class EventsControllerTests
         args[3].Should().BeSameAs(failure);
         args[2]!.ToString().Should().Contain(camp.Slug);
         _guide.ReceivedCalls().Should().NotContain(c => string.Equals(c.GetMethodInfo().Name, nameof(IEventManagement.BulkImportAsync), StringComparison.Ordinal));
-    
+
     }
 
     [HumansFact]
@@ -983,7 +983,7 @@ public class EventsControllerTests
             VenueId = Guid.NewGuid(),
             CategoryId = Guid.NewGuid(),
             StartDate = new LocalDate(2026, 8, 1),
-            DurationMinutes = 60
+            DurationMinutes = 60,
         }));
 
     [HumansFact]
@@ -994,7 +994,7 @@ public class EventsControllerTests
             Description = "Description",
             CategoryId = Guid.NewGuid(),
             StartDate = new LocalDate(2026, 8, 1),
-            DurationMinutes = 60
+            DurationMinutes = 60,
         }));
 
     [HumansFact]
@@ -1028,7 +1028,7 @@ public class EventsControllerTests
         controller.TempData["ErrorMessage"].Should().Be("Events_SubmissionWindowClosed");
         controller.TempData.Should().NotContainKey("SuccessMessage");
         controller.TempData.Should().NotContainKey("BulkErrors_camp");
-    
+
     }
 
     [HumansTheory]
@@ -1069,7 +1069,7 @@ public class EventsControllerTests
                 Description = "Entered description",
                 CategoryId = Guid.NewGuid(),
                 StartDate = new LocalDate(2026, 8, 1),
-                DurationMinutes = 60
+                DurationMinutes = 60,
             };
             model = input;
             invoke = () => edit ? controller.BarrioUpdate(camp.Slug, existing.Id, input) : controller.BarrioCreate(camp.Slug, input);
@@ -1083,7 +1083,7 @@ public class EventsControllerTests
                 CategoryId = Guid.NewGuid(),
                 VenueId = Guid.NewGuid(),
                 StartDate = new LocalDate(2026, 8, 1),
-                DurationMinutes = 60
+                DurationMinutes = 60,
             };
             model = input;
             invoke = () => edit ? controller.Update(existing.Id, input) : controller.Create(input);
@@ -1118,7 +1118,7 @@ public class EventsControllerTests
             Year = 2025,
             GateOpeningDate = new LocalDate(2025, 8, 1),
             EventEndOffset = 6,
-            TimeZoneId = "America/New_York"
+            TimeZoneId = "America/New_York",
         };
         var localStart = original.GateOpeningDate.At(new LocalTime(10, 30));
         var start = localStart.InZoneLeniently(DateTimeZoneProviders.Tzdb[original.TimeZoneId]).ToInstant();
@@ -1128,7 +1128,7 @@ public class EventsControllerTests
             EventSettingsId = original.Id,
             StartAt = start,
             IsRecurring = true,
-            RecurrenceDays = "0,6"
+            RecurrenceDays = "0,6",
         };
         _settings.GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>()).Returns(original);
         _guide.GetEventForModerationAsync(entry.Id, Arg.Any<CancellationToken>()).Returns(entry);

@@ -143,7 +143,7 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
             .Select(g => g.UserId)
             .Distinct()
             .ToListAsync(ct);
-        return list.ToHashSet();
+        return [.. list];
     }
 
     public Task AddGrantAsync(CampaignGrant grant, CancellationToken ct = default) =>

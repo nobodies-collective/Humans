@@ -672,8 +672,8 @@ public class CachingUserServiceTests
             user, [userEmail],
             externalLogins,
             profile, [contactField],
-            profile.Languages.ToList(),
-            profile.VolunteerHistory.ToList());
+            [.. profile.Languages],
+            [.. profile.VolunteerHistory]);
 
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(fullInfo));
@@ -1130,7 +1130,7 @@ public class CachingUserServiceTests
                     IsPrimary = true,
                     CreatedAt = Instant.MinValue,
                     UpdatedAt = Instant.MinValue,
-                }
+                },
             ],
             externalLogins: [],
             profile: SampleProfile(userId),

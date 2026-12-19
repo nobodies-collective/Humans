@@ -39,7 +39,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
             [firstAlias] = survivor,
             [secondAlias] = survivor,
             [survivorId] = survivor,
-            [otherId] = other
+            [otherId] = other,
         };
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(

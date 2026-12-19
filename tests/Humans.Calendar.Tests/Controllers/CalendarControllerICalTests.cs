@@ -58,7 +58,7 @@ public class CalendarControllerICalTests
         _calendarRead
             .GetOccurrencesInWindowAsync(
                 Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<DateTimeZone>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<CalendarOccurrence>());
+            .Returns([]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
     }
@@ -97,7 +97,7 @@ public class CalendarControllerICalTests
             ["EndDate"] = "2026-06-02",
             ["EndTime"] = "11:00:00",
             ["RecurrenceRule"] = "FREQ=WEEKLY",
-            ["TimeZoneId"] = "UTC"
+            ["TimeZoneId"] = "UTC",
         };
         if (choice is not null) fields[fieldName] = choice;
         else fields.Remove(fieldName);
@@ -112,7 +112,7 @@ public class CalendarControllerICalTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(CalendarEventFormViewModel)
+            CacheToken = typeof(CalendarEventFormViewModel),
         });
         var context = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -149,7 +149,7 @@ public class CalendarControllerICalTests
         (c, _, _, form) => c.Create((CalendarEventFormViewModel)form),
         (c, id, _, form) => c.Edit(id, (CalendarEventFormViewModel)form),
         (c, id, allDay, form) => c.EditOccurrence(id, allDay ? "2026-06-02" : "2026-06-02T10:00:00Z",
-            (OccurrenceOverrideFormViewModel)form)
+            (OccurrenceOverrideFormViewModel)form),
     ];
 
     [HumansTheory]
@@ -223,7 +223,7 @@ public class CalendarControllerICalTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = formType
+            CacheToken = formType,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -294,7 +294,7 @@ public class CalendarControllerICalTests
             StartTime = new LocalTime(10, 0),
             EndDate = new LocalDate(2026, 6, 2),
             EndTime = new LocalTime(11, 0),
-            TimeZoneId = "UTC"
+            TimeZoneId = "UTC",
         };
 
         var result = await CreateController().Edit(id, form);
@@ -337,7 +337,7 @@ public class CalendarControllerICalTests
             RecurrenceRule = "FREQ=DAILY",
             CreatedByUserId = _viewer,
             CreatedAt = _now,
-            UpdatedAt = _now
+            UpdatedAt = _now,
         });
         _calendarRead.GetEventInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new CalendarEventInfo(
             id, "Daily", null, null, null, teamId, null, null,
@@ -348,7 +348,7 @@ public class CalendarControllerICalTests
         {
             OverrideStartDateLocal = new LocalDate(9999, 12, implicitEnd ? 31 : 30),
             OverrideEndDateLocal = implicitEnd ? null : new LocalDate(9999, 12, valid ? 30 : 31),
-            RecurrenceTimezone = "UTC"
+            RecurrenceTimezone = "UTC",
         };
         var controller = CreateController(calendar);
 
@@ -401,7 +401,7 @@ public class CalendarControllerICalTests
             IsAllDay = true,
             StartDate = new LocalDate(9999, 12, string.Equals(endKind, "blank", StringComparison.Ordinal) ? 31 : 30),
             EndDate = string.Equals(endKind, "blank", StringComparison.Ordinal) ? null
-                : new LocalDate(9999, 12, string.Equals(endKind, "valid", StringComparison.Ordinal) ? 30 : 31)
+                : new LocalDate(9999, 12, string.Equals(endKind, "valid", StringComparison.Ordinal) ? 30 : 31),
         };
         var controller = CreateController();
         var result = edit ? await controller.Edit(id, form) : await controller.Create(form);
@@ -472,7 +472,7 @@ public class CalendarControllerICalTests
         ["binding"] = (null, new LocalDate(2026, 6, 2), true),
         ["reversed"] = (new LocalDate(2026, 6, 1), new LocalDate(2026, 5, 31), false),
         ["minimum"] = (LocalDate.MinIsoValue, new LocalDate(2026, 6, 2), false),
-        ["maximum"] = (new LocalDate(2026, 6, 1), LocalDate.MaxIsoValue, false)
+        ["maximum"] = (new LocalDate(2026, 6, 1), LocalDate.MaxIsoValue, false),
     };
 
     [HumansTheory]
@@ -565,7 +565,7 @@ public class CalendarControllerICalTests
             .Returns(new Dictionary<Guid, TeamInfo>
             {
                 [team] = new(team, "Team", null, "team", true, false, SystemTeamType.None,
-                    false, false, false, false, Instant.MinValue, [])
+                    false, false, false, false, Instant.MinValue, []),
             });
 
         var result = await CreateController().Create((Guid?)null);

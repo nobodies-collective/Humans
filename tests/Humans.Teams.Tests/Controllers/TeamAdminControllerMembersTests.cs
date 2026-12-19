@@ -84,7 +84,7 @@ public class TeamAdminControllerMembersTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
         };
         if (scenario.AsAdmin) http.User.AddIdentity(new ClaimsIdentity([new Claim(ClaimTypes.Role, RoleNames.Admin)]));
         if (scenario.Ajax) http.Request.Headers.XRequestedWith = "XMLHttpRequest";
@@ -94,7 +94,7 @@ public class TeamAdminControllerMembersTests
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
         var failure = new Microsoft.EntityFrameworkCore.DbUpdateException("Private database diagnostic");
         teams.CreateRoleDefinitionAsync(default, default!, default, default, default!, default, default)
@@ -136,14 +136,14 @@ public class TeamAdminControllerMembersTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
         };
         var controller = new TeamAdminController(teams, Substitute.For<ITeamResourceService>(), users,
             Substitute.For<IEmailProvisioningService>(), authorization, NullLogger<TeamAdminController>.Instance,
             localizer, Substitute.For<ITicketService>(), Substitute.For<ISettingsService>())
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.RejectRequest(team.Slug, requestId, new ApproveRejectRequestModel());
@@ -180,7 +180,7 @@ public class TeamAdminControllerMembersTests
         {
             RequestServices = services,
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
         };
         var localizer = Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -190,7 +190,7 @@ public class TeamAdminControllerMembersTests
         {
             ControllerContext = new ControllerContext { HttpContext = http, ActionDescriptor = new ControllerActionDescriptor() },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
         teams.ApproveJoinRequestAsync(requestId, Arg.Any<string?>()).Returns(new TeamJoinReviewResult());
         teams.RejectJoinRequestAsync(requestId, Arg.Any<string>()).Returns(new TeamJoinReviewResult());
@@ -270,7 +270,7 @@ public class TeamAdminControllerMembersTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         var logger = Substitute.For<ILogger<TeamAdminController>>();
         var controller = new TeamAdminController(teams, Substitute.For<ITeamResourceService>(), users,
@@ -278,7 +278,7 @@ public class TeamAdminControllerMembersTests
             Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting(), Substitute.For<ITicketService>(), Substitute.For<ISettingsService>())
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         var failure = new Microsoft.EntityFrameworkCore.DbUpdateException("Storage failed");
         teams.AddEarlyEntryGrantAsync(team.Id, Arg.Any<Guid>(), Arg.Any<LocalDate>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -332,7 +332,7 @@ public class TeamAdminControllerMembersTests
         var team = new TeamInfo(Guid.NewGuid(), "Team", null, "team", true, false, SystemTeamType.None,
             false, false, false, false, Instant.MinValue, [], EarlyEntryEnabled: true);
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
-        teams.GetEarlyEntryGrantsForTeamAsync(team.Id, Arg.Any<CancellationToken>()).Returns(Array.Empty<TeamEarlyEntryGrantInfo>());
+        teams.GetEarlyEntryGrantsForTeamAsync(team.Id, Arg.Any<CancellationToken>()).Returns([]);
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), TeamOwner.Of(team.Id), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
@@ -343,21 +343,21 @@ public class TeamAdminControllerMembersTests
         {
             RequestServices = services,
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
         };
         var controller = new TeamAdminController(teams, Substitute.For<ITeamResourceService>(),
             users, Substitute.For<IEmailProvisioningService>(), authorization, NullLogger<TeamAdminController>.Instance,
             Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting(), Substitute.For<ITicketService>(), Substitute.For<ISettingsService>())
         {
             ControllerContext = new ControllerContext { HttpContext = http, ActionDescriptor = new ControllerActionDescriptor() },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         var formType = edit ? typeof(EditTeamEarlyEntryInput) : typeof(AddTeamEarlyEntryInput);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(formType);
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = formType
+            CacheToken = formType,
         });
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
@@ -365,7 +365,7 @@ public class TeamAdminControllerMembersTests
             ["GrantId"] = Guid.NewGuid().ToString(),
             ["EventSettingsId"] = string.Equals(eventValue, "valid", StringComparison.Ordinal) ? Guid.NewGuid().ToString() : eventValue,
             ["EntryDate"] = date,
-            ["ProjectName"] = "Build"
+            ["ProjectName"] = "Build",
         };
         if (eventValue is null) fields.Remove("EventSettingsId");
         var context = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
@@ -421,7 +421,7 @@ public class TeamAdminControllerMembersTests
             .Returns(AuthorizationResult.Success());
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
         };
         var registrations = new ServiceCollection().AddLogging().AddLocalization();
         registrations.AddControllers();
@@ -444,7 +444,7 @@ public class TeamAdminControllerMembersTests
             ["IsActive"] = "false",
             ["EarlyEntryEnabled"] = "false",
             ["IsPublicPage"] = "false",
-            ["ShowCoordinatorsOnPublicPage"] = "false"
+            ["ShowCoordinatorsOnPublicPage"] = "false",
         };
         if (field is not null)
         {
@@ -519,7 +519,7 @@ public class TeamAdminControllerMembersTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
         };
         if (ajax) http.Request.Headers.XRequestedWith = "XMLHttpRequest";
         var controller = new TeamAdminController(teams, Substitute.For<ITeamResourceService>(),
@@ -529,7 +529,7 @@ public class TeamAdminControllerMembersTests
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -542,7 +542,7 @@ public class TeamAdminControllerMembersTests
             ["SortOrder"] = "0",
             ["Priorities"] = "None",
             ["IsPublic"] = "false",
-            ["Period"] = "YearRound"
+            ["Period"] = "YearRound",
         };
         if (!string.IsNullOrEmpty(omitted)) fields.Remove(omitted);
         var modelType = edit ? typeof(EditRoleDefinitionModel) : typeof(CreateRoleDefinitionModel);
@@ -550,7 +550,7 @@ public class TeamAdminControllerMembersTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = modelType
+            CacheToken = modelType,
         });
         var context = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -630,14 +630,14 @@ public class TeamAdminControllerMembersTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
         };
         var controller = new TeamAdminController(teams, Substitute.For<ITeamResourceService>(), users,
             Substitute.For<IEmailProvisioningService>(), authorization, NullLogger<TeamAdminController>.Instance,
             Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting(), Substitute.For<ITicketService>(), Substitute.For<ISettingsService>())
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.EditRole(team.Slug, roleId, new EditRoleDefinitionModel
@@ -646,7 +646,7 @@ public class TeamAdminControllerMembersTests
             SlotCount = 1,
             Priorities = ["None"],
             IsManagement = requested,
-            EstimatedHours = 7
+            EstimatedHours = 7,
         });
 
         result.Should().BeOfType<RedirectToActionResult>();
@@ -682,7 +682,7 @@ public class TeamAdminControllerMembersTests
             .Returns(new EmailProvisioningResult(true, "person@nobodies.team", "personal@example.org", WarningMessage: warning));
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         var controller = new TeamAdminController(teams, Substitute.For<ITeamResourceService>(),
             users, provisioning, authorization,
@@ -690,7 +690,7 @@ public class TeamAdminControllerMembersTests
             Substitute.For<ITicketService>(), Substitute.For<ISettingsService>())
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.ProvisionEmail(team.Slug, targetId, "person");
@@ -774,7 +774,7 @@ public class TeamAdminControllerMembersTests
         var logger = Substitute.For<ILogger<TeamAdminController>>();
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "Test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "Test")),
         };
         var localizer = Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting();
         localizer["Teams_RemoveMember_Permission"].Returns(new LocalizedString("Teams_RemoveMember_Permission", reason));
@@ -784,7 +784,7 @@ public class TeamAdminControllerMembersTests
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
         Task<IActionResult> ActAsync() => scenario.Invoke(controller, team.Slug, targetId);
         if (unexpected)
@@ -840,7 +840,7 @@ public class TeamAdminControllerMembersTests
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
                     new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)], "Test")),
-                }
+                },
             },
         };
         var first = (TeamMembersViewModel)((ViewResult)await controller.Members(team.Slug)).Model!;
@@ -871,7 +871,7 @@ public class TeamAdminControllerMembersTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Board)], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Board)], "test")),
         };
         var controller = new TeamAdminController(teams, Substitute.For<ITeamResourceService>(), users,
             Substitute.For<IEmailProvisioningService>(), authorization, NullLogger<TeamAdminController>.Instance,
@@ -879,7 +879,7 @@ public class TeamAdminControllerMembersTests
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
 
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())

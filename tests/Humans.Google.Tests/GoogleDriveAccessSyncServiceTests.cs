@@ -44,7 +44,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
 
         _identities = WorkspaceIdentityFakes.ResolvingThrough(_userService, _identityRows);
         _googleSyncLogViewer.GetForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<GoogleSyncLogView>());
+            .Returns([]);
         _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, Arg.Any<CancellationToken>())
             .Returns(SyncMode.AddAndRemove);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -155,7 +155,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
         using var shutdown = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         var access = mutation == DetachedMutation.Remove ? Array.Empty<(Guid, DrivePermissionLevel)>()
-            : new[] { (userId, mutation == DetachedMutation.ChangeRole ? DrivePermissionLevel.Viewer : DrivePermissionLevel.Contributor) };
+            : [(userId, mutation == DetachedMutation.ChangeRole ? DrivePermissionLevel.Viewer : DrivePermissionLevel.Contributor)];
         var service = CreateService(new StaticSource("folder-1", access));
         var resource = new TeamGoogleResource
         {
@@ -163,15 +163,15 @@ public sealed class GoogleDriveAccessSyncServiceTests
             TeamId = Guid.NewGuid(),
             GoogleId = "folder-1",
             Name = "Folder",
-            ResourceType = GoogleResourceType.DriveFolder
+            ResourceType = GoogleResourceType.DriveFolder,
         };
-        _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns(new[] { resource });
+        _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns([resource]);
         StubUsers((userId, "Alice", "alice@nobodies.team"));
         StubFolder("folder-1", mutation switch
         {
             DetachedMutation.ChangeRole => [new DrivePermission("perm", "user", "organizer", "alice@nobodies.team", false)],
             DetachedMutation.Remove => [new DrivePermission("perm", "user", "reader", "old@nobodies.team", false)],
-            _ => []
+            _ => [],
         });
         var failure = new OperationCanceledException("Detached Drive call stopped");
         _drivePermissions.CreatePermissionAsync("folder-1", "alice@nobodies.team", "writer", CancellationToken.None)
@@ -201,9 +201,9 @@ public sealed class GoogleDriveAccessSyncServiceTests
             TeamId = Guid.NewGuid(),
             GoogleId = "folder-1",
             Name = "Folder",
-            ResourceType = GoogleResourceType.DriveFolder
+            ResourceType = GoogleResourceType.DriveFolder,
         };
-        _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns(new[] { resource });
+        _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns([resource]);
         StubFolder("folder-1");
         var failure = new OperationCanceledException("Status write stopped");
         _resources.MarkSyncedManyAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Instant>(), CancellationToken.None)
@@ -332,7 +332,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             GoogleId = "folder-1",
             Name = "Team folder",
             ResourceType = GoogleResourceType.DriveFolder,
-            DrivePermissionLevel = DrivePermissionLevel.Contributor
+            DrivePermissionLevel = DrivePermissionLevel.Contributor,
         };
         _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns([resource]);
         if (access.Length > 0) StubUsers((userId, "Alice", "alice@nobodies.team"));
@@ -402,10 +402,10 @@ public sealed class GoogleDriveAccessSyncServiceTests
         var claims = new[]
         {
             (viewer, DrivePermissionLevel.Viewer),
-            (contributor, DrivePermissionLevel.Contributor)
+            (contributor, DrivePermissionLevel.Contributor),
         };
         var service = CreateService(new StaticSource("folder-1",
-            reverseClaims ? claims.Reverse().ToArray() : claims));
+            reverseClaims ? [.. claims.Reverse()] : claims));
         StubUsers((viewer, "Viewer", "m.e.m.b.e.r+viewer@gmail.com"),
             (contributor, "Contributor", "member+contributor@googlemail.com"));
         StubFolder("folder-1");
@@ -418,7 +418,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
         {
             Email = "member@gmail.com",
             ExpectedRole = "writer",
-            UserId = (Guid?)contributor
+            UserId = (Guid?)contributor,
         });
         await _drivePermissions.Received(1)
             .CreatePermissionAsync("folder-1", "member@gmail.com", "writer", Arg.Any<CancellationToken>());
@@ -561,7 +561,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
                 $"{call.ArgAt<string>(3)}: {call.ArgAt<string>(2)}", null,
                 call.ArgAt<string>(4), call.ArgAt<string>(5), call.ArgAt<GoogleSyncSource>(6), call.ArgAt<bool>(7),
                 call.ArgAt<string?>(8), call.ArgAt<Guid?>(9))));
-        _googleSyncLogViewer.GetForUserAsync(userId, Arg.Any<CancellationToken>()).Returns(_ => trail.ToList());
+        _googleSyncLogViewer.GetForUserAsync(userId, Arg.Any<CancellationToken>()).Returns(_ => [.. trail]);
     }
 
     [HumansFact]
@@ -873,7 +873,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             .Returns(new List<UserEmailMatch>
             {
                 new("olduser@gmail.com", Guid.NewGuid(), false, false, _now),
-                new("old.user+burn@googlemail.com", owner, true, true, _now)
+                new("old.user+burn@googlemail.com", owner, true, true, _now),
             });
         var error = mutationFails ? new GoogleClientError(403, "permission denied") : null;
         _drivePermissions.DeletePermissionAsync("folder-1", "perm-1", Arg.Any<CancellationToken>())
@@ -1090,7 +1090,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             TeamId = Guid.NewGuid(),
             GoogleId = "folder-1",
             Name = "Folder",
-            ResourceType = GoogleResourceType.DriveFolder
+            ResourceType = GoogleResourceType.DriveFolder,
         };
         _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>())
             .Returns([resource]);
@@ -1114,7 +1114,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             TeamId = Guid.NewGuid(),
             GoogleId = "folder-1",
             Name = "Folder",
-            ResourceType = GoogleResourceType.DriveFolder
+            ResourceType = GoogleResourceType.DriveFolder,
         };
         _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>())
             .Returns([resource]);
@@ -1539,8 +1539,8 @@ public sealed class GoogleDriveAccessSyncServiceTests
             [
                 .. inheritedRoles.Select(role => new global::Google.Apis.Drive.v3.Data.Permission.PermissionDetailsData
                     { Inherited = true, Role = role, PermissionType = "member" }),
-                new() { Inherited = false, Role = directRole, PermissionType = "file" }
-            ]
+                new() { Inherited = false, Role = directRole, PermissionType = "file" },
+            ],
         };
         return (DrivePermission)typeof(GoogleDrivePermissionsClient)
             .GetMethod("MapPermission", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
@@ -1571,7 +1571,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             Name = "Team document",
             ResourceType = GoogleResourceType.DriveFile,
             Url = "https://drive.google.com/file/d/file-1",
-            DrivePermissionLevel = DrivePermissionLevel.Contributor
+            DrivePermissionLevel = DrivePermissionLevel.Contributor,
         };
         _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFile, Arg.Any<CancellationToken>())
             .Returns([resource]);
@@ -1581,7 +1581,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             new Dictionary<string, GoogleDriveAccessClaim>(StringComparer.Ordinal)
             {
                 ["file-1"] = new(new() { [userId] = DrivePermissionLevel.Contributor }, [link],
-                    new Dictionary<Guid, IReadOnlyList<TeamLink>> { [userId] = [link] })
+                    new Dictionary<Guid, IReadOnlyList<TeamLink>> { [userId] = [link] }),
             });
         StubUsers((userId, "Alice", "alice@nobodies.team"));
         StubFolder("file-1");
@@ -1630,7 +1630,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
         {
             _delays.Add(backoff);
             return Task.CompletedTask;
-        }
+        },
     };
 
     private readonly List<TimeSpan> _delays = [];
@@ -1650,7 +1650,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             _usersById[u.UserId] = UserInfoFixtures.FromUser(user);
         }
 
-        WireUserLookups(users.Select(u => (u.UserId, u.Email)).ToArray());
+        WireUserLookups([.. users.Select(u => (u.UserId, u.Email))]);
     }
 
     private void StubUsersWithNoEmail(Guid userId)
@@ -1684,7 +1684,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
                 _usersById[id] = user with
                 {
                     UserEmails = [new UserEmailInfo(Guid.NewGuid(), email, true, false,
-                        null, null, null, null, _now, _now)]
+                        null, null, null, null, _now, _now)],
                 };
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -1722,7 +1722,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
 
             return Task.FromResult(new Dictionary<string, GoogleDriveAccessClaim>(StringComparer.Ordinal)
             {
-                [folderId] = new(access.ToDictionary(a => a.UserId, a => a.Level), ResourceName: _resourceName)
+                [folderId] = new(access.ToDictionary(a => a.UserId, a => a.Level), ResourceName: _resourceName),
             });
         }
     }

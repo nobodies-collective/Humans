@@ -75,7 +75,7 @@ public sealed class CalendarRepositoryTests : IDisposable
             OverrideStartUtc = null,
             OverrideEndUtc = null,
             OverrideStartDate = ev.StartDate,
-            OverrideEndDateExclusive = ev.StartDate
+            OverrideEndDateExclusive = ev.StartDate,
         };
         var rejectRange = await service.OverrideOccurrenceAsync(ev.Id, null, invalid, originalDate: ev.StartDate);
         rejectRange.Should().BeFalse();
@@ -573,15 +573,15 @@ public sealed class CalendarRepositoryTests : IDisposable
     }
 
     private static CalendarEvent BuildEvent() => new()
-        {
-            Id = Guid.NewGuid(),
-            Title = "Test event",
-            OwningTeamId = Guid.NewGuid(),
-            StartUtc = Instant.FromUtc(2026, 6, 15, 17, 0),
-            EndUtc = Instant.FromUtc(2026, 6, 15, 18, 0),
-            IsAllDay = false,
-            CreatedByUserId = Guid.NewGuid(),
-            CreatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
-            UpdatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
-        };
+    {
+        Id = Guid.NewGuid(),
+        Title = "Test event",
+        OwningTeamId = Guid.NewGuid(),
+        StartUtc = Instant.FromUtc(2026, 6, 15, 17, 0),
+        EndUtc = Instant.FromUtc(2026, 6, 15, 18, 0),
+        IsAllDay = false,
+        CreatedByUserId = Guid.NewGuid(),
+        CreatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
+        UpdatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
+    };
 }

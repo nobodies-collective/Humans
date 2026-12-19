@@ -214,7 +214,7 @@ public sealed class ServiceTests
             _auditLog, [_listenerOne, _listenerTwo], _cache, _clock, _caller, _users,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
         var draft = MakeDto(next.Id, EventSettingsStatus.Inactive) with
-        { GateOpeningDate = next.GateOpeningDate, EventName = "Revised" };
+        { GateOpeningDate = next.GateOpeningDate, EventName = "Revised", };
 
         Func<Task> act = () => write(service, draft, next.Id);
 

@@ -53,7 +53,7 @@ public sealed class ExpensesTransitionTests : PreapprovalsTestHarness
         ("claim", (s, grant, person, done) => s.ClaimAsync(grant, Report, person, CancellationToken.None, done), false, 0, 1),
         ("restamp", (s, grant, person, done) => s.ClaimAsync(grant, Report, person, CancellationToken.None, done), true, 0, 0),
         ("release", (s, grant, person, done) => s.ReleaseAsync(grant, Report, person, CancellationToken.None, done), true, 1, 1),
-        ("consume", (s, grant, person, done) => s.ConsumeAsync(grant, Report, person, CancellationToken.None, done), true, 0, 0)
+        ("consume", (s, grant, person, done) => s.ConsumeAsync(grant, Report, person, CancellationToken.None, done), true, 0, 0),
     ];
 
     public static Xunit.TheoryData<string, Func<IPreapprovalWrite, Guid, Guid, Action<Func<CancellationToken, Task>>, Task<PreapprovalWriteResult>>, bool, int, int, bool> ExpenseTransitions

@@ -109,7 +109,7 @@ public class CampControllerTests
         var other = active with { Id = Guid.NewGuid(), EventSettingsId = Guid.NewGuid(), Name = "Other event", LeadUserIds = [Guid.NewGuid()] };
         var future = MakeCamp("alpha", "Future camp", CampSeasonStatus.Active, Guid.NewGuid(), year: 2027).Seasons[0]
             with
-        { CampId = camp.Id };
+        { CampId = camp.Id, };
         camp = camp with { Seasons = [future, other, active] };
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
@@ -262,7 +262,7 @@ public class CampControllerTests
             ["AdultPlayspace"] = "0",
             ["SpaceRequirement"] = "",
             ["SoundZone"] = "",
-            ["ElectricalGrid"] = ""
+            ["ElectricalGrid"] = "",
         };
         if (edit) fields["HideHistoricalNames"] = "false";
         if (omitted.Length > 0) fields.Remove(omitted);
@@ -271,7 +271,7 @@ public class CampControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = type
+            CacheToken = type,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -455,7 +455,7 @@ public class CampControllerTests
             foreach (var (field, max) in new[]
             {
                 ("Name", 256), ("ContactEmail", 256), ("ContactPhone", 64), ("BlurbLong", 4000),
-                ("BlurbShort", 1000), ("Languages", 256), ("KidsAreaDescription", 2000), ("PerformanceTypes", 1000)
+                ("BlurbShort", 1000), ("Languages", 256), ("KidsAreaDescription", 2000), ("PerformanceTypes", 1000),
             })
             {
                 controller.ModelState.Should().ContainKey(field);
@@ -525,7 +525,7 @@ public class CampControllerTests
             .Returns(AuthorizationResult.Success());
         foreach (var key in new[]
         {
-            "Camps_Flash_SeasonNotOpen", "Camps_Flash_SeasonAlreadyExists", "Camps_Flash_NoPreviousSeason"
+            "Camps_Flash_SeasonNotOpen", "Camps_Flash_SeasonAlreadyExists", "Camps_Flash_NoPreviousSeason",
         })
         {
             _camps.OptInToSeasonAsync(camp.Id, Event2027.EventSettingsId, Arg.Any<CancellationToken>())
@@ -579,7 +579,7 @@ public class CampControllerTests
         foreach (var key in new[]
         {
             "Camps_Validation_ImageCount", "Camps_Validation_ImageType", "Camps_Validation_ImageSize",
-            "Camps_Validation_ImageFilenameLength", "Camps_Validation_ImageExtension"
+            "Camps_Validation_ImageFilenameLength", "Camps_Validation_ImageExtension",
         })
         {
             _camps.UploadImageAsync(camp.Id, Arg.Any<Stream>(), "camp.jpg", "image/jpeg", 1, Arg.Any<CancellationToken>())
@@ -787,7 +787,7 @@ public class CampControllerTests
         foreach (var (message, key, arguments) in new (string, string, object[])[]
         {
             ("", "Validation_Required", ["Message"]),
-            (new string('x', 2001), "Validation_MaxLength", ["Message", 2000])
+            (new string('x', 2001), "Validation_MaxLength", ["Message", 2000]),
         })
         {
             var context = new ActionContext { HttpContext = new DefaultHttpContext { RequestServices = services } };
@@ -1044,7 +1044,7 @@ public class CampControllerTests
             Id = Guid.NewGuid(),
             Year = 2027,
             EventSettingsId = Event2027.EventSettingsId,
-            Members = foreignMember ? [] : [member]
+            Members = foreignMember ? [] : [member],
         };
         camp = camp with { Seasons = [first, target] };
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
@@ -1112,7 +1112,7 @@ public class CampControllerTests
             EventSettingsId = otherSeason.EventSettingsId,
             SeasonId = foreignSeason ? otherSeason.Id : season.Id,
             Name = "Submitted edit",
-            ContactEmail = camp.ContactEmail
+            ContactEmail = camp.ContactEmail,
         };
         var controller = BuildController(actorId);
         if (!saveRefused) controller.ModelState.AddModelError(nameof(model.Name), "Invalid name");
@@ -1203,7 +1203,7 @@ public class CampControllerTests
             Id = Guid.NewGuid(),
             EventSettingsId = Guid.NewGuid(),
             Name = "Selected event",
-            Members = [member]
+            Members = [member],
         };
         camp = camp with { Seasons = [camp.Seasons.Single(), selected] };
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
@@ -1234,7 +1234,7 @@ public class CampControllerTests
             SeasonId = selected.Id,
             EventSettingsId = Guid.NewGuid(),
             Name = selected.Name,
-            ContactEmail = camp.ContactEmail
+            ContactEmail = camp.ContactEmail,
         };
 
         var result = await write.Invoke(controller, new SeasonWriteTarget(camp.Slug, selected.Id, member.Id, assignmentId, edit));
@@ -1262,7 +1262,7 @@ public class CampControllerTests
             EventSettingsId = Guid.NewGuid(),
             Status = CampSeasonStatus.Active,
             Name = "Other event",
-            Members = []
+            Members = [],
         };
         camp = camp with { Seasons = [other, selected] };
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
@@ -1479,7 +1479,7 @@ public class CampControllerTests
             Id = Guid.NewGuid(),
             Year = 2026,
             Status = CampSeasonStatus.Active,
-            LeadUserIds = [leadUserId]
+            LeadUserIds = [leadUserId],
         };
         var fullCamp = renewal with { Seasons = [priorSeason, renewal.Seasons.Single()] };
         StubCampReadModel([]);
@@ -1595,7 +1595,7 @@ public class CampControllerTests
         var newer = Event2027 with { Year = 2026, RegistrationOpen = true, GateOpeningDate = new LocalDate(2026, 10, 1), RegistrationInfo = "Autumn" };
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026])
         {
-            Events = [older, newer, Event2029 with { GateOpeningDate = new LocalDate(2029, 7, 1) }]
+            Events = [older, newer, Event2029 with { GateOpeningDate = new LocalDate(2029, 7, 1) }],
         });
         _users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actor));
         _camps.CreateCampAsync(default!, default!, default!, null, null, false, 0, default!, null, Guid.Empty)
@@ -1647,7 +1647,7 @@ public class CampControllerTests
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = http,
-            ActionDescriptor = new ControllerActionDescriptor { ActionName = nameof(CampController.Index) }
+            ActionDescriptor = new ControllerActionDescriptor { ActionName = nameof(CampController.Index) },
         };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         controller.Url = Substitute.For<IUrlHelper>();
@@ -1697,7 +1697,7 @@ public class CampControllerTests
         {
             EventSettingsId = EventIdFor(year),
             LeadUserIds = leadUserId.HasValue ? [leadUserId.Value] : [],
-            Members = members ?? []
+            Members = members ?? [],
         };
 
         return new CampInfo(

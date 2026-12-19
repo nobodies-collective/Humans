@@ -184,7 +184,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             ParentTeamId = null,
             IsActive = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         var appleSlice = new Team
         {
@@ -196,7 +196,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             IsPromotedToDirectory = true,
             IsActive = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         var banana = new Team
         {
@@ -207,7 +207,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             ParentTeamId = null,
             IsActive = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         await TeamsDb.Teams.AddRangeAsync(mango, appleSlice, banana);
 
@@ -274,7 +274,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             UserId = Guid.NewGuid(),
             Status = SignupStatus.Pending,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         });
         ShiftsDb.ShiftSignups.Add(new ShiftSignup
         {
@@ -283,7 +283,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             UserId = Guid.NewGuid(),
             Status = SignupStatus.Bailed,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         });
         await SaveAllAsync();
 
@@ -362,7 +362,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             ParentTeamId = null,
             IsActive = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(art);
 
@@ -379,7 +379,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
                 IsPromotedToDirectory = subteamPromoted,
                 IsActive = true,
                 CreatedAt = TestNow,
-                UpdatedAt = TestNow
+                UpdatedAt = TestNow,
             };
             TeamsDb.Teams.Add(lighting);
         }
@@ -401,7 +401,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             Period = period,
             IsVisibleToVolunteers = isVisibleToVolunteers,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Rotas.Add(rota);
         return rota;
@@ -423,7 +423,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             MaxVolunteers = maxVolunteers,
             AdminOnly = adminOnly,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
         return shift;
@@ -438,7 +438,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             UserId = Guid.NewGuid(),
             Status = SignupStatus.Confirmed,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.ShiftSignups.Add(s);
     }

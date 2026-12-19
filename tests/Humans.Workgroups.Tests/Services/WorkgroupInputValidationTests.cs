@@ -84,7 +84,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         {
             Slug = "planning",
             Title = "Meeting",
-            LocationUrl = "https://example.org/".PadRight(2000, 'x')
+            LocationUrl = "https://example.org/".PadRight(2000, 'x'),
         };
         var errors = new List<ValidationResult>();
 
@@ -133,7 +133,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         {
             HasBudget = hasBudget,
             Amount = amount,
-            Account = account
+            Account = account,
         };
         var errors = new List<ValidationResult>();
 

@@ -51,7 +51,7 @@ public sealed class ExpensesControllerPreapprovalTests
         _finance.ListExpenseAccountsAsync(activeOnly: true, Arg.Any<CancellationToken>())
             .Returns([new ExpenseAccountOption(62900001, "acc-1", "Materials", true, true)]);
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => _grantStore.Values.ToList());
+            .Returns(_ => [.. _grantStore.Values]);
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
             .Returns(AuthorizationResult.Failed());
         _localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -215,13 +215,13 @@ public sealed class ExpensesControllerPreapprovalTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, _actorId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, _actorId.ToString())], "test")),
         };
         return new ExpensesController(_permissions, _users, _reports, _review, _budget, _finance, _preapprovals,
             _authorization, TestClock, FixedOrgTimeZone.Madrid, logger ?? NullLogger<ExpensesController>.Instance, _localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
     }
 
@@ -547,6 +547,6 @@ public sealed class ExpensesControllerPreapprovalTests
         Total = 0,
         CreatedAt = default,
         UpdatedAt = default,
-        Lines = []
+        Lines = [],
     };
 }

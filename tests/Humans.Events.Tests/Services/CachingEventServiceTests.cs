@@ -324,7 +324,7 @@ public sealed class CachingEventServiceTests
         SeedApproved(after);
         (await _service.GetApprovedEventByIdAsync(before.Id))!.CategoryIsSensitive.Should().BeTrue();
         (await _service.GetCategoryAsync(category.Id))!.IsSensitive.Should().BeTrue();
-    
+
     }
 
     [HumansFact]

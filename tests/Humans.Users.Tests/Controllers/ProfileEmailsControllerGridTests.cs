@@ -73,13 +73,13 @@ public class ProfileEmailsControllerGridTests
             _logger,
             localizer,
             _sharedLocalizer,
-            Array.Empty<IUserEmailLock>(),
+            [],
             _authorizationService,
             _signInManager,
             Options.Create(new GoogleWorkspaceOptions()));
 
         var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, _userId.ToString())
+            new Claim(ClaimTypes.NameIdentifier, _userId.ToString()),
         ], authenticationType: "TestAuth");
         var principal = new ClaimsPrincipal(identity);
 
@@ -257,7 +257,7 @@ public class ProfileEmailsControllerGridTests
             (true, true) => await _controller.AdminSetPrimary(targetId, emailId),
             (true, false) => await _controller.AdminSetVisibility(targetId, emailId, null),
             (false, true) => await _controller.SetPrimary(emailId),
-            (false, false) => await _controller.SetEmailVisibility(emailId, null)
+            (false, false) => await _controller.SetEmailVisibility(emailId, null),
         };
 
         result.Should().BeOfType<RedirectToActionResult>();

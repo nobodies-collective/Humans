@@ -45,7 +45,7 @@ public class EventsApiControllerTests
         AddFavourite,
         RemoveFavourite,
         GetEvents,
-        DownloadCsv
+        DownloadCsv,
     }
 
     [HumansFact]
@@ -136,7 +136,7 @@ public class EventsApiControllerTests
     private (ApprovedEventView Early, ApprovedEventView Late) StubTwoEvents(Guid earlyCamp, Guid lateCamp)
     {
         var early = MakeEvent(earlyCamp, Guid.NewGuid(), null) with
-        { StartAt = Instant.FromUtc(2026, 8, 1, 10, 0) };
+        { StartAt = Instant.FromUtc(2026, 8, 1, 10, 0), };
         var late = MakeEvent(lateCamp, Guid.NewGuid(), null);
         StubApprovedEvents(late, early);
         return (early, late);
@@ -187,7 +187,7 @@ public class EventsApiControllerTests
     public enum DependencyFailure
     {
         MissingKey,
-        InvalidArgument
+        InvalidArgument,
     }
 
     [HumansTheory]

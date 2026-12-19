@@ -56,17 +56,17 @@ public sealed class HoldedPublicReadsTests
         };
 
     private static HoldedAccount Account(int number, string name, decimal balance = 0m, bool archived = false) => new()
-        {
-            Number = number,
-            HoldedId = $"id-{number}",
-            Name = name,
-            Group = "Holded group",
-            Debit = balance > 0 ? Math.Max(balance, 1m) : 0m,
-            Credit = balance < 0 ? -balance : 0m,
-            Balance = balance,
-            Archived = archived,
-            SyncedAt = FixedNow,
-        };
+    {
+        Number = number,
+        HoldedId = $"id-{number}",
+        Name = name,
+        Group = "Holded group",
+        Debit = balance > 0 ? Math.Max(balance, 1m) : 0m,
+        Credit = balance < 0 ? -balance : 0m,
+        Balance = balance,
+        Archived = archived,
+        SyncedAt = FixedNow,
+    };
 
     private Task SeedAsync(params HoldedLedgerLine[] lines) =>
         _repo.ReplaceLedgerWindowAsync(Instant.FromUtc(2020, 1, 1, 0, 0), FixedNow, null, lines, FixedNow);

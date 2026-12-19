@@ -36,7 +36,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         ExpressInterestRequest,
         AcceptInterest,
         DeclineInterest,
-        WithdrawInterest
+        WithdrawInterest,
     }
 
     [HumansTheory]
@@ -67,7 +67,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             MissingMutationTarget.AcceptInterest => service.As(Caller, actor).AcceptInterestAsync(missing),
             MissingMutationTarget.DeclineInterest => service.As(Caller, actor).DeclineInterestAsync(missing),
             MissingMutationTarget.WithdrawInterest => service.As(Caller, actor).WithdrawInterestAsync(missing),
-            _ => throw new ArgumentOutOfRangeException(nameof(target))
+            _ => throw new ArgumentOutOfRangeException(nameof(target)),
         });
 
         result.AccessFailure.Should().Be(RideshareAccessFailure.NotFound);
@@ -1089,7 +1089,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             TripId = trip.Id,
             Trip = trip,
             FromUserId = interestFromActor ? actor : archived,
-            Seats = 1
+            Seats = 1,
         };
 
         await notify(NewService(), interest, trip, actor);
