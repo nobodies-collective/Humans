@@ -57,7 +57,7 @@ for (const page of [...new Set(caps.map(p => p.name))]) {
     body.push(`**${c.label}**, HTTP ${c.status}${c.landed !== c.route ? `, landed on \`${c.landed}\`` : ''}, ${c.screens} ${c.screens === 1 ? 'screen' : 'screens'}`, '');
     body.push(files.length
       ? files.map(i => `![${i}](./${i})`).join(' ')
-      : `Not shown (over the ${CAP}-image cap): \`${c.id}\`, titled "${c.title}", ${c.facts.length} ${c.facts.length === 1 ? 'fact' : 'facts'}.`, '');
+      : `Not shown (${picks.length ? 'not picked' : `over the ${CAP}-image cap`}): \`${c.id}\`, titled "${c.title}", ${c.facts.length} ${c.facts.length === 1 ? 'fact' : 'facts'}.`, '');
     if (c.facts.length) {
       body.push(`<details><summary>${c.facts.length} facts</summary>`, '');
       body.push(...c.facts.slice(0, 12).map(f => `- ${f.rule} ${f.what}: \`${f.el}\`${f.part ? ` (part ${f.part})` : ''}`));
