@@ -19,17 +19,17 @@
     Func<SepaPayoutTransferRow, IHtmlContent> sepaStatusCell = @<text>
         @if (item.WithdrawnAt is { } withdrawnAt)
         {
-            <span class="badge text-bg-dark">Withdrawn</span>
+            <status-badge value="@SepaTransferState.Withdrawn" text="Withdrawn" />
             <span class="text-muted small">@withdrawnAt.InZone(orgZone).Date.ToInvariantDate()</span>
         }
         else if (item.BookedAt is { } bookedAt)
         {
-            <span class="badge text-bg-success">Booked</span>
+            <status-badge value="@SepaTransferState.Booked" text="Booked" />
             <span class="text-muted small">@bookedAt.InZone(orgZone).Date.ToInvariantDate()</span>
         }
         else
         {
-            <span class="badge text-bg-secondary">Generated</span>
+            <status-badge value="@SepaTransferState.Generated" text="Generated" />
         }
     </text>;
     Func<SepaPayoutTransferRow, IHtmlContent> sepaAmountCell = @<text>@item.Amount.ToEuro()</text>;

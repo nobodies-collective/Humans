@@ -49,10 +49,10 @@
         }
         else if (item.Bindings.Count == 1 && item.PendingPayoutFileName is not null && item.HasDuplicateDocuments == false)
         {
-            <a asp-action="Sepa" class="badge rounded-pill text-bg-warning text-decoration-none"
+            <a asp-action="Sepa" class="text-decoration-none"
                data-bs-toggle="tooltip"
                title="In payout file @item.PendingPayoutFileName, not booked yet. Don't pay again until it is booked or withdrawn.">
-                <i class="fa-solid fa-paper-plane me-1"></i>in flight
+                <status-badge value="@CreditorPayoutState.InFlight" text="in flight" />
             </a>
         }
         else if (item.HasDuplicateDocuments == true)
@@ -83,9 +83,8 @@
         }
         else if (item.IbanOutsideEea)
         {
-            <span class="badge text-bg-warning" title="Outside the EEA: the bank charges a fee for this transfer.">
-                <i class="fa-solid fa-triangle-exclamation me-1"></i>@country · @(item.IbanCurrency ?? "?")
-            </span>
+            <status-badge value="@CreditorIbanZone.OutsideEea" text="@($"{country} · {item.IbanCurrency ?? "?"}")"
+                          title="Outside the EEA: the bank charges a fee for this transfer." />
         }
         else
         {
@@ -176,7 +175,7 @@
         .Template("Balance", balanceCell, o => o.Sort("balance").End().Css("text-nowrap"), sortBy: r => r.Balance ?? 0m)
         .Template("Open docs", openDocsCell, o => o.Sort("opendocs").End(), sortBy: r => r.OpenDocs ?? -1)
         .Template("Checks", checksCell, o => o.Css("text-nowrap").NoSort())
-        .Template("Member", memberCell, o => o.Sort("member").Css("text-nowrap"))
+        .Template("Member", memberCell, o => o.Sort("member").Css("text-nowrap"), sortBy: r => r.MemberSortKey)
         .RowCss(_ => "creditor-row")
         .RowData("owed", r => r.Balance is > 0m ? "1" : "0")
         .Css("align-middle w-auto")
@@ -369,7 +368,7 @@ else
         bank's "Enviar ficheros"; you confirm the batch before the file is generated. Only single-bound
         accounts with a positive balance and an IBAN on their Holded contact can be paid; the amount
         defaults to the full balance and a partial payout leaves the remainder owed.
-        <span class="badge rounded-pill text-bg-warning"><i class="fa-solid fa-paper-plane me-1"></i>in flight</span>
+        <status-badge value="@CreditorPayoutState.InFlight" text="in flight" />
         means a transfer to that account is in a file not yet booked, so don't pay it again. The balance
         clears when the payment is booked in Holded and the next ledger sync picks it up. Book it from
         <a asp-action="Sepa">SEPA transfers</a> once the file is with the bank.

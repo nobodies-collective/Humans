@@ -85,11 +85,11 @@
             <dd class="col-sm-9">
                 @if (Model.IsConfigured)
                 {
-                    <span class="badge bg-success">Configured</span>
+                    <status-badge value="@PleoKeyState.Configured" text="Configured" />
                 }
                 else
                 {
-                    <span class="badge bg-secondary">Not configured</span>
+                    <status-badge value="@PleoKeyState.NotConfigured" text="Not configured" />
                     <span class="text-muted small">No <code>PLEO_API_KEY</code> / <code>PLEO_COMPANY_ID</code>: the mirror is shown as last synced, and syncing is off.</span>
                 }
             </dd>

@@ -59,12 +59,12 @@
                         <dd class="col-7">
                             @if (a.IsConfigured)
                             {
-                                <span class="badge bg-success">Configured</span>
+                                <status-badge value="@StripeKeyState.Configured" text="Configured" />
                                 <span class="text-muted">@(a.UsesOrgKey ? "org key" : "own key")</span>
                             }
                             else
                             {
-                                <span class="badge bg-secondary">Not configured</span>
+                                <status-badge value="@StripeKeyState.NotConfigured" text="Not configured" />
                             }
                         </dd>
                         <dt class="col-5">Last sweep</dt>
