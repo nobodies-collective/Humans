@@ -257,7 +257,7 @@ public sealed class IssuesServiceTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], "test"))
+                        [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], "test")),
                 },
             },
         };
@@ -2127,7 +2127,7 @@ public sealed class IssuesServiceTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                        [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
                 },
             },
         };

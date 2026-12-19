@@ -24,8 +24,8 @@ public sealed class NotificationBellViewComponentTests
                 {
                     HttpContext = new DefaultHttpContext
                     {
-                        User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity("test"))
-                    }
+                        User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity("test")),
+                    },
                 },
             },
         };

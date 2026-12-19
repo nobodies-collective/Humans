@@ -490,7 +490,7 @@ internal sealed class AssemblyVoteService(
                                 h.Revision,
                                 h.Choice,
                                 h.Ranking,
-                                RecordedAt = h.RecordedAt.ToIso8601()
+                                RecordedAt = h.RecordedAt.ToIso8601(),
                             })
                             .ToList(),
                     },

@@ -305,7 +305,7 @@ public class ServiceTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m },
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, },
             },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -356,7 +356,7 @@ public class ServiceTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m },
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, },
             },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -389,7 +389,7 @@ public class ServiceTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m },
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, },
             },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);

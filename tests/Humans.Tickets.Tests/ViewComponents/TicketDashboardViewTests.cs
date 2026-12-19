@@ -77,7 +77,7 @@ public class TicketDashboardViewTests
                 FeesByPaymentMethod =
                 [
                     new() { PaymentMethod = "Lower fees", TotalStripeFees = 2m },
-                    new() { PaymentMethod = "Higher fees", TotalStripeFees = 20m }
+                    new() { PaymentMethod = "Higher fees", TotalStripeFees = 20m },
                 ],
             },
         });

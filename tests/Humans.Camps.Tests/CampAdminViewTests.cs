@@ -171,9 +171,9 @@ public class CampAdminViewTests
                     HttpContext = new DefaultHttpContext
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(
-                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
                     },
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
                 },
             },
         };

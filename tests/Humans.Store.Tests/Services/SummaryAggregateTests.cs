@@ -112,7 +112,7 @@ public class SummaryAggregateTests
                     OrderId = orderId,
                     AmountEur = 20m,
                     MethodName = PaymentMethod.Manual,
-                    ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
+                    ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0),
                 },
             },
         };
@@ -236,8 +236,8 @@ public class SummaryAggregateTests
                         new OrderLine
                         {
                             Id = Guid.NewGuid(), OrderId = orderId, ProductId = deadProductId,
-                            Qty = 2, UnitPriceSnapshot = 1m, VatRateSnapshot = 0m
-                        }
+                            Qty = 2, UnitPriceSnapshot = 1m, VatRateSnapshot = 0m,
+                        },
                     },
                 },
             ]);
@@ -286,7 +286,7 @@ public class SummaryAggregateTests
                 : new List<Payment>
                 {
                     new() { Id = Guid.NewGuid(), OrderId = id, AmountEur = paid,
-                        MethodName = PaymentMethod.Manual, ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0) },
+                        MethodName = PaymentMethod.Manual, ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0), },
                 },
         };
 
@@ -342,7 +342,7 @@ public class SummaryAggregateTests
                 new OrderLine
                 {
                     Id = Guid.NewGuid(), OrderId = orderId, ProductId = productId,
-                    Qty = 3, UnitPriceSnapshot = 10m, VatRateSnapshot = 21m
+                    Qty = 3, UnitPriceSnapshot = 10m, VatRateSnapshot = 21m,
                 },
             },
         };

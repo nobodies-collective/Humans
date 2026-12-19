@@ -69,9 +69,9 @@ public sealed class ProfileCardViewComponentTests
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(claim is null ? [] :
                             [new Claim(ClaimTypes.NameIdentifier,
-                                string.Equals(claim, "valid", StringComparison.Ordinal) ? cookieId.ToString() : claim)], "test"))
+                                string.Equals(claim, "valid", StringComparison.Ordinal) ? cookieId.ToString() : claim)], "test")),
                     },
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
                 },
             },
         };
@@ -148,9 +148,9 @@ public sealed class ProfileCardViewComponentTests
                     HttpContext = new DefaultHttpContext
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(
-                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
                     },
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
                 },
             },
         };
@@ -188,7 +188,7 @@ public sealed class ProfileCardViewComponentTests
                 ViewContext = new ViewContext
                 {
                     HttpContext = new DefaultHttpContext(),
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
                 },
             },
         };
@@ -234,7 +234,7 @@ public sealed class ProfileCardViewComponentTests
                     HttpContext = new DefaultHttpContext
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(
-                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
                 },

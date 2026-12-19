@@ -3569,7 +3569,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 new CampSeasonMemberInfo(
                     Guid.NewGuid(), userId, status, requestedAt, HasEarlyEntry: false)
                 {
-                    Roles = roles.Select((name, index) => (name, index)).ToList()
+                    Roles = roles.Select((name, index) => (name, index)).ToList(),
                 },
             ],
         };

@@ -124,7 +124,7 @@ public sealed class Section :
             AdminLink<EventsAdminController>("Venues", nameof(EventsAdminController.Venues), "fa-solid fa-location-dot", EventsPolicies.Read)
                 with { IsEnabled = GuideEnabled, },
             AdminLink<EventsExportController>("Export", nameof(EventsExportController.Index), "fa-solid fa-file-export", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled },
+                with { IsEnabled = GuideEnabled, },
         ]),
     ];
 

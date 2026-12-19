@@ -362,7 +362,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 {
                     RequestServices = services,
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "Test"))
+                        [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "Test")),
                 },
             },
         };
@@ -1441,7 +1441,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
-                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test"))
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
                 },
             },
         };
@@ -1472,7 +1472,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
-                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test"))
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
                 },
             },
         };

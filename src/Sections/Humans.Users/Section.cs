@@ -223,7 +223,7 @@ public sealed class Section :
             Tools =
             [
                 HumansLink with { Label = "Find a human" },
-                new("Roles", "SystemRoles", "Roles", null, null, "fa-solid fa-id-badge", UsersPolicies.Read)
+                new("Roles", "SystemRoles", "Roles", null, null, "fa-solid fa-id-badge", UsersPolicies.Read),
             ],
         },
     ];

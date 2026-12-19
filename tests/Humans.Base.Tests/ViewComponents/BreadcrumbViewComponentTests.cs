@@ -18,7 +18,7 @@ public class BreadcrumbViewComponentTests
             {
                 ViewContext = new ViewContext
                 {
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
                 },
             },
         };

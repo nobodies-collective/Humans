@@ -265,7 +265,7 @@ public sealed class EventServiceTests
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
                 },
             },
         };
@@ -614,7 +614,7 @@ public sealed class EventServiceTests
                     HttpContext = new DefaultHttpContext
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(
-                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
                     },
                 },
             };

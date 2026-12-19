@@ -232,7 +232,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(hasActor
-                        ? [new Claim(ClaimTypes.NameIdentifier, actor.ToString())] : [], "Test"))
+                        ? [new Claim(ClaimTypes.NameIdentifier, actor.ToString())] : [], "Test")),
                 },
             },
         };
@@ -1026,7 +1026,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     AttendeeName = "A2", TicketTypeName = "VIP",
                     Price = 400m, Status = TicketAttendeeStatus.Valid,
                     VendorEventId = "ev_test",
-                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0)
+                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
                 },
             ],
         };
@@ -1211,7 +1211,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                     AttendeeName = "Alice", TicketTypeName = "VIP",
                     Price = 400m, Status = TicketAttendeeStatus.Valid,
                     VendorEventId = "ev_test",
-                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0)
+                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
                 },
             ],
         };

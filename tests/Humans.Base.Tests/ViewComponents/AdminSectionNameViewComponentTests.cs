@@ -34,7 +34,7 @@ public class AdminSectionNameViewComponentTests
                 ViewContext = new Microsoft.AspNetCore.Mvc.Rendering.ViewContext
                 {
                     RouteData = new RouteData { Values = { ["controller"] = controller, ["action"] = action } },
-                    ViewData = viewData
+                    ViewData = viewData,
                 },
             },
         };

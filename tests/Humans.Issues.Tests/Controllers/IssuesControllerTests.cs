@@ -62,7 +62,7 @@ public sealed class IssuesControllerTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, reporterId.ToString())], "test"))
+                        [new Claim(ClaimTypes.NameIdentifier, reporterId.ToString())], "test")),
                 },
             },
         };
@@ -396,7 +396,7 @@ public sealed class IssuesControllerTests
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                         [new Claim(ClaimTypes.NameIdentifier, adminId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)],
-                        "test"))
+                        "test")),
                 },
             },
         };
@@ -427,7 +427,7 @@ public sealed class IssuesControllerTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                        [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
                 },
             },
         };

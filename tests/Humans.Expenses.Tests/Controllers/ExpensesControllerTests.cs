@@ -122,7 +122,7 @@ public sealed class ExpensesControllerTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+                        [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
                 },
             },
         };

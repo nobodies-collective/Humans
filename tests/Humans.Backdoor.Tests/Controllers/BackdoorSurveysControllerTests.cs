@@ -32,7 +32,7 @@ public class BackdoorSurveysControllerTests
                 HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
                 {
                     User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
-                        [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, _actor.ToString())], "key"))
+                        [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, _actor.ToString())], "key")),
                 },
             },
         };

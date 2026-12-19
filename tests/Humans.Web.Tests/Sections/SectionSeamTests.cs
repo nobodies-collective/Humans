@@ -247,7 +247,7 @@ public class SectionSeamTests
             {
                 ViewContext = new ViewContext
                 {
-                    HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) }
+                    HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) },
                 },
             },
         };

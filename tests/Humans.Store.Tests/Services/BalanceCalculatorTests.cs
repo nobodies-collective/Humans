@@ -206,7 +206,7 @@ public class BalanceCalculatorTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), ProductId = productId, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, DepositAmountSnapshot = 10m },
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, DepositAmountSnapshot = 10m, },
             },
         };
         var current = Prices((productId, 60m, 10m, 25m));
@@ -279,7 +279,7 @@ public class BalanceCalculatorTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), ProductId = productId, Qty = 2,
-                        UnitPriceSnapshot = snapshotUnit, VatRateSnapshot = snapshotVat },
+                        UnitPriceSnapshot = snapshotUnit, VatRateSnapshot = snapshotVat, },
             },
         };
 

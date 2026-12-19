@@ -340,7 +340,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                         EeGrantedCount: 0,
                         JoinedMemberCount: 1)
                     {
-                        LeadUserIds = [leadUserId]
+                        LeadUserIds = [leadUserId],
                     },
                 ]),
         };
