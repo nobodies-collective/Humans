@@ -248,7 +248,7 @@ public sealed class SurveyAuthorizationHandlerTests
     }
 
     // What the permission engine answers on the group: a coordinator holds Manage and, by the ladder, View; a member
-    // holds View, which shows the survey and none of its answers; anyone else nothing.
+    // holds View, which reads the results, with names, once the survey closes; anyone else nothing.
     private static readonly string[] Coordinator = [SurveysPermissions.Manage, SurveysPermissions.View];
     private static readonly string[] Member = [SurveysPermissions.View];
     private static readonly string[] Outsider = [];
@@ -268,7 +268,7 @@ public sealed class SurveyAuthorizationHandlerTests
         { Member, SurveyStatus.Draft, nameof(SurveyOperation.Preview), true },
         { Member, SurveyStatus.Open, nameof(SurveyOperation.Preview), true },
         { Member, SurveyStatus.Closed, nameof(SurveyOperation.Preview), true },
-        { Member, SurveyStatus.Closed, nameof(SurveyOperation.ViewResults), false },
+        { Member, SurveyStatus.Closed, nameof(SurveyOperation.ViewResults), true },
         { Member, SurveyStatus.Open, nameof(SurveyOperation.ViewResults), false },
         { Member, SurveyStatus.Open, nameof(SurveyOperation.ExportResults), false },
         { Member, SurveyStatus.Closed, nameof(SurveyOperation.ExportResults), false },

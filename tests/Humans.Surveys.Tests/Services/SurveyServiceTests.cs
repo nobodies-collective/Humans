@@ -1839,7 +1839,7 @@ public class SurveyServiceTests
         var facts = await CreateAudience().DescribeAsync(Input() with { MadeForId = Guid.NewGuid() }, Guid.NewGuid(), ct);
 
         facts.AuthorReadsAfterClose.Should().BeFalse();
-        facts.WorkGroupCoordinatorsReadAfterClose.Should().BeTrue();
+        facts.WorkGroupReadsAfterClose.Should().BeTrue();
     }
 
     private static TeamInfo TeamWith(Guid teamId, params Guid[] memberUserIds) => new(
