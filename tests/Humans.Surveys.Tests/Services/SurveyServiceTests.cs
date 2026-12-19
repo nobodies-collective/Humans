@@ -285,7 +285,7 @@ public class SurveyServiceTests
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
             {
-                [userId] = UserInfoWithName(userId, string.Empty, string.Empty) with { IdentityEmailColumn = "human@example.org" }
+                [userId] = UserInfoWithName(userId, string.Empty, string.Empty).WithEmail("human@example.org")
             }));
         _tokenProvider.Create(invitation.Id).Returns("token");
         var deliveries = new Dictionary<Guid, EmailMessage>();
@@ -1725,7 +1725,7 @@ public class SurveyServiceTests
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<IEnumerable<Guid>>().ToDictionary(id => id,
-                id => UserInfoWithName(id, "Human") with { IdentityEmailColumn = "human@example.org" }));
+                id => UserInfoWithName(id, "Human").WithEmail("human@example.org")));
 
         var count = await CreateInvitations().PreviewAudienceCountAsync(survey.Id);
 
@@ -1824,9 +1824,7 @@ public class SurveyServiceTests
         var survey = SurveyWith(SurveyStatus.Open, SurveyAudienceType.Team, teamId);
         _repo.GetByIdAsync(survey.Id).Returns(survey);
         _teamService.GetTeamAsync(teamId).Returns(TeamWith(teamId, requestedId));
-        var user = UserInfoWithName(account is "alias" ? Guid.NewGuid() : requestedId, "Human")
-            with
-        { IdentityEmailColumn = "human@example.org" };
+        var user = UserInfoWithName(account is "alias" ? Guid.NewGuid() : requestedId, "Human").WithEmail("human@example.org");
         user = account switch
         {
             "deleted" => user with { State = UserState.Deleted },
@@ -1857,7 +1855,7 @@ public class SurveyServiceTests
         var survey = SurveyWith(SurveyStatus.Open, SurveyAudienceType.Team, teamId);
         _repo.GetByIdAsync(survey.Id).Returns(survey);
         _teamService.GetTeamAsync(teamId).Returns(TeamWith(teamId, archivedId, survivorId));
-        var user = UserInfoWithName(survivorId, "Human") with { IdentityEmailColumn = "human@example.org" };
+        var user = UserInfoWithName(survivorId, "Human").WithEmail("human@example.org");
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>())
             .Returns(new Dictionary<Guid, UserInfo> { [archivedId] = user, [survivorId] = user });
         var invitations = CreateInvitations();
@@ -1889,11 +1887,7 @@ public class SurveyServiceTests
         };
         _repo.GetInvitationsDueForReminderAsync(Arg.Any<Instant>()).Returns([invitation]);
         _repo.GetByIdAsync(survey.Id).Returns(survey);
-        var user = UserInfoWithName(userId, "Human") with
-        {
-            State = state,
-            IdentityEmailColumn = "human@example.org"
-        };
+        var user = (UserInfoWithName(userId, "Human") with { State = state }).WithEmail("human@example.org");
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>())
             .Returns(new Dictionary<Guid, UserInfo> { [userId] = user });
 
@@ -1919,8 +1913,8 @@ public class SurveyServiceTests
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new Dictionary<Guid, UserInfo>
             {
-                [newA] = UserInfoWithName(newA, "A") with { IdentityEmailColumn = "a@example.org" },
-                [newB] = UserInfoWithName(newB, "B") with { IdentityEmailColumn = "b@example.org" }
+                [newA] = UserInfoWithName(newA, "A").WithEmail("a@example.org"),
+                [newB] = UserInfoWithName(newB, "B").WithEmail("b@example.org")
             }.Where(pair => call.Arg<IEnumerable<Guid>>().Contains(pair.Key))
                 .ToDictionary(pair => pair.Key, pair => pair.Value));
 
@@ -1947,7 +1941,7 @@ public class SurveyServiceTests
             .Returns(call => new Dictionary<Guid, UserInfo>
             {
                 [archived] = Asociado(survivor),
-                [newA] = UserInfoWithName(newA, "New") with { IdentityEmailColumn = "new@example.org" }
+                [newA] = UserInfoWithName(newA, "New").WithEmail("new@example.org")
             }.Where(pair => call.Arg<IEnumerable<Guid>>().Contains(pair.Key))
                 .ToDictionary(pair => pair.Key, pair => pair.Value));
 
@@ -1987,7 +1981,7 @@ public class SurveyServiceTests
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<IEnumerable<Guid>>().ToDictionary(id => id,
-                id => UserInfoWithName(id, "Human") with { IdentityEmailColumn = "human@example.org" }));
+                id => UserInfoWithName(id, "Human").WithEmail("human@example.org")));
 
         var count = await CreateInvitations().PreviewAudienceCountAsync(survey.Id);
 
@@ -2013,7 +2007,7 @@ public class SurveyServiceTests
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<IEnumerable<Guid>>().ToDictionary(id => id,
-                id => UserInfoWithName(id, "Human") with { IdentityEmailColumn = "human@example.org" }));
+                id => UserInfoWithName(id, "Human").WithEmail("human@example.org")));
 
         var count = await CreateInvitations().PreviewAudienceCountAsync(survey.Id);
 
@@ -2049,7 +2043,7 @@ public class SurveyServiceTests
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [recent] = UserInfoWithName(recent, string.Empty, string.Empty) with { IdentityEmailColumn = "recent@example.org" }, [stale] = UserInfoWithName(stale, string.Empty, string.Empty) with { IdentityEmailColumn = "stale@example.org" }, [never] = UserInfoWithName(never, string.Empty, string.Empty) with { IdentityEmailColumn = "never@example.org" } }));
+                new Dictionary<Guid, UserInfo> { [recent] = UserInfoWithName(recent, string.Empty, string.Empty).WithEmail("recent@example.org"), [stale] = UserInfoWithName(stale, string.Empty, string.Empty).WithEmail("stale@example.org"), [never] = UserInfoWithName(never, string.Empty, string.Empty).WithEmail("never@example.org") }));
 
         var result = await CreateInvitations().SendInvitesAsync(survey.Id);
 
@@ -2076,9 +2070,9 @@ public class SurveyServiceTests
 
         var users = new Dictionary<Guid, UserInfo>
         {
-            [b] = UserInfoWithName(b, string.Empty, string.Empty) with { IdentityEmailColumn = "b@example.org" },
-            [c] = UserInfoWithName(c, string.Empty, string.Empty) with { IdentityEmailColumn = "c@example.org" },
-            [blank] = UserInfoWithName(blank, string.Empty, string.Empty) with { IdentityEmailColumn = " \t " }
+            [b] = UserInfoWithName(b, string.Empty, string.Empty).WithEmail("b@example.org"),
+            [c] = UserInfoWithName(c, string.Empty, string.Empty).WithEmail("c@example.org"),
+            [blank] = UserInfoWithName(blank, string.Empty, string.Empty).WithEmail(" \t ")
         };
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
@@ -2120,7 +2114,7 @@ public class SurveyServiceTests
         _userService.GetUserInfosAsync(
                 Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, string.Empty, string.Empty) with { IdentityEmailColumn = "human@example.org" } }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, string.Empty, string.Empty).WithEmail("human@example.org") }));
 
         var result = await CreateInvitations().SendInvitesAsync(
             survey.Id);
@@ -2159,7 +2153,7 @@ public class SurveyServiceTests
         _repo.GetInvitationsAsync(survey.Id, Arg.Any<CancellationToken>())
             .Returns([participation]);
 
-        var user = UserInfoWithName(userId, "Completed", "Human") with { IdentityEmailColumn = "completed@example.org" };
+        var user = UserInfoWithName(userId, "Completed", "Human").WithEmail("completed@example.org");
         var users = new Dictionary<Guid, UserInfo> { [userId] = user };
         users[storedUserId] = user;
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -2214,7 +2208,7 @@ public class SurveyServiceTests
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>
                 {
-                    [userId] = UserInfoWithName(userId, "Étincelle", "fr") with { IdentityEmailColumn = "human@example.org" },
+                    [userId] = UserInfoWithName(userId, "Étincelle", "fr").WithEmail("human@example.org"),
                 }));
 
         await CreateInvitations().SendInvitesAsync(
@@ -2257,7 +2251,7 @@ public class SurveyServiceTests
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>
                 {
-                    [userId] = UserInfoWithName(userId, "Étincelle", "fr") with { IdentityEmailColumn = "human@example.org" },
+                    [userId] = UserInfoWithName(userId, "Étincelle", "fr").WithEmail("human@example.org"),
                 }));
 
         await CreateInvitations().SendInvitesAsync(
@@ -2300,7 +2294,7 @@ public class SurveyServiceTests
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(TeamWith(teamId, userId));
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, string.Empty, string.Empty) with { IdentityEmailColumn = "human@example.org" } }));
+            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, string.Empty, string.Empty).WithEmail("human@example.org") }));
         var fail = true;
         _tokenProvider.Create(Arg.Any<Guid>()).Returns(_ => preparationFails && fail
             ? throw new System.Security.Cryptography.CryptographicException("key unavailable") : "token");
@@ -2345,7 +2339,7 @@ public class SurveyServiceTests
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [b] = UserInfoWithName(b, string.Empty, string.Empty) with { IdentityEmailColumn = "b@example.org" }, [c] = UserInfoWithName(c, string.Empty, string.Empty) with { IdentityEmailColumn = "c@example.org" } }));
+                new Dictionary<Guid, UserInfo> { [b] = UserInfoWithName(b, string.Empty, string.Empty).WithEmail("b@example.org"), [c] = UserInfoWithName(c, string.Empty, string.Empty).WithEmail("c@example.org") }));
         var calls = 0;
         if (preparationFails)
             _tokenProvider.Create(Arg.Any<Guid>()).Returns(_ => calls++ == 0
@@ -2378,7 +2372,7 @@ public class SurveyServiceTests
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(TeamWith(teamId, first, second));
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [first] = UserInfoWithName(first, string.Empty, string.Empty) with { IdentityEmailColumn = "first@example.org" }, [second] = UserInfoWithName(second, string.Empty, string.Empty) with { IdentityEmailColumn = "second@example.org" } }));
+            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [first] = UserInfoWithName(first, string.Empty, string.Empty).WithEmail("first@example.org"), [second] = UserInfoWithName(second, string.Empty, string.Empty).WithEmail("second@example.org") }));
         using var request = new CancellationTokenSource();
         _repo.AddInvitationAsync(Arg.Any<SurveyInvitation>(), Arg.Any<CancellationToken>())
             .Returns(async call =>
@@ -2472,7 +2466,7 @@ public class SurveyServiceTests
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Sparkle") with { IdentityEmailColumn = "u@example.org" } }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Sparkle").WithEmail("u@example.org") }));
 
         var count = await CreateReminderSender().SendDueRemindersAsync();
 
@@ -2522,8 +2516,8 @@ public class SurveyServiceTests
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
             {
-                [firstUser] = UserInfoWithName(firstUser, "First") with { PreferredLanguage = preferredCulture!, IdentityEmailColumn = "first@example.org" },
-                [secondUser] = UserInfoWithName(secondUser, "Second") with { PreferredLanguage = "de", IdentityEmailColumn = "second@example.org" }
+                [firstUser] = (UserInfoWithName(firstUser, "First") with { PreferredLanguage = preferredCulture! }).WithEmail("first@example.org"),
+                [secondUser] = (UserInfoWithName(secondUser, "Second") with { PreferredLanguage = "de" }).WithEmail("second@example.org")
             }));
 
         (await CreateReminderSender().SendDueRemindersAsync()).Should().Be(2);
@@ -2563,7 +2557,7 @@ public class SurveyServiceTests
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Sparkle") with { IdentityEmailColumn = "u@example.org" } }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Sparkle").WithEmail("u@example.org") }));
 
         var count = await CreateReminderSender().SendDueRemindersAsync();
 
@@ -2594,7 +2588,7 @@ public class SurveyServiceTests
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Sparkle") with { IdentityEmailColumn = "u@example.org" } }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Sparkle").WithEmail("u@example.org") }));
 
         var count = await CreateReminderSender().SendDueRemindersAsync();
 
@@ -2638,7 +2632,7 @@ public class SurveyServiceTests
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(userExists
-                ? new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Tester") with { IdentityEmailColumn = email } }
+                ? new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Tester").WithEmail(email) }
                 : new Dictionary<Guid, UserInfo>()));
 
         var count = await CreateReminderSender().SendDueRemindersAsync();
@@ -2668,8 +2662,8 @@ public class SurveyServiceTests
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), shutdown.Token)
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
             {
-                [first.UserId] = UserInfoWithName(first.UserId, "First") with { IdentityEmailColumn = "first@example.org" },
-                [second.UserId] = UserInfoWithName(second.UserId, "Second") with { IdentityEmailColumn = "second@example.org" }
+                [first.UserId] = UserInfoWithName(first.UserId, "First").WithEmail("first@example.org"),
+                [second.UserId] = UserInfoWithName(second.UserId, "Second").WithEmail("second@example.org")
             }));
         var canceled = new OperationCanceledException("Dependency canceled");
         var failure = new InvalidOperationException("Earlier delivery failed");
@@ -2750,7 +2744,7 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [userA] = UserInfoWithName(userA, string.Empty, string.Empty) with { IdentityEmailColumn = "a@example.org" }, [userB] = UserInfoWithName(userB, string.Empty, string.Empty) with { IdentityEmailColumn = "b@example.org" } }));
+            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [userA] = UserInfoWithName(userA, string.Empty, string.Empty).WithEmail("a@example.org"), [userB] = UserInfoWithName(userB, string.Empty, string.Empty).WithEmail("b@example.org") }));
         var failure = new InvalidOperationException("Reminder handoff failed");
         var recovered = false;
         if (failureStage == ReminderFailureStage.Metadata)
@@ -6422,7 +6416,7 @@ public class SurveyServiceTests
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(TeamWith(teamId, recipient));
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [recipient] = UserInfoWithName(recipient, string.Empty, string.Empty) with { IdentityEmailColumn = "recipient@example.org" } }));
+            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [recipient] = UserInfoWithName(recipient, string.Empty, string.Empty).WithEmail("recipient@example.org") }));
 
         var boardUserId = Guid.NewGuid();
         ActAs(boardUserId);
@@ -6746,7 +6740,7 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
-            { [userId] = asociado with { IdentityEmailColumn = "voter@example.org" } });
+            { [userId] = asociado.WithEmail("voter@example.org") });
         var invitations = CreateInvitations();
 
         (await CreateAudience().IsEligibleAsociadoAsync(userId))
