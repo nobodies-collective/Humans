@@ -6,7 +6,7 @@ Project: `src/Sections/Humans.Budget` — services under `Services/`,
 repository under `Data/`. **DbContext:** `BudgetDbContext`.
 `BudgetRepository` injects `IDbContextFactory<BudgetDbContext>` directly.
 Owns `BudgetYears`, `BudgetGroups`, `BudgetCategories`, `BudgetLineItems`,
-`BudgetChanges`, `TicketingProjections`.
+`TicketingProjections`.
 
 ### BudgetService (Scoped)
 
@@ -18,7 +18,6 @@ Repository: `IBudgetRepository`.
 | BudgetGroups | R/W |
 | BudgetCategories | R/W |
 | BudgetLineItems | R/W |
-| BudgetChanges | R (retired; GDPR export) |
 | TicketingProjections | R/W |
 
 Cross-section calls via `ITeamService`, `IUserService`, `IAuditLogService`, plus `IClock`. Summary math lives in `BudgetService`.

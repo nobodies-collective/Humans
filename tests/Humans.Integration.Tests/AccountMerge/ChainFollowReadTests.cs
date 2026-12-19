@@ -4,8 +4,6 @@ using Humans.Auth.Domain;
 using AwesomeAssertions;
 using Humans.Consent.Services;
 using Humans.Audit.Services;
-using Humans.Budget.Contracts;
-using Humans.Gdpr.Contracts;
 using Humans.Base.Constants;
 using Humans.Integration.Tests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
@@ -18,7 +16,7 @@ using Humans.Users.Data;
 namespace Humans.Integration.Tests.AccountMerge;
 
 /// <summary>
-/// Per-user reads on AuditLog, Consent and BudgetChange surface the merged source's rows through
+/// Per-user reads on AuditLog and Consent surface the merged source's rows through
 /// <c>UserInfo.MergedUserIds</c>.
 /// </summary>
 public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTestBase(database)
@@ -76,45 +74,6 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
         dashboard.History.Should().Contain(
             h => h.DocumentVersionId == versionId,
             "chain-follow surfaces the source-attributed consent record under target reads");
-    }
-
-    // Only the GDPR contributor path chain-follows; the year-scoped GetChangesAsync is not a per-user read.
-    [HumansFact(Timeout = 30_000)]
-    public async Task BudgetChange_ContributeForUser_FollowsMergeChain()
-    {
-        var description = $"chain-follow-budget-{Guid.NewGuid():N}";
-
-        var (sourceId, targetId) = await Factory.SeedMergeFixtureAsync();
-
-        await using (var scope = Factory.Services.CreateAsyncScope())
-        {
-            var builder = new MergeFixtureBuilder(scope, sourceId, targetId);
-            var budgetYearId = builder.SeedBudgetYearNow($"BY-{Guid.NewGuid():N}"[..6]);
-            builder.WithSourceBudgetChange(budgetYearId, description);
-            await builder.SaveAllAsync();
-        }
-
-        var requestId = await Factory.SeedMergeRequestAsync(sourceId, targetId);
-
-        var adminId = await SeedAdminUserAsync();
-        await MergeRequestedPairAsync(requestId, adminId);
-
-        // BudgetService has one DI registration, as IBudgetService; cast for the contributor method.
-        await using var assertScope = Factory.Services.CreateAsyncScope();
-        var budgetService = assertScope.ServiceProvider.GetRequiredService<IBudgetService>();
-        var contributor = (IUserDataContributor)budgetService;
-        var slices = await contributor.ContributeForUserAsync(targetId, CancellationToken.None);
-
-        // The fold never mutates the row, so chain-follow is the only way the target's export sees it.
-        slices.Should().ContainSingle();
-        var entries = slices[0].Data as System.Collections.IEnumerable;
-        entries.Should().NotBeNull();
-
-        var found = entries.Cast<object>()
-            .Select(o => o.GetType().GetProperty("Description")?.GetValue(o) as string)
-            .Where(d => d is not null);
-        found.Should().Contain(description,
-            "chain-follow surfaces the source-attributed BudgetChange row under target's GDPR export");
     }
 
     private async Task<Guid> SeedAdminUserAsync()

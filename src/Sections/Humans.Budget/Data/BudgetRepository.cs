@@ -918,22 +918,6 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         return lineItemsChanged;
     }
 
-    public async Task<IReadOnlyList<BudgetChange>> GetChangesForUsersAsync(
-        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
-    {
-        if (userIds.Count == 0)
-            return [];
-
-        await using var ctx = await CreateDbContextAsync(ct);
-
-        return await ctx.BudgetChanges
-            .AsNoTracking()
-            .Where(bal => bal.ActorUserId.HasValue && userIds.Contains(bal.ActorUserId.Value))
-            // arch:db-sort-ok budget audit user chronology
-            .OrderByDescending(bal => bal.OccurredAt)
-            .ToListAsync(ct);
-    }
-
     // Assumed Spanish IVA rate on ticketing fees whose VAT is not known from Stripe: Ticket Tailor
     // fees, Stripe fees of orders enriched before Stripe's tax bucket was captured, and projections.
     private const int AssumedTicketingFeeVatRate = 21;
