@@ -82,8 +82,8 @@ up this table as checks get built.
 - R10. Source order equals visual order equals task order: title, then context (status, filters), then content,
   then the actions that commit it. `look` `read`
 - R11. One `<page-header>` gives the page its one `<h1>`: title, status badge beside it, actions on the right. A
-  landing page (home, about, welcome) has a `<page-hero>` instead. The browser title names the page, and heading
-  levels never skip. `lint` `measured` `read`
+  landing page (home, about, welcome) or a message page (not found, access denied, link expired, thank you) has a
+  `<page-hero>` instead. The browser title names the page, and heading levels never skip. `lint` `measured` `read`
 - R12. A control sits after, or to the right of, the thing it acts on. A filter goes above the list it filters; a
   Save button never sits above its fields. `look`
 - R13. Group by nearness: more space between groups (`mb-4`) than inside one (`mb-3`). Space before borders,
@@ -259,7 +259,7 @@ up this table as checks get built.
 - R76. No hand-picked styling in a view. Colours, radii and shadows come from `--h-*` tokens and spacing from
   Bootstrap's scale: no `style=` (a component's own custom property excepted), `fs-*`, `fa-2x` and up, `display-*`
   off a heading, hard colours (`text-white`, `bg-dark`, `*-subtle`) or hex values, and no CSS class added to dress
-  one view. `lint` `read`
+  one view. A message page's big icon or code is `<page-hero>`'s `icon` or `code`. `lint` `read`
 - R77. Text contrast is at least 4.5:1, large text and control boundaries at least 3:1, in normal and high
   contrast. `measured`
 - R78. Motion is short and stops under `prefers-reduced-motion`. No decorative animation. `read`
