@@ -121,11 +121,11 @@ else
                                     <span class="config-section-meta">
                                         @if (groupCriticalMissing > 0)
                                         {
-                                            <span class="badge bg-secondary">@groupCriticalMissing critical missing</span>
+                                            <span class="badge bg-danger">@groupCriticalMissing critical missing</span>
                                         }
                                         @if (groupRecommendedMissing > 0)
                                         {
-                                            <span class="badge bg-secondary">@groupRecommendedMissing recommended missing</span>
+                                            <span class="badge bg-warning">@groupRecommendedMissing recommended missing</span>
                                         }
                                         @if (allSet)
                                         {
