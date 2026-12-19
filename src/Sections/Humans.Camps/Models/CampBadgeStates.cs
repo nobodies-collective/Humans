@@ -14,7 +14,6 @@ internal enum CampEeState
 
 internal enum CampComplianceState
 {
-    Missing,
     Complete,
 }
 

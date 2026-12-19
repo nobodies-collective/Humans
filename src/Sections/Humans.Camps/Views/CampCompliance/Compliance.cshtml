@@ -84,7 +84,9 @@ else
             <span>@Model.BarrioCount active barrio(s)</span>
             @if (Model.NonCompliantCount > 0)
             {
-                <status-badge value="@CampComplianceState.Missing" text="@($"{Model.NonCompliantCount} missing required roles")" class="ms-auto" />
+                <span class="badge bg-warning text-dark ms-auto">
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.NonCompliantCount missing required roles
+                </span>
             }
             else
             {

@@ -82,7 +82,6 @@ public sealed class Section :
             [CampMemberStatus.Removed] = "bg-secondary",
             [CampCardState.AcceptingMembers] = "bg-success",
             [CampEeState.OverCap] = "bg-warning text-dark",
-            [CampComplianceState.Missing] = "bg-warning text-dark",
             [CampComplianceState.Complete] = "bg-success",
             [CampRegistrationState.Open] = "bg-success",
             [CampRegistrationState.Closed] = "bg-secondary",
