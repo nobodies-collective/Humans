@@ -274,6 +274,18 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
     <value>Compositor compartido de correo escrito por personas: asunto opcional, cuerpo Markdown EasyMDE (&lt;code&gt;{0}&lt;/code&gt;) y destinatarios de solo lectura (aviso y confirmación desde &lt;code&gt;{1}&lt;/code&gt;, por defecto 25). «Vista previa» muestra el envío saneado y con marca mediante &lt;code&gt;{2}&lt;/code&gt;, sin crear una fila de salida. «Enviarme» lo encola para la persona conectada mediante &lt;code&gt;{3}&lt;/code&gt;. Todos los formularios de mensajes, contactos de campamento, turnos, encuestas, comentarios y campañas usan este componente.</value>
   </data>
+  <data name="Development_Reference_Note_PageHero" xml:space="preserve">
+    <value>El título centrado de una página de entrada (inicio, acerca de, bienvenida), en lugar de &lt;code&gt;{0}&lt;/code&gt;. Su &lt;code&gt;{1}&lt;/code&gt; es el único &lt;code&gt;{2}&lt;/code&gt; de la página, con el tamaño que fija el componente. Los demás hijos (un emblema, la entradilla, un botón) se muestran donde se escriben.</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Title" xml:space="preserve">
+    <value>el único &lt;code&gt;{0}&lt;/code&gt; de la página, mostrado donde se escribe</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: clases de Font Awesome para un icono delante del título, del mismo tamaño (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
+    <value>Título con icono, entradilla y botón</value>
+  </data>
   <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
     <value>Cabecera de página: un único &lt;code&gt;{0}&lt;/code&gt;, insignia opcional fuera del título, subtítulo tenue y acciones a la derecha. Todos los títulos pasan por ella. Usa el atributo &lt;code&gt;{1}&lt;/code&gt; para texto sencillo o &lt;code&gt;{2}&lt;/code&gt; para contenido con enlaces o Markdown saneado. Para iconos, enlaces o sufijos &lt;code&gt;{3}&lt;/code&gt;, usa &lt;code&gt;{4}&lt;/code&gt;. Un estado enum va en &lt;code&gt;{5}&lt;/code&gt; dentro de &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; activa la banda administrativa &lt;code&gt;{8}&lt;/code&gt;. Los demás hijos son acciones.</value>
   </data>
@@ -1816,17 +1828,26 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Título {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Grande ({0}):</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Normal ({0}):</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Pequeño ({0}):</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Pie ({0}):</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>Todavía no hay cuentas. Usa un botón de perfil de prueba en la página de acceso para crear una.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Negrita</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Cursiva</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Alinear a la izquierda</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Centrar</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Texto en negrita.</value>

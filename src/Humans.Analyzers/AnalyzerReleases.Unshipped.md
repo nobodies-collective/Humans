@@ -48,9 +48,9 @@ HUM0055 | Humans.Architecture   | Error    | A view uses a Bootstrap Icons class
 HUM0056 | Humans.Architecture   | Error    | A view calls Markdig.Markdown.ToHtml or constructs HtmlSanitizer instead of @Html.SanitizedMarkdown(...); analyzes Razor-generated code mapped to a .cshtml line
 HUM0057 | Humans.Architecture   | Error    | <, >, <= or >= on an enum inside a lambda converted to an expression tree; enums are stored as strings, so SQL compares names, not order
 HUM0058 | Humans.ScreenRules     | Info     | Screen rule R76: hand-picked styling in a view (style=, fs-*, fa-2x+, display-* off a heading, hard colours, hex in a view's CSS); reads the .cshtml text
-HUM0059 | Humans.ScreenRules     | Info     | Screen rule R59: raw coloured Bootstrap badge instead of <status-badge>; reads the .cshtml text
-HUM0060 | Humans.ScreenRules     | Info     | Screen rule R53: hand-written <table> instead of _Table; reads the .cshtml text
-HUM0061 | Humans.ScreenRules     | Info     | Screen rule R11: bare <h1>, or a second <page-header> in one view; reads the .cshtml text
+HUM0059 | Humans.ScreenRules     | Info     | Screen rule R59: raw coloured Bootstrap badge instead of <status-badge>, an amber count that asks for action excepted; reads the .cshtml text
+HUM0060 | Humans.ScreenRules     | Info     | Screen rule R53: hand-written <table> instead of _Table, nested, rowspan and marked tables excepted; reads the .cshtml text
+HUM0061 | Humans.ScreenRules     | Info     | Screen rule R11: bare <h1> instead of <page-header> or <page-hero>, or a second <page-header> in one view; reads the .cshtml text
 HUM0062 | Humans.ScreenRules     | Info     | Screen rule R19: hand-rolled breadcrumb outside the Breadcrumb component; reads the .cshtml text
 HUM0063 | Humans.ScreenRules     | Info     | Screen rule R35: field marked by an asterisk alone; reads the .cshtml text
 HUM0064 | Humans.ScreenRules     | Info     | Screen rule R45: alert with no role; reads the .cshtml text
@@ -64,3 +64,4 @@ HUM0071 | Humans.ScreenRules     | Info     | Screen rule R87: boolean attribute
 HUM0072 | Humans.Architecture   | Error    | TempData written with the SuccessMessage/ErrorMessage/InfoMessage key outside HumansControllerBase; use SetSuccess/SetError/SetInfo
 HUM0073 | Humans.Structure      | Error    | A namespace has a segment named System below its root, which shadows the BCL System namespace for its siblings
 HUM0074 | Humans.Architecture   | Error    | In a HumansControllerBase controller, the nullable GetCurrentUserId() is read outside an [AllowAnonymous] action; read CurrentUserId
+HUM0075 | Humans.Architecture   | Error    | A declared permission key is not <Noun>.<Verb> with the verb View, Manage or Admin

@@ -238,7 +238,7 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 |---|---|---|
 | `ShiftAdminController` | All non-public actions | Coordinator-of-department check via `ResolveDepartmentManagementAsync` → `HumansTeamControllerBase.ResolveDepartmentAccessAsync` (resource-based) |
 | `TeamAdminController` | Most non-public actions | Team-management check via `HumansTeamControllerBase.ResolveTeamManagementAsync` (`TeamPermissionRequirements.Manage` on `TeamOwner.Of(team.Id)`, Permissions' `PermissionRequirement`); `AuthorizationService.AuthorizeAsync(User, TeamsPolicies.Manage)` gates the role-management toggle (`Roles`, `EditRole`, `ToggleManagement`) |
-| `TeamAdminController` | `EarlyEntry` / `EarlyEntry/Add` / `EarlyEntry/Edit` / `EarlyEntry/Remove` / `EarlyEntry/LookupTicket` | EE-management check via `ResolveEarlyEntryManagementAsync` → `AuthorizeAsync(User, TeamOwner.Of(team.Id), TeamPermissionRequirements.EarlyEntry)` (Admin, TeamsAdmin and EarlyEntryAdmin on any team; `Teams.EarlyEntry` holders on the team or its department) |
+| `TeamAdminController` | `EarlyEntry` / `EarlyEntry/Add` / `EarlyEntry/Edit` / `EarlyEntry/Remove` / `EarlyEntry/LookupTicket` | EE-management check via `ResolveEarlyEntryManagementAsync` → `AuthorizeAsync(User, TeamOwner.Of(team.Id), TeamPermissionRequirements.EarlyEntry)` (Admin, TeamsAdmin and EarlyEntryAdmin on any team; `EarlyEntry.Manage` holders on the team or its department) |
 | `BudgetController` | `Index`, `Summary`, `CategoryDetail`, line-item CRUD | `authService.AuthorizeAsync(User, FinancePolicies.Manage)` and `authService.AuthorizeAsync(User, category, BudgetOperationRequirement.{View, Edit})` |
 | `CampController` | All management actions | `_authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.Manage)` via `HumansCampControllerBase` |
 | `ContainerController` | All non-public actions | `_authorizationService.AuthorizeAsync(User, target, ContainerOperationRequirement.{Manage, Place})` (resource-based) |
@@ -453,7 +453,7 @@ The only authorization files left in `src/Humans.Web/` are `Authorization/Author
 
 ### Roles
 
-Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is a `<Section>Roles` constant in its owning section's Contracts, declared through `ISectionRoles` and composed into Auth's `RoleCatalog`; six carry a former name (`HumanAdmin`, `CampAdmin`, `TicketAdmin`, `VolunteerCoordinator`, `EETeamAdmin`, `ConsentCoordinator`) that the `auth.role-renames` backfill retires.
+Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is a `<Section>Roles` constant in its owning section's Contracts, declared through `ISectionRoles` and composed into Auth's `RoleCatalog`.
 
 | Role | Stored value |
 |---|---|

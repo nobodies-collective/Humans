@@ -947,9 +947,9 @@ internal sealed class TeamService(
         string name,
         string? description,
         bool requiresApproval,
-        Guid? parentTeamId = null,
-        string? googleGroupPrefix = null,
-        bool isHidden = false,
+        Guid? parentTeamId,
+        string? googleGroupPrefix,
+        bool isHidden,
         CancellationToken cancellationToken = default)
     {
         var baseSlug = SlugHelper.GenerateSlug(name);
@@ -2649,7 +2649,7 @@ internal sealed class TeamService(
             if (match.IsPublic != definition.IsPublic)
                 return $"'{match.Name}' in Roles differs on public visibility: fix the new role";
             var missing = holders.Count(h => match.Holders.All(x => x.UserId != h.UserId));
-            return match.SlotCount - match.Holders.Count < missing
+            return match.OpenCount < missing
                 ? $"'{match.Name}' in Roles has too few free slots: fix the new role"
                 : null;
         }

@@ -55,7 +55,8 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             }),
             Clock,
             NullLogger<SystemRoleService>.Instance,
-            Substitute.For<Humans.Base.Authorization.ICurrentUserContext>());
+            Substitute.For<Humans.Base.Authorization.ICurrentUserContext>(),
+            []);
         var teamResourceService = Substitute.For<ITeamResourceService>();
         teamResourceService
             .GetTeamResourceSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -384,7 +385,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_SetIsManagement_WhenAnotherRoleAlreadyManagement_ReturnsRefusal()
+    public async Task UpdateRoleDefinitionAsync_SecondManagementRole_ReturnsRefusal()
     {
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
@@ -403,7 +404,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_SetIsManagement_WhenNoOtherManagement_Succeeds()
+    public async Task UpdateRoleDefinitionAsync_FirstManagementRole_Succeeds()
     {
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
