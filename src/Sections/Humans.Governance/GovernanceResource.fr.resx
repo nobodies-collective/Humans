@@ -799,7 +799,7 @@
     <value>Quels critères d'adhésion remplissez-vous ?</value>
   </data>
   <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
-    <value>La politique d'adhésion en exige au moins un. Cochez tous ceux qui s'appliquent ; le Conseil voit ce que vous avez coché lors du vote. Un Événement est un événement Nowhere ou Nobodies Collective des trois dernières années.</value>
+    <value>La politique d'adhésion en exige au moins un. Cochez tous ceux qui s'appliquent ; le Conseil voit ce que vous avez coché lors du vote. Un Événement est un événement Elsewhere ou Nobodies Collective, ou l'un de leurs prédécesseurs, des trois dernières années.</value>
   </data>
   <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
     <value>Cochez au moins un critère d'adhésion que vous remplissez.</value>

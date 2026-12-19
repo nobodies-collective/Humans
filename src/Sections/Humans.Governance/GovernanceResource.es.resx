@@ -799,7 +799,7 @@
     <value>¿Qué criterios de membresía cumples?</value>
   </data>
   <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
-    <value>La política de membresía exige al menos uno. Marca todos los que se apliquen; la Junta verá lo que marcaste cuando vote. Un Evento es un evento de Nowhere o de Nobodies Collective de los últimos tres años.</value>
+    <value>La política de membresía exige al menos uno. Marca todos los que se apliquen; la Junta verá lo que marcaste cuando vote. Un Evento es un evento de Elsewhere o de Nobodies Collective, o de sus predecesores, de los últimos tres años.</value>
   </data>
   <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
     <value>Marca al menos un criterio de membresía que cumplas.</value>

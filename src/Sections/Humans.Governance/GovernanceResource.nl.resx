@@ -799,7 +799,7 @@
     <value>Aan welke lidmaatschapscriteria voldoe je?</value>
   </data>
   <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
-    <value>Het lidmaatschapsbeleid vraagt er minstens één. Vink alles aan wat van toepassing is; het bestuur ziet bij het stemmen wat je hebt aangevinkt. Een Event is een Nowhere- of Nobodies Collective-event uit de afgelopen drie jaar.</value>
+    <value>Het lidmaatschapsbeleid vraagt er minstens één. Vink alles aan wat van toepassing is; het bestuur ziet bij het stemmen wat je hebt aangevinkt. Een Event is een Elsewhere- of Nobodies Collective-event, of een van hun voorgangers, uit de afgelopen drie jaar.</value>
   </data>
   <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
     <value>Vink minstens één lidmaatschapscriterium aan waaraan je voldoet.</value>

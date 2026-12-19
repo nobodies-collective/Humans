@@ -338,7 +338,7 @@
   <data name="Governance_Application_SignificantContributionPlaceholder" xml:space="preserve"><value>If you can't think of any, but have significantly contributed to another Burn, tell us about that.</value></data>
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve"><value>Please describe your most significant contribution for an Asociado application.</value></data>
   <data name="Governance_Application_AsociadoCriteria" xml:space="preserve"><value>Which membership criteria do you meet?</value></data>
-  <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve"><value>The membership policy asks for at least one. Tick every one that applies; the Board sees what you ticked when it votes. An Event is a Nowhere or Nobodies Collective event in the last three years.</value></data>
+  <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve"><value>The membership policy asks for at least one. Tick every one that applies; the Board sees what you ticked when it votes. An Event is an Elsewhere or Nobodies Collective event, or one of their predecessors, in the last three years.</value></data>
   <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve"><value>Tick at least one membership criterion you meet.</value></data>
   <data name="Governance_ApplicationDetail_AsociadoCriteria" xml:space="preserve"><value>Membership criteria met</value></data>
   <data name="Governance_AsociadoCriteria_OriginalElector" xml:space="preserve"><value>I was an Original Elector in the January 2026 Nobodies Collective Board (Junta Directiva) election.</value></data>

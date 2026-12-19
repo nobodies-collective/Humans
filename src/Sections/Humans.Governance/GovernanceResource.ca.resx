@@ -799,7 +799,7 @@
     <value>Quins criteris d'afiliació compleixes?</value>
   </data>
   <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
-    <value>La política d'afiliació en demana almenys un. Marca tots els que s'apliquin; la Junta veurà el que has marcat quan voti. Un Esdeveniment és un esdeveniment de Nowhere o de Nobodies Collective dels darrers tres anys.</value>
+    <value>La política d'afiliació en demana almenys un. Marca tots els que s'apliquin; la Junta veurà el que has marcat quan voti. Un Esdeveniment és un esdeveniment d'Elsewhere o de Nobodies Collective, o dels seus predecessors, dels darrers tres anys.</value>
   </data>
   <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
     <value>Marca almenys un criteri d'afiliació que compleixis.</value>

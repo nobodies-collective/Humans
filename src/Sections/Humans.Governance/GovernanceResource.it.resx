@@ -799,7 +799,7 @@
     <value>Quali criteri di adesione soddisfi?</value>
   </data>
   <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
-    <value>La politica di adesione ne richiede almeno uno. Spunta tutti quelli che si applicano; il Consiglio vede ciò che hai spuntato quando vota. Un Evento è un evento Nowhere o Nobodies Collective degli ultimi tre anni.</value>
+    <value>La politica di adesione ne richiede almeno uno. Spunta tutti quelli che si applicano; il Consiglio vede ciò che hai spuntato quando vota. Un Evento è un evento Elsewhere o Nobodies Collective, o uno dei loro predecessori, degli ultimi tre anni.</value>
   </data>
   <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
     <value>Spunta almeno un criterio di adesione che soddisfi.</value>
