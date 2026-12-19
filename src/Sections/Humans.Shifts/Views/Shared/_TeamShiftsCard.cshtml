@@ -21,7 +21,7 @@
             </div>
             @if (Model.PendingCount > 0)
             {
-                <a href="@Model.ShiftsUrl" class="badge bg-warning text-dark text-decoration-none">
+                <a href="@Model.ShiftsUrl" class="badge bg-secondary text-decoration-none">
                     @Localizer["Shifts_Summary_PendingCount", Model.PendingCount]
                 </a>
             }

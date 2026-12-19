@@ -52,7 +52,7 @@
                     @foreach (var d in dayOffsets)
                     {
                         var date = Model.GateOpeningDate.PlusDays(d);
-                        <th class="text-center" style="font-size: 0.7rem;">
+                        <th class="text-center small">
                             <div>@date.Day</div>
                             <div class="text-muted">@date.ToMonthAbbrev()</div>
                         </th>
@@ -79,13 +79,13 @@
                                 </span>
                                 @if (row.UnbookedCount > 0)
                                 {
-                                    <span class="badge bg-warning text-dark" title="@Localizer["Shifts_VolTrack_UnbookedTooltip"]">
+                                    <span class="badge bg-secondary" title="@Localizer["Shifts_VolTrack_UnbookedTooltip"]">
                                         @Localizer["Shifts_VolTrack_UnbookedBadge", row.UnbookedCount]
                                     </span>
                                 }
                                 @if (row.BarrioSetupStartDate.HasValue)
                                 {
-                                    <span class="badge bg-primary ms-1">
+                                    <span class="badge bg-secondary ms-1">
                                         <i class="fa-solid fa-campground me-1"></i>@row.BarrioSetupStartDate.Value.ToDate()
                                     </span>
                                 }

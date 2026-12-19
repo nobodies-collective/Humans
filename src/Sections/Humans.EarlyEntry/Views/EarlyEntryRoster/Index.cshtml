@@ -41,6 +41,7 @@ else
         .Template("Day", @<text><a asp-action="Index" asp-route-from="@item.Date.ToInvariantDate()" asp-route-to="@item.Date.ToInvariantDate()">@item.Date.ToWeekdayDayMonth()</a></text>, c => c.Css("text-nowrap"), sortBy: d => d.Date.ToInvariantDate())
         .Column("Arriving", d => d.Arriving, c => c.End())
         .Column("On site", d => d.OnSite, c => c.End())
+        .Empty("No arrivals in this date range.")
         .Build();
     <div class="mb-4 col-lg-6">
         <partial name="_Table" model="daysTable" />
@@ -57,6 +58,7 @@ else
         .Column("Enters", x => x.Row.EarliestEntryDate.ToWeekdayDayMonth(), c => c.Css("text-nowrap"))
         .Column("Source(s)", x => string.Join(", ", x.Row.Sources))
         .Template("", @<text>@if (item.Row.HasMultiple) { <span class="badge bg-warning text-dark">multiple</span> }</text>, c => c.NoSort())
+        .Empty("No early entry grants yet. Camps, build shifts and teams add them.")
         .Build();
     <partial name="_Table" model="rosterTable" />
 }
