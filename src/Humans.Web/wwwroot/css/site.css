@@ -1923,6 +1923,7 @@ a:hover {
 .page-hero > p {
     max-width: 640px;
     margin-inline: auto;
+    text-wrap: balance;
 }
 
 /* --- Home (unauthenticated landing page) --- */
