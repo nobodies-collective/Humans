@@ -1,6 +1,6 @@
 # Maintenance dispatcher
 
-The one scheduled task for Humans maintenance. It runs in the Humans Development project every 3 hours on a small model. It reads state, asks for a project thread per job that is due, and exits. Apart from tagging Codex, it does no work itself.
+The one scheduled task for Humans maintenance. It runs in the Humans project every 3 hours. It reads state, asks for a project thread per job that is due, and exits. Apart from tagging Codex, it does no work itself.
 
 ## Rules
 
