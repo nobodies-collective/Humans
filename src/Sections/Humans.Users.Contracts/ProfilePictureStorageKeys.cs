@@ -8,6 +8,6 @@ public static class ProfilePictureStorageKeys
         "image/jpeg" => ".jpg",
         "image/png" => ".png",
         "image/webp" => ".webp",
-        _ => string.Empty
+        _ => string.Empty,
     };
 }

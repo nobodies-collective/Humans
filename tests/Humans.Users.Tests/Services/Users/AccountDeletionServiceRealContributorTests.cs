@@ -88,7 +88,7 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
             UserId = failedId,
             EmergencyContactPhone = "Private emergency contact",
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.Profiles.Add(profile);
         await SaveAllAsync();

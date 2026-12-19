@@ -49,7 +49,7 @@ public class ProfileApiControllerTests
         var http = new DefaultHttpContext();
         if (currentUser is not null)
         {
-            http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, currentUser.Id.ToString())
+            http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, currentUser.Id.ToString()),
                 ],
                 "test"));
         }
@@ -166,7 +166,7 @@ public class ProfileApiControllerTests
                 new UserEmailDto("alt@example.com",
                     IsPrimary: false, Visibility: ContactFieldVisibility.AllActiveProfiles),
                 new UserEmailDto("primary@example.com",
-                    IsPrimary: true, Visibility: ContactFieldVisibility.AllActiveProfiles)
+                    IsPrimary: true, Visibility: ContactFieldVisibility.AllActiveProfiles),
             ]);
 
         var sut = BuildSut(viewer);
@@ -200,7 +200,7 @@ public class ProfileApiControllerTests
                 new ContactFieldDto(Guid.NewGuid(), ContactFieldType.Signal, "Signal", "signal-handle",
                     ContactFieldVisibility.AllActiveProfiles),
                 new ContactFieldDto(Guid.NewGuid(), ContactFieldType.Phone, "Phone", "+1-555-0100",
-                    ContactFieldVisibility.AllActiveProfiles)
+                    ContactFieldVisibility.AllActiveProfiles),
             ]);
 
         var sut = BuildSut(viewer);
@@ -259,7 +259,7 @@ public class ProfileApiControllerTests
                 new ContactFieldDto(Guid.NewGuid(), ContactFieldType.Email, "Email", "obsolete@example.com",
                     ContactFieldVisibility.AllActiveProfiles),
                 new ContactFieldDto(Guid.NewGuid(), ContactFieldType.Discord, "Discord", "user#1234",
-                    ContactFieldVisibility.AllActiveProfiles)
+                    ContactFieldVisibility.AllActiveProfiles),
             ]);
 #pragma warning restore CS0618
 
@@ -418,7 +418,7 @@ public class ProfileApiControllerTests
         _userEmailService.GetVisibleEmailsAsync(targetUserId, Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())
             .Returns([
                 new UserEmailDto("shared@example.com",
-                    IsPrimary: true, Visibility: ContactFieldVisibility.AllActiveProfiles)
+                    IsPrimary: true, Visibility: ContactFieldVisibility.AllActiveProfiles),
             ]);
 
         var sut = BuildSut(viewer);

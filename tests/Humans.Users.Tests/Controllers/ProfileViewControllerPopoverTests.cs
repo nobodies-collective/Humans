@@ -313,7 +313,7 @@ public class ProfileViewControllerPopoverTests
         };
         var emails = new List<UserEmail>
         {
-            new() { Id = Guid.NewGuid(), UserId = id, Email = email, IsVerified = true, IsPrimary = true }
+            new() { Id = Guid.NewGuid(), UserId = id, Email = email, IsVerified = true, IsPrimary = true },
         };
         return BuildUserInfo(user, profile, emails);
     }
