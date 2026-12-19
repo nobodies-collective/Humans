@@ -39,4 +39,11 @@
     }
 </page-header>
 
-<partial name="_Table" model="table" />
+@if (Model.Programs.Count == 0)
+{
+    <empty-state>No programs yet.</empty-state>
+}
+else
+{
+    <partial name="_Table" model="table" />
+}
