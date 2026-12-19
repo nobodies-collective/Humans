@@ -28,11 +28,13 @@ TARGET=$(git rev-parse "${1:-origin/main}^{commit}")
 git merge-base --is-ancestor "$TARGET" origin/main || echo "NOT ON MAIN — STOP"
 PROD=$(git rev-parse "$(curl -fsS https://humans.nobodies.team/api/version | sed -nE 's/.*"commit":"([0-9a-f]+)".*/\1/p')")
 git merge-base --is-ancestor "$PROD" "$TARGET" || echo "TARGET IS NOT AHEAD OF PRODUCTION — STOP"
-N=$(git rev-list --count "$PROD..$TARGET")
-git log --oneline "$PROD..$TARGET"
+LAST=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty')
+BASE=$(git rev-parse "${LAST:-$PROD}^{commit}")
+N=$(git rev-list --count "$BASE..$TARGET")
+git log --oneline "$BASE..$TARGET"
 ```
 
-`N` of 0 means there is nothing to release: say so and stop. A target that is not ahead of production is a rollback, which is not this skill ([`build.md`](../../../docs/architecture/build.md), Operations).
+`PROD` is the commit production's image was built from; `BASE`, where the notes start, is the last release, which may be later when its newest commits changed no image input. `N` of 0 means there is nothing to release: say so and stop. A target that is not ahead of production is a rollback, which is not this skill ([`build.md`](../../../docs/architecture/build.md), Operations).
 
 ### 3. QA passed
 
@@ -46,7 +48,7 @@ The run must be `completed` and `success`. Still running: wait for it. Red or mi
 ### 4. Database changes
 
 ```bash
-git diff --name-status "$PROD..$TARGET" -- '*/Migrations/*'
+git diff --name-status "$BASE..$TARGET" -- '*/Migrations/*'
 ```
 
 List the new migrations per context, in apply order, for the notes. CI already proved each chain on every merge; this is for the reader, and for Peter to see a destructive one before it ships.
@@ -68,7 +70,7 @@ Then give the run's URL (`gh run list --workflow deploy-prod.yml --limit 1 --jso
 
 ### 7. Confirm
 
-When the run finishes, `curl -fsS https://humans.nobodies.team/api/version` must report the target commit. A failed run is reported with its failing step; never retried with `allow_rollback`.
+The run must conclude `success`: it has already waited for `/api/version` to report the commit of the image it deployed. That commit is the target, or an earlier one when the newest commits changed no image input, so never compare `/api/version` with the target yourself. A failed run is reported with its failing step; never retried with `allow_rollback`.
 
 ### 8. Discord notes
 

@@ -24,7 +24,7 @@ One repository builds everything. A change is a branch in that repository and a 
 | Preview | `https://<pr>.n.burn.camp`, one per eligible pull request |
 | QA | `https://humans.n.burn.camp`, always `main` |
 | Production | `https://humans.nobodies.team`, the latest release |
-| Running commit | `GET /api/version` on any of the three |
+| Running commit | `GET /api/version` on any of the three: the commit the running image was built from |
 
 Inside a checkout, `gh` and `git` already target the repository through `origin`, so commands need no `--repo` and no repository name.
 
@@ -133,7 +133,7 @@ gh api repos/{owner}/{repo}/actions/runners --jq '.runners[] | "\(.name) \(.stat
 
 ## Operations
 
-**What is in production.** `curl -s https://humans.nobodies.team/api/version` gives the running commit. `git log --oneline <commit>..origin/main` is what QA has and production does not.
+**What is in production.** `curl -s https://humans.nobodies.team/api/version` gives the commit production's image was built from. `git log --oneline <commit>..origin/main` is what QA has and production does not, plus any released commits after it that changed no image input.
 
 **Release.** Use the `/release` skill. It needs an explicit go from an [authorized decision-maker](../../memory/process/authorized-decision-makers.md). By hand: `gh release create <v-tag> --target <commit on main> --generate-notes`, then approve the `production` deployment on the run.
 

@@ -30,6 +30,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
+ORIGIN_RE = re.compile(r"github\.com[:/]nobodies-collective/Humans(\.git)?$")
 BRANCH_RE = re.compile(r"^section-doctor/(.+)$")
 # "one" is a pronoun ("so that one is logged") far more often than a count, and a count of one
 # never takes a plural — so it is not a numeral here.
@@ -90,7 +91,15 @@ def cmd_mark(a):
         f.write(f"{now()} {a.phase} {label}\n")
 
 
+def origin_gate():
+    # A clone made before 2026-12-19 may still have the retired QA fork as origin.
+    url = git("remote", "get-url", "origin")
+    if not ORIGIN_RE.search(url):
+        sys.exit(f"origin is {url}, not nobodies-collective/Humans — stop, raise in Needs Peter")
+
+
 def cmd_push(a):
+    origin_gate()
     b = branch()
     subprocess.run(["git", "push", "-u", "origin", b], check=True)
 
