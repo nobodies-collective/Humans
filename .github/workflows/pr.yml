@@ -259,8 +259,15 @@ jobs:
           expect() { # name result required
             echo "$1: $2"
             case "$2" in
+              success) ;;
               failure|cancelled) failed=1 ;;
-              skipped) [ "$3" = true ] && { echo "::error::$1 was skipped but must run."; failed=1; } ;;
+              skipped)
+                if [ "$3" = true ]; then
+                  echo "::error::$1 was skipped but must run."
+                  failed=1
+                fi
+                ;;
+              *) echo "::error::$1 unexpected result ($2)."; failed=1 ;;
             esac
           }
           [ "$PLAN" = success ] || { echo "::error::Plan did not succeed ($PLAN)."; exit 1; }
