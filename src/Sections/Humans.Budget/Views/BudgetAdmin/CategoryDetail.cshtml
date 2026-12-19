@@ -136,7 +136,7 @@
             <td>@(item.ResponsibleTeamName ?? "\u2014")</td>
                             <td class="text-muted">@(item.Notes ?? "")</td>
                             <td>@item.ExpectedDate?.ToDate()</td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
                                 <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#@editId" aria-label="Edit line item">
                                     <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                 </button>

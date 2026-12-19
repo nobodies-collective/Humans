@@ -37,7 +37,7 @@
         .Template("Revoked", revokedCell, o => o.Css("small text-muted"), sortBy: g => g.RevokedAt)
         .Template("", actionsCell, o => o.NoSort().Css("text-end text-nowrap"))
         .Css("align-middle")
-        .Empty("No grants yet. Managers or the source section issue them.")
+        .Empty(byHand ? "No grants yet. A manager issues them from this page." : "No grants yet. Another section issues them.")
         .Build();
 }
 

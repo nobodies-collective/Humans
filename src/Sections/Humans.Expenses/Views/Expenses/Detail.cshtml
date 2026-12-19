@@ -244,10 +244,10 @@
 
                 // Proofs sit under their invoice, so no column sorts.
                 var linesTable = TableModel.For(lineRows)
-                    .Template("#", numberCell, c => c.NoSort().Phone(PhonePriority.Key))
+                    .Template("#", numberCell, c => c.NoSort().Css("d-none d-md-table-cell").HeaderCss("d-none d-md-table-cell"))
                     .Template(Localizer["Expenses_Description"].Value, descriptionCell, c => c.NoSort().Phone(PhonePriority.Primary))
                     .Template(SharedLocalizer["Common_Amount"].Value, amountCell, c => c.NoSort().End())
-                    .Template(Localizer["Expenses_Attachment"].Value, rowAttachmentCell, c => c.NoSort())
+                    .Template(Localizer["Expenses_Attachment"].Value, rowAttachmentCell, c => c.NoSort().HeaderCss("w-25"))
                     .RowCss(row => row.Number is null ? "text-muted" : null)
                     .Footer(new TableFooterCell(""), new TableFooterCell(Localizer["Expenses_Total"].Value, "text-end"),
                         new TableFooterCell(r.Total.ToEuro(), "text-end"), new TableFooterCell(""))
