@@ -129,7 +129,7 @@
                         {
                             <li class="mb-2">
                                 <a asp-action="Orders" asp-route-filterMatched="false" asp-route-filterPaymentStatus="Paid">
-                                    <span class="badge bg-secondary">@stats.UnmatchedOrderCount</span>
+                                    <span class="badge bg-warning text-dark">@stats.UnmatchedOrderCount</span>
                                     orders from non-humans
                                 </a>
                             </li>
