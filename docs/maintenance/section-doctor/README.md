@@ -534,8 +534,10 @@ the file.
 Reading a view does not show how its page looks or what it fails to offer. Once per run, the run
 captures the section's pages, looks at them against `docs/design/screen-rules.md`, and posts what
 it saw as one PR comment: first line `<!-- section-screens -->`, then `## Section screens`.
-Proposals only, like the section review: the run acts on none of it — no strike, no ledger row, no
-Needs-Peter item. It is not in the run file, which Phase 7 closed.
+The run makes no strikes and writes no ledger rows from it, and leaves the closed run file alone.
+When it finds `blocker` or `fix` screen issues or an R90 rule proposal, ask Peter: post one
+standalone question card comment per decision on the PR and add the `question` label
+(`memory/process/questions-for-peter.md`), so the morning thread brings it to him.
 
 **Where.** One of two captures; `tools/look-audit/README.md` describes both.
 
@@ -609,6 +611,10 @@ pictures, in their own comment. Then the `<!-- section-screens -->` comment, in 
 3. not covered by the rules: gaps seen on several screens that no screen rule covers, each one
    sentence Peter can accept or decline (R90);
 4. every route not looked at, with why.
+
+Then, for any `blocker` or `fix` findings worth fixing (grouped per screen or class) and any R90
+proposal, post a question card comment on the PR and ensure the PR carries the `question` label
+(`memory/process/questions-for-peter.md`). Skip pure `nit`s.
 
 **The preview shows real members.** Its images are never committed, attached or uploaded
 (`publish.sh` refuses them), and the comment never quotes a name, email, phone number or address:
