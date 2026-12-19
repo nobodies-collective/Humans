@@ -7,15 +7,9 @@ using Humans.Base.Helpers;
 
 namespace Humans.Users.Data.Repositories;
 
-internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserRepository
+internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, IClock clock) : SectionRepository<UsersDbContext>(factory), IUserRepository
 {
-    private readonly IClock _clock;
-
-    public UserRepository(IDbContextFactory<UsersDbContext> factory, IClock clock)
-        : base(factory)
-    {
-        _clock = clock;
-    }
+    private readonly IClock _clock = clock;
 
     public UserRepository(IDbContextFactory<UsersDbContext> factory)
         : this(factory, SystemClock.Instance)

@@ -17,38 +17,25 @@ namespace Humans.Calendar.Controllers;
 // Open by design: any authenticated member may edit any team's events; the audit log is the accountability.
 [Authorize]
 [Route("Calendar")]
-internal sealed class CalendarController : HumansControllerBase
+internal sealed class CalendarController(
+    IUserService userService,
+    ICalendarFeedTokenService feedTokens,
+    ICalendarQueries calendarRead,
+    ICalendarService calendar,
+    ITeamService teams,
+    IClock clock,
+    IOrgTimeZone orgTimeZone,
+    Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> localizer,
+    ILogger<CalendarController> logger) : HumansControllerBase(userService)
 {
-    private readonly ICalendarQueries _calendarRead;
-    private readonly ICalendarService _calendar;
-    private readonly ITeamService _teams;
-    private readonly ICalendarFeedTokenService _feedTokens;
-    private readonly IClock _clock;
-    private readonly IOrgTimeZone _orgTimeZone;
-    private readonly ILogger<CalendarController> _logger;
-    private readonly Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> _localizer;
-
-    public CalendarController(
-        IUserService userService,
-        ICalendarFeedTokenService feedTokens,
-        ICalendarQueries calendarRead,
-        ICalendarService calendar,
-        ITeamService teams,
-        IClock clock,
-        IOrgTimeZone orgTimeZone,
-        Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> localizer,
-        ILogger<CalendarController> logger)
-        : base(userService)
-    {
-        _feedTokens = feedTokens;
-        _calendarRead = calendarRead;
-        _calendar = calendar;
-        _teams = teams;
-        _clock = clock;
-        _orgTimeZone = orgTimeZone;
-        _localizer = localizer;
-        _logger = logger;
-    }
+    private readonly ICalendarQueries _calendarRead = calendarRead;
+    private readonly ICalendarService _calendar = calendar;
+    private readonly ITeamService _teams = teams;
+    private readonly ICalendarFeedTokenService _feedTokens = feedTokens;
+    private readonly IClock _clock = clock;
+    private readonly IOrgTimeZone _orgTimeZone = orgTimeZone;
+    private readonly ILogger<CalendarController> _logger = logger;
+    private readonly Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> _localizer = localizer;
 
     [HttpGet("")]
     public async Task<IActionResult> Index(

@@ -17,43 +17,35 @@ using Humans.LLMs.Contracts;
 
 namespace Humans.Agent.Services;
 
-internal sealed class AgentService : IAgentService
+internal sealed class AgentService(
+    IAgentSettingsService settings,
+    IAgentRateLimitStore rateLimit,
+    IAgentDistressCheck distressCheck,
+    IAgentRepository repo,
+    IAgentUserContextProvider snapshots,
+    IAgentPreloadCorpusBuilder preload,
+    IAgentPromptAssembler assembler,
+    IAgentToolDispatcher tools,
+    ILLMsService llms,
+    IClock clock,
+    ILogger<AgentService> logger,
+    IUserService users) : IAgentService
 {
     // Keep turns for one user serialized through final usage billing, across request scopes.
     private static readonly ConcurrentDictionary<Guid, TrackedLock> TurnLocks = new();
 
-    private readonly IAgentSettingsService _settings;
-    private readonly IAgentRateLimitStore _rateLimit;
-    private readonly IAgentDistressCheck _distressCheck;
-    private readonly IAgentRepository _repo;
-    private readonly IAgentUserContextProvider _snapshots;
-    private readonly IAgentPreloadCorpusBuilder _preload;
-    private readonly IAgentPromptAssembler _assembler;
-    private readonly IAgentToolDispatcher _tools;
-    private readonly ILLMsService _llms;
-    private readonly IClock _clock;
-    private readonly ILogger<AgentService> _logger;
-    private readonly IUserService _users;
-
-    public AgentService(
-        IAgentSettingsService settings,
-        IAgentRateLimitStore rateLimit,
-        IAgentDistressCheck distressCheck,
-        IAgentRepository repo,
-        IAgentUserContextProvider snapshots,
-        IAgentPreloadCorpusBuilder preload,
-        IAgentPromptAssembler assembler,
-        IAgentToolDispatcher tools,
-        ILLMsService llms,
-        IClock clock,
-        ILogger<AgentService> logger,
-        IUserService users)
-    {
-        _settings = settings; _rateLimit = rateLimit; _distressCheck = distressCheck;
-        _repo = repo; _snapshots = snapshots; _preload = preload;
-        _assembler = assembler; _tools = tools; _llms = llms;
-        _clock = clock; _logger = logger; _users = users;
-    }
+    private readonly IAgentSettingsService _settings = settings;
+    private readonly IAgentRateLimitStore _rateLimit = rateLimit;
+    private readonly IAgentDistressCheck _distressCheck = distressCheck;
+    private readonly IAgentRepository _repo = repo;
+    private readonly IAgentUserContextProvider _snapshots = snapshots;
+    private readonly IAgentPreloadCorpusBuilder _preload = preload;
+    private readonly IAgentPromptAssembler _assembler = assembler;
+    private readonly IAgentToolDispatcher _tools = tools;
+    private readonly ILLMsService _llms = llms;
+    private readonly IClock _clock = clock;
+    private readonly ILogger<AgentService> _logger = logger;
+    private readonly IUserService _users = users;
 
     public async Task<int> PurgeExpiredConversationsAsync(CancellationToken cancellationToken)
     {

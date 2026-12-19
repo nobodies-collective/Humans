@@ -13,27 +13,20 @@ using System.Net.Http.Headers;
 
 namespace Humans.Holded.Services;
 
-internal sealed class HoldedClient : IHoldedClient
+internal sealed class HoldedClient(
+    HttpClient http,
+    IOptions<HoldedClientOptions> options,
+    ILogger<HoldedClient> logger,
+    IHoldedCallLog callLog,
+    IClock clock,
+    IOrgTimeZone orgTimeZone) : IHoldedClient
 {
-    private readonly HoldedTransport _transport;
-    private readonly ILogger<HoldedClient> _logger;
-    private readonly IOrgTimeZone _orgTimeZone;
+    private readonly HoldedTransport _transport = new HoldedTransport(http, options, logger, callLog, clock);
+    private readonly ILogger<HoldedClient> _logger = logger;
+    private readonly IOrgTimeZone _orgTimeZone = orgTimeZone;
 
     /// <summary>Holded's business dates carry no offset; they are read and written in the org zone.</summary>
     private DateTimeZone Zone => _orgTimeZone.Zone;
-
-    public HoldedClient(
-        HttpClient http,
-        IOptions<HoldedClientOptions> options,
-        ILogger<HoldedClient> logger,
-        IHoldedCallLog callLog,
-        IClock clock,
-        IOrgTimeZone orgTimeZone)
-    {
-        _orgTimeZone = orgTimeZone;
-        _transport = new HoldedTransport(http, options, logger, callLog, clock);
-        _logger = logger;
-    }
 
     public bool IsConfigured => _transport.IsConfigured;
 

@@ -11,20 +11,13 @@ namespace Humans.Shifts.Data;
 /// Management methods use short-lived contexts from the factory; signup mutations use the scoped
 /// <see cref="ShiftsDbContext"/> so load/mutate/save flows share one change tracker.
 /// </summary>
-internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShiftManagementRepository
+internal sealed class ShiftRepository(
+    IDbContextFactory<ShiftsDbContext> factory,
+    ShiftsDbContext dbContext,
+    IClock clock) : SectionRepository<ShiftsDbContext>(factory), IShiftManagementRepository
 {
-    private readonly ShiftsDbContext _dbContext;
-    private readonly IClock _clock;
-
-    public ShiftRepository(
-        IDbContextFactory<ShiftsDbContext> factory,
-        ShiftsDbContext dbContext,
-        IClock clock)
-        : base(factory)
-    {
-        _dbContext = dbContext;
-        _clock = clock;
-    }
+    private readonly ShiftsDbContext _dbContext = dbContext;
+    private readonly IClock _clock = clock;
 
     public Task<EventSettings?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.EventSettings

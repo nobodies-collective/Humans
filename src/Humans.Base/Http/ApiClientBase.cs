@@ -10,21 +10,16 @@ namespace Humans.Base.Http;
 /// transport failures as temporary, status mapping and cursor paging. Each client keeps its own exception types
 /// through <see cref="Transient"/> and <see cref="Permanent"/>.
 /// </summary>
-public abstract class ApiClientBase
+/// <remarks>Applies <paramref name="baseUrl"/> on first HTTP use when the client has no base address.</remarks>
+/// <param name="http">The typed client.</param>
+/// <param name="baseUrl">Used when <paramref name="http"/> has no base address.</param>
+public abstract class ApiClientBase(HttpClient http, string? baseUrl)
 {
-    private readonly Lazy<HttpClient> _http;
-
-    /// <summary>Applies <paramref name="baseUrl"/> on first HTTP use when the client has no base address.</summary>
-    /// <param name="http">The typed client.</param>
-    /// <param name="baseUrl">Used when <paramref name="http"/> has no base address.</param>
-    protected ApiClientBase(HttpClient http, string? baseUrl)
-    {
-        _http = new Lazy<HttpClient>(() =>
+    private readonly Lazy<HttpClient> _http = new Lazy<HttpClient>(() =>
         {
             http.BaseAddress ??= new Uri(baseUrl!);
             return http;
         });
-    }
 
     protected HttpClient Http => _http.Value;
 

@@ -4,24 +4,16 @@ using Humans.Shifts.Data;
 
 namespace Humans.Shifts.Services;
 
-internal sealed class ShiftViewService : IShiftRowView
+internal sealed class ShiftViewService(
+    IShiftManagementRepository management,
+    IVolunteerTrackingRepository tracking,
+    EventCalendarResolver calendarResolver,
+    IShiftRotaRows rotaRows) : IShiftRowView
 {
-    private readonly IShiftManagementRepository _management;
-    private readonly IVolunteerTrackingRepository _tracking;
-    private readonly EventCalendarResolver _calendarResolver;
-    private readonly IShiftRotaRows _rotaRows;
-
-    public ShiftViewService(
-        IShiftManagementRepository management,
-        IVolunteerTrackingRepository tracking,
-        EventCalendarResolver calendarResolver,
-        IShiftRotaRows rotaRows)
-    {
-        _management = management;
-        _tracking = tracking;
-        _calendarResolver = calendarResolver;
-        _rotaRows = rotaRows;
-    }
+    private readonly IShiftManagementRepository _management = management;
+    private readonly IVolunteerTrackingRepository _tracking = tracking;
+    private readonly EventCalendarResolver _calendarResolver = calendarResolver;
+    private readonly IShiftRotaRows _rotaRows = rotaRows;
 
     public async ValueTask<ShiftUserView> GetUserAsync(Guid userId, CancellationToken ct = default) =>
         (await GetUsersAsync([userId], ct).ConfigureAwait(false))[userId];

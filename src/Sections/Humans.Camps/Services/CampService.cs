@@ -15,62 +15,45 @@ using System.Resources;
 
 namespace Humans.Camps.Services;
 
-internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSeeding, IUserMerge
+internal sealed class CampService(
+    ICampRepository repo,
+    IAuditLogService auditLog,
+    ISystemTeamSync systemTeamSync,
+    IFileStorage fileStorage,
+    INotificationEmitter notificationEmitter,
+    Lazy<ICampRoleAssignment> campRoleService,
+    Lazy<IEnumerable<ICampDeletionListener>> deletionListeners,
+    IUserService userService,
+    ITicketService tickets,
+    ISettingsService settingsService,
+    CampCaller caller,
+    IClock clock,
+    ILogger<CampService> logger) : ICampManagement, ICampLeadDirectory, ICampSeeding, IUserMerge
 {
-    private readonly ICampRepository _repo;
-    private readonly ISettingsService _settingsService;
-    private readonly IClock _clock;
+    private readonly ICampRepository _repo = repo;
+    private readonly ISettingsService _settingsService = settingsService;
+    private readonly IClock _clock = clock;
 
-    private readonly IUserService _userService;
+    private readonly IUserService _userService = userService;
 
-    private readonly ISystemTeamSync _systemTeamSync;
+    private readonly ISystemTeamSync _systemTeamSync = systemTeamSync;
 
-    private readonly IAuditLogService _auditLog;
+    private readonly IAuditLogService _auditLog = auditLog;
 
-    private readonly IFileStorage _fileStorage;
+    private readonly IFileStorage _fileStorage = fileStorage;
 
-    private readonly ILogger<CampService> _logger;
+    private readonly ILogger<CampService> _logger = logger;
 
-    private readonly ITicketService _tickets;
+    private readonly ITicketService _tickets = tickets;
 
-    private readonly Lazy<ICampRoleAssignment> _campRoleService;
+    private readonly Lazy<ICampRoleAssignment> _campRoleService = campRoleService;
 
     // Lazy: a listener may inject ICampService, closing the cycle.
-    private readonly Lazy<IEnumerable<ICampDeletionListener>> _deletionListeners;
+    private readonly Lazy<IEnumerable<ICampDeletionListener>> _deletionListeners = deletionListeners;
 
-    private readonly INotificationEmitter _notificationEmitter;
+    private readonly INotificationEmitter _notificationEmitter = notificationEmitter;
 
-    private readonly CampCaller _caller;
-
-    public CampService(
-        ICampRepository repo,
-        IAuditLogService auditLog,
-        ISystemTeamSync systemTeamSync,
-        IFileStorage fileStorage,
-        INotificationEmitter notificationEmitter,
-        Lazy<ICampRoleAssignment> campRoleService,
-        Lazy<IEnumerable<ICampDeletionListener>> deletionListeners,
-        IUserService userService,
-        ITicketService tickets,
-        ISettingsService settingsService,
-        CampCaller caller,
-        IClock clock,
-        ILogger<CampService> logger)
-    {
-        _caller = caller;
-        _notificationEmitter = notificationEmitter;
-        _deletionListeners = deletionListeners;
-        _campRoleService = campRoleService;
-        _tickets = tickets;
-        _logger = logger;
-        _fileStorage = fileStorage;
-        _auditLog = auditLog;
-        _systemTeamSync = systemTeamSync;
-        _userService = userService;
-        _repo = repo;
-        _settingsService = settingsService;
-        _clock = clock;
-    }
+    private readonly CampCaller _caller = caller;
 
     async Task<Guid> ICampSeeding.CreateCampForSeedAsync(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
