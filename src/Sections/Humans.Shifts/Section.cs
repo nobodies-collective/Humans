@@ -167,6 +167,14 @@ public sealed class Section :
             [ShiftPriority.Normal] = "bg-secondary",
             [ShiftPriority.Important] = "bg-warning text-dark",
             [ShiftPriority.Essential] = "bg-danger",
+
+            [MyShiftState.SignedUp] = "bg-success",
+            [MyShiftState.SignedUpPartly] = "bg-success",
+            [MyShiftState.NeedsHelp] = "bg-warning text-dark",
+
+            [RotaVisibility.Hidden] = "bg-warning text-dark",
+
+            [VolunteerAvailability.Available] = "bg-warning text-dark",
         });
     }
 
@@ -269,9 +277,6 @@ public sealed class Section :
     [
         new(ShiftsPermissions.Manage, "Shifts_Permission_Manage_Title", "Shifts_Permission_Manage_Blurb",
             [TeamOwner.Kind], TopLevelOnly: false, AdminRoles: [ShiftsRoles.ShiftsAdmin], typeof(ShiftsResource)),
-        new(ShiftsPermissions.Approve, "Shifts_Permission_Approve_Title", "Shifts_Permission_Approve_Blurb",
-            [TeamOwner.Kind], TopLevelOnly: false, AdminRoles: [ShiftsRoles.ShiftsAdmin],
-            typeof(ShiftsResource)),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

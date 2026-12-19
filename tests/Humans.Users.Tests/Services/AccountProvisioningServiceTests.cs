@@ -103,7 +103,7 @@ public class AccountProvisioningServiceTests
         public Task<IReadOnlyList<Profile>> GetAllProfilesAsync(CancellationToken ct = default) =>
             throw new NotSupportedException();
         public Task<(string ContentType, string? StorageKey)?> GetProfilePictureLocationAsync(
-            Guid profileId, CancellationToken ct = default) =>
+            Guid userId, CancellationToken ct = default) =>
             throw new NotSupportedException();
         public Task<IReadOnlyList<ProfileLanguage>> GetLanguagesAsync(
             Guid profileId, CancellationToken ct = default) =>
@@ -163,8 +163,6 @@ public class AccountProvisioningServiceTests
             Task.FromResult(Erased.Any(f => f.AsSpan().SequenceEqual(fingerprint)) ? new LocalDate(2026, 12, 20) : (LocalDate?)null);
         public Task<bool> MarkUserEmailVerifiedAsync(
             Guid emailId, Instant now, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<bool> RemoveUserEmailByIdAsync(Guid emailId, CancellationToken ct = default) =>
             throw new NotSupportedException();
         public Task<IReadOnlyList<UserEmail>> GetUserEmailsByEmailsAsync(
             IReadOnlyCollection<string> emails, CancellationToken ct = default) =>
