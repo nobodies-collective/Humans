@@ -97,6 +97,7 @@ internal sealed class GovernanceApplicationsController(
             var result = await applicationDecisionService.SubmitAsync(
                 userId, model.MembershipTier, model.Motivation ?? string.Empty,
                 model.AdditionalInfo, model.SignificantContribution, model.RoleUnderstanding,
+                model.AsociadoCriteria.Aggregate(AsociadoCriteria.None, (all, one) => all | one),
                 CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
 
             if (!result.Success)
@@ -134,6 +135,7 @@ internal sealed class GovernanceApplicationsController(
             "MotivationRequired" => (nameof(ApplicationCreateViewModel.Motivation), "Governance_Application_MotivationRequired"),
             "SignificantContributionRequired" => (nameof(ApplicationCreateViewModel.SignificantContribution), "Governance_Application_SignificantContributionRequired"),
             "RoleUnderstandingRequired" => (nameof(ApplicationCreateViewModel.RoleUnderstanding), "Governance_Application_RoleUnderstandingRequired"),
+            "AsociadoCriteriaRequired" => (nameof(ApplicationCreateViewModel.AsociadoCriteria), "Governance_Application_AsociadoCriteriaRequired"),
             "MotivationLength" => (nameof(ApplicationCreateViewModel.Motivation), "Governance_Application_MotivationLength"),
             "AdditionalInfoTooLong" => (nameof(ApplicationCreateViewModel.AdditionalInfo), "Governance_Application_AdditionalInfoTooLong"),
             "SignificantContributionTooLong" => (nameof(ApplicationCreateViewModel.SignificantContribution), "Governance_Application_SignificantContributionTooLong"),
@@ -162,6 +164,7 @@ internal sealed class GovernanceApplicationsController(
             AdditionalInfo = application.AdditionalInfo,
             SignificantContribution = application.SignificantContribution,
             RoleUnderstanding = application.RoleUnderstanding,
+            AsociadoCriteria = application.AsociadoCriteria,
             MembershipTier = application.MembershipTier,
             SubmittedAt = application.SubmittedAt,
             ResolvedAt = application.ResolvedAt,
@@ -260,6 +263,7 @@ internal sealed class GovernanceApplicationsController(
             AdditionalInfo = application.AdditionalInfo,
             SignificantContribution = application.SignificantContribution,
             RoleUnderstanding = application.RoleUnderstanding,
+            AsociadoCriteria = application.AsociadoCriteria,
             MembershipTier = application.MembershipTier,
             Language = application.Language,
             SubmittedAt = application.SubmittedAt,
