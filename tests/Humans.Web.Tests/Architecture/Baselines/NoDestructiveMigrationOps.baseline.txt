@@ -985,3 +985,17 @@ src/Sections/Humans.Shifts/Data/Migrations/20261208031918_DropEventSettingsDeadC
 # zero payments missing MethodName. Down() re-adds the column with every value 0, not the old ones.
 # Approval: Peter, 2026-12-11, per-drop yes to "drop the number Method column from store_payments" (peterdrier/Humans#1925).
 src/Sections/Humans.Store/Data/Migrations/20261211151321_DropStorePaymentMethod.cs:DropColumn(name=Method,table=store_payments)#1
+
+# Budget: the budget_audit_logs table (entity BudgetChange), Budget's legacy per-field change log
+# (year, entity, field, old/new value, description, actor user id, time).
+# Evidence: no writer since peterdrier/Humans#2773 (33c6827c0, 2026-11-28) moved budget changes to
+# Audit's temporary side (pickaxe for 'BudgetChanges.Add' and 'BudgetAuditLogs.Add' ends there). The
+# backfill budget.audit-log-to-audit copied the rows inside the audit retention period into Audit;
+# nobodies-collective/Humans#1365 retired it and its reader, and this PR removes the last one (the
+# GDPR export). Rows older than the retention period were never copied, by design, and are lost.
+# No trigger, handover or other section names the table. Down() recreates it empty.
+# Approval: production GET /api/backfills, read 2026-12-19: budget.audit-log-to-audit pending 0,
+# done true; "Standing approval: a backfill reporting done" in
+# memory/architecture/destructive-drops-need-approval.md. For discarding the uncopied rows: Peter,
+# 2026-12-19, "Drop it, text is wrong".
+src/Sections/Humans.Budget/Data/Migrations/20261219204022_DropBudgetAuditLogs.cs:DropTable(name=budget_audit_logs)#1

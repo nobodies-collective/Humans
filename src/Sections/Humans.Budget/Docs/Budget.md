@@ -16,7 +16,7 @@ Fiscal-year budgets (Draft/Active/Closed), groups, categories, line items, and t
 - A **Budget Group** is a second-level grouping within a year (e.g., "Departments", "Site Infrastructure"). Groups can be flagged as **restricted**, hiding them from people with Edit budget.
 - A **Budget Category** is a third-level container within a group that holds the allocated budget amount. Categories can be linked to a department.
 - A **Budget Line Item** is a detail row within a category — a free-text description with an amount, expenditure type (CapEx or OpEx), and an optional responsible team.
-- **Budget changes** are audited as `BudgetChanged` on Audit's temporary side (kept for the app-wide retention period), each related to its budget year. The legacy `budget_audit_logs` table is no longer written; its rows inside the retention period are on the temporary side too. Budget history is kept one retention period, never forever, and older rows go when the table is dropped.
+- **Budget changes** are audited as `BudgetChanged` on Audit's temporary side (kept for the app-wide retention period), each related to its budget year. Budget history is kept one retention period, never forever. The legacy `budget_audit_logs` table is dropped: its rows inside the retention period were copied to the temporary side, and older rows were discarded with it.
 
 ## Data Model
 
@@ -40,7 +40,7 @@ Top-level container for a fiscal year.
 
 **Indexes:** `Year` unique; `Status`.
 
-**Aggregate-local navs:** `BudgetYear.Groups`, `BudgetYear.Changes`.
+**Aggregate-local navs:** `BudgetYear.Groups`.
 
 ### BudgetGroup
 
@@ -115,29 +115,6 @@ Detail row within a category.
 **Cross-section FKs:** `ResponsibleTeamId` → Teams domain — **FK only, no nav property**; the Finance CategoryDetail view reads a stitched-in `ResponsibleTeamName`.
 
 **Aggregate-local navs:** `BudgetLineItem.BudgetCategory`.
-
-### BudgetChange
-
-Retired: no longer written; its rows inside the retention period are on Audit's temporary side, with each row's id, time and actor. The table is dropped in a later PR with Peter's OK. Read left: `GetChangesForUsersAsync` (GDPR export).
-
-**Table:** `budget_audit_logs`
-
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| BudgetYearId | Guid | FK → BudgetYear (Restrict on delete) |
-| EntityType | string | Entity class name |
-| EntityId | Guid | PK of the changed entity |
-| FieldName | string? | Changed field (null for create/delete) |
-| OldValue | string? | Full serialized old value (`text`) |
-| NewValue | string? | Full serialized new value (`text`) |
-| Description | string | Full human-readable summary (`text`) |
-| ActorUserId | Guid? | Cross-section FK → Users/Identity; null = automation (the nightly ticketing sync job), rendered as "System" |
-| OccurredAt | Instant | |
-
-**Cross-section FKs:** `ActorUserId` → Users/Identity — **FK only**, no navigation property; callers resolve display names via `IUserService`.
-
-**Aggregate-local navs:** `BudgetChange.BudgetYear`.
 
 ### TicketingProjection
 
@@ -278,16 +255,16 @@ Stored as string via `HasConversion<string>()`.
 
 ## Triggers
 
-- `BudgetService.ContributeForUserAsync` (GDPR contributor) chain-follows merge tombstones via the resolved record's `UserInfo.AllUserIds` so legacy `BudgetChange` entries written under a now-merged source `ActorUserId` surface for the fold target. New budget changes are exported by Audit's temporary slice.
+None: the nightly `TicketingBudgetSyncJob` is the only automated writer (see Architecture).
 
 ## Cross-Section Dependencies
 
 - **Teams:** `ITeamService.GetTeamsAsync` — team lookups for the department picker and `HasBudget`-filtered budgetable-team lists; - **Permissions:** `IPermissionService` — `HasAsync` and `GetOwnersAsync` for `Budget.Edit`, from Budget pages and category authorization; Budget declares it through `ISectionPermissions`.
 - **Tickets:** none inbound. The Tickets→Budget bridge (`TicketingBudgetService`) is Budget's own service — it reads paid orders via `ITicketService` and calls the section's internal `IBudgetManagement` (`SyncTicketingActualsAsync` / `UpdateTicketingProjectionAsync`). Budget has no code path that reads Tickets tables directly. The internal `ITicketingBudgetService` (`Humans.Budget.Services`) is the nightly `TicketingBudgetSyncJob`'s test seam and carries only `SyncActualsAsync`; `BudgetAdminController` deliberately injects the concrete `TicketingBudgetService` for its sync/projection actions.
-- **Users/Identity:** `IUserService.GetUserInfosAsync`, actor display names for audit log. `IUserService.GetUserInfoAsync`, the returned `UserInfo.AllUserIds` chain-follows merge tombstones on the `BudgetChange` GDPR export so source-attributed entries surface for the fold target.
+- **Users/Identity:** `IUserService.GetUserInfosAsync`, actor display names for audit log.
 - **Finance:** `IFinanceService.GetActualsForYearAsync` — the year page's per-category Holded figure (`BudgetAdminController`).
 - **Camps:** `ICampService` — the development demo seeder (`Services/DevelopmentBudgetSeeder.cs`) only.
-- **Gdpr:** implements `IUserDataContributor` (`BudgetService`) for the legacy audit-log export.
+- **Gdpr:** none. Budget holds no personal data; a person's budget changes reach their export through Audit's temporary slice.
 - **Audit:** `IAuditLogService` for `BudgetChanged`; `<vc:audit-log>` on the changes page.
 - **Issues:** implements `IIssueQueueOwner` on `Section` (see Issue queue).
 - **Admin:** Budget year lifecycle management is restricted to FinanceAdmin and Admin.
@@ -297,7 +274,7 @@ Stored as string via `HasConversion<string>()`.
 `BudgetService` owns year/category/line-item views, Edit budget scope, audit rows, ticketing projection entries and their shared DTO mapping, and reuses those mappings after mutations. Edit budget restrictions, missing-team fallbacks, field/order preservation, projection dates/formatting and cancellation are unchanged. Mutation validation, audit writes, ticketing synchronization, calculations and GDPR retain their existing owners; no public contract or DI registration is added.
 
 **Owning services:** `BudgetService`, `TicketingBudgetService`
-**Owned tables:** `budget_years`, `budget_groups`, `budget_categories`, `budget_line_items`, `budget_audit_logs`, `budget_ticketing_projections`
+**Owned tables:** `budget_years`, `budget_groups`, `budget_categories`, `budget_line_items`, `budget_ticketing_projections`
 **Status:** (A) Migrated.
 
 - Everything but `Section`, `BudgetResource` and the migrations is `internal` — HUM0034 enforces it. The cross-section surface is the `Contracts/` folder (namespace `Humans.Budget.Contracts`): `IBudgetService` (incl. `GetYearByIdAsync`, read by `BudgetAdminController` and Backdoor's finance views), `IBudgetDemoSeeder`, the DTOs those name, and the `BudgetYearStatus` / `ExpenditureType` enums. `ITicketingBudgetService` and `TicketingBudgetSyncJob` are internal. The section registers the job through normal scoped DI and contributes its runtime type through `ISectionJobs`; Shell does not name it directly.
@@ -307,13 +284,13 @@ Stored as string via `HasConversion<string>()`.
 - **Cross-section calls** route through `ITeamService` (`GetTeamsAsync` for team lookups), `IPermissionService` for Edit budget scope, and `IUserService.GetUserInfosAsync` for actor display names. The ticketing-actuals data flows *inbound* via `IBudgetManagement.SyncTicketingActualsAsync`, called by Budget's own `TicketingBudgetService` bridge. The year page also reads `IFinanceService.GetActualsForYearAsync` for the per-category Holded figure and the approved purchase docs behind it, which it lists under the category alongside the budget line items. The view orders those documents newest-first, then by document number with ordinal comparison; Finance supplies the amounts and documents without display ordering.
 - **Admin surface at `/Budget/Admin`.** `BudgetAdminController` (`Humans.Budget.Controllers`) owns Budget's own admin surface — years (`/Budget/Admin/Years` lists them all), groups, categories, line items, ticketing projection, audit log — at `[Route("Budget/Admin")]`. `/Finance` is Finance's own, not Budget's; see [`src/Sections/Humans.Finance/Docs/Finance.md`](../../Humans.Finance/Docs/Finance.md).
 - **Render test** — `tests/Humans.Integration.Tests/Controllers/BudgetPageRenderTests.cs`: every page renders with no raw `Budget_` key and no unbound `<vc:>` tag, in English and Spanish. General architecture coverage (`HUM0009`, `HUM0034`) applies to Budget code paths. No dedicated `BudgetArchitectureTests.cs` file exists.
-- **Repository shape** — mutation methods take a `changes` collector instead of an actor and add each audited change to it; the service audits them after the save. `budget_audit_logs` is read-only until it is dropped.
+- **Repository shape** — mutation methods take a `changes` collector instead of an actor and add each audited change to it; the service audits them after the save.
 
 ### Touch-and-clean guidance
 
 - Do **not** re-add cross-domain navs (`Team`, `ResponsibleTeam`, `ActorUser`) or `.Include()` calls that traverse into any non-Budget entity. If you need a team name or actor display name alongside budget data, load the Budget aggregate first, then call `ITeamService` / `IUserService` to stitch the labels in memory.
 - New cross-section reads must go through the owning service interface (`ITeamService`, `IUserService`) — never `_dbContext`. Treat any new `DbContext` touch of another section's table as a regression.
-- Never write `budget_audit_logs` again: new history goes to Audit through `BudgetAuditEntry`.
+- Budget keeps no change table: history goes to Audit through `BudgetAuditEntry`.
 
 ## Issue queue
 

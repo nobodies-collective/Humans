@@ -7,7 +7,6 @@ using Humans.Auth.Domain;
 using Humans.Teams.Data;
 using Humans.Notifications.Data;
 using Humans.Consent.Data;
-using Humans.Budget.Data;
 using Humans.Campaigns.Data;
 using Humans.Governance.Data;
 using Humans.Tickets.Contracts;
@@ -40,7 +39,6 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
         var sharedEmail = $"shared-{runTag}@example.com";
         var sourceLoginKey = $"login-src-{runTag}";
         var auditDescription = $"audit-src-{runTag}";
-        var budgetDescription = $"budget-src-{runTag}";
         var sharedRole = $"role-shared-{runTag}";
         var sourceOnlyRole = $"role-src-{runTag}";
 
@@ -51,7 +49,6 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
         Guid sourceOnlyNotificationId;
         Guid contestedCampaignId;
         Guid sourceOnlyCampaignId;
-        Guid budgetYearId;
         Guid documentVersionId;
 
         // Rows that need no ad-hoc parent.
@@ -116,10 +113,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             builder.WithTargetCampaignGrant(contestedCampaignId);
             builder.WithSourceCampaignGrant(sourceOnlyCampaignId);
 
-            // Append-only, as is the consent record below; chain-follow at read time.
-            budgetYearId = builder.SeedBudgetYearNow($"BY-{runTag}".Substring(0, 6));
-            builder.WithSourceBudgetChange(budgetYearId, budgetDescription);
-
+            // Append-only; chain-follow at read time.
             documentVersionId = builder.SeedDocumentVersionNow($"Doc-{runTag}".Substring(0, 16));
             builder.WithSourceConsentRecord(documentVersionId);
 
@@ -147,7 +141,6 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
         var campaignsDb = assertScope.ServiceProvider.GetRequiredService<CampaignsDbContext>();
         var authDb = assertScope.ServiceProvider.GetRequiredService<AuthDbContext>();
         var notificationsDb = assertScope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
-        var budgetDb = assertScope.ServiceProvider.GetRequiredService<BudgetDbContext>();
         var legalDb = assertScope.ServiceProvider.GetRequiredService<LegalDbContext>();
         var auditLogDb = assertScope.ServiceProvider.GetRequiredService<AuditLogDbContext>();
         var emailDb = assertScope.ServiceProvider.GetRequiredService<Email.Data.EmailDbContext>();
@@ -207,9 +200,6 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             .Should().Be(1, "audit log is append-only — source row stays for chain-follow");
         (await legalDb.ConsentRecords.AsNoTracking().CountAsync(c => c.UserId == sourceId))
             .Should().BeGreaterThan(0, "consent records are append-only — source rows stay for chain-follow");
-        (await budgetDb.BudgetChanges.AsNoTracking()
-                .CountAsync(b => b.Description == budgetDescription && b.ActorUserId == sourceId))
-            .Should().Be(1, "budget audit log is append-only — source row stays for chain-follow");
 
         // The target picked up the source's content, one assertion per fold rule.
         (await db.UserEmails.AsNoTracking().AnyAsync(e =>
