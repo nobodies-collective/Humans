@@ -6,7 +6,6 @@ using Humans.Budget.Data;
 using Humans.Finance.Contracts;
 using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
-using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -34,7 +33,7 @@ public sealed class BudgetAccessTests
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _service = new BudgetServiceImpl(Substitute.For<IBudgetRepository>(), Substitute.For<IAuditLogService>(),
-            Substitute.For<ITemporaryAuditImport>(), Substitute.For<ISettingsService>(), Substitute.For<ITeamService>(),
+            Substitute.For<ITeamService>(),
             _users, _caller, _roles, _permissions, new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
     }
 
@@ -124,7 +123,7 @@ public sealed class BudgetAccessTests
         repository.GetCategoryByIdAsync(categoryId, Arg.Any<CancellationToken>())
             .Returns(new Humans.Budget.Domain.BudgetCategory { Id = categoryId, TeamId = OtherTeamId, Name = "Other" });
         var service = new BudgetServiceImpl(repository, Substitute.For<IAuditLogService>(),
-            Substitute.For<ITemporaryAuditImport>(), Substitute.For<ISettingsService>(), Substitute.For<ITeamService>(),
+            Substitute.For<ITeamService>(),
             _users, _caller, _roles, _permissions, new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
 
         var act = () => service.DeleteLineItemAsync(lineItemId);
@@ -145,9 +144,9 @@ public sealed class BudgetAccessTests
                 _roles.HasActiveRoleAsync(userId, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>()).Returns(true);
                 break;
             case "editor":
-                _permissions.HasAsync(BudgetPermissions.Edit, new Owner(TeamOwner.Kind, EditorTeamId), Arg.Any<CancellationToken>())
+                _permissions.HasAsync(BudgetPermissions.Manage, new Owner(TeamOwner.Kind, EditorTeamId), Arg.Any<CancellationToken>())
                     .Returns(true);
-                _permissions.GetOwnersAsync(BudgetPermissions.Edit, Arg.Any<CancellationToken>())
+                _permissions.GetOwnersAsync(BudgetPermissions.Manage, Arg.Any<CancellationToken>())
                     .Returns([new Owner(TeamOwner.Kind, EditorTeamId)]);
                 break;
         }

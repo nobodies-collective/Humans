@@ -141,7 +141,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
             }),
             Clock,
             NullLogger<SystemRoleService>.Instance,
-            Substitute.For<Humans.Base.Authorization.ICurrentUserContext>());
+            Substitute.For<Humans.Base.Authorization.ICurrentUserContext>(),
+            []);
         _teamResourceService = Substitute.For<ITeamResourceManagement>();
         _teamResourceService
             .GetTeamResourceSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
