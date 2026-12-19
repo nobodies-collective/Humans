@@ -1,6 +1,8 @@
 // Retyping the place label (data-place-input) clears the pin so the server geocodes the new label instead of keeping
 // stale coordinates.
 
+import * as maplibregl from '/lib/maplibre-gl/6.22.0/maplibre-gl.mjs';
+
 const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 const el = document.getElementById('pick-map');

@@ -1,6 +1,8 @@
 // Config and every user-facing string arrive as data-* on #map (no inline scripts). Modals are normal POST forms,
 // so no fetch/antiforgery plumbing lives here.
 
+import * as maplibregl from '/lib/maplibre-gl/6.22.0/maplibre-gl.mjs';
+
 const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const COLOR_MINE = '#0d6efd';
 const COLOR_OTHER = '#198754';
