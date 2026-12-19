@@ -58,14 +58,14 @@ else if (!report.StripeQueried)
             <span class="badge bg-secondary">@report.RecordedCount recorded</span>
             @if (report.RecordedPendingCount > 0)
             {
-                <span class="badge bg-secondary">@report.RecordedPendingCount pending settlement</span>
+                <span class="badge bg-warning text-dark">@report.RecordedPendingCount pending settlement</span>
             }
             @if (report.RecordedFailedCount > 0)
             {
-                <span class="badge bg-secondary">@report.RecordedFailedCount recorded as failed but paid in Stripe</span>
+                <span class="badge bg-danger">@report.RecordedFailedCount recorded as failed but paid in Stripe</span>
             }
-            <span class="badge bg-secondary">@report.MissingCount missing</span>
-            <span class="badge bg-secondary">@report.UnmatchedCount unmatched</span>
+            <span class="badge bg-danger">@report.MissingCount missing</span>
+            <span class="badge bg-warning text-dark">@report.UnmatchedCount unmatched</span>
         </div>
         <div class="ms-auto d-flex align-items-center gap-3">
             @if (report.MissingCount > 0)
