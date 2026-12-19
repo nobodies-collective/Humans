@@ -250,7 +250,7 @@ builder.Services.AddRateLimiter(options =>
             {
                 AutoReplenishment = true,
                 PermitLimit = userId is null ? 100 : 300,
-                Window = TimeSpan.FromMinutes(1)
+                Window = TimeSpan.FromMinutes(1),
             });
     });
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -589,7 +589,7 @@ if (app.Environment.IsDevelopment())
         FileProvider = new PhysicalFileProvider(
             Path.Combine(app.Environment.WebRootPath, ".well-known")),
         RequestPath = "/.well-known",
-        ServeUnknownFileTypes = true
+        ServeUnknownFileTypes = true,
     });
 }
 
@@ -664,19 +664,19 @@ app.UseRequestLocalization();
 app.UseMiddleware<HealthCheckCallerMiddleware>();
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
-    ResponseWriter = WriteDetailedHealthResponseAsync
+    ResponseWriter = WriteDetailedHealthResponseAsync,
 }).AllowAnonymous();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
-    Predicate = _ => false // Liveness check - just confirms the app is running
+    Predicate = _ => false, // Liveness check - just confirms the app is running
 }).AllowAnonymous();
 
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     // Readiness check - confirms our own stack (DB, config) is available.
     // Third-party reachability (HealthCheckTags.External) is diagnostic-only on /health.
-    Predicate = r => !r.Tags.Contains(HealthCheckTags.External)
+    Predicate = r => !r.Tags.Contains(HealthCheckTags.External),
 }).AllowAnonymous();
 
 app.MapPrometheusScrapingEndpoint("/metrics").AllowAnonymous();
@@ -805,9 +805,9 @@ static async Task WriteDetailedHealthResponseAsync(HttpContext context, HealthRe
             e => new
             {
                 status = e.Value.Status.ToString(),
-                duration = e.Value.Duration.ToString()
+                duration = e.Value.Duration.ToString(),
             },
-            StringComparer.Ordinal)
+            StringComparer.Ordinal),
     };
 
     await context.Response.WriteAsJsonAsync(result);
