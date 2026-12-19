@@ -572,7 +572,6 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         var user = SeedUser(displayName: burnerName);
         Db.Profiles.Add(new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = user.Id,
             CreatedAt = now,
             UpdatedAt = now,

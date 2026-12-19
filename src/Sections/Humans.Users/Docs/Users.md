@@ -430,8 +430,7 @@ An unsigned-in imported contact is identified by `ContactSource != null && LastS
 
 | Property | Type | Default | Purpose |
 |----------|------|---------|---------|
-| Id | Guid | new | PK |
-| UserId | Guid | — | FK → User (Users/Identity) — **FK only**, no nav. Unique. |
+| UserId | Guid | — | PK, and FK → User (Users/Identity) — **FK only**, no nav. One profile per user. |
 | City | string? (256) | null | Member's city. |
 | CountryCode | string? (2) | null | ISO 3166-1 alpha-2. |
 | Latitude | double? | null | Place coordinate. |

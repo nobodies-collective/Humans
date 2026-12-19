@@ -107,7 +107,6 @@ The shapes imply one register with one cache and one write funnel:
 - Drop of the shadow `users.GoogleEmail` and `user_emails` `IsGoogle` / `GoogleEmailStatus`
   columns waits on prod verification (peterdrier/Humans#2156).
 - Users' backfill `users.legacy-identity-emails` retires when production reports it done.
-- `Profile.Id` names no picture file; dropping it is peterdrier/Humans#2872.
 - `AccountMergeRequest` still carries `User` navs; strip when the nav-strip pattern is
   generalised.
 - The partial unique index on `user_emails.Email` (verified rows) is a unique index on an

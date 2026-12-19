@@ -705,7 +705,6 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     {
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = Clock.GetCurrentInstant(),
             UpdatedAt = Clock.GetCurrentInstant()

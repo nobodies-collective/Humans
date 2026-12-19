@@ -44,7 +44,6 @@ public class ProfileControllerEditTests
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly ProfileController _controller;
     private readonly Guid _userId = Guid.NewGuid();
-    private readonly Guid _profileId = Guid.NewGuid();
 
     public ProfileControllerEditTests()
     {
@@ -229,7 +228,7 @@ public class ProfileControllerEditTests
             Visibility = ContactFieldVisibility.BoardOnly
         };
         var info = UserInfoFactory.Create(new User { Id = _userId, PreferredLanguage = "en" }, [], [],
-            new Profile { Id = _profileId, UserId = _userId }, [legacy], [], []);
+            new Profile { UserId = _userId }, [legacy], [], []);
         _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(info));
         var model = MakeValidModel();
         model.ContactFields = [new() { Id = Guid.NewGuid(), Value = "untrusted@example.org" }];

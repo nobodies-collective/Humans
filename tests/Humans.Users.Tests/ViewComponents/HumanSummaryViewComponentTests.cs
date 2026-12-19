@@ -38,7 +38,6 @@ public sealed class HumanSummaryViewComponentTests
         var at = Instant.FromUtc(2026, 10, 22, 0, 0);
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             City = "Madrid",
             CountryCode = "ES",
