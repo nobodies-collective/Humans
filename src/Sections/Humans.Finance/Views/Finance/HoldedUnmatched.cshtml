@@ -36,9 +36,12 @@
         .Build();
 }
 <div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="fa-solid fa-triangle-exclamation me-1 text-warning"></i>Unmatched Documents</span>
-        <span class="badge bg-secondary">@Model.Count unmatched</span>
-    </div>
+    @if (Model.Count > 0)
+    {
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fa-solid fa-triangle-exclamation me-1 text-warning"></i>Unmatched Documents</span>
+            <span class="badge bg-secondary">@Model.Count unmatched</span>
+        </div>
+    }
     <partial name="_Table" model="unmatchedTable" />
 </div>

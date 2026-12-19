@@ -113,7 +113,7 @@
                     }
                     var balanceTable = TableModel.For(rows)
                         .Template("Line", balanceLabelCell)
-                        .Column("Detail", row => row.Note, o => o.Css("text-muted small"))
+                        .Column("Detail", row => row.Note ?? "", o => o.Css("text-muted small"))
                         .Template("Amount", balanceAmountCell, o => o.End().Css("text-nowrap"))
                         .NoHeader()
                         .Css("align-middle")

@@ -24,7 +24,7 @@
     Func<ReconRow, IHtmlContent> reconAmountCell = @<span class="@item.AmountCss">@item.Amount</span>;
     var reconTable = TableModel.For(reconRows)
         .Column("Kind", row => row.Label)
-        .Column("Entries", row => row.Note, o => o.Css("text-muted small"))
+        .Column("Entries", row => row.Note ?? "", o => o.Css("text-muted small"))
         .Template("Amount", reconAmountCell, o => o.End().Css("text-nowrap"))
         .NoHeader()
         .RowCss(row => row.Bold ? "fw-semibold" : "")
@@ -152,7 +152,7 @@
                     .Template("Entries", spendAccountEntriesCell, o => o.End(), sortBy: a => a.Count)
                     .Template("Spend", spendAccountSpendCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Spend)
                     .Css("align-middle")
-                    .Empty("No spend yet. Sync now to mirror Pleo's entries.")
+                    .Empty("No mapped spend yet. Link categories to Holded accounts to see it here.")
                     .Build();
             }
             <partial name="_Table" model="accountTable" />
@@ -174,7 +174,7 @@
                     .Template("Entries", entriesCell, o => o.End(), sortBy: c => c.Count)
                     .Template("Spend", spendCell, o => o.End().Css("text-nowrap"), sortBy: c => c.Spend)
                     .Css("align-middle")
-                    .Empty("No spend yet. Sync now to mirror Pleo's entries.")
+                    .Empty("No spend yet. It shows here once Pleo entries are mirrored.")
                     .Build();
             }
             <partial name="_Table" model="cardholderTable" />

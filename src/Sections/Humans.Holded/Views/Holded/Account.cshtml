@@ -39,7 +39,7 @@
     <partial name="_StatTile" model='new StatTileViewModel("Holded balance", a.HoldedBalance.ToSignedEuro())' />
     <partial name="_StatTile" model='new StatTileViewModel("Mirror balance", a.LocalBalance is null ? "—" : a.LocalBalance.Value.ToSignedEuro())' />
     <partial name="_StatTile" model='new StatTileViewModel("Cached lines", a.LocalLineCount.ToString("N0", CultureInfo.InvariantCulture))' />
-    <partial name="_StatTile" model='new StatTileViewModel("Reconciled", a.Reconciled ? "✓" : "✗", Severity: a.Reconciled ? TileSeverity.Normal : TileSeverity.Critical)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Reconciled", a.Reconciled ? "Yes" : "No", Severity: a.Reconciled ? TileSeverity.Normal : TileSeverity.Critical)' />
 </div>
 
 <div class="card">

@@ -11,7 +11,7 @@
         @Html.AntiForgeryToken()
         <input type="hidden" name="userId" value="@item.UserId" />
         <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-        <input type="number" name="supplierAccountNum" class="form-control form-control-sm w-auto"
+        <input type="number" name="supplierAccountNum" class="form-control form-control-sm mw-240"
                placeholder="e.g. 40000004" required
                min="40000000" max="41999999" />
         <button type="submit" class="btn btn-sm btn-outline-primary">Bind</button>
@@ -172,8 +172,9 @@
         .Template("Account", accountCell, o => o.Sort("account"), sortBy: r => r.SupplierAccountNum)
         .Column("Name", r => string.IsNullOrWhiteSpace(r.Name) ? "—" : r.Name, o => o.Sort("name"))
         .Template("IBAN", ibanCell, o => o.Css("text-nowrap"), sortBy: r => r.IbanCountry)
-        .Template("Balance", balanceCell, o => o.Sort("balance").End().Css("text-nowrap"), sortBy: r => r.Balance)
-        .Template("Open docs", openDocsCell, o => o.Sort("opendocs").End(), sortBy: r => r.OpenDocs)
+        // A blank sort value makes the browser sort the column as text, so blanks sort as the server sorts them.
+        .Template("Balance", balanceCell, o => o.Sort("balance").End().Css("text-nowrap"), sortBy: r => r.Balance ?? 0m)
+        .Template("Open docs", openDocsCell, o => o.Sort("opendocs").End(), sortBy: r => r.OpenDocs ?? -1)
         .Template("Checks", checksCell, o => o.Css("text-nowrap").NoSort())
         .Template("Member", memberCell, o => o.Sort("member").Css("text-nowrap"))
         .RowCss(_ => "creditor-row")

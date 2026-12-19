@@ -44,6 +44,7 @@
         .Empty("No cash accounts in the ledger mirror. Run the Holded sync.")
         .Build();
 
+    const string sepaNothing = "Nothing sent to the bank is waiting to be booked.";
     Func<FinanceSepaTransferVm, IHtmlContent> sepaAmountCell = @<text>@item.Amount.ToEuro()</text>;
     var sepaTable = TableModel.For(Model.SepaInProgress.OrderBy(transfer => transfer.GeneratedAt).ToList())
         .Human("Member", t => t.UserId)
@@ -53,7 +54,7 @@
         .Footer(new TableFooterCell("Total"), new TableFooterCell(""), new TableFooterCell(""),
             new TableFooterCell(Model.SepaInProgressTotal.ToEuro(), "text-end fw-bold"))
         .Css("table-sm mb-0")
-        .Empty("Nothing sent to the bank is waiting to be booked.")
+        .Empty(sepaNothing)
         .Build();
 
     Func<AmountRow, IHtmlContent> amountLabelCell = @<div class="@(item.Indent ? "ps-2" : "") @item.LabelCss">
@@ -176,8 +177,15 @@
                 <span>SEPA transfers in progress</span>
                 <span class="h5 mb-0">@Model.SepaInProgressTotal.ToEuro()</span>
             </div>
-            <partial name="_Table" model="sepaTable" />
-            <div class="card-footer small">Sent to the bank, not booked in Holded yet. <a asp-action="Sepa">SEPA payouts</a></div>
+            @if (Model.SepaInProgress.Count == 0)
+            {
+                <div class="card-body text-muted">@sepaNothing</div>
+            }
+            else
+            {
+                <partial name="_Table" model="sepaTable" />
+                <div class="card-footer small">Sent to the bank, not booked in Holded yet. <a asp-action="Sepa">SEPA payouts</a></div>
+            }
         </div>
     </div>
 </div>

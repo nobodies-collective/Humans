@@ -193,7 +193,7 @@ else if (Model.Run is { Result: { } last } finished)
                             }
                             else
                             {
-                                <span class="small text-muted">Matched on total and date only — check the line is this file</span>
+                                <span class="small text-warning-emphasis"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Matched on total and date only — check the line is this file</span>
                             }
                         </div>
                         @if (batch.NotProcessableReason is { } notProcessable)
@@ -231,7 +231,7 @@ else if (Model.Run is { Result: { } last } finished)
                     <span class="badge text-bg-success">Booked</span>
                     @if (item.Row.ReconcilePending && item.Row.JournalEntryAmount is { } entryAmount)
                     {
-                        <div class="small text-muted" title="Holded only links treasury objects to a bank line, never a ledger entry, so this share of the line is matched in Holded by hand; the sweep cannot clear it.">@entryAmount.ToEuro() of this line was posted as a journal entry and needs a manual match in Holded (@item.Row.HoldedBankMovementId)</div>
+                        <div class="small text-warning-emphasis" title="Holded only links treasury objects to a bank line, never a ledger entry, so this share of the line is matched in Holded by hand; the sweep cannot clear it."><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>@entryAmount.ToEuro() of this line was posted as a journal entry and needs a manual match in Holded (@item.Row.HoldedBankMovementId)</div>
                     }
                     else if (item.Row.ReconcilePending)
                     {
@@ -294,7 +294,7 @@ else if (Model.Run is { Result: { } last } finished)
                     }
                     else
                     {
-                        <span class="small text-muted">Matched on amount and date only</span>
+                        <span class="small text-warning-emphasis"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Matched on amount and date only</span>
                         <div class="small">booked with the file, above</div>
                     }
                     <div class="text-muted small">
