@@ -91,7 +91,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
         var user = SeedUser("User");
-        var role = SeedRoleDefinition(team, slotCount: 2, sortOrder: 1);
+        var role = SeedRoleDefinition(team);
         var member = SeedMember(team, user);
         SeedSystemRole(role, member, slotIndex: 0);
         await SaveAllAsync();
@@ -128,32 +128,30 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(second.Id), user.Id, user.Id, Arg.Any<CancellationToken>());
     }
 
-    private TeamMember SeedMember(Team team, User user, TeamMemberRole role = TeamMemberRole.Member)
+    private TeamMember SeedMember(Team team, User user)
     {
         var member = new TeamMember
         {
             Id = Guid.NewGuid(),
             TeamId = team.Id,
             UserId = user.Id,
-            Role = role,
+            Role = TeamMemberRole.Member,
             JoinedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.TeamMembers.Add(member);
         return member;
     }
 
-    private TeamRoleDefinition SeedRoleDefinition(Team team, string name = "Designer",
-        int slotCount = 2, int sortOrder = 1, bool isManagement = false)
+    private TeamRoleDefinition SeedRoleDefinition(Team team)
     {
         var definition = new TeamRoleDefinition
         {
             Id = Guid.NewGuid(),
             TeamId = team.Id,
-            Name = name,
-            SlotCount = slotCount,
-            IsManagement = isManagement,
-            Priorities = [.. Enumerable.Range(0, slotCount).Select(i => i == 0 ? SlotPriority.Critical : SlotPriority.Important)],
-            SortOrder = sortOrder,
+            Name = "Designer",
+            SlotCount = 2,
+            Priorities = [SlotPriority.Critical, SlotPriority.Important],
+            SortOrder = 1,
             CreatedAt = Clock.GetCurrentInstant(),
             UpdatedAt = Clock.GetCurrentInstant(),
         };
