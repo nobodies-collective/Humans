@@ -133,6 +133,12 @@ public sealed class Section :
             [AssemblyVoteStatus.Closed] = "bg-success",
             [AssemblyVoteStatus.Cancelled] = "bg-danger",
 
+            [AssemblyFlag.NotAnnounced] = "bg-warning text-dark",
+            [AssemblyFlag.VotingOpen] = "bg-warning text-dark",
+            [AssemblyFlag.ResultsIn] = "bg-success",
+            [BallotFlag.Voted] = "bg-success",
+            [BallotFlag.NotVoted] = "bg-warning text-dark",
+
             [AssemblyItemOutcome.None] = "bg-secondary",
             [AssemblyItemOutcome.Passed] = "bg-success",
             [AssemblyItemOutcome.NotPassed] = "bg-danger",

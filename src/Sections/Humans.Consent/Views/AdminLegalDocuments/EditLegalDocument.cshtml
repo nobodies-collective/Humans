@@ -73,7 +73,7 @@
                     <strong>@item.VersionNumber</strong>
                     @if (item.RequiresReConsent)
                     {
-                        <span class="badge bg-warning ms-1" title="Humans must re-consent">Re-consent</span>
+                        <status-badge value="@LegalDocumentFlag.ReConsent" text="Re-consent" class="ms-1" title="Humans must re-consent" />
                     }
                 </text>;
                 Func<AdminLegalDocumentVersionDetail, IHtmlContent> languagesCell = @<text>

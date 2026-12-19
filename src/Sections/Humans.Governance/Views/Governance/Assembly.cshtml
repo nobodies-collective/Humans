@@ -16,7 +16,7 @@
 <page-header title="@title">
     @if (agenda.AnnouncedAt is null)
     {
-        <span class="badge bg-warning text-dark">@Localizer["Governance_Assembly_NotAnnounced"]</span>
+        <status-badge value="@AssemblyFlag.NotAnnounced" text="@(Localizer["Governance_Assembly_NotAnnounced"].Value)" />
     }
 </page-header>
 

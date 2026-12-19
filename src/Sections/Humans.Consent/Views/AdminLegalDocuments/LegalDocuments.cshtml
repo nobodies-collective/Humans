@@ -28,21 +28,21 @@
             Func<AdminLegalDocumentListItem, IHtmlContent> requiredCell = @<text>
                 @if (item.IsRequired)
                 {
-                    <span class="badge bg-warning">Required</span>
+                    <status-badge value="@LegalDocumentFlag.Required" text="Required" />
                 }
                 else
                 {
-                    <span class="badge bg-secondary">Optional</span>
+                    <status-badge value="@LegalDocumentFlag.Optional" text="Optional" />
                 }
             </text>;
             Func<AdminLegalDocumentListItem, IHtmlContent> activeCell = @<text>
                 @if (item.IsActive)
                 {
-                    <span class="badge bg-success">Active</span>
+                    <status-badge value="@LegalDocumentFlag.Active" text="Active" />
                 }
                 else
                 {
-                    <span class="badge bg-secondary">Archived</span>
+                    <status-badge value="@LegalDocumentFlag.Archived" text="Archived" />
                 }
             </text>;
             Func<AdminLegalDocumentListItem, IHtmlContent> actionsCell = @<text>
