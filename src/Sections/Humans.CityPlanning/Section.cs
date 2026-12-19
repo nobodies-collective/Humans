@@ -35,6 +35,7 @@ public sealed class Section :
     ISectionAdminNav,
     ISectionConfiguration,
     ISectionEndpoints,
+    ISectionHandovers,
     ISectionHelp,
     ISectionNav,
     ISectionPolicies,
@@ -164,4 +165,6 @@ public sealed class Section :
     [
         new SettingsTab("city-planning", "Settings_TabCityPlanning", typeof(CityPlanningSettingsTabViewComponent), PolicyNames.CityPlanningMapAdmin)
     ];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 }

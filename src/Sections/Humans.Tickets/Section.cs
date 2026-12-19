@@ -45,6 +45,7 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionChrome,
     ISectionConfiguration,
+    ISectionHandovers,
     ISectionHealthChecks,
     ISectionHelp,
     ISectionJobs,
@@ -242,6 +243,8 @@ public sealed class Section :
             .Count(p => p.EventSettingsId == activeEvent.Id && p.HasTicket && living.Contains(p.UserId));
         return new AdminTileValue(count.ToString("N0", CultureInfo.CurrentCulture), Detail: "ticket holders");
     }
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {

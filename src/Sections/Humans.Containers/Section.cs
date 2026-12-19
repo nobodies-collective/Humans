@@ -15,7 +15,7 @@ using Humans.Audit.Contracts;
 
 namespace Humans.Containers;
 
-public sealed class Section : SectionBase, ISectionAdminNav
+public sealed class Section : SectionBase, ISectionAdminNav, ISectionHandovers
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -36,4 +36,6 @@ public sealed class Section : SectionBase, ISectionAdminNav
                 PolicyNames.CityPlanningMapAdmin)
         ])
     ];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 }
