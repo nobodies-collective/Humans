@@ -1744,6 +1744,7 @@ a:hover {
 /* Layout utilities Bootstrap lacks: preserve user-entered line breaks; cap form-card widths. */
 .pre-wrap { white-space: pre-wrap; }
 .pre-line { white-space: pre-line; }
+.issues-list-item { cursor: pointer; }
 .mw-240 { max-width: 240px; }
 .mw-280 { max-width: 280px; }
 .mw-540 { max-width: 540px; }
