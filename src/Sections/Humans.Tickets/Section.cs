@@ -267,7 +267,7 @@ public sealed class Section :
         configuration.GetOptionalSetting(registry, "TicketVendor:Provider", "Ticket Vendor");
 
         registry.RegisterEnvironmentVariable("TICKET_VENDOR_API_KEY", "Ticket Vendor", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: TicketVendorCredentials.ApiKey);
     }
 
     void ISectionHealthChecks.AddHealthChecks(IHealthChecksBuilder builder, IConfiguration configuration)
