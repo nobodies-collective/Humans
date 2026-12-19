@@ -102,7 +102,7 @@
     <h2 class="h5">Published rotas per team</h2>
     @{
         Func<TeamPublishedRow, IHtmlContent> publishedCell = @<text>
-            <span class="badge bg-secondary">
+            <span class="badge @(item.Published == item.Total ? "text-bg-success" : "text-bg-warning")">
                 @item.Published of @item.Total
             </span>
         </text>;

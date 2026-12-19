@@ -13,7 +13,7 @@
                             <strong>@item.Rota.Name</strong>
                             <small class="text-muted ms-1">@item.DepartmentName</small>
                         </span>
-                        <span class="badge bg-secondary">@item.RemainingSlots @(item.RemainingSlots == 1 ? Localizer["Shifts_Dashboard_SlotsSingular"].Value : Localizer["Shifts_Dashboard_SlotsPlural"].Value)</span>
+                        <span class="badge bg-danger">@item.RemainingSlots @(item.RemainingSlots == 1 ? Localizer["Shifts_Dashboard_SlotsSingular"].Value : Localizer["Shifts_Dashboard_SlotsPlural"].Value)</span>
                     </li>
                 }
             </ul>

@@ -75,7 +75,7 @@
                             }
                         </td>
                         <td class="text-end">
-                            <span class="badge bg-secondary">@row.AggregatePendingCount</span>
+                            <span class="badge bg-warning text-dark">@row.AggregatePendingCount</span>
                             @if (hasSubgroups && row.PendingSignupCount != row.AggregatePendingCount)
                             {
                                 <div class="text-muted small">
@@ -116,7 +116,7 @@
                                                     }
                                                 </td>
                                                 <td class="text-end">
-                                                    <span class="badge bg-secondary">@sub.AggregatePendingCount</span>
+                                                    <span class="badge bg-warning text-dark">@sub.AggregatePendingCount</span>
                                                 </td>
                                             </tr>
                                         }
