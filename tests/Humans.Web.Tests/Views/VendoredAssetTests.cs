@@ -19,7 +19,7 @@ public partial class VendoredAssetTests
         ["easymde/2.21.0"] = "4bfb02e44feb1341",
         ["flag-icons/7.8.0"] = "775d23aa8862ce6c",
         ["flatpickr/4.6.13"] = "69f16a5016de4232",
-        ["font-awesome/6.7.2"] = "5f005075036547dd",
+        ["font-awesome/7.3.1"] = "02dba2078a0c374a",
         ["google-fonts/2026-12-11"] = "1f32d83520f6c6a6",
         ["jquery-validate/1.22.1"] = "ba1076490bac4bc3",
         ["jquery-validation-unobtrusive/4.0.0"] = "e237a9e36a9bdd2f",
