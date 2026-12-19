@@ -1839,7 +1839,7 @@ public class SurveyServiceTests
         var facts = await CreateAudience().DescribeAsync(Input() with { MadeForId = Guid.NewGuid() }, Guid.NewGuid(), ct);
 
         facts.AuthorReadsAfterClose.Should().BeFalse();
-        facts.WorkGroupReadsAfterClose.Should().BeTrue();
+        facts.WorkGroupCoordinatorsReadAfterClose.Should().BeTrue();
     }
 
     private static TeamInfo TeamWith(Guid teamId, params Guid[] memberUserIds) => new(
@@ -5521,6 +5521,22 @@ public class SurveyServiceTests
         result.Funnel.LinkFinished.Should().Be(2);   // Identified + CompletionTracked via link
         result.Funnel.SlugStarted.Should().Be(9);
         result.Funnel.SlugFinished.Should().Be(2);   // two anonymous slug responses
+    }
+
+    [HumansFact]
+    public async Task GetResponseExportAsync_GroupViewerClosed_IsDenied()
+    {
+        var member = Guid.NewGuid();
+        var group = Guid.NewGuid();
+        var survey = StoredSurvey(SurveyStatus.Closed, madeFor: group, makerId: Guid.NewGuid());
+        ViewsGroup(member, group);
+        ActAs(member, manages: false, sees: false);
+
+        var export = () => CreateResults().GetResponseExportAsync(survey.Id);
+
+        await export.Should().ThrowAsync<AccessDeniedException>();
+        await _repo.DidNotReceive().GetResponsesForResultsAsync(survey.Id, Arg.Any<CancellationToken>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

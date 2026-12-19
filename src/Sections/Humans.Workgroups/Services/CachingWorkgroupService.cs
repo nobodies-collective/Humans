@@ -51,8 +51,8 @@ internal sealed class CachingWorkgroupService(
             .ToList();
 
     /// <summary>
-    /// Every current member sees the group's surveys and their closed results; coordinators hold every key on the
-    /// group, so they also make and edit them.
+    /// Every current member sees the group's surveys, never their answers; coordinators hold every key on the
+    /// group, so they also make and edit them and read the results.
     /// </summary>
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
         (await GetRegisterAsync(ct))

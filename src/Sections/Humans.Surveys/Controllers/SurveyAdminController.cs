@@ -21,7 +21,7 @@ namespace Humans.Surveys.Controllers;
 /// <summary>
 /// Any Human with an approved profile may make a survey, for no group or for a work group they coordinate, and submit
 /// it; Surveys Admin and Admin get the rest, and Board reads everything without changing it. A group's coordinators run
-/// its surveys, and its members see them and read the results once closed; a no-group survey is its maker's. Access is enforced by
+/// its surveys and read the results once closed, and its members see the surveys only; a no-group survey is its maker's. Access is enforced by
 /// <see cref="SurveyAuthorizationHandler"/>, never by filtering in the view.
 /// </summary>
 [Authorize(Policy = PolicyNames.AppAccess)]
