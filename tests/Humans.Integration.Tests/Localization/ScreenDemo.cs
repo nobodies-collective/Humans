@@ -13,7 +13,7 @@ namespace Humans.Integration.Tests.Localization;
 /// <summary>Playwright's private host. No connection string, external URL or existing database is accepted.</summary>
 public sealed class ScreenDemo : IAsyncDisposable
 {
-    private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("postgres:16-alpine")
+    private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("postgres:18-alpine")
         .WithCreateParameterModifier(c =>
         {
             var ports = c.HostConfig?.PortBindings ?? throw new InvalidOperationException("No Postgres port binding.");

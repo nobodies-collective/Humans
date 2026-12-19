@@ -31,7 +31,7 @@ trap 'exit 130' INT TERM
 start=$SECONDS
 echo "Postgres container $db on port $db_port"
 docker run -d --rm --name "$db" -e POSTGRES_USER=humans -e POSTGRES_PASSWORD=humans -e POSTGRES_DB=humans \
-  -p "127.0.0.1:$db_port:5432" postgres:16 >/dev/null
+  -p "127.0.0.1:$db_port:5432" postgres:18 >/dev/null
 
 echo "Building Humans.Web"
 dotnet build "$root/src/Humans.Web/Humans.Web.csproj" -v quiet -nologo >"$log" 2>&1 || { grep -E ' error ' "$log" | head -20; exit 1; }
