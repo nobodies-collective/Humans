@@ -15,7 +15,6 @@ public partial class VendoredAssetTests
     {
         ["bootstrap/5.3.9"] = "db2a9ea8718c6c78",
         ["chart.js/4.6.3"] = "137c0f576e4023f5",
-        ["d3/7.9.2"] = "6122eecd59a6d79b",
         ["dompurify/3.5.1"] = "795e5db1ce5436a9",
         ["easymde/2.21.0"] = "4bfb02e44feb1341",
         ["flag-icons/7.8.0"] = "775d23aa8862ce6c",
@@ -32,8 +31,6 @@ public partial class VendoredAssetTests
         ["signalr/8.0.29"] = "93a9982c1c190d3c",
         ["tom-select/2.7.0"] = "abc01a0074c64d56",
         ["turf/7.5.1"] = "edab6367742dbb0b",
-        ["upsetjs/1.11.0"] = "3a0ed784a50ef717",
-        ["venn.js/1.4.2"] = "e6c159e584f76c2c",
         ["zxing-browser/0.1.5"] = "9a98233d49009074",
     };
 
