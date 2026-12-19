@@ -205,7 +205,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         TeamsDb.ChangeTracker.Clear();
         var info = (await _userService.GetUserInfoAsync(survivor.Id))!
             with
-        { MergedUserIds = [archived.Id] };
+        { MergedUserIds = [archived.Id], };
         _userService.GetUserInfoAsync(survivor.Id, Arg.Any<CancellationToken>()).Returns(info);
         _userService.GetUserInfoAsync(archived.Id, Arg.Any<CancellationToken>()).Returns(info);
 
@@ -236,7 +236,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             RequestedAt = now - Duration.FromHours(1),
             ResolvedAt = now,
             Message = "Please let me join",
-            ReviewNotes = "No vacancies"
+            ReviewNotes = "No vacancies",
         };
         request.StateHistory.Add(new TeamJoinRequestStateHistory
         {
@@ -245,7 +245,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             Status = TeamJoinRequestStatus.Rejected,
             ChangedAt = now,
             ChangedByUserId = Guid.NewGuid(),
-            Notes = "No vacancies"
+            Notes = "No vacancies",
         });
         request.StateHistory.Add(new TeamJoinRequestStateHistory
         {
@@ -254,7 +254,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             Status = TeamJoinRequestStatus.Pending,
             ChangedAt = request.RequestedAt,
             ChangedByUserId = user.Id,
-            Notes = "Requested membership"
+            Notes = "Requested membership",
         });
         TeamsDb.TeamJoinRequests.Add(request);
         TeamsDb.TeamJoinRequests.Add(new TeamJoinRequest
@@ -263,7 +263,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             TeamId = team.Id,
             UserId = Guid.NewGuid(),
             RequestedAt = now,
-            Message = "Someone else's request"
+            Message = "Someone else's request",
         });
         await SaveAllAsync();
         TeamsDb.ChangeTracker.Clear();
@@ -635,7 +635,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             team.Id,
             "Welcome", [
                 new TeamPageCallToActionInput(" Join ", " /join ", CallToActionStyle.Primary),
-                new TeamPageCallToActionInput("", "/ignored", CallToActionStyle.Secondary)
+                new TeamPageCallToActionInput("", "/ignored", CallToActionStyle.Secondary),
             ],
             isPublicPage: true,
             showCoordinatorsOnPublicPage: true);
@@ -649,7 +649,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             {
                 Text = "Join",
                 Url = "/join",
-                Style = CallToActionStyle.Primary
+                Style = CallToActionStyle.Primary,
             });
         stored.IsPublicPage.Should().BeTrue();
         stored.ShowCoordinatorsOnPublicPage.Should().BeTrue();
@@ -728,11 +728,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await SaveAllAsync();
         var actions = refusal switch
         {
-            "too-many" => Enumerable.Range(0, 4)
-                .Select(i => new TeamPageCallToActionInput($"Action {i}", "/join", CallToActionStyle.Secondary)).ToList(),
-            "two-primary" => Enumerable.Range(0, 2)
-                .Select(i => new TeamPageCallToActionInput($"Action {i}", "/join", CallToActionStyle.Primary)).ToList(),
-            _ => new List<TeamPageCallToActionInput>()
+            "too-many" => [.. Enumerable.Range(0, 4).Select(i => new TeamPageCallToActionInput($"Action {i}", "/join", CallToActionStyle.Secondary))],
+            "two-primary" => [.. Enumerable.Range(0, 2).Select(i => new TeamPageCallToActionInput($"Action {i}", "/join", CallToActionStyle.Primary))],
+            _ => new List<TeamPageCallToActionInput>(),
         };
 
         var result = await _service.As(_caller, SeedAdminId()).UpdateTeamPageContentAsync(
@@ -1359,7 +1357,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             RequiresApproval = true,
             SystemTeamType = SystemTeamType.None,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         await using (var seed = new TeamsDbContext(options))
         {
@@ -1984,7 +1982,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
                 continue;
             }
             var args = coordinatorNotices.Single().GetArguments();
-            ((IReadOnlyList<Guid>)args[4]!).Should().BeEquivalentTo(new[] { coordinator.Id, secondCoordinator.Id });
+            ((IReadOnlyList<Guid>)args[4]!).Should().BeEquivalentTo([coordinator.Id, secondCoordinator.Id]);
             args[3].Should().Be(requiresApproval
                 ? Notice(language, "Teams_Notification_JoinRequestSubmitted", "Alpha")
                 : Notice(language, "Teams_Notification_MemberJoined", "Requester", "Alpha"));
@@ -2035,7 +2033,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         english[5].Should().Be(requiresApproval
             ? "Someone has requested to join Alpha." : "Someone has joined Alpha.");
         var spanish = calls.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(firstSpanish.Id));
-        ((IReadOnlyList<Guid>)spanish[4]!).Should().BeEquivalentTo(new[] { firstSpanish.Id, secondSpanish.Id });
+        ((IReadOnlyList<Guid>)spanish[4]!).Should().BeEquivalentTo([firstSpanish.Id, secondSpanish.Id]);
         spanish[5].Should().Be(Notice("es",
             requiresApproval ? "Teams_Notification_JoinRequestSubmittedBody" : "Teams_Notification_MemberJoinedBody",
             Notice("es", "Teams_Notification_Someone"), "Alpha"));
@@ -2077,7 +2075,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             "reject" => [($"Your request to join {name} was not approved", $"Your request to join {name} was not approved.")],
             "remove" => [($"You were removed from {name}", null)],
             "request" => [($"New join request for {name}", $"Requester has requested to join {name}.")],
-            _ => [($"You've been added to {name}", null)]
+            _ => [($"You've been added to {name}", null)],
         };
         notices.Select(args => ((string)args[3]!, (string?)args[5])).Should().BeEquivalentTo(expected);
     }
@@ -2783,7 +2781,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             TeamId = team.Id,
             UserId = u1.Id,
             Status = TeamJoinRequestStatus.Pending,
-            RequestedAt = Clock.GetCurrentInstant() - Duration.FromHours(2)
+            RequestedAt = Clock.GetCurrentInstant() - Duration.FromHours(2),
         };
         TeamsDb.TeamJoinRequests.Add(earlier);
         var later = new TeamJoinRequest
@@ -2792,7 +2790,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             TeamId = team.Id,
             UserId = u2.Id,
             Status = TeamJoinRequestStatus.Pending,
-            RequestedAt = Clock.GetCurrentInstant() - Duration.FromHours(1)
+            RequestedAt = Clock.GetCurrentInstant() - Duration.FromHours(1),
         };
         TeamsDb.TeamJoinRequests.Add(later);
         await SaveAllAsync();
@@ -2822,7 +2820,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         {
             "missing" => "Teams_NotFound",
             "system" => "Teams_CannotLeaveSystem",
-            _ => "Teams_NotMember"
+            _ => "Teams_NotMember",
         });
         TeamsDb.ChangeTracker.Clear();
         (await TeamsDb.TeamMembers.SingleAsync(m => m.Id == member.Id))
@@ -2943,7 +2941,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             TeamId = team.Id,
             UserId = coordinator.Id,
             Role = TeamMemberRole.Coordinator,
-            JoinedAt = Clock.GetCurrentInstant() - Duration.FromDays(5)
+            JoinedAt = Clock.GetCurrentInstant() - Duration.FromDays(5),
         };
         var m2 = new TeamMember
         {
@@ -2951,7 +2949,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             TeamId = team.Id,
             UserId = memberEarly.Id,
             Role = TeamMemberRole.Member,
-            JoinedAt = Clock.GetCurrentInstant() - Duration.FromDays(3)
+            JoinedAt = Clock.GetCurrentInstant() - Duration.FromDays(3),
         };
         var m3 = new TeamMember
         {
@@ -2959,7 +2957,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             TeamId = team.Id,
             UserId = memberLate.Id,
             Role = TeamMemberRole.Member,
-            JoinedAt = Clock.GetCurrentInstant() - Duration.FromDays(1)
+            JoinedAt = Clock.GetCurrentInstant() - Duration.FromDays(1),
         };
         await TeamsDb.TeamMembers.AddRangeAsync(m1, m2, m3);
         await SaveAllAsync();
@@ -3144,7 +3142,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         {
             "missing" => "does not exist",
             "merged" => "merged into another",
-            _ => "deleted account"
+            _ => "deleted account",
         };
 
         if (assignRole)
@@ -3413,7 +3411,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             SortOrder = 0,
             Period = RolePeriod.YearRound,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         alphaDefinition.Assignments.Add(new TeamRoleAssignment
         {
@@ -3423,7 +3421,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             TeamMember = alphaTeamMember,
             SlotIndex = 0,
             AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = Guid.NewGuid()
+            AssignedByUserId = Guid.NewGuid(),
         });
 
         var betaDefinition = new TeamRoleDefinition
@@ -3437,7 +3435,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             SortOrder = 0,
             Period = RolePeriod.Event,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
 
         var inactiveTeam = SeedTeam("Inactive");
@@ -3452,12 +3450,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _pages.GetRosterAsync(priority: null, status: null, period: null);
 
         result.Select(slot => (slot.TeamName, slot.RoleName, slot.SlotNumber))
-            .Should().BeEquivalentTo(new[]
-            {
+            .Should().BeEquivalentTo(
+            [
                 ("Beta", "Greeter", 1),
                 ("Alpha", "Lead", 1),
-                ("Alpha", "Lead", 2)
-            });
+                ("Alpha", "Lead", 2),
+            ]);
 
         var critical = result.Single(slot => string.Equals(slot.TeamName, "Beta", StringComparison.Ordinal));
         critical.IsPublic.Should().BeTrue();
@@ -3487,7 +3485,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             SortOrder = 0,
             Period = RolePeriod.Event,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         definition.Assignments.Add(new TeamRoleAssignment
         {
@@ -3497,7 +3495,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             TeamMember = assignedTeamMember,
             SlotIndex = 1,
             AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = Guid.NewGuid()
+            AssignedByUserId = Guid.NewGuid(),
         });
 
         TeamsDb.TeamRoleDefinitions.Add(definition);
@@ -3536,7 +3534,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         {
             "missing" => "not found",
             "system" => "system team",
-            _ => "active sub-teams"
+            _ => "active sub-teams",
         });
         ClearAllTrackers();
         (await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id))
@@ -3755,7 +3753,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             SlotCount = 1,
             SortOrder = 0,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.TeamRoleDefinitions.Add(definition);
         return definition;
@@ -3770,7 +3768,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             TeamMemberId = teamMemberId,
             SlotIndex = 0,
             AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = Guid.NewGuid()
+            AssignedByUserId = Guid.NewGuid(),
         };
         TeamsDb.TeamRoleAssignments.Add(assignment);
     }

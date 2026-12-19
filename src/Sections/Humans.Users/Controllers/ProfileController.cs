@@ -62,12 +62,10 @@ internal sealed class ProfileController(
         if (info is null)
             return null;
 
-        var profile = info.Profile;
         var pendingConsentCount = (await consentService.GetConsentProgressAsync(info.Id)).PendingCount;
 
         var viewModel = new ProfileViewModel
         {
-            Id = profile?.Id ?? Guid.Empty,
             UserId = info.Id,
             HasPendingConsents = pendingConsentCount > 0,
             PendingConsentCount = pendingConsentCount,
@@ -199,7 +197,7 @@ internal sealed class ProfileController(
 
     private static IReadOnlyList<ContactFieldEditDto> BuildContactFields(ProfileViewModel model)
     {
-        return model.EditableContactFields
+        return [.. model.EditableContactFields
             .Where(cf => !string.IsNullOrWhiteSpace(cf.Value))
             .Select((cf, index) => new ContactFieldEditDto(
                 cf.Id,
@@ -208,8 +206,7 @@ internal sealed class ProfileController(
                 cf.Value,
                 cf.Visibility,
                 index
-            ))
-            .ToList();
+            ))];
     }
 
     private async Task<(byte[]? Data, string? ContentType, string? FileName)> ReadProfilePictureUploadAsync(ProfileViewModel model)
