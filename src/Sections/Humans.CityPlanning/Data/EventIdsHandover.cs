@@ -5,8 +5,7 @@ namespace Humans.CityPlanning.Data;
 
 /// <summary>
 /// Gives each settings row written before events had ids the event of its year: the earliest by gate opening, deleted
-/// ones aside. Rows of a year with no such event stay unstamped. A handover, so a deployment that never pressed the
-/// button still gets it.
+/// ones aside. Rows of a year with no such event stay unstamped. Start-up runs it wherever rows are left to move.
 /// </summary>
 internal static class EventIdsHandover
 {
@@ -28,7 +27,7 @@ internal static class EventIdsHandover
 
     internal static readonly Handover Handover = new(Key, "City Planning",
         "Give every city planning settings row the event of its year",
-        "Nothing: once it reports done it is marked Retired, so start-up runs it on every other deployment",
+        "Nothing: start-up runs it on every other deployment",
         $"""
         {Targets}
         SELECT "Id" AS "Row", "Year", "EventName" AS "Event", event_id AS "Event id"
@@ -53,5 +52,8 @@ internal static class EventIdsHandover
         [
             new MigrationStep("CityPlanning", "20261205141916_CityPlanningSettingsEventId"),
             new MigrationStep("Settings", "20261112195820_RenameTablesToSectionPrefix"),
-        ]);
+        ])
+    {
+        Retired = true,
+    };
 }

@@ -9,7 +9,7 @@ namespace Humans.Integration.Tests.Services;
 /// <summary>
 /// Seeds and runs the event-ids handovers the way the Apply button runs them. Each gives a row with no event id the
 /// earliest live event of its year, and leaves a year with no live event alone. Start-up runs the same statements on
-/// other deployments once they are retired.
+/// other deployments.
 /// </summary>
 public abstract class EventIdsHandoverTestBase(HumansTestDatabase database) : IntegrationTestBase(database)
 {
