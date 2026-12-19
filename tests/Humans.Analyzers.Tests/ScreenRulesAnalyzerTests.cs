@@ -191,7 +191,7 @@ public class ScreenRulesAnalyzerTests
     {
         var diagnostics = await RunAsync(ScreenRulesAnalyzer.HandWrittenTable, """
             <table class="table">
-                <tr><td><table class="table-sm"><tr><td>@x</td></tr></table></td></tr>
+                <tr><td><table class="table-sm"><tr><td>@x</td></tr></table><table class="table-sm"><tr><td>@y</td></tr></table></td></tr>
             </table>
             <table class="table">
                 <tr><td rowspan="2">@team</td><td>@a</td></tr>
