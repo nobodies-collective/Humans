@@ -1223,7 +1223,7 @@ public class HoldedFinanceServiceTests
         rows.Single(r => r.SupplierAccountNum == 40000007).OpenDocumentCount.Should().BeNull("unbound");
         await _feed.DidNotReceiveWithAnyArgs().ListPurchaseDocumentsAsync();
 
-        static HoldedPurchaseDocInfo OpenDoc(string id, string? contactId, decimal pending, bool draft = false) => new HoldedPurchaseDocInfo(
+        static HoldedPurchaseDocInfo OpenDoc(string id, string? contactId, decimal pending, bool draft = false) => new(
             id, id, "x", contactId, null, FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, 10m, draft == false, null, [], null, "", pending);
     }
 
@@ -2821,7 +2821,7 @@ public class HoldedFinanceServiceTests
     /// <summary>An approved Holded purchase document on contact "c1" with something still owed.</summary>
     private static HoldedPurchaseDocInfo Doc(
         string id, decimal pending, int dayOfMonth, string contactId = "c1", bool? draft = false) =>
-        new HoldedPurchaseDocInfo(
+        new(
             id, id.ToUpperInvariant(), "Ana Ruiz", contactId, null, (Instant.FromUtc(2026, 4, dayOfMonth, 0, 0)).InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, pending, draft == false, null, [], null, "", pending);
 
     private void SeedOpenDocs(params HoldedPurchaseDocInfo[] docs) =>
@@ -2861,7 +2861,7 @@ public class HoldedFinanceServiceTests
         _feed.ListAccountingAccountsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<HoldedChartAccountInfo>
             {
-                new HoldedChartAccountInfo(
+                new(
                     40000004, "Ana Ruiz", null, false, -owed),
             });
     }

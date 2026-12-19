@@ -15,7 +15,7 @@ namespace Humans.Base.Http;
 /// <param name="baseUrl">Used when <paramref name="http"/> has no base address.</param>
 public abstract class ApiClientBase(HttpClient http, string? baseUrl)
 {
-    private readonly Lazy<HttpClient> _http = new Lazy<HttpClient>(() =>
+    private readonly Lazy<HttpClient> _http = new(() =>
         {
             http.BaseAddress ??= new Uri(baseUrl!);
             return http;

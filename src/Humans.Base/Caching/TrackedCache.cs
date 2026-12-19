@@ -20,7 +20,7 @@ public class TrackedCache<TKey, TValue>(string name, bool warmOnStartup, ILogger
     private readonly Lock _mutationGate = new();
     private long _mutationGeneration;
     private readonly bool _warmOnStartup = warmOnStartup;
-    private readonly TrackedLock _warmLock = new TrackedLock($"{name}.WarmLock");
+    private readonly TrackedLock _warmLock = new($"{name}.WarmLock");
     private readonly ILogger _logger = logger;
     private volatile bool _warmedUp;
     private long _hits;

@@ -21,7 +21,7 @@ internal sealed class HoldedClient(
     IClock clock,
     IOrgTimeZone orgTimeZone) : IHoldedClient
 {
-    private readonly HoldedTransport _transport = new HoldedTransport(http, options, logger, callLog, clock);
+    private readonly HoldedTransport _transport = new(http, options, logger, callLog, clock);
     private readonly ILogger<HoldedClient> _logger = logger;
     private readonly IOrgTimeZone _orgTimeZone = orgTimeZone;
 

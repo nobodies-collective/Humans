@@ -5,7 +5,7 @@ namespace Humans.Governance.Domain;
 /// </summary>
 internal sealed class GovernanceLocalizedText(IDictionary<string, string> values) : IEquatable<GovernanceLocalizedText>
 {
-    private readonly Dictionary<string, string> _values = new Dictionary<string, string>(values, StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _values = new(values, StringComparer.OrdinalIgnoreCase);
 
     public static GovernanceLocalizedText Empty { get; } =
         new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
