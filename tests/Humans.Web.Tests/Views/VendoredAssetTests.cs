@@ -26,7 +26,7 @@ public partial class VendoredAssetTests
         ["jquery/3.8.0"] = "830bbc00b10161ac",
         ["mapbox-gl-draw/1.5.2"] = "2bb8e3a781f051cb",
         ["maplibre-gl/5.24.1"] = "8f7dc8b177e6ff05",
-        ["marked/14.1.4"] = "c3cd2d7d19d6fbcf",
+        ["marked/18.4.2"] = "902b7549294c06b7",
         ["markerclusterer/2.6.2"] = "7b4c7f6de812b442",
         ["signalr/8.0.29"] = "93a9982c1c190d3c",
         ["tom-select/2.7.0"] = "abc01a0074c64d56",
