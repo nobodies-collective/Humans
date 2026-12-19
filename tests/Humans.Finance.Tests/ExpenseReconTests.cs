@@ -54,10 +54,10 @@ public class ExpenseReconTests
         decimal amount = 100m, string description = "ER: Train", int account = AliceAccount, LocalDate? date = null) =>
         Ledger(account, "purchase", $"Purchase, Alice Example, {description}, 10/10/2026", credit: amount, date: date);
 
-    private static SepaPayoutTransferRow Transfer(int account, decimal amount, bool booked, bool withdrawn = false) => new(
+    private static SepaPayoutTransferRow Transfer(int account, decimal amount, bool booked) => new(
         Guid.NewGuid(), Guid.NewGuid(), "payout-1.xml", Instant.FromUtc(2026, 10, 12, 9, 0), Guid.NewGuid(), Alice,
         account, "c-alice", "ALICE", "ES** **** 1234", amount, booked ? Instant.FromUtc(2026, 10, 15, 9, 0) : null,
-        null, null, null, null, null, null, WithdrawnAt: withdrawn ? Submitted : null);
+        null, null, null, null, null, null, WithdrawnAt: null);
 
     private static readonly Dictionary<Guid, int> Accounts = new() { [Alice] = AliceAccount, [Bob] = BobAccount };
 

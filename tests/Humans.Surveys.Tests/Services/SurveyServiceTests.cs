@@ -79,12 +79,11 @@ public class SurveyServiceTests
             .Returns(Array.Empty<SurveyInvitation>());
     }
 
-    private SurveyService CreateService(ILogger<SurveyService>? logger = null, ISurveyRepository? repository = null)
+    private SurveyService CreateService(ISurveyRepository? repository = null)
     {
         var ownerRepo = repository ?? _repo;
-        var ownerLogger = logger ?? NullLogger<SurveyService>.Instance;
         var audience = CreateAudience();
-        return new SurveyService(ownerRepo, _audit, _clock, ownerLogger, _userService, audience,
+        return new SurveyService(ownerRepo, _audit, _clock, NullLogger<SurveyService>.Instance, _userService, audience,
             CreateInvitationDelivery(ownerRepo, audience), _tokenProvider, _translation, _fileStorage,
             NewCaller());
     }
@@ -100,11 +99,8 @@ public class SurveyServiceTests
     private SurveyInvitationDelivery CreateInvitations(ILogger<SurveyAudience>? audienceLogger = null, ISurveyRepository? repository = null) =>
         CreateInvitationDelivery(repository ?? _repo, CreateAudience(audienceLogger));
 
-    private SurveyResultsService CreateResults(ISurveyRepository? repository = null)
-    {
-        var ownerRepo = repository ?? _repo;
-        return new SurveyResultsService(ownerRepo, CreateService(repository: ownerRepo), _audit, _userService, NewCaller(), _clock);
-    }
+    private SurveyResultsService CreateResults() =>
+        new(_repo, CreateService(), _audit, _userService, NewCaller(), _clock);
 
     private SurveyAudience CreateAudience(ILogger<SurveyAudience>? logger = null) =>
         new(_teamService, _userService, _governance, _ticketService, _shiftView, _roles, logger ?? NullLogger<SurveyAudience>.Instance);
@@ -136,13 +132,11 @@ public class SurveyServiceTests
 
     private static QuestionInput GridInput(
         Guid? id = null,
-        int page = 1,
-        int order = 1,
         GridSelectionMode? mode = GridSelectionMode.Single,
         IReadOnlyList<OptionInput>? columns = null,
         IReadOnlyList<SurveyGridRow>? rows = null) =>
         new(
-            id, page, order, SurveyQuestionType.Grid, L("Availability"), LocalizedText.Empty,
+            id, 1, 1, SurveyQuestionType.Grid, L("Availability"), LocalizedText.Empty,
             false, null, null, LocalizedText.Empty, LocalizedText.Empty, null,
             columns ?? [Opt("morning", "Morning", 1), Opt("afternoon", "Afternoon", 2)],
             mode,
@@ -151,7 +145,6 @@ public class SurveyServiceTests
     private static QuestionInput RankedInput(
         Guid? id = null,
         bool allowEqualRanks = true,
-        bool allowReject = true,
         IReadOnlyList<OptionInput>? options = null) =>
         new(
             id, 1, 1, SurveyQuestionType.RankedChoice, L("Rank dates"), LocalizedText.Empty,
@@ -159,7 +152,7 @@ public class SurveyServiceTests
             options ?? [Opt("a", "A", 1), Opt("b", "B", 2), Opt("c", "C", 3)],
             RankedSettings: new RankedQuestionSettings(
                 allowEqualRanks,
-                allowReject,
+                true,
                 RankedVotingMethod.RankedPairs));
 
     private static SurveyEditInput Input(params QuestionInput[] qs) =>
@@ -390,30 +383,35 @@ public class SurveyServiceTests
     }
 
     [HumansTheory]
-    [InlineData(SurveyQuestionType.SingleChoice, false, "Empty")]
-    [InlineData(SurveyQuestionType.SingleChoice, false, "Blank")]
-    [InlineData(SurveyQuestionType.SingleChoice, false, "Unique")]
-    [InlineData(SurveyQuestionType.SingleChoice, true, "Empty")]
-    [InlineData(SurveyQuestionType.SingleChoice, true, "Blank")]
-    [InlineData(SurveyQuestionType.SingleChoice, true, "Unique")]
-    [InlineData(SurveyQuestionType.MultiChoice, false, "Empty")]
-    [InlineData(SurveyQuestionType.MultiChoice, false, "Blank")]
-    [InlineData(SurveyQuestionType.MultiChoice, false, "Unique")]
-    [InlineData(SurveyQuestionType.MultiChoice, true, "Empty")]
-    [InlineData(SurveyQuestionType.MultiChoice, true, "Blank")]
-    [InlineData(SurveyQuestionType.MultiChoice, true, "Unique")]
-    public async Task Authoring_AmbiguousChoiceOptions_AreRejected(
-        SurveyQuestionType type, bool editing, string defect)
+    [InlineData(SurveyQuestionType.SingleChoice, false)]
+    [InlineData(SurveyQuestionType.SingleChoice, true)]
+    [InlineData(SurveyQuestionType.MultiChoice, false)]
+    [InlineData(SurveyQuestionType.MultiChoice, true)]
+    public Task Authoring_NoChoiceOptions_AreRejected(SurveyQuestionType type, bool editing) =>
+        AssertOptionsRejectedAsync(type, editing, "Empty", []);
+
+    [HumansTheory]
+    [InlineData(SurveyQuestionType.SingleChoice, false)]
+    [InlineData(SurveyQuestionType.SingleChoice, true)]
+    [InlineData(SurveyQuestionType.MultiChoice, false)]
+    [InlineData(SurveyQuestionType.MultiChoice, true)]
+    public Task Authoring_BlankChoiceOption_IsRejected(SurveyQuestionType type, bool editing) =>
+        AssertOptionsRejectedAsync(type, editing, "Blank", [Opt(" ", "Blank", 1)]);
+
+    [HumansTheory]
+    [InlineData(SurveyQuestionType.SingleChoice, false)]
+    [InlineData(SurveyQuestionType.SingleChoice, true)]
+    [InlineData(SurveyQuestionType.MultiChoice, false)]
+    [InlineData(SurveyQuestionType.MultiChoice, true)]
+    public Task Authoring_DuplicateChoiceOptions_AreRejected(SurveyQuestionType type, bool editing) =>
+        AssertOptionsRejectedAsync(type, editing, "Unique", [Opt("same", "First", 1), Opt("same", "Second", 2)]);
+
+    private async Task AssertOptionsRejectedAsync(
+        SurveyQuestionType type, bool editing, string defect, OptionInput[] options)
     {
         var actor = Guid.NewGuid();
         var survey = SurveyWith(SurveyStatus.Draft, null, null, createdByUserId: actor);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
-        OptionInput[] options = defect switch
-        {
-            "Empty" => [],
-            "Blank" => [Opt(" ", "Blank", 1)],
-            _ => [Opt("same", "First", 1), Opt("same", "Second", 2)]
-        };
         var input = Input(Q("Choose", type, 1, 1, options));
         var service = CreateService();
 
@@ -976,13 +974,12 @@ public class SurveyServiceTests
             LocalizedText.Empty, LocalizedText.Empty,
             "en", true, null, null, null, null, null, slug, []);
 
-    private static SurveyEditInput InputWithAudience(
-        SurveyAudienceType audience, Guid? teamId = null, Instant? loggedInSince = null) =>
+    private static SurveyEditInput InputWithAudience(SurveyAudienceType audience) =>
         new(
             L("Title"), L("Intro"), L("Thanks"),
             LocalizedText.Empty, LocalizedText.Empty,
             "en", false, null, null,
-            audience, teamId, loggedInSince, null, []);
+            audience, null, null, null, []);
 
     /// <summary>Entity matching <see cref="Input"/> field-for-field, so an unchanged update diffs empty.</summary>
     private static Survey ExistingSurveyMatchingInput(Guid id, Guid? createdBy = null) => new()
@@ -1254,22 +1251,21 @@ public class SurveyServiceTests
         await _repo.DidNotReceive().UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
     }
 
+    public static Xunit.TheoryData<string> FreeSlugs => new()
+    {
+        "Summer-Feedback",
+        new string('A', 80),
+        string.Concat(Enumerable.Repeat("🔥", 80)),
+    };
+
     [HumansTheory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    public async Task CreateAsync_FreeSlug_IsNormalised(int example)
+    [MemberData(nameof(FreeSlugs))]
+    public async Task CreateAsync_FreeSlug_IsNormalised(string slug)
     {
         Survey? captured = null;
         _repo.When(r => r.AddAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>()))
              .Do(ci => captured = ci.Arg<Survey>());
 
-        var slug = example switch
-        {
-            1 => new string('A', 80),
-            2 => string.Concat(Enumerable.Repeat("🔥", 80)),
-            _ => "Summer-Feedback"
-        };
         await CreateService().CreateAsync(InputWithSlug($" {slug} "));
 
         captured.Should().NotBeNull();
@@ -1538,12 +1534,10 @@ public class SurveyServiceTests
                 new Owner(SurveysPermissions.WorkgroupKind, groupId), Arg.Any<CancellationToken>())
             .Returns(_ => _caller.UserId == userId);
 
-    private Survey StoredSurvey(SurveyStatus status, Instant? closesAt = null, Guid? madeFor = null, Guid? makerId = null)
+    private Survey StoredSurvey(SurveyStatus status, Instant? closesAt = null, Guid? makerId = null)
     {
         var survey = SurveyWith(status, null, null, createdByUserId: makerId);
         survey.ClosesAt = closesAt;
-        survey.OwnerId = madeFor;
-        survey.OwnerKind = madeFor is null ? null : SurveysPermissions.WorkgroupKind;
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         return survey;
     }
@@ -4346,16 +4340,16 @@ public class SurveyServiceTests
     }
 
     [HumansTheory]
-    [InlineData("unknown-choice")]
-    [InlineData("text-for-choice")]
-    [InlineData("multiple-single-choice")]
-    [InlineData("rating-too-low")]
-    [InlineData("rating-too-high")]
-    public async Task AdvanceWizardAsync_WrongAnswerShape_IsRejected(string violation)
+    [InlineData(false, new[] { "forged" }, null, null)]
+    [InlineData(false, new string[0], "not a choice", null)]
+    [InlineData(false, new[] { "yes", "no" }, null, null)]
+    [InlineData(true, new string[0], null, 0)]
+    [InlineData(true, new string[0], null, 6)]
+    public async Task AdvanceWizardAsync_WrongAnswerShape_IsRejected(
+        bool isRating, string[] options, string? text, int? rating)
     {
         var survey = SurveyWith(SurveyStatus.Open, null, null);
         var id = Guid.NewGuid();
-        var isRating = violation.StartsWith("rating", StringComparison.Ordinal);
         var question = isRating
             ? RatingQuestion(id, survey.Id, 1, 1, 5)
             : ChoiceQuestion(id, survey.Id, SurveyQuestionType.SingleChoice, 1,
@@ -4363,14 +4357,7 @@ public class SurveyServiceTests
         question.IsRequired = true;
         survey.Questions = [question];
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
-        var answer = violation switch
-        {
-            "unknown-choice" => Ans(id, "forged"),
-            "text-for-choice" => TextAns(id, "not a choice"),
-            "multiple-single-choice" => Ans(id, "yes", "no"),
-            "rating-too-low" => new SurveyAnswerInput(id, [], null, 0),
-            _ => new SurveyAnswerInput(id, [], null, 6),
-        };
+        var answer = new SurveyAnswerInput(id, options.ToList(), text, rating);
         var state = WizardState(survey.Id);
 
         var result = await CreateResponses().AdvanceWizardAsync(

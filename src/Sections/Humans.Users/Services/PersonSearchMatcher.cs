@@ -132,8 +132,9 @@ internal static class PersonSearchMatcher
 
     private static string Label(string key) => Resources.GetString(key, CultureInfo.CurrentUICulture)!;
 
-    private static string Snippet(string? text, string query, int contextChars = 60)
+    private static string Snippet(string? text, string query)
     {
+        const int contextChars = 60;
         if (string.IsNullOrEmpty(text))
             return string.Empty;
 

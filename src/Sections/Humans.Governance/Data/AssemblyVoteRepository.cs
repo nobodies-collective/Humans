@@ -461,7 +461,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
 
         // Actor columns move, or the acta and peek list name a tombstone. A new actor column
         // joins both the predicate and the loop; a test
-        // (ReassignAsync_MovesEachActorColumn_WhenItIsTheOnlyOneOnTheVote) catches them drifting.
+        // (ReassignAsync_MovesEachActorColumn_WhenSoleActorOnVote) catches them drifting.
         var acted = await ctx.AssemblyVotes
             .Where(v => v.CreatedByUserId == sourceUserId
                 || v.ClosedByUserId == sourceUserId

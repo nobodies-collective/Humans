@@ -982,7 +982,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ApproveAsync_ResolvesRecipientFromUserEmailsWhenUserEmailColumnIsNull()
+    public async Task ApproveAsync_NullUserEmail_ResolvesRecipientFromUserEmails()
     {
         var userId = Guid.NewGuid();
         var app = await SeedSubmittedApplicationAsync(userId);
@@ -1149,7 +1149,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CastBoardVoteAsync_replaces_a_members_existing_vote_without_creating_a_second_row()
+    public async Task CastBoardVoteAsync_ExistingVote_IsReplacedNotDuplicated()
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         var boardMemberId = Guid.NewGuid();
@@ -1176,7 +1176,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansTheory]
     [InlineData(4000, true)]
     [InlineData(4001, false)]
-    public async Task CastBoardVoteAsync_enforces_note_limit_without_overwriting_an_existing_vote(int length, bool accepted)
+    public async Task CastBoardVoteAsync_NoteOverLimit_KeepsExistingVote(int length, bool accepted)
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         var boardMemberId = Guid.NewGuid();

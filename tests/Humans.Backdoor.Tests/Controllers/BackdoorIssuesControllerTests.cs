@@ -109,8 +109,8 @@ public class BackdoorIssuesControllerTests
         };
     }
 
-    private static IssueListSnapshot MakeSnapshot(Guid? id = null) => new(
-        Id: id ?? Guid.NewGuid(),
+    private static IssueListSnapshot MakeSnapshot() => new(
+        Id: Guid.NewGuid(),
         Status: IssueStatus.Open,
         Category: IssueCategory.Bug,
         Section: "Tickets",
