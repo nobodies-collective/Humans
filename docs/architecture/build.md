@@ -72,7 +72,7 @@ Each one says what must stay true and what holds it. A change that breaks one is
 **Source**
 
 1. **One repository.** Every image and every deploy comes from this repository. No workflow reads another repository's runs, images or branches, and no other repository holds a deploy credential or a runner for these environments. *Held by:* the workflows name only `github.repository`; credentials live in this repository's environments.
-2. **`main` changes only by pull request.** Squash merge, with CI Gate green, merged by a maintainer. No direct push, no force push, no deletion, for anyone. *Held by:* ruleset "Main CI & Squash"; merging needs write access, which only maintainers have.
+2. **`main` changes only by pull request.** Squash merge by a maintainer, with CI Gate green. An admin may merge a pull request past a red or pending gate, and then owns the red `main`. No direct push, no force push, no deletion, for anyone. *Held by:* ruleset "Main CI & Squash"; merging needs write access, which only maintainers have.
 3. **CI Gate cannot pass by omission.** It fails on a failed or cancelled job, and on a job that should have run and was skipped. *Held by:* the `ci_gate` job in `pr.yml`.
 4. **Unknown means everything.** Only a diff that is entirely editorial text skips the build. A path the plan does not recognise runs the full set. *Held by:* `plan.py`, tested by `test_plan.py`.
 
@@ -111,7 +111,7 @@ These can drift without a commit. Check them after any change to rulesets, envir
 
 | Setting | Must be |
 |---|---|
-| Ruleset "Main CI & Squash" on `main` | pull request required, squash only, required check `CI Gate`, no deletion, no force push, no bypass |
+| Ruleset "Main CI & Squash" on `main` | pull request required, squash only, required check `CI Gate`, no deletion, no force push; bypass for the repository admin role, on pull requests only |
 | Write access | the `humans-maintainers` team and admins only; everyone else read or triage. No ruleset restricts merging, so write access is the merge right |
 | Ruleset "Protected Release Tags" on `v*` | creation, update and deletion restricted; bypass for `humans-maintainers` only |
 | Environment `preview`, `qa` | deploys from `main` only; own `COOLIFY_APP_UUID`, `COOLIFY_API_URL`, `COOLIFY_API_TOKEN`; `qa` also `APP_URL` |
