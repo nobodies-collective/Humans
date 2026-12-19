@@ -27,7 +27,7 @@
 <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
     @if (f.Mismatched)
     {
-        <span class="badge bg-danger">Only accounts where the mirror disagrees</span>
+        <span class="small text-muted">Only accounts where the mirror disagrees</span>
         <a asp-action="Accounts" class="small">show all</a>
     }
     else
@@ -60,7 +60,7 @@
     {
         @:<details class="card mb-2">
     }
-        <summary class="card-header d-flex flex-wrap gap-3 align-items-center" style="cursor: pointer;">
+        <summary class="card-header d-flex flex-wrap gap-3 align-items-center">
             <span class="fw-semibold me-auto">@g.Digit · @g.Name</span>
             @{ Totals(g.Accounts.Count, g.HoldedBalance, g.MirrorBalance, g.LineCount, g.Mismatches); }
         </summary>
@@ -76,7 +76,7 @@
             {
                 @:<details class="border rounded mb-2">
             }
-                <summary class="d-flex flex-wrap gap-3 align-items-center px-3 py-2 bg-body-tertiary" style="cursor: pointer;">
+                <summary class="d-flex flex-wrap gap-3 align-items-center px-3 py-2 bg-body-tertiary">
                     <span class="me-auto">@sg.Number@(sg.Name is null ? "" : $" · {sg.Name}")</span>
                     @{ Totals(sg.Accounts.Count, sg.HoldedBalance, sg.MirrorBalance, sg.LineCount, sg.Mismatches); }
                 </summary>
@@ -105,6 +105,7 @@
                         .Template("OK", okCell, o => o.Css("text-center").HeaderCss("text-center"), sortBy: a => a.Reconciled ? 1 : 0)
                         .RowCss(a => a.Archived ? "text-muted" : null)
                         .Css("align-middle")
+                        .Empty("No accounts in this subgroup.")
                         .Build();
                 <partial name="_Table" model="accountsTable" />
             @:</details>

@@ -89,6 +89,7 @@
         .Link("Paired with", l => l.Kind == SupplierBankLineKind.SepaPayout ? "SEPA payout" : "Pleo top-up",
             l => l.Kind == SupplierBankLineKind.SepaPayout ? Url.Action("Sepa") : Url.Action("Pleo"))
         .Css("align-middle")
+        .Empty("No line is paired to a SEPA payout or Pleo top-up.")
         .Build();
 }
 
@@ -147,7 +148,7 @@
 <h2 class="h4">Unreconciled bank lines</h2>
 @if (Model.FeedUnavailable is not null)
 {
-    <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.FeedUnavailable</div>
+    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.FeedUnavailable</div>
 }
 else
 {
