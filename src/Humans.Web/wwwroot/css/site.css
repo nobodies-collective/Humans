@@ -1110,6 +1110,8 @@ body.page-wide .main-content {
     font-size: 0.95rem;
     color: var(--h-aged-ink);
     letter-spacing: 0.01em;
+    /* The display face defaults to old-style digits; a label's digits read as data. */
+    font-variant-numeric: lining-nums;
     margin-bottom: 4px;
 }
 
@@ -1680,6 +1682,8 @@ footer {
 /* --- Cookie Consent Banner --- */
 #cookieConsent {
     background-color: var(--h-aged-ink) !important;
+    color: var(--h-text-on-dark);
+    z-index: 1050;
     border-top: 2px solid var(--h-gold);
     box-shadow: 0 -4px 16px rgba(61, 43, 31, 0.15);
 }
@@ -2747,6 +2751,7 @@ a.notification-row-line:hover .notification-title {
 
 .calendar-grid {
     border-collapse: collapse;
+    table-layout: fixed;
 }
 
 .calendar-day-cell {

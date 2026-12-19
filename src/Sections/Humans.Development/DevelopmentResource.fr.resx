@@ -853,6 +853,9 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>Un journal du plus ancien au plus récent : ce qui vient de se passer est tout en bas.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>Octobre manque : impossible de distinguer un mois vide d'un mois absent.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Équipes colorées comme les états : l’ambre désigne à la fois une équipe et un besoin d’attention.</value>
   </data>
@@ -1813,17 +1816,26 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Titre {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Grand ({0}) :</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Normal ({0}) :</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Petit ({0}) :</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Légende ({0}) :</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>Aucun compte pour l’instant. Utilisez un bouton de profil test sur la page de connexion pour en créer un.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Gras</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Italique</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Aligner à gauche</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Centrer</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Texte en gras.</value>

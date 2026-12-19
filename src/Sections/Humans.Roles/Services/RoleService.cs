@@ -212,6 +212,14 @@ internal sealed class RoleService(
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
         if (OwnerStateRefusal(node) is { } ownerRefusal)
             return Refuse(ownerRefusal);
+        // A stored key no section declares any more (renamed or retired) is dropped, never refused: a refusal would
+        // lock the role against every edit that sends its keys back unchanged.
+        var declared = sectionPermissions.SelectMany(s => s.Permissions).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+        input = input with
+        {
+            PermissionKeys = [.. input.PermissionKeys.Where(key =>
+                declared.Contains(key) || !role.PermissionKeys.Contains(key, StringComparer.Ordinal))],
+        };
         if (InputRefusal(input, owner.Kind, node, [.. roles.Where(r => OwnedBy(r, owner))], excluding: role.Id) is { } refusal)
             return Refuse(refusal);
         var group = await GroupChangeAsync(input.GoogleGroup, role.GoogleGroupPrefix, roles.Where(r => r.Id != roleId), actorUserId, ct);
@@ -509,10 +517,13 @@ internal sealed class RoleService(
             ? userId
             : throw new AccessDeniedException("Only a signed-in member changes roles.");
 
-    private async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, Guid actorUserId, CancellationToken ct) =>
+    public async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, CancellationToken ct = default) =>
+        await CanTouchAsync(owner, coordinatorRole, await RequireCallerAsync(ct), ct);
+
+    private async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, Guid userId, CancellationToken ct) =>
         coordinatorRole
-            ? await HasSystemRoleAsync(actorUserId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin)
-            : await CanManageAsync(owner, actorUserId, ct);
+            ? await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin)
+            : await CanManageAsync(owner, userId, ct);
 
     private async Task<bool> HasSystemRoleAsync(Guid userId, CancellationToken ct, params string[] roleNames) =>
         (await systemRoles.GetActiveForUserAsync(userId, ct)).Any(r => roleNames.Contains(r.RoleName, StringComparer.Ordinal));

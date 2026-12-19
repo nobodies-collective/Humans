@@ -12,7 +12,6 @@ using Humans.Teams.Contracts;
 using Humans.Budget.Domain;
 using Humans.Gdpr.Contracts;
 using NodaTime;
-using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 
 namespace Humans.Budget.Services;
@@ -20,8 +19,6 @@ namespace Humans.Budget.Services;
 internal sealed class BudgetService(
     IBudgetRepository repository,
     IAuditLogService auditLogService,
-    ITemporaryAuditImport auditImport,
-    ISettingsService settingsService,
     ITeamService teamService,
     IUserService userService,
     ICurrentUserContext caller,
@@ -306,36 +303,6 @@ internal sealed class BudgetService(
                 await auditLogService.LogAsync(BudgetAuditActions.BudgetChanged, change.EntityType, change.EntityId,
                     change.Description, TicketingSyncJobName, change.BudgetYearId, nameof(BudgetYear));
         }
-    }
-
-    /// <summary>
-    /// Temporary: goes with <c>budget_audit_logs</c>. Leaves out rows older than the retention period, which the daily
-    /// job would delete again, so they would never stop being pending.
-    /// </summary>
-    internal async Task<IReadOnlyList<TemporaryAuditImportRow>> GetPendingAuditCopiesAsync(CancellationToken ct = default)
-    {
-        var cutoff = clock.GetCurrentInstant() - Duration.FromDays(await settingsService.GetRetentionDaysAsync(ct));
-        var rows = (await repository.GetLegacyAuditLogsAsync(ct)).Where(r => r.OccurredAt >= cutoff).ToList();
-        var imported = await auditImport.GetImportedIdsAsync([.. rows.Select(r => r.Id)], ct);
-        return [.. rows
-            .Where(r => !imported.Contains(r.Id))
-            .Select(r => new TemporaryAuditImportRow(r.Id, BudgetAuditActions.BudgetChanged, r.EntityType, r.EntityId,
-                r.Description, r.OccurredAt, r.ActorUserId, r.ActorUserId is null ? TicketingSyncJobName : null,
-                r.BudgetYearId, nameof(BudgetYear)))];
-    }
-
-    /// <summary>Temporary: goes with <c>budget_audit_logs</c>. Audits one entry per budget year copied.</summary>
-    internal async Task<int> CopyAuditLogToAuditAsync(Guid actorUserId, CancellationToken ct = default)
-    {
-        var pending = await GetPendingAuditCopiesAsync(ct);
-        var written = await auditImport.ImportAsync(pending, ct);
-        foreach (var year in pending.GroupBy(r => r.TargetId!.Value))
-        {
-            await auditLogService.LogAsync(BudgetAuditActions.BudgetAuditLogCopied, nameof(BudgetYear), year.Key,
-                $"Copied {year.Count()} budget change entries into the audit log", actorUserId);
-        }
-
-        return written;
     }
 
     private static readonly ResourceManager Resources = new(typeof(BudgetResource));
@@ -833,7 +800,7 @@ internal sealed class BudgetService(
 
     /// <summary>
     /// Finance Admin sees and edits everything. Otherwise restricted and ticketing groups are closed; holding
-    /// Budget.Edit anywhere opens the category pages, and editing needs it on the category's team in an open year.
+    /// Budget.Manage anywhere opens the category pages, and editing needs it on the category's team in an open year.
     /// </summary>
     private async Task<bool> CanAsync(BudgetCategorySnapshot category, bool editing, CancellationToken ct)
     {
@@ -844,10 +811,10 @@ internal sealed class BudgetService(
         if (category.BudgetGroup?.IsRestricted == true || category.BudgetGroup?.IsTicketingGroup == true)
             return false;
         if (!editing)
-            return (await permissions.GetOwnersAsync(BudgetPermissions.Edit, ct)).Count > 0;
+            return (await permissions.GetOwnersAsync(BudgetPermissions.Manage, ct)).Count > 0;
         if (category.BudgetGroup?.BudgetYear?.IsArchived == true || category.TeamId is not { } teamId)
             return false;
-        return await permissions.HasAsync(BudgetPermissions.Edit, new Owner(TeamOwner.Kind, teamId), ct);
+        return await permissions.HasAsync(BudgetPermissions.Manage, new Owner(TeamOwner.Kind, teamId), ct);
     }
 
     private async Task<Guid> RequireFinanceAdminAsync(CancellationToken ct = default)

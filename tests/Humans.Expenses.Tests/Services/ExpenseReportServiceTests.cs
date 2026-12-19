@@ -814,7 +814,7 @@ public sealed class ExpenseReportServiceTests
         };
         await controller.AddLine(reportId, new AddLineInputModel { Description = "Receipt", Amount = 10m }, file);
         controller.TempData[TempDataKeys.ErrorMessage].Should().Be(
-            $"{_localizer["Expenses_Flash_AddLineFailed"]} Please select a file.");
+            $"{_localizer["Expenses_Flash_AddLineFailed"]} Select a file.");
         (await _expenseRepo.GetAllAsync())
             .Should().BeEmpty();
     }
@@ -2589,7 +2589,7 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
         var financeAdmin = AsFinance(Guid.NewGuid());
-        _permissions.HoldsAsync(financeAdmin, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId!.Value), Arg.Any<CancellationToken>()).Returns(false);
+        _permissions.HoldsAsync(financeAdmin, ExpensesPermissions.Manage, new Owner(TeamOwner.Kind, category.TeamId!.Value), Arg.Any<CancellationToken>()).Returns(false);
 
         var ok = (await _review.As(Caller, financeAdmin).CoordinatorEndorseAsync(reportId, null)).Succeeded;
 
@@ -2609,7 +2609,7 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
         var financeAdmin = AsFinance(Guid.NewGuid());
-        _permissions.HoldsAsync(financeAdmin, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId!.Value), Arg.Any<CancellationToken>()).Returns(false);
+        _permissions.HoldsAsync(financeAdmin, ExpensesPermissions.Manage, new Owner(TeamOwner.Kind, category.TeamId!.Value), Arg.Any<CancellationToken>()).Returns(false);
 
         var ok = (await _review.As(Caller, financeAdmin).CoordinatorRejectAsync(reportId, "Missing invoice")).Succeeded;
 
@@ -3193,7 +3193,7 @@ public sealed class ExpenseReportServiceTests
         await SeedReportWithStatusAsync(otherSubmittedId, Guid.NewGuid(), otherCategoryId, yearId,
             ExpenseReportStatus.Submitted);
 
-        _permissions.HoldsAsync(coordinatorUserId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, teamId), Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HoldsAsync(coordinatorUserId, ExpensesPermissions.Manage, new Owner(TeamOwner.Kind, teamId), Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await _review.As(Caller, coordinatorUserId).GetCoordinatorQueueAsync();
 
@@ -3961,7 +3961,7 @@ public sealed class ExpenseReportServiceTests
     {
         _budgetService.GetCategoryByIdAsync(categoryId, Arg.Any<CancellationToken>())
             .Returns(MakeCategorySnapshot(categoryId, teamId));
-        _permissions.HoldsAsync(coordinatorUserId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, teamId), Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HoldsAsync(coordinatorUserId, ExpensesPermissions.Manage, new Owner(TeamOwner.Kind, teamId), Arg.Any<CancellationToken>()).Returns(true);
     }
 
     /// <summary>A report withdrawn after approval before that was refused: the row exists in

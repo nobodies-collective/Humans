@@ -1423,7 +1423,40 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task CreateAsync_GroupMember_SavesGroupOwner()
+    public async Task CreateAsync_GroupViewer_ReturnsRefusal()
+    {
+        var member = Guid.NewGuid();
+        var group = Guid.NewGuid();
+        ViewsGroup(member, group);
+
+        ActAs(member, manages: false, sees: false);
+        var result = await CreateService().CreateAsync(Input() with { MadeForId = group });
+
+        result.Error!.Key.Should().Be("Surveys_Validation_MadeForNotMember");
+        await _repo.DidNotReceive().AddAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_GroupViewer_ReturnsRefusal()
+    {
+        var id = Guid.NewGuid();
+        var group = Guid.NewGuid();
+        var member = Guid.NewGuid();
+        var existing = ExistingSurveyMatchingInput(id, Guid.NewGuid());
+        existing.OwnerKind = SurveysPermissions.WorkgroupKind;
+        existing.OwnerId = group;
+        _repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(existing);
+        ViewsGroup(member, group);
+
+        ActAs(member, manages: false, sees: false);
+        var result = await CreateService().UpdateAsync(id, Input() with { MadeForId = group });
+
+        result.Error!.Key.Should().Be("Surveys_Validation_SaveNotAuthor");
+        await _repo.DidNotReceive().UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task CreateAsync_GroupManager_SavesGroupOwner()
     {
         Survey? captured = null;
         _repo.When(r => r.AddAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>())).Do(ci => captured = ci.Arg<Survey>());
@@ -1440,7 +1473,7 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateAsync_GroupMemberNotMaker_Saves()
+    public async Task UpdateAsync_GroupManagerNotMaker_Saves()
     {
         var id = Guid.NewGuid();
         var group = Guid.NewGuid();
@@ -1459,7 +1492,7 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateAsync_MemberClearsGroup_ReturnsRefusal()
+    public async Task UpdateAsync_ManagerClearsGroup_ReturnsRefusal()
     {
         var id = Guid.NewGuid();
         var group = Guid.NewGuid();
@@ -1530,14 +1563,21 @@ public class SurveyServiceTests
     }
 
     private void RunsGroup(Guid userId, Guid groupId) =>
-        _permissions.HasAsync(SurveysPermissions.Run,
+        _permissions.HasAsync(SurveysPermissions.Manage,
                 new Owner(SurveysPermissions.WorkgroupKind, groupId), Arg.Any<CancellationToken>())
             .Returns(_ => _caller.UserId == userId);
 
-    private Survey StoredSurvey(SurveyStatus status, Instant? closesAt = null, Guid? makerId = null)
+    private void ViewsGroup(Guid userId, Guid groupId) =>
+        _permissions.HasAsync(SurveysPermissions.View,
+                new Owner(SurveysPermissions.WorkgroupKind, groupId), Arg.Any<CancellationToken>())
+            .Returns(_ => _caller.UserId == userId);
+
+    private Survey StoredSurvey(SurveyStatus status, Instant? closesAt = null, Guid? madeFor = null, Guid? makerId = null)
     {
         var survey = SurveyWith(status, null, null, createdByUserId: makerId);
         survey.ClosesAt = closesAt;
+        survey.OwnerId = madeFor;
+        survey.OwnerKind = madeFor is null ? null : SurveysPermissions.WorkgroupKind;
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         return survey;
     }
@@ -1795,7 +1835,7 @@ public class SurveyServiceTests
         var facts = await CreateAudience().DescribeAsync(Input() with { MadeForId = Guid.NewGuid() }, Guid.NewGuid(), ct);
 
         facts.AuthorReadsAfterClose.Should().BeFalse();
-        facts.WorkGroupCoordinatorsReadAfterClose.Should().BeTrue();
+        facts.WorkGroupReadsAfterClose.Should().BeTrue();
     }
 
     private static TeamInfo TeamWith(Guid teamId, params Guid[] memberUserIds) => new(
@@ -5461,6 +5501,22 @@ public class SurveyServiceTests
         result.Funnel.LinkFinished.Should().Be(2);   // Identified + CompletionTracked via link
         result.Funnel.SlugStarted.Should().Be(9);
         result.Funnel.SlugFinished.Should().Be(2);   // two anonymous slug responses
+    }
+
+    [HumansFact]
+    public async Task GetResponseExportAsync_GroupViewerClosed_IsDenied()
+    {
+        var member = Guid.NewGuid();
+        var group = Guid.NewGuid();
+        var survey = StoredSurvey(SurveyStatus.Closed, madeFor: group, makerId: Guid.NewGuid());
+        ViewsGroup(member, group);
+        ActAs(member, manages: false, sees: false);
+
+        var export = () => CreateResults().GetResponseExportAsync(survey.Id);
+
+        await export.Should().ThrowAsync<AccessDeniedException>();
+        await _repo.DidNotReceive().GetResponsesForResultsAsync(survey.Id, Arg.Any<CancellationToken>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
