@@ -175,7 +175,7 @@ public class ScreenRulesAnalyzerTests
         var diagnostics = await RunAsync(ScreenRulesAnalyzer.RawBadge, """
             <span class="badge bg-warning text-dark">@item.Status</span>
             <span class="badge bg-warning">@Model.PendingCount</span>
-            <span class="badge bg-danger">@Model.FailedCount</span>
+            <span class="badge text-bg-danger">@Model.FailedCount</span>
             <span class="badge bg-warning text-dark">@(x.PendingCount > 0 ? "Late" : "OK")</span>
             <span class="badge bg-warning text-dark">@Localizer["Pending_Count"]</span>
             <span class="badge bg-warning text-dark">@a.Count of @b.Count</span>
@@ -184,6 +184,32 @@ public class ScreenRulesAnalyzerTests
             """);
 
         diagnostics.Select(Line).Should().Equal(0, 1, 2, 3, 4, 5, 6, 7);
+    }
+
+    [HumansFact]
+    public async Task Analyze_RedCountBadge_Ignored()
+    {
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.RawBadge, """
+            <span class="badge bg-danger ms-1">@Model.FailedCount</span>
+            <span class="badge bg-danger">@report.MissingCount missing</span>
+            <span class="badge bg-danger">@Localizer["Shifts_Dashboard_SlotsPlural", openCount]</span>
+            """);
+
+        diagnostics.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Analyze_RedBadgeNotACount_Fires()
+    {
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.RawBadge, """
+            <span class="badge bg-danger">@item.Status</span>
+            <span class="badge bg-danger">Failed</span>
+            <span class="badge bg-danger">@a.Count of @b.Count</span>
+            <span class="badge bg-danger bg-warning">@Model.FailedCount</span>
+            <span class="badge @(late ? "bg-danger" : "bg-secondary")">@Model.FailedCount</span>
+            """);
+
+        diagnostics.Select(Line).Should().Equal(0, 1, 2, 3, 4);
     }
 
     [HumansFact]

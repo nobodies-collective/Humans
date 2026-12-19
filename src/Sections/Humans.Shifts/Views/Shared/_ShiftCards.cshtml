@@ -16,11 +16,11 @@
                         @{ var openCount = item.RemainingSlots; }
                         @if (openCount == 1)
                         {
-                            <span class="badge bg-warning text-dark">@Localizer["Shifts_Dashboard_SlotsSingular", openCount]</span>
+                            <span class="badge bg-danger">@Localizer["Shifts_Dashboard_SlotsSingular", openCount]</span>
                         }
                         else
                         {
-                            <span class="badge bg-warning text-dark">@Localizer["Shifts_Dashboard_SlotsPlural", openCount]</span>
+                            <span class="badge bg-danger">@Localizer["Shifts_Dashboard_SlotsPlural", openCount]</span>
                         }
                     </li>
                 }
