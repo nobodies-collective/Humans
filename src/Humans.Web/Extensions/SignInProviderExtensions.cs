@@ -36,7 +36,7 @@ public static class SignInProviderExtensions
     // with either value missing is not registered at all.
     private static (string ClientId, string ClientSecret)? ReadCredentials(
         IConfiguration configuration, ConfigurationRegistry registry, string provider,
-        ConfigurationImportance importance = ConfigurationImportance.Optional)
+        ConfigurationImportance importance)
     {
         var clientId = configuration.GetOptionalSetting(
             registry, $"Authentication:{provider}:ClientId", "Authentication", isSensitive: true, importance);

@@ -7,13 +7,13 @@ namespace Humans.Auth.Data;
 
 internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> factory) : SectionRepository<AuthDbContext>(factory), ISystemRoleRepository
 {
-    public async Task<SystemRole?> FindForMutationAsync(Guid assignmentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SystemRoles
+    public Task<SystemRole?> FindForMutationAsync(Guid assignmentId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.SystemRoles
             .AsNoTracking()
             .FirstOrDefaultAsync(ra => ra.Id == assignmentId, ct), ct);
 
-    public async Task<SystemRole?> GetByIdAsync(Guid assignmentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SystemRoles
+    public Task<SystemRole?> GetByIdAsync(Guid assignmentId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.SystemRoles
             .AsNoTracking()
             .FirstOrDefaultAsync(ra => ra.Id == assignmentId, ct), ct);
 
@@ -86,23 +86,23 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
         return await query.AnyAsync(ct);
     }
 
-    public async Task<bool> HasActiveRoleAsync(
+    public Task<bool> HasActiveRoleAsync(
         Guid userId,
         IReadOnlyList<string> roleNames,
         Instant now,
         CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SystemRoles.AnyAsync(
+        RunAsync(ctx => ctx.SystemRoles.AnyAsync(
             ra => ra.UserId == userId &&
                   roleNames.Contains(ra.RoleName) &&
                   ra.ValidFrom <= now &&
                   (ra.ValidTo == null || ra.ValidTo > now),
             ct), ct);
 
-    public async Task<bool> HasAnyActiveAssignmentAsync(
+    public Task<bool> HasAnyActiveAssignmentAsync(
         Guid userId,
         Instant now,
         CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SystemRoles.AnyAsync(
+        RunAsync(ctx => ctx.SystemRoles.AnyAsync(
             ra => ra.UserId == userId &&
                   ra.ValidFrom <= now &&
                   (ra.ValidTo == null || ra.ValidTo > now),
@@ -172,8 +172,8 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
             .ToListAsync(ct);
     }
 
-    public async Task AddAsync(SystemRole assignment, CancellationToken ct = default) =>
-        await InsertAsync(assignment, ct);
+    public Task AddAsync(SystemRole assignment, CancellationToken ct = default) =>
+        InsertAsync(assignment, ct);
 
     public async Task<IReadOnlyList<SystemRolePermission>> GetRolePermissionsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.SystemRolePermissions.AsNoTracking().ToListAsync(ct), ct);
