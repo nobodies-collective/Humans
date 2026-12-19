@@ -205,12 +205,12 @@ internal enum AssemblyFlag
 {
     NotAnnounced,
     VotingOpen,
-    ResultsIn
+    ResultsIn,
 }
 
 /// <summary>Whether the viewer has voted on an item, shown as a badge.</summary>
 internal enum BallotFlag
 {
     Voted,
-    NotVoted
+    NotVoted,
 }

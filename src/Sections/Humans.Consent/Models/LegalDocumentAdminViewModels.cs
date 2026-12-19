@@ -51,5 +51,5 @@ internal enum LegalDocumentFlag
     Optional,
     ReConsent,
     Active,
-    Archived
+    Archived,
 }

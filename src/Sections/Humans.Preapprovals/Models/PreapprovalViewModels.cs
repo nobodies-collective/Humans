@@ -126,5 +126,5 @@ internal sealed class ProgramFormViewModel
 /// <summary>Whether a program takes applications, shown as a badge.</summary>
 internal enum ProgramIntake
 {
-    Accepting
+    Accepting,
 }

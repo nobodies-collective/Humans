@@ -48,7 +48,7 @@ internal sealed class MyDataViewModel
 internal enum MemberConsentFlag
 {
     Consented,
-    ActionRequired
+    ActionRequired,
 }
 
 /// <summary>How far a human's required signatures are, shown as a badge.</summary>
@@ -56,5 +56,5 @@ internal enum SigningProgress
 {
     Complete,
     Pending,
-    Incomplete
+    Incomplete,
 }

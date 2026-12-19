@@ -37,5 +37,5 @@ internal sealed record PermissionChoice(string Key, string Title, string Blurb, 
 internal enum RoleTerm
 {
     Active,
-    Ended
+    Ended,
 }
