@@ -269,9 +269,9 @@ internal sealed class VolunteerTrackingService(
         Guid eventSettingsId)
         => participations
             .Where(p => p.EventSettingsId == eventSettingsId)
-            .Where(p => p.Status == ParticipationStatus.NotAttending
-                     || p.Status == ParticipationStatus.Ticketed
-                     || p.Status == ParticipationStatus.Attended)
+            .Where(p => p.Status is ParticipationStatus.NotAttending
+                     or ParticipationStatus.Ticketed
+                     or ParticipationStatus.Attended)
             .ToDictionary(p => p.UserId, p => p.Status);
 
     private static Dictionary<Guid, Dictionary<int, VolunteerDaySignup>> BuildPerUserSignupMap(
@@ -382,8 +382,8 @@ internal sealed class VolunteerTrackingService(
         var unbookedRows = new List<VolunteerCohortRow>();
         foreach (var participation in statusMap)
         {
-            if (participation.Value != ParticipationStatus.Ticketed
-                && participation.Value != ParticipationStatus.Attended)
+            if (participation.Value is not ParticipationStatus.Ticketed
+                and not ParticipationStatus.Attended)
             {
                 continue;
             }

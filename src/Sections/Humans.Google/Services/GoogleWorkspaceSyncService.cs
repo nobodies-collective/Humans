@@ -564,7 +564,7 @@ internal sealed class GoogleWorkspaceSyncService(
         if (getResult.Settings is null)
         {
             var code = getResult.Error?.StatusCode ?? 0;
-            if (code == 404 || code == 403)
+            if (code is 404 or 403)
             {
                 logger.LogWarning("Cannot read settings for group '{GroupEmail}' (HTTP {Code})", groupEmail, code);
                 return new GroupSettingsDriftReport

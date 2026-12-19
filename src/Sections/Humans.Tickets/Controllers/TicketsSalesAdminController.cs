@@ -412,7 +412,7 @@ internal sealed class SalesEditForm
         minor = 0;
         if (!decimal.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var eur)) return false;
         var rounded = Math.Round(eur, 2, MidpointRounding.AwayFromZero);
-        if (rounded < long.MinValue / 100m || rounded > long.MaxValue / 100m) return false;
+        if (rounded is < (long.MinValue / 100m) or > (long.MaxValue / 100m)) return false;
         minor = (long)(rounded * 100m);
         return true;
     }

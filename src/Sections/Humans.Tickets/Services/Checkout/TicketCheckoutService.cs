@@ -2552,7 +2552,7 @@ internal sealed partial class TicketCheckoutService(
         if (!CanAskCompanion(ticket, ticketing, await repository.GetTicketsForSettingsAsync(ticket.TicketingSettingsId, ct), requests))
             return new("Tickets_Companion_NotAllowed");
         note = note.Trim();
-        if (note.Length == 0 || note.Length > MaxCompanionNoteLength)
+        if (note.Length is 0 or > MaxCompanionNoteLength)
             return new("Tickets_Companion_NoteRequired");
         var now = clock.GetCurrentInstant();
         var (companion, problem) = await FindOtherAsync(companionEmail.Trim(), holderUserId, ticket.TicketingSettingsId, now, ct);

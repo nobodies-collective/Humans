@@ -76,7 +76,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
 
         // Anti-forgery / forbid produce non-2xx outcomes; assert it isn't a happy redirect to /Store/Order/{id}.
         ((int)resp.StatusCode).Should().BeGreaterThanOrEqualTo(300);
-        if (resp.StatusCode == HttpStatusCode.Redirect || resp.StatusCode == HttpStatusCode.Found)
+        if (resp.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Found)
         {
             (resp.Headers.Location?.PathAndQuery ?? string.Empty)
                 .Should().NotContain("/Store/Order/");

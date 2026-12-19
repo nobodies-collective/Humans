@@ -54,8 +54,8 @@ internal sealed class TicketingBudgetService(
                             Monday: monday,
                             WeekLabel: $"{monday.ToWeekdayDayMonth()}–{sunday.ToWeekdayDayMonth()}",
                             TicketCount: g.Sum(o => o.Attendees.Count(a =>
-                                a.Status == TicketAttendeeStatus.Valid ||
-                                a.Status == TicketAttendeeStatus.CheckedIn)),
+                                a.Status is TicketAttendeeStatus.Valid or
+                                TicketAttendeeStatus.CheckedIn)),
                             Revenue: g.Sum(o => o.TotalAmount),
                             StripeFees: g.Sum(o => o.StripeFee ?? 0m),
                             PlatformFees: g.Sum(o => o.ApplicationFee ?? 0m),

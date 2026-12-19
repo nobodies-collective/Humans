@@ -648,7 +648,7 @@ internal sealed class GoogleGroupSyncService(
 
         // Cloud Identity answers 403, or 400 "precondition check failed", when the target has no Google account.
         // Both are a permanent target rejection.
-        if (statusCode != 403 && statusCode != 400)
+        if (statusCode is not 403 and not 400)
         {
             return (FormatGoogleError($"Google group add failed for {email}", error), false);
         }
@@ -789,7 +789,9 @@ internal sealed class GoogleGroupSyncService(
     /// Both trigger auto-provision; a real permission problem fails CreateGroup the same way.
     /// </summary>
     private static bool IsGroupNotFound(GoogleClientError? error)
-        => error is { StatusCode: 404 } || error is { StatusCode: 403 };
+        => error is
+    { StatusCode: 404 } or
+    { StatusCode: 403 };
 
     private sealed record GroupMembershipPlan(
         List<MemberSyncStatus> Members,

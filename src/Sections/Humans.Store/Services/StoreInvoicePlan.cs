@@ -152,7 +152,7 @@ internal sealed record StoreInvoicePlan(
         {
             foreach (var p in k == 0 ? new[] { guess } : new[] { guess - k * 0.0001m, guess + k * 0.0001m })
             {
-                if (p <= 0m || p > 100m) continue;
+                if (p is <= 0m or > 100m) continue;
                 if (Model(lines, p).Total == target) return p;
             }
         }
