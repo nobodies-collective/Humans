@@ -40,8 +40,8 @@ public class StorePermissionSwitchTests(HumansTestDatabase database) : Integrati
             {
                 var manages = await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId);
                 checkedHolding |= manages;
-                (await permissions.HoldsAsync(userId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, team.Id)))
-                    .Should().Be(manages, $"Store.TeamOrders on {team.Name}");
+                (await permissions.HoldsAsync(userId, StorePermissions.Manage, new Owner(TeamOwner.Kind, team.Id)))
+                    .Should().Be(manages, $"Store.Manage on {team.Name}");
             }
         }
 
