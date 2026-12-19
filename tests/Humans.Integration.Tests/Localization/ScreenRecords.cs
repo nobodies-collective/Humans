@@ -83,7 +83,7 @@ internal sealed record ScreenRecords(
         await admin.PostAsync("/Store/Admin/Catalog/Save", ("Name", "Screen bottle"),
             ("EventSettingsId", f.EventId.ToString()), ("Description", "One bottle"), ("UnitPriceEur", "5"),
             ("VatRatePercent", "21"), ("OrderableUntil", day), ("IsActive", "true"));
-        var current = await sp.GetRequiredService<StoreEvents>().CurrentAsync();
+        var current = sp.GetRequiredService<StoreEvents>().Current();
         var product = (await sp.GetRequiredService<CatalogService>().GetAllProductsForEventAsync(current)).Single();
         var order = await lead.PostAsync($"/Store/Order/Create/{f.SeasonId}");
 

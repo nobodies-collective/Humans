@@ -37,7 +37,7 @@ Catalog item for a given event year. The catalog renders descriptions as sanitiz
 |----------|------|-------|
 | Id | Guid | PK |
 | Year | int | The event's year, kept for the fiscal-year accounting reads (plain int, no FK) |
-| EventSettingsId | Guid? | The Settings event whose catalog this is. Null on legacy rows: those belong to the earliest event of their year until `store.event-ids` stamps them |
+| EventSettingsId | Guid? | The Settings event whose catalog this is. Null only on old rows of a year that had no event; those belong to no event |
 | Name | string(200) | Required |
 | Description | string(2000) | Required |
 | UnitPriceEur | numeric(12,2) | |
@@ -65,7 +65,7 @@ A camp's order against a season.
 | CampSeasonId | Guid? | FK only — no nav. Set for camp orders; null for team orders. |
 | TeamId | Guid? | FK only — no nav. Set for team orders; null for camp orders. |
 | Year | int | The event's year, for the fiscal-year accounting reads. Always set on write; resolved from `CampSeason.Year` for legacy camp rows. |
-| EventSettingsId | Guid? | The Settings event the order belongs to: the camp season's event, or the active event at create for team orders. Null on legacy rows, read through the year fallback until `store.event-ids` stamps them. Indexed. |
+| EventSettingsId | Guid? | The Settings event the order belongs to: the camp season's event, or the active event at create for team orders. Null only on legacy `Year = 0` orders and old rows of a year that had no event. Indexed. |
 | Label | string(100)? | Shadow column, no CLR property; nothing reads or writes it (nobodies-collective/Humans#816) |
 | State | OrderState (int) | Open or InvoiceIssued; team orders stay Open. Being retired for `StateName`; still the column every reader uses. |
 | StateName | OrderState? (string(50)) | String-stored twin of `State`. Every state write sets both; rows whose state last changed before it stay null. |
@@ -236,7 +236,7 @@ Stored as **string** via `HasConversion<string>()`. The column carried a `Paid` 
 - Catalog and order-line/counterparty result wrappers surface only known Store validation/rule feedback. Unexpected dependency failures log Error with the exception and return no diagnostic text, selecting the controller's existing localized fallback (operator-only catalog uses its existing generic error). Cancellation still propagates.
 
 - The admin summary uses one camp/team counterparty projection for order totals, product totals and quantity cross-tabs. Quantity aggregation uses 64-bit totals for product demand and counterparty/product cells, so multiple valid integer line quantities can exceed the per-line integer range without breaking the report. Cross-tab identity includes both counterparty type and id; team payment and balance cells remain zero. Its view orders product totals by quantity descending then name, and cross-tab columns by product name, using ordinal comparison. Headers, body cells and footer totals share that ordered column list; the reader returns unordered aggregates.
-- The summary defaults to the active event (before one exists, the UTC clock year's legacy rows); `?eventSettingsId=` picks another. The counterparty table includes camp and team orders, ordered by counterparty type then ordinal name, and links to their order pages. Its payment filter classifies a camp as Paid when balance ≤ 0, Partial when paid > 0 with a positive balance, otherwise Unpaid; team rows classify as Paid with blank payment/balance cells. Camp-only footer totals preserve due = paid + balance. Product totals include camp and team demand, including deactivated products still on orders. All three projections use the same effective pricing as the order page. The quantity cross-tab has blank zero cells and per-product footer totals consistent with product demand.
+- The summary defaults to the active event (before one exists, nothing); `?eventSettingsId=` picks another. The counterparty table includes camp and team orders, ordered by counterparty type then ordinal name, and links to their order pages. Its payment filter classifies a camp as Paid when balance ≤ 0, Partial when paid > 0 with a positive balance, otherwise Unpaid; team rows classify as Paid with blank payment/balance cells. Camp-only footer totals preserve due = paid + balance. Product totals include camp and team demand, including deactivated products still on orders. All three projections use the same effective pricing as the order page. The quantity cross-tab has blank zero cells and per-product footer totals consistent with product demand.
 - Admin summary camp totals use the selected UI culture, matching the table’s row amounts. Camp-only totals, payment calculations and invariant sort keys remain unchanged.
 
 - Member order history tables supply localized date/who/action/description headers through the shared audit component’s keyed labels, preserving product predicates, column order and audit entries.
@@ -254,8 +254,7 @@ Stored as **string** via `HasConversion<string>()`. The column carried a `Paid` 
 - Store index and editable-order catalogs sort alphabetically by product name with ordinal comparison in the controller. Catalog service reads retain the source order.
 - The payment-method repair table sorts amounts by invariant numeric values while retaining localized euro text in every supported culture.
 
-- `StoreEvents` resolves which event a read or write is about. An order or product with an event id reads that event's catalog; an unstamped one falls back to the earliest non-deleted event of its year (by gate opening), and a legacy `Year = 0` order to the active event. The owning event of a year also reads that year's unstamped rows. Accounting reads (`IStoreAccountingRead`, team transfers) stay on the fiscal year: books are kept per year, whatever event an order belongs to.
-- **Backfill `store.event-ids`** (`/Debug/Backfills`) stamps unstamped products and orders with the earliest event of their year; rows of a year with no event, and `Year = 0` orders, are left alone.
+- `StoreEvents` resolves which event a read or write is about. An order or product with an event id reads that event's catalog, and a legacy `Year = 0` order the active event's; any other row without an event id belongs to no event and reads no catalog. With no active event, the current-event reads (`/Store`, and the admin catalog and summary by default) show nothing, and order creation is refused (`Store_CreateOrderFailed`) for a team, or for a camp season with no event. Store writes no new row without an event id. Accounting reads (`IStoreAccountingRead`, team transfers) stay on the fiscal year: books are kept per year, whatever event an order belongs to.
 
 - An order has **exactly one counterparty** — `CampSeasonId` xor `TeamId` is non-null. The invariant is service-enforced (in `Service.CreateOrderAsync` / `CreateTeamOrderAsync`), not DB-enforced.
 - **Team orders are non-billable.** `UpdateCounterpartyAsync` and `CreateStripeCheckoutSessionAsync` return localized refusals for any order whose `TeamId is not null`; `IssueInvoiceAsync` returns an operator refusal and completed-checkout ingestion rejects it with `InvalidOperationException`. The auth handler also permanently denies the `EditCounterparty` and `Pay` operations on team orders regardless of role.
