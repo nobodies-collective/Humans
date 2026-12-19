@@ -10,7 +10,7 @@
                 @Html.AntiForgeryToken()
                 <input type="number" name="slotCount" min="0" aria-label="Early entry slots"
                        value="@item.EeSlotCount"
-                       class="form-control form-control-sm d-inline w-auto" />
+                       class="form-control form-control-sm d-inline" style="width:5rem" />
                 <small class="text-muted ms-1">@item.EeGrantedCount / @item.EeSlotCount</small>
                 @if (item.EeGrantedCount > item.EeSlotCount)
                 {
