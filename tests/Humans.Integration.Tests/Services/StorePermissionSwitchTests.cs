@@ -38,8 +38,7 @@ public class StorePermissionSwitchTests(HumansTestDatabase database) : Integrati
         {
             foreach (var team in departments)
             {
-                var manages = team.ManagementRoleHolderUserIds?.Contains(userId) == true
-                    || await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId);
+                var manages = await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId);
                 checkedHolding |= manages;
                 (await permissions.HoldsAsync(userId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, team.Id)))
                     .Should().Be(manages, $"Store.TeamOrders on {team.Name}");
