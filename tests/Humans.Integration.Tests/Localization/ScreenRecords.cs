@@ -37,25 +37,25 @@ internal sealed record ScreenRecords(
             [
                 new() { Id = "screen-supplies", Number = Supplies, Name = "Screen supplies", Debit = 5, Credit = 0, Balance = 5 },
                 new() { Id = "screen-payable", Number = Creditor, Name = "Screen payable", Debit = 0, Credit = 5, Balance = -5 },
-                new() { Id = "screen-sales", Number = Sales, Name = "Screen sales", Debit = 0, Credit = 0, Balance = 0 }
+                new() { Id = "screen-sales", Number = Sales, Name = "Screen sales", Debit = 0, Credit = 0, Balance = 0 },
             ];
             HoldedLedgerLineDto[] lines =
             [
                 new() { EntryNumber = Entry, Line = 1, Date = now, AccountNum = Supplies, Debit = 5, Credit = 0, Description = "Screen supplies" },
-                new() { EntryNumber = Entry, Line = 2, Date = now, AccountNum = Creditor, Debit = 0, Credit = 5, Description = "Screen payable" }
+                new() { EntryNumber = Entry, Line = 2, Date = now, AccountNum = Creditor, Debit = 0, Credit = 5, Description = "Screen payable" },
             ];
             client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>()).Returns(accounts);
             // A sales document is created, approved and rendered locally; ScreenStates supplies its totals.
             client.IsConfigured.Returns(true);
             client.FindSalesDocumentIdsByTagAsync(Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-                .Returns(Array.Empty<string>());
+                .Returns([]);
             client.CreateSalesDocumentAsync(Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
                 .Returns(Invoice);
             client.GetSalesDocumentPdfAsync(Arg.Any<HoldedSalesDocumentKind>(), Invoice, Arg.Any<CancellationToken>())
                 .Returns(ScreenFile.Pdf.Bytes);
             client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
-                .Returns(call => lines.Where(line =>
-                    call.ArgAt<int?>(2) is not { } account || line.AccountNum == account).ToArray());
+                .Returns(call => [.. lines.Where(line =>
+                    call.ArgAt<int?>(2) is not { } account || line.AccountNum == account)]);
             return client;
         });
     }

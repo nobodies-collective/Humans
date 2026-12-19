@@ -155,6 +155,6 @@ internal sealed class ScreenExamples(ScreenFixture f, ScreenScenarios s)
         "Store/InvoicePdf" => Download("barrio-1-lead", s.Records.Order),
         "TicketCode/Code" => Download("anonymous", s.States.CodeToken),
         "GovernanceVotes/ResultsCsv" => Download("volunteer", s.States.ClosedVote),
-        _ => null
+        _ => null,
     };
 }

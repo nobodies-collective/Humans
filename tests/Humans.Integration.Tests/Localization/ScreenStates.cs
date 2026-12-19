@@ -193,7 +193,7 @@ internal sealed partial record ScreenStates(
                 Tax = plan.TaxEur,
                 Total = plan.TotalEur,
                 Lines = [],
-                RawJson = "{}"
+                RawJson = "{}",
             });
         await admin.PostAsync(order + "/IssueInvoice");
         if (await invoices.GetInvoiceAsync(records.Order) is null)
