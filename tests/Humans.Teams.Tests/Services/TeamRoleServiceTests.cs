@@ -135,7 +135,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             TeamId = team.Id,
             UserId = user.Id,
             Role = role,
-            JoinedAt = Clock.GetCurrentInstant()
+            JoinedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.TeamMembers.Add(member);
         return member;
@@ -151,12 +151,10 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             Name = name,
             SlotCount = slotCount,
             IsManagement = isManagement,
-            Priorities = Enumerable.Range(0, slotCount)
-                .Select(i => i == 0 ? SlotPriority.Critical : SlotPriority.Important)
-                .ToList(),
+            Priorities = [.. Enumerable.Range(0, slotCount).Select(i => i == 0 ? SlotPriority.Critical : SlotPriority.Important)],
             SortOrder = sortOrder,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.Set<TeamRoleDefinition>().Add(definition);
         return definition;
@@ -171,7 +169,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             RoleName = RoleNames.Admin,
             ValidFrom = Clock.GetCurrentInstant() - Duration.FromDays(1),
             CreatedAt = Clock.GetCurrentInstant(),
-            CreatedByUserId = user.Id
+            CreatedByUserId = user.Id,
         });
         AuthDb.SaveChanges();
     }
@@ -185,7 +183,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             TeamMemberId = member.Id,
             SlotIndex = slotIndex,
             AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = member.UserId
+            AssignedByUserId = member.UserId,
         });
     }
 }

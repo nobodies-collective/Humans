@@ -22,6 +22,21 @@ Runs during `dotnet build`:
 
 <!-- /freshness:auto -->
 
+## Enforced C# syntax style
+
+`.editorconfig` raises these to `warning`, so the build fails on them. One style, so every session writes and reads the same code:
+
+| Rule | Style |
+|---|---|
+| `MA0007` | A multiline list ends with a comma |
+| `IDE0300`–`IDE0305` | Collections are collection expressions: `[a, b]`, `[]`, `[.. items]` |
+| `IDE0090` | `new()` where the declaration already names the type |
+| `IDE0078` | Several comparisons of one value are one pattern: `x is A or B` |
+| `IDE0057` | A slice is a range (`text[1..]`), not `Substring` |
+| `IDE0290` | A constructor that only stores its parameters is a primary constructor |
+
+Each has a fixer: `dotnet format style Humans.slnx --diagnostics <id> --severity warn` (`dotnet format analyzers` for `MA0007`). Migrations are `generated_code` and exempt.
+
 ## Test attribute policy: HumansFact / HumansTheory
 
 Test projects ban xUnit's bare `[Fact]` and `[Theory]` via
@@ -101,7 +116,7 @@ HUM0051 | An `IApplicationService` or `IOrchestrator` injects `IAuthorizationSer
 HUM0052 | A type outside the off-request runner allow-list in `CallerContextAnalyzer` takes `ISystemCallerScope` | Error
 HUM0053 | `CallerBaseline.txt` lists debt that is gone: delete the line; the list only shrinks | Error
 HUM0054 | A type outside the allow-list in `CallerContextAnalyzer` takes `IPermissionLookup` (what another person holds). Check the caller with `IPermissionService` instead. Debt in `CallerBaseline.txt` | Error
-HUM0055 | A view uses a Bootstrap Icons class (`bi bi-*`). Only Font Awesome 6 is loaded, so the icon renders as nothing. Reads the `.cshtml` text, which the Razor SDK passes to the compilation as an additional file | Error
+HUM0055 | A view uses a Bootstrap Icons class (`bi bi-*`). Only Font Awesome 7 is loaded, so the icon renders as nothing. Reads the `.cshtml` text, which the Razor SDK passes to the compilation as an additional file | Error
 HUM0056 | A view calls `Markdig.Markdown.ToHtml` or constructs `HtmlSanitizer` instead of rendering through `@Html.SanitizedMarkdown(...)`. Analyzes Razor-generated code mapped to a `.cshtml` line | Error
 HUM0057 | `<`, `>`, `<=` or `>=` on an enum inside a lambda converted to an expression tree. Enums are stored as their member names, so SQL compares strings, not order. Match an explicit list instead: `allowed.Contains(x.Status)` | Error
 HUM0058 | Screen rule R76: hand-picked styling in a view: `style=` (a `--custom-property`, or a `width`/`height` that is a Razor value, excepted), `fs-*`, `fa-2x` and up, `display-*` off a heading, a hard colour (`text-white`, `bg-dark`, `bg-white`, `bg-light`, `text-bg-*`, `*-subtle`), a hex colour declared in a view's `<style>` | Info
