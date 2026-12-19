@@ -6,7 +6,8 @@ name: PR Labels
 #
 # Auto-Merge Label (trial from 2026-12-02): every PR gets exactly one label, "auto-merge: yes" or
 # "auto-merge: no", so Peter can judge the call before anything merges itself. The trial uses
-# changed files and, for same-repository debt branches, an owner review of this exact revision.
+# changed files and, for same-repository debt branches, a review of this exact revision by a
+# login in vars.DEBT_REVIEWERS (default peterdrier).
 # Its docs rule is deliberately stricter than plan.py's editorial filter. No label confers merge
 # authority.
 
@@ -81,9 +82,14 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/github-script@v9
+        env:
+          # Comma-separated logins whose Debt review comments count. The repository owner
+          # is an organization upstream, so the owner's login cannot stand in for a reviewer.
+          DEBT_REVIEWERS: ${{ vars.DEBT_REVIEWERS }}
         with:
           script: |
             const { owner, repo } = context.repo;
+            const reviewers = new Set((process.env.DEBT_REVIEWERS || 'peterdrier').split(',').map(s => s.trim()).filter(Boolean));
             const YES = 'auto-merge: yes';
             const NO = 'auto-merge: no';
             const pull_number = context.payload.pull_request?.number ?? context.payload.issue.number;
@@ -116,7 +122,7 @@ jobs:
             async function debtReviewSaysMerge() {
               const comments = await github.paginate(github.rest.issues.listComments,
                 { owner, repo, issue_number: pull_number, per_page: 100 });
-              const reviews = comments.filter(c => c.user?.login === owner
+              const reviews = comments.filter(c => reviewers.has(c.user?.login)
                 && c.body?.startsWith('## Debt review'));
               const latest = reviews.at(-1);
               if (!latest || pr.draft || !/^[0-9a-f]{40}$/.test(pr.head.sha)) return false;

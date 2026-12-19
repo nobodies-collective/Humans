@@ -30,6 +30,9 @@ jobs:
     name: Report
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
+      MSBUILDDISABLENODEREUSE: '1'
 
     steps:
       - uses: actions/checkout@v7
@@ -57,7 +60,17 @@ jobs:
           MERGE_BASE="$(git merge-base "${{ github.event.pull_request.base.sha }}" pr-surface-head)"
           echo "SURFACE_BASE_SHA=$MERGE_BASE" >> "$GITHUB_ENV"
 
-      - uses: ./.github/actions/dotnet
+      # Inline, not ./.github/actions/dotnet: the checkout is the PR's base, which may predate it.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       - name: Install reforge
         run: |

@@ -3,7 +3,7 @@
 Usage:
   verify-qa.py verify <ref>                    resolve ref, verify QA, write target_sha/image_* outputs
   verify-qa.py recheck <image_sha> <digest>    after approval: same digest still live, attestation still valid
-  verify-qa.py latest-image <sha>              the image QA should run for a commit that built none
+  verify-qa.py latest-image <sha>              the QA-passed, attested image QA should run for a commit that built none
 
 Needs GITHUB_REPOSITORY, GH_TOKEN (actions: read, attestations: read), IMAGE
 (ghcr.io/<owner>/<name>) and optionally GHCR_TOKEN for a private package.
@@ -157,9 +157,10 @@ def recheck(image_sha, digest):
     print(f"sha-{image_sha} still points at the attested {digest}.")
 
 
-def latest_image(target):
-    """For Deploy QA: no QA-pass requirement, since QA is where that run is happening."""
-    image_sha, digest = find_image_sha(target, passed=lambda sha: True)
+def latest_image(target, **lookup):
+    """For Deploy QA: the same proof production needs, so QA never falls back to an image that failed QA."""
+    image_sha, digest = find_image_sha(target, **lookup)
+    attest(os.environ["IMAGE"], digest, image_sha)
     write({"image_sha": image_sha, "image_tag": f"sha-{image_sha}", "image_digest": digest})
 
 

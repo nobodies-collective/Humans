@@ -17,7 +17,7 @@ inputs:
     description: Also compile Humans.Integration.Tests and upload integration-tests-bin for the shards.
     default: 'false'
   update_base_cache:
-    description: Write the runtime-base registry cache. Main only; PR builds only read it.
+    description: Write the runtime-base Actions cache. Main only; PR builds only read it.
     default: 'false'
 
 outputs:
@@ -116,15 +116,17 @@ runs:
         password: ${{ github.token }}
 
     - name: Build runtime base
-      # The registry cache holds only the apt/PGDG layers, never the app layer.
+      # The cache holds only the apt/PGDG layers, never the app layer. It lives in the Actions
+      # cache, not the registry: a PR run reads main's entries but can only write its own ref's,
+      # where a registry tag is writable by any job holding packages: write.
       if: inputs.push == 'true' && inputs.update_base_cache == 'true'
       uses: docker/build-push-action@v7
       with:
         context: .
         target: runtime-base
         platforms: linux/amd64
-        cache-from: type=registry,ref=${{ steps.publish.outputs.image }}:runtime-base-cache
-        cache-to: type=registry,ref=${{ steps.publish.outputs.image }}:runtime-base-cache,mode=max
+        cache-from: type=gha,scope=runtime-base
+        cache-to: type=gha,scope=runtime-base,mode=max
 
     - name: Build and push image
       id: push
@@ -139,7 +141,7 @@ runs:
         platforms: linux/amd64
         push: true
         # Read-only here: only Build runtime base on main writes the shared cache.
-        cache-from: type=registry,ref=${{ steps.publish.outputs.image }}:runtime-base-cache
+        cache-from: type=gha,scope=runtime-base
         # One plain manifest per tag; provenance is attested separately on main.
         provenance: false
         tags: ${{ steps.publish.outputs.image }}:${{ inputs.tag }}

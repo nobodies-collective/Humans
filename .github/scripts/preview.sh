@@ -18,6 +18,10 @@ manifest_file="$RUNNER_TEMP/migrations-$pr.txt"
 
 psql_db() { docker exec -i humans-db psql -U humans -v ON_ERROR_STOP=1 -qtA "$@"; }
 
+# The database comment tracks the clone: __cloning__ while QA's data and uploads are copied,
+# __cloned__ once both are in, then the migrations the last successful deploy applied.
+comment_db() { psql_db -d postgres -v db="$db" -v note="$1" <<<'COMMENT ON DATABASE :"db" IS :'"'"'note'"'"';'; }
+
 # The Coolify preview goes first, so the app is never connected to what is deleted after it.
 # 404 = the PR never had one.
 stop_preview() {
@@ -71,7 +75,7 @@ head_migrations() {
 
 if [ "$action" = record ]; then
   [ -s "$manifest_file" ] || { echo "::error::No migration manifest for PR $pr"; exit 1; }
-  psql_db -d postgres -v db="$db" -v manifest="$(cat "$manifest_file")" <<<'COMMENT ON DATABASE :"db" IS :'"'"'manifest'"'"';'
+  comment_db "$(cat "$manifest_file")"
   echo "Recorded $(wc -l < "$manifest_file") migrations on $db."
   exit 0
 fi
@@ -91,13 +95,17 @@ deployed=$(psql_db -d postgres -v db="$db" <<<"SELECT coalesce(shobj_description
 
 # A database that already applied a migration the head removed or changed would apply the
 # same schema change twice (a regenerated /ef-regen migration gets a new id). Added
-# migrations are fine: the app applies them on start. No metadata means no deploy has run
-# on this clone yet; malformed metadata re-clones.
+# migrations are fine: the app applies them on start. __cloned__ means no deploy has run on
+# this clone yet; no comment or __cloning__ means the clone never finished; malformed
+# metadata re-clones.
 reclone=false
 if [ -z "$exists" ]; then
   echo "$db does not exist."
   reclone=true
-elif [ -n "$deployed" ]; then
+elif [ -z "$deployed" ] || [ "$deployed" = __cloning__ ]; then
+  echo "$db was never fully cloned."
+  reclone=true
+elif [ "$deployed" != __cloned__ ]; then
   if grep -qvE '^[^:[:space:]]+:[0-9a-f]{40}$' <<<"$deployed"; then
     echo "Deployed-migration metadata on $db is malformed."
     reclone=true
@@ -114,25 +122,34 @@ if [ "$reclone" = true ]; then
   stop_preview
   drop_database
   psql_db -d postgres -v db="$db" <<<'CREATE DATABASE :"db";'
+  comment_db __cloning__
   docker exec humans-db bash -c "set -o pipefail; pg_dump -U humans humans | psql -U humans -v ON_ERROR_STOP=1 -q '$db'"
   echo "Cloned QA into $db."
   uploads refresh
+  comment_db __cloned__
 else
   echo "Keeping $db."
   uploads ensure
 fi
 
 # The image to deploy: the newest PR run for exactly this head, if it passed and built one.
-run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pr.yml/runs?event=pull_request&head_sha=$head_sha&per_page=20" \
-  --jq "[.workflow_runs[] | select(.head_branch == \"$head_ref\" and .head_repository.full_name == \"$GITHUB_REPOSITORY\")][0] | select(.) | \"\(.id) \(.run_attempt) \(.status) \(.conclusion)\"")
+# The branch name reaches jq through the environment, never spliced into the program.
+run=$(HEAD_REF="$head_ref" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pr.yml/runs?event=pull_request&head_sha=$head_sha&per_page=20" \
+  --jq '[.workflow_runs[] | select(.head_branch == env.HEAD_REF and .head_repository.full_name == env.GITHUB_REPOSITORY)][0] | select(.) | "\(.id) \(.run_attempt) \(.status) \(.conclusion)"')
 tag=""
 if [ -n "$run" ]; then
   read -r run_id attempt status conclusion <<<"$run"
   if [ "$status" = completed ] && [ "$conclusion" = success ]; then
-    built=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=100" \
-      --jq '[.jobs[] | select(.name == "Build Image" and .conclusion == "success")] | length')
-    if [ "$built" -gt 0 ]; then
-      tag="pr-$pr-$run_id-$attempt"
+    # Re-running only the failed jobs keeps the image an earlier attempt built, under that
+    # attempt's tag: walk back to the attempt whose Build Image job actually ran.
+    built=""
+    for ((a = attempt; a >= 1; a--)); do
+      built=$(ATTEMPT="$a" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/attempts/$a/jobs?per_page=100" \
+        --jq '[.jobs[] | select(.name == "Build Image" and .conclusion == "success" and .run_attempt == (env.ATTEMPT | tonumber))][0].run_attempt // empty')
+      [ -z "$built" ] || break
+    done
+    if [ -n "$built" ]; then
+      tag="pr-$pr-$run_id-$built"
     else
       echo "PR run $run_id built no image (no image path changed)."
     fi

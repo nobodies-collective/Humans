@@ -6,8 +6,9 @@ name: Localization
 # job excludes ~Integration and this test SkipUnless RUN_LOCALIZATION_SWEEP=1),
 # so it only runs here, on this schedule or on demand.
 #
-# Runs on vars.BUILD_RUNS_ON (default ubuntu-latest), which needs Docker for
-# Testcontainers (the seeded Postgres the integration host spins up).
+# Runs on vars.BUILD_RUNS_ON (default ubuntu-latest) from main, and always on
+# ubuntu-latest from any other branch. Either needs Docker for Testcontainers (the
+# seeded Postgres the integration host spins up).
 #
 # NOTE: scheduled triggers only fire once this file is on the default branch
 # (main). Until then, run it from the Actions tab via "Run workflow".
@@ -26,7 +27,7 @@ permissions:
 jobs:
   sweep:
     name: Sweep
-    runs-on: ${{ fromJSON(vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(github.ref == 'refs/heads/main' && (vars.BUILD_RUNS_ON || '["ubuntu-latest"]') || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v7
 

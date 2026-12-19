@@ -14,7 +14,8 @@ MAX_BUILD = 18 * 60
 POLL = 10
 WORKFLOW = ".github/workflows/prox-worker.yml"
 # Workflows whose jobs can hold the humans-prox runner (BUILD_RUNS_ON may route main builds there).
-RUNNER_SHARERS = (WORKFLOW, ".github/workflows/deploy-qa.yml", ".github/workflows/integration.yml")
+RUNNER_SHARERS = (WORKFLOW, ".github/workflows/deploy-qa.yml", ".github/workflows/integration.yml",
+                  ".github/workflows/localization.yml")
 
 
 def api(path, body=None):

@@ -58,6 +58,9 @@ jobs:
       contents: read
     env:
       RUN_BUILD: ${{ inputs.prox_result != 'passed' && inputs.prox_result != 'failed' }}
+      # No MSBuild server or reused nodes: several runner users share one Proxmox VM.
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
+      MSBUILDDISABLENODEREUSE: '1'
     steps:
       - name: Report Proxmox result
         if: inputs.prox_worker_run_id != ''
@@ -87,10 +90,20 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]] || { echo "::error::Checked-out head differs from the reviewed commit $EXPECTED_SHA. Review the new head before testing."; exit 1; }
           echo "Testing reviewed commit $EXPECTED_SHA"
 
-      - uses: ./.github/actions/dotnet
+      # Inline, not ./.github/actions/dotnet: Test Fork PR checks out fork commits that may predate it.
+      - uses: actions/setup-dotnet@v6
         if: env.RUN_BUILD == 'true'
         with:
-          use_cache: ${{ inputs.use_cache }}
+          dotnet-version: '10.0.x'
+
+      # Self-hosted runners keep their own package folder; their cache would only be uploaded again.
+      - name: Cache NuGet packages
+        if: env.RUN_BUILD == 'true' && inputs.use_cache && runner.environment == 'github-hosted'
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore dependencies
         if: env.RUN_BUILD == 'true'

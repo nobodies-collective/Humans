@@ -126,22 +126,44 @@ jobs:
       contents: read
       actions: read
       packages: read
+      attestations: read
     concurrency:
       group: coolify-deploy-qa
       cancel-in-progress: false
+    env:
+      CONFIGURED: ${{ vars.COOLIFY_APP_UUID != '' }}
     steps:
+      # A fork without a QA app stays green on main.
+      - name: Skip without a QA app
+        if: env.CONFIGURED != 'true'
+        run: echo "vars.COOLIFY_APP_UUID is not set, so this repository has no QA app to deploy. Skipping."
       - uses: actions/checkout@v7
+        if: env.CONFIGURED == 'true'
         with:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
-      # A merge that built no image still reconciles QA onto the newest image on main,
-      # so QA never stays stranded on an older commit.
+      # gh attestation verify reads the image's signature from the registry.
+      - name: Log in to ghcr.io
+        if: env.CONFIGURED == 'true' && needs.build_image.outputs.published != 'true'
+        uses: docker/login-action@v4
+        env:
+          # Per-job Docker credentials: several runner users may share one host.
+          DOCKER_CONFIG: ${{ runner.temp }}/.docker
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # A merge that built no image still reconciles QA onto the newest image on main that
+      # passed QA and carries this workflow's attestation, so QA never stays stranded on an
+      # older commit and never falls back to an image that failed.
       - name: Resolve image
         id: image
+        if: env.CONFIGURED == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GHCR_TOKEN: ${{ github.token }}
+          DOCKER_CONFIG: ${{ runner.temp }}/.docker
           PUBLISHED: ${{ needs.build_image.outputs.published }}
         run: |
           set -euo pipefail
@@ -152,6 +174,7 @@ jobs:
             python3 -I .github/scripts/verify-qa.py latest-image "$GITHUB_SHA"
           fi
       - uses: ./.github/actions/deploy
+        if: env.CONFIGURED == 'true'
         with:
           api_url: ${{ secrets.COOLIFY_API_URL }}
           api_token: ${{ secrets.COOLIFY_API_TOKEN }}

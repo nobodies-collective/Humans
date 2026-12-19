@@ -2,7 +2,7 @@
 
 Usage:
   plan.py pr                 diff HEAD^1..HEAD (the PR merge commit against its base)
-  plan.py main               diff since the nearest green Deploy QA run on main (Runs API)
+  plan.py main               every commit's paths since the nearest green Deploy QA run on main (Runs API)
   plan.py full               no diff: everything runs (nightly, manual dispatch)
 
 Writes code, image, integration, ci_scripts, contexts, contexts_digest, checkpoint_sha,
@@ -125,6 +125,18 @@ def changed_files(base, head="HEAD"):
     return [p for p in out.split("\0") if p]
 
 
+def changed_since(base, head="HEAD"):
+    """Every path a first-parent commit in base..head touched, plus the net diff.
+
+    A red merge and its revert leave no net diff, yet nothing green was ever built from
+    the reverted tree: counting each commit's own paths rebuilds it.
+    """
+    out = git("log", "--first-parent", "-m", "--no-renames", "--name-only", "--format=", "-z", f"{base}..{head}")
+    paths = set(changed_files(base, head))
+    paths.update(p.strip("\n") for p in out.split("\0"))
+    return sorted(p for p in paths if p)
+
+
 def is_ancestor(sha, head="HEAD"):
     return subprocess.run(["git", "merge-base", "--is-ancestor", sha, head], capture_output=True).returncode == 0
 
@@ -181,7 +193,7 @@ def main(argv):
     elif mode == "main":
         checkpoint = find_checkpoint(successful_runs(), os.environ["GITHUB_SHA"]) or ""
         full = not checkpoint
-        paths = changed_files(checkpoint) if checkpoint else []
+        paths = changed_since(checkpoint) if checkpoint else []
         print(f"Changes counted since {checkpoint or 'the beginning (no green Deploy QA ancestor)'}")
     else:
         raise SystemExit(f"Unknown mode {mode}")

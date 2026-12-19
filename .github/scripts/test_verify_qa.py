@@ -87,6 +87,43 @@ class RecheckTests(unittest.TestCase):
         self.attest.assert_called_once_with("ghcr.io/o/humans", "sha256:old", A)
 
 
+class LatestImageTests(unittest.TestCase):
+    """Deploy QA's fallback for a commit that built no image."""
+
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, {"IMAGE": "ghcr.io/o/humans", "GITHUB_REPOSITORY": "o/Humans"}))
+        self.attest = self.enterContext(patch.object(verify, "attest"))
+        self.write = self.enterContext(patch.object(verify, "write"))
+
+    def latest(self, passed):
+        digests = {f"sha-{B}": "sha256:b", f"sha-{A}": "sha256:a"}
+        verify.latest_image(C, passed=lambda sha: sha in passed, digest_of=digests.get,
+                            changed=lambda base, head: False, history=[C, B, A])
+
+    def test_skips_image_whose_qa_failed(self):
+        self.latest(passed={A})
+        self.attest.assert_called_once_with("ghcr.io/o/humans", "sha256:a", A)
+        self.write.assert_called_once_with({"image_sha": A, "image_tag": f"sha-{A}", "image_digest": "sha256:a"})
+
+    def test_unattested_image_is_refused(self):
+        self.attest.side_effect = verify.subprocess.CalledProcessError(1, "gh")
+        with self.assertRaises(verify.subprocess.CalledProcessError):
+            self.latest(passed={A, B})
+        self.attest.assert_called_once_with("ghcr.io/o/humans", "sha256:b", B)
+        self.write.assert_not_called()
+
+    def test_refuses_without_qa_passed_image(self):
+        with self.assertRaises(SystemExit):
+            self.latest(passed=set())
+        self.attest.assert_not_called()
+        self.write.assert_not_called()
+
+    def test_keeps_the_qa_pass_requirement(self):
+        with patch.object(verify, "find_image_sha", return_value=(A, "sha256:a")) as find:
+            verify.latest_image(C)
+        find.assert_called_once_with(C)
+
+
 class AttestTests(unittest.TestCase):
     def test_pins_signer_ref_and_source_digest(self):
         with patch.dict(os.environ, {"GITHUB_REPOSITORY": "o/Humans"}), \

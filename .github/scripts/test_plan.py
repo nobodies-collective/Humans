@@ -1,6 +1,8 @@
 """Offline checks for plan.py. Run with: python3 -m unittest discover -s .github/scripts"""
+import contextlib
 import importlib.util
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -111,6 +113,44 @@ class CheckpointTests(unittest.TestCase):
     def test_none_without_green_ancestor(self):
         runs = [self.run_("x", "failure"), self.run_("y", "cancelled")]
         self.assertIsNone(plan.find_checkpoint(runs, "head", ancestor=lambda s: True, dist=lambda s: 1))
+
+
+class ChangedSinceTests(unittest.TestCase):
+    def setUp(self):
+        root = self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))
+        self.enterContext(contextlib.chdir(root))
+        self.git("init", "-q", "-b", "main")
+        self.green = self.commit("src/Humans.Web/A.cs", "green")
+
+    @staticmethod
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=ci", "-c", "user.email=ci@example.invalid",
+                        "-c", "commit.gpgsign=false", "-c", "core.hooksPath=.no-hooks", *args],
+                       check=True, capture_output=True)
+
+    def commit(self, path, text):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", f"{path} = {text}")
+        return plan.git("rev-parse", "HEAD").strip()
+
+    def test_reverted_red_merge_still_builds_image(self):
+        # C (green) -> M (merge that changes src, red) -> M' (revert): no net diff since C.
+        self.git("checkout", "-q", "-b", "feature")
+        self.commit("src/Humans.Web/A.cs", "red")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "M", "feature")
+        self.commit("src/Humans.Web/A.cs", "green")
+        self.assertEqual(plan.changed_files(self.green), [])
+        paths = plan.changed_since(self.green)
+        self.assertEqual(paths, ["src/Humans.Web/A.cs"])
+        self.assertTrue(plan.classify(paths, PAIRS)["image"])
+
+    def test_rename_counts_both_paths(self):
+        self.git("mv", "src/Humans.Web/A.cs", "README.md")
+        self.git("commit", "-q", "-m", "rename")
+        self.assertEqual(plan.changed_since(self.green), ["README.md", "src/Humans.Web/A.cs"])
 
 
 class ShardTests(unittest.TestCase):

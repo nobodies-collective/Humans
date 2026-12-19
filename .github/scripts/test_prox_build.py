@@ -52,6 +52,7 @@ class RoutingTests(unittest.TestCase):
     def test_main_builds_on_the_runner_count_as_busy(self):
         for path, expected in [(".github/workflows/deploy-qa.yml", True),
                                (".github/workflows/integration.yml", True),
+                               (".github/workflows/localization.yml", True),
                                (".github/workflows/pr.yml", False)]:
             self.api.side_effect = lambda p, path=path: (
                 {"workflow_runs": [{"id": 8, "path": path}]} if "status=in_progress" in p

@@ -5,7 +5,9 @@ name: PR Preview
 # Every preview is reconciled from the PR's *live* state under a per-PR lock, whatever event
 # woke it: an eligible PR (open, ready, same-repo, not Dependabot, into main) gets a database
 # and uploads cloned from QA, then the image its latest green PR run built; anything else is
-# torn down. Runs main's copy of this file and scripts only; nothing from a PR executes.
+# torn down, except that a finished PR run never tears down (a push to a draft or stacked PR
+# would otherwise wake the QA host). Runs main's copy of this file and scripts only; nothing
+# from a PR executes.
 # Repos without vars.PREVIEW_SETUP_RUNS_ON skip every job.
 on:
   workflow_run:
@@ -78,7 +80,10 @@ jobs:
             // Forks and Dependabot never get a preview, so there is nothing to tear down either.
             const outsider = pr.head.repo?.full_name !== self || pr.user.login === 'dependabot[bot]';
             const eligible = pr.state === 'open' && !pr.draft && pr.base.ref === 'main';
-            const mode = outsider ? 'noop' : eligible ? 'reconcile' : 'teardown';
+            // A push to a draft or stacked PR has nothing to remove: closing or drafting a PR
+            // tears its preview down on pull_request_target, and the daily sweep catches a retarget.
+            const mode = outsider ? 'noop' : eligible ? 'reconcile'
+              : context.eventName === 'workflow_run' ? 'noop' : 'teardown';
             core.info(`PR #${number}: ${mode}`);
             core.setOutput('pr_number', String(number));
             core.setOutput('mode', mode);
