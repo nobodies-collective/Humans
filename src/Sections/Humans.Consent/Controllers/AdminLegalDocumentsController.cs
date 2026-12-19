@@ -27,10 +27,9 @@ internal sealed class AdminLegalDocumentsController(
         {
             FilterTeamId = teamId,
             Teams = await GetTeamSelectItems(),
-            Documents = documents
+            Documents = [.. documents
                 .OrderBy(d => d.TeamName, StringComparer.Ordinal)
-                .ThenBy(d => d.Name, StringComparer.Ordinal)
-                .ToList()
+                .ThenBy(d => d.Name, StringComparer.Ordinal)],
         };
 
         return View("~/Views/AdminLegalDocuments/LegalDocuments.cshtml", viewModel);
@@ -42,7 +41,7 @@ internal sealed class AdminLegalDocumentsController(
         var viewModel = new LegalDocumentEditViewModel
         {
             TeamId = teamId ?? Guid.Empty,
-            Teams = await GetTeamSelectItems()
+            Teams = await GetTeamSelectItems(),
         };
 
         return View("~/Views/AdminLegalDocuments/CreateLegalDocument.cshtml", viewModel);
@@ -66,7 +65,7 @@ internal sealed class AdminLegalDocumentsController(
         var document = result.Document;
 
         logger.LogInformation("Admin {AdminId} created legal document {DocumentId} ({Name})",
-            GetCurrentUserId(), document.Id, document.Name);
+            CurrentUserId, document.Id, document.Name);
 
         if (result.InitialSyncStatus == AdminLegalDocumentInitialSyncStatus.Synced)
         {
@@ -114,9 +113,7 @@ internal sealed class AdminLegalDocumentsController(
             CurrentVersion = document.CurrentVersion,
             LastSyncedAt = document.LastSyncedAt != default ? document.LastSyncedAt : null,
             VersionCount = document.Versions.Count,
-            Versions = document.Versions
-                .OrderByDescending(v => v.EffectiveFrom)
-                .ToList()
+            Versions = [.. document.Versions.OrderByDescending(v => v.EffectiveFrom)],
         };
 
         return View("~/Views/AdminLegalDocuments/EditLegalDocument.cshtml", viewModel);
@@ -148,7 +145,7 @@ internal sealed class AdminLegalDocumentsController(
             return NotFound();
         }
 
-        logger.LogInformation("Admin {AdminId} updated legal document {DocumentId}", GetCurrentUserId(), id);
+        logger.LogInformation("Admin {AdminId} updated legal document {DocumentId}", CurrentUserId, id);
 
         SetSuccess($"Legal document '{document.Name}' updated successfully.");
         return RedirectToAction(nameof(LegalDocuments));
@@ -164,7 +161,7 @@ internal sealed class AdminLegalDocumentsController(
             return NotFound();
         }
 
-        logger.LogInformation("Admin {AdminId} archived legal document {DocumentId}", GetCurrentUserId(), id);
+        logger.LogInformation("Admin {AdminId} archived legal document {DocumentId}", CurrentUserId, id);
 
         SetSuccess($"Legal document '{document.Name}' archived.");
         return RedirectToAction(nameof(LegalDocuments));
@@ -177,7 +174,7 @@ internal sealed class AdminLegalDocumentsController(
         try
         {
             var result = await adminLegalDocumentService.SyncLegalDocumentAsync(id);
-            logger.LogInformation("Admin {AdminId} triggered sync for legal document {DocumentId}", GetCurrentUserId(), id);
+            logger.LogInformation("Admin {AdminId} triggered sync for legal document {DocumentId}", CurrentUserId, id);
 
             SetSuccess(result ?? "Document is already up to date.");
         }
@@ -212,7 +209,7 @@ internal sealed class AdminLegalDocumentsController(
         var teams = (await teamService.GetTeamsAsync()).Values
             .Where(t => t.IsActive)
             .OrderBy(t => t.Name, StringComparer.Ordinal);
-        return teams.ToList();
+        return [.. teams];
     }
 
     private string? NormalizeGitHubFolderPath(string? input)

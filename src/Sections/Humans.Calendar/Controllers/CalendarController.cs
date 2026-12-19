@@ -17,38 +17,25 @@ namespace Humans.Calendar.Controllers;
 // Open by design: any authenticated member may edit any team's events; the audit log is the accountability.
 [Authorize]
 [Route("Calendar")]
-internal sealed class CalendarController : HumansControllerBase
+internal sealed class CalendarController(
+    IUserService userService,
+    ICalendarFeedTokenService feedTokens,
+    ICalendarQueries calendarRead,
+    ICalendarService calendar,
+    ITeamService teamService,
+    IClock clock,
+    IOrgTimeZone orgTimeZone,
+    Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> localizer,
+    ILogger<CalendarController> logger) : HumansControllerBase(userService)
 {
-    private readonly ICalendarQueries _calendarRead;
-    private readonly ICalendarService _calendar;
-    private readonly ITeamService _teams;
-    private readonly ICalendarFeedTokenService _feedTokens;
-    private readonly IClock _clock;
-    private readonly IOrgTimeZone _orgTimeZone;
-    private readonly ILogger<CalendarController> _logger;
-    private readonly Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> _localizer;
-
-    public CalendarController(
-        IUserService userService,
-        ICalendarFeedTokenService feedTokens,
-        ICalendarQueries calendarRead,
-        ICalendarService calendar,
-        ITeamService teams,
-        IClock clock,
-        IOrgTimeZone orgTimeZone,
-        Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> localizer,
-        ILogger<CalendarController> logger)
-        : base(userService)
-    {
-        _feedTokens = feedTokens;
-        _calendarRead = calendarRead;
-        _calendar = calendar;
-        _teams = teams;
-        _clock = clock;
-        _orgTimeZone = orgTimeZone;
-        _localizer = localizer;
-        _logger = logger;
-    }
+    private readonly ICalendarQueries _calendarRead = calendarRead;
+    private readonly ICalendarService _calendar = calendar;
+    private readonly ITeamService _teams = teamService;
+    private readonly ICalendarFeedTokenService _feedTokens = feedTokens;
+    private readonly IClock _clock = clock;
+    private readonly IOrgTimeZone _orgTimeZone = orgTimeZone;
+    private readonly ILogger<CalendarController> _logger = logger;
+    private readonly Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> _localizer = localizer;
 
     [HttpGet("")]
     public async Task<IActionResult> Index(
@@ -59,11 +46,10 @@ internal sealed class CalendarController : HumansControllerBase
         var model = await BuildMonthViewAsync(year, month, teamId);
         if (model is null) return BadRequest();
 
-        // An unavailable viewer gets no feed card rather than a broken calendar. GET never mints a token.
-        if (GetCurrentUserId() is not { } userId) return View(model);
-        var token = await _feedTokens.GetAsync(userId);
+        // GET never mints a token.
+        var token = await _feedTokens.GetAsync(CurrentUserId);
         return View(token is { } t
-            ? model with { ICalUrl = $"{Request.Scheme}://{Request.Host}/api/ical/{userId}/{t}.ics" }
+            ? model with { ICalUrl = $"{Request.Scheme}://{Request.Host}/api/ical/{CurrentUserId}/{t}.ics" }
             : model with { CanCreateICal = true });
     }
 
@@ -71,9 +57,7 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateIcal()
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
-        await _feedTokens.EnsureAsync(userId);
+        await _feedTokens.EnsureAsync(CurrentUserId);
         return RedirectToAction(nameof(Index));
     }
 
@@ -81,9 +65,7 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegenerateIcal()
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
-        await _feedTokens.RotateAsync(userId);
+        await _feedTokens.RotateAsync(CurrentUserId);
         SetSuccess(_localizer["Calendar_IcalRegenerated"].Value);
         return RedirectToAction(nameof(Index));
     }
@@ -253,15 +235,13 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CalendarEventFormViewModel form)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var team = await _teams.GetTeamAsync(form.OwningTeamId);
         if (team is null) return NotFound();
 
         var times = CalendarEventForm.Resolve(form, ModelState, _localizer);
         if (times is null || !ModelState.IsValid)
         {
-            _logger.LogWarning("Rejected invalid calendar creation form for user {UserId}", userId);
+            _logger.LogWarning("Rejected invalid calendar creation form for user {UserId}", CurrentUserId);
             form.TeamOptions = await GetSelectableTeamsAsync();
             return View(form);
         }
@@ -315,8 +295,6 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, CalendarEventFormViewModel form)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
         if (await _teams.GetTeamAsync(form.OwningTeamId) is null) return NotFound();
@@ -324,7 +302,7 @@ internal sealed class CalendarController : HumansControllerBase
         var times = CalendarEventForm.Resolve(form, ModelState, _localizer);
         if (times is null || !ModelState.IsValid)
         {
-            _logger.LogWarning("Rejected invalid calendar edit form for user {UserId}", userId);
+            _logger.LogWarning("Rejected invalid calendar edit form for user {UserId}", CurrentUserId);
             form.TeamOptions = await GetSelectableTeamsAsync();
             return View(form);
         }
@@ -436,11 +414,10 @@ internal sealed class CalendarController : HumansControllerBase
 
     private async Task<IReadOnlyList<TeamInfo>> GetSelectableTeamsAsync()
     {
-        return (await _teams.GetTeamsAsync())
+        return [.. (await _teams.GetTeamsAsync())
             .Values
             .Where(CalendarService.CanOwnEvents)
-            .OrderBy(t => t.Name, StringComparer.CurrentCulture)
-            .ToList();
+            .OrderBy(t => t.Name, StringComparer.CurrentCulture)];
     }
 
     // A null member name means a form-level error: it belongs in the validation summary, not under a field.
@@ -455,10 +432,9 @@ internal sealed class CalendarController : HumansControllerBase
 
     /// <summary>All-day dates stay floating; timed items sort by their viewer-local date, then instant.</summary>
     private static IReadOnlyList<CalendarOccurrence> OrderForDisplay(
-        IEnumerable<CalendarOccurrence> occurrences, DateTimeZone viewerZone) => occurrences
+        IEnumerable<CalendarOccurrence> occurrences, DateTimeZone viewerZone) => [.. occurrences
         .OrderBy(o => o.StartDate ?? o.OccurrenceStartUtc!.Value.InZone(viewerZone).Date)
-        .ThenBy(o => o.OccurrenceStartUtc)
-        .ToList();
+        .ThenBy(o => o.OccurrenceStartUtc)];
 
     private DateTimeZone GetViewerZone() =>
         HttpContext.Session.GetUserTimeZone(_orgTimeZone.Zone.Id);
