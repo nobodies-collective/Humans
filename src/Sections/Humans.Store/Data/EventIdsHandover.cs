@@ -5,8 +5,8 @@ namespace Humans.Store.Data;
 
 /// <summary>
 /// Gives each store product and order without an event id the earliest live event of its year. A year with no such
-/// event, a legacy <c>Year = 0</c> order and a row already stamped are left alone. A handover, so a deployment that
-/// never ran the backfill still gets it.
+/// event, a legacy <c>Year = 0</c> order and a row already stamped are left alone. Retired: start-up runs it on every
+/// deployment.
 /// </summary>
 internal static class EventIdsHandover
 {
@@ -23,7 +23,7 @@ internal static class EventIdsHandover
 
     internal static readonly Handover Handover = new(Key, "Store",
         "Give every store product and order the event of its year",
-        "Nothing: once production reports done it is marked Retired, so start-up runs it on every other deployment",
+        "Nothing: start-up runs it on every other deployment",
         $"""
         {Owner}
         SELECT 'Product' AS "Row", p."Id" AS "Id", p."Year" AS "Year", p."Name" AS "Detail", o.event_name AS "Event"
@@ -65,5 +65,8 @@ internal static class EventIdsHandover
         [
             new MigrationStep("Store", "20261211151321_DropStorePaymentMethod"),
             new MigrationStep("Settings", "20261112195820_RenameTablesToSectionPrefix"),
-        ]);
+        ])
+    {
+        Retired = true,
+    };
 }
