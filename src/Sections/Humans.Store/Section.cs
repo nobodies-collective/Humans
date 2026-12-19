@@ -25,6 +25,7 @@ public sealed class Section :
     SectionBase,
     ISectionRoles,
     ISectionAdminNav,
+    ISectionHandovers,
     ISectionPermissions,
     ISectionPolicies,
     ISectionSettings
@@ -80,6 +81,8 @@ public sealed class Section :
     [
         new SettingsTab("store", "Settings_TabStore", typeof(StoreSettingsTabViewComponent), StorePolicies.Manage),
     ];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [

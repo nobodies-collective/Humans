@@ -54,7 +54,7 @@ until no such row is left.
 | 10 | *Book department usage* | `GET /Store/Admin/Transfers`, `POST /Store/Admin/Transfers/Book` |
 | 11 | *What was ordered and paid?* | `GET /Store/Admin/Summary`, the `/Admin` dashboard tile, and `IStoreAccountingRead` (served by Backdoor under `/api/backdoor/store`) |
 | 12 | *Store settings* | the Store tab of `/Settings`, `POST /Store/Admin/Settings` |
-| 13 | *Bring legacy rows up to shape* | `GET /Store/Admin/OrderYears`, `POST /Store/Admin/OrderYears/Repair` |
+| 13 | *Bring legacy rows up to shape* | `GET /Store/Admin/OrderYears`, `POST /Store/Admin/OrderYears/Repair`, handover `store.event-ids` (start-up) |
 
 Shape 11 is the only one another section reaches: Backdoor reads it through
 `IStoreAccountingRead`. Shape 13 retires itself row by row.
