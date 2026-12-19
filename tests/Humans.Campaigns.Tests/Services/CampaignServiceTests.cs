@@ -1111,7 +1111,7 @@ public sealed class CampaignServiceTests
     [HumansFact]
     public async Task ResendToGrantAsync_NoEmailAddress_KeepsGrant() =>
         await AssertResendFailsKeepingGrantAsync(
-            user => _people[user.Id] = user with { IdentityEmailColumn = null }, "*No notification email*");
+            user => _people[user.Id] = user.WithEmail(null), "*No notification email*");
 
     [HumansFact]
     public async Task ResendToGrantAsync_EnqueueFails_KeepsGrant() =>
@@ -1146,7 +1146,7 @@ public sealed class CampaignServiceTests
         var campaign = await SeedActiveCampaignWithCodesAsync(["GRANTED", "AVAILABLE"]);
         var recipient = SeedUser(displayName: "Recipient");
         var noEmail = SeedUser(displayName: "No email");
-        _people[noEmail.Id] = noEmail with { IdentityEmailColumn = null };
+        _people[noEmail.Id] = noEmail.WithEmail(null);
         var granted = SeedUser(displayName: "Already granted");
         var team = SeedTeam("Mixed recipients");
         SeedTeamMember(team.Id, Guid.NewGuid());
@@ -1508,7 +1508,6 @@ public sealed class CampaignServiceTests
         {
             Id = userId,
             UserName = $"test-{userId}@test.com",
-            Email = $"test-{userId}@test.com",
             DisplayName = displayName,
             // UserInfo.BurnerName reads User.BurnerName only, so the fixture sets it directly.
             BurnerName = displayName,
@@ -1519,7 +1518,7 @@ public sealed class CampaignServiceTests
             user: user,
             userEmails: [],
             externalLogins: [],
-            profile: null);
+            profile: null).WithEmail($"test-{userId}@test.com");
         _people[userId] = info;
         return info;
     }

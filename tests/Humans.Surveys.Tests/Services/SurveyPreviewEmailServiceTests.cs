@@ -51,10 +51,7 @@ public sealed class SurveyPreviewEmailServiceTests
                 .Returns(new UserInfo(
                     userId, "Author", "fr", Instant.FromUnixTimeSeconds(0),
                     null, null, null, null, null, null,
-                    null, null, null, [], [], null) with
-                {
-                    IdentityEmailColumn = email,
-                });
+                    null, null, null, [], [], null).WithEmail(email));
             emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(new IOException("Outbox unavailable")));
         }
@@ -87,8 +84,7 @@ public sealed class SurveyPreviewEmailServiceTests
             Id = resolvedId,
             BurnerName = "Tester",
             PreferredLanguage = "fr",
-            Email = "tester@example.org",
-        }, [], [], null);
+        }, [], [], null).WithEmail("tester@example.org");
         var surveys = Substitute.For<ISurveyService>();
         var editable = new SurveyEditInput(Text("Survey"), LocalizedText.Empty, LocalizedText.Empty,
             LocalizedText.Empty, LocalizedText.Empty, "en", false, null, null, null, null, null, null, []);
@@ -143,8 +139,7 @@ public sealed class SurveyPreviewEmailServiceTests
             .Returns(new UserInfo(
                 userId, "Tester", "en", Instant.FromUnixTimeSeconds(0),
                 null, null, null, null, null, null,
-                null, null, null, [], [], null) with
-            { IdentityEmailColumn = "tester@example.com", });
+                null, null, null, [], [], null).WithEmail("tester@example.com"));
         var wrapped = new RenderedEmailPreview(
             "tester@example.com", "Choose our gathering dates", "<html>Branded preview</html>");
         emailPreviews.RenderSystemMessage(Arg.Any<EmailMessage>()).Returns(wrapped);
@@ -194,8 +189,7 @@ public sealed class SurveyPreviewEmailServiceTests
             .Returns(new UserInfo(
                 userId, "Tester", "fr", Instant.FromUnixTimeSeconds(0),
                 null, null, null, null, null, null,
-                null, null, null, [], [], null) with
-            { IdentityEmailColumn = "tester@example.com", });
+                null, null, null, [], [], null).WithEmail("tester@example.com"));
         var sut = new SurveyPreviewEmailService(
             surveys,
             users,
@@ -272,8 +266,7 @@ public sealed class SurveyPreviewEmailServiceTests
             .Returns(new UserInfo(
                 userId, "Tester", "fr", Instant.FromUnixTimeSeconds(0),
                 null, null, null, null, null, null,
-                null, null, null, [], [], null) with
-            { IdentityEmailColumn = "tester@example.com", });
+                null, null, null, [], [], null).WithEmail("tester@example.com"));
         emailPreviews.RenderSystemMessage(Arg.Any<EmailMessage>())
             .Returns(call => new RenderedEmailPreview(
                 "tester@example.com", call.Arg<EmailMessage>().Subject, call.Arg<EmailMessage>().HtmlBody));
