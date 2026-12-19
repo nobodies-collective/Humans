@@ -189,8 +189,8 @@ public sealed class Section :
                 Of("Apply for tier", ("Volunteer", Allowed), ("Board", Allowed)),
                 Of("View applications", ("Volunteer", Limited), ("Board", Allowed)),
                 Of("Vote on applications", ("Volunteer", Denied), ("Board", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -199,8 +199,8 @@ public sealed class Section :
             AdminLink<GovernanceBoardVotingController>("Voting", nameof(GovernanceBoardVotingController.BoardVoting), "fa-solid fa-check-to-slot", PolicyNames.BoardOrAdmin,
                  pillCount: PillCounts.VotingQueueAsync),
             AdminLink<GovernanceApplicationsController>("Applications", nameof(GovernanceApplicationsController.Admin), "fa-solid fa-file-signature", PolicyNames.BoardOrAdmin),
-            AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin)
-        ])
+            AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin),
+        ]),
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -269,7 +269,7 @@ public sealed class Section :
         var votes = await services.GetRequiredService<IAssemblyVoteService>()
             .GetVotesForMemberAsync(userId, ct);
 
-        return votes
+        return [.. votes
             .Where(v => v.Status == AssemblyVoteStatus.Open && v.IsOnRoster && !v.HasBallot && v.GeneralAssemblyId is null)
             .OrderByDescending(v => v.ClosesAt)
             .Select(v => new ThingsToDoEntry(
@@ -280,8 +280,7 @@ public sealed class Section :
             {
                 Description = localizer["Todo_AssemblyVote_Pending", v.Title],
                 ActionText = localizer["Todo_AssemblyVote_Action"].Value,
-            })
-            .ToList();
+            })];
     }
 }
 
