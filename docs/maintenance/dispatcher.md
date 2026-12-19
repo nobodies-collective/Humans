@@ -26,7 +26,11 @@ The Codex runner opens its `codex/daily-debt/<date>` PR only when its run has fi
 
 ## 3. Daily
 
-At the first tick at or after 03:00, start **Issue drain** (`issue-drain.md`) unless it was started today.
+At the first tick at or after 03:00, start **Issue drain** (`issue-drain.md`) and **Prod triage** (`prod-triage.md`), each unless it was started today.
+
+## 3a. Weekly
+
+At the first tick at or after 07:00 on Monday, start **Flaky tests** (`flaky-tests.md`) unless it was started today or a PR whose branch starts `flaky/` is open. It sits outside the rotation, so it may add a second maintenance PR that day.
 
 ## 4. Rotation
 
@@ -48,10 +52,6 @@ This table is the single source of truth for schedules; `docs/architecture/maint
 ## 5. Questions for Peter
 
 At the first tick at or after 07:00, start **Questions for Peter** (`questions-for-peter.md`) unless it was started today. Start it only when something is waiting: the lists in step 1 of that doc are not all empty. This thread is the one place Peter is asked things, so its doc, not this one, says when it speaks to him.
-
-## Not dispatched
-
-Prod triage keeps its own scheduled task, because it needs the production API key in its own environment.
 
 ## Changing the schedule
 
