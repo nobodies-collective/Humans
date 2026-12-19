@@ -30,13 +30,15 @@ internal sealed class CachingRoleService(
     public long Version => Generation;
 
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
-        (await GetRolesAsync(ct))
+        [.. (await GetRolesAsync(ct))
             .SelectMany(r => r.Holders.Select(h =>
-                new Holding(h.UserId, r.Owner, r.IsCoordinator, r.PermissionKeys, $"Role: {r.Name}")))
-            .ToList();
+                new Holding(h.UserId, r.Owner, r.IsCoordinator, r.PermissionKeys, $"Role: {r.Name}")))];
 
     public Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.CanManageAsync(owner, userId, ct));
+
+    public Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.CanTouchAsync(owner, coordinatorRole, ct));
 
     public Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetOwnersAsync(ct));

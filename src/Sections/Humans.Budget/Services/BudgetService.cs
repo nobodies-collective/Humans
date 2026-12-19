@@ -12,7 +12,6 @@ using Humans.Teams.Contracts;
 using Humans.Budget.Domain;
 using Humans.Gdpr.Contracts;
 using NodaTime;
-using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 
 namespace Humans.Budget.Services;
@@ -20,8 +19,6 @@ namespace Humans.Budget.Services;
 internal sealed class BudgetService(
     IBudgetRepository repository,
     IAuditLogService auditLogService,
-    ITemporaryAuditImport auditImport,
-    ISettingsService settingsService,
     ITeamService teamService,
     IUserService userService,
     ICurrentUserContext caller,
@@ -308,37 +305,6 @@ internal sealed class BudgetService(
         }
     }
 
-    /// <summary>
-    /// Temporary: goes with <c>budget_audit_logs</c>. Leaves out rows older than the retention period, which the daily
-    /// job would delete again, so they would never stop being pending.
-    /// </summary>
-    internal async Task<IReadOnlyList<TemporaryAuditImportRow>> GetPendingAuditCopiesAsync(CancellationToken ct = default)
-    {
-        var cutoff = clock.GetCurrentInstant() - Duration.FromDays(await settingsService.GetRetentionDaysAsync(ct));
-        var rows = (await repository.GetLegacyAuditLogsAsync(ct)).Where(r => r.OccurredAt >= cutoff).ToList();
-        var imported = await auditImport.GetImportedIdsAsync(rows.Select(r => r.Id).ToList(), ct);
-        return rows
-            .Where(r => !imported.Contains(r.Id))
-            .Select(r => new TemporaryAuditImportRow(r.Id, BudgetAuditActions.BudgetChanged, r.EntityType, r.EntityId,
-                r.Description, r.OccurredAt, r.ActorUserId, r.ActorUserId is null ? TicketingSyncJobName : null,
-                r.BudgetYearId, nameof(BudgetYear)))
-            .ToList();
-    }
-
-    /// <summary>Temporary: goes with <c>budget_audit_logs</c>. Audits one entry per budget year copied.</summary>
-    internal async Task<int> CopyAuditLogToAuditAsync(Guid actorUserId, CancellationToken ct = default)
-    {
-        var pending = await GetPendingAuditCopiesAsync(ct);
-        var written = await auditImport.ImportAsync(pending, ct);
-        foreach (var year in pending.GroupBy(r => r.TargetId!.Value))
-        {
-            await auditLogService.LogAsync(BudgetAuditActions.BudgetAuditLogCopied, nameof(BudgetYear), year.Key,
-                $"Copied {year.Count()} budget change entries into the audit log", actorUserId);
-        }
-
-        return written;
-    }
-
     private static readonly ResourceManager Resources = new(typeof(BudgetResource));
 
     public BudgetSummaryResult ComputeBudgetSummary(IReadOnlyList<BudgetGroupDetail> groups)
@@ -354,7 +320,7 @@ internal sealed class BudgetService(
             .Select(li => new
             {
                 VatAmount = VatCalculation.ComputePortion(li.Amount, li.VatRate),
-                IsExpense = li.Amount > 0 // Income generates VAT liability (expense).
+                IsExpense = li.Amount > 0, // Income generates VAT liability (expense).
             })
             .ToList();
 
@@ -404,7 +370,7 @@ internal sealed class BudgetService(
             TotalExpenses = totalExpenses,
             NetBalance = netBalance,
             IncomeSlices = incomeSlices,
-            ExpenseSlices = expenseSlices
+            ExpenseSlices = expenseSlices,
         };
     }
 
@@ -419,7 +385,7 @@ internal sealed class BudgetService(
             {
                 Name = string.Format(CultureInfo.CurrentCulture,
                     Resources.GetString("Budget_GroupAvailable", CultureInfo.CurrentUICulture)!, g.Name),
-                Raw = g.AvailableAmount
+                Raw = g.AvailableAmount,
             })
             .Where(b => b.Raw != 0)
             .ToList();
@@ -440,7 +406,7 @@ internal sealed class BudgetService(
             TotalExpenses = summary.TotalExpenses,
             NetBalance = summary.NetBalance,
             IncomeSlices = BuildSlices(allIncomeEntries),
-            ExpenseSlices = BuildSlices(allExpenseEntries)
+            ExpenseSlices = BuildSlices(allExpenseEntries),
         };
     }
 
@@ -448,13 +414,13 @@ internal sealed class BudgetService(
         IReadOnlyCollection<(string Name, decimal Amount, Guid? BudgetCategoryId)> entries)
     {
         var total = entries.Sum(entry => entry.Amount);
-        return entries.Select(entry => new BudgetSliceResult
+        return [.. entries.Select(entry => new BudgetSliceResult
         {
             BudgetCategoryId = entry.BudgetCategoryId,
             Name = entry.Name,
             Amount = entry.Amount,
-            Percentage = total > 0 ? entry.Amount / total * 100 : 0
-        }).ToList();
+            Percentage = total > 0 ? entry.Amount / total * 100 : 0,
+        })];
     }
 
     // The repository materializes projected weeks, so they never lag one sync behind.
@@ -522,7 +488,7 @@ internal sealed class BudgetService(
             bal.EntityType,
             bal.FieldName,
             bal.Description,
-            OccurredAt = bal.OccurredAt.ToIso8601()
+            OccurredAt = bal.OccurredAt.ToIso8601(),
         }).ToList();
 
         return [new UserDataSlice(BudgetChanges, shaped)];
@@ -534,7 +500,7 @@ internal sealed class BudgetService(
             [BudgetChanges] =
                 "Retained: append-only accounting audit ledger. Spanish law requires the books " +
                 "and their supporting records be kept 6 years (Código de Comercio Art. 30) and " +
-                "4 years for tax purposes (Ley 58/2003 Art. 66) — GDPR Art. 17(3)(b)."
+                "4 years for tax purposes (Ley 58/2003 Art. 66) — GDPR Art. 17(3)(b).",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -544,21 +510,20 @@ internal sealed class BudgetService(
     public async Task<IReadOnlyList<BudgetYearSummarySnapshot>> GetAllYearsAsync(bool includeArchived = false, CancellationToken ct = default)
     {
         var years = await repository.GetAllYearsAsync(includeArchived, ct);
-        return years.Select(year => new BudgetYearSummarySnapshot(
+        return [.. years.Select(year => new BudgetYearSummarySnapshot(
             year.Id,
             year.Year,
             year.Name,
             year.Status,
             year.IsArchived,
-            year.Groups
+            [.. year.Groups
                 .Select(group => new BudgetGroupSummarySnapshot(
                     group.Id,
                     group.Name,
                     group.SortOrder,
                     group.IsRestricted,
-                    group.IsDepartmentGroup))
-                .ToList(),
-            year.PlatformEventId)).ToList();
+                    group.IsDepartmentGroup))],
+            year.PlatformEventId))];
     }
 
     public async Task<BudgetYearDetail?> GetYearByIdAsync(Guid id, CancellationToken ct = default)
@@ -580,9 +545,7 @@ internal sealed class BudgetService(
             year.Name,
             year.Status,
             year.IsArchived,
-            year.Groups
-                .Select(ToGroupDetail)
-                .ToList(),
+            [.. year.Groups.Select(ToGroupDetail)],
             year.PlatformEventId);
 
     internal static BudgetGroupDetail ToGroupDetail(BudgetGroup group) =>
@@ -606,9 +569,7 @@ internal sealed class BudgetService(
                     group.TicketingProjection.StripeFeePercent,
                     group.TicketingProjection.StripeFeeFixed,
                     group.TicketingProjection.PlatformFeePercent),
-            group.Categories
-                .Select(ToCategoryDetail)
-                .ToList());
+            [.. group.Categories.Select(ToCategoryDetail)]);
 
     internal static BudgetCategoryDetail ToCategoryDetail(BudgetCategory category) =>
         new(
@@ -618,7 +579,7 @@ internal sealed class BudgetService(
             category.ExpenditureType,
             category.TeamId,
             category.SortOrder,
-            category.LineItems
+            [.. category.LineItems
                 .Select(item => new BudgetLineItemDetail(
                     item.Id,
                     item.Description,
@@ -629,8 +590,7 @@ internal sealed class BudgetService(
                     item.VatRate,
                     item.IsAutoGenerated,
                     item.IsCashflowOnly,
-                    item.SortOrder))
-                .ToList());
+                    item.SortOrder))]);
 
     public async Task<BudgetCategorySnapshot?> GetCategoryByIdAsync(Guid id, CancellationToken ct = default)
     {
@@ -677,7 +637,7 @@ internal sealed class BudgetService(
                             category.BudgetGroup.BudgetYear.Id,
                             category.BudgetGroup.BudgetYear.Name,
                             category.BudgetGroup.BudgetYear.IsArchived)),
-            category.LineItems
+            [.. category.LineItems
                 .Select(item => new BudgetCategoryLineItemSnapshot(
                     item.Id,
                     item.Description,
@@ -689,8 +649,7 @@ internal sealed class BudgetService(
                     item.VatRate,
                     item.IsAutoGenerated,
                     item.IsCashflowOnly,
-                    item.SortOrder))
-                .ToList());
+                    item.SortOrder))]);
     }
 
     public Task<Guid?> GetLineItemCategoryIdAsync(Guid id, CancellationToken ct = default) =>
@@ -789,11 +748,10 @@ internal sealed class BudgetService(
     }
 
     private async Task<List<BudgetableTeamRef>> GetBudgetableTeamsAsync() =>
-        (await teamService.GetTeamsAsync()).Values
+        [.. (await teamService.GetTeamsAsync()).Values
             .Where(t => t.IsActive && t.HasBudget)
             .OrderBy(t => t.Name, StringComparer.Ordinal)
-            .Select(t => new BudgetableTeamRef(t.Id, t.Name))
-            .ToList();
+            .Select(t => new BudgetableTeamRef(t.Id, t.Name))];
 
     public async Task<int> SyncDepartmentsAsync(Guid budgetYearId)
     {

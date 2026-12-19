@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
-using Humans.CityPlanning.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Base;
 using Humans.Users.Contracts;
@@ -16,7 +15,6 @@ internal sealed class CampController(
     ICampManagement campService,
     ICampContactService campContactService,
     ICampRoleService campRoleService,
-    ICityPlanningService cityPlanningService,
     IShiftView shiftView,
     IUserService userService,
     IAuthorizationService authorizationService,
@@ -59,12 +57,7 @@ internal sealed class CampController(
     {
         var registrationEvent = (await _campService.GetSettingsAsync()).OpenEvents.MaxBy(e => e.GateOpeningDate);
         ViewData["SeasonYear"] = registrationEvent?.Year ?? 0;
-        ViewData["RegistrationInfo"] = registrationEvent is null
-            ? null
-            // Null is never set (empty is cleared). The fallback goes in the retirement PR of
-            // camps.registration-info-from-city-planning.
-            : registrationEvent.RegistrationInfo
-              ?? await cityPlanningService.GetLegacyRegistrationInfoAsync(registrationEvent.EventSettingsId);
+        ViewData["RegistrationInfo"] = registrationEvent?.RegistrationInfo;
         return registrationEvent;
     }
 
@@ -142,13 +135,13 @@ internal sealed class CampController(
             CampMemberStatusSummary.Active => CampMemberStatusSummaryView.Active,
             CampMemberStatusSummary.Pending => CampMemberStatusSummaryView.Pending,
             CampMemberStatusSummary.None => CampMemberStatusSummaryView.None,
-            _ => CampMemberStatusSummaryView.NoOpenSeason
+            _ => CampMemberStatusSummaryView.NoOpenSeason,
         };
         return new CampMembershipStateViewModel
         {
             OpenSeasonYear = state.OpenSeasonYear,
             CampMemberId = state.CampMemberId,
-            Status = status
+            Status = status,
         };
     }
 
@@ -164,7 +157,7 @@ internal sealed class CampController(
         var model = new CampContactViewModel
         {
             CampSlug = slug,
-            CampName = season.Name
+            CampName = season.Name,
         };
         return View(model);
     }
@@ -375,10 +368,8 @@ internal sealed class CampController(
             var memberUsers = await _userService.GetUserInfosAsync(memberUserIds);
             string MemberName(CampMemberRowViewModel m) =>
                 memberUsers.TryGetValue(m.UserId, out var u) ? u.BurnerName : "";
-            viewModel.PendingMembers = viewModel.PendingMembers
-                .OrderBy(MemberName, StringComparer.OrdinalIgnoreCase).ToList();
-            viewModel.ActiveMembers = viewModel.ActiveMembers
-                .OrderBy(MemberName, StringComparer.OrdinalIgnoreCase).ToList();
+            viewModel.PendingMembers = [.. viewModel.PendingMembers.OrderBy(MemberName, StringComparer.OrdinalIgnoreCase)];
+            viewModel.ActiveMembers = [.. viewModel.ActiveMembers.OrderBy(MemberName, StringComparer.OrdinalIgnoreCase)];
         }
 
         // Full is informational only: it must not disable camp management, so role management stays available.
@@ -397,7 +388,7 @@ internal sealed class CampController(
             .OrderBy(r => r.Definition.SortOrder).ThenBy(r => r.Definition.Name, StringComparer.OrdinalIgnoreCase)
             .Select(r => r with
             {
-                FilledSlots = r.FilledSlots.OrderBy(s => s.AssignedAt).ToList()
+                FilledSlots = [.. r.FilledSlots.OrderBy(s => s.AssignedAt)],
             }).ToList();
 
         return new CampRolesPanelViewModel
@@ -414,14 +405,12 @@ internal sealed class CampController(
             return;
         }
 
-        viewModel.PendingMembers = season.PendingMembers
+        viewModel.PendingMembers = [.. season.PendingMembers
             .OrderBy(m => m.RequestedAt)
-            .Select(MapCampMemberRow)
-            .ToList();
-        viewModel.ActiveMembers = season.ActiveMembers
+            .Select(MapCampMemberRow)];
+        viewModel.ActiveMembers = [.. season.ActiveMembers
             .OrderBy(m => m.RequestedAt)
-            .Select(MapCampMemberRow)
-            .ToList();
+            .Select(MapCampMemberRow)];
         viewModel.EeSlotCount = season.EeSlotCount;
         viewModel.EeGrantedCount = viewModel.ActiveMembers.Count(m => m.HasEarlyEntry);
     }
@@ -432,7 +421,7 @@ internal sealed class CampController(
             CampMemberId = member.Id,
             UserId = member.UserId,
             HasEarlyEntry = member.HasEarlyEntry,
-            Status = member.Status
+            Status = member.Status,
         };
 
     [Authorize]
@@ -481,7 +470,7 @@ internal sealed class CampController(
         return RedirectToAction(nameof(Edit), new
         {
             slug,
-            eventSettingsId = camp.Seasons.FirstOrDefault(s => s.Id == model.SeasonId)?.EventSettingsId
+            eventSettingsId = camp.Seasons.FirstOrDefault(s => s.Id == model.SeasonId)?.EventSettingsId,
         });
     }
 
@@ -1010,7 +999,7 @@ internal sealed class CampController(
         return RedirectToAction(nameof(Members), new
         {
             slug,
-            eventSettingsId = camp.Seasons.First(s => s.Id == assignment.CampSeasonId).EventSettingsId
+            eventSettingsId = camp.Seasons.First(s => s.Id == assignment.CampSeasonId).EventSettingsId,
         });
     }
 
@@ -1084,7 +1073,7 @@ internal sealed class CampController(
             SoundZone = editData.SoundZone,
             ElectricalGrid = editData.ElectricalGrid,
             Images = editData.Images,
-            ExistingHistoricalNames = editData.HistoricalNames
+            ExistingHistoricalNames = editData.HistoricalNames,
         };
 
     private static CampDetailViewModel MapCampDetailViewModel(
@@ -1107,7 +1096,7 @@ internal sealed class CampController(
             HideHistoricalNames = camp.HideHistoricalNames,
             TimesAtNowhere = camp.TimesAtNowhere,
             HistoricalNames = [.. camp.HistoricalNames],
-            ImageUrls = camp.Images.OrderBy(image => image.SortOrder).Select(image => image.Url).ToList(),
+            ImageUrls = [.. camp.Images.OrderBy(image => image.SortOrder).Select(image => image.Url)],
             CurrentSeason = new CampSeasonDetailViewModel
             {
                 Id = season.Id,
@@ -1127,12 +1116,12 @@ internal sealed class CampController(
                 MemberCount = season.MemberCount,
                 SpaceRequirement = season.SpaceRequirement,
                 SoundZone = season.SoundZone,
-                ElectricalGrid = season.ElectricalGrid
+                ElectricalGrid = season.ElectricalGrid,
             },
             ActiveEventSettingsId = activeEventSettingsId,
             IsCurrentUserLead = isLead,
             IsCurrentUserCampAdmin = isCampAdmin,
-            Membership = membership
+            Membership = membership,
         };
 
     /// <summary>
@@ -1158,10 +1147,9 @@ internal sealed class CampController(
             ? await _campService.GetVisibleCampingAsync(eventId)
             : null;
         bool CanSee(Guid id) => manages || id == userId || visible?.GetValueOrDefault(id)?.CampId == season.CampId;
-        vm.Roster = activeMembers.Where(m => CanSee(m.UserId))
+        vm.Roster = [.. activeMembers.Where(m => CanSee(m.UserId))
             .OrderBy(m => m.RequestedAt)
-            .Select(MapCampMemberRow)
-            .ToList();
+            .Select(MapCampMemberRow)];
 
         var panel = await BuildRolesPanelAsync(season, canManage: false);
         vm.RolesPanel = new CampRolesPanelViewModel
@@ -1169,8 +1157,8 @@ internal sealed class CampController(
             CanManage = false,
             Rows = [.. panel.Rows.Select(row => row with
             {
-                FilledSlots = [.. row.FilledSlots.Where(slot => CanSee(slot.UserId))]
-            })]
+                FilledSlots = [.. row.FilledSlots.Where(slot => CanSee(slot.UserId))],
+            })],
         };
     }
 
@@ -1194,7 +1182,7 @@ internal sealed class CampController(
             .Select(link => new CampLink
             {
                 Url = link,
-                Platform = PlatformDetector.Detect(link).Name
+                Platform = PlatformDetector.Detect(link).Name,
             })
             .ToList();
 

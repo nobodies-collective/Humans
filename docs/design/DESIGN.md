@@ -16,7 +16,7 @@ How a Humans page should look and read. Read it before writing or changing a vie
 
 ## The look
 
-A Renaissance workshop ledger: parchment, aged ink, a little gold. Calm, warm, bookish. Serif display type (Cormorant Garamond) for titles and big numbers, a plain sans (Source Sans 3) for everything you read or click. Colour is rare, so it means something: gold marks the one main action, sage / amber / rust mark state.
+A Renaissance workshop ledger: parchment, aged ink, a little gold. Calm, warm, bookish. Serif display type (Cormorant Garamond) for titles, big numbers and field labels, a plain sans (Source Sans 3) for everything else you read or click. Colour is rare, so it means something: gold marks the one main action, sage / amber / rust mark state.
 
 Not this: Bootstrap blue, pink `code`, grey cards, a page of equal boxes, a dashboard of everything.
 
@@ -42,7 +42,7 @@ Then detail, most used first. Reference text, explanations and rarely used actio
 - **Member forms**: the summary of what you are getting and what it costs sits beside the form on desktop (`col-lg-4`, sticky) and directly above the pay button on a phone. The total is display type (`.display`, or the `.stat .value` scale), not a bold line in a paragraph.
 - **Admin pages**: stat tiles, then one `_Table` per question, each with its empty message (`.Empty("...")` on the builder). A hand-written table never shows a header row over nothing. Row actions are a button group or a menu, not a run of text links. A table whose rows get worked through one after another (approve, reject, toggle) opts into `.ActInPlace()`: row POSTs then swap in just that table, keeping the reader's place; its actions must redirect back to the page. Add `.Id(...)` where tables render conditionally — without one the table is matched by position.
 - **Spacing** comes from Bootstrap's scale (`mb-3` inside a group, `mb-4` between groups). No inline `style=`, except a component's own custom property (`style="--stats-cols: 3"` on a `.stats` grid).
-- **No one-off styling, and no one-off fixes for it.** Use the standard utilities the app already uses (`text-muted`, `small`, `mb-3`, `fw-semibold`, grid and flex). Never hand-pick a value in a view: no `display-*` on a non-heading, no `fa-2x`+ or `fs-*` sizing, no hard colours (`text-white`, `bg-dark`, `*-subtle`). Don't add a `site.css` class to dress one view either; something several sections need is a shared component, with Peter's approval ([`no-one-off-styling-in-views`](../../memory/code/no-one-off-styling-in-views.md)).
+- **No one-off styling, and no one-off fixes for it.** Use the standard utilities the app already uses (`text-muted`, `small`, `mb-3`, `fw-semibold`, grid and flex). Never hand-pick a value in a view: no `display-*` on a non-heading, no `fa-2x`+ or `fs-*` sizing, no hard colours (`text-white`, `bg-dark`, `*-subtle`). A scrolling pane or list caps its height with a height step (`mh-280`, `mh-500`), never a hand-set value. Don't add a `site.css` class to dress one view either; something several sections need is a shared component, with Peter's approval ([`no-one-off-styling-in-views`](../../memory/code/no-one-off-styling-in-views.md)).
 - **Phone first for member pages**: at 390px nothing scrolls sideways, tap targets are at least 40px (the house `.btn` height on phones), and the primary button is reachable without hunting. Admin-shell pages are desktop only.
 
 ## Use what exists
@@ -50,6 +50,7 @@ Then detail, most used first. Reference text, explanations and rarely used actio
 | Need | Use | Not |
 | --- | --- | --- |
 | Page title and actions | `<page-header>` | a bare `<h1>`/`<h2>` and a button row |
+| The centred title of a landing page (home, about, welcome) | `<page-hero>` with its `<page-hero-title>` (optional `icon`) | `display-*` on a bare `<h1>`, a hand-sized icon |
 | A state (order, sale, sync) | `<status-badge value="@enum" />` with an `EnumBadgeMap` row from the section | `<span class="badge bg-success">`, raw `@Model.Status` |
 | A key number | `<partial name="_StatTile" />` in `<div class="stats">` | a hand-built card, a dot-joined sentence |
 | A list of rows | `_Table` via `TableModel.For(...)`, `_Pager`; `.GroupBy(...)` for heading rows, `.Detail(...)` for an expandable row, `.NoHeader()` for a headerless list; `.Phone(...)` on the columns of a member page's table so it reads as cards on a phone | a hand-written `<table>` |
@@ -57,7 +58,7 @@ Then detail, most used first. Reference text, explanations and rarely used actio
 | A person | `<vc:human>` | a name string |
 | Money | `amount.ToEuro()` | a local `Eur()` helper, `ToString("C")` |
 | A date or time | `DateFormattingExtensions` | an inline format string |
-| An icon | Font Awesome 6 (`fa-solid`) | Bootstrap Icons |
+| An icon | Font Awesome 7 (`fa-solid`) | Bootstrap Icons |
 | A colour, radius, shadow | a `--h-*` token | a hex value |
 | A technical value (key, URL, id) | `<code>` styled from tokens | Bootstrap's default pink |
 
@@ -65,7 +66,7 @@ Plain Bootstrap forms, grid and cards need no component. A page needs a reusable
 
 ## Words
 
-Short labels, sentence case, no jargon a first-time buyer would not know. Say a thing once: "VIP ticket, 400 €", not the amount in the label and again in the hint. An error says what to do next. Member-facing strings are localized in every culture; admin pages are exempt.
+Short labels, sentence case, no jargon a first-time buyer would not know. Mark optional fields with "(optional)" after the label, never an asterisk; put `role="alert"` on error alerts and `role="status"` on other alerts; skip filler words ("Please", "Sorry", "Oops", "successfully", "!"). Say a thing once: "VIP ticket, 400 €", not the amount in the label and again in the hint. An error says what to do next. Member-facing strings are localized in every culture; admin pages are exempt, and any admin-gated page belongs on a controller registered in `ISectionAdminNav` (R92).
 
 ## Check your work by looking
 

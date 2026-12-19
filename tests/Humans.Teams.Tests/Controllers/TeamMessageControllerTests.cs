@@ -87,13 +87,13 @@ public sealed class TeamMessageControllerTests
             [_teamId] = new(_teamId, "Infrastructure", null, "infra", true, false, SystemTeamType.None,
                 false, false, false, false, Instant.MinValue,
                 [new TeamMemberInfo(Guid.NewGuid(), _viewerId, "Coordinator", null, TeamMemberRole.Coordinator, Instant.MinValue)],
-                GoogleGroupPrefix: "infra")
+                GoogleGroupPrefix: "infra"),
         });
         _resources.GetResourcesByTeamIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, IReadOnlyList<GoogleResourceSnapshot>>
             {
                 [_teamId] = [new(Guid.NewGuid(), _teamId, "123", "Infrastructure", GoogleResourceType.Group,
-                    "https://groups.google.com/a/nobodies.team/g/infra", Instant.MinValue, Instant.MinValue, IsActive: true)]
+                    "https://groups.google.com/a/nobodies.team/g/infra", Instant.MinValue, Instant.MinValue, IsActive: true)],
             });
         _emailMessages.FacilitatedMessage(
                 Arg.Any<Guid?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
@@ -103,9 +103,9 @@ public sealed class TeamMessageControllerTests
     }
 
     private static UserInfo Info(Guid id, string name, string email, string language = "en") =>
-        new(id, name, language, Instant.FromUnixTimeSeconds(0),
+        new UserInfo(id, name, language, Instant.FromUnixTimeSeconds(0),
             null, null, null, null, null, null,
-            null, null, email, [], [], null);
+            null, null, null, [], [], null).WithEmail(email);
 
     [HumansTheory]
     [InlineData(null)]
@@ -118,7 +118,7 @@ public sealed class TeamMessageControllerTests
         _controller.Url = Substitute.For<IUrlHelper>();
         var fields = new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Message"] = "Hello"
+            ["Message"] = "Hello",
         };
         if (includeContact is { } choice) fields["IncludeContactInfo"] = choice ? "true" : "false";
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(TeamSendMessageViewModel));
@@ -251,7 +251,7 @@ public sealed class TeamMessageControllerTests
     }
 
     [HumansFact]
-    public async Task Get_RecipientOptedOut_RedirectsWithAnErrorWithoutAskingForTeams()
+    public async Task Get_RecipientOptedOut_RedirectsWithoutQueryingTeams()
     {
         _commPrefs.AcceptsFacilitatedMessagesAsync(_targetId, Arg.Any<CancellationToken>()).Returns(false);
 
@@ -336,7 +336,7 @@ public sealed class TeamMessageControllerTests
     }
 
     [HumansFact]
-    public async Task Post_AuditFailureAfterQueueing_KeepsSuccessAndLogsCritical()
+    public async Task Post_AuditFailureAfterQueueing_KeepsSuccess()
     {
         var failure = new InvalidOperationException("Audit unavailable");
         _audit.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
@@ -361,7 +361,7 @@ public sealed class TeamMessageControllerTests
         new TeamSendMessageViewModel { Message = "a\r\nb" }.Message.Should().Be("a\nb");
 
     [HumansFact]
-    public void Controller_IsAuthorizedAndUsesTheTeamsRoute()
+    public void Controller_IsAuthorizedWithTeamsRoute()
     {
         typeof(TeamMessageController).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
         typeof(TeamMessageController).GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("Teams");

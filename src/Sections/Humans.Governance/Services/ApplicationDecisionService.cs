@@ -158,9 +158,14 @@ internal sealed class ApplicationDecisionService(
             application.Id, decision, reviewerUserId);
     }
 
+    private const AsociadoCriteria KnownCriteria = AsociadoCriteria.OriginalElector | AsociadoCriteria.EventLead
+        | AsociadoCriteria.VolunteerAndBurnContributor | AsociadoCriteria.RepeatAttendeeAndBurnLead
+        | AsociadoCriteria.SustainedRole;
+
     public ApplicationDecisionResult ValidateSubmission(
         MembershipTier tier, string? motivation,
-        string? significantContribution, string? roleUnderstanding, string? additionalInfo = null)
+        string? significantContribution, string? roleUnderstanding, AsociadoCriteria criteria,
+        string? additionalInfo = null)
     {
         if (tier is not MembershipTier.Colaborador and not MembershipTier.Asociado)
             return new ApplicationDecisionResult(false, "InvalidTier");
@@ -173,6 +178,9 @@ internal sealed class ApplicationDecisionService(
 
         if (tier == MembershipTier.Asociado && string.IsNullOrWhiteSpace(roleUnderstanding))
             return new ApplicationDecisionResult(false, "RoleUnderstandingRequired");
+
+        if (tier == MembershipTier.Asociado && (criteria == AsociadoCriteria.None || (criteria & ~KnownCriteria) != AsociadoCriteria.None))
+            return new ApplicationDecisionResult(false, "AsociadoCriteriaRequired");
 
         if (motivation.Length is < 50 or > 2000)
             return new ApplicationDecisionResult(false, "MotivationLength");
@@ -192,9 +200,10 @@ internal sealed class ApplicationDecisionService(
     public async Task<ApplicationDecisionResult> SubmitAsync(
         Guid userId, MembershipTier tier, string motivation,
         string? additionalInfo, string? significantContribution, string? roleUnderstanding,
-        string language, CancellationToken ct = default)
+        AsociadoCriteria criteria, string language, CancellationToken ct = default)
     {
-        var fieldRules = ValidateSubmission(tier, motivation, significantContribution, roleUnderstanding, additionalInfo);
+        var fieldRules = ValidateSubmission(tier, motivation, significantContribution, roleUnderstanding, criteria,
+            additionalInfo);
         if (!fieldRules.Success)
         {
             logger.LogWarning("Tier application submission refused for user {UserId}: {ErrorKey}", userId, fieldRules.ErrorKey);
@@ -216,9 +225,10 @@ internal sealed class ApplicationDecisionService(
             AdditionalInfo = additionalInfo,
             SignificantContribution = tier == MembershipTier.Asociado ? significantContribution : null,
             RoleUnderstanding = tier == MembershipTier.Asociado ? roleUnderstanding : null,
+            AsociadoCriteria = tier == MembershipTier.Asociado ? criteria : null,
             Language = language,
             SubmittedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         application.ValidateTier();
 
@@ -333,13 +343,12 @@ internal sealed class ApplicationDecisionService(
     {
         var applications = await repository.GetExpiringApplicationsNeedingReminderAsync(
             today, reminderThreshold, ct);
-        return applications
+        return [.. applications
             .Select(application => new ApplicationRenewalReminderCandidate(
                 application.Id,
                 application.UserId,
                 application.MembershipTier,
-                application.TermExpiresAt))
-            .ToList();
+                application.TermExpiresAt))];
     }
 
     public Task<IReadOnlySet<(Guid UserId, MembershipTier Tier)>> GetPendingApplicationUserTiersAsync(
@@ -375,6 +384,7 @@ internal sealed class ApplicationDecisionService(
             a.AdditionalInfo,
             a.SignificantContribution,
             a.RoleUnderstanding,
+            AsociadoCriteria = a.AsociadoCriteria?.ToString(),
             a.Language,
             SubmittedAt = a.SubmittedAt.ToIso8601(),
             UpdatedAt = a.UpdatedAt.ToIso8601(),
@@ -392,13 +402,13 @@ internal sealed class ApplicationDecisionService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [Applications] =
-                "Partially retained: the tier, status, term and Board-meeting dates of each " +
-                "application stay as the association's record of its membership decisions " +
+                "Partially retained: the tier, status, membership criteria ticked, term and " +
+                "Board-meeting dates of each application stay as the association's record of its membership decisions " +
                 "(Ley Orgánica 1/2002 Art. 14 — register of members and book of Board acts; " +
                 "GDPR Art. 17(3)(b)). Every free-text field the human wrote or that was written " +
                 "about them — motivation, additional info, contribution, role understanding, " +
                 "review and decision notes, and their own Board-vote notes " +
-                "— is cleared."
+                "— is cleared.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -534,15 +544,14 @@ internal sealed class ApplicationDecisionService(
         Guid userId, CancellationToken ct = default)
     {
         var applications = await repository.GetByUserIdAsync(userId, ct);
-        return applications
+        return [.. applications
             .Select(application => new UserApplicationSnapshot(
                 application.Id,
                 application.Status,
                 application.MembershipTier,
                 application.SubmittedAt,
                 application.ResolvedAt,
-                application.TermExpiresAt))
-            .ToList();
+                application.TermExpiresAt))];
     }
 
     public async Task<ApplicationUserDetailDto?> GetUserApplicationDetailAsync(
@@ -562,6 +571,7 @@ internal sealed class ApplicationDecisionService(
             AdditionalInfo: application.AdditionalInfo,
             SignificantContribution: application.SignificantContribution,
             RoleUnderstanding: application.RoleUnderstanding,
+            AsociadoCriteria: application.AsociadoCriteria,
             SubmittedAt: application.SubmittedAt,
             ResolvedAt: application.ResolvedAt,
             ReviewedByUserId: application.ReviewedByUserId,
@@ -631,6 +641,7 @@ internal sealed class ApplicationDecisionService(
             AdditionalInfo: application.AdditionalInfo,
             SignificantContribution: application.SignificantContribution,
             RoleUnderstanding: application.RoleUnderstanding,
+            AsociadoCriteria: application.AsociadoCriteria,
             Language: application.Language,
             SubmittedAt: application.SubmittedAt,
             ReviewedByUserId: application.ReviewedByUserId,
@@ -679,6 +690,7 @@ internal sealed class ApplicationDecisionService(
             AdditionalInfo: application.AdditionalInfo,
             SignificantContribution: application.SignificantContribution,
             RoleUnderstanding: application.RoleUnderstanding,
+            AsociadoCriteria: application.AsociadoCriteria,
             SubmittedAt: application.SubmittedAt,
             Votes: ProjectBoardVotes(application));
     }
@@ -698,13 +710,12 @@ internal sealed class ApplicationDecisionService(
         repository.CountByStatusAsync(ApplicationStatus.Submitted, ct);
 
     private static IReadOnlyList<BoardVoteRow> ProjectBoardVotes(MemberApplication application) =>
-        application.BoardVotes
+        [.. application.BoardVotes
             .Select(vote => new BoardVoteRow(
                 BoardMemberUserId: vote.BoardMemberUserId,
                 Vote: vote.Vote,
                 Note: vote.Note,
-                VotedAt: vote.VotedAt))
-            .ToList();
+                VotedAt: vote.VotedAt))];
 
     /// <summary>Submission, then the resolution once there is one: a withdrawal is the applicant's, a decision the
     /// reviewer's.</summary>

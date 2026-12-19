@@ -11,6 +11,7 @@ using Humans.Email.Contracts;
 using Humans.Events.Contracts;
 using Humans.Events.Data;
 using Humans.Events.Filters;
+using Humans.Events.Models;
 using Humans.Events.Services;
 using Humans.Events.ViewComponents;
 using Humans.Gdpr.Contracts;
@@ -69,6 +70,11 @@ public sealed class Section :
             [EventModerationActionType.ResubmitRequested] = "bg-info",
             [EventModerationActionType.Edited] = "bg-primary",
             [EventModerationActionType.Withdrawn] = "bg-secondary",
+
+            [EventListingState.Active] = "bg-success",
+            [EventListingState.Inactive] = "bg-secondary",
+            [EventDuplicateState.PossibleDuplicate] = "bg-warning text-dark",
+            [ScheduleConflictState.Conflict] = "bg-warning text-dark",
         });
 
         services.AddSingleton<IAuditActionContributor, EventsAuditActions>();
@@ -116,16 +122,16 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<EventsDashboardController>("Dashboard", nameof(EventsDashboardController.Index), "fa-solid fa-chart-line", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled },
+                with { IsEnabled = GuideEnabled, },
             AdminLink<EventsModerationController>("Moderation", nameof(EventsModerationController.Index), "fa-solid fa-gavel", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled },
+                with { IsEnabled = GuideEnabled, },
             AdminLink<EventsAdminController>("Categories", nameof(EventsAdminController.Categories), "fa-solid fa-tags", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled },
+                with { IsEnabled = GuideEnabled, },
             AdminLink<EventsAdminController>("Venues", nameof(EventsAdminController.Venues), "fa-solid fa-location-dot", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled },
+                with { IsEnabled = GuideEnabled, },
             AdminLink<EventsExportController>("Export", nameof(EventsExportController.Index), "fa-solid fa-file-export", EventsPolicies.Read)
-                with { IsEnabled = GuideEnabled }
-        ])
+                with { IsEnabled = GuideEnabled, },
+        ]),
     ];
 
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
@@ -147,8 +153,8 @@ public sealed class Section :
                 new("", Divider: true, Policy: EventsPolicies.Read),
                 new("Guide Settings", RawHref: "/Settings#event-guide", Policy: EventsPolicies.Manage),
                 new("Guide Categories", Controller: "EventsAdmin", Action: "Categories", Policy: EventsPolicies.Read),
-                new("Guide Venues", Controller: "EventsAdmin", Action: "Venues", Policy: EventsPolicies.Read)
-            ])
+                new("Guide Venues", Controller: "EventsAdmin", Action: "Venues", Policy: EventsPolicies.Read),
+            ]),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
@@ -162,7 +168,7 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("event-guide", "Settings_TabEventGuide", typeof(EventGuideSettingsTabViewComponent), EventsPolicies.Manage)
+        new SettingsTab("event-guide", "Settings_TabEventGuide", typeof(EventGuideSettingsTabViewComponent), EventsPolicies.Manage),
     ];
 
     IEnumerable<SearchCategory> ISearchContributor.Categories() =>

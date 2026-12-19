@@ -39,7 +39,6 @@ public sealed record UserExternalLoginInfo(
 
 /// <summary>No picture bytes, and the birthday carries day and month only (no year).</summary>
 public sealed record ProfileInfo(
-    Guid Id,
     string? City,
     string? CountryCode,
     double? Latitude,
@@ -127,18 +126,7 @@ public sealed record UserInfo(
             : null;
 
     /// <summary>Mirrors <see cref="User.Email"/>.</summary>
-    public string? Email
-    {
-        get
-        {
-            if (UserEmails.Count == 0)
-                return IdentityEmailColumn;
-
-            return UserEmails
-                .Where(e => e.IsVerified)
-                .MaxBy(e => e.IsPrimary)?.Email ?? IdentityEmailColumn;
-        }
-    }
+    public string? Email => UserEmails.Where(e => e.IsVerified).MaxBy(e => e.IsPrimary)?.Email;
 
     public bool EmailConfirmed => UserEmails.Any(e => e.IsVerified);
 
@@ -165,11 +153,10 @@ public sealed record UserInfo(
         .FirstOrDefault();
 
     /// <summary>Primary first.</summary>
-    public IReadOnlyList<string> AllVerifiedEmails => UserEmails
+    public IReadOnlyList<string> AllVerifiedEmails => [.. UserEmails
         .Where(e => e.IsVerified)
         .OrderByDescending(e => e.IsPrimary)
-        .Select(e => e.Email)
-        .ToList();
+        .Select(e => e.Email)];
 
     /// <summary>No profile or blank required names. Callers writing consents must block on it.</summary>
     public bool IsStub => State == UserState.Bare;

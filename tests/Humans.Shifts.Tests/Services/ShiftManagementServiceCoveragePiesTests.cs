@@ -162,13 +162,12 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task FillPercent_NoRequestedHours_ReturnsZero()
+    public void FillPercent_NoRequestedHours_ReturnsZero()
     {
         var pie = new DepartmentCoveragePie(
             TeamId: Guid.NewGuid(), TeamName: "X", IsSubTeam: false, ParentTeamName: null,
             RequestedHours: 0m, FilledHours: 0m);
 
-        await Task.CompletedTask;
         pie.FillPercent.Should().Be(0);
     }
 
@@ -185,7 +184,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             ParentTeamId = null,
             IsActive = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         var appleSlice = new Team
         {
@@ -197,7 +196,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             IsPromotedToDirectory = true,
             IsActive = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         var banana = new Team
         {
@@ -208,7 +207,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             ParentTeamId = null,
             IsActive = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         await TeamsDb.Teams.AddRangeAsync(mango, appleSlice, banana);
 
@@ -275,7 +274,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             UserId = Guid.NewGuid(),
             Status = SignupStatus.Pending,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         });
         ShiftsDb.ShiftSignups.Add(new ShiftSignup
         {
@@ -284,7 +283,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             UserId = Guid.NewGuid(),
             Status = SignupStatus.Bailed,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         });
         await SaveAllAsync();
 
@@ -363,7 +362,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             ParentTeamId = null,
             IsActive = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(art);
 
@@ -380,7 +379,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
                 IsPromotedToDirectory = subteamPromoted,
                 IsActive = true,
                 CreatedAt = TestNow,
-                UpdatedAt = TestNow
+                UpdatedAt = TestNow,
             };
             TeamsDb.Teams.Add(lighting);
         }
@@ -402,7 +401,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             Period = period,
             IsVisibleToVolunteers = isVisibleToVolunteers,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Rotas.Add(rota);
         return rota;
@@ -410,7 +409,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
 
     private Shift AddShift(Rota rota, int dayOffset, int maxVolunteers,
         bool isAllDay = false, double durationHours = 4.0,
-        bool adminOnly = false, LocalTime? startTime = null)
+        bool adminOnly = false)
     {
         var shift = new Shift
         {
@@ -418,28 +417,28 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             RotaId = rota.Id,
             DayOffset = dayOffset,
             IsAllDay = isAllDay,
-            StartTime = startTime ?? new LocalTime(9, 0),
+            StartTime = new LocalTime(9, 0),
             Duration = isAllDay ? Duration.FromHours(24) : Duration.FromHours(durationHours),
             MinVolunteers = 1,
             MaxVolunteers = maxVolunteers,
             AdminOnly = adminOnly,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
         return shift;
     }
 
-    private void AddConfirmedSignup(Shift shift, Guid? userId = null)
+    private void AddConfirmedSignup(Shift shift)
     {
         var s = new ShiftSignup
         {
             Id = Guid.NewGuid(),
             ShiftId = shift.Id,
-            UserId = userId ?? Guid.NewGuid(),
+            UserId = Guid.NewGuid(),
             Status = SignupStatus.Confirmed,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.ShiftSignups.Add(s);
     }

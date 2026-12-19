@@ -10,7 +10,6 @@ using Humans.Finance.Domain;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -39,13 +38,13 @@ public class HoldedDuplicateTests
     private readonly IExpenseHoldedBookingService _expenses = Substitute.For<IExpenseHoldedBookingService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
 
-    private Service MakeService(ILogger<Service>? logger = null) => new(
+    private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, _write, _expenses, new FakeClock(FixedNow),
         _audit, Substitute.For<IAuditViewerService>(), Substitute.For<IUserService>(),
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
         Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller), logger ?? NullLogger<Service>.Instance);
+        Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller), NullLogger<Service>.Instance);
 
     public HoldedDuplicateTests()
     {
@@ -77,14 +76,13 @@ public class HoldedDuplicateTests
     };
 
     private static ExpenseHoldedBooking Booking(
-        string docId, decimal amount = 120m, string description = "ER: Train to Madrid", Guid? user = null, string contactId = "c1",
-        Guid? report = null) =>
-        new(report ?? ReportId, Guid.NewGuid(), user ?? UserId, contactId, docId, description, $"Expense report {report ?? ReportId}", amount);
+        string docId, decimal amount = 120m, string description = "ER: Train to Madrid", Guid? report = null) =>
+        new(report ?? ReportId, Guid.NewGuid(), UserId, "c1", docId, description, $"Expense report {report ?? ReportId}", amount);
 
     /// <summary>A list item, as the v2 purchase list returns it: never any notes.</summary>
     private static HoldedPurchaseDocInfo Doc(
         string id, decimal total = 120m, string description = "ER: Train to Madrid", string contactId = "c1",
-        decimal? pending = null, bool? draft = false) => new HoldedPurchaseDocInfo(
+        decimal? pending = null, bool? draft = false) => new(
             id, id, "Catherine Morgaine Ryan", contactId, description, FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, total, draft == false, null, [], null, "", pending ?? total);
 
     private static readonly IReadOnlyDictionary<Guid, IReadOnlySet<string>> NoExtraContacts =
@@ -302,7 +300,7 @@ public class HoldedDuplicateTests
             id => _notes.TryGetValue(id, out var n) ? n : $"Expense report {ReportId}");
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(mirror with
         {
-            Docs = mirror.Docs.Select(d => string.Equals(d.Id, "doc-c", StringComparison.Ordinal) ? d with { PaymentsPending = null } : d).ToList(),
+            Docs = [.. mirror.Docs.Select(d => string.Equals(d.Id, "doc-c", StringComparison.Ordinal) ? d with { PaymentsPending = null } : d)],
         });
 
         var vm = await MakeService().GetHoldedDuplicatesAsync();

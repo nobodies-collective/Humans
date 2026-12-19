@@ -53,8 +53,8 @@ public sealed class Section :
             Features =
             [
                 Of("Email outbox", ("Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -123,13 +123,13 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<EmailController>("Preview", nameof(EmailController.EmailPreview), "fa-solid fa-envelope", PolicyNames.AdminOnly, weight: 0),
-            OutboxLink
-        ])
+            OutboxLink,
+        ]),
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new("email.outbox", "Email", OutboxAsync, PolicyNames.AdminOnly, Weight: 50) { Tools = [OutboxLink] }
+        new("email.outbox", "Email", OutboxAsync, PolicyNames.AdminOnly, Weight: 50) { Tools = [OutboxLink] },
     ];
 
     private static async ValueTask<AdminTileValue?> OutboxAsync(IServiceProvider sp, CancellationToken ct)
@@ -151,9 +151,9 @@ public sealed class Section :
     {
         configuration.GetRequiredSetting(registry, "Email:SmtpHost", "Email");
         configuration.GetOptionalSetting(registry, "Email:Username", "Email", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: EmailCredentials.SmtpRelay);
         configuration.GetOptionalSetting(registry, "Email:Password", "Email", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: EmailCredentials.SmtpRelay);
         configuration.GetRequiredSetting(registry, "Email:FromAddress", "Email");
         configuration.GetRequiredSetting(registry, "Email:BaseUrl", "Email");
         configuration.GetOptionalSetting(registry, "Email:DpoAddress", "Email",
@@ -178,7 +178,7 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("email", "Settings_TabEmail", typeof(EmailPauseSettingsTabViewComponent), PolicyNames.AdminOnly)
+        new SettingsTab("email", "Settings_TabEmail", typeof(EmailPauseSettingsTabViewComponent), PolicyNames.AdminOnly),
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() =>

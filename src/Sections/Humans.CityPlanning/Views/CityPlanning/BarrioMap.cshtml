@@ -14,7 +14,7 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/lib/maplibre-gl/5.24.1/maplibre-gl.css" />
+    <link rel="stylesheet" href="~/lib/maplibre-gl/6.22.0/maplibre-gl.css" />
     <link rel="stylesheet" href="~/lib/mapbox-gl-draw/1.5.2/mapbox-gl-draw.css" />
     <style>
         .remote-cursor {
@@ -68,15 +68,15 @@
                     <span class="fw-semibold">@Localizer["CityPlanning_PlacementPhase"]</span>
                     @if (isPlacementOpen)
                     {
-                        <span class="badge bg-success">@Localizer["CityPlanning_StatusOpen"]</span>
+                        <status-badge value="@BarrioPlacementState.Open" text="@Localizer["CityPlanning_StatusOpen"]" />
                     }
                     else if (isPlacementChangeable)
                     {
-                        <span class="badge bg-info text-dark">@Localizer["CityPlanning_StatusChangeable"]</span>
+                        <status-badge value="@BarrioPlacementState.Changeable" text="@Localizer["CityPlanning_StatusChangeable"]" />
                     }
                     else
                     {
-                        <span class="badge bg-secondary">@Localizer["CityPlanning_StatusClosed"]</span>
+                        <status-badge value="@BarrioPlacementState.Closed" text="@Localizer["CityPlanning_StatusClosed"]" />
                     }
                 </div>
                 <button class="btn btn-primary btn-sm small" data-bs-toggle="modal" data-bs-target="#placement-help-modal">
@@ -140,9 +140,8 @@
 @Html.AntiForgeryToken()
 
 @section Scripts {
-    <script src="~/lib/maplibre-gl/5.24.1/maplibre-gl.js"></script>
     <script src="~/lib/mapbox-gl-draw/1.5.2/mapbox-gl-draw.js"></script>
     <script src="~/lib/turf/7.5.1/turf.min.js"></script>
-    <script src="~/lib/signalr/8.0.29/signalr.min.js"></script>
+    <script src="~/lib/signalr/10.0.11/signalr.min.js"></script>
     <script type="module" src="~/_content/Humans.CityPlanning/js/city-planning/barrio-map/main.js" asp-append-version="true"></script>
 }

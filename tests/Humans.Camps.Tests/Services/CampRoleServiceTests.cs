@@ -510,7 +510,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
                 CampRoleDefinitionId = def1.Id,
                 CampMemberId = member1.Id,
                 AssignedAt = Clock.GetCurrentInstant(),
-                AssignedByUserId = _actorUserId
+                AssignedByUserId = _actorUserId,
             });
         await SaveAllAsync();
 
@@ -554,7 +554,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task DirectoryRoleSummaries_ActiveDefinitions_AllIncluded()
     {
-        var (camp, season) = await SeedCampWithSeasonAsync(year: 2026);
+        var (camp, season) = await SeedCampWithSeasonAsync();
         var consent = await SeedDefinitionAsync(slotCount: 2, minimumRequired: 1);
         consent.SortOrder = -1;
         // minimumRequired: 0 — excluded from the compliance report, but the directory shows ALL active roles.
@@ -580,7 +580,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task DirectoryRoleSummaries_NoAssignments_ReportsZeroFilled()
     {
-        var (camp, season) = await SeedCampWithSeasonAsync(year: 2026);
+        var (camp, season) = await SeedCampWithSeasonAsync();
         await SeedDefinitionAsync("LNT", slotCount: 1, minimumRequired: 1);
 
         _campAccess.GetCampSeasonsForComplianceAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>())
@@ -594,7 +594,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task Compliance_Assignees_JoinByDefinitionId()
     {
-        var (camp, season) = await SeedCampWithSeasonAsync(year: 2026);
+        var (camp, season) = await SeedCampWithSeasonAsync();
         // Sort order puts "LNT" before "Consent Lead" regardless of name.
         var consent = await SeedDefinitionAsync(slotCount: 2, minimumRequired: 2);
         var lnt = await SeedDefinitionAsync("LNT", slotCount: 1, minimumRequired: 1);
@@ -619,7 +619,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var matrix = await _service.BuildComplianceMatrixAsync(Event2026.EventSettingsId);
 
         matrix!.Event.Should().Be(Event2026);
-        matrix.Roles.Select(r => (r.Name, r.SortOrder)).Should().BeEquivalentTo(new[] { ("LNT", -5), ("Consent Lead", 0) });
+        matrix.Roles.Select(r => (r.Name, r.SortOrder)).Should().BeEquivalentTo([("LNT", -5), ("Consent Lead", 0)]);
 
         var row = matrix.Rows.Single();
         row.CampName.Should().Be(season.Name);
@@ -647,7 +647,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task BuildComplianceMatrix_NotActiveOrFull_IsExcluded()
     {
-        var (camp, season) = await SeedCampWithSeasonAsync(year: 2026);
+        var (camp, season) = await SeedCampWithSeasonAsync();
         await SeedDefinitionAsync();
 
         _campAccess.GetCampSeasonsForComplianceAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>())
@@ -665,7 +665,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task BuildComplianceMatrix_InactiveMembers_AreExcluded()
     {
-        var (camp, season) = await SeedCampWithSeasonAsync(year: 2026);
+        var (camp, season) = await SeedCampWithSeasonAsync();
         var def = await SeedDefinitionAsync();
 
         var removedMember = new CampMember
@@ -700,7 +700,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task GetExpected_ActiveRoles_GetOneKeyPerYear()
     {
-        var (_, season) = await SeedCampWithSeasonAsync(year: 2026);
+        var (_, season) = await SeedCampWithSeasonAsync();
         var def = await SeedDefinitionAsync(slug: "consent-lead");
         var member = await SeedActiveMemberAsync(season.Id);
 
@@ -730,7 +730,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task GetExpected_DeactivatedDefinition_IsExcluded()
     {
-        var (_, season) = await SeedCampWithSeasonAsync(year: 2026);
+        var (_, season) = await SeedCampWithSeasonAsync();
         var def = await SeedDefinitionAsync("Old", slug: "old", deactivated: true);
         var member = await SeedActiveMemberAsync(season.Id);
 
@@ -762,7 +762,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         // Empty Slug = admin hasn't assigned a slug to this role yet → no
         // Google Group is provisioned and the role does not appear in the
         // membership-source's claim list.
-        var (_, season) = await SeedCampWithSeasonAsync(year: 2026);
+        var (_, season) = await SeedCampWithSeasonAsync();
         var def = await SeedDefinitionAsync("No Slug Yet", slug: "");
         var member = await SeedActiveMemberAsync(season.Id);
 
@@ -792,7 +792,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task GetExpected_InactiveMember_IsExcluded()
     {
-        var (_, season) = await SeedCampWithSeasonAsync(year: 2026);
+        var (_, season) = await SeedCampWithSeasonAsync();
         var def = await SeedDefinitionAsync(slug: "consent-lead");
 
         // Seed a member that is NOT Active (Removed).
@@ -855,7 +855,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         {
             Id = Guid.NewGuid(),
             Name = name,
-            Slug = slug ?? Base.Helpers.SlugHelper.GenerateSlug(name) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6),
+            Slug = slug ?? Base.Helpers.SlugHelper.GenerateSlug(name) + "-" + Guid.NewGuid().ToString("N")[..6],
             SlotCount = slotCount,
             MinimumRequired = minimumRequired,
             CreatedAt = Clock.GetCurrentInstant(),
@@ -867,18 +867,18 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         return def;
     }
 
-    private async Task<(Camp camp, CampSeason season)> SeedCampWithSeasonAsync(int year = 2026)
+    private async Task<(Camp camp, CampSeason season)> SeedCampWithSeasonAsync()
     {
         var camp = new Camp
         {
             Id = Guid.NewGuid(),
-            Slug = $"camp-{Guid.NewGuid():N}".Substring(0, 12),
+            Slug = $"camp-{Guid.NewGuid():N}"[..12],
         };
         var season = new CampSeason
         {
             Id = Guid.NewGuid(),
             CampId = camp.Id,
-            Year = year,
+            Year = 2026,
             Name = "Test Camp",
             Status = CampSeasonStatus.Active,
         };
@@ -888,13 +888,13 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         return (camp, season);
     }
 
-    private async Task<CampMember> SeedActiveMemberAsync(Guid seasonId, Guid? userId = null)
+    private async Task<CampMember> SeedActiveMemberAsync(Guid seasonId)
     {
         var member = new CampMember
         {
             Id = Guid.NewGuid(),
             CampSeasonId = seasonId,
-            UserId = userId ?? Guid.NewGuid(),
+            UserId = Guid.NewGuid(),
             Status = CampMemberStatus.Active,
             RequestedAt = Clock.GetCurrentInstant(),
             ConfirmedAt = Clock.GetCurrentInstant(),

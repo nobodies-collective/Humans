@@ -114,7 +114,7 @@ internal sealed partial class PleoBooking(
 
     private static LocalDate OrgDate(Instant i, DateTimeZone zone) => i.InZone(zone).Date;
 
-    // ── What is written to Holded: plain, Spanish / English ─────────────────────────────────────────────────
+    // What is written to Holded: plain, Spanish / English.
 
     private static string Merchant(PleoEntryInfo e) => string.IsNullOrWhiteSpace(e.MerchantName) ? "—" : e.MerchantName.Trim();
 
@@ -143,8 +143,6 @@ internal sealed partial class PleoBooking(
         _ => ".bin",
     };
 
-    // ── Classification ─────────────────────────────────────────────────────────────────────────────────────
-
     /// <summary>
     /// Classifies the Pleo mirror against Holded. A spend entry is in Holded when a purchase is numbered
     /// <c>Pleo-{Id}</c> (booked when approved and fully paid, unfinished otherwise) or a 57200003 line names its id. A
@@ -166,7 +164,7 @@ internal sealed partial class PleoBooking(
             return new PleoPurchaseRef(d.Id, d.DocNumber, d.IsApproved, d.PaymentsPending, d.HoldedUrl);
         }, StringComparer.Ordinal);
         var duplicates = docGroups.Where(g => g.Value.Count > 1)
-            .Select(g => new PleoDuplicate(g.Key, g.Value.Select(d => d.HoldedUrl).ToList()))
+            .Select(g => new PleoDuplicate(g.Key, [.. g.Value.Select(d => d.HoldedUrl)]))
             .ToList();
 
         var namedOnPleo = new HashSet<string>(StringComparer.Ordinal);
@@ -215,8 +213,7 @@ internal sealed partial class PleoBooking(
         var uploaded = s.Uploads.GroupBy(u => u.PleoEntryId, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Select(u => u.ReceiptId).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
         var waiting = spend.Where(r => r.Purchase is not null)
-            .Select(r => new PleoReceiptsWaiting(r, (r.Entry.ReceiptIds ?? [])
-                .Where(id => !uploaded.TryGetValue(r.Entry.Id, out var done) || !done.Contains(id)).ToList()))
+            .Select(r => new PleoReceiptsWaiting(r, [.. (r.Entry.ReceiptIds ?? []).Where(id => !uploaded.TryGetValue(r.Entry.Id, out var done) || !done.Contains(id))]))
             .Where(w => w.ReceiptIds.Count > 0)
             .ToList();
 
@@ -342,8 +339,6 @@ internal sealed partial class PleoBooking(
         return list;
     }
 
-    // ── Reads ──────────────────────────────────────────────────────────────────────────────────────────────
-
     public async Task<PleoReconcileVm> GetReconcileAsync(CancellationToken ct = default)
     {
         var snapshot = await LoadAsync(ct);
@@ -411,8 +406,6 @@ internal sealed partial class PleoBooking(
             await repo.GetPleoBookingClaimsAsync(ct), await repo.GetPleoReceiptUploadsAsync(ct));
     }
 
-    // ── Runs ───────────────────────────────────────────────────────────────────────────────────────────────
-
     /// <summary>Refused, nothing posted, while another run of any kind holds the gate, the settings are missing, or
     /// a Holded sync is running.</summary>
     internal async Task<PleoBookingRunVm> RunAsync(PleoRunKind kind, int? limit, Guid? actorUserId, CancellationToken ct)
@@ -429,22 +422,22 @@ internal sealed partial class PleoBooking(
 
             void Progress(int? total = null)
             {
-                run = run with { Total = total ?? run.Total, Lines = lines.ToList() };
+                run = run with { Total = total ?? run.Total, Lines = [.. lines] };
                 state.Publish(run);
             }
 
             var refused = await RunUnderGateAsync(kind, limit, actorUserId, lines, Progress, ct);
-            run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = lines.ToList(), Refused = refused };
+            run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = [.. lines], Refused = refused };
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
             logger.LogError(ex, "Pleo {Kind} run could not read Holded", kind);
-            run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = lines.ToList(), Refused = "Holded could not be read: " + ex.Message };
+            run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = [.. lines], Refused = "Holded could not be read: " + ex.Message };
         }
         finally
         {
             if (run.IsRunning)
-                run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = lines.ToList(), Refused = "Stopped unexpectedly; see the log." };
+                run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = [.. lines], Refused = "Stopped unexpectedly; see the log." };
             state.Publish(run);
             Gate.Release();
         }

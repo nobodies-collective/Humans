@@ -32,7 +32,30 @@ dotnet_diagnostic.SLOP0009.severity = warning
 dotnet_diagnostic.SLOP0010.severity = warning
 dotnet_diagnostic.SLOP0011.severity = warning
 dotnet_diagnostic.SLOP0012.severity = warning
+dotnet_diagnostic.SLOP0015.severity = warning
+dotnet_diagnostic.SLOP0016.severity = warning
+dotnet_diagnostic.SLOP0017.severity = warning
 resharper_lambda_expression_can_be_made_static_highlighting = none
+
+# One modern C# syntax style, enforced by the build so every session writes the same code.
+# A multiline list ends with a comma: adding an item is a one-line diff.
+dotnet_diagnostic.MA0007.severity = warning
+# Collections are collection expressions: [a, b], [], [.. items]. Interface-typed targets count too.
+dotnet_style_prefer_collection_expression = when_types_loosely_match
+dotnet_diagnostic.IDE0300.severity = warning
+dotnet_diagnostic.IDE0301.severity = warning
+dotnet_diagnostic.IDE0302.severity = warning
+dotnet_diagnostic.IDE0303.severity = warning
+dotnet_diagnostic.IDE0304.severity = warning
+dotnet_diagnostic.IDE0305.severity = warning
+# new() where the declaration already names the type.
+dotnet_diagnostic.IDE0090.severity = warning
+# Several comparisons of one value are one pattern: x is A or B.
+dotnet_diagnostic.IDE0078.severity = warning
+# A slice is a range, text[1..], not Substring.
+dotnet_diagnostic.IDE0057.severity = warning
+# A constructor that only stores its parameters is a primary constructor.
+dotnet_diagnostic.IDE0290.severity = warning
 
 # Controller action names are routes, so the Async suffix rule (VSTHRD200) stays off there.
 [src/**/Controllers/**.cs]
@@ -47,6 +70,10 @@ dotnet_diagnostic.xUnit1051.severity = none
 dotnet_diagnostic.xUnit1069.severity = none
 # Test-local token sources outlive every lambda that captures them; Peter, peterdrier/Humans#2582.
 resharper_access_to_disposed_closure_highlighting = none
+# A fake reads a local flag that the test flips mid-test; that is the test. Peter, peterdrier/Humans#2582.
+resharper_access_to_modified_closure_highlighting = none
+# Logging and caching tests pass operation:/filePath:/memberName: to check what gets recorded.
+resharper_explicit_caller_info_argument_highlighting = none
 
 [*.csproj]
 indent_style = tab

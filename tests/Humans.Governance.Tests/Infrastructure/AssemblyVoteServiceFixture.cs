@@ -89,10 +89,9 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
                 // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
                 BurnerName = "Member " + id,
                 UserName = id + "@example.org",
-                Email = id + "@example.org",
                 PreferredLanguage = "en",
-                State = UserState.Active
-            }));
+                State = UserState.Active,
+            }).WithEmail(id + "@example.org"));
 
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(map));
@@ -127,12 +126,12 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Id = id,
             DisplayName = "Member " + id,
             UserName = id + "@example.org",
-            Email = mergedTo is null ? id + "@example.org" : $"merged-{id:N}@merged.local",
             PreferredLanguage = "en",
             State = UserState.Active,
             MergedToUserId = mergedTo,
-            MergedAt = mergedTo is null ? null : Clock.GetCurrentInstant()
-        });
+            MergedAt = mergedTo is null ? null : Clock.GetCurrentInstant(),
+            Email = mergedTo is null ? null : $"merged-{id:N}@merged.local",
+        }).WithEmail(mergedTo is null ? id + "@example.org" : null);
 
     public async Task<AssemblyVote> AddVoteAsync(
         AssemblyVoteStatus status = AssemblyVoteStatus.Open,
@@ -159,7 +158,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             OpenedAt = status == AssemblyVoteStatus.Draft ? null : now - Duration.FromHours(1),
             CreatedByUserId = Guid.NewGuid(),
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         if (status is AssemblyVoteStatus.Closed or AssemblyVoteStatus.Cancelled)
@@ -175,7 +174,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
                 VoteId = vote.Id,
                 Order = order,
                 Key = key,
-                Label = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = key })
+                Label = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = key }),
             });
         }
 
@@ -226,7 +225,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Tier = tier,
             IsBoardMember = isBoardMember,
             IsOfficial = isOfficial,
-            NotifiedAt = notified ? Clock.GetCurrentInstant() : null
+            NotifiedAt = notified ? Clock.GetCurrentInstant() : null,
         };
         Db.AssemblyVoteRosterEntries.Add(roster);
         await Db.SaveChangesAsync();
@@ -248,7 +247,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Ranking = ranking,
             Revision = revision,
             CastAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         Db.AssemblyBallots.Add(ballot);
         await Db.SaveChangesAsync();

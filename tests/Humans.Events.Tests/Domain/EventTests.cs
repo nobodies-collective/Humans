@@ -192,7 +192,7 @@ public sealed class EventTests
 
         var action = () => guideEvent.ApplyModerationAction((EventModerationActionType)999, _clock);
 
-        action.Should().Throw<ArgumentOutOfRangeException>();
+        action.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("actionType");
     }
 
     [HumansTheory]
@@ -338,7 +338,7 @@ public sealed class EventTests
             PriorityRank = 1,
             Status = status,
             SubmittedAt = Instant.MinValue,
-            LastUpdatedAt = Instant.MinValue
+            LastUpdatedAt = Instant.MinValue,
         };
     }
 }

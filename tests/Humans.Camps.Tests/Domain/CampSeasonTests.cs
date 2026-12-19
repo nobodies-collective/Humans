@@ -89,7 +89,7 @@ public class CampSeasonTests
 
         var action = () => season.MarkFull(Now);
 
-        action.Should().Throw<InvalidOperationException>();
+        action.Should().Throw<InvalidOperationException>().WithMessage("Cannot mark full*");
         season.Status.Should().Be(status);
     }
 
@@ -204,6 +204,6 @@ public class CampSeasonTests
             SoundZone = SoundZone.Green,
             ElectricalGrid = ElectricalGrid.Yellow,
             CreatedAt = Now,
-            UpdatedAt = Now
+            UpdatedAt = Now,
         };
 }

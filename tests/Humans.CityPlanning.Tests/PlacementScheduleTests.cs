@@ -62,6 +62,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
         {
             Year = year,
+            EventSettingsId = EventIdOf(year),
             PlacementOverride = placementOverride,
             PlacementOpensOffset = opens,
             PlacementClosesOffset = closes,
@@ -321,7 +322,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         var season = MakeCampSeasonInfo(seasonId, campId, 2026) with { LeadUserIds = [leadId] };
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>()).Returns(season);
         _camps.Add(new CampInfo(campId, $"camp-{campId:N}", string.Empty, string.Empty, false, 0, [season]));
-        _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>()).Returns(_camps.ToList());
+        _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>()).Returns([.. _camps]);
         return (leadId, seasonId);
     }
 

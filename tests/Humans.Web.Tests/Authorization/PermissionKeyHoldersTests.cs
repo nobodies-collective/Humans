@@ -78,7 +78,7 @@ public sealed class PermissionKeyHoldersTests
     }
 
     private static List<Permission> Declared() =>
-        SectionDiscoveryExtensions.DiscoverImplementations<ISectionPermissions>().SelectMany(s => s.Permissions).ToList();
+        [.. SectionDiscoveryExtensions.DiscoverImplementations<ISectionPermissions>().SelectMany(s => s.Permissions)];
 
     private static ServiceProvider Build(string roleName)
     {

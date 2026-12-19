@@ -202,7 +202,7 @@ public class HoldedFinanceServiceTests
                     [
                         new BudgetCategoryDetail(catIdA, "Staff", 0, ExpenditureType.OpEx, null, 0, []),
                         new BudgetCategoryDetail(catIdB, "Toilets", 0, ExpenditureType.OpEx, null, 1, []),
-                    ])
+                    ]),
             ]));
 
         // Map already contains an active row for catA; catB has no map entry.
@@ -215,7 +215,7 @@ public class HoldedFinanceServiceTests
                     HoldedAccountNumber = 6290001, HoldedAccountId = "acc-1",
                     Tag = "operationsstaff",
                     CreatedAt = FixedNow, UpdatedAt = FixedNow,
-                }
+                },
             });
 
         var svc = MakeService();
@@ -260,7 +260,7 @@ public class HoldedFinanceServiceTests
                     Categories:
                     [
                         new BudgetCategoryDetail(catId, "Staff", 0, ExpenditureType.OpEx, null, 0, []),
-                    ])
+                    ]),
             ]));
 
         // Local map is empty …
@@ -1223,7 +1223,7 @@ public class HoldedFinanceServiceTests
         rows.Single(r => r.SupplierAccountNum == 40000007).OpenDocumentCount.Should().BeNull("unbound");
         await _feed.DidNotReceiveWithAnyArgs().ListPurchaseDocumentsAsync();
 
-        static HoldedPurchaseDocInfo OpenDoc(string id, string? contactId, decimal pending, bool draft = false) => new HoldedPurchaseDocInfo(
+        static HoldedPurchaseDocInfo OpenDoc(string id, string? contactId, decimal pending, bool draft = false) => new(
             id, id, "x", contactId, null, FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, 10m, draft == false, null, [], null, "", pending);
     }
 
@@ -1572,7 +1572,7 @@ public class HoldedFinanceServiceTests
                     [
                         new BudgetCategoryDetail(toAddCat, "S-taff", 0, ExpenditureType.OpEx, null, 0, []),
                         new BudgetCategoryDetail(mappedCat, "Staff", 0, ExpenditureType.OpEx, null, 1, []),
-                    ])
+                    ]),
             ]));
         _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).ReturnsForAnyArgs(
             new List<HoldedCategoryMap>
@@ -1583,7 +1583,7 @@ public class HoldedFinanceServiceTests
                     HoldedAccountNumber = 6290001, HoldedAccountId = "acc-1",
                     Tag = "operationsstaff",
                     CreatedAt = FixedNow, UpdatedAt = FixedNow,
-                }
+                },
             });
 
         var plan = await MakeService().GetProvisioningPlanAsync(
@@ -1618,8 +1618,8 @@ public class HoldedFinanceServiceTests
         _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(
             Guid.NewGuid(), "2026", "Camp 2026", BudgetYearStatus.Active, false,
             [new BudgetGroupDetail(Guid.NewGuid(), Guid.NewGuid(), group, 0, false, false, false, null,
-                ids.Select((id, index) => new BudgetCategoryDetail(id, category + new string('-', index), 0, ExpenditureType.OpEx, null, index, [])).ToList())]));
-        _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns(reservedTags.Select((tag, index) =>
+                [.. ids.Select((id, index) => new BudgetCategoryDetail(id, category + new string('-', index), 0, ExpenditureType.OpEx, null, index, []))])]));
+        _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns([.. reservedTags.Select((tag, index) =>
             new HoldedCategoryMap
             {
                 Id = Guid.NewGuid(),
@@ -1629,7 +1629,7 @@ public class HoldedFinanceServiceTests
                 Tag = tag,
                 CreatedAt = FixedNow,
                 UpdatedAt = FixedNow,
-            }).ToList());
+            })]);
         _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedChartAccountInfo>());
 
         var plan = await MakeService().GetProvisioningPlanAsync(62900100);
@@ -1703,7 +1703,7 @@ public class HoldedFinanceServiceTests
         var act = async () => await MakeService().As(Caller, Admin).ProvisionAsync(
             blockStart: 6290010, addAll: true);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("holded said no");
         await _repo.Received(1).AddCategoryMapAsync(
             Arg.Is<HoldedCategoryMap>(m => m.HoldedAccountNumber == 6290010), Arg.Any<CancellationToken>());
     }
@@ -1719,7 +1719,7 @@ public class HoldedFinanceServiceTests
         var act = async () => await MakeService().As(Caller, Admin).ProvisionAsync(
             blockStart: 6290010, addAll: false);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("db down");
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCategoryAccountProvisioned, Arg.Any<string>(), catA,
             Arg.Is<string>(d => d.Contains("6290010")), Admin, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -1742,7 +1742,7 @@ public class HoldedFinanceServiceTests
                     [
                         new BudgetCategoryDetail(catA, "Alpha", 0, ExpenditureType.OpEx, null, 0, []),
                         new BudgetCategoryDetail(catB, "Beta", 0, ExpenditureType.OpEx, null, 1, []),
-                    ])
+                    ]),
             ]));
         _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>())
             .ReturnsForAnyArgs(new List<HoldedCategoryMap>());
@@ -1843,7 +1843,7 @@ public class HoldedFinanceServiceTests
 
     private void ContactsOn40000004(params string[] ids) =>
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(
-            ids.Select(id => new HoldedContactDto { Id = id, SupplierAccountNum = 40000004 }).ToList()));
+            [.. ids.Select(id => new HoldedContactDto { Id = id, SupplierAccountNum = 40000004 })]));
 
     [HumansFact]
     public async Task ContributeForUser_BoundMember_ExportsBindingOnly()
@@ -1887,7 +1887,7 @@ public class HoldedFinanceServiceTests
         var info = UserInfo.Create(
             new User { Id = survivorId, BurnerName = "Survivor", CreatedAt = FixedNow },
             [], [], null) with
-        { MergedUserIds = [sourceId] };
+        { MergedUserIds = [sourceId], };
         _users.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>()).Returns(info);
         foreach (var (id, contact) in new[] { (survivorId, "survivor-contact"), (sourceId, "source-contact") })
         {
@@ -1896,7 +1896,7 @@ public class HoldedFinanceServiceTests
             _repo.GetSepaPayoutsForUserAsync(id, Arg.Any<CancellationToken>()).Returns(
                 new List<SepaPayoutExportRow>
                 {
-                    new(FixedNow, contact + ".xml", 40000004, contact, "Payee", "ES79****789", 12.34m, null, null, null)
+                    new(FixedNow, contact + ".xml", 40000004, contact, "Payee", "ES79****789", 12.34m, null, null, null),
                 });
         }
 
@@ -2146,10 +2146,9 @@ public class HoldedFinanceServiceTests
                     IsDepartmentGroup: false,
                     IsTicketingGroup: false,
                     TicketingProjection: null,
-                    Categories: categories
+                    Categories: [.. categories
                         .Select((c, i) => new BudgetCategoryDetail(
-                            c.Id, c.Name, 0, ExpenditureType.OpEx, null, i, []))
-                        .ToList())
+                            c.Id, c.Name, 0, ExpenditureType.OpEx, null, i, []))]),
             ]));
 
     [HumansFact]
@@ -2318,8 +2317,8 @@ public class HoldedFinanceServiceTests
         var members = new Dictionary<Guid, UserInfo>
         {
             [userId] = UserInfo.Create(
-                new User { Id = userId, BurnerName = "Ana", Email = "ana@example.com", PreferredLanguage = "es", CreatedAt = FixedNow },
-                [], [], null),
+                new User { Id = userId, BurnerName = "Ana", PreferredLanguage = "es", CreatedAt = FixedNow },
+                [], [], null).WithEmail("ana@example.com"),
         };
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -2356,26 +2355,32 @@ public class HoldedFinanceServiceTests
             Arg.Any<IEnumerable<Guid>>(), CancellationToken.None);
     }
 
-    [HumansTheory]
-    [InlineData("member")]
-    [InlineData("template")]
-    [InlineData("send")]
-    public async Task GenerateSepaPayout_EmailFailureStillReturnsTheSavedFile(string failure)
+    [HumansFact]
+    public Task GenerateSepaPayout_MemberLookupFails_ReturnsSavedFile() => AssertSavedFileDespiteEmailFailureAsync(
+        unavailable => _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(unavailable)),
+        null);
+
+    [HumansFact]
+    public Task GenerateSepaPayout_TemplateFails_ReturnsSavedFile() => AssertSavedFileDespiteEmailFailureAsync(
+        _ => { }, unavailable => TestFinanceEmails.Create(_ => throw unavailable));
+
+    [HumansFact]
+    public Task GenerateSepaPayout_SendFails_ReturnsSavedFile() => AssertSavedFileDespiteEmailFailureAsync(
+        unavailable => _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(unavailable)),
+        null);
+
+    private async Task AssertSavedFileDespiteEmailFailureAsync(
+        Action<InvalidOperationException> arrangeFailure, Func<InvalidOperationException, FinanceEmails>? templateFactory)
     {
         ConfigureSepa();
         var userId = SeedPayableCreditor();
         StubMember(userId, "Ana", "ana@example.com", "es");
         var unavailable = new InvalidOperationException("Notification dependency unavailable");
-        if (string.Equals(failure, "member", StringComparison.Ordinal))
-            _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-                .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(unavailable));
-        else if (string.Equals(failure, "send", StringComparison.Ordinal))
-            _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromException(unavailable));
+        arrangeFailure(unavailable);
 
-        var templates = string.Equals(failure, "template", StringComparison.Ordinal)
-            ? TestFinanceEmails.Create(_ => throw unavailable)
-            : TestFinanceEmails.Create();
+        var templates = templateFactory?.Invoke(unavailable) ?? TestFinanceEmails.Create();
         var result = await MakeService(templates).As(Caller, Guid.NewGuid()).GenerateSepaPayoutAsync(
             [new SepaPayoutSelection(40000004, 12.34m)], 50m);
 
@@ -2410,11 +2415,11 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [firstUserId] = UserInfo.Create(
-                    new User { Id = firstUserId, BurnerName = "Ana", Email = "ana@example.com", CreatedAt = FixedNow },
-                    [], [], null),
+                    new User { Id = firstUserId, BurnerName = "Ana", CreatedAt = FixedNow },
+                    [], [], null).WithEmail("ana@example.com"),
                 [secondUserId] = UserInfo.Create(
-                    new User { Id = secondUserId, BurnerName = "Dani", Email = "dani@example.com", CreatedAt = FixedNow },
-                    [], [], null),
+                    new User { Id = secondUserId, BurnerName = "Dani", CreatedAt = FixedNow },
+                    [], [], null).WithEmail("dani@example.com"),
             });
         _emailService.SendAsync(Arg.Is<EmailMessage>(m => m.RecipientEmail == "ana@example.com"), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("Outbox temporarily unavailable")));
@@ -2453,9 +2458,9 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [unavailableId] = UserInfo.Create(new User
-                { Id = unavailableId, BurnerName = "Ana", Email = "ana@example.com", State = state }, [], [], null),
+                { Id = unavailableId, BurnerName = "Ana", State = state }, [], [], null).WithEmail("ana@example.com"),
                 [liveId] = UserInfo.Create(new User
-                { Id = liveId, BurnerName = "Dani", Email = "dani@example.com" }, [], [], null),
+                { Id = liveId, BurnerName = "Dani" }, [], [], null).WithEmail("dani@example.com"),
             });
 
         var result = await MakeService().As(Caller, actor).GenerateSepaPayoutAsync(
@@ -2496,9 +2501,9 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [userId] = UserInfo.Create(
-                    user: new User { Id = userId, DisplayName = burnerName, BurnerName = burnerName, Email = email, PreferredLanguage = language, CreatedAt = FixedNow },
+                    user: new User { Id = userId, DisplayName = burnerName, BurnerName = burnerName, PreferredLanguage = language, CreatedAt = FixedNow },
                     userEmails: [], externalLogins: [],
-                    profile: null),
+                    profile: null).WithEmail(email),
             });
     }
 
@@ -2821,11 +2826,11 @@ public class HoldedFinanceServiceTests
     /// <summary>An approved Holded purchase document on contact "c1" with something still owed.</summary>
     private static HoldedPurchaseDocInfo Doc(
         string id, decimal pending, int dayOfMonth, string contactId = "c1", bool? draft = false) =>
-        new HoldedPurchaseDocInfo(
+        new(
             id, id.ToUpperInvariant(), "Ana Ruiz", contactId, null, (Instant.FromUtc(2026, 4, dayOfMonth, 0, 0)).InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, pending, draft == false, null, [], null, "", pending);
 
     private void SeedOpenDocs(params HoldedPurchaseDocInfo[] docs) =>
-        _feed.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(docs.ToList());
+        _feed.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns([.. docs]);
 
     private void SeedPaymentIds(params string[] ids)
     {
@@ -2844,9 +2849,7 @@ public class HoldedFinanceServiceTests
 
     /// <summary>The outgoing Sabadell line that paid the seeded transfer, and the live creditor
     /// balance behind it — the two live reads every booking makes before it posts anything.</summary>
-    private void SeedBankLine(
-        decimal amount = -30m, decimal owed = 30m,
-        string? description = "40000004 - NCA - ANA RUIZ", string status = "pending")
+    private void SeedBankLine()
     {
         _feed.ListBankMovementsAsync(
                 Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>())
@@ -2855,14 +2858,14 @@ public class HoldedFinanceServiceTests
                 new()
                 {
                     Id = BookableMovementId, Date = BankLineDate,
-                    Amount = amount, Description = description, Status = status,
+                    Amount = -30m, Description = "40000004 - NCA - ANA RUIZ", Status = "pending",
                 },
             });
         _feed.ListAccountingAccountsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<HoldedChartAccountInfo>
             {
-                new HoldedChartAccountInfo(
-                    40000004, "Ana Ruiz", null, false, -owed),
+                new(
+                    40000004, "Ana Ruiz", null, false, -30m),
             });
     }
 
@@ -3357,7 +3360,7 @@ public class HoldedFinanceServiceTests
     private void LiveChart(params (int Num, string Id, string Name)[] accounts)
     {
         _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns(
-            accounts.Select(a => new HoldedChartAccountInfo(a.Num, a.Name, null, false, 0m)).ToList());
+            [.. accounts.Select(a => new HoldedChartAccountInfo(a.Num, a.Name, null, false, 0m))]);
         foreach (var a in accounts)
             _write.EnsureExpenseAccountAsync(a.Num, Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new HoldedExpenseAccountOutcome(a.Id, Created: false));
@@ -3486,7 +3489,7 @@ public class HoldedFinanceServiceTests
     public async Task CreateOrLink_BlankName_Throws()
     {
         var act = () => MakeService().CreateOrLinkExpenseAccountAsync("   ", null);
-        await act.Should().ThrowAsync<ArgumentException>();
+        await act.Should().ThrowAsync<ArgumentException>().WithParameterName("name");
     }
 
     [HumansFact]

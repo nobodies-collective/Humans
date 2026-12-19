@@ -130,7 +130,7 @@ public sealed class EmailOutboxServiceTests
         Func<Task> mutate = () => discard
             ? _service.DiscardMessageAsync(id)
             : _service.RetryMessageAsync(id);
-        await mutate.Should().ThrowAsync<InvalidOperationException>();
+        await mutate.Should().ThrowAsync<InvalidOperationException>().WithMessage("save failed");
         _audit.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -370,7 +370,7 @@ public sealed class EmailOutboxServiceTests
         var testMessages = new[]
         {
             BuildOutboxMessage(day.AtMidnight().InUtc().ToInstant(), EmailOutboxStatus.Sent, "welcome"),
-            BuildOutboxMessage(day.AtMidnight().InUtc().ToInstant(), EmailOutboxStatus.Sent, "welcome")
+            BuildOutboxMessage(day.AtMidnight().InUtc().ToInstant(), EmailOutboxStatus.Sent, "welcome"),
         };
         testMessages[0].RecipientEmail = "bot@localhost";
         testMessages[1].RecipientEmail = "bot@ticketstub.local";
@@ -501,6 +501,6 @@ public sealed class EmailOutboxServiceTests
         HtmlBody = "<p>Body</p>",
         Status = EmailOutboxStatus.Queued,
         CreatedAt = createdAt,
-        UserId = userId
+        UserId = userId,
     };
 }

@@ -99,7 +99,7 @@ public class AccountControllerOAuthReconcileTests
 
         _controller.ControllerContext = new ControllerContext
         {
-            HttpContext = new DefaultHttpContext()
+            HttpContext = new DefaultHttpContext(),
         };
 
         _userEmailService.ReconcileOAuthIdentityAsync(
@@ -113,12 +113,12 @@ public class AccountControllerOAuthReconcileTests
     private static ErasedAddressService NoErasedAddresses() =>
         new(Substitute.For<Users.Data.Repositories.IUserRepository>(), Substitute.For<Audit.Contracts.IAuditLogService>());
 
-    private static ExternalLoginInfo MakeInfo(string email, bool emailVerified, string name = "Test User")
+    private static ExternalLoginInfo MakeInfo(string email, bool emailVerified)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.Email, email),
-            new(ClaimTypes.Name, name),
+            new(ClaimTypes.Name, "Test User"),
             new(ClaimTypes.NameIdentifier, ProviderKey),
         };
         if (emailVerified)
@@ -276,12 +276,12 @@ public class AccountControllerOAuthReconcileTests
         _signInManager.GetExternalLoginInfoAsync().Returns(info);
 
         var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, currentUserId.ToString())
+            new Claim(ClaimTypes.NameIdentifier, currentUserId.ToString()),
         ], authenticationType: "TestAuth");
         var principal = new ClaimsPrincipal(identity);
         _controller.ControllerContext = new ControllerContext
         {
-            HttpContext = new DefaultHttpContext { User = principal }
+            HttpContext = new DefaultHttpContext { User = principal },
         };
 
         var currentUser = new User { Id = currentUserId };
@@ -328,7 +328,7 @@ public class AccountControllerOAuthReconcileTests
             authenticationType: "TestAuth"));
         _controller.ControllerContext = new ControllerContext
         {
-            HttpContext = new DefaultHttpContext { User = principal }
+            HttpContext = new DefaultHttpContext { User = principal },
         };
         _controller.Url.IsLocalUrl("/Profile/Me/Emails").Returns(true);
 
@@ -366,7 +366,7 @@ public class AccountControllerOAuthReconcileTests
             authenticationType: "TestAuth"));
         _controller.ControllerContext = new ControllerContext
         {
-            HttpContext = new DefaultHttpContext { User = principal }
+            HttpContext = new DefaultHttpContext { User = principal },
         };
         _controller.Url.IsLocalUrl("/Profile/Me/Emails").Returns(true);
 

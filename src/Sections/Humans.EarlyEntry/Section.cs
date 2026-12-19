@@ -1,6 +1,7 @@
 using Humans.Audit.Contracts;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
 using Humans.EarlyEntry.Contracts;
 using Humans.EarlyEntry.Models;
 using Humans.EarlyEntry.Services;
@@ -21,8 +22,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     [
         new(EarlyEntryRoles.EarlyEntryAdmin, "Early Entry Admin",
             "Gatekeepers before the gate. They grant, edit and revoke early-entry passes across every team that opens early, so build crews arrive when the plan says.",
-            "fa-solid fa-door-open",
-            FormerNames: ["EETeamAdmin"]),
+            "fa-solid fa-door-open"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -31,6 +31,11 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddScoped<IEarlyEntryService, EarlyEntryService>();
         services.AddScoped<EarlyEntryRosterXlsxBuilder>();
         services.AddSingleton<IAuditActionContributor, EarlyEntryAuditActions>();
+
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [EarlyEntryFlag.MultipleSources] = "bg-warning text-dark",
+        });
     }
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } = [EarlyEntryPolicies.RosterPermission];
@@ -46,8 +51,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<EarlyEntryRosterController>("Early entry", nameof(EarlyEntryRosterController.Index), "fa-solid fa-door-open", EarlyEntryPolicies.Roster)
-        ])
+            AdminLink<EarlyEntryRosterController>("Early entry", nameof(EarlyEntryRosterController.Index), "fa-solid fa-door-open", EarlyEntryPolicies.Roster),
+        ]),
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() =>

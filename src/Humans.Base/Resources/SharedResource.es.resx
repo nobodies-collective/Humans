@@ -461,9 +461,6 @@
   <data name="Error_Title" xml:space="preserve">
     <value>Error</value>
   </data>
-  <data name="Error_Oops" xml:space="preserve">
-    <value>La solicitud ha fallado</value>
-  </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Algo salió mal</value>
   </data>
@@ -708,14 +705,14 @@
     <value>Se ha levantado la suspensión del human.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
-    <value>Equipo “{0}” creado correctamente.</value>
+    <value>Equipo “{0}” creado.</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Admin_TeamCreateError" xml:space="preserve">
     <value>Se ha producido un error al crear el equipo.</value>
   </data>
   <data name="Admin_TeamUpdated" xml:space="preserve">
-    <value>Equipo actualizado correctamente.</value>
+    <value>Equipo actualizado.</value>
   </data>
   <data name="Admin_TeamDeactivated" xml:space="preserve">
     <value>Equipo desactivado.</value>
@@ -1221,7 +1218,6 @@
   <data name="About_License_BSD2" xml:space="preserve"><value>requiere aviso de copyright en la documentación.</value></data>
   <data name="About_License_BSD3MapLibre" xml:space="preserve"><value>requiere aviso de copyright; esta página cumple con esa obligación.</value></data>
   <data name="About_License_ISC" xml:space="preserve"><value>permisiva, funcionalmente equivalente a BSD-2-Clause; requiere aviso de copyright.</value></data>
-  <data name="About_License_AGPL30" xml:space="preserve"><value>la misma licencia que el propio Humans; el código fuente completo de Humans es público, lo que la cumple.</value></data>
   <data name="About_License_CCBY40" xml:space="preserve"><value>requiere atribución; esta página cumple esa obligación.</value></data>
   <data name="About_License_MIT" xml:space="preserve"><value>requiere aviso de copyright; esta página cumple con esa obligación.</value></data>
   <data name="About_License_PostgreSQL" xml:space="preserve"><value>permisiva, similar a MIT; requiere aviso de copyright.</value></data>

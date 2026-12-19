@@ -47,10 +47,10 @@ internal sealed class LegalController(
                 DefaultLanguage = defaultLang,
                 TabsId = "legal-tabs",
                 ContentId = "legal-tabs-content",
-                ContentStyle = "",
+                ContentCssClass = "tab-content p-4",
                 EmptyMessage = localizer["Consent_Review_ContentNotAvailable"].Value,
-                UseLegalLanguageLabels = true
-            }
+                UseLegalLanguageLabels = true,
+            },
         };
 
         ViewData["Title"] = documentName;

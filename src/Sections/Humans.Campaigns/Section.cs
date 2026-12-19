@@ -5,6 +5,7 @@ using Humans.Base.Models.Tables;
 using Humans.Campaigns.Contracts;
 using Humans.Campaigns.Data;
 using Humans.Campaigns.Domain;
+using Humans.Campaigns.Models;
 using Humans.Campaigns.Services;
 using Humans.Campaigns.ViewComponents;
 using Humans.Email.Contracts;
@@ -47,14 +48,16 @@ public sealed class Section : SectionBase, ISectionAdminNav, IUserPart
             [CampaignStatus.Draft] = "bg-secondary",
             [CampaignStatus.Active] = "bg-success",
             [CampaignStatus.Completed] = "bg-info",
+
+            [CodeState.Redeemed] = "bg-success",
         });
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<CampaignController>("Campaigns", nameof(CampaignController.Index), "fa-solid fa-bullhorn", PolicyNames.AdminOnly)
-        ])
+            AdminLink<CampaignController>("Campaigns", nameof(CampaignController.Index), "fa-solid fa-bullhorn", PolicyNames.AdminOnly),
+        ]),
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() =>

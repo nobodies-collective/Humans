@@ -95,7 +95,7 @@ public class CampContactServiceTests : IDisposable
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [leadId] = UserInfo.Create(new User { Id = leadId, PreferredLanguage = language }, [], [], null)
+                [leadId] = UserInfo.Create(new User { Id = leadId, PreferredLanguage = language }, [], [], null),
             });
 
         await _service.SendFacilitatedMessageAsync(
@@ -162,7 +162,7 @@ public class CampContactServiceTests : IDisposable
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [spanishLead] = UserInfo.Create(new User { Id = spanishLead, PreferredLanguage = "es" }, [], [], null)
+                [spanishLead] = UserInfo.Create(new User { Id = spanishLead, PreferredLanguage = "es" }, [], [], null),
             });
         _notificationEmitter.SendAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(),
             Arg.Any<NotificationPriority>(), Arg.Any<string>(),
@@ -273,7 +273,7 @@ public class CampContactServiceTests : IDisposable
             _campId, "camp@example.com", "Camp", _senderId,
             "Alice", "alice@example.com", "Hello", false, [], "/Barrios/camp");
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("SMTP error");
 
         // Rate limit should be rolled back, so next attempt should not be rate-limited
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())

@@ -61,7 +61,7 @@ public sealed class CachingTicketQueryServiceTests
         var past = MakeOrder(Guid.NewGuid(), null,
             MakeAttendee(UserB, TicketAttendeeStatus.Valid) with { Barcode = "old-event" })
             with
-        { IsCurrentEvent = false };
+        { IsCurrentEvent = false, };
         SeedOrders(past);
         SeedCheckout(MakeOrder(Guid.NewGuid(), null, hit) with { IsCheckout = true });
 
@@ -199,7 +199,7 @@ public sealed class CachingTicketQueryServiceTests
     {
         var vendor = MakeOrder(Guid.NewGuid(), UserA,
             MakeAttendee(UserA, TicketAttendeeStatus.Valid) with { Barcode = "historic" }) with
-        { IsCurrentEvent = false };
+        { IsCurrentEvent = false, };
         SeedOrders(vendor);
         if (activeCheckout)
             SeedCheckout(MakeOrder(Guid.NewGuid(), UserB) with { IsCheckout = true });
@@ -221,14 +221,15 @@ public sealed class CachingTicketQueryServiceTests
     {
         await PrimeAsync(UserA, UserB);
         var plan = new AttendeeImportPlan([], 0);
+        var failure = new InvalidOperationException("participation failed");
         if (throws)
         {
             _import.ApplyAsync(plan, Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromException<AttendeeImportResult>(new InvalidOperationException("participation failed")));
+                .Returns(Task.FromException<AttendeeImportResult>(failure));
         }
 
         var apply = () => _decorator.ApplyAsync(plan, new HashSet<Guid>());
-        if (throws) await apply.Should().ThrowAsync<InvalidOperationException>();
+        if (throws) (await apply.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
         else await apply();
 
         await AssertReloadedAsync(orders: true, reloaded: [UserA, UserB], kept: []);
@@ -282,9 +283,9 @@ public sealed class CachingTicketQueryServiceTests
     /// <summary>Loads the order projection and each user's holdings, then forgets those calls.</summary>
     private async Task PrimeAsync(params Guid[] users)
     {
-        SeedOrders(users.Select(u => MakeOrder(Guid.NewGuid(), matchedUserId: u, attendees: [
+        SeedOrders([.. users.Select(u => MakeOrder(Guid.NewGuid(), matchedUserId: u, attendees: [
             MakeAttendee(matchedUserId: u, status: TicketAttendeeStatus.Valid),
-        ])).ToArray());
+        ]))]);
         foreach (var user in users)
             SeedHoldings(user, new UserTicketHoldings(1, [], TicketCount: 1));
 
@@ -332,15 +333,14 @@ public sealed class CachingTicketQueryServiceTests
             PurchasedAt: Instant.FromUtc(2026, 5, 1, 0, 0),
             MatchedUserId: matchedUserId,
             IsCurrentEvent: true,
-            Attendees: attendees.ToList());
+            Attendees: [.. attendees]);
 
     private static TicketAttendeeInfo MakeAttendee(
         Guid? matchedUserId,
-        TicketAttendeeStatus status,
-        string? email = null) => new(
+        TicketAttendeeStatus status) => new(
             Id: Guid.NewGuid(),
             AttendeeName: "Attendee",
-            AttendeeEmail: email,
+            AttendeeEmail: null,
             TicketTypeName: "Full Week",
             Status: status,
             MatchedUserId: matchedUserId);

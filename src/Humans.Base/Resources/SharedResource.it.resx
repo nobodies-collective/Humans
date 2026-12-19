@@ -461,9 +461,6 @@
   <data name="Error_Title" xml:space="preserve">
     <value>Errore</value>
   </data>
-  <data name="Error_Oops" xml:space="preserve">
-    <value>Richiesta non riuscita</value>
-  </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Qualcosa è andato storto</value>
   </data>
@@ -708,14 +705,14 @@
     <value>La sospensione del human è stata revocata.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
-    <value>Team "{0}" creato con successo.</value>
+    <value>Team "{0}" creato.</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Admin_TeamCreateError" xml:space="preserve">
     <value>Si è verificato un errore durante la creazione del team.</value>
   </data>
   <data name="Admin_TeamUpdated" xml:space="preserve">
-    <value>Team aggiornato con successo.</value>
+    <value>Team aggiornato.</value>
   </data>
   <data name="Admin_TeamDeactivated" xml:space="preserve">
     <value>Team disattivato.</value>
@@ -1221,7 +1218,6 @@
   <data name="About_License_BSD2" xml:space="preserve"><value>richiede l'avviso di copyright nella documentazione.</value></data>
   <data name="About_License_BSD3MapLibre" xml:space="preserve"><value>richiede l'avviso di copyright; questa pagina soddisfa tale obbligo.</value></data>
   <data name="About_License_ISC" xml:space="preserve"><value>permissiva, funzionalmente equivalente alla BSD-2-Clause; richiede l'avviso di copyright.</value></data>
-  <data name="About_License_AGPL30" xml:space="preserve"><value>la stessa licenza di Humans; il codice sorgente completo di Humans è pubblico, il che la rispetta.</value></data>
   <data name="About_License_CCBY40" xml:space="preserve"><value>richiede l'attribuzione; questa pagina soddisfa tale obbligo.</value></data>
   <data name="About_License_MIT" xml:space="preserve"><value>richiede l'avviso di copyright; questa pagina soddisfa tale obbligo.</value></data>
   <data name="About_License_PostgreSQL" xml:space="preserve"><value>permissiva, simile alla MIT; richiede l'avviso di copyright.</value></data>

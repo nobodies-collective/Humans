@@ -64,13 +64,13 @@ public class PleoBookingTests
         _holded.SyncAccountLedgerAsync(default).ReturnsForAnyArgs(true);
         _holded.SyncPurchaseDocumentsAsync().ReturnsForAnyArgs(true);
         _holded.SyncLedgerAsync().ReturnsForAnyArgs(true);
-        _holded.GetLedgerLinesAsync(PleoBooking.PleoTreasury, Arg.Any<CancellationToken>()).Returns(_ => _ledger.ToList());
+        _holded.GetLedgerLinesAsync(PleoBooking.PleoTreasury, Arg.Any<CancellationToken>()).Returns(_ => [.. _ledger]);
         _holded.GetLedgerLinesAsync(PleoBooking.SabadellTreasury, Arg.Any<CancellationToken>()).Returns([]);
         _holded.GetLedgerLinesAsync(Arg.Is<int>(n => n == Food || n == Geeks), Arg.Any<CancellationToken>())
-            .Returns(c => _expenseLines.Where(l => l.AccountNum == c.Arg<int>()).ToList());
+            .Returns(c => [.. _expenseLines.Where(l => l.AccountNum == c.Arg<int>())]);
         _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns(Chart);
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => new HoldedPurchaseDocMirror(null, "Idle", null, 0, null, _docs.ToList()));
+            .Returns(_ => new HoldedPurchaseDocMirror(null, "Idle", null, 0, null, [.. _docs]));
         _holded.GetContactsAsync(Arg.Any<CancellationToken>())
             .Returns(new HoldedContactMirror(null, [new HoldedContactDto { Id = Contact, Name = "Pleo card purchases" }]));
 
@@ -83,7 +83,7 @@ public class PleoBookingTests
         _repo.TryClaimPleoBookingAsync(default!, default).ReturnsForAnyArgs(c => _claims.Add(c.Arg<string>()));
         _repo.ReleasePleoBookingClaimAsync(default!)
             .ReturnsForAnyArgs(c => { _claims.Remove(c.Arg<string>()); return Task.CompletedTask; });
-        _repo.GetPleoReceiptUploadsAsync().ReturnsForAnyArgs(_ => _uploads.ToList());
+        _repo.GetPleoReceiptUploadsAsync().ReturnsForAnyArgs(_ => [.. _uploads]);
         _repo.AddPleoReceiptUploadAsync(default!)
             .ReturnsForAnyArgs(c => { _uploads.Add(c.Arg<PleoReceiptUpload>()); return Task.CompletedTask; });
 
@@ -111,8 +111,8 @@ public class PleoBookingTests
 
     private static PleoEntryInfo Entry(
         string id, decimal? amount, int day = 10, string? category = "cat", string? code = "62900001",
-        string family = "CARD_PURCHASE", string status = "COMPLETED", string merchant = "MAKRO", params string[] receipts) =>
-        new(id, family, status, Day(6, day).Plus(Duration.FromHours(12)), amount, merchant, category, category is null ? null : code, receipts.Length > 0, null, null, receipts);
+        string merchant = "MAKRO", params string[] receipts) =>
+        new(id, "CARD_PURCHASE", "COMPLETED", Day(6, day).Plus(Duration.FromHours(12)), amount, merchant, category, category is null ? null : code, receipts.Length > 0, null, null, receipts);
 
     private static HoldedLedgerLineInfo Line(int entry, int day, decimal debit, decimal credit, string? description,
         int account = PleoBooking.PleoTreasury) =>

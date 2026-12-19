@@ -36,7 +36,7 @@ public sealed class TaskBulkLoadTests
 
     private Task<BulkLoadResult> LoadAsync(params BulkLoadTask[] tasks) => LoadAsync(false, tasks);
 
-    private async Task<IReadOnlyList<TaskInfo>> StoredAsync() => await _kit.Service.GetTasksAsync();
+    private Task<IReadOnlyList<TaskInfo>> StoredAsync() => _kit.Service.GetTasksAsync();
 
     private static string[] Fields(BulkLoadResult result) => [.. result.Problems.Select(p => p.Field)];
 
@@ -261,7 +261,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dates_ARelativeDateFollowsTheTasksOwnEventNotTheActiveOne()
+    public async Task Dates_RelativeDateFollowsOwnEvent()
     {
         await LoadAsync(Item("a", eventId: Autumn, due: new(RelativeDate: AutumnGate.PlusDays(5))));
 
@@ -269,7 +269,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dates_AFixedDateStaysAsTheDateWithOrWithoutAnEvent()
+    public async Task Dates_FixedDateIgnoresEvent()
     {
         var date = new LocalDate(2027, 2, 1);
 
@@ -297,11 +297,11 @@ public sealed class TaskBulkLoadTests
     [InlineData(4_000_000)]
     [InlineData(int.MinValue)]
     [InlineData(int.MaxValue)]
-    public async Task Dates_ADayNumberThatIsNoDateTheFormCanShowIsRefused(int day)
+    public async Task Dates_DayNumberOutOfRange_IsRefused(int day)
     {
         var result = await LoadAsync(true, Item("a", eventId: Spring, start: new(Day: day)), Item("b", eventId: Spring, due: new(Day: day)));
 
-        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new[] { ("a", "start"), ("b", "due") });
+        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo([("a", "start"), ("b", "due")]);
     }
 
     [HumansFact]
@@ -315,7 +315,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dates_ADueDateBeforeTheStartIsRefusedWhateverKindEachIs()
+    public async Task Dates_DueBeforeStart_IsRefused()
     {
         var result = await LoadAsync(Item(
             "a", eventId: Spring, start: new(Day: 3), due: new(Fixed: SpringGate.PlusDays(1))));
@@ -356,10 +356,10 @@ public sealed class TaskBulkLoadTests
             new BulkLoadTask("c", Production, "T", Description: new string('d', 4001)),
             new BulkLoadTask("d", Production, "T", Priority: (SlotPriority)99));
 
-        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new[]
-        {
+        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(
+        [
             ("a", "slotCount"), ("b", "approvalReason"), ("c", "description"), ("d", "priority"),
-        });
+        ]);
     }
 
     [HumansFact]

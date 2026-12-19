@@ -363,7 +363,7 @@ public sealed class ServicePlacementTests
             Year = TestEvents.Event.Year,
             PlacementImageStoragePath = "uploads/containers/original.jpg",
             CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         });
         repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new Container { Id = id, CampId = CampId, Name = "Container" });
         repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>())
@@ -478,29 +478,12 @@ public sealed class ServicePlacementTests
     }
 
     [HumansFact]
-    public async Task GetPlacementsForEventAsync_LegacyYearRow_IsRead()
+    public async Task GetPlacementsForEventAsync_UnstampedRow_IsNotRead()
     {
         var container = await SeedContainerAsync();
         await SeedLegacyPlacementAsync(container.Id, 2026);
 
-        (await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id)).Should().ContainSingle();
-        (await _sut.GetPlacementsForEventAsync(TestEvents.NextEvent.Id)).Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task StampEventIdsAsync_StampsLegacyRowsWithTheirYearsEvent()
-    {
-        var container = await SeedContainerAsync();
-        await SeedLegacyPlacementAsync(container.Id, 2026);
-        await SeedLegacyPlacementAsync(container.Id, 2019);
-
-        var stamped = await _sut.StampEventIdsAsync();
-
-        stamped.Should().Be(1);
-        await using var ctx = new ContainersDbContext(_containersOptions);
-        var rows = await ctx.ContainerPlacements.AsNoTracking().ToListAsync();
-        rows.Single(r => r.Year == 2026).EventSettingsId.Should().Be(TestEvents.Event.Id);
-        rows.Single(r => r.Year == 2019).EventSettingsId.Should().BeNull();
+        (await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id)).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -566,7 +549,7 @@ public sealed class ServicePlacementTests
         using var json = System.Text.Json.JsonDocument.Parse(geoJson!);
         json.RootElement.GetProperty("features").EnumerateArray()
             .Select(feature => feature.GetProperty("properties").GetProperty("containerId").GetGuid())
-            .Should().BeEquivalentTo(isAdmin ? new[] { mine.Id, theirs.Id } : new[] { mine.Id });
+            .Should().BeEquivalentTo(isAdmin ? new[] { mine.Id, theirs.Id } : [mine.Id]);
     }
 
     [HumansFact]

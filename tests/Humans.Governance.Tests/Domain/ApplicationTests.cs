@@ -24,7 +24,7 @@ public class ApplicationTests
             UserId = Guid.NewGuid(),
             Motivation = "I want to join",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
 
         application.Status.Should().Be(ApplicationStatus.Submitted);
@@ -82,13 +82,14 @@ public class ApplicationTests
             UserId = Guid.NewGuid(),
             Motivation = "Test",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
 
         application.MembershipTier.Should().Be(MembershipTier.Volunteer);
 
         var act = application.ValidateTier;
-        act.Should().Throw<InvalidOperationException>();
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*Volunteer access does not require an application*");
     }
 
     [HumansFact]
@@ -122,7 +123,7 @@ public class ApplicationTests
             UserId = Guid.NewGuid(),
             Motivation = "I want to join",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
     }
 }

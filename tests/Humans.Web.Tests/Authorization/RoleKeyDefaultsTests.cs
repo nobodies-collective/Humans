@@ -39,5 +39,5 @@ public sealed class RoleKeyDefaultsTests
     }
 
     private static List<Permission> Declared() =>
-        SectionDiscoveryExtensions.DiscoverImplementations<ISectionPermissions>().SelectMany(s => s.Permissions).ToList();
+        [.. SectionDiscoveryExtensions.DiscoverImplementations<ISectionPermissions>().SelectMany(s => s.Permissions)];
 }

@@ -26,6 +26,11 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs
         {
             [RuleVerdict.Do] = "bg-success",
             [RuleVerdict.Dont] = "bg-danger",
+            [FormatOverlap.SameOutput] = "bg-warning text-dark",
+            [TranslationState.Complete] = "bg-success",
+            [PaletteMemberState.Active] = "bg-success",
+            [PaletteMemberState.Pending] = "bg-warning text-dark",
+            [PaletteMemberState.Suspended] = "bg-danger",
         });
 
         if (!IsEnabled(configuration))
@@ -80,7 +85,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs
                 tab.Label, tab.Action, "fa-solid fa-code", PolicyNames.AdminOnly)),
             AdminLink<DevSeedController>("Seed data", nameof(DevSeedController.Index), "fa-solid fa-seedling", PolicyNames.AdminOnly,
                  environmentGate: env => !env.IsProduction())
-                with { IsEnabled = services => services.GetRequiredService<IConfiguration>().GetValue<bool>("DevAuth:Enabled") }
-        ])
+                with { IsEnabled = services => services.GetRequiredService<IConfiguration>().GetValue<bool>("DevAuth:Enabled"), },
+        ]),
     ];
 }

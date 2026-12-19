@@ -78,7 +78,6 @@ internal sealed class ProfileViewController(
 
         var viewModel = new ProfileViewModel
         {
-            Id = profileInfo.Profile!.Id,
             UserId = id,
             PageTitle = profileInfo.BurnerName,
             IsOwnProfile = isOwnProfile,
@@ -144,7 +143,7 @@ internal sealed class ProfileViewController(
         var vm = new PublicPopoverViewModel
         {
             UserId = info.Id,
-            RoleLabels = roleLabels
+            RoleLabels = roleLabels,
         };
 
         return PartialView("_HumanPopoverPublic", vm);

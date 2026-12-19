@@ -1,13 +1,15 @@
-using System.Globalization;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
 using Humans.Finance.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Authorization;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
+using Humans.Store.Domain;
 using Humans.Store.Mcp;
+using Humans.Store.Models;
 using Humans.Store.Services;
 using Humans.Store.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
@@ -26,10 +28,10 @@ public sealed class Section :
     SectionBase,
     ISectionRoles,
     ISectionAdminNav,
+    ISectionHandovers,
     ISectionPermissions,
     ISectionPolicies,
-    ISectionSettings,
-    ISectionBackfills
+    ISectionSettings
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -40,6 +42,17 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [ProductState.Active] = "bg-success",
+            [ProductState.Inactive] = "bg-secondary",
+            [InvoiceBookingState.NotBooked] = "bg-warning text-dark",
+            [InvoiceBookingState.WaitingForFeed] = "bg-warning text-dark",
+            [InvoiceBookingState.Booked] = "bg-success",
+            [InvoiceBookingState.Stopped] = "bg-danger",
+            [InvoiceBookingState.NeedsReview] = "bg-danger",
+        });
+
         services.AddSingleton<IAuditActionContributor, StoreAuditActions>();
 
         services.AddSectionDbContext<StoreDbContext>(sentinelTable: "store_orders");
@@ -65,8 +78,8 @@ public sealed class Section :
             AdminLink<StoreAdminController>("Summary", nameof(StoreAdminController.Summary), "fa-solid fa-chart-column", StorePolicies.Read),
             AdminLink<StoreAdminController>("Payments", nameof(StoreAdminController.Payments), "fa-solid fa-credit-card", StorePolicies.Read),
             AdminLink<StoreAdminController>("Team transfers", nameof(StoreAdminController.Transfers), "fa-solid fa-right-left", StorePolicies.Read),
-            AdminLink<StoreAdminController>("Order years", nameof(StoreAdminController.OrderYears), "fa-solid fa-calendar-check", StorePolicies.Read)
-        ])
+            AdminLink<StoreAdminController>("Order years", nameof(StoreAdminController.OrderYears), "fa-solid fa-calendar-check", StorePolicies.Read),
+        ]),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
@@ -80,30 +93,10 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("store", "Settings_TabStore", typeof(StoreSettingsTabViewComponent), StorePolicies.Manage)
+        new SettingsTab("store", "Settings_TabStore", typeof(StoreSettingsTabViewComponent), StorePolicies.Manage),
     ];
 
-    internal const string EventIdsKey = "store.event-ids";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(EventIdsKey, "Store",
-            "Give every store product and order the event of its year",
-            "Store products and orders without an event id, and the year fallback that reads them",
-            EventIdsStatusAsync, ApplyEventIdsAsync),
-    ];
-
-    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Year", "Products", "Orders", "Event"],
-            [.. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[
-                    p.Year.ToString(CultureInfo.InvariantCulture),
-                    p.Products.ToString(CultureInfo.InvariantCulture),
-                    p.Orders.ToString(CultureInfo.InvariantCulture),
-                    p.Event.EventName])]);
-
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<Service>().StampEventIdsAsync(ct);
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [

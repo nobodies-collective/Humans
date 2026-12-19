@@ -269,7 +269,7 @@ public class DriveActivityMonitorServiceTests
             .Returns((string?)null);
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns([
-                BuildUserInfoWithNullEmail(new UserExternalLoginInfo("Google", "99"))
+                BuildUserInfoWithNullEmail(new UserExternalLoginInfo("Google", "99")),
             ]);
 
         var count = await _service.CheckForAnomalousActivityAsync();
@@ -303,7 +303,7 @@ public class DriveActivityMonitorServiceTests
             .Returns([
                 BuildUserInfo(
                     "userinfo@example.com",
-                    new UserExternalLoginInfo("Google", "42"))
+                    new UserExternalLoginInfo("Google", "42")),
             ]);
 
         var count = await _service.CheckForAnomalousActivityAsync();
@@ -371,7 +371,7 @@ public class DriveActivityMonitorServiceTests
                     new UserExternalLoginInfo("Google", "42")),
                 BuildUserInfo(
                     "second@example.com",
-                    new UserExternalLoginInfo("Google", "42"))
+                    new UserExternalLoginInfo("Google", "42")),
             ]);
 
         var count = await _service.CheckForAnomalousActivityAsync();
@@ -521,7 +521,7 @@ public class DriveActivityMonitorServiceTests
         var act = async () => await _service.CheckForAnomalousActivityAsync(
 );
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*all 1 resource(s) failed*");
         await _auditLog.Received(1).LogAsync(
             GoogleAuditActions.AnomalousPermissionDetected,
             TeamGoogleResource.AuditSubjectType,
@@ -637,7 +637,7 @@ public class DriveActivityMonitorServiceTests
         Url: null);
 
     private UserInfo BuildUserInfo(string email, params UserExternalLoginInfo[] externalLogins) =>
-        new(
+        new UserInfo(
             Guid.NewGuid(),
             BurnerName: email,
             PreferredLanguage: "en",
@@ -650,10 +650,10 @@ public class DriveActivityMonitorServiceTests
             ExternalSourceId: null,
             MergedToUserId: null,
             MergedAt: null,
-            IdentityEmailColumn: email,
+            IdentityEmailColumn: null,
             UserEmails: [],
             ExternalLogins: externalLogins,
-            Profile: null);
+            Profile: null).WithEmail(email);
 
     private UserInfo BuildUserInfoWithNullEmail(params UserExternalLoginInfo[] externalLogins) =>
         new(
@@ -683,7 +683,7 @@ public class DriveActivityMonitorServiceTests
                 new DriveActivityActor(
                     KnownUserPersonName: actorPersonName,
                     IsAdministrator: false,
-                    IsSystem: false)
+                    IsSystem: false),
             ],
             PermissionChange: new DriveActivityPermissionChange(
                 AddedPermissions:
@@ -693,7 +693,7 @@ public class DriveActivityMonitorServiceTests
                         UserPersonName: targetUser,
                         GroupEmail: null,
                         DomainName: null,
-                        IsAnyone: false)
+                        IsAnyone: false),
                 ],
                 RemovedPermissions: []));
 

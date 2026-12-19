@@ -37,11 +37,9 @@ internal sealed class GovernanceApplicationsController(
 
         var viewModel = new ApplicationIndexViewModel
         {
-            Applications = applications
-                .OrderByDescending(a => a.SubmittedAt)
-                .ToList(),
+            Applications = [.. applications.OrderByDescending(a => a.SubmittedAt)],
             CanSubmitNew = !applications.Any(a => a.Status == ApplicationStatus.Submitted),
-            IsApprovedColaborador = isApprovedColaborador
+            IsApprovedColaborador = isApprovedColaborador,
         };
 
         return View("~/Views/Governance/Applications/Index.cshtml", viewModel);
@@ -65,7 +63,7 @@ internal sealed class GovernanceApplicationsController(
 
         return View("~/Views/Governance/Applications/Create.cshtml", new ApplicationCreateViewModel
         {
-            MembershipTier = isApprovedColaborador ? MembershipTier.Asociado : MembershipTier.Colaborador
+            MembershipTier = isApprovedColaborador ? MembershipTier.Asociado : MembershipTier.Colaborador,
         });
     }
 
@@ -88,6 +86,7 @@ internal sealed class GovernanceApplicationsController(
             var result = await applicationDecisionService.SubmitAsync(
                 CurrentUserId, model.MembershipTier, model.Motivation ?? string.Empty,
                 model.AdditionalInfo, model.SignificantContribution, model.RoleUnderstanding,
+                model.AsociadoCriteria.Aggregate(AsociadoCriteria.None, (all, one) => all | one),
                 CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
 
             if (!result.Success)
@@ -125,11 +124,12 @@ internal sealed class GovernanceApplicationsController(
             "MotivationRequired" => (nameof(ApplicationCreateViewModel.Motivation), "Governance_Application_MotivationRequired"),
             "SignificantContributionRequired" => (nameof(ApplicationCreateViewModel.SignificantContribution), "Governance_Application_SignificantContributionRequired"),
             "RoleUnderstandingRequired" => (nameof(ApplicationCreateViewModel.RoleUnderstanding), "Governance_Application_RoleUnderstandingRequired"),
+            "AsociadoCriteriaRequired" => (nameof(ApplicationCreateViewModel.AsociadoCriteria), "Governance_Application_AsociadoCriteriaRequired"),
             "MotivationLength" => (nameof(ApplicationCreateViewModel.Motivation), "Governance_Application_MotivationLength"),
             "AdditionalInfoTooLong" => (nameof(ApplicationCreateViewModel.AdditionalInfo), "Governance_Application_AdditionalInfoTooLong"),
             "SignificantContributionTooLong" => (nameof(ApplicationCreateViewModel.SignificantContribution), "Governance_Application_SignificantContributionTooLong"),
             "RoleUnderstandingTooLong" => (nameof(ApplicationCreateViewModel.RoleUnderstanding), "Governance_Application_RoleUnderstandingTooLong"),
-            _ => (null, null)
+            _ => (null, null),
         };
         if (fieldError.Field is not null)
             ModelState.AddModelError(fieldError.Field, localizer[fieldError.ResourceKey!].Value);
@@ -150,15 +150,14 @@ internal sealed class GovernanceApplicationsController(
             AdditionalInfo = application.AdditionalInfo,
             SignificantContribution = application.SignificantContribution,
             RoleUnderstanding = application.RoleUnderstanding,
+            AsociadoCriteria = application.AsociadoCriteria,
             MembershipTier = application.MembershipTier,
             SubmittedAt = application.SubmittedAt,
             ResolvedAt = application.ResolvedAt,
             ReviewedByUserId = application.ReviewedByUserId,
             DecisionNote = application.DecisionNote,
             CanWithdraw = application.CanWithdraw,
-            History = application.History
-                .OrderByDescending(h => h.ChangedAt)
-                .ToList()
+            History = [.. application.History.OrderByDescending(h => h.ChangedAt)],
         };
 
         return View("~/Views/Governance/Applications/Details.cshtml", viewModel);
@@ -207,7 +206,7 @@ internal sealed class GovernanceApplicationsController(
             StatusBadgeClass = EnumBadgeMap.For(a.Status),
             SubmittedAt = a.SubmittedAt,
             MotivationPreview = a.Motivation.Truncate(103, "..."),
-            MembershipTier = a.MembershipTier
+            MembershipTier = a.MembershipTier,
         }).ToList();
 
         var viewModel = new AdminApplicationListViewModel
@@ -218,7 +217,7 @@ internal sealed class GovernanceApplicationsController(
             UserIdFilter = userId,
             TotalCount = totalCount,
             PageNumber = page,
-            PageSize = pageSize
+            PageSize = pageSize,
         };
 
         return View("~/Views/Governance/Applications/Admin.cshtml", viewModel);
@@ -245,15 +244,14 @@ internal sealed class GovernanceApplicationsController(
             AdditionalInfo = application.AdditionalInfo,
             SignificantContribution = application.SignificantContribution,
             RoleUnderstanding = application.RoleUnderstanding,
+            AsociadoCriteria = application.AsociadoCriteria,
             MembershipTier = application.MembershipTier,
             Language = application.Language,
             SubmittedAt = application.SubmittedAt,
             ReviewedByUserId = application.ReviewedByUserId,
             DecisionNote = application.DecisionNote,
             CanApproveReject = application.CanApproveReject,
-            History = application.History
-                .OrderByDescending(h => h.ChangedAt)
-                .ToList()
+            History = [.. application.History.OrderByDescending(h => h.ChangedAt)],
         };
 
         return View("~/Views/Governance/Applications/AdminDetail.cshtml", viewModel);

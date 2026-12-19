@@ -28,7 +28,6 @@ public sealed record CampSettingsInfo(
     public IReadOnlyList<CampEventRegistration> OpenEvents => [.. Events.Where(e => e.RegistrationOpen)];
 }
 
-/// <summary>A Settings event and whether camp registration is open for it.</summary>
 public sealed record CampEventRegistration(Guid EventSettingsId, string EventName, int Year, bool RegistrationOpen)
 {
     /// <summary>Gate opening date for event selection and presentation ordering.</summary>
@@ -141,10 +140,10 @@ public sealed record CampSeasonInfo(
     public bool IsPublic => Status is CampSeasonStatus.Active or CampSeasonStatus.Full;
 
     public IReadOnlyList<CampSeasonMemberInfo> ActiveMembers =>
-        Members.Where(member => member.Status == CampMemberStatus.Active).ToList();
+        [.. Members.Where(member => member.Status == CampMemberStatus.Active)];
 
     public IReadOnlyList<CampSeasonMemberInfo> PendingMembers =>
-        Members.Where(member => member.Status == CampMemberStatus.Pending).ToList();
+        [.. Members.Where(member => member.Status == CampMemberStatus.Pending)];
 
     public CampMembershipState GetMembershipState(Guid userId)
     {
@@ -193,7 +192,7 @@ public enum CampMemberStatusSummary
     /// <summary>The open season has no row for this human.</summary>
     None,
     Pending,
-    Active
+    Active,
 }
 
 public record CampSeasonData(

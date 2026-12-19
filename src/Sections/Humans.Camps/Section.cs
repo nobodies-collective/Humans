@@ -3,9 +3,9 @@ using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models;
+using Humans.Base.Models.Tables;
 using Humans.Camps.Authorization;
 using Humans.Camps.ViewComponents;
-using Humans.CityPlanning.Contracts;
 using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Google.Contracts;
@@ -39,7 +39,7 @@ public sealed class Section :
     ISectionAdminNav,
     ISectionAdminTiles,
     ISectionChrome,
-    ISectionBackfills,
+    ISectionHandovers,
     ISectionHelp,
     ISectionNav,
     ISectionPermissions,
@@ -63,12 +63,29 @@ public sealed class Section :
     [
         new(CampsRoles.CampsAdmin, "Camps Admin",
             "Masters of the camp universe. They review registrations, manage settings, and keep the camp ecosystem running smoothly season after season.",
-            "fa-solid fa-campground",
-            FormerNames: ["CampAdmin"]),
+            "fa-solid fa-campground"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [CampSeasonStatus.Pending] = "bg-warning text-dark",
+            [CampSeasonStatus.Active] = "bg-success",
+            [CampSeasonStatus.Full] = "bg-warning text-dark",
+            [CampSeasonStatus.Rejected] = "bg-danger",
+            [CampSeasonStatus.Withdrawn] = "bg-secondary",
+            [CampMemberStatus.Pending] = "bg-warning text-dark",
+            [CampMemberStatus.Active] = "bg-success",
+            [CampMemberStatus.Removed] = "bg-secondary",
+            [CampCardState.AcceptingMembers] = "bg-success",
+            [CampEeState.OverCap] = "bg-warning text-dark",
+            [CampComplianceState.Complete] = "bg-success",
+            [CampRegistrationState.Open] = "bg-success",
+            [CampRegistrationState.Closed] = "bg-secondary",
+            [CampRoleSlotState.OverCapacity] = "bg-warning text-dark",
+        });
+
         services.AddMcpServer().WithTools<CampsTool>();
         services.AddSingleton<IAuditActionContributor, CampsAuditActions>();
         services.AddSingleton<INotificationSourceContributor, CampsNotificationSources>();
@@ -152,8 +169,8 @@ public sealed class Section :
                 Of("Edit own camp", ("Volunteer", Denied), ("Camp Lead", Allowed), ("CampsAdmin", Allowed)),
                 Of("Approve/reject camps", ("Volunteer", Denied), ("Camp Lead", Denied), ("CampsAdmin", Allowed)),
                 Of("Camp settings", ("Volunteer", Denied), ("Camp Lead", Denied), ("CampsAdmin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     private static readonly AdminNavItem OverviewLink =
@@ -161,7 +178,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new("camps.overview", "Barrios", null, Weight: 30) { Tools = [OverviewLink with { Label = "Barrios" }] }
+        new("camps.overview", "Barrios", null, Weight: 30) { Tools = [OverviewLink with { Label = "Barrios" }] },
     ];
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -169,48 +186,11 @@ public sealed class Section :
         AdminGroup([
             OverviewLink,
             AdminLink<CampAdminController>("Roles", nameof(CampAdminController.Roles), "fa-solid fa-user-tag", CampsPolicies.Read, weight: 10),
-            AdminLink<CampComplianceController>("Compliance", nameof(CampComplianceController.Compliance), "fa-solid fa-clipboard-check", CampsPolicies.Compliance, weight: 20)
-        ])
+            AdminLink<CampComplianceController>("Compliance", nameof(CampComplianceController.Compliance), "fa-solid fa-clipboard-check", CampsPolicies.Compliance, weight: 20),
+        ]),
     ];
 
-    internal const string RegistrationInfoCopyKey = "camps.registration-info-from-city-planning";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(RegistrationInfoCopyKey, "Camps",
-            "Copy each event's Register page info from City Planning's settings onto the Camps event row",
-            "City Planning's registration_info column and the Register page fallback that reads it",
-            RegistrationInfoCopyStatusAsync, ApplyRegistrationInfoCopyAsync),
-    ];
-
-    private static async Task<IReadOnlyList<(CampEventRegistration Event, string Info)>> PendingRegistrationInfoCopiesAsync(
-        IServiceProvider sp, CancellationToken ct)
-    {
-        var cityPlanning = sp.GetRequiredService<ICityPlanningService>();
-        var pending = new List<(CampEventRegistration, string)>();
-        foreach (var ev in await sp.GetRequiredService<ICampManagement>().GetRegistrationByEventAsync(ct))
-        {
-            if (ev.RegistrationInfo is not null) continue;
-            if (await cityPlanning.GetLegacyRegistrationInfoAsync(ev.EventSettingsId, ct) is { } info
-                && !string.IsNullOrWhiteSpace(info))
-                pending.Add((ev, info));
-        }
-        return pending;
-    }
-
-    private static async Task<BackfillStatus> RegistrationInfoCopyStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Event", "Registration info from City Planning"],
-            [.. (await PendingRegistrationInfoCopiesAsync(sp, ct))
-                .Select(p => (IReadOnlyList<string>)[p.Event.EventName, p.Info])]);
-
-    private static async Task<int> ApplyRegistrationInfoCopyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
-    {
-        var camps = sp.GetRequiredService<ICampManagement>();
-        var pending = await PendingRegistrationInfoCopiesAsync(sp, ct);
-        foreach (var (ev, info) in pending)
-            await camps.SetRegistrationInfoAsync(ev.EventSettingsId, info, ct);
-        return pending.Count;
-    }
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [RegistrationInfoHandover.Handover];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 
@@ -246,7 +226,7 @@ public sealed class Section :
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
         new SettingsTab("barrios", "Settings_TabBarrios", typeof(CampBarriosSettingsTabViewComponent), CampsPolicies.Manage),
-        new SettingsTab("free-camping", "Settings_TabFreeCamping", typeof(FreeCampingSettingsTabViewComponent), FreeCampingManage)
+        new SettingsTab("free-camping", "Settings_TabFreeCamping", typeof(FreeCampingSettingsTabViewComponent), FreeCampingManage),
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() => [new(UserPartSlots.Profile, typeof(MyCampsViewComponent))];

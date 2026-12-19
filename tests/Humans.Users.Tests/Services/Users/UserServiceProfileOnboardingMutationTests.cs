@@ -61,33 +61,33 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             await record.Should().NotThrowAsync();
     }
 
+    public static Xunit.TheoryData<string, string, bool, bool, string> ExpectedRefusals => new()
+    {
+        { "invalid", "invalid", true, false, "Validation_EmailAddress" },
+        { "overlong", new string('a', 245) + "@example.com", true, false, "Validation_EmailAddress" },
+        { "duplicate", "held@example.com", true, true, "Users_Profile_EmailAlreadyAdded" },
+        { "missing", "held@example.com", false, false, "Users_EmailUpdate_AccountUnavailable" },
+    };
+
     [HumansTheory]
-    [InlineData("invalid", "Validation_EmailAddress")]
-    [InlineData("overlong", "Validation_EmailAddress")]
-    [InlineData("duplicate", "Users_Profile_EmailAlreadyAdded")]
-    [InlineData("missing", "Users_EmailUpdate_AccountUnavailable")]
-    public async Task AddUserEmailAsync_ExpectedRefusal_DoesNotAddRow(string kind, string errorKey)
+    [Xunit.MemberData(nameof(ExpectedRefusals))]
+    public async Task AddUserEmailAsync_ExpectedRefusal_DoesNotAddRow(
+        string kind, string email, bool userExists, bool addressHeld, string errorKey)
     {
         var userId = Guid.NewGuid();
         var repository = Substitute.For<IUserRepository>();
-        if (!string.Equals(kind, "missing", StringComparison.Ordinal))
+        if (userExists)
             repository.GetByIdAsync(userId, Arg.Any<CancellationToken>()).Returns(new User { Id = userId });
         repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(string.Equals(kind, "duplicate", StringComparison.Ordinal)
+            .Returns(addressHeld
                 ? [new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "held@example.com" }]
                 : []);
         var service = new UserService(repository, _fileStorage, Clock, NullLogger<UserService>.Instance, AuditLog);
 
-        var email = kind switch
-        {
-            "invalid" => "invalid",
-            "overlong" => new string('a', 245) + "@example.com",
-            _ => "held@example.com"
-        };
         var result = await service.AddUserEmailAsync(userId,
             new UserEmailAddCommand(email, IsVerified: true));
 
-        result.ErrorKey.Should().Be(errorKey);
+        result.ErrorKey.Should().Be(errorKey, because: kind);
         result.Added.Should().BeFalse();
         result.EmailId.Should().Be(Guid.Empty);
         await repository.DidNotReceive().AddUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>());
@@ -159,7 +159,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             UserId = userId,
             Email = "unverified@example.com",
             IsVerified = false,
-            IsPrimary = false
+            IsPrimary = false,
         });
         await Db.SaveChangesAsync();
         var targetId = string.Equals(refusal, "unverified-primary", StringComparison.Ordinal) ? rowId : Guid.NewGuid();
@@ -213,7 +213,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             UserService.ContactFields,
             UserService.UserEmails,
             UserService.VolunteerHistory,
-            UserService.Languages
+            UserService.Languages,
         ]);
         System.Text.Json.JsonSerializer.Serialize(slices.Single(s =>
             string.Equals(s.SectionName, UserService.MergedProfiles, StringComparison.Ordinal)).Data)
@@ -736,17 +736,17 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     }
 
     [HumansTheory]
-    [InlineData("deleted", false, false)]
-    [InlineData("merged", true, false)]
-    [InlineData("deleted", true, true)]
-    [InlineData("merged", true, true)]
-    public async Task EmailInsertion_Tombstone_DoesNotRecreatePersonalData(string kind, bool verified, bool reconcile)
+    [InlineData(UserState.Deleted, false, false)]
+    [InlineData(UserState.Merged, true, false)]
+    [InlineData(UserState.Deleted, true, true)]
+    [InlineData(UserState.Merged, true, true)]
+    public async Task EmailInsertion_Tombstone_DoesNotRecreatePersonalData(UserState state, bool verified, bool reconcile)
     {
         var userId = Guid.NewGuid();
         var user = SeedUser(userId);
-        user.State = kind switch { "deleted" => UserState.Deleted, "merged" => UserState.Merged, _ => UserState.Bare };
-        if (string.Equals(kind, "deleted", StringComparison.Ordinal)) user.Email = $"deleted-{userId:N}@deleted.local";
-        if (string.Equals(kind, "merged", StringComparison.Ordinal))
+        user.State = state;
+        if (state == UserState.Deleted) user.Email = $"deleted-{userId:N}@deleted.local";
+        if (state == UserState.Merged)
         {
             user.MergedAt = Clock.GetCurrentInstant();
             user.MergedToUserId = Guid.NewGuid();
@@ -758,7 +758,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             Func<Task> act = () => _service.ApplyUserEmailReconcilePlanAsync(userId,
                 new UserEmailReconcilePlanCommand(null, null,
                     new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "recreated@example.com", IsVerified = verified }));
-            await act.Should().ThrowAsync<InvalidOperationException>();
+            await act.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("Cannot reconcile email addresses for a*account.");
         }
         else
         {
@@ -788,8 +789,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
                 // ILike needs PostgreSQL; perform the exact-address lookup over the same stored rows.
                 await using var lookup = await DbFactory.CreateDbContextAsync(call.Arg<CancellationToken>());
                 var rows = await lookup.UserEmails.AsNoTracking().ToListAsync(call.Arg<CancellationToken>());
-                return (IReadOnlyList<UserEmail>)rows.Where(email => string.Equals(email.Email, call.ArgAt<string>(0), StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(email.Email, call.ArgAt<string?>(1), StringComparison.OrdinalIgnoreCase)).ToList();
+                return [.. rows.Where(email => string.Equals(email.Email, call.ArgAt<string>(0), StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(email.Email, call.ArgAt<string?>(1), StringComparison.OrdinalIgnoreCase))];
             });
         repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(call => realRepository.GetUserEmailsByUserIdAsync(userId, call.Arg<CancellationToken>()));
@@ -838,19 +839,37 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         await emailService.Received(1).SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [InlineData("add")]
-    [InlineData("verify")]
-    [InlineData("remove")]
-    public async Task EmailWrite_DisconnectAfterCommit_StillRepairsPrimary(string operation)
+    [HumansFact]
+    public Task EmailAdd_DisconnectAfterCommit_StillRepairsPrimary() => AssertDisconnectRepairsPrimaryAsync(
+        targetExists: false, removing: false,
+        write: async (service, userId, target, ct) =>
+            (await service.AddUserEmailAsync(userId, new UserEmailAddCommand(target.Email, IsVerified: true), ct))
+                .Added.Should().BeTrue());
+
+    [HumansFact]
+    public Task EmailVerify_DisconnectAfterCommit_StillRepairsPrimary() => AssertDisconnectRepairsPrimaryAsync(
+        targetExists: true, removing: false,
+        write: async (service, userId, target, ct) =>
+            (await service.UpdateUserEmailAsync(userId, target.Id, new UserEmailUpdateCommand(MarkVerified: true), ct))
+                .Succeeded.Should().BeTrue());
+
+    [HumansFact]
+    public Task EmailRemove_DisconnectAfterCommit_StillRepairsPrimary() => AssertDisconnectRepairsPrimaryAsync(
+        targetExists: true, removing: true,
+        write: async (service, userId, target, ct) =>
+            (await service.RemoveUserEmailAsync(userId, target.Id, new UserEmailRemoveCommand(UserEmailRemovalMode.PlainEmail), ct))
+                .Should().BeTrue());
+
+    private async Task AssertDisconnectRepairsPrimaryAsync(
+        bool targetExists, bool removing, Func<UserService, Guid, UserEmail, CancellationToken, Task> write)
     {
         using var request = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         var target = new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "target@example.com" };
         var survivor = new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "survivor@example.com", IsVerified = true };
         var rows = new List<UserEmail>();
-        if (!string.Equals(operation, "add", StringComparison.Ordinal)) rows.Add(target);
-        if (string.Equals(operation, "remove", StringComparison.Ordinal))
+        if (targetExists) rows.Add(target);
+        if (removing)
         {
             target.IsVerified = target.IsPrimary = true;
             rows.Add(survivor);
@@ -863,7 +882,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Task.FromResult<IReadOnlyList<UserEmail>>(rows.ToList());
+            return Task.FromResult<IReadOnlyList<UserEmail>>([.. rows]);
         });
         repository.AddUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>()).Returns(async call =>
         {
@@ -889,15 +908,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         });
         var service = BuildWithUserRepository(repository);
 
-        if (string.Equals(operation, "add", StringComparison.Ordinal))
-            (await service.AddUserEmailAsync(userId, new UserEmailAddCommand(target.Email, IsVerified: true), request.Token))
-                .Added.Should().BeTrue();
-        else if (string.Equals(operation, "verify", StringComparison.Ordinal))
-            (await service.UpdateUserEmailAsync(userId, target.Id, new UserEmailUpdateCommand(MarkVerified: true), request.Token))
-                .Succeeded.Should().BeTrue();
-        else
-            (await service.RemoveUserEmailAsync(userId, target.Id, new UserEmailRemoveCommand(UserEmailRemovalMode.PlainEmail), request.Token))
-                .Should().BeTrue();
+        await write(service, userId, target, request.Token);
 
         request.IsCancellationRequested.Should().BeTrue();
         var remaining = rows.Should().ContainSingle().Which;
@@ -906,12 +917,11 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     }
 
     [HumansTheory]
-    [InlineData(false, false, true)]
-    [InlineData(true, false, true)]
-    [InlineData(true, true, true)]
-    [InlineData(true, false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
     public async Task ReassignAsync_CleansFoldedProfilePictureWithoutTouchingSurvivor(
-        bool versioned, bool cleanupFails, bool targetHasProfile)
+        bool cleanupFails, bool targetHasProfile)
     {
         var sourceUserId = Guid.NewGuid();
         var targetUserId = Guid.NewGuid();
@@ -921,9 +931,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             SeedUser(targetUserId);
         var source = await Db.Profiles.SingleAsync(p => p.Id == sourceProfileId);
         source.ProfilePictureContentType = "image/png";
-        source.ProfilePictureStorageKey = versioned ? $"uploads/profile-pictures/{sourceProfileId}-old.png" : null;
-        var previousKey = source.ProfilePictureStorageKey
-            ?? ProfilePictureStorageKeys.ProfilePictureKey(sourceProfileId, "image/png");
+        var previousKey = $"uploads/profile-pictures/{sourceProfileId}-old.png";
+        source.ProfilePictureStorageKey = previousKey;
         const string survivorKey = "uploads/profile-pictures/survivor.png";
         if (targetHasProfile)
         {
@@ -969,7 +978,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         (source.City, source.CountryCode) = ("Madrid", "ES");
         (source.AdminNotes, source.BoardNotes) = ("Archived admin note", "Archived board note");
         source.ProfilePictureContentType = "image/png";
-        var pictureKey = ProfilePictureStorageKeys.ProfilePictureKey(sourceProfileId, "image/png");
+        var pictureKey = $"uploads/profile-pictures/{sourceProfileId}-old.png";
+        source.ProfilePictureStorageKey = pictureKey;
         var target = await Db.Profiles.SingleAsync(p => p.Id == targetProfileId);
         (target.Bio, target.City, target.CountryCode, target.AdminNotes) = ("Kept bio", "Berlin", "DE", "Kept admin note");
         await Db.SaveChangesAsync();
@@ -1018,12 +1028,12 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             .Returns(call => inner.GetByUserIdReadOnlyAsync(targetUserId, call.Arg<CancellationToken>()));
         repo.ReassignSubAggregatesToUserAsync(sourceUserId, targetUserId, Arg.Any<Instant>(), Arg.Any<Profile?>(), Arg.Any<UserNames?>(), Arg.Any<CancellationToken>())
             .Returns(call => inner.ReassignSubAggregatesToUserAsync(sourceUserId, targetUserId, call.Arg<Instant>(), call.Arg<Profile?>(), call.Arg<UserNames?>(), call.Arg<CancellationToken>()));
-        repo.GetProfilePictureLocationAsync(sourceId, Arg.Any<CancellationToken>()).Returns(call =>
+        repo.GetProfilePictureLocationAsync(sourceUserId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().Should().Be(CancellationToken.None);
             return string.Equals(failureStage, "verification", StringComparison.Ordinal)
                 ? Task.FromException<(string, string?)?>(new IOException("Verification unavailable"))
-                : inner.GetProfilePictureLocationAsync(sourceId, call.Arg<CancellationToken>());
+                : inner.GetProfilePictureLocationAsync(sourceUserId, call.Arg<CancellationToken>());
         });
         var service = new UserService(repo, _fileStorage, Clock, NullLogger<UserService>.Instance, AuditLog);
 

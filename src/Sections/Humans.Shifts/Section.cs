@@ -65,8 +65,7 @@ public sealed class Section :
     [
         new(ShiftsRoles.ShiftsAdmin, "Shifts Admin",
             "The welcoming committee and the rota keepers. They shepherd new humans through onboarding, run shift management system-wide, and make sure no one gets lost along the way.",
-            "fa-solid fa-hand-holding-heart",
-            FormerNames: ["VolunteerCoordinator"]),
+            "fa-solid fa-hand-holding-heart"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -167,6 +166,14 @@ public sealed class Section :
             [ShiftPriority.Normal] = "bg-secondary",
             [ShiftPriority.Important] = "bg-warning text-dark",
             [ShiftPriority.Essential] = "bg-danger",
+
+            [MyShiftState.SignedUp] = "bg-success",
+            [MyShiftState.SignedUpPartly] = "bg-success",
+            [MyShiftState.NeedsHelp] = "bg-warning text-dark",
+
+            [RotaVisibility.Hidden] = "bg-warning text-dark",
+
+            [VolunteerAvailability.Available] = "bg-warning text-dark",
         });
     }
 
@@ -195,8 +202,8 @@ public sealed class Section :
                 Of("Approve/refuse signups", ("Volunteer", Denied), ("Coordinator", Allowed), ("ShiftsAdmin", Allowed)),
                 Of("Voluntell", ("Volunteer", Denied), ("Coordinator", Allowed), ("ShiftsAdmin", Allowed)),
                 Of("Staffing dashboard", ("Volunteer", Denied), ("Coordinator", Allowed), ("ShiftsAdmin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     private static readonly AdminNavItem DashboardLink =
@@ -214,15 +221,15 @@ public sealed class Section :
             WorkloadLink,
             AdminLink<ShiftDashboardController>("Post-event stats", nameof(ShiftDashboardController.PostEventStats), "fa-solid fa-chart-bar", ShiftsPolicies.Read),
             AdminLink<ShiftCopyAdminController>("Copy last event", nameof(ShiftCopyAdminController.Index), "fa-solid fa-copy", PolicyNames.AdminOnly),
-        ])
+        ]),
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
         new AdminTile("shifts.coverage", "Shifts", CoverageAsync, ShiftsPolicies.DepartmentRead, Weight: 10)
         {
-            Tools = [DashboardLink with { Label = "Coverage" }, WorkloadLink]
-        }
+            Tools = [DashboardLink with { Label = "Coverage" }, WorkloadLink],
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> CoverageAsync(IServiceProvider sp, CancellationToken ct)
@@ -296,7 +303,7 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("shifts", "Settings_TabShifts", typeof(ShiftsSettingsTabViewComponent), PolicyNames.AdminOnly)
+        new SettingsTab("shifts", "Settings_TabShifts", typeof(ShiftsSettingsTabViewComponent), PolicyNames.AdminOnly),
     ];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
@@ -318,7 +325,7 @@ public sealed class Section :
             {
                 Description = localizer["Todo_ShiftInfo_Pending"].Value,
                 ActionText = localizer["Todo_ShiftInfo_Action"].Value,
-            }
+            },
         ];
     }
 

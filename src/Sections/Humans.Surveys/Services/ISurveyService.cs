@@ -279,8 +279,7 @@ internal sealed record SurveyDetail(
 
 /// <summary>
 /// One row of the survey list. <see cref="Status"/> is the effective status (a passed end date reads Closed).
-/// <see cref="CanRun"/> (run it, and read its results once closed) and <see cref="CanView"/> (see and rehearse it)
-/// are the viewer's own rights on the row; <see cref="MadeFor"/>
+/// <see cref="CanRun"/> and <see cref="CanView"/> are the viewer's own rights on the row; <see cref="MadeFor"/>
 /// is the work group's name, or null for a survey made for no group.
 /// </summary>
 internal sealed record SurveyAdminSummary(

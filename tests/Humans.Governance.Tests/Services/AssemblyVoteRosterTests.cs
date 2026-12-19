@@ -172,7 +172,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                 UserName = "a@x.com",
                 Email = "a@x.com",
                 PreferredLanguage = "en",
-                State = UserState.Active
+                State = UserState.Active,
             }),
             [suspended] = UserInfoFixtures.FromUser(new User
             {
@@ -181,8 +181,8 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                 UserName = "s@x.com",
                 Email = "s@x.com",
                 PreferredLanguage = "en",
-                State = UserState.Suspended
-            })
+                State = UserState.Suspended,
+            }),
         };
         _fx.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(map));
@@ -198,7 +198,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Roster_IsNeverRecomputed_LateAsociadoIsNotOnItAndCannotVote()
+    public async Task Roster_IsNeverRecomputed_LateAsociadoCannotVote()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var earlyAsociado = Guid.NewGuid();
@@ -225,7 +225,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Roster_IsNeverRecomputed_MemberWhoLostTermMidVoteKeepsTheirBallot()
+    public async Task Roster_IsNeverRecomputed_LostTermMemberKeepsBallot()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var asociado = Guid.NewGuid();

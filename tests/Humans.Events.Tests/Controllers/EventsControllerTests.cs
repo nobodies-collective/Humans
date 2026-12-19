@@ -70,7 +70,7 @@ public class EventsControllerTests
         var controller = new EventsAdminController(_guide, _settings,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<EventsAdminController>.Instance, _users)
         {
-            ControllerContext = BuildController(Guid.NewGuid()).ControllerContext
+            ControllerContext = BuildController(Guid.NewGuid()).ControllerContext,
         };
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers(options => options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider()));
@@ -84,14 +84,14 @@ public class EventsControllerTests
             ["MaxPrintSlots"] = printLimit,
             ["SubmissionOpenAt"] = "2026-07-01T12:00",
             ["SubmissionCloseAt"] = "2026-07-31T12:00",
-            ["GuidePublishAt"] = "2026-08-01T12:00"
+            ["GuidePublishAt"] = "2026-08-01T12:00",
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(GuideSettingsViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(GuideSettingsViewModel)
+            CacheToken = typeof(GuideSettingsViewModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -120,25 +120,90 @@ public class EventsControllerTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("CreateCategory", "IsSensitive", false)]
-    [Xunit.InlineData("CreateCategory", "IsActive", false)]
-    [Xunit.InlineData("CreateCategory", "DisplayOrder", false)]
-    [Xunit.InlineData("CreateCategory", "", false)]
-    [Xunit.InlineData("CreateCategory", "", true)]
-    [Xunit.InlineData("EditCategory", "IsSensitive", false)]
-    [Xunit.InlineData("EditCategory", "IsActive", false)]
-    [Xunit.InlineData("EditCategory", "DisplayOrder", false)]
-    [Xunit.InlineData("EditCategory", "", false)]
-    [Xunit.InlineData("EditCategory", "", true)]
-    [Xunit.InlineData("CreateVenue", "IsActive", false)]
-    [Xunit.InlineData("CreateVenue", "DisplayOrder", false)]
-    [Xunit.InlineData("CreateVenue", "", false)]
-    [Xunit.InlineData("CreateVenue", "", true)]
-    [Xunit.InlineData("EditVenue", "IsActive", false)]
-    [Xunit.InlineData("EditVenue", "DisplayOrder", false)]
-    [Xunit.InlineData("EditVenue", "", false)]
-    [Xunit.InlineData("EditVenue", "", true)]
-    public async Task TaxonomyForms_MissingMetadata_SaveNothing(string action, string omitted, bool choice)
+    [Xunit.InlineData("IsSensitive")]
+    [Xunit.InlineData("IsActive")]
+    [Xunit.InlineData("DisplayOrder")]
+    public Task CreateCategory_MissingMetadata_SavesNothing(string omitted) =>
+        AssertMissingRefusedAsync(typeof(EventCategoryFormViewModel), (c, _, m) => c.CreateCategory((EventCategoryFormViewModel)m), omitted);
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public Task CreateCategory_ExplicitChoices_AreSaved(bool choice) =>
+        AssertChoiceSavedAsync(typeof(EventCategoryFormViewModel), (c, _, m) => c.CreateCategory((EventCategoryFormViewModel)m), choice);
+
+    [HumansTheory]
+    [Xunit.InlineData("IsSensitive")]
+    [Xunit.InlineData("IsActive")]
+    [Xunit.InlineData("DisplayOrder")]
+    public Task EditCategory_MissingMetadata_SavesNothing(string omitted) =>
+        AssertMissingRefusedAsync(typeof(EventCategoryFormViewModel), (c, id, m) => c.EditCategory(id, (EventCategoryFormViewModel)m), omitted);
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public Task EditCategory_ExplicitChoices_AreSaved(bool choice) =>
+        AssertChoiceSavedAsync(typeof(EventCategoryFormViewModel), (c, id, m) => c.EditCategory(id, (EventCategoryFormViewModel)m), choice);
+
+    [HumansTheory]
+    [Xunit.InlineData("IsActive")]
+    [Xunit.InlineData("DisplayOrder")]
+    public Task CreateVenue_MissingMetadata_SavesNothing(string omitted) =>
+        AssertMissingRefusedAsync(typeof(GuideVenueFormViewModel), (c, _, m) => c.CreateVenue((GuideVenueFormViewModel)m), omitted);
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public Task CreateVenue_ExplicitChoices_AreSaved(bool choice) =>
+        AssertChoiceSavedAsync(typeof(GuideVenueFormViewModel), (c, _, m) => c.CreateVenue((GuideVenueFormViewModel)m), choice);
+
+    [HumansTheory]
+    [Xunit.InlineData("IsActive")]
+    [Xunit.InlineData("DisplayOrder")]
+    public Task EditVenue_MissingMetadata_SavesNothing(string omitted) =>
+        AssertMissingRefusedAsync(typeof(GuideVenueFormViewModel), (c, id, m) => c.EditVenue(id, (GuideVenueFormViewModel)m), omitted);
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public Task EditVenue_ExplicitChoices_AreSaved(bool choice) =>
+        AssertChoiceSavedAsync(typeof(GuideVenueFormViewModel), (c, id, m) => c.EditVenue(id, (GuideVenueFormViewModel)m), choice);
+
+    private async Task AssertMissingRefusedAsync(
+        Type formType, Func<EventsAdminController, Guid, object, Task<IActionResult>> submit, string omitted)
+    {
+        var (result, controller, model, writes) = await SubmitTaxonomyFormAsync(formType, submit, omitted, false);
+
+        result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
+        controller.ModelState[omitted]!.Errors.Should().ContainSingle();
+        writes.Should().BeEmpty();
+    }
+
+    private async Task AssertChoiceSavedAsync(
+        Type formType, Func<EventsAdminController, Guid, object, Task<IActionResult>> submit, bool choice)
+    {
+        var (result, controller, _, writes) = await SubmitTaxonomyFormAsync(formType, submit, null, choice);
+
+        result.Should().BeOfType<RedirectToActionResult>();
+        controller.ModelState.IsValid.Should().BeTrue();
+        var saved = writes.Should().ContainSingle().Which.GetArguments()[0];
+        if (saved is EventCategory category)
+        {
+            category.IsSensitive.Should().Be(choice);
+            category.IsActive.Should().Be(choice);
+            category.DisplayOrder.Should().Be(0);
+        }
+        else
+        {
+            var venue = saved.Should().BeOfType<EventVenue>().Which;
+            venue.IsActive.Should().Be(choice);
+            venue.DisplayOrder.Should().Be(0);
+        }
+    }
+
+    private async Task<(IActionResult Result, EventsAdminController Controller, object Model,
+        IReadOnlyList<NSubstitute.Core.ICall> Writes)> SubmitTaxonomyFormAsync(
+        Type type, Func<EventsAdminController, Guid, object, Task<IActionResult>> submit, string? omitted, bool choice)
     {
         var id = Guid.NewGuid();
         _guide.GetCategoryAsync(id, Arg.Any<CancellationToken>())
@@ -148,7 +213,7 @@ public class EventsControllerTests
         var controller = new EventsAdminController(_guide, _settings,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<EventsAdminController>.Instance, _users)
         {
-            ControllerContext = BuildController(Guid.NewGuid()).ControllerContext
+            ControllerContext = BuildController(Guid.NewGuid()).ControllerContext,
         };
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -162,16 +227,14 @@ public class EventsControllerTests
             ["Slug"] = "updated-category",
             ["DisplayOrder"] = "0",
             ["IsActive"] = choice ? "true" : "false",
-            ["IsSensitive"] = choice ? "true" : "false"
+            ["IsSensitive"] = choice ? "true" : "false",
         };
-        if (omitted.Length > 0) fields.Remove(omitted);
-        var type = action.EndsWith("Category", StringComparison.Ordinal)
-            ? typeof(EventCategoryFormViewModel) : typeof(GuideVenueFormViewModel);
+        if (omitted is not null) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(type);
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = type
+            CacheToken = type,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -180,141 +243,143 @@ public class EventsControllerTests
         var model = binding.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
 
-        var result = action switch
-        {
-            "CreateCategory" => await controller.CreateCategory((EventCategoryFormViewModel)model),
-            "EditCategory" => await controller.EditCategory(id, (EventCategoryFormViewModel)model),
-            "CreateVenue" => await controller.CreateVenue((GuideVenueFormViewModel)model),
-            _ => await controller.EditVenue(id, (GuideVenueFormViewModel)model)
-        };
+        var result = await submit(controller, id, model);
         var writes = _guide.ReceivedCalls().Where(call => call.GetMethodInfo().Name is
             nameof(IEventManagement.CreateCategoryAsync) or nameof(IEventManagement.UpdateCategoryAsync)
             or nameof(IEventManagement.CreateVenueAsync) or nameof(IEventManagement.UpdateVenueAsync)).ToList();
-        if (omitted.Length > 0)
-        {
-            result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
-            controller.ModelState[omitted]!.Errors.Should().ContainSingle();
-            writes.Should().BeEmpty();
-        }
-        else
-        {
-            result.Should().BeOfType<RedirectToActionResult>();
-            controller.ModelState.IsValid.Should().BeTrue();
-            var saved = writes.Should().ContainSingle().Which.GetArguments()[0];
-            if (saved is EventCategory category)
-            {
-                category.IsSensitive.Should().Be(choice);
-                category.IsActive.Should().Be(choice);
-                category.DisplayOrder.Should().Be(0);
-            }
-            else
-            {
-                var venue = saved.Should().BeOfType<EventVenue>().Which;
-                venue.IsActive.Should().Be(choice);
-                venue.DisplayOrder.Should().Be(0);
-            }
-        }
+        return (result, controller, model, writes);
     }
 
     [HumansTheory]
-    [Xunit.InlineData("Create", "StartTime")]
-    [Xunit.InlineData("Create", "DurationMinutes")]
-    [Xunit.InlineData("Create", "IsRecurring")]
-    [Xunit.InlineData("Create", "IsAllDay")]
-    [Xunit.InlineData("Create", "validFalse")]
-    [Xunit.InlineData("Create", "validTrue")]
-    [Xunit.InlineData("Update", "StartTime")]
-    [Xunit.InlineData("Update", "DurationMinutes")]
-    [Xunit.InlineData("Update", "IsRecurring")]
-    [Xunit.InlineData("Update", "IsAllDay")]
-    [Xunit.InlineData("Update", "validFalse")]
-    [Xunit.InlineData("Update", "validTrue")]
-    [Xunit.InlineData("BarrioCreate", "StartTime")]
-    [Xunit.InlineData("BarrioCreate", "DurationMinutes")]
-    [Xunit.InlineData("BarrioCreate", "IsRecurring")]
-    [Xunit.InlineData("BarrioCreate", "validFalse")]
-    [Xunit.InlineData("BarrioCreate", "validTrue")]
-    [Xunit.InlineData("BarrioUpdate", "StartTime")]
-    [Xunit.InlineData("BarrioUpdate", "DurationMinutes")]
-    [Xunit.InlineData("BarrioUpdate", "IsRecurring")]
-    [Xunit.InlineData("BarrioUpdate", "validFalse")]
-    [Xunit.InlineData("BarrioUpdate", "validTrue")]
-    [Xunit.InlineData("AdminIndividual", "StartTime")]
-    [Xunit.InlineData("AdminIndividual", "DurationMinutes")]
-    [Xunit.InlineData("AdminIndividual", "IsRecurring")]
-    [Xunit.InlineData("AdminIndividual", "IsAllDay")]
-    [Xunit.InlineData("AdminIndividual", "validFalse")]
-    [Xunit.InlineData("AdminIndividual", "validTrue")]
-    [Xunit.InlineData("AdminCamp", "StartTime")]
-    [Xunit.InlineData("AdminCamp", "DurationMinutes")]
-    [Xunit.InlineData("AdminCamp", "IsRecurring")]
-    [Xunit.InlineData("AdminCamp", "PriorityRank")]
-    [Xunit.InlineData("AdminCamp", "validBlankRank")]
-    [Xunit.InlineData("AdminCamp", "validFalse")]
-    [Xunit.InlineData("AdminCamp", "validTrue")]
-    [Xunit.InlineData("Create", "invalidTimeNegative")]
-    [Xunit.InlineData("Create", "invalidTimeDays")]
-    [Xunit.InlineData("Create", "invalidTimeOverflow")]
-    [Xunit.InlineData("Create", "validLastMinute")]
-    [Xunit.InlineData("Update", "invalidTimeNegative")]
-    [Xunit.InlineData("Update", "invalidTimeDays")]
-    [Xunit.InlineData("Update", "invalidTimeOverflow")]
-    [Xunit.InlineData("Update", "validLastMinute")]
-    [Xunit.InlineData("BarrioCreate", "invalidTimeNegative")]
-    [Xunit.InlineData("BarrioCreate", "invalidTimeDays")]
-    [Xunit.InlineData("BarrioCreate", "invalidTimeOverflow")]
-    [Xunit.InlineData("BarrioCreate", "validLastMinute")]
-    [Xunit.InlineData("BarrioUpdate", "invalidTimeNegative")]
-    [Xunit.InlineData("BarrioUpdate", "invalidTimeDays")]
-    [Xunit.InlineData("BarrioUpdate", "invalidTimeOverflow")]
-    [Xunit.InlineData("BarrioUpdate", "validLastMinute")]
-    [Xunit.InlineData("AdminIndividual", "invalidTimeNegative")]
-    [Xunit.InlineData("AdminIndividual", "invalidTimeDays")]
-    [Xunit.InlineData("AdminIndividual", "invalidTimeOverflow")]
-    [Xunit.InlineData("AdminIndividual", "validLastMinute")]
-    [Xunit.InlineData("AdminCamp", "invalidTimeNegative")]
-    [Xunit.InlineData("AdminCamp", "invalidTimeDays")]
-    [Xunit.InlineData("AdminCamp", "invalidTimeOverflow")]
-    [Xunit.InlineData("AdminCamp", "validLastMinute")]
-    [Xunit.InlineData("Create", "StartDate")]
-    [Xunit.InlineData("Update", "StartDate")]
-    [Xunit.InlineData("BarrioCreate", "StartDate")]
-    [Xunit.InlineData("BarrioUpdate", "StartDate")]
-    [Xunit.InlineData("AdminIndividual", "StartDate")]
-    [Xunit.InlineData("AdminCamp", "StartDate")]
-    [Xunit.InlineData("Create", "invalidScheduleEarly")]
-    [Xunit.InlineData("Create", "invalidScheduleLate")]
-    [Xunit.InlineData("Create", "validDateEarly")]
-    [Xunit.InlineData("Create", "validDateLate")]
-    [Xunit.InlineData("Update", "invalidScheduleEarly")]
-    [Xunit.InlineData("Update", "invalidScheduleLate")]
-    [Xunit.InlineData("Update", "validDateEarly")]
-    [Xunit.InlineData("Update", "validDateLate")]
-    [Xunit.InlineData("BarrioCreate", "invalidScheduleEarly")]
-    [Xunit.InlineData("BarrioCreate", "invalidScheduleLate")]
-    [Xunit.InlineData("BarrioCreate", "validDateEarly")]
-    [Xunit.InlineData("BarrioCreate", "validDateLate")]
-    [Xunit.InlineData("BarrioUpdate", "invalidScheduleEarly")]
-    [Xunit.InlineData("BarrioUpdate", "invalidScheduleLate")]
-    [Xunit.InlineData("BarrioUpdate", "validDateEarly")]
-    [Xunit.InlineData("BarrioUpdate", "validDateLate")]
-    [Xunit.InlineData("AdminIndividual", "invalidScheduleEarly")]
-    [Xunit.InlineData("AdminIndividual", "invalidScheduleLate")]
-    [Xunit.InlineData("AdminIndividual", "validDateEarly")]
-    [Xunit.InlineData("AdminIndividual", "validDateLate")]
-    [Xunit.InlineData("AdminCamp", "invalidScheduleEarly")]
-    [Xunit.InlineData("AdminCamp", "invalidScheduleLate")]
-    [Xunit.InlineData("AdminCamp", "validDateEarly")]
-    [Xunit.InlineData("AdminCamp", "validDateLate")]
-    [Xunit.InlineData("Create", "invalidScheduleAllDay")]
-    [Xunit.InlineData("Update", "invalidScheduleAllDay")]
-    [Xunit.InlineData("AdminIndividual", "invalidScheduleAllDay")]
-    public async Task Authoring_MissingScheduleFields_ChangesNothing(string route, string scenario)
+    [Xunit.InlineData("StartTime")]
+    [Xunit.InlineData("DurationMinutes")]
+    [Xunit.InlineData("IsRecurring")]
+    [Xunit.InlineData("IsAllDay")]
+    [Xunit.InlineData("validFalse")]
+    [Xunit.InlineData("validTrue")]
+    [Xunit.InlineData("invalidTimeNegative")]
+    [Xunit.InlineData("invalidTimeDays")]
+    [Xunit.InlineData("invalidTimeOverflow")]
+    [Xunit.InlineData("validLastMinute")]
+    [Xunit.InlineData("StartDate")]
+    [Xunit.InlineData("invalidScheduleEarly")]
+    [Xunit.InlineData("invalidScheduleLate")]
+    [Xunit.InlineData("validDateEarly")]
+    [Xunit.InlineData("validDateLate")]
+    [Xunit.InlineData("invalidScheduleAllDay")]
+    public Task Create_MissingScheduleFields_ChangesNothing(string scenario) =>
+        AssertScheduleFieldsAsync(false, false, scenario,
+            c => c.Author.Create((IndividualEventFormViewModel)c.Model));
+
+    [HumansTheory]
+    [Xunit.InlineData("StartTime")]
+    [Xunit.InlineData("DurationMinutes")]
+    [Xunit.InlineData("IsRecurring")]
+    [Xunit.InlineData("IsAllDay")]
+    [Xunit.InlineData("validFalse")]
+    [Xunit.InlineData("validTrue")]
+    [Xunit.InlineData("invalidTimeNegative")]
+    [Xunit.InlineData("invalidTimeDays")]
+    [Xunit.InlineData("invalidTimeOverflow")]
+    [Xunit.InlineData("validLastMinute")]
+    [Xunit.InlineData("StartDate")]
+    [Xunit.InlineData("invalidScheduleEarly")]
+    [Xunit.InlineData("invalidScheduleLate")]
+    [Xunit.InlineData("validDateEarly")]
+    [Xunit.InlineData("validDateLate")]
+    [Xunit.InlineData("invalidScheduleAllDay")]
+    public Task Update_MissingScheduleFields_ChangesNothing(string scenario) =>
+        AssertScheduleFieldsAsync(false, false, scenario,
+            c => c.Author.Update(c.EventId, (IndividualEventFormViewModel)c.Model));
+
+    [HumansTheory]
+    [Xunit.InlineData("StartTime")]
+    [Xunit.InlineData("DurationMinutes")]
+    [Xunit.InlineData("IsRecurring")]
+    [Xunit.InlineData("validFalse")]
+    [Xunit.InlineData("validTrue")]
+    [Xunit.InlineData("invalidTimeNegative")]
+    [Xunit.InlineData("invalidTimeDays")]
+    [Xunit.InlineData("invalidTimeOverflow")]
+    [Xunit.InlineData("validLastMinute")]
+    [Xunit.InlineData("StartDate")]
+    [Xunit.InlineData("invalidScheduleEarly")]
+    [Xunit.InlineData("invalidScheduleLate")]
+    [Xunit.InlineData("validDateEarly")]
+    [Xunit.InlineData("validDateLate")]
+    public Task BarrioCreate_MissingScheduleFields_ChangesNothing(string scenario) =>
+        AssertScheduleFieldsAsync(false, true, scenario,
+            c => c.Author.BarrioCreate(c.CampSlug, (CampEventFormViewModel)c.Model));
+
+    [HumansTheory]
+    [Xunit.InlineData("StartTime")]
+    [Xunit.InlineData("DurationMinutes")]
+    [Xunit.InlineData("IsRecurring")]
+    [Xunit.InlineData("validFalse")]
+    [Xunit.InlineData("validTrue")]
+    [Xunit.InlineData("invalidTimeNegative")]
+    [Xunit.InlineData("invalidTimeDays")]
+    [Xunit.InlineData("invalidTimeOverflow")]
+    [Xunit.InlineData("validLastMinute")]
+    [Xunit.InlineData("StartDate")]
+    [Xunit.InlineData("invalidScheduleEarly")]
+    [Xunit.InlineData("invalidScheduleLate")]
+    [Xunit.InlineData("validDateEarly")]
+    [Xunit.InlineData("validDateLate")]
+    public Task BarrioUpdate_MissingScheduleFields_ChangesNothing(string scenario) =>
+        AssertScheduleFieldsAsync(false, true, scenario,
+            c => c.Author.BarrioUpdate(c.CampSlug, c.EventId, (CampEventFormViewModel)c.Model));
+
+    [HumansTheory]
+    [Xunit.InlineData("StartTime")]
+    [Xunit.InlineData("DurationMinutes")]
+    [Xunit.InlineData("IsRecurring")]
+    [Xunit.InlineData("IsAllDay")]
+    [Xunit.InlineData("validFalse")]
+    [Xunit.InlineData("validTrue")]
+    [Xunit.InlineData("invalidTimeNegative")]
+    [Xunit.InlineData("invalidTimeDays")]
+    [Xunit.InlineData("invalidTimeOverflow")]
+    [Xunit.InlineData("validLastMinute")]
+    [Xunit.InlineData("StartDate")]
+    [Xunit.InlineData("invalidScheduleEarly")]
+    [Xunit.InlineData("invalidScheduleLate")]
+    [Xunit.InlineData("validDateEarly")]
+    [Xunit.InlineData("validDateLate")]
+    [Xunit.InlineData("invalidScheduleAllDay")]
+    public Task AdminUpdateIndividual_MissingScheduleFields_ChangesNothing(string scenario) =>
+        AssertScheduleFieldsAsync(true, false, scenario,
+            c => ((EventsModerationController)c.Controller).Update(c.EventId, (AdminEventFormViewModel)c.Model));
+
+    [HumansTheory]
+    [Xunit.InlineData("StartTime")]
+    [Xunit.InlineData("DurationMinutes")]
+    [Xunit.InlineData("IsRecurring")]
+    [Xunit.InlineData("PriorityRank")]
+    [Xunit.InlineData("validBlankRank")]
+    [Xunit.InlineData("validFalse")]
+    [Xunit.InlineData("validTrue")]
+    [Xunit.InlineData("invalidTimeNegative")]
+    [Xunit.InlineData("invalidTimeDays")]
+    [Xunit.InlineData("invalidTimeOverflow")]
+    [Xunit.InlineData("validLastMinute")]
+    [Xunit.InlineData("StartDate")]
+    [Xunit.InlineData("invalidScheduleEarly")]
+    [Xunit.InlineData("invalidScheduleLate")]
+    [Xunit.InlineData("validDateEarly")]
+    [Xunit.InlineData("validDateLate")]
+    public Task AdminUpdateCamp_MissingScheduleFields_ChangesNothing(string scenario) =>
+        AssertScheduleFieldsAsync(true, true, scenario,
+            c => ((EventsModerationController)c.Controller).Update(c.EventId, (AdminEventFormViewModel)c.Model));
+
+    private sealed record AuthoringCall(
+        EventsController Author, Controller Controller, Guid EventId, string CampSlug, object Model);
+
+    private async Task AssertScheduleFieldsAsync(
+        bool isModerator, bool isCamp, string scenario, Func<AuthoringCall, Task<IActionResult>> submit)
     {
         var userId = Guid.NewGuid();
         var campId = Guid.NewGuid();
-        var isModerator = route.StartsWith("Admin", StringComparison.Ordinal);
-        var isCamp = route.StartsWith("Barrio", StringComparison.Ordinal) || string.Equals(route, "AdminCamp", StringComparison.Ordinal);
         var valid = scenario.StartsWith("valid", StringComparison.Ordinal);
         var checkedChoices = string.Equals(scenario, "validTrue", StringComparison.Ordinal)
             || string.Equals(scenario, "invalidScheduleAllDay", StringComparison.Ordinal);
@@ -336,7 +401,7 @@ public class EventsControllerTests
             PriorityRank = isCamp ? 2 : null,
             DurationMinutes = 180,
             IsRecurring = true,
-            RecurrenceDays = "0,1"
+            RecurrenceDays = "0,1",
         };
         _guide.GetEventForModerationAsync(existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
         _guide.GetCampEventAsync(existing.Id, campId, Arg.Any<CancellationToken>()).Returns(existing);
@@ -366,7 +431,7 @@ public class EventsControllerTests
             ["IsRecurring"] = checkedChoices ? "true" : "false",
             ["RecurrenceDays"] = "0,1",
             ["IsAllDay"] = checkedChoices && !isCamp ? "true" : "false",
-            ["PriorityRank"] = "1"
+            ["PriorityRank"] = "1",
         };
         fields.Remove(isCamp ? "IsAllDay" : "PriorityRank");
         if (string.Equals(scenario, "validBlankRank", StringComparison.Ordinal)) fields["PriorityRank"] = "";
@@ -379,7 +444,7 @@ public class EventsControllerTests
                 "invalidTimeNegative" => "-01:00:00",
                 "invalidTimeDays" => "1.00:00:00",
                 "invalidTimeOverflow" => "10675199.02:48:05.4775807",
-                _ => "23:59"
+                _ => "23:59",
             };
         }
         if (scenario.Contains("Schedule", StringComparison.Ordinal) || scenario.StartsWith("validDateE", StringComparison.Ordinal)
@@ -390,7 +455,7 @@ public class EventsControllerTests
             {
                 "invalidScheduleEarly" => "00:00",
                 "invalidScheduleLate" => "23:30",
-                _ => "09:30"
+                _ => "09:30",
             };
         }
         var type = isModerator ? typeof(AdminEventFormViewModel)
@@ -399,7 +464,7 @@ public class EventsControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = type
+            CacheToken = type,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -408,14 +473,7 @@ public class EventsControllerTests
         var model = binding.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
 
-        var result = route switch
-        {
-            "Create" => await author.Create((IndividualEventFormViewModel)model),
-            "Update" => await author.Update(existing.Id, (IndividualEventFormViewModel)model),
-            "BarrioCreate" => await author.BarrioCreate(camp.Slug, (CampEventFormViewModel)model),
-            "BarrioUpdate" => await author.BarrioUpdate(camp.Slug, existing.Id, (CampEventFormViewModel)model),
-            _ => await ((EventsModerationController)controller).Update(existing.Id, (AdminEventFormViewModel)model)
-        };
+        var result = await submit(new AuthoringCall(author, controller, existing.Id, camp.Slug, model));
         var writes = _guide.ReceivedCalls().Where(call => call.GetMethodInfo().Name is
             nameof(IEventManagement.SubmitEventAsync) or nameof(IEventManagement.ResubmitAsync) or nameof(IEventManagement.AdminUpdateAsync)).ToList();
         if (!valid)
@@ -466,14 +524,30 @@ public class EventsControllerTests
             saved.StartAt.Should().Be(expectedDate.At(expectedTime)
                 .InZoneLeniently(DateTimeZoneProviders.Tzdb[timeZoneId]).ToInstant());
         }
+
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("Create")]
-    [Xunit.InlineData("Update")]
-    [Xunit.InlineData("BarrioCreate")]
-    [Xunit.InlineData("BarrioUpdate")]
-    public async Task Authoring_RejectsRecurrenceOutsideTheConfiguredEvent(string route)
+    [HumansFact]
+    public Task Create_RecurrenceOutsideEvent_IsRejected() =>
+        AssertRecurrenceRejectedAsync(false, c => c.Controller.Create(c.Individual));
+
+    [HumansFact]
+    public Task Update_RecurrenceOutsideEvent_IsRejected() =>
+        AssertRecurrenceRejectedAsync(false, c => c.Controller.Update(c.EventId, c.Individual));
+
+    [HumansFact]
+    public Task BarrioCreate_RecurrenceOutsideEvent_IsRejected() =>
+        AssertRecurrenceRejectedAsync(true, c => c.Controller.BarrioCreate(c.CampSlug, c.Barrio));
+
+    [HumansFact]
+    public Task BarrioUpdate_RecurrenceOutsideEvent_IsRejected() =>
+        AssertRecurrenceRejectedAsync(true, c => c.Controller.BarrioUpdate(c.CampSlug, c.EventId, c.Barrio));
+
+    private sealed record RecurrenceCall(
+        EventsController Controller, Guid EventId, string CampSlug,
+        IndividualEventFormViewModel Individual, CampEventFormViewModel Barrio);
+
+    private async Task AssertRecurrenceRejectedAsync(bool isCamp, Func<RecurrenceCall, Task<IActionResult>> submit)
     {
         var userId = Guid.NewGuid();
         var campId = Guid.NewGuid();
@@ -486,7 +560,7 @@ public class EventsControllerTests
         _authz.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
         StubEditableGuideSettings();
-        var guideEvent = MakeEvent(route.StartsWith("Barrio", StringComparison.Ordinal) ? campId : null,
+        var guideEvent = MakeEvent(isCamp ? campId : null,
             userId, EventStatus.ResubmitRequested);
         _guide.GetEventForModerationAsync(guideEvent.Id, Arg.Any<CancellationToken>()).Returns(guideEvent);
         _guide.GetCampEventAsync(guideEvent.Id, campId, Arg.Any<CancellationToken>()).Returns(guideEvent);
@@ -500,29 +574,24 @@ public class EventsControllerTests
             Title = "Changed",
             StartDate = new LocalDate(2026, 8, 1),
             IsRecurring = true,
-            RecurrenceDays = "0,3"
+            RecurrenceDays = "0,3",
         };
         var barrio = new CampEventFormViewModel
         {
             Title = "Changed",
             StartDate = new LocalDate(2026, 8, 1),
             IsRecurring = true,
-            RecurrenceDays = "0,3"
+            RecurrenceDays = "0,3",
         };
 
-        var result = route switch
-        {
-            "Create" => await controller.Create(individual),
-            "Update" => await controller.Update(guideEvent.Id, individual),
-            "BarrioCreate" => await controller.BarrioCreate(camp.Slug, barrio),
-            _ => await controller.BarrioUpdate(camp.Slug, guideEvent.Id, barrio)
-        };
+        var result = await submit(new RecurrenceCall(controller, guideEvent.Id, camp.Slug, individual, barrio));
 
         result.Should().BeOfType<ViewResult>();
         controller.ModelState[nameof(individual.RecurrenceDays)]!.Errors.Should().ContainSingle();
         _guide.ReceivedCalls().Should().NotContain(call =>
             call.GetMethodInfo().Name == nameof(IEventManagement.SubmitEventAsync)
             || call.GetMethodInfo().Name == nameof(IEventManagement.ResubmitAsync));
+
     }
 
     [HumansFact]
@@ -534,7 +603,7 @@ public class EventsControllerTests
         var approved = new ApprovedEventView(Guid.NewGuid(), null, null, submitterId, Guid.NewGuid(), "music", "Music", false,
             null, "Event", "Description", null, null, Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null);
         _guide.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { approved });
+            .Returns([approved]);
         var controller = BuildController(userId);
 
         var result = await controller.Browse(null, null, null, null);
@@ -668,12 +737,39 @@ public class EventsControllerTests
         result.Should().BeOfType<ForbidResult>();
     }
 
+    [HumansFact]
+    public async Task MySubmissions_CampLabel_UsesConfiguredSeason()
+    {
+        var (controller, _, expected) = await ArrangeCampLabelsAsync(true);
+
+        var list = (await controller.MySubmissions()).Should().BeOfType<ViewResult>().Which;
+
+        list.Model.Should().BeOfType<MySubmissionsViewModel>().Which.Barrios.Single().CampName.Should().Be(expected);
+    }
+
     [HumansTheory]
-    [Xunit.InlineData("list", true)]
-    [Xunit.InlineData("form", true)]
-    [Xunit.InlineData("template", true)]
-    [Xunit.InlineData("form", false)]
-    public async Task CampAuthoringLabels_UseConfiguredSeasonWithoutChangingCampAuthority(string route, bool hasSeason)
+    [Xunit.InlineData(true)]
+    [Xunit.InlineData(false)]
+    public async Task BarrioSubmit_CampLabel_UsesConfiguredSeason(bool hasSeason)
+    {
+        var (controller, _, expected) = await ArrangeCampLabelsAsync(hasSeason);
+
+        var form = (await controller.BarrioSubmit("camp")).Should().BeOfType<ViewResult>().Which;
+
+        form.Model.Should().BeOfType<CampEventFormViewModel>().Which.CampName.Should().Be(expected);
+    }
+
+    [HumansFact]
+    public async Task BulkUploadTemplate_CampLabel_UsesConfiguredSeason()
+    {
+        var (controller, campId, expected) = await ArrangeCampLabelsAsync(true);
+
+        (await controller.BulkUploadTemplate("camp")).Should().BeOfType<FileContentResult>();
+
+        await _guide.Received(1).BuildBulkUploadTemplateAsync(campId, expected, Arg.Any<CancellationToken>());
+    }
+
+    private async Task<(EventsController Controller, Guid CampId, string Expected)> ArrangeCampLabelsAsync(bool hasSeason)
     {
         var userId = Guid.NewGuid();
         var campId = Guid.NewGuid();
@@ -682,7 +778,7 @@ public class EventsControllerTests
         {
             SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
             SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
-            GuidePublishAt = Instant.FromUtc(2026, 6, 1, 0, 0)
+            GuidePublishAt = Instant.FromUtc(2026, 6, 1, 0, 0),
         };
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings);
         _clock.GetCurrentInstant().Returns(Instant.FromUtc(2026, 5, 15, 0, 0));
@@ -706,25 +802,7 @@ public class EventsControllerTests
         _guide.BuildBulkUploadTemplateAsync(campId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
         var controller = BuildController(userId);
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
-        var expected = hasSeason ? "Guide Camp" : "camp";
-
-        switch (route)
-        {
-            case "list":
-                var list = (await controller.MySubmissions()).Should().BeOfType<ViewResult>().Which;
-                list.Model.Should().BeOfType<MySubmissionsViewModel>().Which.Barrios.Single().CampName.Should().Be(expected);
-                break;
-            case "form":
-                var form = (await controller.BarrioSubmit("camp")).Should().BeOfType<ViewResult>().Which;
-                form.Model.Should().BeOfType<CampEventFormViewModel>().Which.CampName.Should().Be(expected);
-                break;
-            case "template":
-                (await controller.BulkUploadTemplate("camp")).Should().BeOfType<FileContentResult>();
-                await _guide.Received(1).BuildBulkUploadTemplateAsync(campId, expected, Arg.Any<CancellationToken>());
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(route));
-        }
+        return (controller, campId, hasSeason ? "Guide Camp" : "camp");
     }
 
     [HumansTheory]
@@ -738,7 +816,7 @@ public class EventsControllerTests
         var settings = (await _guide.GetGuideSettingsAsync())! with
         {
             SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0)
+            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
         };
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(missingGuide ? null : settings);
         _settings.GetEventSettingsByIdAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
@@ -750,7 +828,7 @@ public class EventsControllerTests
         {
             EventSettingsId = settings.EventSettingsId,
             LeadUserIds = workshopLead ? [] : [userId],
-            WorkshopLeadUserIds = workshopLead ? [userId] : []
+            WorkshopLeadUserIds = workshopLead ? [userId] : [],
         };
         var selectedCamp = new CampInfo(campId, "selected", "camp@example.org", "", false, 0, [selected]);
         var otherCampId = Guid.NewGuid();
@@ -796,14 +874,14 @@ public class EventsControllerTests
             default, default, default, default, 1, null, null, null, 0, null, null)
         {
             LeadUserIds = [userId],
-            EventSettingsId = settings.EventSettingsId
+            EventSettingsId = settings.EventSettingsId,
         };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
         _camps.GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>()).Returns([camp]);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings with
         {
             SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0)
+            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
         });
         _guide.GetUserSubmissionsSummaryAsync(userId, Arg.Any<CancellationToken>()).Returns(new EventSubmissionsSummary(0, 0, 0, []));
         var older = new EventInfo(
@@ -839,13 +917,37 @@ public class EventsControllerTests
         return guideEvent.Id;
     }
 
+    private const string BulkHeader = "Id,Barrio,Status,Title,Description,Category,Date,StartTime,DurationMinutes,LocationNote,Host,IsRecurring,RecurrenceDays,PriorityRank";
+
     [HumansTheory]
-    [Xunit.InlineData("format")]
-    [Xunit.InlineData("quote")]
-    [Xunit.InlineData("io")]
-    [Xunit.InlineData("dependency-format")]
-    [Xunit.InlineData("dependency-cancel")]
-    public async Task BulkUpload_SeparatesInputErrorsFromUnexpectedFailures(string failureKind)
+    [Xunit.InlineData("MissingRequiredColumns\nrow", "Events_Upload_ParseErrorDetail")]
+    [Xunit.InlineData(BulkHeader + "\n,Camp,,Bad\"quote,Description,Workshop,2026-08-01,09:30,60,,,false,,1\n", "Events_Upload_ParseFailed")]
+    public Task BulkUpload_MalformedCsv_ShowsParseError(string csv, string expectedMessage)
+    {
+        var file = Substitute.For<IFormFile>();
+        file.Length.Returns(100);
+        file.OpenReadStream().Returns(_ => new MemoryStream(System.Text.Encoding.UTF8.GetBytes(csv)));
+        return AssertBulkRefusedAsync(file, expectedMessage, LogLevel.Warning, null);
+    }
+
+    public static IEnumerable<object[]> UnreadableUploads()
+    {
+        yield return [new IOException("Upload stream unavailable")];
+        yield return [new FormatException("Secret upload diagnostics")];
+        yield return [new OperationCanceledException("Upload storage cancelled")];
+    }
+
+    [HumansTheory]
+    [Xunit.MemberData(nameof(UnreadableUploads))]
+    public Task BulkUpload_StreamFails_ShowsGenericError(Exception failure)
+    {
+        var file = Substitute.For<IFormFile>();
+        file.Length.Returns(100);
+        file.OpenReadStream().Returns(_ => throw failure);
+        return AssertBulkRefusedAsync(file, "Events_Upload_ParseFailed", LogLevel.Error, failure);
+    }
+
+    private async Task AssertBulkRefusedAsync(IFormFile file, string expectedMessage, LogLevel level, Exception? failure)
     {
         var userId = Guid.NewGuid();
         var camp = new CampInfo(Guid.NewGuid(), "camp", "camp@example.org", "", false, 0, []);
@@ -861,40 +963,46 @@ public class EventsControllerTests
         controller.ControllerContext.ActionDescriptor = new ControllerActionDescriptor { ActionName = nameof(EventsController.BulkUploadImport) };
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
         controller.Url = Substitute.For<IUrlHelper>();
-        var file = Substitute.For<IFormFile>();
-        file.Length.Returns(100);
-        Exception? failure = null;
-        if (string.Equals(failureKind, "dependency-cancel", StringComparison.Ordinal))
-            failure = new OperationCanceledException("Upload storage cancelled");
-        else if (string.Equals(failureKind, "io", StringComparison.Ordinal))
-            failure = new IOException("Upload stream unavailable");
-        else if (string.Equals(failureKind, "dependency-format", StringComparison.Ordinal))
-            failure = new FormatException("Secret upload diagnostics");
-        if (failure is not null) file.OpenReadStream().Returns(_ => throw failure);
-        else
-        {
-            const string header = "Id,Barrio,Status,Title,Description,Category,Date,StartTime,DurationMinutes,LocationNote,Host,IsRecurring,RecurrenceDays,PriorityRank";
-            var csv = string.Equals(failureKind, "quote", StringComparison.Ordinal)
-                ? header + "\n,Camp,,Bad\"quote,Description,Workshop,2026-08-01,09:30,60,,,false,,1\n"
-                : "MissingRequiredColumns\nrow";
-            file.OpenReadStream().Returns(_ => new MemoryStream(System.Text.Encoding.UTF8.GetBytes(csv)));
-        }
         var act = () => controller.BulkUploadImport(camp.Slug, file);
         (await act()).Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(EventsController.MySubmissions));
-        controller.TempData[TempDataKeys.ErrorMessage].Should().Be(string.Equals(failureKind, "format", StringComparison.Ordinal)
-            ? "Events_Upload_ParseErrorDetail" : "Events_Upload_ParseFailed");
+        controller.TempData[TempDataKeys.ErrorMessage].Should().Be(expectedMessage);
         var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        args[0].Should().Be(failure is null ? LogLevel.Warning : LogLevel.Error);
+        args[0].Should().Be(level);
         args[3].Should().BeSameAs(failure);
         args[2]!.ToString().Should().Contain(camp.Slug);
         _guide.ReceivedCalls().Should().NotContain(c => string.Equals(c.GetMethodInfo().Name, nameof(IEventManagement.BulkImportAsync), StringComparison.Ordinal));
+
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("individual")]
-    [Xunit.InlineData("barrio")]
-    [Xunit.InlineData("csv")]
-    public async Task SubmissionWindowClosesAfterPreflight_ShowsTheLocalizedRefusal(string route)
+    [HumansFact]
+    public Task Create_WindowClosesAfterPreflight_ShowsLocalizedRefusal() =>
+        AssertWindowRefusalAsync((c, _, _) => c.Create(new IndividualEventFormViewModel
+        {
+            Title = "Music",
+            Description = "Description",
+            VenueId = Guid.NewGuid(),
+            CategoryId = Guid.NewGuid(),
+            StartDate = new LocalDate(2026, 8, 1),
+            DurationMinutes = 60,
+        }));
+
+    [HumansFact]
+    public Task BarrioCreate_WindowClosesAfterPreflight_ShowsLocalizedRefusal() =>
+        AssertWindowRefusalAsync((c, camp, _) => c.BarrioCreate(camp.Slug, new CampEventFormViewModel
+        {
+            Title = "Music",
+            Description = "Description",
+            CategoryId = Guid.NewGuid(),
+            StartDate = new LocalDate(2026, 8, 1),
+            DurationMinutes = 60,
+        }));
+
+    [HumansFact]
+    public Task BulkUploadImport_WindowClosesAfterPreflight_ShowsLocalizedRefusal() =>
+        AssertWindowRefusalAsync((c, camp, file) => c.BulkUploadImport(camp.Slug, file));
+
+    private async Task AssertWindowRefusalAsync(
+        Func<EventsController, CampInfo, IFormFile, Task<IActionResult>> submit)
     {
         var userId = Guid.NewGuid();
         var camp = new CampInfo(Guid.NewGuid(), "camp", "camp@example.org", "", false, 0, []);
@@ -914,32 +1022,13 @@ public class EventsControllerTests
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(csv));
         var file = new FormFile(stream, 0, stream.Length, "file", "events.csv");
 
-        var result = route switch
-        {
-            "individual" => await controller.Create(new IndividualEventFormViewModel
-            {
-                Title = "Music",
-                Description = "Description",
-                VenueId = Guid.NewGuid(),
-                CategoryId = Guid.NewGuid(),
-                StartDate = new LocalDate(2026, 8, 1),
-                DurationMinutes = 60
-            }),
-            "barrio" => await controller.BarrioCreate(camp.Slug, new CampEventFormViewModel
-            {
-                Title = "Music",
-                Description = "Description",
-                CategoryId = Guid.NewGuid(),
-                StartDate = new LocalDate(2026, 8, 1),
-                DurationMinutes = 60
-            }),
-            _ => await controller.BulkUploadImport(camp.Slug, file)
-        };
+        var result = await submit(controller, camp, file);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("MySubmissions");
         controller.TempData["ErrorMessage"].Should().Be("Events_SubmissionWindowClosed");
         controller.TempData.Should().NotContainKey("SuccessMessage");
         controller.TempData.Should().NotContainKey("BulkErrors_camp");
+
     }
 
     [HumansTheory]
@@ -980,7 +1069,7 @@ public class EventsControllerTests
                 Description = "Entered description",
                 CategoryId = Guid.NewGuid(),
                 StartDate = new LocalDate(2026, 8, 1),
-                DurationMinutes = 60
+                DurationMinutes = 60,
             };
             model = input;
             invoke = () => edit ? controller.BarrioUpdate(camp.Slug, existing.Id, input) : controller.BarrioCreate(camp.Slug, input);
@@ -994,7 +1083,7 @@ public class EventsControllerTests
                 CategoryId = Guid.NewGuid(),
                 VenueId = Guid.NewGuid(),
                 StartDate = new LocalDate(2026, 8, 1),
-                DurationMinutes = 60
+                DurationMinutes = 60,
             };
             model = input;
             invoke = () => edit ? controller.Update(existing.Id, input) : controller.Create(input);
@@ -1029,7 +1118,7 @@ public class EventsControllerTests
             Year = 2025,
             GateOpeningDate = new LocalDate(2025, 8, 1),
             EventEndOffset = 6,
-            TimeZoneId = "America/New_York"
+            TimeZoneId = "America/New_York",
         };
         var localStart = original.GateOpeningDate.At(new LocalTime(10, 30));
         var start = localStart.InZoneLeniently(DateTimeZoneProviders.Tzdb[original.TimeZoneId]).ToInstant();
@@ -1039,7 +1128,7 @@ public class EventsControllerTests
             EventSettingsId = original.Id,
             StartAt = start,
             IsRecurring = true,
-            RecurrenceDays = "0,6"
+            RecurrenceDays = "0,6",
         };
         _settings.GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>()).Returns(original);
         _guide.GetEventForModerationAsync(entry.Id, Arg.Any<CancellationToken>()).Returns(entry);

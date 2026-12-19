@@ -366,7 +366,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
 
         var result = await _service.As(_caller, admin.Id).UpdateRoleDefinitionAsync(
             role.Id, role.Name, role.Description, newSlotCount,
-            Enumerable.Repeat(SlotPriority.None, newSlotCount).ToList(), role.SortOrder,
+            [.. Enumerable.Repeat(SlotPriority.None, newSlotCount)], role.SortOrder,
             role.IsManagement, role.Period);
 
         result.Succeeded.Should().Be(succeeds);
@@ -385,7 +385,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_SetIsManagement_WhenAnotherRoleAlreadyManagement_ReturnsRefusal()
+    public async Task UpdateRoleDefinitionAsync_SecondManagementRole_ReturnsRefusal()
     {
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
@@ -404,7 +404,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_SetIsManagement_WhenNoOtherManagement_Succeeds()
+    public async Task UpdateRoleDefinitionAsync_FirstManagementRole_Succeeds()
     {
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
@@ -683,7 +683,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
                 Id = Guid.NewGuid(),
                 TeamId = team.Id,
                 UserId = user2.Id,
-                RequestedAt = Clock.GetCurrentInstant()
+                RequestedAt = Clock.GetCurrentInstant(),
             });
         SeedSystemRole(role, member1, slotIndex: 0);
         await SaveAllAsync();
@@ -844,7 +844,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             TeamId = team.Id,
             UserId = user.Id,
             Role = role,
-            JoinedAt = Clock.GetCurrentInstant()
+            JoinedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.TeamMembers.Add(member);
         return member;
@@ -860,12 +860,10 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             Name = name,
             SlotCount = slotCount,
             IsManagement = isManagement,
-            Priorities = Enumerable.Range(0, slotCount)
-                .Select(i => i == 0 ? SlotPriority.Critical : SlotPriority.Important)
-                .ToList(),
+            Priorities = [.. Enumerable.Range(0, slotCount).Select(i => i == 0 ? SlotPriority.Critical : SlotPriority.Important)],
             SortOrder = sortOrder,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.Set<TeamRoleDefinition>().Add(definition);
         return definition;
@@ -880,7 +878,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             RoleName = RoleNames.Admin,
             ValidFrom = Clock.GetCurrentInstant() - Duration.FromDays(1),
             CreatedAt = Clock.GetCurrentInstant(),
-            CreatedByUserId = user.Id
+            CreatedByUserId = user.Id,
         });
         AuthDb.SaveChanges();
     }
@@ -894,7 +892,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             TeamMemberId = member.Id,
             SlotIndex = slotIndex,
             AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = member.UserId
+            AssignedByUserId = member.UserId,
         });
     }
 }

@@ -59,8 +59,9 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         var settings = new CityPlanningSettings
         {
             Year = year,
+            EventSettingsId = EventIdOf(year),
             PlacementOverride = placementOpen ? true : null,
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         CityPlanningDb.CityPlanningSettings.Add(settings);
         await CityPlanningDb.SaveChangesAsync();
@@ -605,8 +606,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             {
                 MakeCampInfo(campId, "camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Camp") with
                 {
-                    LeadUserIds = [userId]
-                }])
+                    LeadUserIds = [userId],
+                }]),
             });
 
         var result = await _sut.CanUserEditAsync(userId, campSeasonId);
@@ -649,8 +650,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             {
                 MakeCampInfo(Guid.NewGuid(), "other-camp", [MakeCampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), 2026, "Other Camp") with
                 {
-                    LeadUserIds = [userId]
-                }])
+                    LeadUserIds = [userId],
+                }]),
             });
 
         var result = await _sut.CanUserEditAsync(userId, campSeasonId);
@@ -669,7 +670,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         var current = MakeCampSeasonInfo(seasonId, campId, 2026, "Current camp");
         var other = MakeCampSeasonInfo(Guid.NewGuid(), campId, otherYear, "Other season") with
         {
-            LeadUserIds = [userId]
+            LeadUserIds = [userId],
         };
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>()).Returns(current);
         _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
@@ -725,8 +726,9 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
         {
             Year = 2027,
+            EventSettingsId = EventIdOf(2027),
             PlacementOverride = true,
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         });
         await CityPlanningDb.SaveChangesAsync();
 
@@ -766,7 +768,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         SetActiveEventYear(null);
 
         var act = () => _sut.OpenPlacementAsync(NewUserId());
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*No active event*");
 
         (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync()).Should().Be(0);
     }
@@ -838,7 +840,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>
             {
-                MakeCampInfo(camp2026Id, "test-camp", [MakeCampSeasonInfo(season2026Id, camp2026Id, 2026, "Test Camp 2026")])
+                MakeCampInfo(camp2026Id, "test-camp", [MakeCampSeasonInfo(season2026Id, camp2026Id, 2026, "Test Camp 2026")]),
             });
 
         var result = await _sut.GetCampPolygonsAsync(EventIdOf(2026));
@@ -864,7 +866,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             .Returns(new List<CampInfo>
             {
                 MakeCampInfo(campWithId, "camp-with", [MakeCampSeasonInfo(seasonWithId, campWithId, 2026, "Camp With")]),
-                MakeCampInfo(campWithoutId, "camp-without", [MakeCampSeasonInfo(seasonWithoutId, campWithoutId, 2026, "Camp Without")])
+                MakeCampInfo(campWithoutId, "camp-without", [MakeCampSeasonInfo(seasonWithoutId, campWithoutId, 2026, "Camp Without")]),
             });
 
         var result = await _sut.GetCampSeasonsWithoutCampPolygonAsync(EventIdOf(2026));
@@ -888,7 +890,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>
             {
-                MakeCampInfo(campId, "test-camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Test Camp")])
+                MakeCampInfo(campId, "test-camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Test Camp")]),
             });
 
         var result = await _sut.ExportAsGeoJsonAsync(EventIdOf(2026));
@@ -990,7 +992,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>
             {
-                MakeCampInfo(campId, "test-camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Test Camp", SoundZone.Blue)])
+                MakeCampInfo(campId, "test-camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Test Camp", SoundZone.Blue)]),
             });
 
         var polygons = await _sut.GetCampPolygonsAsync(EventIdOf(2026));
@@ -1011,7 +1013,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>
             {
-                MakeCampInfo(campId, "test-camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Test Camp")])
+                MakeCampInfo(campId, "test-camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Test Camp")]),
             });
 
         var polygons = await _sut.GetCampPolygonsAsync(EventIdOf(2026));

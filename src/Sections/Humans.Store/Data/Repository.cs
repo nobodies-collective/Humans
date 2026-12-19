@@ -14,18 +14,17 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
     public async Task<IReadOnlyList<Product>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default) =>
         await RunAsync(ctx => ProductsOf(ctx.Products.AsNoTracking(), key).ToListAsync(ct), ct);
 
+    // The null guard matters: EF translates `== eventId` with a null parameter to IS NULL, which reads unstamped rows.
     private static IQueryable<Product> ProductsOf(IQueryable<Product> products, StoreEventKey key)
     {
-        var (eventId, year, ownsUnstamped) = key;
-        return products.Where(p => (eventId != null && p.EventSettingsId == eventId)
-            || (ownsUnstamped && p.EventSettingsId == null && p.Year == year));
+        var eventId = key.EventSettingsId;
+        return products.Where(p => eventId != null && p.EventSettingsId == eventId);
     }
 
     private static IQueryable<Order> OrdersOf(IQueryable<Order> orders, StoreEventKey key)
     {
-        var (eventId, year, ownsUnstamped) = key;
-        return orders.Where(o => (eventId != null && o.EventSettingsId == eventId)
-            || (ownsUnstamped && o.EventSettingsId == null && o.Year == year));
+        var eventId = key.EventSettingsId;
+        return orders.Where(o => eventId != null && o.EventSettingsId == eventId);
     }
 
     public async Task<IReadOnlyList<Product>> GetAllProductsForYearAsync(int year, CancellationToken ct = default) =>
@@ -33,8 +32,8 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .Where(p => p.Year == year)
             .ToListAsync(ct), ct);
 
-    public async Task<Product?> GetProductByIdAsync(Guid productId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == productId, ct), ct);
+    public Task<Product?> GetProductByIdAsync(Guid productId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == productId, ct), ct);
 
     public async Task<IReadOnlyList<Product>> GetProductsByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
     {
@@ -45,8 +44,8 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .ToListAsync(ct);
     }
 
-    public async Task AddProductAsync(Product product, CancellationToken ct = default) =>
-        await InsertAsync(product, ct);
+    public Task AddProductAsync(Product product, CancellationToken ct = default) =>
+        InsertAsync(product, ct);
 
     public async Task UpdateProductAsync(Product product, CancellationToken ct = default)
     {
@@ -62,11 +61,11 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .Where(o => o.CampSeasonId == campSeasonId)
             .ToListAsync(ct), ct);
 
-    public async Task<Order?> GetOrderByIdAsync(Guid orderId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, ct), ct);
+    public Task<Order?> GetOrderByIdAsync(Guid orderId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, ct), ct);
 
-    public async Task<Order?> GetOrderWithLinesAsync(Guid orderId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Orders.AsNoTracking()
+    public Task<Order?> GetOrderWithLinesAsync(Guid orderId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Orders.AsNoTracking()
             .Include(o => o.Lines)
             .Include(o => o.Payments)
             .FirstOrDefaultAsync(o => o.Id == orderId, ct), ct);
@@ -81,7 +80,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         CancellationToken ct = default)
     {
         if (campSeasonIds.Count == 0)
-            return Array.Empty<Order>();
+            return [];
 
         await using var ctx = await CreateDbContextAsync(ct);
         return await ctx.Orders.AsNoTracking()
@@ -91,8 +90,8 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .ToListAsync(ct);
     }
 
-    public async Task<Order?> GetOrderForTeamAsync(Guid teamId, StoreEventKey key, CancellationToken ct = default) =>
-        await RunAsync(ctx => OrdersOf(ctx.Orders.AsNoTracking(), key)
+    public Task<Order?> GetOrderForTeamAsync(Guid teamId, StoreEventKey key, CancellationToken ct = default) =>
+        RunAsync(ctx => OrdersOf(ctx.Orders.AsNoTracking(), key)
             .Include(o => o.Lines)
             .Include(o => o.Payments)
             .Where(o => o.TeamId == teamId)
@@ -104,7 +103,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         CancellationToken ct = default)
     {
         if (teamIds.Count == 0)
-            return Array.Empty<Order>();
+            return [];
 
         await using var ctx = await CreateDbContextAsync(ct);
         return await OrdersOf(ctx.Orders.AsNoTracking(), key)
@@ -125,8 +124,8 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .Include(o => o.Payments)
             .ToListAsync(ct), ct);
 
-    public async Task AddOrderAsync(Order order, CancellationToken ct = default) =>
-        await InsertAsync(order, ct);
+    public Task AddOrderAsync(Order order, CancellationToken ct = default) =>
+        InsertAsync(order, ct);
 
     public async Task UpdateOrderAsync(Order order, CancellationToken ct = default)
     {
@@ -144,8 +143,8 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddLineAsync(OrderLine line, CancellationToken ct = default) =>
-        await InsertAsync(line, ct);
+    public Task AddLineAsync(OrderLine line, CancellationToken ct = default) =>
+        InsertAsync(line, ct);
 
     public async Task RemoveLineAsync(Guid lineId, CancellationToken ct = default)
     {
@@ -173,14 +172,14 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         return row;
     }
 
-    public async Task AddPaymentAsync(Payment payment, CancellationToken ct = default) =>
-        await InsertAsync(payment, ct);
+    public Task AddPaymentAsync(Payment payment, CancellationToken ct = default) =>
+        InsertAsync(payment, ct);
 
-    public async Task<bool> StripePaymentIntentExistsAsync(string paymentIntentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Payments.AnyAsync(p => p.StripePaymentIntentId == paymentIntentId, ct), ct);
+    public Task<bool> StripePaymentIntentExistsAsync(string paymentIntentId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Payments.AnyAsync(p => p.StripePaymentIntentId == paymentIntentId, ct), ct);
 
-    public async Task<Payment?> GetPaymentByIntentIdAsync(string paymentIntentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Payments.AsNoTracking()
+    public Task<Payment?> GetPaymentByIntentIdAsync(string paymentIntentId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Payments.AsNoTracking()
             .FirstOrDefaultAsync(p => p.StripePaymentIntentId == paymentIntentId, ct), ct);
 
     public async Task UpdatePaymentStatusAsync(Guid paymentId, PaymentStatus status, CancellationToken ct = default)
@@ -213,7 +212,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         CancellationToken ct = default)
     {
         if (orderIds.Count == 0)
-            return Array.Empty<Invoice>();
+            return [];
 
         await using var ctx = await CreateDbContextAsync(ct);
         return await ctx.Invoices.AsNoTracking()
@@ -273,38 +272,5 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         row.StripeGatewayTreasuryId = settings.StripeGatewayTreasuryId;
         row.SimplifiedInvoiceThresholdEur = settings.SimplifiedInvoiceThresholdEur;
         await ctx.SaveChangesAsync(ct);
-    }
-
-    public async Task<IReadOnlyList<(int Year, int Products, int Orders)>> GetUnstampedCountsAsync(CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var products = await ctx.Products.AsNoTracking()
-            .Where(p => p.EventSettingsId == null)
-            .GroupBy(p => p.Year)
-            .Select(g => new { Year = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(g => g.Year, g => g.Count, ct);
-        var orders = await ctx.Orders.AsNoTracking()
-            .Where(o => o.EventSettingsId == null && o.Year != 0)
-            .GroupBy(o => o.Year)
-            .Select(g => new { Year = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(g => g.Year, g => g.Count, ct);
-        return [.. products.Keys.Union(orders.Keys).Order()
-            .Select(y => (y, products.GetValueOrDefault(y), orders.GetValueOrDefault(y)))];
-    }
-
-    public async Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var years = eventByYear.Keys.ToList();
-        var products = await ctx.Products
-            .Where(p => p.EventSettingsId == null && years.Contains(p.Year))
-            .ToListAsync(ct);
-        var orders = await ctx.Orders
-            .Where(o => o.EventSettingsId == null && years.Contains(o.Year))
-            .ToListAsync(ct);
-        foreach (var product in products) product.EventSettingsId = eventByYear[product.Year];
-        foreach (var order in orders) order.EventSettingsId = eventByYear[order.Year];
-        await ctx.SaveChangesAsync(ct);
-        return products.Count + orders.Count;
     }
 }

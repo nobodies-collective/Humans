@@ -1,8 +1,10 @@
+using Humans.Base.Configuration;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models.Tables;
+using Humans.Rideshare.Models;
 using Humans.Gdpr.Contracts;
 using Humans.Rideshare.Contracts;
 using Humans.Rideshare.Data;
@@ -26,7 +28,8 @@ public sealed class Section :
     SectionBase,
     ISectionRoles,
     ISectionAdminNav,
-    ISectionPolicies
+    ISectionPolicies,
+    ISectionConfiguration
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -78,6 +81,7 @@ public sealed class Section :
             [InterestStatus.Accepted] = "bg-success",
             [InterestStatus.Declined] = "bg-secondary",
             [InterestStatus.Withdrawn] = "bg-dark",
+            [RideRequestMatch.Matched] = "bg-success",
         });
     }
 
@@ -85,9 +89,16 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<RideshareAdminController>("Settings & stats", nameof(RideshareAdminController.Index), "fa-solid fa-car", RidesharePolicies.Read),
-            AdminLink<RideshareAdminController>("Day roster", nameof(RideshareAdminController.Day), "fa-solid fa-calendar-day", RidesharePolicies.Read)
-        ])
+            AdminLink<RideshareAdminController>("Day roster", nameof(RideshareAdminController.Day), "fa-solid fa-calendar-day", RidesharePolicies.Read),
+        ]),
     ];
+
+    void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
+    {
+        configuration.GetOptionalSetting(registry, "Rideshare:RouteProvider:BaseUrl", "Rideshare");
+        registry.RegisterEnvironmentVariable("ORS_API_KEY", "Rideshare", isSensitive: true,
+            importance: ConfigurationImportance.Recommended, setup: RideshareCredentials.OpenRouteServiceKey);
+    }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {

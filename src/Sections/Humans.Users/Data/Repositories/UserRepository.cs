@@ -7,15 +7,9 @@ using Humans.Base.Helpers;
 
 namespace Humans.Users.Data.Repositories;
 
-internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserRepository
+internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, IClock clock) : SectionRepository<UsersDbContext>(factory), IUserRepository
 {
-    private readonly IClock _clock;
-
-    public UserRepository(IDbContextFactory<UsersDbContext> factory, IClock clock)
-        : base(factory)
-    {
-        _clock = clock;
-    }
+    private readonly IClock _clock = clock;
 
     public UserRepository(IDbContextFactory<UsersDbContext> factory)
         : this(factory, SystemClock.Instance)
@@ -223,9 +217,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             .GroupBy(r => r.UserId)
             .ToDictionary(
                 g => g.Key,
-                g => (IReadOnlyList<(string, string)>)g
-                    .Select(r => (r.LoginProvider, r.ProviderKey))
-                    .ToList());
+                g => (IReadOnlyList<(string, string)>)[.. g.Select(r => (r.LoginProvider, r.ProviderKey))]);
     }
 
     public async Task ReassignLoginsToUserAsync(
@@ -256,7 +248,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
                 LoginProvider = login.LoginProvider,
                 ProviderKey = login.ProviderKey,
                 ProviderDisplayName = login.ProviderDisplayName,
-                UserId = targetUserId
+                UserId = targetUserId,
             });
         }
 
@@ -372,12 +364,12 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     }
 
     public async Task<(string ContentType, string? StorageKey)?> GetProfilePictureLocationAsync(
-        Guid profileId, CancellationToken ct = default)
+        Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var row = await ctx.Profiles
             .AsNoTracking()
-            .Where(p => p.Id == profileId)
+            .Where(p => p.UserId == userId)
             .Select(p => new { p.ProfilePictureContentType, p.ProfilePictureStorageKey })
             .FirstOrDefaultAsync(ct);
         return row?.ProfilePictureContentType is { } contentType
@@ -481,7 +473,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             return new HashSet<Guid>();
 
         await using var ctx = await CreateDbContextAsync(ct);
-        var userIdList = userIds is IList<Guid> list ? list : userIds.ToList();
+        var userIdList = userIds is IList<Guid> list ? list : [.. userIds];
 
         // Profileless users are skipped: consent suspension only applies to onboarded humans.
         var profiled = (await ctx.Profiles
@@ -856,18 +848,6 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         return true;
     }
 
-    public async Task<bool> RemoveUserEmailByIdAsync(Guid emailId, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var email = await ctx.UserEmails.FirstOrDefaultAsync(e => e.Id == emailId, ct);
-        if (email is null)
-            return false;
-
-        ctx.UserEmails.Remove(email);
-        await ctx.SaveChangesAsync(ct);
-        return true;
-    }
-
     public async Task<IReadOnlyList<UserEmail>> GetUserEmailsByEmailsAsync(
         IReadOnlyCollection<string> emails, CancellationToken ct = default)
     {
@@ -956,7 +936,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         }
         catch (DbUpdateException dbex)
             when (dbex.InnerException is Npgsql.PostgresException
-            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_user_emails_Email" })
+            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_user_emails_Email", })
         {
             // The verified-email unique index caught a concurrent cross-user insert. Translated
             // here so callers never see Npgsql types; the sign-in callers swallow and log it so

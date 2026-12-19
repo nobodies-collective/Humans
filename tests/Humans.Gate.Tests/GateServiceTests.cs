@@ -141,7 +141,7 @@ public class GateServiceTests
             PurchasedAt: _clock.GetCurrentInstant(),
             MatchedUserId: matchedUserId,
             IsCurrentEvent: true,
-            Attendees: new[] { attendee });
+            Attendees: [attendee]);
 
         _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TicketOrderInfo> { order });
@@ -369,18 +369,18 @@ public class GateServiceTests
 
     private static readonly Guid StubEventId = Guid.NewGuid();
 
-    private void StubActiveEvent(int year = 2026) =>
+    private void StubActiveEvent() =>
         _burn.GetActiveEventSettings().Returns(BurnFixtures.Burn(
             id: StubEventId,
             eventName: "Test",
-            year: year,
-            gateOpeningDate: new LocalDate(year, 3, 1)));
+            year: 2026,
+            gateOpeningDate: new LocalDate(2026, 3, 1)));
 
     [HumansFact]
     public async Task RecordDecision_Admit_MarksParticipationAttended()
     {
         StubTicket(matchedUserId: GuestId);
-        StubActiveEvent(year: 2026);
+        StubActiveEvent();
 
         var r = await RecordAsync(idConfirmed: true);
 
@@ -503,7 +503,7 @@ public class GateServiceTests
         // Holds a *later-day* Early Entry grant (tomorrow) — the distinguishing too-early sub-case.
         var tomorrow = _clock.GetCurrentInstant().InUtc().Date.PlusDays(1);
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
-            .Returns(new EarlyEntryRosterRow(GuestId, tomorrow, new[] { "Crew" }, false));
+            .Returns(new EarlyEntryRosterRow(GuestId, tomorrow, ["Crew"], false));
 
         var r = await _svc.EvaluateAsync(Barcode);
 
@@ -554,7 +554,7 @@ public class GateServiceTests
         await _svc.SaveSettingsAsync(new GateSettingsDto(
             _clock.GetCurrentInstant().Plus(Duration.FromHours(6))));
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
-            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, new[] { "Build crew" }, false));
+            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, ["Build crew"], false));
 
         (await RecordAsync(idConfirmed: true))
             .Verdict.Should().Be(GateVerdict.AdmittedEarly);
@@ -753,7 +753,7 @@ public class GateServiceTests
         await _svc.SaveSettingsAsync(new GateSettingsDto(_clock.GetCurrentInstant().Plus(Duration.FromDays(2))));
         StubIssued(holder: null, entryUser: GuestId, label: "Child · Wave 1");
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
-            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, new[] { "Build crew" }, false));
+            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, ["Build crew"], false));
 
         var eval = await _svc.EvaluateAsync(IssuedBarcode);
 
@@ -903,13 +903,13 @@ public class GateServiceTests
 
     // Find a ticket by name (G3).
 
-    private IssuedTicketInfo IssuedFor(string name, Guid? holder = null, Guid? entryUser = null, bool valid = true, string? barcode = null) =>
-        new(Guid.NewGuid(), _activeEvent.Id, barcode ?? "H" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(), name,
+    private IssuedTicketInfo IssuedFor(string name, Guid? holder = null, Guid? entryUser = null, bool valid = true) =>
+        new(Guid.NewGuid(), _activeEvent.Id, "H" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(), name,
             holder, entryUser ?? holder, "Wave 1", valid, InResaleQueue: false);
 
     private void StubPeople(string query, params Guid[] ids) =>
         _people.SearchUsersAsync(query, PersonSearchFields.Name | PersonSearchFields.LegalName, Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(ids.Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1)).ToList());
+            .Returns([.. ids.Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1))]);
 
     [HumansFact]
     public async Task Find_TicketName_MatchesAccentCaseBlind()
@@ -951,7 +951,7 @@ public class GateServiceTests
         _issued.GetIssuedTicketsForEventAsync(_activeEvent.Id, Arg.Any<CancellationToken>())
             .Returns([IssuedFor("Luna Vidal", holder: GuestId)]);
         _people.SearchUsersAsync("Moon", PersonSearchFields.Name | PersonSearchFields.LegalName, Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(ci => crowd.Take(ci.ArgAt<int>(2)).Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1)).ToList());
+            .Returns(ci => [.. crowd.Take(ci.ArgAt<int>(2)).Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1))]);
 
         (await _svc.FindTicketsByNameAsync("Moon")).Should().ContainSingle(m => m.Name == "Luna Vidal");
     }

@@ -140,7 +140,7 @@ public sealed class TeamRepositoryTests : IDisposable
             Slug = "design",
             RequiresApproval = requiresApproval,
             CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
 
         (await repo.AddTeamWithRequiresApprovalOverrideAsync(
@@ -151,11 +151,19 @@ public sealed class TeamRepositoryTests : IDisposable
         counter.Saves.Should().Be(1);
     }
 
-    [HumansTheory]
-    [InlineData(nameof(CallToAction.Text))]
-    [InlineData(nameof(CallToAction.Url))]
-    [InlineData(nameof(CallToAction.Style))]
-    public async Task CallsToActionChangeTracking_OnlyMarksChangedValues(string changedField)
+    [HumansFact]
+    public Task CallsToActionTracking_ChangedText_MarksModified() =>
+        AssertChangeTrackedAsync(action => action.Text = "Volunteer");
+
+    [HumansFact]
+    public Task CallsToActionTracking_ChangedUrl_MarksModified() =>
+        AssertChangeTrackedAsync(action => action.Url = "/volunteer");
+
+    [HumansFact]
+    public Task CallsToActionTracking_ChangedStyle_MarksModified() =>
+        AssertChangeTrackedAsync(action => action.Style = CallToActionStyle.Primary);
+
+    private async Task AssertChangeTrackedAsync(Action<CallToAction> change)
     {
         var team = await SeedTeamAsync("Page");
         var action = new CallToAction { Text = "Join", Url = "/join", Style = CallToActionStyle.Secondary };
@@ -166,12 +174,7 @@ public sealed class TeamRepositoryTests : IDisposable
         _dbContext.Entry(team).Property(t => t.CallsToAction).IsModified.Should().BeFalse();
         (await _dbContext.SaveChangesAsync()).Should().Be(0);
 
-        switch (changedField)
-        {
-            case nameof(CallToAction.Text): action.Text = "Volunteer"; break;
-            case nameof(CallToAction.Url): action.Url = "/volunteer"; break;
-            case nameof(CallToAction.Style): action.Style = CallToActionStyle.Primary; break;
-        }
+        change(action);
 
         _dbContext.ChangeTracker.DetectChanges();
         _dbContext.Entry(team).Property(t => t.CallsToAction).IsModified.Should().BeTrue();
@@ -247,7 +250,7 @@ public sealed class TeamRepositoryTests : IDisposable
             TeamId = team.Id,
             UserId = user.Id,
             Role = TeamMemberRole.Member,
-            JoinedAt = _clock.GetCurrentInstant()
+            JoinedAt = _clock.GetCurrentInstant(),
         };
         var ok = await _repo.TryAddMemberAsync(member);
 
@@ -270,7 +273,7 @@ public sealed class TeamRepositoryTests : IDisposable
             duplicate && coordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member);
         var definition = await SeedRoleDefinitionAsync(team, isManagement: coordinator);
         definition.SlotCount = duplicate ? 2 : 1;
-        definition.Priorities = Enumerable.Repeat(SlotPriority.Critical, definition.SlotCount).ToList();
+        definition.Priorities = [.. Enumerable.Repeat(SlotPriority.Critical, definition.SlotCount)];
         TeamRoleAssignment? expected = null;
         if (assigned)
         {
@@ -287,7 +290,7 @@ public sealed class TeamRepositoryTests : IDisposable
                 TeamMemberId = target.Id,
                 SlotIndex = 1,
                 AssignedAt = _clock.GetCurrentInstant() - Duration.FromDays(2),
-                AssignedByUserId = target.UserId
+                AssignedByUserId = target.UserId,
             };
             _dbContext.Set<TeamRoleAssignment>().Add(expected);
         }
@@ -320,7 +323,7 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task MarkMemberLeftAsync_SetsLeftAtAndRemovesAssignments()
+    public async Task MarkMemberLeftAsync_ClosesMembership()
     {
         var team = await SeedTeamAsync("Test");
         var user = await SeedUserAsync();
@@ -374,7 +377,7 @@ public sealed class TeamRepositoryTests : IDisposable
             UserId = source,
             Status = sourceStatus,
             RequestedAt = _clock.GetCurrentInstant(),
-            Message = "Source request"
+            Message = "Source request",
         };
         sourceRequest.StateHistory.Add(new TeamJoinRequestStateHistory
         {
@@ -383,7 +386,7 @@ public sealed class TeamRepositoryTests : IDisposable
             Status = sourceStatus,
             ChangedAt = _clock.GetCurrentInstant(),
             ChangedByUserId = source,
-            Notes = "Recorded transition"
+            Notes = "Recorded transition",
         });
         var targetRequest = new TeamJoinRequest
         {
@@ -391,7 +394,7 @@ public sealed class TeamRepositoryTests : IDisposable
             TeamId = team.Id,
             UserId = target,
             Status = TeamJoinRequestStatus.Pending,
-            RequestedAt = _clock.GetCurrentInstant()
+            RequestedAt = _clock.GetCurrentInstant(),
         };
         await _dbContext.TeamJoinRequests.AddRangeAsync([sourceRequest, targetRequest]);
         await _dbContext.SaveChangesAsync();
@@ -430,7 +433,7 @@ public sealed class TeamRepositoryTests : IDisposable
             TeamId = team.Id,
             UserId = user.Id,
             Status = TeamJoinRequestStatus.Approved,
-            RequestedAt = _clock.GetCurrentInstant()
+            RequestedAt = _clock.GetCurrentInstant(),
         };
         _dbContext.TeamJoinRequests.Add(request);
         await _dbContext.SaveChangesAsync();
@@ -451,7 +454,7 @@ public sealed class TeamRepositoryTests : IDisposable
             TeamId = team.Id,
             UserId = user.Id,
             Status = TeamJoinRequestStatus.Pending,
-            RequestedAt = _clock.GetCurrentInstant()
+            RequestedAt = _clock.GetCurrentInstant(),
         };
         _dbContext.TeamJoinRequests.Add(request);
         await _dbContext.SaveChangesAsync();
@@ -507,7 +510,7 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RevokeAllMembershipsAsync_ClosesEveryActiveMembershipAndRemovesAssignments()
+    public async Task RevokeAllMembershipsAsync_ClosesActiveMemberships()
     {
         var team1 = await SeedTeamAsync("Team A");
         var team2 = await SeedTeamAsync("Team B");
@@ -540,7 +543,7 @@ public sealed class TeamRepositoryTests : IDisposable
             ParentTeamId = parentTeamId,
             SystemTeamType = SystemTeamType.None,
             CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
         _dbContext.Teams.Add(team);
         await _dbContext.SaveChangesAsync();
@@ -570,7 +573,7 @@ public sealed class TeamRepositoryTests : IDisposable
             TeamId = team.Id,
             UserId = user.Id,
             Role = role,
-            JoinedAt = _clock.GetCurrentInstant()
+            JoinedAt = _clock.GetCurrentInstant(),
         };
         _dbContext.TeamMembers.Add(member);
         await _dbContext.SaveChangesAsync();
@@ -591,7 +594,7 @@ public sealed class TeamRepositoryTests : IDisposable
             IsPublic = true,
             Period = RolePeriod.YearRound,
             CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
         _dbContext.Set<TeamRoleDefinition>().Add(def);
         await _dbContext.SaveChangesAsync();
@@ -619,7 +622,7 @@ public sealed class TeamRepositoryTests : IDisposable
             TeamMemberId = member.Id,
             SlotIndex = 0,
             AssignedAt = _clock.GetCurrentInstant(),
-            AssignedByUserId = member.UserId
+            AssignedByUserId = member.UserId,
         };
         _dbContext.Set<TeamRoleAssignment>().Add(assignment);
         await _dbContext.SaveChangesAsync();

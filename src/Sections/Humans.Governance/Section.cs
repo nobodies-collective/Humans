@@ -16,6 +16,7 @@ using Humans.Governance.Contracts;
 using Humans.Governance.Data;
 using Humans.Governance.Domain;
 using Humans.Governance.Jobs;
+using Humans.Governance.Models;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Contributors;
 using Humans.Governance.Services.Demo;
@@ -132,6 +133,20 @@ public sealed class Section :
             [AssemblyVoteStatus.Closed] = "bg-success",
             [AssemblyVoteStatus.Cancelled] = "bg-danger",
 
+            [AssemblyFlag.NotAnnounced] = "bg-warning text-dark",
+            [AssemblyFlag.VotingOpen] = "bg-warning text-dark",
+            [AssemblyFlag.ResultsIn] = "bg-success",
+            [BallotFlag.Voted] = "bg-success",
+            [BallotFlag.NotVoted] = "bg-warning text-dark",
+
+            [AssemblyItemOutcome.None] = "bg-secondary",
+            [AssemblyItemOutcome.Passed] = "bg-success",
+            [AssemblyItemOutcome.NotPassed] = "bg-danger",
+            [AssemblyItemOutcome.Tied] = "bg-warning text-dark",
+            [AssemblyItemOutcome.Elected] = "bg-success",
+            [AssemblyItemOutcome.NobodyElected] = "bg-secondary",
+            [AssemblyItemOutcome.Cancelled] = "bg-danger",
+
             [AssemblyVoteVerdict.Passed] = "bg-success",
             [AssemblyVoteVerdict.Failed] = "bg-danger",
             [AssemblyVoteVerdict.Tie] = "bg-warning text-dark",
@@ -174,8 +189,8 @@ public sealed class Section :
                 Of("Apply for tier", ("Volunteer", Allowed), ("Board", Allowed)),
                 Of("View applications", ("Volunteer", Limited), ("Board", Allowed)),
                 Of("Vote on applications", ("Volunteer", Denied), ("Board", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -184,8 +199,8 @@ public sealed class Section :
             AdminLink<GovernanceBoardVotingController>("Voting", nameof(GovernanceBoardVotingController.BoardVoting), "fa-solid fa-check-to-slot", PolicyNames.BoardOrAdmin,
                  pillCount: PillCounts.VotingQueueAsync),
             AdminLink<GovernanceApplicationsController>("Applications", nameof(GovernanceApplicationsController.Admin), "fa-solid fa-file-signature", PolicyNames.BoardOrAdmin),
-            AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin)
-        ])
+            AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin),
+        ]),
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -254,7 +269,7 @@ public sealed class Section :
         var votes = await services.GetRequiredService<IAssemblyVoteService>()
             .GetVotesForMemberAsync(userId, ct);
 
-        return votes
+        return [.. votes
             .Where(v => v.Status == AssemblyVoteStatus.Open && v.IsOnRoster && !v.HasBallot && v.GeneralAssemblyId is null)
             .OrderByDescending(v => v.ClosesAt)
             .Select(v => new ThingsToDoEntry(
@@ -265,8 +280,7 @@ public sealed class Section :
             {
                 Description = localizer["Todo_AssemblyVote_Pending", v.Title],
                 ActionText = localizer["Todo_AssemblyVote_Action"].Value,
-            })
-            .ToList();
+            })];
     }
 }
 

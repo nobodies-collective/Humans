@@ -59,7 +59,7 @@ public sealed class ServiceImageTests
         new(Stream.Null, "image/jpeg", $"{kind}-sketch.jpg", 1024);
 
     private static IReadOnlyList<ContainerImageUpload> FakeImages(int count) =>
-        Enumerable.Range(0, count).Select(i => FakeImage($"img{i}")).ToList();
+        [.. Enumerable.Range(0, count).Select(i => FakeImage($"img{i}"))];
 
     private async Task<Container> SeedContainerAsync(string? legacyImagePath = null, int galleryImages = 0)
     {
@@ -346,7 +346,7 @@ public sealed class ServiceImageTests
             });
 
         var act = () => _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
-            NewImages: FakeImages(2), RemoveImageIds: before!.Images.Select(i => i.Id).ToList()));
+            NewImages: FakeImages(2), RemoveImageIds: [.. before!.Images.Select(i => i.Id)]));
 
         await act.Should().ThrowAsync<IOException>();
         (await _sut.GetByIdAsync(container.Id)).Should().BeEquivalentTo(before);
@@ -482,7 +482,7 @@ public sealed class ServiceImageTests
         _fileStorage.DeleteAsync(paths[1], Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("File locked"));
 
         var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
-            NewImages: FakeImages(1), RemoveImageIds: before.Images.Select(i => i.Id).ToList()))).Value!;
+            NewImages: FakeImages(1), RemoveImageIds: [.. before.Images.Select(i => i.Id)]))).Value!;
 
         updated.Name.Should().Be("Changed");
         updated.Images.Should().ContainSingle();
@@ -544,6 +544,17 @@ public sealed class ServiceImageTests
         updated.Images.Should().BeEmpty();
     }
 
+    private static readonly Dictionary<string, Func<Service, Guid, Guid, Task>> ImageWriteOperations = new(StringComparer.Ordinal)
+    {
+        ["update"] = (service, containerId, imageId) =>
+            service.UpdateAsync(containerId, new ContainerData(CampId, "Updated", null, FakeImages(1), [Guid.Empty, imageId])),
+        ["delete"] = (service, containerId, _) => service.DeleteAsync(containerId),
+        ["replace-placement"] = (service, containerId, _) =>
+            service.UpdatePlacementNotesAsync(containerId, TestEvents.Event.Id, "Updated", FakeImages(1)[0], false),
+        ["remove-placement"] = (service, containerId, _) =>
+            service.UpdatePlacementNotesAsync(containerId, TestEvents.Event.Id, "Updated", null, true),
+    };
+
     [HumansTheory]
     [InlineData("update", "before")]
     [InlineData("update", "after")]
@@ -573,20 +584,22 @@ public sealed class ServiceImageTests
                 {
                     ContainerId = container.Id,
                     Year = year,
+                    EventSettingsId = year == TestEvents.Event.Year ? TestEvents.Event.Id : null,
                     PlacementImageStoragePath = $"uploads/containers/placement-{year}.jpg",
                 });
             seed.ContainerPlacements.Add(new ContainerPlacement
             {
                 ContainerId = other.Id,
                 Year = 2026,
+                EventSettingsId = TestEvents.Event.Id,
                 PlacementImageStoragePath = "uploads/containers/other.jpg",
             });
             await seed.SaveChangesAsync();
         }
-        var files = images.Select(image => image.StoragePath).Concat(new[]
-        {
+        var files = images.Select(image => image.StoragePath).Concat(
+        [
             container.ImageStoragePath!, "uploads/containers/placement-2025.jpg", "uploads/containers/placement-2026.jpg", "uploads/containers/other.jpg",
-        }).ToHashSet(StringComparer.Ordinal);
+        ]).ToHashSet(StringComparer.Ordinal);
         var originalFiles = files.ToList();
         var uploads = new List<string>();
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -630,17 +643,7 @@ public sealed class ServiceImageTests
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
         var service = new Service(repo, _fileStorage, _camps, _teams, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
 
-        Func<Task> action = async () =>
-        {
-            if (string.Equals(operation, "delete", StringComparison.Ordinal))
-                await service.DeleteAsync(container.Id);
-            else if (string.Equals(operation, "update", StringComparison.Ordinal))
-                await service.UpdateAsync(container.Id, new ContainerData(CampId, "Updated", null, FakeImages(1), [Guid.Empty, images[0].Id]));
-            else
-                await service.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "Updated",
-                    string.Equals(operation, "replace-placement", StringComparison.Ordinal) ? FakeImages(1)[0] : null,
-                    string.Equals(operation, "remove-placement", StringComparison.Ordinal));
-        };
+        Func<Task> action = () => ImageWriteOperations[operation](service, container.Id, images[0].Id);
         (await action.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
         await using var verify = new ContainersDbContext(_containersOptions);
@@ -687,7 +690,7 @@ public sealed class ServiceImageTests
                 Year = 2026,
                 PlacementImageStoragePath = placementPath,
                 CreatedAt = StartTime,
-                UpdatedAt = StartTime
+                UpdatedAt = StartTime,
             });
             await db.SaveChangesAsync();
         }
@@ -741,7 +744,7 @@ public sealed class ServiceImageTests
                     Year = year,
                     PlacementImageStoragePath = $"uploads/containers/{container.Id}/placement-{year}.jpg",
                     CreatedAt = StartTime,
-                    UpdatedAt = StartTime
+                    UpdatedAt = StartTime,
                 });
             db.ContainerPlacements.Add(new ContainerPlacement
             {
@@ -749,7 +752,7 @@ public sealed class ServiceImageTests
                 Year = 2026,
                 PlacementImageStoragePath = $"uploads/containers/{other.Id}/placement.jpg",
                 CreatedAt = StartTime,
-                UpdatedAt = StartTime
+                UpdatedAt = StartTime,
             });
             await db.SaveChangesAsync();
         }

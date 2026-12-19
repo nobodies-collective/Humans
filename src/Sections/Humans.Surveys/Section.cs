@@ -10,6 +10,7 @@ using Humans.Permissions.Contracts;
 using Humans.Surveys.Authorization;
 using Humans.Surveys.Contracts;
 using Humans.Surveys.Data;
+using Humans.Surveys.Models;
 using Humans.Surveys.Jobs;
 using Humans.Surveys.Services;
 using Humans.Surveys.Services.WordingCheck;
@@ -55,6 +56,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             [SurveyStatus.Open] = "bg-success",
             [SurveyStatus.Closed] = "bg-secondary",
             [SurveyStatus.PendingApproval] = "bg-info text-dark",
+            [SurveyOptionState.NoLongerAvailable] = "bg-warning text-dark",
         });
         services.AddSectionDbContext<SurveysDbContext>(sentinelTable: "surveys");
 
@@ -98,8 +100,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             // so a Board gate would leave authors with a page they may use and no way to reach it.
             AdminLink<SurveyAdminController>("Surveys", nameof(SurveyAdminController.Index), "fa-solid fa-square-poll-vertical", PolicyNames.AppAccess),
             AdminLink<SurveyAdminController>("Approvals", nameof(SurveyAdminController.Queue), "fa-solid fa-square-poll-vertical", SurveysPolicies.Read,
-                pillCount: PillCounts.PendingApprovalQueueAsync)
-        ])
+                pillCount: PillCounts.PendingApprovalQueueAsync),
+        ]),
     ];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
@@ -121,7 +123,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             .GetUnansweredAsync(userId, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, ct);
         var localizer = services.GetRequiredService<IStringLocalizer<SurveysResource>>();
 
-        return surveys
+        return [.. surveys
             .Select(s => new ThingsToDoEntry(
                 $"survey-{s.SurveyId}",
                 localizer["Surveys_Todo_Title"].Value,
@@ -133,8 +135,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             {
                 Description = localizer["Surveys_Todo_Pending", s.Title].Value,
                 ActionText = localizer["Surveys_Todo_Action"].Value,
-            })
-            .ToList();
+            })];
     }
 }
 

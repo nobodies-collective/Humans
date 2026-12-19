@@ -225,7 +225,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_SharedGoogleIdGroupErrors_NoRowInGroupIsDeactivated()
+    public async Task DriveReconcileAllAsync_SharedIdGroupErrors_DeactivatesNoRow()
     {
         var teamId1 = Guid.NewGuid();
         var teamId2 = Guid.NewGuid();
@@ -277,7 +277,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_DriveFolderPass_DoesNotDeactivateGroupOrDriveFileRowsForSameTeam()
+    public async Task DriveReconcileAllAsync_FolderPass_KeepsOtherRowTypesActive()
     {
         var teamId = Guid.NewGuid();
 
@@ -332,7 +332,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [HumansTheory]
     [InlineData((int)SyncMode.AddOnly)]
     [InlineData((int)SyncMode.None)]
-    public async Task DriveReconcileAllAsync_WhenNotAddAndRemove_DoesNotDeactivateOrRevoke(int modeValue)
+    public async Task DriveReconcileAllAsync_NonRemovingMode_NeitherDeactivatesNorRevokes(int modeValue)
     {
         var mode = (SyncMode)modeValue;
         _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, Arg.Any<CancellationToken>())
@@ -384,7 +384,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             {
                 [googleId] = new(
                     new Dictionary<Guid, DrivePermissionLevel> { [memberId] = DrivePermissionLevel.Contributor },
-                    [new TeamLink("First", "first"), new TeamLink("Second", "second")])
+                    [new TeamLink("First", "first"), new TeamLink("Second", "second")]),
             });
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
@@ -392,8 +392,8 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
                 [memberId] = UserInfoFixtures.FromUser(new User { Id = memberId, DisplayName = "Second-team human", CreatedAt = Clock.GetCurrentInstant() }) with
                 {
                     UserEmails = [new UserEmailInfo(Guid.NewGuid(), email, true, false, null, null, null, null,
-                        Clock.GetCurrentInstant(), Clock.GetCurrentInstant())]
-                }
+                        Clock.GetCurrentInstant(), Clock.GetCurrentInstant())],
+                },
             });
 
         var diff = await _syncService.SyncSingleResourceAsync(resourceId, SyncAction.Execute);
@@ -425,7 +425,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             Name = name,
             DrivePermissionLevel = DrivePermissionLevel.Contributor,
             ProvisionedAt = Clock.GetCurrentInstant(),
-            IsActive = true
+            IsActive = true,
         });
         return id;
     }
@@ -449,7 +449,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             Url = url,
             ProvisionedAt = provisionedAt,
             LastSyncedAt = provisionedAt,
-            IsActive = isActive
+            IsActive = isActive,
         });
         return id;
     }

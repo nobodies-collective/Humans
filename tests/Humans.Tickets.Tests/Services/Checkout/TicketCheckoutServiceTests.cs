@@ -1800,8 +1800,8 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
             .Returns(new PlatformOrderStatus(PlatformOrderState.Expired, null, null, null));
         await _service.PlatformOrderChangedAsync("test", late.PlatformOrderId!);
         var thirdId = Guid.NewGuid();
-        var third = new User { Id = thirdId, BurnerName = "Kite", FirstName = "Cy", LastName = "Doe", Email = "cy@example.com" };
-        _users.GetUserInfoAsync(thirdId, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(third, [], [], UserFixtures.Profile()));
+        var third = new User { Id = thirdId, BurnerName = "Kite", FirstName = "Cy", LastName = "Doe" };
+        _users.GetUserInfoAsync(thirdId, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(third, [], [], UserFixtures.Profile()).WithEmail("cy@example.com"));
         var winner = await _service.StartCheckoutAsync(Buy(), thirdId);
         _repo.Offers.Single().ReservedByOrderId.Should().Be(winner.OrderId);
 
@@ -1834,7 +1834,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
                     Reason = "Returned",
                     State = RefundState.Pending,
                     PlatformRefundId = id,
-                    CreatedAt = Now
+                    CreatedAt = Now,
                 };
                 _repo.Refunds.Add((refund.Id, refund));
             }
@@ -2501,7 +2501,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await _service.RecordDeliveryAsync(order.Id, TicketCheckoutOrderEventKind.TicketsEmailed, "sent to ana@example.com", null);
         var act = () => _service.RecordDeliveryAsync(order.Id, TicketCheckoutOrderEventKind.Voided, "no", null);
 
-        await act.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        await act.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("kind");
         _repo.Events.Should().ContainSingle(e => e.OrderId == order.Id && e.Kind == TicketCheckoutOrderEventKind.TicketsEmailed);
         order.Reference.Should().HaveLength(8).And.Be(order.Id.ToString("N")[..8].ToUpperInvariant());
     }

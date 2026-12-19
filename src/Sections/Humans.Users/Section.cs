@@ -1,5 +1,4 @@
 using DnsClient;
-using Humans.Base.Extensions;
 using System.Globalization;
 using Humans.Base;
 using Humans.Base.Authorization;
@@ -9,6 +8,7 @@ using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models;
+using Humans.Base.Models.Tables;
 using Humans.Cantina.Contracts;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
@@ -49,7 +49,6 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionChrome,
     ISectionConfiguration,
-    ISectionBackfills,
     ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
@@ -63,12 +62,21 @@ public sealed class Section :
     [
         new(UsersRoles.UsersAdmin, "Users Admin",
             "Keepers of the human directory. They manage profiles, handle role assignments, and provision workspace accounts. If you exist in this system, they probably helped.",
-            "fa-solid fa-users-gear",
-            FormerNames: ["HumanAdmin"]),
+            "fa-solid fa-users-gear"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [EmailVerificationBadge.Verified] = "bg-success",
+            [EmailVerificationBadge.Pending] = "bg-warning text-dark",
+            [EmailVerificationBadge.Unverified] = "bg-secondary",
+            [ExternalLoginBadge.Unmatched] = "bg-warning text-dark",
+            [AccountBadge.Suspended] = "bg-danger",
+            [AccountBadge.Pending] = "bg-warning text-dark",
+        });
+
         services.AddSingleton<IAuditActionContributor, UsersAuditActions>();
         services.AddSingleton<INotificationSourceContributor, UsersNotificationSources>();
         services.AddSectionDbContext<UsersDbContext>(sentinelTable: "users");
@@ -188,7 +196,7 @@ public sealed class Section :
                 Of("View other profiles", ("Volunteer", Limited), ("Coordinator", Allowed), ("Board", Allowed), ("UsersAdmin", Allowed), ("Admin", Allowed)),
                 Of("View contact fields", ("Volunteer", Limited), ("Coordinator", Limited), ("Board", Allowed), ("UsersAdmin", Allowed), ("Admin", Allowed)),
                 Of("Admin view of profile", ("Volunteer", Denied), ("Coordinator", Denied), ("Board", Allowed), ("UsersAdmin", Allowed), ("Admin", Allowed)),
-            ]
+            ],
         },
         new()
         {
@@ -199,8 +207,8 @@ public sealed class Section :
             Features =
             [
                 Of("All humans list", ("Board", Allowed), ("UsersAdmin", Allowed), ("Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     private static readonly AdminNavItem HumansLink =
@@ -212,8 +220,8 @@ public sealed class Section :
             HumansLink,
             AdminLink<UsersAdminAccountMergesController>("Account merges", nameof(UsersAdminAccountMergesController.Index), "fa-solid fa-code-merge", PolicyNames.AdminOnly, weight: 30),
             AdminLink<ProfileAdminController>("Email problems", nameof(ProfileAdminController.EmailProblems), "fa-solid fa-envelope-circle-check", PolicyNames.AdminOnly, weight: 40),
-            AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly, weight: 45)
-        ])
+            AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly, weight: 45),
+        ]),
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
@@ -223,9 +231,9 @@ public sealed class Section :
             Tools =
             [
                 HumansLink with { Label = "Find a human" },
-                new("Roles", "SystemRoles", "Roles", null, null, "fa-solid fa-id-badge", UsersPolicies.Read)
-            ]
-        }
+                new("Roles", "SystemRoles", "Roles", null, null, "fa-solid fa-id-badge", UsersPolicies.Read),
+            ],
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> ProfilesAsync(IServiceProvider sp, CancellationToken ct)
@@ -252,83 +260,12 @@ public sealed class Section :
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
-        configuration.GetOptionalSetting(registry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true, importance: ConfigurationImportance.Recommended);
+        configuration.GetOptionalSetting(registry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true,
+            importance: ConfigurationImportance.Recommended, setup: GoogleMapsCredentials.ApiKey);
     }
 
-    private const string SectionName = "Users";
-
-    internal const string LegacyIdentityEmailsKey = "users.legacy-identity-emails";
-
-    internal const string LeftoverMergeRequestsKey = "users.leftover-merge-requests";
-
-    internal const string ProfilePicturesByUserIdKey = "users.profile-pictures-by-user-id";
-
-    IEnumerable<Handover> ISectionHandovers.Handovers() => [TombstoneStateHandover.Handover];
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(LegacyIdentityEmailsKey, SectionName,
-            "Create a verified UserEmail row from the legacy User.Email Identity column",
-            "The legacy-column fallback in User.Email / UserInfo.Email",
-            LegacyEmailsStatusAsync, ApplyLegacyEmailsAsync),
-        new(LeftoverMergeRequestsKey, SectionName,
-            "Dismiss merge requests left from before merges were self-service: removes each pending email, the accounts are untouched",
-            "The leftover-request listing and dismiss code in AccountMergeService",
-            LeftoverMergeRequestsStatusAsync, ApplyLeftoverMergeRequestsAsync),
-        new(ProfilePicturesByUserIdKey, SectionName,
-            "Copy each profile picture to a file named by its user id, so the profile id can go; the old file is deleted once the profile points at the copy. Moves nothing while any file is missing",
-            "The profile-id fallback in ProfilePictureKeys.Resolve, ahead of dropping Profile.Id",
-            ProfilePicturesStatusAsync, ApplyProfilePicturesAsync),
-    ];
-
-    private static async Task<BackfillStatus> ProfilePicturesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["User", "Current file", "File on disk"],
-            [.. (await sp.GetRequiredService<UserService>().GetProfileKeyedPicturesAsync(ct))
-                .Select(p => (IReadOnlyList<string>)
-                [
-                    p.UserId.ToString(), p.Key, p.Stored ? "present" : "MISSING: nothing moves until this file is restored",
-                ])]);
-
-    private static Task<int> ApplyProfilePicturesAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
-    {
-        var cache = sp.GetRequiredService<IUserInfoSliceRefresher>();
-        return sp.GetRequiredService<UserService>().RekeyProfilePicturesAsync(
-            actorUserId, userId => cache.RefreshAsync(userId, CancellationToken.None), ct);
-    }
-
-    private static async Task<BackfillStatus> LeftoverMergeRequestsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Address", "Asked by", "Already on", "Asked"],
-            [.. (await sp.GetRequiredService<IAccountMergeService>().GetPendingRequestsAsync(ct))
-                .Select(r => (IReadOnlyList<string>)
-                [
-                    r.Email, r.TargetUser.Id.ToString(), r.SourceUser.Id.ToString(),
-                    r.CreatedAt.ToInvariantTimestamp(),
-                ])]);
-
-    private static async Task<int> ApplyLeftoverMergeRequestsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
-    {
-        var merges = sp.GetRequiredService<IAccountMergeService>();
-        var dismissed = 0;
-        foreach (var request in await merges.GetPendingRequestsAsync(ct))
-        {
-            var result = await merges.RejectAsync(
-                request.Id, actorUserId, "Dismissed: merges are self-service now.", ct);
-            if (result.Refusal is null) dismissed++;
-        }
-        return dismissed;
-    }
-
-    private static async Task<BackfillStatus> LegacyEmailsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["User", "Legacy User.Email"],
-            [.. (await sp.GetRequiredService<IEmailProblemsService>().ScanAsync(ct)).Problems
-                .Where(p => p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails && p.UserId is not null)
-                .Select(p => (IReadOnlyList<string>)
-                [
-                    p.UserId!.Value.ToString(), p.Email ?? string.Empty,
-                ])]);
-
-    private static async Task<int> ApplyLegacyEmailsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        (await sp.GetRequiredService<IEmailProblemsService>().BackfillLegacyIdentityEmailsAsync(actorUserId, ct)).Count;
+    IEnumerable<Handover> ISectionHandovers.Handovers() =>
+        [TombstoneStateHandover.Handover, LeftoverMergeRequestsHandover.Handover];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 

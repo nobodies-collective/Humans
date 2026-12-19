@@ -359,7 +359,7 @@ public sealed class MergeFixtureBuilder
         {
             Id = teamId,
             Name = name,
-            Slug = $"team-{teamId:N}".Substring(0, 12),
+            Slug = $"team-{teamId:N}"[..12],
             IsActive = true,
             CreatedAt = _now,
             UpdatedAt = _now,
@@ -387,13 +387,11 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    internal MergeFixtureBuilder WithSourceTeamJoinRequest(
-        Guid teamId, TeamJoinRequestStatus status = TeamJoinRequestStatus.Pending)
-        => AddTeamJoinRequest(SourceUserId, teamId, status);
+    internal MergeFixtureBuilder WithSourceTeamJoinRequest(Guid teamId)
+        => AddTeamJoinRequest(SourceUserId, teamId, TeamJoinRequestStatus.Pending);
 
-    internal MergeFixtureBuilder WithTargetTeamJoinRequest(
-        Guid teamId, TeamJoinRequestStatus status = TeamJoinRequestStatus.Pending)
-        => AddTeamJoinRequest(TargetUserId, teamId, status);
+    internal MergeFixtureBuilder WithTargetTeamJoinRequest(Guid teamId)
+        => AddTeamJoinRequest(TargetUserId, teamId, TeamJoinRequestStatus.Pending);
 
     private MergeFixtureBuilder AddTeamJoinRequest(
         Guid userId, Guid teamId, TeamJoinRequestStatus status)
@@ -530,8 +528,8 @@ public sealed class MergeFixtureBuilder
         _teamsDb.Teams.Add(new Team
         {
             Id = teamId,
-            Name = $"ConsentTeam-{teamId:N}".Substring(0, 16),
-            Slug = $"team-{teamId:N}".Substring(0, 12),
+            Name = $"ConsentTeam-{teamId:N}"[..16],
+            Slug = $"team-{teamId:N}"[..12],
             IsActive = true,
             CreatedAt = _now,
             UpdatedAt = _now,
