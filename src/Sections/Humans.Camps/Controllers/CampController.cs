@@ -142,13 +142,13 @@ internal sealed class CampController(
             CampMemberStatusSummary.Active => CampMemberStatusSummaryView.Active,
             CampMemberStatusSummary.Pending => CampMemberStatusSummaryView.Pending,
             CampMemberStatusSummary.None => CampMemberStatusSummaryView.None,
-            _ => CampMemberStatusSummaryView.NoOpenSeason
+            _ => CampMemberStatusSummaryView.NoOpenSeason,
         };
         return new CampMembershipStateViewModel
         {
             OpenSeasonYear = state.OpenSeasonYear,
             CampMemberId = state.CampMemberId,
-            Status = status
+            Status = status,
         };
     }
 
@@ -164,7 +164,7 @@ internal sealed class CampController(
         var model = new CampContactViewModel
         {
             CampSlug = slug,
-            CampName = season.Name
+            CampName = season.Name,
         };
         return View(model);
     }
@@ -395,7 +395,7 @@ internal sealed class CampController(
             .OrderBy(r => r.Definition.SortOrder).ThenBy(r => r.Definition.Name, StringComparer.OrdinalIgnoreCase)
             .Select(r => r with
             {
-                FilledSlots = r.FilledSlots.OrderBy(s => s.AssignedAt).ToList()
+                FilledSlots = r.FilledSlots.OrderBy(s => s.AssignedAt).ToList(),
             }).ToList();
 
         return new CampRolesPanelViewModel
@@ -428,7 +428,7 @@ internal sealed class CampController(
             CampMemberId = member.Id,
             UserId = member.UserId,
             HasEarlyEntry = member.HasEarlyEntry,
-            Status = member.Status
+            Status = member.Status,
         };
 
     [Authorize]
@@ -477,7 +477,7 @@ internal sealed class CampController(
         return RedirectToAction(nameof(Edit), new
         {
             slug,
-            eventSettingsId = camp.Seasons.FirstOrDefault(s => s.Id == model.SeasonId)?.EventSettingsId
+            eventSettingsId = camp.Seasons.FirstOrDefault(s => s.Id == model.SeasonId)?.EventSettingsId,
         });
     }
 
@@ -1006,7 +1006,7 @@ internal sealed class CampController(
         return RedirectToAction(nameof(Members), new
         {
             slug,
-            eventSettingsId = camp.Seasons.First(s => s.Id == assignment.CampSeasonId).EventSettingsId
+            eventSettingsId = camp.Seasons.First(s => s.Id == assignment.CampSeasonId).EventSettingsId,
         });
     }
 
@@ -1080,7 +1080,7 @@ internal sealed class CampController(
             SoundZone = editData.SoundZone,
             ElectricalGrid = editData.ElectricalGrid,
             Images = editData.Images,
-            ExistingHistoricalNames = editData.HistoricalNames
+            ExistingHistoricalNames = editData.HistoricalNames,
         };
 
     private static CampDetailViewModel MapCampDetailViewModel(
@@ -1123,12 +1123,12 @@ internal sealed class CampController(
                 MemberCount = season.MemberCount,
                 SpaceRequirement = season.SpaceRequirement,
                 SoundZone = season.SoundZone,
-                ElectricalGrid = season.ElectricalGrid
+                ElectricalGrid = season.ElectricalGrid,
             },
             ActiveEventSettingsId = activeEventSettingsId,
             IsCurrentUserLead = isLead,
             IsCurrentUserCampAdmin = isCampAdmin,
-            Membership = membership
+            Membership = membership,
         };
 
     /// <summary>
@@ -1165,7 +1165,7 @@ internal sealed class CampController(
             Rows = [.. panel.Rows.Select(row => row with
             {
                 FilledSlots = [.. row.FilledSlots.Where(slot => CanSee(slot.UserId))]
-            })]
+            })],
         };
     }
 
@@ -1189,7 +1189,7 @@ internal sealed class CampController(
             .Select(link => new CampLink
             {
                 Url = link,
-                Platform = PlatformDetector.Detect(link).Name
+                Platform = PlatformDetector.Detect(link).Name,
             })
             .ToList();
 

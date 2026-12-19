@@ -423,7 +423,7 @@ internal sealed class GoogleAdminService(
                             UserId = user.Id,
                             OldEmail = user.GoogleEmail!,
                             NewEmail = account.PrimaryEmail,
-                            AffectedResourceCount = affectedResources
+                            AffectedResourceCount = affectedResources,
                         });
                     }
                 }
@@ -438,7 +438,7 @@ internal sealed class GoogleAdminService(
             return new EmailRenameDetectionResult
             {
                 Renames = renames,
-                TotalUsersChecked = nobodiesUsers.Count
+                TotalUsersChecked = nobodiesUsers.Count,
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -446,7 +446,7 @@ internal sealed class GoogleAdminService(
             logger.LogError(ex, "Failed to detect email renames");
             return new EmailRenameDetectionResult
             {
-                ErrorMessage = "Failed to detect email renames. Check the logs for details."
+                ErrorMessage = "Failed to detect email renames. Check the logs for details.",
             };
         }
     }

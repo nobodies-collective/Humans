@@ -31,7 +31,7 @@ internal static class SurveyBranchingEvaluator
             BranchOperator.IsNot => !state.Options.Intersect(clause.OptionValues, StringComparer.Ordinal).Any(),
             BranchOperator.Answered => state.IsAnswered,
             BranchOperator.NotAnswered => !state.IsAnswered,
-            _ => false
+            _ => false,
         };
     }
 

@@ -75,13 +75,13 @@ internal sealed class ShiftDashboardPageBuilder(
                             .ThenBy(s => s.Name, StringComparer.Ordinal)
                             .ToList()
                     })
-                    .ToList()
+                    .ToList(),
             },
             CoordinatorActivity = OrderCoordinatorRows(coordinatorActivity),
             Trends = trends,
             DailyDepartmentStaffing = dailyDeptStaffing.Select(day => day with
             {
-                Departments = day.Departments.OrderBy(d => d.DepartmentName, StringComparer.Ordinal).ToList()
+                Departments = day.Departments.OrderBy(d => d.DepartmentName, StringComparer.Ordinal).ToList(),
             }).ToList(),
             ShiftDurationBreakdown = shiftDurationBreakdown
                 .OrderByDescending(r => r.IsAllDay)
@@ -92,10 +92,10 @@ internal sealed class ShiftDashboardPageBuilder(
                 Rotas = coverageHeatmap.Rotas
                     .OrderBy(r => r.DepartmentName, StringComparer.OrdinalIgnoreCase)
                     .ThenBy(r => r.RotaName, StringComparer.OrdinalIgnoreCase)
-                    .ToList()
+                    .ToList(),
             },
             TrendWindow = request.TrendWindow,
-            Countdown = BuildCountdown(es)
+            Countdown = BuildCountdown(es),
         };
     }
 
@@ -106,7 +106,7 @@ internal sealed class ShiftDashboardPageBuilder(
         .Select(r => r with
         {
             Coordinators = r.Coordinators.OrderBy(c => c.LastSignInAt ?? Instant.MinValue).ToList(),
-            Subgroups = OrderCoordinatorRows(r.Subgroups)
+            Subgroups = OrderCoordinatorRows(r.Subgroups),
         })
         .ToList();
 

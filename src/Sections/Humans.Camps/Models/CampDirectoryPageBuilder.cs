@@ -54,7 +54,7 @@ internal sealed class CampDirectoryPageBuilder(
             Year = settings.ActiveEvent?.Year ?? settings.PublicYear,
             Camps = cards,
             MyCamps = myCamps,
-            Filters = filters ?? new CampFilterViewModel()
+            Filters = filters ?? new CampFilterViewModel(),
         };
 
         return (viewModel, pendingCount);
@@ -118,7 +118,7 @@ internal sealed class CampDirectoryPageBuilder(
                     Name = s.Name,
                     FilledCount = s.Filled,
                     SlotCount = s.SlotCount
-                })]
+                })],
         };
 
 }

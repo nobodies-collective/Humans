@@ -55,7 +55,7 @@ internal sealed class ShiftManagementService(
                 ActionUrl = $"/Shifts?departmentId={rota.Rota.TeamId}",
                 Audience = resources.GetString("Shifts_Work_Coordinator", CultureInfo.CurrentUICulture)!,
                 Priority = 80,
-                PromptKeys = gaps.Select(shift => (ShiftsNotificationSources.ShiftCoverageGap.Name, ShiftsNotificationSources.Key(shift.Shift.Id))).ToList()
+                PromptKeys = gaps.Select(shift => (ShiftsNotificationSources.ShiftCoverageGap.Name, ShiftsNotificationSources.Key(shift.Shift.Id))).ToList(),
             });
         }
         return result;
@@ -572,7 +572,7 @@ internal sealed class ShiftManagementService(
                 MinVolunteers = staffing.Min,
                 MaxVolunteers = staffing.Max,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             });
         }
 
@@ -638,7 +638,7 @@ internal sealed class ShiftManagementService(
                     MinVolunteers = input.MinVolunteers,
                     MaxVolunteers = input.MaxVolunteers,
                     CreatedAt = now,
-                    UpdatedAt = now
+                    UpdatedAt = now,
                 };
                 if (GetShiftScheduleRefusal(shift.DayOffset, shift.StartTime, shift.Duration, shift.IsAllDay, es) is { } refusal)
                     return ShiftGenerationResult.Failure(refusal);
@@ -701,7 +701,7 @@ internal sealed class ShiftManagementService(
             AdminOnly = input.AdminOnly,
             IsAllDay = input.IsAllDay,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         if (GetShiftScheduleRefusal(shift.DayOffset, shift.StartTime, shift.Duration, shift.IsAllDay, es) is { } scheduleRefusal)
@@ -1483,7 +1483,7 @@ internal sealed class ShiftManagementService(
         {
             Id = Guid.NewGuid(),
             UserId = profile.UserId,
-            CreatedAt = now
+            CreatedAt = now,
         };
 
         entity.Skills = [.. profile.Skills];
@@ -1703,7 +1703,7 @@ internal sealed class ShiftManagementService(
             RotaPeriod.Build => (es.BuildStartOffset, -1),
             RotaPeriod.Event => (0, es.EventEndOffset),
             RotaPeriod.Strike => (es.EventEndOffset + 1, es.StrikeEndOffset),
-            _ => (es.BuildStartOffset, es.StrikeEndOffset)
+            _ => (es.BuildStartOffset, es.StrikeEndOffset),
         };
 
     private async Task AuditDeletedPendingSignupsAsync(

@@ -456,7 +456,7 @@ internal sealed class GateService(
                 "Partially retained: scans the person performed or undid as gate staff keep their " +
                 "attribution — ScannedByUserId and UndoneByUserId are operational columns and the row " +
                 "is the venue's access-control record (GDPR Art. 17(3)(b) and (e)). Their own " +
-                "admission links (GuestUserId, OverrideByUserId) are cleared."
+                "admission links (GuestUserId, OverrideByUserId) are cleared.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

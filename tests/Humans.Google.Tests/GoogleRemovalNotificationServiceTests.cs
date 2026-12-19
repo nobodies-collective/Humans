@@ -284,7 +284,7 @@ public sealed class GoogleRemovalNotificationServiceTests
             DisplayName = displayName,
             UserName = $"user-{userId:N}",
             Email = emails.Length > 0 ? emails[0].Email : "fallback@example.com",
-            PreferredLanguage = preferredLanguage
+            PreferredLanguage = preferredLanguage,
         };
 
         foreach (var (email, verified, _) in emails)

@@ -568,7 +568,7 @@ internal sealed class BudgetAdminController(
                 .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
             ExpenseSlices = summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null)
                 .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
-            HoldedActualsByCategory = holdedActuals
+            HoldedActualsByCategory = holdedActuals,
         };
     }
 }

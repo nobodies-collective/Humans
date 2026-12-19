@@ -61,7 +61,7 @@ public sealed class CachingTicketQueryServiceTests
         var past = MakeOrder(Guid.NewGuid(), null,
             MakeAttendee(UserB, TicketAttendeeStatus.Valid) with { Barcode = "old-event" })
             with
-        { IsCurrentEvent = false };
+        { IsCurrentEvent = false, };
         SeedOrders(past);
         SeedCheckout(MakeOrder(Guid.NewGuid(), null, hit) with { IsCheckout = true });
 
@@ -199,7 +199,7 @@ public sealed class CachingTicketQueryServiceTests
     {
         var vendor = MakeOrder(Guid.NewGuid(), UserA,
             MakeAttendee(UserA, TicketAttendeeStatus.Valid) with { Barcode = "historic" }) with
-        { IsCurrentEvent = false };
+        { IsCurrentEvent = false, };
         SeedOrders(vendor);
         if (activeCheckout)
             SeedCheckout(MakeOrder(Guid.NewGuid(), UserB) with { IsCheckout = true });

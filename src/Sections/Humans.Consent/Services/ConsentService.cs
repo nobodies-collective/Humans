@@ -74,7 +74,7 @@ internal sealed class ConsentService(
             IpAddress = ipAddress,
             UserAgent = userAgent.Truncate(500),
             ContentHash = contentHash,
-            ExplicitConsent = explicitConsent
+            ExplicitConsent = explicitConsent,
         };
 
         try
@@ -147,7 +147,7 @@ internal sealed class ConsentService(
             c.ExplicitConsent,
             ConsentedAt = c.ConsentedAt.ToIso8601(),
             c.IpAddress,
-            c.UserAgent
+            c.UserAgent,
         }).ToList();
 
         return [new UserDataSlice(Consents, shaped)];
@@ -160,7 +160,7 @@ internal sealed class ConsentService(
                 "Retained: the consent ledger (including the IP address and user agent captured " +
                 "at the moment of consent) is the evidence that processing had a lawful basis " +
                 "— GDPR Art. 7(1) accountability and Art. 17(3)(e) legal claims. The ledger is " +
-                "append-only and its UserId points at the tombstone the Users section leaves behind."
+                "append-only and its UserId points at the tombstone the Users section leaves behind.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

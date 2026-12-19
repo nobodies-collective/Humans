@@ -109,7 +109,7 @@ public sealed class Section :
             Policy: PolicyNames.BoardOrAdmin, Weight: 55)
         {
             Tools = [RegisterLink with { Label = "View register" }]
-        }
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> QueueAsync(IServiceProvider sp, CancellationToken ct)

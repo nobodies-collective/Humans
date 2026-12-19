@@ -112,7 +112,7 @@ internal sealed class SurveyService(
                 "record of what it asked — GDPR Art. 17(3)(b).",
             [SurveyInvitations] =
                 "Erased: AnonymizeResponsesForUserAsync deletes the person's invitation rows " +
-                "outright, so nothing of this section's record that they were asked survives."
+                "outright, so nothing of this section's record that they were asked survives.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -463,7 +463,7 @@ internal sealed class SurveyService(
                 Status = s.Status.ToString(),
                 s.RejectionNote,
                 CreatedAt = s.CreatedAt.ToIso8601(),
-                QuestionCount = s.Questions.Count
+                QuestionCount = s.Questions.Count,
             })
             .ToList();
 
@@ -492,7 +492,7 @@ internal sealed class SurveyService(
                     EmailStatus = i.LatestEmailStatus?.ToString(),
                     ReminderSentAt = i.ReminderSentAt.ToIso8601(),
                     i.Started,
-                    i.Completed
+                    i.Completed,
                 };
             })
             .ToList();
@@ -501,7 +501,7 @@ internal sealed class SurveyService(
         [
             new UserDataSlice(SurveyResponses, shaped),
             new UserDataSlice(AuthoredSurveys, authored),
-            new UserDataSlice(SurveyInvitations, invited)
+            new UserDataSlice(SurveyInvitations, invited),
         ];
     }
 

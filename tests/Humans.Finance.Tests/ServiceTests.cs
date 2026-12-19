@@ -202,7 +202,7 @@ public class HoldedFinanceServiceTests
                     [
                         new BudgetCategoryDetail(catIdA, "Staff", 0, ExpenditureType.OpEx, null, 0, []),
                         new BudgetCategoryDetail(catIdB, "Toilets", 0, ExpenditureType.OpEx, null, 1, []),
-                    ])
+                    ]),
             ]));
 
         // Map already contains an active row for catA; catB has no map entry.
@@ -215,7 +215,7 @@ public class HoldedFinanceServiceTests
                     HoldedAccountNumber = 6290001, HoldedAccountId = "acc-1",
                     Tag = "operationsstaff",
                     CreatedAt = FixedNow, UpdatedAt = FixedNow,
-                }
+                },
             });
 
         var svc = MakeService();
@@ -260,7 +260,7 @@ public class HoldedFinanceServiceTests
                     Categories:
                     [
                         new BudgetCategoryDetail(catId, "Staff", 0, ExpenditureType.OpEx, null, 0, []),
-                    ])
+                    ]),
             ]));
 
         // Local map is empty …
@@ -1572,7 +1572,7 @@ public class HoldedFinanceServiceTests
                     [
                         new BudgetCategoryDetail(toAddCat, "S-taff", 0, ExpenditureType.OpEx, null, 0, []),
                         new BudgetCategoryDetail(mappedCat, "Staff", 0, ExpenditureType.OpEx, null, 1, []),
-                    ])
+                    ]),
             ]));
         _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).ReturnsForAnyArgs(
             new List<HoldedCategoryMap>
@@ -1583,7 +1583,7 @@ public class HoldedFinanceServiceTests
                     HoldedAccountNumber = 6290001, HoldedAccountId = "acc-1",
                     Tag = "operationsstaff",
                     CreatedAt = FixedNow, UpdatedAt = FixedNow,
-                }
+                },
             });
 
         var plan = await MakeService().GetProvisioningPlanAsync(
@@ -1742,7 +1742,7 @@ public class HoldedFinanceServiceTests
                     [
                         new BudgetCategoryDetail(catA, "Alpha", 0, ExpenditureType.OpEx, null, 0, []),
                         new BudgetCategoryDetail(catB, "Beta", 0, ExpenditureType.OpEx, null, 1, []),
-                    ])
+                    ]),
             ]));
         _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>())
             .ReturnsForAnyArgs(new List<HoldedCategoryMap>());
@@ -1887,7 +1887,7 @@ public class HoldedFinanceServiceTests
         var info = UserInfo.Create(
             new User { Id = survivorId, BurnerName = "Survivor", CreatedAt = FixedNow },
             [], [], null) with
-        { MergedUserIds = [sourceId] };
+        { MergedUserIds = [sourceId], };
         _users.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>()).Returns(info);
         foreach (var (id, contact) in new[] { (survivorId, "survivor-contact"), (sourceId, "source-contact") })
         {
@@ -1896,7 +1896,7 @@ public class HoldedFinanceServiceTests
             _repo.GetSepaPayoutsForUserAsync(id, Arg.Any<CancellationToken>()).Returns(
                 new List<SepaPayoutExportRow>
                 {
-                    new(FixedNow, contact + ".xml", 40000004, contact, "Payee", "ES79****789", 12.34m, null, null, null)
+                    new(FixedNow, contact + ".xml", 40000004, contact, "Payee", "ES79****789", 12.34m, null, null, null),
                 });
         }
 
@@ -2149,7 +2149,7 @@ public class HoldedFinanceServiceTests
                     Categories: categories
                         .Select((c, i) => new BudgetCategoryDetail(
                             c.Id, c.Name, 0, ExpenditureType.OpEx, null, i, []))
-                        .ToList())
+                        .ToList()),
             ]));
 
     [HumansFact]

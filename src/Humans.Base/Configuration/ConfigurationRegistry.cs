@@ -41,7 +41,7 @@ public sealed class ConfigurationRegistry
             IsSensitive = isSensitive,
             Importance = importance,
             IsSet = isSet,
-            Value = value
+            Value = value,
         });
 
         return value;

@@ -128,7 +128,7 @@ internal enum AddFavouriteOutcome
     Added,
     AlreadyExists,
     EventUnavailable,
-    InvalidDay
+    InvalidDay,
 }
 
 /// <summary>

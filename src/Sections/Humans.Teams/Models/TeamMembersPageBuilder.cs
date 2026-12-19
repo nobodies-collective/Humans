@@ -41,7 +41,7 @@ internal sealed class TeamMembersPageBuilder(
                     JoinedAt = m.JoinedAt,
                     IsCoordinator = m.Role == TeamMemberRole.Coordinator,
                     NobodiesTeamEmail = nobodiesEmail,
-                    LiveUserId = info?.Id ?? m.UserId
+                    LiveUserId = info?.Id ?? m.UserId,
                 };
             }).ToList();
 
@@ -78,7 +78,7 @@ internal sealed class TeamMembersPageBuilder(
             ParentDepartmentResources = [.. parentDepartmentResources.Select(MapResourceAccess)],
             ParentDepartmentName = parentDepartmentName,
             IsSensitive = team.IsSensitive,
-            ActorUserId = actorUserId
+            ActorUserId = actorUserId,
         };
 
         return viewModel;
@@ -93,7 +93,7 @@ internal sealed class TeamMembersPageBuilder(
             GoogleResourceType.SharedDrive => "Shared Drive",
             GoogleResourceType.DriveFile => "Drive File",
             GoogleResourceType.Group => "Google Group",
-            _ => r.ResourceType.ToString()
+            _ => r.ResourceType.ToString(),
         },
         PermissionLevel = r.ResourceType == GoogleResourceType.Group
             ? null
@@ -108,7 +108,7 @@ internal sealed class TeamMembersPageBuilder(
             GoogleResourceType.DriveFile => "fa-solid fa-file",
             GoogleResourceType.Group => "fa-solid fa-users",
             _ => "fa-solid fa-link"
-        }
+        },
     };
 
 }

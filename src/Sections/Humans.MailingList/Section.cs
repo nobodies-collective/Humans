@@ -39,6 +39,6 @@ public sealed class Section : SectionBase, ISectionAdminNav
     [
         AdminGroup([
             AdminLink<MailingListAdminController>("Audience segmentation", nameof(MailingListAdminController.Audience), "fa-solid fa-chart-pie", PolicyNames.AdminOnly)
-        ])
+        ]),
     ];
 }

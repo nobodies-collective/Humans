@@ -36,7 +36,7 @@ internal static class ShiftSignupBucketer
                 Signup = signup,
                 DepartmentName = teamNames.GetValueOrDefault(signup.Rota.TeamId, Resources.GetString("Shifts_Signup_UnknownTeam", CultureInfo.CurrentUICulture)!),
                 AbsoluteStart = signup.Shift.GetAbsoluteStart(eventSettings),
-                AbsoluteEnd = signup.Shift.GetAbsoluteEnd(eventSettings)
+                AbsoluteEnd = signup.Shift.GetAbsoluteEnd(eventSettings),
             };
 
             switch (signup.Status)

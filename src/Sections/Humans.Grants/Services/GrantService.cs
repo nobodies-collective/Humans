@@ -237,7 +237,7 @@ internal sealed class GrantService(
             Status = save.Status,
             CreatedByUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         foreach (var userId in managerIds)
             program.Managers.Add(new GrantProgramManager
@@ -530,7 +530,7 @@ internal sealed class GrantService(
             ExpiresOn = expiresOn,
             IssuedAt = now,
             IssuedByUserId = actorUserId,
-            NotifiedAt = now
+            NotifiedAt = now,
         };
 
     private static string ExpirySuffix(Grant grant, GrantProgram program) =>
@@ -548,7 +548,7 @@ internal sealed class GrantService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [Grants] = null,
-            [GrantDecisions] = ActorRetention
+            [GrantDecisions] = ActorRetention,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -568,7 +568,7 @@ internal sealed class GrantService(
             IssuedAt = g.IssuedAt.ToIso8601(),
             NotifiedAt = g.NotifiedAt.ToIso8601(),
             RevokedAt = g.RevokedAt.ToIso8601(),
-            g.RevokeReason
+            g.RevokeReason,
         }).ToList();
 
         var decisions = new
@@ -577,12 +577,12 @@ internal sealed class GrantService(
             {
                 p.Name,
                 Year = YearOf(p, events),
-                CreatedAt = p.CreatedAt.ToIso8601()
+                CreatedAt = p.CreatedAt.ToIso8601(),
             }).ToList(),
             ManagerOf = rows.ManagerRows.Select(m => new { Program = m.Program.Name, AddedAt = m.AddedAt.ToIso8601() }).ToList(),
             ManagersNamed = rows.ManagersAdded.Select(m => new { Program = m.Program.Name, AddedAt = m.AddedAt.ToIso8601() }).ToList(),
             GrantsIssued = rows.GrantsIssued.Select(g => new { Program = g.Program.Name, IssuedAt = g.IssuedAt.ToIso8601() }).ToList(),
-            GrantsRevoked = rows.GrantsRevoked.Select(g => new { Program = g.Program.Name, RevokedAt = g.RevokedAt.ToIso8601() }).ToList()
+            GrantsRevoked = rows.GrantsRevoked.Select(g => new { Program = g.Program.Name, RevokedAt = g.RevokedAt.ToIso8601() }).ToList(),
         };
         var hasDecisions = decisions.ProgramsCreated.Count + decisions.ManagerOf.Count + decisions.ManagersNamed.Count
             + decisions.GrantsIssued.Count + decisions.GrantsRevoked.Count > 0;
@@ -590,7 +590,7 @@ internal sealed class GrantService(
         return
         [
             new UserDataSlice(Grants, grants),
-            new UserDataSlice(GrantDecisions, hasDecisions ? decisions : null)
+            new UserDataSlice(GrantDecisions, hasDecisions ? decisions : null),
         ];
     }
 

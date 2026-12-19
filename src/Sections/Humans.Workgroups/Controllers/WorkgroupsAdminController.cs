@@ -29,7 +29,7 @@ internal sealed class WorkgroupsAdminController(
         {
             Now = clock.GetCurrentInstant(),
             Register = register,
-            RootDriveFolderId = await workgroups.GetRootDriveFolderIdAsync()
+            RootDriveFolderId = await workgroups.GetRootDriveFolderIdAsync(),
         });
     }
 
@@ -75,7 +75,7 @@ internal sealed class WorkgroupsAdminController(
         RegisterExistingViewAsync(new RegisterExistingViewModel
         {
             RegisteredOn = clock.GetCurrentInstant().InUtc().Date,
-            Budget = new WorkgroupBudgetFormViewModel { Account = "create" }
+            Budget = new WorkgroupBudgetFormViewModel { Account = "create" },
         });
 
     [HttpPost("RegisterExisting")]
@@ -170,7 +170,7 @@ internal sealed class WorkgroupsAdminController(
     public async Task<IActionResult> Settings() =>
         View(new WorkgroupsSettingsViewModel
         {
-            RootDriveFolderId = await workgroups.GetRootDriveFolderIdAsync() ?? string.Empty
+            RootDriveFolderId = await workgroups.GetRootDriveFolderIdAsync() ?? string.Empty,
         });
 
     [HttpPost("Settings")]

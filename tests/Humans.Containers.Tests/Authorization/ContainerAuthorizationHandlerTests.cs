@@ -246,7 +246,7 @@ public sealed class ContainerAuthorizationHandlerTests
                 {
                     LeadUserIds = isLead ? [LeadUserId] : [],
                     EventSettingsId = eventId
-                }
+                },
             ]);
 
     private Guid CampsAdmin()

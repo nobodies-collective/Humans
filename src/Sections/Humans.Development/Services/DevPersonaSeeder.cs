@@ -124,7 +124,7 @@ internal sealed class DevPersonaSeeder(
                     CustomLabel: null,
                     Value: $"@dev_{slug}",
                     Visibility: ContactFieldVisibility.MyTeams,
-                    DisplayOrder: 1)
+                    DisplayOrder: 1),
             ]);
 
         await systemTeamSync.SyncMembershipForUserAsync(id, SystemTeamType.Volunteers);

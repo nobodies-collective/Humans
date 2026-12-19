@@ -105,7 +105,7 @@ internal sealed class ShiftAdminController(
             Policy = model.Policy,
             Period = model.Period,
             PracticalInfo = model.PracticalInfo,
-            CreatedAt = clock.GetCurrentInstant()
+            CreatedAt = clock.GetCurrentInstant(),
         };
 
         await shiftMgmt.CreateRotaAsync(rota, ParseTagIds(model.TagIds));
@@ -361,7 +361,7 @@ internal sealed class ShiftAdminController(
             RotaName = rota.Name,
             TeamSlug = slug,
             RecipientCount = recipientNames.Count,
-            RecipientNames = recipientNames
+            RecipientNames = recipientNames,
         };
         return View(vm);
     }
@@ -702,7 +702,7 @@ internal sealed class ShiftAdminController(
                 VolunteerSearchBuildStatus.EmptyQuery => Json(Array.Empty<VolunteerSearchResult>()),
                 VolunteerSearchBuildStatus.NotFound => NotFound(),
                 VolunteerSearchBuildStatus.Success => Json(result.Results),
-                _ => throw new InvalidOperationException($"Unexpected volunteer search status '{result.Status}'.")
+                _ => throw new InvalidOperationException($"Unexpected volunteer search status '{result.Status}'."),
             };
         }
         catch (Exception ex)

@@ -86,7 +86,7 @@ internal sealed class WorkgroupsController(
             CanManageMembers = (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.ManageMembership)).Succeeded,
             CanSeeBudget = canAdminister,
             ExpenseAccounts = accounts,
-            OrganisationZone = await OrganisationZoneAsync()
+            OrganisationZone = await OrganisationZoneAsync(),
         });
     }
 
@@ -291,7 +291,7 @@ internal sealed class WorkgroupsController(
             CurrentUserId = CurrentUserId,
             IsMember = isMember,
             CanAdminister = canAdminister,
-            CanDoMemberWork = await MayDoMemberWorkAsync(workgroup)
+            CanDoMemberWork = await MayDoMemberWorkAsync(workgroup),
         });
     }
 

@@ -78,7 +78,7 @@ public sealed class ClientStatsTracker : IClientStatsTracker
         {
             Url = entry.Url.Truncate(MaxUrlLength),
             UserAgent = entry.UserAgent.Truncate(MaxUserAgentLength),
-            ClientLabel = label
+            ClientLabel = label,
         };
 
         lock (_errorsLock)

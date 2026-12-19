@@ -215,7 +215,7 @@ public class FinanceOverviewServiceTests
                 {
                     HttpContext = new DefaultHttpContext()
                 }
-            }
+            },
         };
 
         var result = await component.InvokeAsync();

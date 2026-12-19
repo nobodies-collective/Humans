@@ -35,7 +35,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             [
                 Of("View the audit log", ("Board", Allowed), ("Admin", Allowed)),
             ]
-        }
+        },
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -67,6 +67,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
     [
         AdminGroup([
             AdminLink<AuditController>("Audit log", nameof(AuditController.Index), "fa-solid fa-book-open", PolicyNames.BoardOrAdmin)
-        ])
+        ]),
     ];
 }

@@ -126,7 +126,7 @@ internal sealed class AssemblyVoteService(
                 Id = Guid.NewGuid(),
                 VoteId = vote.Id,
                 AdminUserId = adminUserId,
-                PeekedAt = now
+                PeekedAt = now,
             }, ct);
 
         if (!recorded)
@@ -250,7 +250,7 @@ internal sealed class AssemblyVoteService(
                 "Retained: who drafted, opened or closed a vote, and who looked at a live "
                 + "tally before it closed, are part of the association's record of how the "
                 + "decision was taken — the acta names the closer and the results page "
-                + "publishes the early-view list (GDPR Art. 17(3)(b) and (e))."
+                + "publishes the early-view list (GDPR Art. 17(3)(b) and (e)).",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -493,7 +493,7 @@ internal sealed class AssemblyVoteService(
                                 RecordedAt = h.RecordedAt.ToIso8601()
                             })
                             .ToList()
-                    }
+                    },
             })
             .ToList();
 
@@ -512,13 +512,13 @@ internal sealed class AssemblyVoteService(
                     {
                         v.CreatedByUserId == actorId ? "Drafted" : null,
                         v.OpenedByUserId == actorId ? "Opened" : null,
-                        v.ClosedByUserId == actorId ? "Closed" : null
+                        v.ClosedByUserId == actorId ? "Closed" : null,
                     }
                     .OfType<string>()
                     .ToList(),
                 CreatedAt = v.CreatedAt.ToIso8601(),
                 OpenedAt = v.OpenedAt.ToIso8601(),
-                ClosedAt = v.ClosedAt.ToIso8601()
+                ClosedAt = v.ClosedAt.ToIso8601(),
             })
             .ToList();
 
@@ -526,7 +526,7 @@ internal sealed class AssemblyVoteService(
             .Select(x => new
             {
                 Vote = x.Vote.Title.Resolve(x.Vote.OfficialCulture, x.Vote.OfficialCulture),
-                PeekedAt = x.Peek.PeekedAt.ToIso8601()
+                PeekedAt = x.Peek.PeekedAt.ToIso8601(),
             })
             .ToList();
 
@@ -540,7 +540,7 @@ internal sealed class AssemblyVoteService(
                     Vote = v.Title.Resolve(v.OfficialCulture, v.OfficialCulture),
                     Label = o.Label.Resolve(v.OfficialCulture, v.OfficialCulture),
                     Link = o.Url,
-                    v.Status
+                    v.Status,
                 }))
             .ToList();
 
@@ -549,7 +549,7 @@ internal sealed class AssemblyVoteService(
             new UserDataSlice(AssemblyVotes, rows),
             new UserDataSlice(AssemblyVoteActions,
                 new { RanVotes = actions, Peeks = peekRows }),
-            new UserDataSlice(AssemblyVoteCandidacies, candidacies)
+            new UserDataSlice(AssemblyVoteCandidacies, candidacies),
         ];
     }
 
@@ -602,7 +602,7 @@ internal sealed class AssemblyVoteService(
         {
             Id = Guid.NewGuid(),
             CreatedByUserId = actorUserId,
-            CreatedAt = now
+            CreatedAt = now,
         };
 
         ApplyDraft(vote, resolved, now);
@@ -841,7 +841,7 @@ internal sealed class AssemblyVoteService(
                     : o.UserId is { } member ? member.ToString("N")
                     : Slug(label.GetValueOrDefault(draft.OfficialCulture));
                 return o with { Key = key, Label = label };
-            })]
+            })],
         };
     }
 
@@ -963,7 +963,7 @@ internal sealed class AssemblyVoteService(
                     Key = o.Key,
                     Label = new GovernanceLocalizedText(o.Label.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase)),
                     UserId = o.UserId,
-                    Url = SafeInfoUrl(o.Url)
+                    Url = SafeInfoUrl(o.Url),
                 })];
 
     /// <summary>How far ahead of closing the reminder goes out.</summary>
@@ -1152,7 +1152,7 @@ internal sealed class AssemblyVoteService(
             $"{message.TemplateName}:{rosterId:N}:{closesAt.ToUnixTimeTicks()}");
         return message with
         {
-            DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16))
+            DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16)),
         };
     }
 
@@ -1909,7 +1909,7 @@ internal sealed class AssemblyVoteService(
                 UserId = id,
                 Tier = tiers.GetValueOrDefault(id, MembershipTier.Volunteer),
                 IsBoardMember = boardMembers.Contains(id),
-                IsOfficial = official.Contains(id)
+                IsOfficial = official.Contains(id),
             })];
     }
 
@@ -2614,7 +2614,7 @@ internal sealed class AssemblyVoteService(
             $"{message.TemplateName}:{assemblyId:N}:{userId:N}:{message.Subject}\n{message.HtmlBody}");
         return message with
         {
-            DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16))
+            DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16)),
         };
     }
 
@@ -2622,7 +2622,7 @@ internal sealed class AssemblyVoteService(
     {
         IndicativeAudience.Colaboradores => "Asociados, Board and Colaboradores",
         IndicativeAudience.AllMembers => "all members",
-        _ => "Asociados and Board"
+        _ => "Asociados and Board",
     };
 
     private static string AgendaUrl(Guid assemblyId) => $"/Governance/Assembly/{assemblyId}";

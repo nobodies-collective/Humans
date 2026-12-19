@@ -66,7 +66,7 @@ internal sealed class TaskService(
                 Count = task.WaitingRequests.Count(),
                 ActionUrl = $"/Tasks/{task.Id}",
                 Audience = localizer["Tasks_Work_Manager", task.TeamName],
-                Priority = 3
+                Priority = 3,
             }).Where(meter => meter.Count > 0).ToList();
     }
 

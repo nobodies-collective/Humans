@@ -27,7 +27,7 @@ public class TaxFormsTests(HumansTestDatabase database) : IntegrationTestBase(da
             new(2, 1, 62300000, day, "fee", null, 50m, 0m),
             new(2, 2, 47200000, day, "fee", null, 10.50m, 0m),
             new(2, 3, 47510000, day, "fee", null, 0m, 7.50m),
-            new(2, 4, 57200001, day, "fee", null, 0m, 53m)
+            new(2, 4, 57200001, day, "fee", null, 0m, 53m),
         ];
         ledger.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(Instant.FromUtc(2027, 1, 2, 12, 0));
         var balances = journal.GroupBy(l => l.AccountNum).ToDictionary(g => g.Key, g => g.Sum(l => l.Debit - l.Credit));

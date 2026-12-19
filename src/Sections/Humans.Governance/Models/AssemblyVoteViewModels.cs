@@ -174,7 +174,7 @@ internal sealed class AssemblyVoteDraftFormViewModel
             AgendaItemType.Election => (AssemblyVoteKind.RankedChoice, RequiredMajority.Simple),
             AgendaItemType.Motion => (AssemblyVoteKind.YesNo, RequiredMajority.Simple),
             AgendaItemType.BylawAmendment => (AssemblyVoteKind.YesNo, RequiredMajority.TwoThirds),
-            _ => (Kind, RequiredMajority)
+            _ => (Kind, RequiredMajority),
         };
 
         return new AssemblyVoteDraft(
@@ -221,7 +221,7 @@ internal sealed class AssemblyVoteDraftFormViewModel
                     Key = o.Key,
                     Label = new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase),
                     UserId = o.UserId,
-                    Url = o.Url
+                    Url = o.Url,
                 })],
             GeneralAssemblyId = draft.GeneralAssemblyId,
             AgendaOrder = draft.AgendaOrder,
@@ -229,7 +229,7 @@ internal sealed class AssemblyVoteDraftFormViewModel
                 : draft.Kind == AssemblyVoteKind.RankedChoice ? AgendaItemType.Election
                 : draft.RequiredMajority == RequiredMajority.TwoThirds ? AgendaItemType.BylawAmendment
                 : AgendaItemType.Motion,
-            Seats = draft.Seats
+            Seats = draft.Seats,
         };
     }
 }
@@ -244,7 +244,7 @@ internal enum AgendaItemType
     Motion,
 
     /// <summary>YesNo, two thirds.</summary>
-    BylawAmendment
+    BylawAmendment,
 }
 
 /// <summary>

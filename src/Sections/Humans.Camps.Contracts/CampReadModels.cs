@@ -193,7 +193,7 @@ public enum CampMemberStatusSummary
     /// <summary>The open season has no row for this human.</summary>
     None,
     Pending,
-    Active
+    Active,
 }
 
 public record CampSeasonData(

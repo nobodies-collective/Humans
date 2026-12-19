@@ -354,7 +354,7 @@ internal sealed class BudgetService(
             .Select(li => new
             {
                 VatAmount = VatCalculation.ComputePortion(li.Amount, li.VatRate),
-                IsExpense = li.Amount > 0 // Income generates VAT liability (expense).
+                IsExpense = li.Amount > 0, // Income generates VAT liability (expense).
             })
             .ToList();
 
@@ -404,7 +404,7 @@ internal sealed class BudgetService(
             TotalExpenses = totalExpenses,
             NetBalance = netBalance,
             IncomeSlices = incomeSlices,
-            ExpenseSlices = expenseSlices
+            ExpenseSlices = expenseSlices,
         };
     }
 
@@ -419,7 +419,7 @@ internal sealed class BudgetService(
             {
                 Name = string.Format(CultureInfo.CurrentCulture,
                     Resources.GetString("Budget_GroupAvailable", CultureInfo.CurrentUICulture)!, g.Name),
-                Raw = g.AvailableAmount
+                Raw = g.AvailableAmount,
             })
             .Where(b => b.Raw != 0)
             .ToList();
@@ -440,7 +440,7 @@ internal sealed class BudgetService(
             TotalExpenses = summary.TotalExpenses,
             NetBalance = summary.NetBalance,
             IncomeSlices = BuildSlices(allIncomeEntries),
-            ExpenseSlices = BuildSlices(allExpenseEntries)
+            ExpenseSlices = BuildSlices(allExpenseEntries),
         };
     }
 
@@ -453,7 +453,7 @@ internal sealed class BudgetService(
             BudgetCategoryId = entry.BudgetCategoryId,
             Name = entry.Name,
             Amount = entry.Amount,
-            Percentage = total > 0 ? entry.Amount / total * 100 : 0
+            Percentage = total > 0 ? entry.Amount / total * 100 : 0,
         }).ToList();
     }
 
@@ -522,7 +522,7 @@ internal sealed class BudgetService(
             bal.EntityType,
             bal.FieldName,
             bal.Description,
-            OccurredAt = bal.OccurredAt.ToIso8601()
+            OccurredAt = bal.OccurredAt.ToIso8601(),
         }).ToList();
 
         return [new UserDataSlice(BudgetChanges, shaped)];
@@ -534,7 +534,7 @@ internal sealed class BudgetService(
             [BudgetChanges] =
                 "Retained: append-only accounting audit ledger. Spanish law requires the books " +
                 "and their supporting records be kept 6 years (Código de Comercio Art. 30) and " +
-                "4 years for tax purposes (Ley 58/2003 Art. 66) — GDPR Art. 17(3)(b)."
+                "4 years for tax purposes (Ley 58/2003 Art. 66) — GDPR Art. 17(3)(b).",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

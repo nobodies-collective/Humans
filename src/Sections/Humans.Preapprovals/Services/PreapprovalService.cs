@@ -55,7 +55,7 @@ internal sealed class PreapprovalService(
             GrantStatus.Open when Today > grant.Program.ClaimBy =>
                 $"claim deadline {grant.Program.ClaimBy.ToInvariantDate()} has passed",
             GrantStatus.Open => null,
-            _ => $"pre-approval is {grant.Status}"
+            _ => $"pre-approval is {grant.Status}",
         };
         if (reason is not null)
             return new(Refusal: $"Pre-approval {grantId} cannot be claimed: {reason}.");
@@ -180,7 +180,7 @@ internal sealed class PreapprovalService(
                     Audience = string.Format(CultureInfo.CurrentUICulture, resources.GetString("Preapprovals_Work_Manager", CultureInfo.CurrentUICulture)!, program.Name),
                     Priority = 3,
                     PromptKeys = applications.Select(g => (PreapprovalsNotificationSources.PreapprovalApplicationReceived.Name,
-                        PreapprovalNotices.RequestSourceKey(g.Id))).ToList()
+                        PreapprovalNotices.RequestSourceKey(g.Id))).ToList(),
                 });
             var grants = program.Grants.Where(g => viewer.AllUserIds.Contains(g.BeneficiaryUserId) && g.IsClaimable(Today)).ToList();
             if (grants.Count > 0)
@@ -192,7 +192,7 @@ internal sealed class PreapprovalService(
                     Audience = resources.GetString("Preapprovals_Mine", CultureInfo.CurrentUICulture)!,
                     Priority = grants.Any(g => g.DaysLeft(Today) <= 3) ? 5 : 3,
                     PromptKeys = grants.Select(g => (PreapprovalsNotificationSources.PreapprovalFileBy.Name,
-                        PreapprovalNotices.FileBySourceKey(g.Id))).ToList()
+                        PreapprovalNotices.FileBySourceKey(g.Id))).ToList(),
                 });
         }
         return meters;
@@ -251,7 +251,7 @@ internal sealed class PreapprovalService(
     {
         CorrectionPrompt = g.Status == GrantStatus.Revoked && g.ExpenseReportId is { } reportId
             ? (reportId, PreapprovalsNotificationSources.PreapprovalGrantDecided.Name, PreapprovalNotices.CorrectionSourceKey(g.Id, reportId))
-            : null
+            : null,
     };
 
     /// <summary>So a grant under a since-merged id is still theirs.</summary>
@@ -299,7 +299,7 @@ internal sealed class PreapprovalService(
             Status = save.Status,
             CreatedByUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         foreach (var userId in managerIds)
             program.Managers.Add(new ProgramManager
@@ -766,7 +766,7 @@ internal sealed class PreapprovalService(
             MaxAmount = amount,
             Status = status,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
     private static string LabelSuffix(PreapprovalGrant grant) =>
@@ -800,7 +800,7 @@ internal sealed class PreapprovalService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [Preapprovals] = FiscalRetention,
-            [PreapprovalDecisions] = FiscalRetention
+            [PreapprovalDecisions] = FiscalRetention,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -818,7 +818,7 @@ internal sealed class PreapprovalService(
             g.RequestedAmount,
             DecidedAt = g.DecidedAt.ToIso8601(),
             g.ExpenseReportId,
-            CreatedAt = g.CreatedAt.ToIso8601()
+            CreatedAt = g.CreatedAt.ToIso8601(),
         }).ToList();
 
         var decisions = new
@@ -832,7 +832,7 @@ internal sealed class PreapprovalService(
                 g.MaxAmount,
                 Status = g.Status.ToString(),
                 DecidedAt = g.DecidedAt.ToIso8601()
-            }).ToList()
+            }).ToList(),
         };
         var hasDecisions = decisions.ProgramsCreated.Count + decisions.ManagerOf.Count
             + decisions.ManagersAdded.Count + decisions.GrantsDecided.Count > 0;
@@ -840,7 +840,7 @@ internal sealed class PreapprovalService(
         return
         [
             new UserDataSlice(Preapprovals, grants),
-            new UserDataSlice(PreapprovalDecisions, hasDecisions ? decisions : null)
+            new UserDataSlice(PreapprovalDecisions, hasDecisions ? decisions : null),
         ];
     }
 

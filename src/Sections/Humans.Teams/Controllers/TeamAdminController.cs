@@ -290,7 +290,7 @@ internal sealed class TeamAdminController(
             .Select(m => new TeamMemberDropdownItem
             {
                 UserId = m.UserId,
-                BurnerName = memberInfos.TryGetValue(m.UserId, out var info) ? info.BurnerName : string.Empty
+                BurnerName = memberInfos.TryGetValue(m.UserId, out var info) ? info.BurnerName : string.Empty,
             })
             .OrderBy(o => o.BurnerName, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -305,7 +305,7 @@ internal sealed class TeamAdminController(
             CanManage = true,
             CanToggleManagement = canToggleManagement,
             RoleDefinitions = [.. definitions.Select(d => TeamRoleDefinitionViewModel.FromSnapshot(d))],
-            MemberOptions = memberOptions
+            MemberOptions = memberOptions,
         };
 
         return View(viewModel);
@@ -531,7 +531,7 @@ internal sealed class TeamAdminController(
             ShowCoordinatorsOnPublicPage = team.ShowCoordinatorsOnPublicPage,
             CanBePublic = team.CanBePublic,
             PageContent = team.PageContent,
-            CallsToAction = ctas
+            CallsToAction = ctas,
         };
 
         return View(viewModel);

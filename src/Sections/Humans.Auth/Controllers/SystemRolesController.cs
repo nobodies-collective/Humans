@@ -47,7 +47,7 @@ internal sealed class SystemRolesController(
             ShowInactive = showInactive,
             TotalCount = totalCount,
             PageNumber = page,
-            PageSize = pageSize
+            PageSize = pageSize,
         };
 
         return View(viewModel);
@@ -63,7 +63,7 @@ internal sealed class SystemRolesController(
         var viewModel = new CreateSystemRoleViewModel
         {
             UserId = id,
-            AvailableRoles = SystemRoleRules.Assignable(User, catalog)
+            AvailableRoles = SystemRoleRules.Assignable(User, catalog),
         };
 
         return View(viewModel);

@@ -181,9 +181,9 @@ public sealed class VolunteerTrackingXlsxBuilderTests
             [
                 new DepartmentGroup("Aardvark", color, [bob]) { TotalHours = 10 },
                 new DepartmentGroup("Zulu", color, [bob, zara, alice]) { TotalHours = 20 },
-                new DepartmentGroup("alpha", color, [alice]) { TotalHours = 20 }
+                new DepartmentGroup("alpha", color, [alice]) { TotalHours = 20 },
             ],
-            TotalsPerDay = [5]
+            TotalsPerDay = [5],
         };
 
         using var workbook = new XLWorkbook(new MemoryStream(new VolunteerTrackingXlsxBuilder().Build(model).Content));

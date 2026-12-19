@@ -43,7 +43,7 @@ public sealed class GoogleSyncLogActivityLogTests
             Success = success,
             Description = description,
             JobName = "Sync",
-            OccurredAt = at
+            OccurredAt = at,
         };
 
     [HumansFact]

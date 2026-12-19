@@ -50,7 +50,7 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                         : localStart.Date.ToWeekdayDayMonth(),
                     StartInstant = startInstant,
                     FavouriteDayOffset = f.DayOffset,
-                    HasConflict = false
+                    HasConflict = false,
                 };
             });
         }).OrderBy(i => i.StartInstant).ToList();
@@ -71,7 +71,7 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                 {
                     DayLabel = g.First().DayLabel,
                     Items = [.. g.OrderBy(i => i.StartAt)]
-                })]
+                })],
         };
 
         return model;
@@ -119,7 +119,7 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                 FavouriteDayOffset = o.FavouriteDayOffset,
                 IsFavourited = o.IsFavourited,
                 SubmitterUserId = e.CampId == null ? e.SubmitterUserId : null,
-                Host = e.Host
+                Host = e.Host,
             };
         }).ToList();
 
@@ -151,7 +151,7 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                         ? gateOpeningDate.Value.PlusDays(g.Key).ToWeekdayDayMonth()
                         : g.First().StartAt.Date.ToWeekdayDayMonth(),
                     Items = [.. g.OrderBy(i => i.StartAt)]
-                })]
+                })],
         };
 
         return model;

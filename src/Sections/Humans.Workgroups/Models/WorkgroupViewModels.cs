@@ -42,7 +42,7 @@ internal sealed class RegisterViewModel
                 .Where(w => w.Status is WorkgroupStatus.Dormant or WorkgroupStatus.Withdrawn
                     or WorkgroupStatus.Refused)
                 .OrderByDescending(w => w.EndedAt ?? w.AppliedAt)
-                .ToList()
+                .ToList(),
         };
 }
 
@@ -167,7 +167,7 @@ internal sealed class WorkgroupFormViewModel
         Audience = w.Audience,
         TargetDate = w.TargetDate,
         DiscordChannelUrl = w.DiscordChannelUrl,
-        IsSensitive = w.IsSensitive
+        IsSensitive = w.IsSensitive,
     };
 
     public WorkgroupApplication ToApplication() => new(
@@ -241,7 +241,7 @@ internal sealed class MeetingFormViewModel : ICalendarEventForm
             LocationUrl = m.LocationUrl,
             IsPublic = m.IsPublic,
             IsRecurring = m.RecurrenceRule is not null,
-            RecurrenceRule = m.RecurrenceRule
+            RecurrenceRule = m.RecurrenceRule,
         };
         // A series is shown in the zone it repeats in, so its wall-clock time reads as entered.
         CalendarEventForm.SetTimed(form, m.StartUtc, m.EndUtc, CalendarEventForm.TryResolveZone(m.RecurrenceTimezone) ?? zone);
@@ -283,7 +283,7 @@ internal sealed class LogEntryFormViewModel
         OccurredOn = e.OccurredOn,
         Title = e.Title,
         Body = e.Body ?? string.Empty,
-        MeetingId = e.MeetingId
+        MeetingId = e.MeetingId,
     };
 
     public static LogEntryFormViewModel ForMeetingNotes(string slug, WorkgroupMeetingInfo meeting, LocalDate occurredOn) => new()
@@ -292,7 +292,7 @@ internal sealed class LogEntryFormViewModel
         Kind = WorkgroupLogKind.MeetingNotes,
         OccurredOn = occurredOn,
         Title = meeting.Title,
-        MeetingId = meeting.Id
+        MeetingId = meeting.Id,
     };
 
     public WorkgroupLogEntrySave ToSave() => new(Kind, OccurredOn, Title, Body, MeetingId);
@@ -320,7 +320,7 @@ internal sealed class DocumentFormViewModel
         Slug = slug,
         Title = d.Title,
         Kind = d.Kind,
-        Body = d.Body
+        Body = d.Body,
     };
 
     public WorkgroupDocumentSave ToSave() => new(Title, Kind, Body ?? string.Empty);

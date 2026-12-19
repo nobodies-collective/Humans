@@ -29,7 +29,7 @@ internal sealed class AdminLegalDocumentsController(
             Teams = await GetTeamSelectItems(),
             Documents = [.. documents
                 .OrderBy(d => d.TeamName, StringComparer.Ordinal)
-                .ThenBy(d => d.Name, StringComparer.Ordinal)]
+                .ThenBy(d => d.Name, StringComparer.Ordinal)],
         };
 
         return View("~/Views/AdminLegalDocuments/LegalDocuments.cshtml", viewModel);
@@ -41,7 +41,7 @@ internal sealed class AdminLegalDocumentsController(
         var viewModel = new LegalDocumentEditViewModel
         {
             TeamId = teamId ?? Guid.Empty,
-            Teams = await GetTeamSelectItems()
+            Teams = await GetTeamSelectItems(),
         };
 
         return View("~/Views/AdminLegalDocuments/CreateLegalDocument.cshtml", viewModel);
@@ -113,7 +113,7 @@ internal sealed class AdminLegalDocumentsController(
             CurrentVersion = document.CurrentVersion,
             LastSyncedAt = document.LastSyncedAt != default ? document.LastSyncedAt : null,
             VersionCount = document.Versions.Count,
-            Versions = [.. document.Versions.OrderByDescending(v => v.EffectiveFrom)]
+            Versions = [.. document.Versions.OrderByDescending(v => v.EffectiveFrom)],
         };
 
         return View("~/Views/AdminLegalDocuments/EditLegalDocument.cshtml", viewModel);

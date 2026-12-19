@@ -25,7 +25,7 @@ internal sealed class LegalDocumentSyncRunner(
         {
             (_, 0) => $"Legal document sync failed for {syncFailures} document(s).",
             (0, var batches) => $"{batches} legal document notification batch step(s) failed.",
-            var (sync, batches) => $"Legal document sync failed for {sync} document(s), and {batches} notification batch step(s) failed."
+            var (sync, batches) => $"Legal document sync failed for {sync} document(s), and {batches} notification batch step(s) failed.",
         },
         failures);
 

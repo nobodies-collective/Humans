@@ -47,7 +47,7 @@ internal sealed class CampaignService(
             Id = Guid.NewGuid(),
             Status = CampaignStatus.Draft,
             CreatedAt = clock.GetCurrentInstant(),
-            CreatedByUserId = createdByUserId
+            CreatedByUserId = createdByUserId,
         };
         ApplyCampaignFields(campaign, title, description, emailSubject, emailBodyTemplate, replyToAddress);
 
@@ -182,7 +182,7 @@ internal sealed class CampaignService(
             g.Code,
             AssignedAt = g.AssignedAt.ToIso8601(),
             RedeemedAt = g.RedeemedAt.ToIso8601(),
-            EmailStatus = g.LatestEmailStatus?.ToString()
+            EmailStatus = g.LatestEmailStatus?.ToString(),
         }).ToList();
 
         return [new UserDataSlice(CampaignGrants, shaped)];
@@ -191,7 +191,7 @@ internal sealed class CampaignService(
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [CampaignGrants] = null
+            [CampaignGrants] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -250,7 +250,7 @@ internal sealed class CampaignService(
                 CampaignId = campaignId,
                 Code = trimmed,
                 ImportOrder = maxOrder,
-                ImportedAt = now
+                ImportedAt = now,
             });
             existingCodes.Add(trimmed);
         }
@@ -509,7 +509,7 @@ internal sealed class CampaignService(
                 CampaignId = campaignId,
                 CampaignCodeId = code.Id,
                 UserId = userId,
-                AssignedAt = now
+                AssignedAt = now,
             };
             await repository.AddGrantAsync(grant, ct);
             await audit.LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaignId,

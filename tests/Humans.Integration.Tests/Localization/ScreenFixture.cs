@@ -56,7 +56,7 @@ internal sealed record ScreenFixture(
 
         return new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
         {
-            BaseAddress = address
+            BaseAddress = address,
         };
     }
 

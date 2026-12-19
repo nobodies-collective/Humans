@@ -41,13 +41,13 @@ internal sealed class GoogleDriveAccessSyncService(
         var load = await LoadClaimsAsync(sources, folderId: null, logger, ct);
         var claims = load.Claims.Select(claim => claim with
         {
-            Resources = resources.Where(r => string.Equals(r.GoogleId, claim.FolderId, StringComparison.Ordinal)).ToList()
+            Resources = resources.Where(r => string.Equals(r.GoogleId, claim.FolderId, StringComparison.Ordinal)).ToList(),
         }).Where(claim => resourceType is null || (claim.Resources.Count == 0
             ? resourceType == GoogleResourceType.DriveFolder
             : claim.Resources.Any(r => r.ResourceType == resourceType)))
             .Select(claim => claim with
             {
-                Resources = claim.Resources.OrderBy(r => resourceType is not null && r.ResourceType != resourceType).ToList()
+                Resources = claim.Resources.OrderBy(r => resourceType is not null && r.ResourceType != resourceType).ToList(),
             }).ToList();
         var diffs = new List<ResourceSyncDiff>();
 
@@ -100,7 +100,7 @@ internal sealed class GoogleDriveAccessSyncService(
 
         claim = claim with
         {
-            Resources = resources.Where(r => string.Equals(r.GoogleId, folderId, StringComparison.Ordinal)).ToList()
+            Resources = resources.Where(r => string.Equals(r.GoogleId, folderId, StringComparison.Ordinal)).ToList(),
         };
         return await ReconcileClaimSafelyAsync(await WithPathAsync(claim, ct), action, syncSource, passStart, ct);
     }
@@ -245,7 +245,7 @@ internal sealed class GoogleDriveAccessSyncService(
             PermissionLevel = primary is { DrivePermissionLevel: not DrivePermissionLevel.None }
                 ? primary.DrivePermissionLevel.ToString() : null,
             LinkedTeams = claim.Claim.LinkedTeams?.ToList() ?? [],
-            Members = members
+            Members = members,
         };
     }
 

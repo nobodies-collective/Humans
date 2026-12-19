@@ -244,7 +244,7 @@ internal sealed class EmailProvisioningService(
                 'ä' => "ae",
                 'Ä' => "ae",
                 'ß' or 'ẞ' => "ss",
-                _ => null
+                _ => null,
             };
 
             if (mapped is not null)

@@ -59,7 +59,7 @@ internal sealed class InMemoryWorkspaceIdentityRepository : IWorkspaceIdentityRe
             Email = email,
             Status = status,
             DriveEmail = driveEmail,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         return Task.CompletedTask;
     }
@@ -73,7 +73,7 @@ internal sealed class InMemoryWorkspaceIdentityRepository : IWorkspaceIdentityRe
             Email = email,
             Status = status,
             DriveEmail = driveEmail,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         return Task.CompletedTask;
     }

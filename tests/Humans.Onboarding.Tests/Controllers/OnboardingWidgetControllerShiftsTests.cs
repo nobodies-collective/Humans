@@ -96,7 +96,7 @@ public class OnboardingWidgetControllerShiftsTests
             .Returns(BurnFixtures.Burn() with { EarlyEntryClose = NodaTime.Instant.FromUtc(2020, 1, 1, 0, 0) });
         var row = UrgentShiftFixtures.Urgent(shift: UrgentShiftFixtures.Shift(dayOffset: -1))
             with
-        { EarlyEntrySignupsClosed = locked };
+        { EarlyEntrySignupsClosed = locked, };
         _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>())
             .Returns([row, row with { EarlyEntrySignupsClosed = otherLocked }]);
 
@@ -186,12 +186,12 @@ public class OnboardingWidgetControllerShiftsTests
             {
                 Name = parameter.Name!,
                 ParameterType = parameter.ParameterType,
-                ParameterInfo = parameter
+                ParameterInfo = parameter,
             };
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             await services.GetRequiredService<ParameterBinder>().BindModelAsync(ctrl.ControllerContext, binder,
                 new FormValueProvider(BindingSource.Form, new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal)), CultureInfo.InvariantCulture),

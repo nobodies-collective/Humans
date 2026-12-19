@@ -34,7 +34,7 @@ internal sealed class CampAdminPageBuilder(
             Events = events,
             NameLockDates = settings.NameLockDates,
             AllCampSummaries = summaries,
-            PendingCamps = BuildCampCards(allCamps, CampSeasonStatus.Pending)
+            PendingCamps = BuildCampCards(allCamps, CampSeasonStatus.Pending),
         };
     }
 
@@ -51,7 +51,7 @@ internal sealed class CampAdminPageBuilder(
                     Slug = camp.Slug,
                     Name = season.Name,
                     BlurbShort = season.BlurbShort,
-                    Status = season.Status
+                    Status = season.Status,
                 }))];
 
     private static List<CampSummaryRowViewModel> BuildSummaries(IReadOnlyList<CampInfo> campsWithLeads)
@@ -73,7 +73,7 @@ internal sealed class CampAdminPageBuilder(
                 EeSlotCount = season.EeSlotCount,
                 EeGrantedCount = season.EeGrantedCount ?? 0,
                 JoinedMemberCount = season.JoinedMemberCount ?? 0,
-                LeadUserIds = [.. season.LeadUserIds]
+                LeadUserIds = [.. season.LeadUserIds],
             });
         }
         return [.. rows.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)];

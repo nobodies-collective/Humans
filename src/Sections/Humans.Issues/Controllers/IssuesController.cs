@@ -49,7 +49,7 @@ internal sealed class IssuesController(
         {
             IssueViewMode.Open => Enum.GetValues<IssueStatus>().Where(s => !s.IsTerminal()).ToArray(),
             IssueViewMode.Closed => [.. Enum.GetValues<IssueStatus>().Where(s => s.IsTerminal())],
-            _ => null
+            _ => null,
         };
 
         // Non-admin: reporter filter forced to self (Mine button). Admin dropdown is independent.
@@ -87,7 +87,7 @@ internal sealed class IssuesController(
                 {
                     UserId = r.UserId,
                     DisplayName = r.DisplayName,
-                    Count = r.Count
+                    Count = r.Count,
                 })];
         }
 
@@ -104,7 +104,7 @@ internal sealed class IssuesController(
             SectionOptions = sectionOptions,
             Reporters = reporterOptions,
             OpenCount = matches.Count(r => !r.Status.IsTerminal()),
-            TotalCount = matches.Count
+            TotalCount = matches.Count,
         };
 
         return View(vm);
@@ -116,7 +116,7 @@ internal sealed class IssuesController(
         var model = new SubmitIssueViewModel
         {
             Section = section,
-            Category = IssueCategory.Bug
+            Category = IssueCategory.Bug,
         };
         return View(model);
     }
@@ -387,7 +387,7 @@ internal sealed class IssuesController(
                     Description = a.Description
                 },
                 _ => throw new NotSupportedException($"Unknown thread event type {e.GetType().Name}")
-            })]
+            })],
         };
     }
 }

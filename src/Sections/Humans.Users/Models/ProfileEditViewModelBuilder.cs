@@ -50,7 +50,7 @@ internal static class ProfileEditViewModelBuilder
                     FieldType = cf.FieldType,
                     CustomLabel = cf.CustomLabel,
                     Value = cf.Value,
-                    Visibility = cf.Visibility
+                    Visibility = cf.Visibility,
                 })],
             EditableVolunteerHistory = [.. (profile?.VolunteerHistory ?? [])
                 .OrderByDescending(cv => cv.Date)
@@ -59,7 +59,7 @@ internal static class ProfileEditViewModelBuilder
                     Id = cv.Id,
                     DateString = cv.Date.ToInvariantDate(),
                     EventName = cv.EventName,
-                    Description = cv.Description
+                    Description = cv.Description,
                 })],
             EditableLanguages = [.. (profile?.Languages ?? [])
                 .OrderByDescending(pl => pl.Proficiency)
@@ -69,7 +69,7 @@ internal static class ProfileEditViewModelBuilder
                     Id = pl.Id,
                     LanguageCode = pl.LanguageCode,
                     Proficiency = pl.Proficiency
-                })]
+                })],
         };
     }
 
@@ -80,6 +80,6 @@ internal static class ProfileEditViewModelBuilder
             Id = cf.Id,
             FieldType = cf.FieldType,
             Value = cf.Value,
-            Visibility = cf.Visibility
+            Visibility = cf.Visibility,
         }).ToList();
 }

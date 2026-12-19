@@ -109,7 +109,7 @@ internal sealed class AgentService(
             ConversationId = conversation.Id,
             Role = AgentRole.User,
             Content = request.Message,
-            CreatedAt = now
+            CreatedAt = now,
         }, cancellationToken);
 
         // A throw or disconnect from here on would leave the user message unanswered. `await foreach` forbids
@@ -424,7 +424,7 @@ internal sealed class AgentService(
             DurationMs = durationMs,
             FetchedDocs = [.. fetchedDocs],
             Outcome = string.Equals(finalUsage.StopReason, "error", StringComparison.Ordinal) ? AgentTurnOutcome.Failed : null,
-            HandedOffToFeedbackId = null
+            HandedOffToFeedbackId = null,
         };
         await _repo.AppendMessageAsync(message, cancellationToken);
 
@@ -458,7 +458,7 @@ internal sealed class AgentService(
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [AgentConversations] = null
+            [AgentConversations] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -598,7 +598,7 @@ internal sealed class AgentService(
             OutputTokens = usage?.OutputTokens ?? 0,
             CachedTokens = usage?.CacheReadTokens ?? 0,
             Model = model,
-            Outcome = reason
+            Outcome = reason,
         }, ct);
 
     internal const string AgentConversations = "AgentConversations";
@@ -751,7 +751,7 @@ internal sealed class AgentService(
                 m.Model,
                 m.Outcome,
                 m.HandedOffToFeedbackId
-            }).ToList()
+            }).ToList(),
         }).ToList();
         return [new UserDataSlice(AgentConversations, shaped)];
     }

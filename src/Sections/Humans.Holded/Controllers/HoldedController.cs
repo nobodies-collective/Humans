@@ -38,7 +38,7 @@ internal sealed class HoldedController(
                         .Select(sub => sub with { Accounts = sub.Accounts.OrderBy(account => account.Number).ToList() })
                         .ToList()
                 })
-                .ToList()
+                .ToList(),
         });
     }
 
@@ -48,7 +48,7 @@ internal sealed class HoldedController(
         var mirror = await holded.GetPurchaseDocumentsAsync();
         return View(mirror with
         {
-            Docs = mirror.Docs.OrderByDescending(d => d.Date).ThenBy(d => d.DocNumber, StringComparer.Ordinal).ToList()
+            Docs = mirror.Docs.OrderByDescending(d => d.Date).ThenBy(d => d.DocNumber, StringComparer.Ordinal).ToList(),
         });
     }
 

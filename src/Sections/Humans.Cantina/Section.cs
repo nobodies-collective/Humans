@@ -56,7 +56,7 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<CantinaController>("Roster", nameof(CantinaController.Roster), "fa-solid fa-utensils", CantinaPolicies.Read)
-        ])
+        ]),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

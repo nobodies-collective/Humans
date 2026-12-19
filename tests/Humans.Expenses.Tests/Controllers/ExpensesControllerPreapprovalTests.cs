@@ -163,7 +163,7 @@ public sealed class ExpensesControllerPreapprovalTests
             "RemoveLine" => await controller.RemoveLine(report.Id, lineId),
             "AttachFile" => await controller.AttachFile(report.Id, lineId, upload),
             "RemoveAttachment" => await controller.RemoveAttachment(report.Id, lineId),
-            _ => throw new InvalidOperationException(action)
+            _ => throw new InvalidOperationException(action),
         };
         var commands = new[]
         {
@@ -191,7 +191,7 @@ public sealed class ExpensesControllerPreapprovalTests
             "RemoveLine" => "RemoveLineAsync",
             "AttachFile" => "AttachFileToLineAsync",
             "RemoveAttachment" => "RemoveAttachmentFromLineAsync",
-            _ => throw new InvalidOperationException(action)
+            _ => throw new InvalidOperationException(action),
         };
         mutations.Should().ContainSingle();
         var dispatched = mutations.Single();
@@ -205,13 +205,13 @@ public sealed class ExpensesControllerPreapprovalTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, _actorId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, _actorId.ToString())], "test")),
         };
         return new ExpensesController(_permissions, _users, _reports, _review, _budget, _finance, _preapprovals,
             _authorization, TestClock, FixedOrgTimeZone.Madrid, logger ?? NullLogger<ExpensesController>.Instance, _localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
     }
 
@@ -537,6 +537,6 @@ public sealed class ExpensesControllerPreapprovalTests
         Total = 0,
         CreatedAt = default,
         UpdatedAt = default,
-        Lines = []
+        Lines = [],
     };
 }

@@ -268,7 +268,7 @@ internal sealed class GoogleWorkspaceSyncService(
             return new ResourceSyncDiff
             {
                 ResourceId = resourceId,
-                ErrorMessage = "Resource not found"
+                ErrorMessage = "Resource not found",
             };
         }
 
@@ -300,7 +300,7 @@ internal sealed class GoogleWorkspaceSyncService(
                 ResourceType = resource.ResourceType.ToString(),
                 GoogleId = resource.GoogleId,
                 Url = resource.Url,
-                ErrorMessage = "Cannot determine Google group email for this resource"
+                ErrorMessage = "Cannot determine Google group email for this resource",
             }
             : await googleGroupSync.ReconcileOneAsync(groupKey, action, cancellationToken, syncSource: GoogleSyncSource.ManualSync);
     }
@@ -514,7 +514,7 @@ internal sealed class GoogleWorkspaceSyncService(
             return new GroupSettingsDriftResult
             {
                 Skipped = true,
-                SkipReason = "Google Groups sync mode is set to None"
+                SkipReason = "Google Groups sync mode is set to None",
             };
         }
 
@@ -539,7 +539,7 @@ internal sealed class GoogleWorkspaceSyncService(
                 {
                     GroupName = resource.Name,
                     Url = resource.Url,
-                    ErrorMessage = "Cannot determine group email address"
+                    ErrorMessage = "Cannot determine group email address",
                 });
                 continue;
             }
@@ -551,7 +551,7 @@ internal sealed class GoogleWorkspaceSyncService(
         return new GroupSettingsDriftResult
         {
             Reports = reports,
-            ExpectedSettings = GroupSettingsPolicy.BuildExpectedSettingsDictionary(options.Value.Groups)
+            ExpectedSettings = GroupSettingsPolicy.BuildExpectedSettingsDictionary(options.Value.Groups),
         };
     }
 
@@ -572,7 +572,7 @@ internal sealed class GoogleWorkspaceSyncService(
                     GroupEmail = groupEmail,
                     GroupName = resource.Name,
                     Url = resource.Url,
-                    ErrorMessage = $"Google API error: {code} — {getResult.Error?.RawMessage}"
+                    ErrorMessage = $"Google API error: {code} — {getResult.Error?.RawMessage}",
                 };
             }
             logger.LogWarning(
@@ -583,7 +583,7 @@ internal sealed class GoogleWorkspaceSyncService(
                 GroupEmail = groupEmail,
                 GroupName = resource.Name,
                 Url = resource.Url,
-                ErrorMessage = $"Error: {getResult.Error?.RawMessage}"
+                ErrorMessage = $"Error: {getResult.Error?.RawMessage}",
             };
         }
 
@@ -606,7 +606,7 @@ internal sealed class GoogleWorkspaceSyncService(
             GroupEmail = groupEmail,
             GroupName = resource.Name,
             Url = resource.Url,
-            Drifts = drifts
+            Drifts = drifts,
         };
     }
 
@@ -653,7 +653,7 @@ internal sealed class GoogleWorkspaceSyncService(
                 listResult.Error?.StatusCode, listResult.Error?.RawMessage);
             return new AllGroupsResult
             {
-                ErrorMessage = listResult.Error?.RawMessage
+                ErrorMessage = listResult.Error?.RawMessage,
             };
         }
 
@@ -719,14 +719,14 @@ internal sealed class GoogleWorkspaceSyncService(
                     LinkedTeamSlug = linkedTeam?.Slug,
                     ActualSettings = actualSettings,
                     Drifts = drifts,
-                    ErrorMessage = errorMessage
+                    ErrorMessage = errorMessage,
                 };
             });
 
         return new AllGroupsResult
         {
             Groups = [.. groupInfos],
-            ExpectedSettings = expectedSettings
+            ExpectedSettings = expectedSettings,
         };
     }
 
@@ -813,7 +813,7 @@ internal sealed class GoogleWorkspaceSyncService(
                 TeamId = t.TeamId,
                 UserId = userId,
                 OccurredAt = now,
-                DeduplicationKey = $"admin-resync:{userId}:{t.TeamId}:{now.ToUnixTimeTicks()}"
+                DeduplicationKey = $"admin-resync:{userId}:{t.TeamId}:{now.ToUnixTimeTicks()}",
             })
             .ToList();
 
@@ -959,7 +959,7 @@ internal sealed class GoogleWorkspaceSyncService(
             Url = expectedUrl,
             ProvisionedAt = now,
             LastSyncedAt = now,
-            IsActive = true
+            IsActive = true,
         };
 
         await resourceRepository.AddAsync(resource, cancellationToken);

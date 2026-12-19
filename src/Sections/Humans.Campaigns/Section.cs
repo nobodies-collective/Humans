@@ -54,7 +54,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, IUserPart
     [
         AdminGroup([
             AdminLink<CampaignController>("Campaigns", nameof(CampaignController.Index), "fa-solid fa-bullhorn", PolicyNames.AdminOnly)
-        ])
+        ]),
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() =>

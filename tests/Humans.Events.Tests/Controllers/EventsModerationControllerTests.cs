@@ -108,7 +108,7 @@ public sealed class EventsModerationControllerTests
             VenueId = Guid.NewGuid(),
             StartDate = new LocalDate(2026, 8, 1),
             IsRecurring = true,
-            RecurrenceDays = "0,3"
+            RecurrenceDays = "0,3",
         };
 
         var result = await controller.Update(guideEvent.Id, model);
@@ -298,7 +298,7 @@ public sealed class EventsModerationControllerTests
         var original = BurnFixtures.Burn(year: 2025, eventEndOffset: 6) with
         {
             GateOpeningDate = new LocalDate(2025, 8, 1),
-            TimeZoneId = "America/New_York"
+            TimeZoneId = "America/New_York",
         };
         var start = original.GateOpeningDate.At(new LocalTime(10, 30))
             .InZoneLeniently(DateTimeZoneProviders.Tzdb[original.TimeZoneId]).ToInstant();
@@ -307,7 +307,7 @@ public sealed class EventsModerationControllerTests
             EventSettingsId = original.Id,
             StartAt = start,
             IsRecurring = true,
-            RecurrenceDays = "0,6"
+            RecurrenceDays = "0,6",
         };
         _guide.GetEventForModerationAsync(entry.Id, Arg.Any<CancellationToken>()).Returns(entry);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
@@ -344,7 +344,7 @@ public sealed class EventsModerationControllerTests
                 StartTime = new LocalTime(10, 30),
                 DurationMinutes = 60,
                 IsRecurring = true,
-                RecurrenceDays = "0,6"
+                RecurrenceDays = "0,6",
             };
             (await controller.Update(entry.Id, model)).Should().BeOfType<RedirectToActionResult>();
             await _guide.Received(1).AdminUpdateAsync(entry.Id,

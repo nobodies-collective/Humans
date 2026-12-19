@@ -198,7 +198,7 @@ internal sealed class EmailOutboxService(
                 Date = g.Key.Date,
                 TemplateName = g.Key.TemplateName,
                 SentCount = g.Count(),
-                FailedCount = 0
+                FailedCount = 0,
             })
             .OrderBy(r => r.Date).ThenBy(r => r.TemplateName, StringComparer.Ordinal)
             .ToList();
@@ -240,7 +240,7 @@ internal sealed class EmailOutboxService(
             m.TemplateName,
             m.Status,
             CreatedAt = m.CreatedAt.ToIso8601(),
-            SentAt = m.SentAt.ToIso8601()
+            SentAt = m.SentAt.ToIso8601(),
         })];
 
     // Erasure runs per id across the whole chain, so archived ids' rows go too.
@@ -248,7 +248,7 @@ internal sealed class EmailOutboxService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [EmailOutbox] = null,
-            [EmailOutboxMergedAccounts] = null
+            [EmailOutboxMergedAccounts] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

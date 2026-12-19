@@ -68,7 +68,7 @@ internal sealed class EventsCardViewComponent(
                     LocationNote = e.LocationNote,
                     Host = e.Host,
                     IsRecurring = e.IsRecurring,
-                    IsFavourited = favouriteIds.Contains(e.Id)
+                    IsFavourited = favouriteIds.Contains(e.Id),
                 })
                 .ToList();
 

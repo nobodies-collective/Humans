@@ -383,7 +383,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
             Id = outboxEventId,
             ExpenseReportId = r.Id,
             EventType = HoldedExpenseOutboxEventType.CreateIncomingDoc,
-            OccurredAt = approvedAt
+            OccurredAt = approvedAt,
         });
 
         await ctx.SaveChangesAsync(ct);

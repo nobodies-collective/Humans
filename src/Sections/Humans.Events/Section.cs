@@ -125,7 +125,7 @@ public sealed class Section :
                 with { IsEnabled = GuideEnabled },
             AdminLink<EventsExportController>("Export", nameof(EventsExportController.Index), "fa-solid fa-file-export", EventsPolicies.Read)
                 with { IsEnabled = GuideEnabled }
-        ])
+        ]),
     ];
 
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
@@ -148,7 +148,7 @@ public sealed class Section :
                 new("Guide Settings", RawHref: "/Settings#event-guide", Policy: EventsPolicies.Manage),
                 new("Guide Categories", Controller: "EventsAdmin", Action: "Categories", Policy: EventsPolicies.Read),
                 new("Guide Venues", Controller: "EventsAdmin", Action: "Venues", Policy: EventsPolicies.Read)
-            ])
+            ]),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
@@ -162,7 +162,7 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("event-guide", "Settings_TabEventGuide", typeof(EventGuideSettingsTabViewComponent), EventsPolicies.Manage)
+        new SettingsTab("event-guide", "Settings_TabEventGuide", typeof(EventGuideSettingsTabViewComponent), EventsPolicies.Manage),
     ];
 
     IEnumerable<SearchCategory> ISearchContributor.Categories() =>

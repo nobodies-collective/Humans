@@ -48,7 +48,7 @@ internal sealed class GoogleSyncLogService(
             ErrorMessage = errorMessage?.Truncate(4000),
             Description = $"{jobName}: {description}".Truncate(4000),
             JobName = jobName,
-            OccurredAt = clock.GetCurrentInstant()
+            OccurredAt = clock.GetCurrentInstant(),
         };
 
         try
@@ -117,14 +117,14 @@ internal sealed class GoogleSyncLogService(
             view.Role,
             view.Source,
             view.Success,
-            view.ErrorMessage
+            view.ErrorMessage,
         }).ToList())];
     }
 
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [GoogleSyncLog] = null
+            [GoogleSyncLog] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

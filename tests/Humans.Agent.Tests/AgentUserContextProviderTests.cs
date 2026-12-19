@@ -114,7 +114,7 @@ public class AgentUserContextProviderTests
         var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
 
         snapshot.UpcomingShifts.Should().HaveCount(2);
-        snapshot.UpcomingShifts.Select(e => e.Status).Should().BeEquivalentTo([SignupStatus.Pending, SignupStatus.Confirmed
+        snapshot.UpcomingShifts.Select(e => e.Status).Should().BeEquivalentTo([SignupStatus.Pending, SignupStatus.Confirmed,
         ]);
     }
 
@@ -148,7 +148,7 @@ public class AgentUserContextProviderTests
         var memberships = new[]
         {
             new TeamMembership("Build", TeamMemberRole.Coordinator),
-            new TeamMembership("Cantina", TeamMemberRole.Member) { IsHidden = true }
+            new TeamMembership("Cantina", TeamMemberRole.Member) { IsHidden = true },
         };
         var provider = MakeProvider(userId, ev, [], teamMemberships: memberships);
 
@@ -177,7 +177,7 @@ public class AgentUserContextProviderTests
                         State = state,
                         BurnerName = "T",
                         FirstName = "Test",
-                        LastName = "Member"
+                        LastName = "Member",
                     },
                     [], [], profile: state == UserState.Bare ? null : UserFixtures.Profile())));
         var roles = Substitute.For<ISystemRoleService>();
@@ -191,7 +191,7 @@ public class AgentUserContextProviderTests
             {
                 IsActive = true,
                 IsHidden = m.IsHidden,
-                SystemTeamType = SystemTeamType.None
+                SystemTeamType = SystemTeamType.None,
             }).ToList());
 
         var consents = Substitute.For<IConsentService>();

@@ -44,7 +44,7 @@ public class UsersControllerTests
             Located("NaN", UserState.Active, true, double.NaN, 0),
             Located("Infinity", UserState.Active, true, 0, double.PositiveInfinity),
             Located("Too far north", UserState.Active, true, 90.1, 0),
-            Located("Too far west", UserState.Active, true, 0, -180.1)
+            Located("Too far west", UserState.Active, true, 0, -180.1),
         ]);
         var controller = new UsersController(users, Substitute.For<ITeamService>(),
             new ConfigurationBuilder().Build(), new ConfigurationRegistry(), NodaTime.SystemClock.Instance);

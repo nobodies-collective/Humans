@@ -50,7 +50,7 @@ public sealed class ExpenseReportServiceTests
         var submitter = Guid.NewGuid();
         var reportId = Guid.NewGuid();
         var grant = MakeGrant(status: GrantStatus.Revoked) with
-        { CorrectionPrompt = (reportId, "PreapprovalGrantDecided", "correction-key") };
+        { CorrectionPrompt = (reportId, "PreapprovalGrantDecided", "correction-key"), };
         await SeedGrantReportAsync(reportId, submitter, grant.Id, ExpenseReportStatus.Submitted);
         PutGrant(grant);
         _sut.As(Caller, submitter);
@@ -68,7 +68,7 @@ public sealed class ExpenseReportServiceTests
         var submitter = Guid.NewGuid();
         var reportId = Guid.NewGuid();
         var grant = MakeGrant(status: GrantStatus.Revoked) with
-        { CorrectionPrompt = (Guid.NewGuid(), "PreapprovalGrantDecided", "another-report") };
+        { CorrectionPrompt = (Guid.NewGuid(), "PreapprovalGrantDecided", "another-report"), };
         await SeedGrantReportAsync(reportId, submitter, grant.Id, ExpenseReportStatus.Draft);
         PutGrant(grant);
         _sut.As(Caller, submitter);
@@ -83,7 +83,7 @@ public sealed class ExpenseReportServiceTests
         var submitter = Guid.NewGuid();
         var reportId = Guid.NewGuid();
         var grant = MakeGrant(status: GrantStatus.Revoked) with
-        { CorrectionPrompt = (reportId, "PreapprovalGrantDecided", "correction-key") };
+        { CorrectionPrompt = (reportId, "PreapprovalGrantDecided", "correction-key"), };
         await SeedGrantReportAsync(reportId, submitter, grant.Id, ExpenseReportStatus.Draft);
         PutGrant(grant);
         var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(reportId, CategoryAccountNumber, null, null);
@@ -231,7 +231,7 @@ public sealed class ExpenseReportServiceTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
-                }
+                },
             },
         };
         Task<IActionResult> ReadAttachmentAsync() => inline ? controller.AttachmentView(attachmentId) : controller.Attachment(attachmentId);
@@ -265,7 +265,7 @@ public sealed class ExpenseReportServiceTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "test")),
-                }
+                },
             },
         };
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
@@ -618,7 +618,7 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportId = reportId,
             Description = "Berlin to Barcelona, 100 km",
             Amount = 26m,
-            LineType = ExpenseLineType.Mileage
+            LineType = ExpenseLineType.Mileage,
         });
 
     [HumansFact]
@@ -787,7 +787,7 @@ public sealed class ExpenseReportServiceTests
             Total = 0,
             CreatedAt = default,
             UpdatedAt = default,
-            Lines = []
+            Lines = [],
         });
         reports.As(Caller, actorId).AddLineAsync(reportId, "Receipt", 10m,
             ExpenseLineType.Receipt, null, Arg.Any<ExpenseFileUpload?>(), Arg.Any<CancellationToken>()).Returns(result);
@@ -799,18 +799,18 @@ public sealed class ExpenseReportServiceTests
         var context = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         var controller = new ExpensesController(Substitute.For<IPermissionService>(), _userService, reports, review, _budgetService, _finance, _preapprovals,
             authorization, _clock, FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, _localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = context },
-            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>()),
         };
         var file = new FormFile(content, 0, 0, "File", "receipt.pdf")
         {
             Headers = new HeaderDictionary(),
-            ContentType = "application/pdf"
+            ContentType = "application/pdf",
         };
         await controller.AddLine(reportId, new AddLineInputModel { Description = "Receipt", Amount = 10m }, file);
         controller.TempData[TempDataKeys.ErrorMessage].Should().Be(
@@ -3365,7 +3365,7 @@ public sealed class ExpenseReportServiceTests
                 "RemoveAttachment" => (correction
                     ? await _sut.As(Caller, AsFinance(actor)).RemoveAttachmentFromLineAsync(id, lineId)
                     : await _sut.As(Caller, actor).RemoveAttachmentFromLineAsync(id, lineId)),
-                _ => throw new InvalidOperationException(action)
+                _ => throw new InvalidOperationException(action),
             };
             result.Succeeded.Should().Be(expectedSuccess, $"{action} enforces its {status} window");
             if (expectedSuccess)
@@ -3896,7 +3896,7 @@ public sealed class ExpenseReportServiceTests
                             teamId,
                             0,
                             [])
-                    ])
+                    ]),
             ]);
 
         var category = MakeCategorySnapshot(categoryId, teamId, "Test Category", groupId, yearId);
@@ -4008,7 +4008,7 @@ public sealed class ExpenseReportServiceTests
             PayeeIban = payeeIban,
             Total = total,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         await using var ctx = new ExpensesDbContext(_expensesOptions);
         ctx.ExpenseReports.Add(report);
@@ -4023,7 +4023,7 @@ public sealed class ExpenseReportServiceTests
         ContentType = "application/pdf",
         SizeBytes = 1024,
         UploadedByUserId = uploaderId,
-        UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
+        UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0),
     };
     private sealed class FailReceiptReacceptance : SaveChangesInterceptor
     {
@@ -4289,7 +4289,7 @@ public sealed class ExpenseReportServiceTests
             MaxAmount = maxAmount,
             Total = 120m,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         });
         await ctx.SaveChangesAsync();
     }

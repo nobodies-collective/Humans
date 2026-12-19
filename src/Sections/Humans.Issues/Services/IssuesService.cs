@@ -35,7 +35,7 @@ internal sealed class IssuesService(
 {
     private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "image/jpeg", "image/png", "image/webp"
+        "image/jpeg", "image/png", "image/webp",
     };
 
     private const long MaxScreenshotBytes = 10 * 1024 * 1024;
@@ -131,7 +131,7 @@ internal sealed class IssuesService(
             Status = IssueStatus.Triage,
             DueDate = dueDate,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         if (screenshot is { Length: > 0 })
@@ -152,7 +152,7 @@ internal sealed class IssuesService(
                 "image/jpeg" => ".jpg",
                 "image/png" => ".png",
                 "image/webp" => ".webp",
-                _ => throw new InvalidOperationException($"Unexpected content type: {screenshot.ContentType}")
+                _ => throw new InvalidOperationException($"Unexpected content type: {screenshot.ContentType}"),
             };
 
             var key = $"uploads/issues/{issueId}/{Guid.NewGuid()}{ext}";
@@ -236,7 +236,7 @@ internal sealed class IssuesService(
             IssueId = issueId,
             SenderUserId = senderUserId,
             Content = content,
-            CreatedAt = now
+            CreatedAt = now,
         };
 
         var statusChangedToOpen = false;
@@ -564,7 +564,7 @@ internal sealed class IssuesService(
                 c.Content,
                 IsFromUser = c.SenderUserId == userId,
                 CreatedAt = c.CreatedAt.ToIso8601()
-            })
+            }),
         }).ToList();
 
         var comments = issues
@@ -576,7 +576,7 @@ internal sealed class IssuesService(
             {
                 c.IssueId,
                 c.Content,
-                CreatedAt = c.CreatedAt.ToIso8601()
+                CreatedAt = c.CreatedAt.ToIso8601(),
             }).ToList();
 
         return [new UserDataSlice(Issues, shaped), new UserDataSlice(IssueComments, comments)];
@@ -588,7 +588,7 @@ internal sealed class IssuesService(
             [Issues] = null, // Own issues, comments and screenshots are deleted outright.
             [IssueComments] =
                 "Partially retained: comments on other people's issues remain as that issue's content, " +
-                "with authorship detached (SenderUserId nulled), per GDPR Art. 17(3)(b)."
+                "with authorship detached (SenderUserId nulled), per GDPR Art. 17(3)(b).",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -786,7 +786,7 @@ internal sealed class IssuesService(
                 ActionUrl = $"/Issues/{issue.Id}",
                 Audience = Notice(CultureInfo.CurrentUICulture, assigned ? "Issue_Work_Assignee" : "Issue_Work_Queue"),
                 Priority = reporterReply ? 90 : 30,
-                PromptKeys = assigned ? [(IssuesNotificationSources.IssueAssignmentPrompt.Name, IssuesNotificationSources.Key(issue.Id))] : []
+                PromptKeys = assigned ? [(IssuesNotificationSources.IssueAssignmentPrompt.Name, IssuesNotificationSources.Key(issue.Id))] : [],
             });
         }
         return result;
@@ -971,7 +971,7 @@ internal sealed class IssuesService(
                 IssuesAuditActions.IssueStatusChanged.Name,
                 IssuesAuditActions.IssueAssigneeChanged.Name,
                 IssuesAuditActions.IssueSectionChanged.Name,
-                IssuesAuditActions.IssueGitHubLinked.Name
+                IssuesAuditActions.IssueGitHubLinked.Name,
             ],
             limit: int.MaxValue,
             ct: ct);

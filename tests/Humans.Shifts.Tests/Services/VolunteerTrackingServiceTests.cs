@@ -26,7 +26,7 @@ public class VolunteerTrackingServiceTests
     public enum TrackingWrite
     {
         Availability, ClearAvailability, AddAvailableDay, RemoveAvailableDay,
-        CampSetup, ClearCampSetup, DayOff, ClearDayOff, Reassign, MissingDayOff
+        CampSetup, ClearCampSetup, DayOff, ClearDayOff, Reassign, MissingDayOff,
     }
 
     [HumansTheory]
@@ -55,7 +55,7 @@ public class VolunteerTrackingServiceTests
                 EventSettingsId = es.Id,
                 AvailableDayOffsets = [-5],
                 CreatedAt = TestNow,
-                UpdatedAt = TestNow
+                UpdatedAt = TestNow,
             });
             seed.VolunteerBuildStatuses.Add(new VolunteerBuildStatus
             {
@@ -63,7 +63,7 @@ public class VolunteerTrackingServiceTests
                 UserId = userId,
                 EventSettingsId = es.Id,
                 BarrioSetupStartDate = es.GateOpeningDate.PlusDays(-2),
-                DayOffs = [new DayOffEntry(-4, null, targetId, TestNow), new DayOffEntry(-2, null, targetId, TestNow)]
+                DayOffs = [new DayOffEntry(-4, null, targetId, TestNow), new DayOffEntry(-2, null, targetId, TestNow)],
             });
             await seed.SaveChangesAsync();
         }
@@ -94,7 +94,7 @@ public class VolunteerTrackingServiceTests
             TrackingWrite.Reassign => () => service.ReassignAsync(userId, targetId, targetId, TestNow, CancellationToken.None),
             TrackingWrite.MissingDayOff => async () =>
                 (await service.ClearDayOffAsync(userId, -1, targetId)).Removed.Should().BeFalse(),
-            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
         if (operation == TrackingWrite.MissingDayOff) await mutate();
@@ -627,7 +627,7 @@ public class VolunteerTrackingServiceTests
             EventSettingsId = es.Id,
             DayOffs =
             [
-                new(-3, "doctor", Guid.NewGuid(), TestNow)
+                new(-3, "doctor", Guid.NewGuid(), TestNow),
             ],
         };
         var trackingRepo = new FakeVolunteerTrackingRepository(
@@ -728,7 +728,7 @@ public class VolunteerTrackingServiceTests
             EventSettingsId = es.Id,
             DayOffs =
             [
-                new(-3, "doctor", Guid.NewGuid(), TestNow)
+                new(-3, "doctor", Guid.NewGuid(), TestNow),
             ],
         };
         var sut = BuildSut(es, signups: signups, participations: participations, buildStatuses: [bs]);
@@ -761,7 +761,7 @@ public class VolunteerTrackingServiceTests
             DayOffs =
             [
                 new(-9, "early", Guid.NewGuid(), TestNow), // before new span
-                new(-6, "soon", Guid.NewGuid(), TestNow) // inside new span
+                new(-6, "soon", Guid.NewGuid(), TestNow), // inside new span
             ],
         };
         var trackingRepo = new FakeVolunteerTrackingRepository([bs], []);
@@ -787,7 +787,7 @@ public class VolunteerTrackingServiceTests
             EventSettingsId = es.Id,
             DayOffs =
             [
-                new(-9, "early", Guid.NewGuid(), TestNow)
+                new(-9, "early", Guid.NewGuid(), TestNow),
             ],
         };
         var trackingRepo = new FakeVolunteerTrackingRepository(
@@ -967,7 +967,7 @@ public class VolunteerTrackingServiceTests
                             Id = g.Key,
                             DisplayName = string.Empty,
                             PreferredLanguage = "en",
-                            CreatedAt = TestNow
+                            CreatedAt = TestNow,
                         },
                         userEmails: [],
                         externalLogins: [],

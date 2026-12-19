@@ -31,7 +31,7 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
                     ActorUserId = entry.ActorUserId,
                     JobName = entry.JobName,
                     TargetId = entry.TargetId,
-                    TargetType = entry.TargetType
+                    TargetType = entry.TargetType,
                 });
                 break;
             case AuditKept.RetentionPeriod:
@@ -61,7 +61,7 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
                 JobName = e.JobName,
                 TargetId = e.TargetId,
                 TargetType = e.TargetType,
-                Temporary = false
+                Temporary = false,
             })
             .Concat(ctx.TemporaryAuditLogEntries.AsNoTracking()
                 .Select(e => new Row
@@ -76,7 +76,7 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
                     JobName = e.JobName,
                     TargetId = e.TargetId,
                     TargetType = e.TargetType,
-                    Temporary = true
+                    Temporary = true,
                 }));
 
     private static async Task<IReadOnlyList<AuditLogEntrySnapshot>> ToSnapshotsAsync(IQueryable<Row> rows, CancellationToken ct) =>
@@ -224,7 +224,7 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
         ActorUserId = entry.ActorUserId,
         JobName = entry.JobName,
         TargetId = entry.TargetId,
-        TargetType = entry.TargetType
+        TargetType = entry.TargetType,
     };
 
     public async Task<int> DeleteTemporaryBeforeAsync(Instant cutoff, CancellationToken ct = default)

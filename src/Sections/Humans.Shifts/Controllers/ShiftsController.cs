@@ -176,7 +176,7 @@ internal sealed class ShiftsController(
                 IsSignedUp = value.IsSignedUp,
                 SignupStatus = value.Status,
                 EarlyEntrySignupsClosed = es.IsEarlyEntrySignupsClosedFor(outcome.CanViewRestricted, clock.GetCurrentInstant()),
-                Interaction = ShiftSignupInteraction.InstantToggle
+                Interaction = ShiftSignupInteraction.InstantToggle,
             });
 
         return PartialView("_EventRotaRow", new EventRotaRowViewModel
@@ -186,7 +186,7 @@ internal sealed class ShiftsController(
             IsSignedUp = value.IsSignedUp,
             SignupStatus = value.Status,
             EarlyEntrySignupsClosed = es.IsEarlyEntrySignupsClosedFor(outcome.CanViewRestricted, clock.GetCurrentInstant()),
-            Interaction = ShiftSignupInteraction.InstantToggle
+            Interaction = ShiftSignupInteraction.InstantToggle,
         });
     }
 

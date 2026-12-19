@@ -21,7 +21,7 @@ public class MailerLiteImportServiceDriftTests
 
         var subscribers = new List<MailerLiteSubscriber>
         {
-            Active("ml-out", "out@x.com"), Active("ml-in", "in@x.com")
+            Active("ml-out", "out@x.com"), Active("ml-in", "in@x.com"),
         };
         if (includeAlias)
         {

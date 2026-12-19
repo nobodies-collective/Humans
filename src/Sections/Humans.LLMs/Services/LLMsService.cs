@@ -48,7 +48,7 @@ internal sealed class LLMsService(
                 var evt = chunk with
                 {
                     Final = chunk.Final is { } completed ? completed with { Model = request.Model } : null,
-                    Usage = chunk.Usage is { } usage ? usage with { Model = request.Model } : null
+                    Usage = chunk.Usage is { } usage ? usage with { Model = request.Model } : null,
                 };
                 latest = evt.Final ?? evt.Usage ?? latest;
                 if (evt.Final is not null)

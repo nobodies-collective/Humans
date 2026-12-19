@@ -151,14 +151,14 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix"
+            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix",
         })
         {
             return ((Npgsql.PostgresException)ex.InnerException).ConstraintName switch
             {
                 "IX_teams_Slug" => TeamUpdateConflict.SlugTaken,
                 "IX_teams_CustomSlug" => TeamUpdateConflict.CustomSlugTaken,
-                _ => TeamUpdateConflict.GroupPrefixTaken
+                _ => TeamUpdateConflict.GroupPrefixTaken,
             };
         }
     }
@@ -176,7 +176,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix"
+            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix",
         })
         {
             db.Entry(team).State = EntityState.Detached;
@@ -184,7 +184,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             {
                 "IX_teams_Slug" => TeamUpdateConflict.SlugTaken,
                 "IX_teams_CustomSlug" => TeamUpdateConflict.CustomSlugTaken,
-                _ => TeamUpdateConflict.GroupPrefixTaken
+                _ => TeamUpdateConflict.GroupPrefixTaken,
             };
         }
 
@@ -466,7 +466,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             return true;
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique" })
+        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique", })
         {
             return false;
         }
@@ -488,7 +488,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             return true;
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique" })
+        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique", })
         {
             return false;
         }
@@ -644,7 +644,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             TeamMemberId = teamMember.Id,
             SlotIndex = nextSlotIndex,
             AssignedAt = now,
-            AssignedByUserId = actorUserId
+            AssignedByUserId = actorUserId,
         };
         db.Set<TeamRoleAssignment>().Add(assignment);
 

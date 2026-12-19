@@ -64,7 +64,7 @@ internal sealed class WorkgroupService(
             AppliedByUserId = actorUserId,
             AppliedAt = now,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ApplyFields(workgroup, application.Name, application.Purpose, application.Deliverable,
             application.DeliverableKind, application.Audience, application.TargetDate,
@@ -105,7 +105,7 @@ internal sealed class WorkgroupService(
             Body = Trimmed(question),
             AuthorUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         }, ct);
         ct = CancellationToken.None;
 
@@ -328,7 +328,7 @@ internal sealed class WorkgroupService(
             WorkgroupId = workgroup.Id,
             CreatedByUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ApplyMeetingFields(meeting, save);
         await repository.AddMeetingAsync(meeting, ct);
@@ -401,7 +401,7 @@ internal sealed class WorkgroupService(
             MeetingId = meetingLink.Value,
             AuthorUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         await repository.AddLogEntryAsync(entry, ct);
 
@@ -672,7 +672,7 @@ internal sealed class WorkgroupService(
                     Status = w.Status.ToString(),
                     w.Purpose,
                     AppliedAt = w.AppliedAt.ToIso8601(),
-                    RegisteredAt = w.RegisteredAt.ToIso8601()
+                    RegisteredAt = w.RegisteredAt.ToIso8601(),
                 })
                 .ToList()),
             new UserDataSlice(WorkgroupMemberships, rows.Memberships
@@ -682,7 +682,7 @@ internal sealed class WorkgroupService(
                     Role = m.Role.ToString(),
                     Pending = m.IsPending == true,
                     JoinedAt = m.JoinedAt.ToIso8601(),
-                    LeftAt = m.LeftAt.ToIso8601()
+                    LeftAt = m.LeftAt.ToIso8601(),
                 })
                 .ToList()),
             new UserDataSlice(WorkgroupLogEntries, rows.LogEntries
@@ -693,7 +693,7 @@ internal sealed class WorkgroupService(
                     OccurredOn = e.OccurredOn.ToInvariantDate(),
                     e.Title,
                     e.Body,
-                    CreatedAt = e.CreatedAt.ToIso8601()
+                    CreatedAt = e.CreatedAt.ToIso8601(),
                 })
                 .ToList()),
             new UserDataSlice(WorkgroupMeetings, rows.Meetings
@@ -709,7 +709,7 @@ internal sealed class WorkgroupService(
                     m.Location,
                     m.IsPublic,
                     m.Minutes,
-                    CreatedAt = m.CreatedAt.ToIso8601()
+                    CreatedAt = m.CreatedAt.ToIso8601(),
                 })
                 .ToList()),
             new UserDataSlice(WorkgroupDocuments, rows.Documents
@@ -723,7 +723,7 @@ internal sealed class WorkgroupService(
                     Edited = d.UpdatedByUserId == userId,
                     DispositionRecorded = d.DispositionByUserId == userId,
                     CreatedAt = d.CreatedAt.ToIso8601(),
-                    UpdatedAt = d.UpdatedAt.ToIso8601()
+                    UpdatedAt = d.UpdatedAt.ToIso8601(),
                 })
                 .ToList()),
             new UserDataSlice(WorkgroupComments, rows.Comments
@@ -745,7 +745,7 @@ internal sealed class WorkgroupService(
                     c.HiddenReason,
                     CreatedAt = c.CreatedAt.ToIso8601()
                 })
-                .ToList())
+                .ToList()),
         ];
     }
 
@@ -772,7 +772,7 @@ internal sealed class WorkgroupService(
             CreatedByUserId = actorUserId,
             UpdatedByUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         await repository.AddDocumentAsync(document, ct);
         return new(document.Id);
@@ -925,7 +925,7 @@ internal sealed class WorkgroupService(
             AuthorUserId = actorUserId,
             Body = body.Trim(),
             Disposition = WorkgroupCommentDisposition.Pending,
-            CreatedAt = now
+            CreatedAt = now,
         };
         await repository.AddCommentAsync(comment, ct);
         return new(comment.Id);
@@ -1147,7 +1147,7 @@ internal sealed class WorkgroupService(
             AuthorUserId = authorUserId,
             DocumentId = documentId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
     internal static string? Trimmed(string? value) =>
@@ -1295,7 +1295,7 @@ internal sealed class WorkgroupService(
         var promotedName = promoted is null ? null : await NameOfAsync(promoted.UserId, ct);
         var entries = new List<WorkgroupLogEntry>
         {
-            SystemEntry(workgroup.Id, WorkgroupLogKind.MemberLeft, now, leavingName)
+            SystemEntry(workgroup.Id, WorkgroupLogKind.MemberLeft, now, leavingName),
         };
         if (promoted is not null)
             entries.Add(SystemEntry(workgroup.Id, WorkgroupLogKind.CoordinatorChanged, now, promotedName));
@@ -1390,7 +1390,7 @@ internal sealed class WorkgroupService(
             UserId = userId,
             Role = role,
             JoinedAt = now,
-            IsPending = isPending ? true : null
+            IsPending = isPending ? true : null,
         };
 
     private async Task<string> NameOfAsync(Guid userId, CancellationToken ct)
@@ -1873,7 +1873,7 @@ internal sealed class WorkgroupService(
             AppliedAt = bootstrap.RegisteredAt,
             RegisteredAt = bootstrap.RegisteredAt,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ApplyFields(workgroup, application.Name, application.Purpose, application.Deliverable,
             application.DeliverableKind, application.Audience, application.TargetDate,

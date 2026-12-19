@@ -18,7 +18,7 @@ public class CurrentUserEnricherTests
             HttpContext = new DefaultHttpContext
             {
                 User = BuildAuthenticatedPrincipal(userId)
-            }
+            },
         };
         var enricher = new CurrentUserEnricher(accessor);
         var logEvent = CreateLogEvent();
@@ -39,7 +39,7 @@ public class CurrentUserEnricherTests
             HttpContext = new DefaultHttpContext
             {
                 User = new ClaimsPrincipal(new ClaimsIdentity()) // no auth scheme = unauthenticated
-            }
+            },
         };
         var enricher = new CurrentUserEnricher(accessor);
         var logEvent = CreateLogEvent();
@@ -83,7 +83,7 @@ public class CurrentUserEnricherTests
         identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, "not-a-guid"));
         var accessor = new HttpContextAccessor
         {
-            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) },
         };
         var enricher = new CurrentUserEnricher(accessor);
         var logEvent = CreateLogEvent();

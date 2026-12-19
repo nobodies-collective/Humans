@@ -142,7 +142,7 @@ internal sealed class AuditLogService(
             a.Action,
             a.SubjectType,
             OccurredAt = a.OccurredAt.ToIso8601(),
-            Role = RoleOf(a)
+            Role = RoleOf(a),
         }).ToList();
         var temporary = entries.Where(e => e.Kept == AuditKept.RetentionPeriod).Select(a => new
         {
@@ -150,7 +150,7 @@ internal sealed class AuditLogService(
             a.SubjectType,
             Description = IsActor(a) ? null : a.Description,
             OccurredAt = a.OccurredAt.ToIso8601(),
-            Role = RoleOf(a)
+            Role = RoleOf(a),
         }).ToList();
 
         return [new UserDataSlice(Audit, permanent), new UserDataSlice(AuditTemporary, temporary)];
@@ -166,7 +166,7 @@ internal sealed class AuditLogService(
                 "identifier captured when that action happened (an email an admin verified, a " +
                 "name on a merge), and is kept under the same basis — redacting it would " +
                 "destroy the evidence value the retention exists for.",
-            [AuditTemporary] = null
+            [AuditTemporary] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

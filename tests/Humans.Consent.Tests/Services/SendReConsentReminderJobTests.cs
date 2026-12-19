@@ -187,7 +187,7 @@ public sealed class SendReConsentReminderJobTests
             {
                 [first.Id] = first,
                 [next.Id] = next,
-                [cooling.Id] = cooling
+                [cooling.Id] = cooling,
             });
         var reminderRepo = Substitute.For<IConsentReminderRepository>();
         reminderRepo.GetByUserIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())

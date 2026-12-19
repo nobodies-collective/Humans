@@ -99,7 +99,7 @@ public class AvailabilityCalendarViewTests
             {
                 Signup = new ShiftUserSignup(
                     new ShiftAdminSignup(Guid.NewGuid(), Guid.NewGuid(), blockId, SignupStatus.Confirmed, Instant.FromUtc(2026, 1, 1, 0, 0)),
-                    UrgentShiftFixtures.Shift(rotaId: rota.Id, dayOffset: day, isAllDay: true), rota)
+                    UrgentShiftFixtures.Shift(rotaId: rota.Id, dayOffset: day, isAllDay: true), rota),
             })],
             EventSettings = new BurnSettingsInfo(Guid.NewGuid(), "Event", 2026, "Europe/Madrid",
                 new LocalDate(2026, 7, 1), -1, 0, 1, -1, -1, -1, -1,

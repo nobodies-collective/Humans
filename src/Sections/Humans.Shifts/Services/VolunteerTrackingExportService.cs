@@ -100,7 +100,7 @@ internal sealed class VolunteerTrackingExportService(
                 var humans = g.Select(r => r.Value).ToList();
                 return new DepartmentGroup(teamName, TeamPalette.ColorFor(teamId), humans)
                 {
-                    TotalHours = totalTeamHours[teamId]
+                    TotalHours = totalTeamHours[teamId],
                 };
             })
             .ToList();

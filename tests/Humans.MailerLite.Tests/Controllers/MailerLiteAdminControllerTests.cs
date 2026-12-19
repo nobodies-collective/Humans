@@ -50,7 +50,7 @@ public class MailerLiteAdminControllerTests
 
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actorUserId.ToString())
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actorUserId.ToString()),
                 ],
                 "test")),
         };

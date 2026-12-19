@@ -117,7 +117,7 @@ public sealed class UserSetMembershipCalculatorTests
             participation: [
                 Participation(person, ParticipationStatus.Ticketed) with { EventSettingsId = anotherEvent },
                 Participation(person, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared)
-                    with { EventSettingsId = anotherEvent },
+                    with { EventSettingsId = anotherEvent, },
             ],
             shifts: new() { [person.Id] = Signups(Signup(SignupStatus.Confirmed) with { EventSettingsId = anotherEvent }) }));
 

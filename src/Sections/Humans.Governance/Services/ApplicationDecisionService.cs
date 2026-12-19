@@ -218,7 +218,7 @@ internal sealed class ApplicationDecisionService(
             RoleUnderstanding = tier == MembershipTier.Asociado ? roleUnderstanding : null,
             Language = language,
             SubmittedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         application.ValidateTier();
 
@@ -398,7 +398,7 @@ internal sealed class ApplicationDecisionService(
                 "GDPR Art. 17(3)(b)). Every free-text field the human wrote or that was written " +
                 "about them — motivation, additional info, contribution, role understanding, " +
                 "review and decision notes, and their own Board-vote notes " +
-                "— is cleared."
+                "— is cleared.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

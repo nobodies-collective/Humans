@@ -172,7 +172,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                 UserName = "a@x.com",
                 Email = "a@x.com",
                 PreferredLanguage = "en",
-                State = UserState.Active
+                State = UserState.Active,
             }),
             [suspended] = UserInfoFixtures.FromUser(new User
             {
@@ -182,7 +182,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                 Email = "s@x.com",
                 PreferredLanguage = "en",
                 State = UserState.Suspended
-            })
+            }),
         };
         _fx.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(map));

@@ -132,7 +132,7 @@ internal sealed class SystemRoleService(
             ValidFrom = now,
             Notes = notes,
             CreatedAt = now,
-            CreatedByUserId = assignerId
+            CreatedByUserId = assignerId,
         };
 
         await repository.AddAsync(systemRole, ct);
@@ -418,7 +418,7 @@ internal sealed class SystemRoleService(
         {
             RoleName = catalog.Canonical(ra.RoleName),
             ValidFrom = ra.ValidFrom.ToIso8601(),
-            ValidTo = ra.ValidTo.ToIso8601()
+            ValidTo = ra.ValidTo.ToIso8601(),
         }).ToList();
 
         return [new UserDataSlice(SystemRoles, shaped)];
@@ -431,7 +431,7 @@ internal sealed class SystemRoleService(
                 "Partially retained: expired role rows (role name + validity dates, keyed to the " +
                 "user id the Users section tombstones) stay as the association's record of who " +
                 "held which governance office — Ley Orgánica 1/2002 Arts. 11 and 14, GDPR " +
-                "Art. 17(3)(b). Every still-active assignment is ended immediately."
+                "Art. 17(3)(b). Every still-active assignment is ended immediately.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

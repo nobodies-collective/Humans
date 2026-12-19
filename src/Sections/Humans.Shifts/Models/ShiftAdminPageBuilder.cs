@@ -62,7 +62,7 @@ internal sealed class ShiftAdminPageBuilder(
             Now = request.Now,
             AllDepartments = allDepartments,
             AllTags = [.. allTags.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)],
-            IncompleteOnboardingFilter = request.IncompleteOnboarding
+            IncompleteOnboardingFilter = request.IncompleteOnboarding,
         };
     }
 

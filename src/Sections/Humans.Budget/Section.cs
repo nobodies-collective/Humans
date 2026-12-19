@@ -75,7 +75,7 @@ public sealed class Section :
             // "BudgetAdmin", not "Finance": the tag helper resolves controller names, not routes, and a name that
             // resolves to no action renders the anchor with no href.
             AdminLink<BudgetAdminController>("Overview", nameof(BudgetAdminController.Index), "fa-solid fa-coins", FinancePolicies.Read)
-        ])
+        ]),
     ];
 
     IEnumerable<Backfill> ISectionBackfills.Backfills() =>

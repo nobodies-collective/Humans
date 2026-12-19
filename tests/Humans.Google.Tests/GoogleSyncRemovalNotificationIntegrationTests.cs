@@ -95,14 +95,14 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
             DisplayName = "Alice",
             UserName = $"user-{userId:N}",
             Email = primaryEmail,
-            PreferredLanguage = "es"
+            PreferredLanguage = "es",
         };
         user.UserEmails.Add(new UserEmail
         {
             Id = Guid.NewGuid(),
             UserId = userId,
             Email = removedEmail,
-            IsVerified = true
+            IsVerified = true,
         });
         user.UserEmails.Add(new UserEmail
         {
@@ -175,7 +175,7 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
                         GoogleResourceType.Group,
                         TestGroupUrl,
                         IsActive: true)
-                ]
+                ],
             });
         _teamService.GetTeamAsync(TestTeamId, Arg.Any<CancellationToken>())
             .Returns(new TeamInfo(
@@ -208,7 +208,7 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
 
             return Task.FromResult(new Dictionary<string, Guid[]>(StringComparer.OrdinalIgnoreCase)
             {
-                [key] = []
+                [key] = [],
             });
         }
     }

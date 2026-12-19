@@ -48,7 +48,7 @@ internal sealed class BudgetController(
             {
                 Year = activeYear,
                 EditableTeamIds = editableTeamIds,
-                IsFinanceAdmin = isFinanceAdmin
+                IsFinanceAdmin = isFinanceAdmin,
             };
             return View(model);
         }
@@ -87,7 +87,7 @@ internal sealed class BudgetController(
                     .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
                 ExpenseSlices = summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null)
                     .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
-                CanEditBudget = canEditSomewhere || (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded
+                CanEditBudget = canEditSomewhere || (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded,
             };
             return View(model);
         }
@@ -118,7 +118,7 @@ internal sealed class BudgetController(
                 Teams = (await teamService.GetTeamsAsync()).Values
                     .Where(team => team.IsActive)
                     .OrderBy(t => t.Name, StringComparer.Ordinal)
-                    .ToList()
+                    .ToList(),
             };
             return View(model);
         }

@@ -353,7 +353,7 @@ internal sealed class CityPlanningController(
                     Containers = g.Containers
                         .OrderBy(c => c.Container.Name, StringComparer.OrdinalIgnoreCase)
                         .ToList()
-                })]
+                })],
         };
 
         return View(vm);

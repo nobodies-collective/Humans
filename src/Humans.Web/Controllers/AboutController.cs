@@ -187,7 +187,7 @@ public class AboutController(
                         DisplayTitle = roleDef.Title,
                         RoleName = roleDef.Name,
                         Icon = roleDef.Icon,
-                        Holders = holders
+                        Holders = holders,
                     });
                 }
             }

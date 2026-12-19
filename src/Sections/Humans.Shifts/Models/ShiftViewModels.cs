@@ -45,7 +45,7 @@ internal sealed class EventSettingsViewModel : IValidatableObject
                     nameof(FirstCrewStartOffset),
                     nameof(SetupWeekStartOffset),
                     nameof(PreEventWeekStartOffset),
-                    nameof(FinishingWeekendStartOffset)
+                    nameof(FinishingWeekendStartOffset),
                 ]);
         }
     }
@@ -246,7 +246,7 @@ internal sealed class ShiftDisplayItem
         ShiftPeriod.Build => localizer["Shifts_SetUp"].Value,
         ShiftPeriod.Event => localizer["Shifts_Event"].Value,
         ShiftPeriod.Strike => localizer["Shifts_Strike"].Value,
-        _ => string.Empty
+        _ => string.Empty,
     };
 
     public ShiftInfo Shift { get; set; } = null!;
@@ -359,7 +359,7 @@ internal sealed class ShiftInfoViewModel
         ["Driving"] = "\U0001f697",
         ["Construction"] = "\U0001f528",
         ["Art"] = "\U0001f3a8",
-        ["Other"] = "\u2728"
+        ["Other"] = "\u2728",
     };
 
     internal static readonly Dictionary<string, string> LanguageEmoji = new(StringComparer.Ordinal)
@@ -371,7 +371,7 @@ internal sealed class ShiftInfoViewModel
         ["Italian"] = "IT",
         ["Portuguese"] = "PT",
         ["Catalan"] = "CA",
-        ["Other"] = "\U0001f30d"
+        ["Other"] = "\U0001f30d",
     };
 
     internal static readonly Dictionary<string, string> TimePreferenceEmoji = new(StringComparer.Ordinal)
@@ -379,7 +379,7 @@ internal sealed class ShiftInfoViewModel
         ["Early Bird"] = "\U0001f305",
         ["Night Owl"] = "\U0001f319",
         ["All Day"] = "\u2600\ufe0f",
-        ["No Preference"] = "\U0001f937"
+        ["No Preference"] = "\U0001f937",
     };
 
     internal static ShiftInfoViewModel FromProfile(ShiftVolunteerProfileInfo? profile)
@@ -505,7 +505,7 @@ internal sealed class VolunteerSearchResult
 internal enum ShiftSignupInteraction
 {
     FormPost,
-    InstantToggle
+    InstantToggle,
 }
 
 /// <summary>

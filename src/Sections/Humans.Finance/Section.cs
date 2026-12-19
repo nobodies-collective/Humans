@@ -121,7 +121,7 @@ public sealed class Section :
             AdminLink<FinanceController>("Stripe recon", nameof(FinanceController.StripeRecon), "fa-brands fa-stripe-s", FinancePolicies.Read),
             AdminLink<FinanceController>("Account map", nameof(FinanceController.HoldedAccounts), "fa-solid fa-diagram-project", FinancePolicies.Read),
             AdminLink<FinanceController>("Unmatched docs", nameof(FinanceController.HoldedUnmatched), "fa-solid fa-question", FinancePolicies.Read)
-        ])
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
@@ -180,6 +180,6 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("finance", "Settings_TabFinance", typeof(FinanceSettingsTabViewComponent), FinancePolicies.Manage)
+        new SettingsTab("finance", "Settings_TabFinance", typeof(FinanceSettingsTabViewComponent), FinancePolicies.Manage),
     ];
 }

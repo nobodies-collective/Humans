@@ -123,7 +123,7 @@ internal sealed class FinanceController(
             {
                 mode = Enum.IsDefined(mode) ? mode : StatementMode.Standard,
                 report = Enum.IsDefined(report) ? report : StatementReport.Balance,
-                period
+                period,
             });
         }
         int? year = null;

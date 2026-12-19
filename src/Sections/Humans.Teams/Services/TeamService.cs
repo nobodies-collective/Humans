@@ -234,7 +234,7 @@ internal sealed class TeamService(
                 TeamId = membership.TeamId,
                 UserId = userId,
                 OccurredAt = now,
-                DeduplicationKey = string.Create(CultureInfo.InvariantCulture, $"{membership.TeamMemberId}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{now}")
+                DeduplicationKey = string.Create(CultureInfo.InvariantCulture, $"{membership.TeamMemberId}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{now}"),
             })
             .ToList();
 
@@ -440,7 +440,7 @@ internal sealed class TeamService(
             {
                 RoleName = tra.TeamRoleDefinition.Name,
                 AssignedAt = tra.AssignedAt.ToIso8601()
-            })
+            }),
         }).ToList());
 
         var joinRequestSlice = new UserDataSlice(TeamJoinRequests, joinRequests.Select(tjr => new
@@ -456,7 +456,7 @@ internal sealed class TeamService(
                 h.Status,
                 ChangedAt = h.ChangedAt.ToIso8601(),
                 h.Notes
-            }).ToList()
+            }).ToList(),
         }).ToList());
 
         var earlyEntrySlice = new UserDataSlice(TeamEarlyEntry, eeGrants.Select(g => new
@@ -723,7 +723,7 @@ internal sealed class TeamService(
                 TeamId = teamId,
                 UserId = userId,
                 Message = message,
-                RequestedAt = clock.GetCurrentInstant()
+                RequestedAt = clock.GetCurrentInstant(),
             };
 
             await repo.AddRequestAsync(request, cancellationToken);
@@ -760,7 +760,7 @@ internal sealed class TeamService(
             TeamId = teamId,
             UserId = userId,
             Role = TeamMemberRole.Member,
-            JoinedAt = clock.GetCurrentInstant()
+            JoinedAt = clock.GetCurrentInstant(),
         };
 
         var outboxEvent = BuildOutboxEvent(
@@ -839,7 +839,7 @@ internal sealed class TeamService(
             TeamId = request.TeamId,
             UserId = request.UserId,
             Role = TeamMemberRole.Member,
-            JoinedAt = now
+            JoinedAt = now,
         };
 
         var outboxEvent = BuildOutboxEvent(
@@ -921,7 +921,7 @@ internal sealed class TeamService(
     private const int MaxTeamSlugLength = 256;
     private static readonly HashSet<string> ReservedTeamSlugs = new(StringComparer.Ordinal)
     {
-        "roster", "birthdays", "map", "my", "sync", "summary", "create", "search", "tree"
+        "roster", "birthdays", "map", "my", "sync", "summary", "create", "search", "tree",
     };
 
     // Lazy: UserService injects ITeamManagement, closing a cycle.
@@ -996,7 +996,7 @@ internal sealed class TeamService(
                 GoogleGroupPrefix = googleGroupPrefix,
                 SystemTeamType = SystemTeamType.None,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             };
 
             var persisted = await repo.AddTeamWithRequiresApprovalOverrideAsync(team, requiresApproval, cancellationToken);
@@ -1356,7 +1356,7 @@ internal sealed class TeamService(
             TeamId = teamId,
             UserId = targetUserId,
             Role = TeamMemberRole.Member,
-            JoinedAt = clock.GetCurrentInstant()
+            JoinedAt = clock.GetCurrentInstant(),
         };
 
         var outboxEvent = BuildOutboxEvent(
@@ -1827,7 +1827,7 @@ internal sealed class TeamService(
             TeamId = teamId,
             UserId = userId,
             OccurredAt = clock.GetCurrentInstant(),
-            DeduplicationKey = $"{teamMemberId}:{eventType}"
+            DeduplicationKey = $"{teamMemberId}:{eventType}",
         };
     }
 
@@ -1950,7 +1950,7 @@ internal sealed class TeamService(
             IsPublic = isPublic,
             Period = period,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         await repo.AddRoleDefinitionAsync(definition, cancellationToken);
@@ -2196,7 +2196,7 @@ internal sealed class TeamService(
                 TeamId = definition.TeamId,
                 UserId = targetUserId,
                 Role = TeamMemberRole.Member,
-                JoinedAt = now
+                JoinedAt = now,
             };
             outboxEvent = BuildOutboxEvent(
                 autoAddMember.Id, definition.TeamId, targetUserId,
@@ -2533,7 +2533,7 @@ internal sealed class TeamService(
             {
                 IsActive = m.Team.IsActive,
                 IsHidden = m.Team.IsHidden,
-                SystemTeamType = m.Team.SystemTeamType
+                SystemTeamType = m.Team.SystemTeamType,
             })
             .ToList();
     }

@@ -58,7 +58,7 @@ internal sealed class EmailPreviewService(
                 .OrderBy(item => item.Id, StringComparer.Ordinal)
                 .Select(item => item with
                 {
-                    Message = item.Message with { HtmlBody = bodyComposer.Compose(item.Message.HtmlBody).HtmlBody }
+                    Message = item.Message with { HtmlBody = bodyComposer.Compose(item.Message.HtmlBody).HtmlBody },
                 })];
         }
 

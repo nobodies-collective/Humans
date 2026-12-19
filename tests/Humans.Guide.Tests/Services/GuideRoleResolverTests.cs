@@ -19,7 +19,7 @@ public class GuideRoleResolverTests
     {
         SurvivorCoordinates,
         SurvivorLeadsCamp,
-        AccountMissing
+        AccountMissing,
     }
 
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 4, 21, 12, 0));

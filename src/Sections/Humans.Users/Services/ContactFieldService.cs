@@ -44,7 +44,7 @@ internal sealed class ContactFieldService(
                 cf.Value,
                 cf.Visibility)
             {
-                DisplayOrder = cf.DisplayOrder
+                DisplayOrder = cf.DisplayOrder,
             })
             .ToList();
     }
@@ -108,7 +108,7 @@ internal sealed class ContactFieldService(
                 {
                     Id = Guid.NewGuid(),
                     UserId = userId,
-                    CreatedAt = now
+                    CreatedAt = now,
                 };
                 toAdd.Add(field);
             }

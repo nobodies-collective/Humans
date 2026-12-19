@@ -56,7 +56,7 @@ internal sealed class CatalogService(
         {
             Id = Guid.NewGuid(),
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ApplyProductFields(product, draft);
         await repo.AddProductAsync(product, ct);

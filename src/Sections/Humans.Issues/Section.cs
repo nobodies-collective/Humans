@@ -77,7 +77,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
         new("issues.open", "Issues", OpenAsync, PolicyNames.AnyAdminRole, Weight: 40)
         {
             Tools = [IssuesLink with { Label = "Open issues", RouteValues = new { view = IssueViewMode.Open } }]
-        }
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> OpenAsync(IServiceProvider sp, CancellationToken ct)

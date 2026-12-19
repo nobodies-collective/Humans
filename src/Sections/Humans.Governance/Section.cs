@@ -175,7 +175,7 @@ public sealed class Section :
                 Of("View applications", ("Volunteer", Limited), ("Board", Allowed)),
                 Of("Vote on applications", ("Volunteer", Denied), ("Board", Allowed)),
             ]
-        }
+        },
     ];
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -185,7 +185,7 @@ public sealed class Section :
                  pillCount: PillCounts.VotingQueueAsync),
             AdminLink<GovernanceApplicationsController>("Applications", nameof(GovernanceApplicationsController.Admin), "fa-solid fa-file-signature", PolicyNames.BoardOrAdmin),
             AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin)
-        ])
+        ]),
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>

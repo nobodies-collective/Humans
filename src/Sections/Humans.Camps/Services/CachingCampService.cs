@@ -153,7 +153,7 @@ internal sealed class CachingCampService(
             return
             [
                 new CampSearchHit(
-                    camp.Id, byIdSeason?.Name ?? camp.Slug, StringSearchExtensions.ExactNameScore)
+                    camp.Id, byIdSeason?.Name ?? camp.Slug, StringSearchExtensions.ExactNameScore),
             ];
         }
 

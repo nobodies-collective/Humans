@@ -510,7 +510,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
                 CampRoleDefinitionId = def1.Id,
                 CampMemberId = member1.Id,
                 AssignedAt = Clock.GetCurrentInstant(),
-                AssignedByUserId = _actorUserId
+                AssignedByUserId = _actorUserId,
             });
         await SaveAllAsync();
 

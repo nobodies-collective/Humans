@@ -159,7 +159,7 @@ public sealed class LegalDocumentSyncRunnerTests
             {
                 var user = new User { Id = Guid.NewGuid(), State = UserState.Active, BurnerName = "Member" };
                 return UserInfo.Create(user, [new UserEmail { Id = Guid.NewGuid(), UserId = user.Id,
-                    Email = $"{user.Id:N}@example.com", IsPrimary = true, IsVerified = true }], [], UserFixtures.Profile());
+                    Email = $"{user.Id:N}@example.com", IsPrimary = true, IsVerified = true, }], [], UserFixtures.Profile());
             }).ToList();
             Teams.GetTeamAsync(Document.TeamId, Arg.Any<CancellationToken>()).Returns(new TeamInfo(
                 Document.TeamId, "Own", null, "own", true, false, SystemTeamType.None, false, false, false, false, default,
@@ -277,7 +277,7 @@ public sealed class LegalDocumentSyncRunnerTests
         {
             Id = Guid.NewGuid(),
             LegalDocumentId = document.Id,
-            EffectiveFrom = document.CurrentVersion.EffectiveFrom + Duration.FromDays(1)
+            EffectiveFrom = document.CurrentVersion.EffectiveFrom + Duration.FromDays(1),
         });
         var sync = Substitute.For<ILegalDocumentSyncManagement>();
         sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns(Array.Empty<LegalDocument>());

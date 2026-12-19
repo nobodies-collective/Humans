@@ -140,7 +140,7 @@ public sealed class HoldedLedgerSyncTests
             SyncPath.PurchaseDocs => service.SyncPurchaseDocumentsAsync(shutdown.Token),
             SyncPath.Contacts => service.SyncContactsAsync(shutdown.Token),
             SyncPath.BankMovements => service.SyncBankMovementsAsync("treasury", Today, Today, ct: shutdown.Token),
-            _ => service.SyncChartAsync(shutdown.Token)
+            _ => service.SyncChartAsync(shutdown.Token),
         };
 
         var error = await Record.ExceptionAsync(RunAsync);

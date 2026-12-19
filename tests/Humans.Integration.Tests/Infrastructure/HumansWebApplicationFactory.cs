@@ -397,7 +397,7 @@ public class HumansWebApplicationFactory(string connectionString)
                 IpAddress = "127.0.0.1",
                 UserAgent = "integration-test-fixture",
                 ContentHash = contentHash,
-                ExplicitConsent = true
+                ExplicitConsent = true,
             });
         }
 

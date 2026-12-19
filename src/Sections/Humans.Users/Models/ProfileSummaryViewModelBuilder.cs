@@ -36,7 +36,7 @@ internal static class ProfileSummaryViewModelBuilder
                 .OrderBy(role => role.SortOrder)
                 .ThenBy(role => role.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(role => role.Name)
-                .ToList() ?? []
+                .ToList() ?? [],
         };
     }
 }

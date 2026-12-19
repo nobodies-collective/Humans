@@ -38,7 +38,7 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
             Locale = locale,
             StartedAt = now,
             LastMessageAt = now,
-            MessageCount = 0
+            MessageCount = 0,
         };
         db.AgentConversations.Add(conv);
         await db.SaveChangesAsync(cancellationToken);

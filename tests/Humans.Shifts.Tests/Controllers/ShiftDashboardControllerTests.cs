@@ -45,7 +45,7 @@ public class ShiftDashboardControllerTests
                 Subgroup("Zero", false, 0, 0),
                 Subgroup("Plumbing", false, 3, 0),
                 Subgroup("Direct", true, 3, 3)
-            ])
+            ]),
         ]);
         var recent = Instant.FromUtc(2026, 7, 1, 12, 0);
         var older = recent.Minus(Duration.FromDays(20));
@@ -59,7 +59,7 @@ public class ShiftDashboardControllerTests
                 Activity("Recent child", [new(Guid.NewGuid(), recent)]),
                 Activity("Old child", [new(Guid.NewGuid(), recent), new(Guid.NewGuid(), older)])),
             Activity("Z Never", [new(Guid.NewGuid(), null)]),
-            Activity("A Empty", [])
+            Activity("A Empty", []),
         };
         _management.GetCoordinatorActivityAsync(settings.Id, null, null, Arg.Any<CancellationToken>())
             .Returns(activity);
@@ -75,7 +75,7 @@ public class ShiftDashboardControllerTests
             [
                 new ShiftDurationBreakdownRow(false, 4, 10, 2),
                 new ShiftDurationBreakdownRow(false, 2, 3, 1),
-                new ShiftDurationBreakdownRow(true, 0, 5, 4)
+                new ShiftDurationBreakdownRow(true, 0, 5, 4),
             ]);
 
         var result = Assert.IsType<ViewResult>(await Controller().Index(
@@ -105,6 +105,6 @@ public class ShiftDashboardControllerTests
             Substitute.For<IShiftRowView>(), _signups, Substitute.For<IVolunteerTrackingManagement>()),
         NullLogger<ShiftDashboardController>.Instance)
     {
-        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
     };
 }

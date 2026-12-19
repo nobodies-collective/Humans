@@ -135,7 +135,7 @@ internal sealed partial class LegalDocumentSyncService(
             GracePeriodDays = request.GracePeriodDays,
             GitHubFolderPath = request.GitHubFolderPath,
             CurrentCommitSha = string.Empty,
-            CreatedAt = clock.GetCurrentInstant()
+            CreatedAt = clock.GetCurrentInstant(),
         };
 
         try
@@ -394,7 +394,7 @@ internal sealed partial class LegalDocumentSyncService(
 
         var content = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["es"] = canonicalResult.Content
+            ["es"] = canonicalResult.Content,
         };
         foreach (var (lang, path) in languageFiles)
         {
@@ -425,7 +425,7 @@ internal sealed partial class LegalDocumentSyncService(
             RequiresReConsent = !isNew,
             PendingReConsentBatchId = document.IsRequired ? notificationBatchId : null,
             CreatedAt = now,
-            ChangesSummary = commitMessage ?? (isNew ? "Initial version" : "Updated from GitHub")
+            ChangesSummary = commitMessage ?? (isNew ? "Initial version" : "Updated from GitHub"),
         };
 
         bool? persisted = null;

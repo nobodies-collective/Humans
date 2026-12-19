@@ -82,7 +82,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         {
             "invalid" => "invalid",
             "overlong" => new string('a', 245) + "@example.com",
-            _ => "held@example.com"
+            _ => "held@example.com",
         };
         var result = await service.AddUserEmailAsync(userId,
             new UserEmailAddCommand(email, IsVerified: true));
@@ -159,7 +159,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             UserId = userId,
             Email = "unverified@example.com",
             IsVerified = false,
-            IsPrimary = false
+            IsPrimary = false,
         });
         await Db.SaveChangesAsync();
         var targetId = string.Equals(refusal, "unverified-primary", StringComparison.Ordinal) ? rowId : Guid.NewGuid();
@@ -213,7 +213,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             UserService.ContactFields,
             UserService.UserEmails,
             UserService.VolunteerHistory,
-            UserService.Languages
+            UserService.Languages,
         ]);
         System.Text.Json.JsonSerializer.Serialize(slices.Single(s =>
             string.Equals(s.SectionName, UserService.MergedProfiles, StringComparison.Ordinal)).Data)

@@ -65,7 +65,7 @@ public class UsersAdminControllerPurgeTests
             _localizer);
 
         var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, _adminUserId.ToString())
+            new Claim(ClaimTypes.NameIdentifier, _adminUserId.ToString()),
         ], authenticationType: "TestAuth");
         var services = new ServiceCollection();
         services.AddLogging();

@@ -69,7 +69,7 @@ internal sealed class EventsController(
                     PriorityRank = e.PriorityRank,
                     CanEdit = e.CanEdit,
                     CanWithdraw = e.CanWithdraw
-                })]
+                })],
             });
         }
 
@@ -100,9 +100,9 @@ internal sealed class EventsController(
                     Status = e.Status,
                     CanEdit = e.CanEdit,
                     CanWithdraw = e.CanWithdraw
-                })]
+                })],
             },
-            Barrios = barrioBlocks
+            Barrios = barrioBlocks,
         };
 
         return View(model);
@@ -363,7 +363,7 @@ internal sealed class EventsController(
     {
         var model = new IndividualEventFormViewModel
         {
-            TimeZoneId = burn.TimeZoneId
+            TimeZoneId = burn.TimeZoneId,
         };
         await PopulateDropdownsAsync(model, burn);
         return model;
@@ -446,7 +446,7 @@ internal sealed class EventsController(
             DurationMinutes = model.DurationMinutes,
             IsRecurring = model.IsRecurring,
             RecurrenceDays = model.IsRecurring ? model.RecurrenceDays : null,
-            PriorityRank = model.PriorityRank
+            PriorityRank = model.PriorityRank,
         };
 
         // The service validates the window, recurrence and selections before the Submit transition.
@@ -693,7 +693,7 @@ internal sealed class EventsController(
         {
             CampName = ResolveCampDisplayName(camp, burn.Id),
             CampSlug = slug,
-            TimeZoneId = burn.TimeZoneId
+            TimeZoneId = burn.TimeZoneId,
         };
         await PopulateDropdownsAsync(model, burn);
         return model;

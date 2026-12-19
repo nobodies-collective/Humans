@@ -21,7 +21,7 @@ public sealed class MyWorkgroupsViewComponentTests
     public enum MemberSurface
     {
         Dashboard,
-        Tasks
+        Tasks,
     }
 
     [HumansTheory]
@@ -68,7 +68,7 @@ public sealed class MyWorkgroupsViewComponentTests
                 var component = ActivatorUtilities.CreateInstance<MyWorkgroupsViewComponent>(services);
                 component.ViewComponentContext = new ViewComponentContext
                 {
-                    ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { User = principal } }
+                    ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { User = principal } },
                 };
                 var result = await component.InvokeAsync();
                 if (account == AccountScenario.Merged)

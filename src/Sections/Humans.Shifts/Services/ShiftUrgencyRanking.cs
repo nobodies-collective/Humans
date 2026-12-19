@@ -11,7 +11,7 @@ internal static class ShiftUrgencyRanking
     {
         [ShiftPriority.Normal] = 1,
         [ShiftPriority.Important] = 3,
-        [ShiftPriority.Essential] = 6
+        [ShiftPriority.Essential] = 6,
     };
 
     internal static double CalculateScore(

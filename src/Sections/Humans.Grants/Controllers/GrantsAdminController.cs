@@ -37,7 +37,7 @@ internal sealed class GrantsAdminController(
         {
             Today = grants.Today,
             Programs = programs.OrderBy(p => p.Status).ThenByDescending(p => p.Year).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList(),
-            CanAdminister = (await authorization.AuthorizeAsync(User, GrantsPolicies.Manage)).Succeeded
+            CanAdminister = (await authorization.AuthorizeAsync(User, GrantsPolicies.Manage)).Succeeded,
         });
     }
 

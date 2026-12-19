@@ -230,7 +230,7 @@ internal sealed class SystemTeamSyncJob(
             SystemTeamType.Volunteers => SyncVolunteersMembershipForUserAsync(userId, cancellationToken),
             SystemTeamType.Coordinators => SyncCoordinatorsMembershipForUserAsync(userId, cancellationToken),
             SystemTeamType.BarrioLeads => SyncBarrioLeadsMembershipForUserAsync(userId, cancellationToken),
-            _ => throw new ArgumentOutOfRangeException(nameof(teamType), teamType, "System team does not support per-user sync.")
+            _ => throw new ArgumentOutOfRangeException(nameof(teamType), teamType, "System team does not support per-user sync."),
         };
     }
 

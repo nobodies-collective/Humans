@@ -319,7 +319,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
             IsVerified = true,
             IsPrimary = true,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         });
         var team = SeedTeam("Alpha");
         SeedTeamMember(team.Id, user.Id);
@@ -940,7 +940,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
             TeamId = teamId,
             UserId = userId,
             Status = TeamJoinRequestStatus.Pending,
-            RequestedAt = Clock.GetCurrentInstant()
+            RequestedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.TeamJoinRequests.Add(request);
     }

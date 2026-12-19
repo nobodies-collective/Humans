@@ -303,7 +303,7 @@ internal sealed class ShiftRepository(
         var tag = new ShiftTag
         {
             Id = Guid.NewGuid(),
-            Name = name
+            Name = name,
         };
         ctx.ShiftTags.Add(tag);
         await ctx.SaveChangesAsync(ct);
@@ -328,7 +328,7 @@ internal sealed class ShiftRepository(
             {
                 Id = Guid.NewGuid(),
                 UserId = userId,
-                ShiftTagId = tagId
+                ShiftTagId = tagId,
             });
         }
 
@@ -510,7 +510,7 @@ internal sealed class ShiftRepository(
             ShiftDayUserStatusScope.ConfirmedOnly => query.Where(s => s.Status == SignupStatus.Confirmed),
             ShiftDayUserStatusScope.PendingOrConfirmed => query.Where(s =>
                 s.Status == SignupStatus.Pending || s.Status == SignupStatus.Confirmed),
-            _ => query.Where(_ => false)
+            _ => query.Where(_ => false),
         };
 
         return await query

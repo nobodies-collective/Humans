@@ -43,13 +43,13 @@ public sealed class FreeCampingControllerTests
         {
             [viewer] = new(null, null, []),
             [free] = new(null, null, []),
-            [named] = new(Guid.NewGuid(), "Named camp", [])
+            [named] = new(Guid.NewGuid(), "Named camp", []),
         });
         users.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.SequenceEqual(new[] { free })))
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [free] = UserInfo.Create(new User { Id = free, BurnerName = "Free camper", Email = "free@example.com" },
-                    [], [], null)
+                    [], [], null),
             });
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, viewer.ToString())], "test");
         var controller = Build(camps, users, new ClaimsPrincipal(identity));
@@ -63,6 +63,6 @@ public sealed class FreeCampingControllerTests
     private static FreeCampingController Build(ICampManagement camps, IUserService users, ClaimsPrincipal viewer) =>
         new(camps, users, Substitute.For<IStringLocalizer<CampsResource>>())
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = viewer } }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = viewer } },
         };
 }

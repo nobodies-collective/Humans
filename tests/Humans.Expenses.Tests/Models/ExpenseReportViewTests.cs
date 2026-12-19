@@ -179,7 +179,7 @@ public class ExpenseReportViewTests
         var resources = new ResourceManager(typeof(ExpensesResource));
         var text = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking));
         foreach (var key in new[] { "Expenses_IbanOnBehalf", "Expenses_IbanStoredForMember",
-                     missingMember ? "Expenses_IbanEnterForMemberNoRemove" : "Expenses_IbanEnterForMember" })
+                     missingMember ? "Expenses_IbanEnterForMemberNoRemove" : "Expenses_IbanEnterForMember", })
             text.Should().Contain(string.Format(CultureInfo.CurrentCulture,
                 resources.GetString(key, CultureInfo.CurrentUICulture)!, name));
         text.Should().NotContain(resources.GetString("Expenses_IbanPrivacy", CultureInfo.CurrentUICulture)!);

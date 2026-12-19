@@ -51,7 +51,7 @@ internal sealed class DebugController(
             "WARNING" => LogEventLevel.Warning,
             "ERROR" => LogEventLevel.Error,
             "FATAL" => LogEventLevel.Fatal,
-            _ => null
+            _ => null,
         };
 
         var events = logSink.GetEvents(count, minLogLevel);
@@ -96,7 +96,7 @@ internal sealed class DebugController(
                 displayValue = e.Value switch
                 {
                     { Length: > 4 } v => v[..4] + "******",
-                    _ => "******"
+                    _ => "******",
                 };
             }
             else
@@ -115,7 +115,7 @@ internal sealed class DebugController(
                 {
                     ConfigurationImportance.Critical => "critical",
                     ConfigurationImportance.Recommended => "recommended",
-                    _ => "optional"
+                    _ => "optional",
                 },
             };
         }).ToList();
@@ -137,7 +137,7 @@ internal sealed class DebugController(
             appliedCount = status.AppliedCount,
             pendingCount = status.PendingCount,
             recentApplied = status.Applied.TakeLast(20).Reverse().ToList(),
-            sections = status.Sections
+            sections = status.Sections,
         });
     }
 
@@ -160,7 +160,7 @@ internal sealed class DebugController(
                 AverageMs = Math.Round(e.AverageMilliseconds, 2),
                 MaxMs = Math.Round(e.MaxMilliseconds, 2),
                 TotalMs = Math.Round(e.TotalMilliseconds, 2)
-            })]
+            })],
         };
         return View(model);
     }
@@ -201,7 +201,7 @@ internal sealed class DebugController(
                     HitRatePercent = e.HitRatePercent,
                     ActiveEntries = activeCount,
                     Ttl = meta?.Ttl ?? "-",
-                    Type = meta?.Type.ToString() ?? "-"
+                    Type = meta?.Type.ToString() ?? "-",
                 };
             })],
             DecoratorEntries = [.. decoratorCacheStats
@@ -216,7 +216,7 @@ internal sealed class DebugController(
                     BulkInvalidations = s.BulkInvalidations,
                     HitRatePercent = s.HitRatePercent,
                     IsWarmedUp = s.IsWarmedUp,
-                })]
+                })],
         };
         return View(model);
     }
@@ -289,6 +289,6 @@ internal sealed class DebugController(
         >= 300 and < 400 => "Redirect",
         >= 400 and < 500 => "Client error",
         >= 500 => "Server error",
-        _ => "Other"
+        _ => "Other",
     };
 }

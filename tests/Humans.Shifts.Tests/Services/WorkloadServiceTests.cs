@@ -327,7 +327,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             TeamWithRoles(oldTeam.Id, "OldTeam", "oldteam",
                 Role(oldTeam.Id, "OldTeam", "oldteam", RolePeriod.YearRound, estimatedHours: 40, slotCount: 1, alice.Id))
             with
-            { IsActive = false });
+            { IsActive = false, });
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();

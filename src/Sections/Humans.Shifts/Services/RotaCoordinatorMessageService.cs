@@ -51,7 +51,7 @@ internal sealed class RotaCoordinatorMessageService(
 
         var groups = new[]
         {
-            new RotaSignupGroup(rota.Id, rota.Name, eventSettings, signups)
+            new RotaSignupGroup(rota.Id, rota.Name, eventSettings, signups),
         };
 
         var summary = await DispatchToRecipientsAsync(

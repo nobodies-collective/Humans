@@ -156,7 +156,7 @@ public class CantinaRosterServiceTests
         RevealHealth,
         Csv,
         RevealDayHealth,
-        DayCsv
+        DayCsv,
     }
 
     private CantinaController Controller(Guid actorId)
@@ -165,7 +165,7 @@ public class CantinaRosterServiceTests
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var httpContext = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         return new CantinaController(_service, NullLogger<CantinaController>.Instance, _userRead)
         {

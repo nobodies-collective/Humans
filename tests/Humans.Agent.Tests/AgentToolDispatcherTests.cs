@@ -36,7 +36,7 @@ public class AgentToolDispatcherTests
             [
                 BuildVoluntoldEvent(actor, viewer),
                 BuildUnmappedEvent()
-            ]
+            ],
         };
 
         var dispatcher = MakeDispatcher(stub);

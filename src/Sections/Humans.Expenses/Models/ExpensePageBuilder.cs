@@ -53,7 +53,7 @@ internal sealed class ExpensePageBuilder(
                         .OrderByDescending(l => l.Date)
                         .ThenByDescending(l => l.EntryNumber)
                         .ThenBy(l => l.Line)
-                        .ToList()
+                        .ToList(),
                 };
         }
 

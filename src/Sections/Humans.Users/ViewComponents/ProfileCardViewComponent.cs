@@ -62,7 +62,7 @@ public sealed class ProfileCardViewComponent(
             .Select(t => new
             {
                 TeamInfo = t,
-                Membership = t.Members.FirstOrDefault(m => m.UserId == userId)
+                Membership = t.Members.FirstOrDefault(m => m.UserId == userId),
             })
             .Where(tm => tm.Membership is not null)
             .OrderBy(tm => tm.TeamInfo.Name, StringComparer.Ordinal)
@@ -71,7 +71,7 @@ public sealed class ProfileCardViewComponent(
                 TeamName = GetDisplayName(tm.TeamInfo, teamsById, viewMode != ProfileCardViewMode.Public),
                 TeamSlug = tm.TeamInfo.Slug,
                 IsCoordinator = tm.Membership!.Role == TeamMemberRole.Coordinator,
-                IsSystemTeam = tm.TeamInfo.IsSystemTeam
+                IsSystemTeam = tm.TeamInfo.IsSystemTeam,
             })
             .ToList();
 
@@ -97,7 +97,7 @@ public sealed class ProfileCardViewComponent(
             {
                 Email = e.Email,
                 IsPrimary = e.IsPrimary,
-                Visibility = e.Visibility
+                Visibility = e.Visibility,
             }).ToList(),
             ContactFields = contactFields.OrderBy(cf => cf.DisplayOrder).Select(cf => new ContactFieldViewModel
             {
@@ -105,7 +105,7 @@ public sealed class ProfileCardViewComponent(
                 FieldType = cf.FieldType,
                 Label = cf.Label,
                 Value = cf.Value,
-                Visibility = cf.Visibility
+                Visibility = cf.Visibility,
             }).ToList(),
             VolunteerHistory = (profile?.VolunteerHistory ?? [])
                 .OrderByDescending(cv => cv.Date)
@@ -113,7 +113,7 @@ public sealed class ProfileCardViewComponent(
                 {
                     Date = cv.Date,
                     EventName = cv.EventName,
-                    Description = cv.Description
+                    Description = cv.Description,
                 }).ToList(),
             Teams = displayableTeams,
             Languages = ProfileLanguageDisplayViewModel.FromLanguages(profile?.Languages ?? []),

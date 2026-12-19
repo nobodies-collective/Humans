@@ -76,7 +76,7 @@ internal sealed class Service(
             CampSeasonId = campSeasonId,
             TeamId = null,
             Year = season.Year,
-            EventSettingsId = season.EventSettingsId
+            EventSettingsId = season.EventSettingsId,
         };
         return await SaveNewOrderAsync(order, actorUserId,
             "Created store order", ct);
@@ -103,7 +103,7 @@ internal sealed class Service(
             CampSeasonId = null,
             TeamId = teamId,
             Year = key.Year,
-            EventSettingsId = key.EventSettingsId
+            EventSettingsId = key.EventSettingsId,
         };
         return await SaveNewOrderAsync(order, actorUserId,
             $"Created store order for team '{team.Name}' ({key.Year})", ct);
@@ -172,7 +172,7 @@ internal sealed class Service(
             VatRateSnapshot = product.VatRatePercent,
             DepositAmountSnapshot = product.DepositAmountEur,
             AddedAt = clock.GetCurrentInstant(),
-            AddedByUserId = actorUserId
+            AddedByUserId = actorUserId,
         };
         await repo.AddLineAsync(line, ct);
 

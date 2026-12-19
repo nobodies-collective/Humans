@@ -49,7 +49,7 @@ internal sealed class EventsModerationController(
             RejectedCount = counts.GetValueOrDefault(EventStatus.Rejected),
             ResubmitRequestedCount = counts.GetValueOrDefault(EventStatus.ResubmitRequested),
             WithdrawnCount = counts.GetValueOrDefault(EventStatus.Withdrawn),
-            Events = [.. events.Select(e => BuildRow(e, tz, campsById))]
+            Events = [.. events.Select(e => BuildRow(e, tz, campsById))],
         };
 
         return View(model);
@@ -132,7 +132,7 @@ internal sealed class EventsModerationController(
             Host = guideEvent.Host,
             IsRecurring = guideEvent.IsRecurring,
             RecurrenceDays = guideEvent.RecurrenceDays,
-            PriorityRank = guideEvent.PriorityRank
+            PriorityRank = guideEvent.PriorityRank,
         };
 
         if (guideEvent.CampId.HasValue)
@@ -314,7 +314,7 @@ Guid? eventSettingsId = null)
             EventModerationActionType.Approved => "approved",
             EventModerationActionType.Rejected => "rejected",
             EventModerationActionType.ResubmitRequested => "returned for edits",
-            _ => "moderated"
+            _ => "moderated",
         };
 
         logger.LogInformation("Moderator {UserId} {Action} event '{Title}' ({EventId})",
@@ -355,7 +355,7 @@ Guid? eventSettingsId = null)
                 Title = other.Title,
                 StartAt = ToLocalDateTime(other.StartAt, tz),
                 DurationMinutes = other.DurationMinutes,
-                Status = other.Status
+                Status = other.Status,
             })],
             History = [.. e.ModerationHistory
                 .OrderByDescending(a => a.CreatedAt)
@@ -365,7 +365,7 @@ Guid? eventSettingsId = null)
                     Action = a.Action,
                     Reason = a.Reason,
                     CreatedAt = ToLocalDateTime(a.CreatedAt, tz)
-                })]
+                })],
         };
     }
 

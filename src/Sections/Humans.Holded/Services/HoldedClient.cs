@@ -428,7 +428,7 @@ internal sealed class HoldedClient(
                 price = l.Amount,
                 account = l.AccountId,
                 taxes = l.Taxes,
-            })
+            }),
         };
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v2/purchases");

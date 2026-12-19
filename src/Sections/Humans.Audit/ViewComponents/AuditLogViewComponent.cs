@@ -42,7 +42,7 @@ public class AuditLogViewComponent(IAuditViewerService auditViewer, ILogger<Audi
             EmptyText = emptyText,
             ShowCard = showCard,
             Columns = SelectColumns(columns),
-            ColumnLabels = ParseColumnLabels(columnLabels)
+            ColumnLabels = ParseColumnLabels(columnLabels),
         };
 
         try
@@ -94,7 +94,7 @@ public class AuditLogViewComponent(IAuditViewerService auditViewer, ILogger<Audi
     private static string ViewNameFor(string layout) => layout switch
     {
         "table" => "Table",
-        _ => "Default"
+        _ => "Default",
     };
 
     /// <summary>

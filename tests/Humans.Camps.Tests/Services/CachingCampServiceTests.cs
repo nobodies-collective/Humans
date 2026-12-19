@@ -119,7 +119,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         var source = new Dictionary<Guid, CampInfo>
         {
             [first.Id] = (await _innerSubstitute.GetCampByIdAsync(first.Id))!,
-            [second.Id] = (await _innerSubstitute.GetCampByIdAsync(second.Id))!
+            [second.Id] = (await _innerSubstitute.GetCampByIdAsync(second.Id))!,
         };
         _innerSubstitute.GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(call => source.Values.Where(camp => camp.Seasons.Any(season => season.Year == call.Arg<int>())).ToList());
@@ -273,7 +273,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                 ContactPhone: "+34000000000",
                 IsSwissCamp: false,
                 TimesAtNowhere: 1,
-                Seasons: [])
+                Seasons: []),
         };
         _innerSubstitute
             .GetCampsForYearAsync(2023, Arg.Any<CancellationToken>())
@@ -342,7 +342,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                     {
                         LeadUserIds = [leadUserId]
                     }
-                ])
+                ]),
         };
         _innerSubstitute.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns(cachedCamps);
@@ -387,7 +387,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             EeGrantedCount: 0,
             JoinedMemberCount: 1)
         {
-            LeadUserIds = [leadUserId]
+            LeadUserIds = [leadUserId],
         };
         var cachedCamps = new List<CampInfo>
         {
@@ -398,7 +398,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                 ContactPhone: "+34000000000",
                 IsSwissCamp: false,
                 TimesAtNowhere: 1,
-                Seasons: [cachedSeason])
+                Seasons: [cachedSeason]),
         };
         _innerSubstitute.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns(cachedCamps);
@@ -498,7 +498,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         {
             CampsDb.CampSettings.Add(new CampSettings
             {
-                Id = Guid.Parse("00000000-0000-0000-0010-000000000001")
+                Id = Guid.Parse("00000000-0000-0000-0010-000000000001"),
             });
             _openSeasons = openSeasons;
             await SaveAllAsync();
@@ -971,6 +971,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                     m.Status,
                     m.RequestedAt,
                     m.HasEarlyEntry))
-                .ToList()
+                .ToList(),
     };
 }

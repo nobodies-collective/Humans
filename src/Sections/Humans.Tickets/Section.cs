@@ -202,7 +202,7 @@ public sealed class Section :
                 Of("Post-event hold", ("Board", Denied), ("TicketsAdmin", Allowed)),
                 Of("Discount codes", ("Board", Allowed), ("TicketsAdmin", Allowed)),
             ]
-        }
+        },
     ];
 
     private static readonly AdminNavItem SalesLink =
@@ -220,7 +220,7 @@ public sealed class Section :
             SalesLink,
             // Also places the support pages (report, refunds, resale queue, ticket) in the admin shell; they name Sales as their parent.
             FindOrderLink
-        ])
+        ]),
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
@@ -228,7 +228,7 @@ public sealed class Section :
         new AdminTile("tickets.holders", "Tickets", TicketHoldersAsync, TicketsPolicies.Read, Weight: 20)
         {
             Tools = [FindOrderLink, SalesLink]
-        }
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> TicketHoldersAsync(IServiceProvider sp, CancellationToken ct)
@@ -313,13 +313,13 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("tickets", "Settings_TabTickets", typeof(TicketsSettingsTabViewComponent), TicketsPolicies.Manage)
+        new SettingsTab("tickets", "Settings_TabTickets", typeof(TicketsSettingsTabViewComponent), TicketsPolicies.Manage),
     ];
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
     [
         new ChromeComponent(ChromeSlots.MemberDashboard, typeof(MemberTicketStatusViewComponent), Weight: 20),
-        new ChromeComponent(ChromeSlots.GuestPage, typeof(GuestTicketOrdersViewComponent))
+        new ChromeComponent(ChromeSlots.GuestPage, typeof(GuestTicketOrdersViewComponent)),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

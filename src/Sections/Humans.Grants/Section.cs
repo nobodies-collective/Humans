@@ -35,7 +35,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     [
         AdminGroup([
             AdminLink<GrantsAdminController>("Programs", nameof(GrantsAdminController.Index), "fa-solid fa-gift", GrantProgramsPolicy.Name)
-        ])
+        ]),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)

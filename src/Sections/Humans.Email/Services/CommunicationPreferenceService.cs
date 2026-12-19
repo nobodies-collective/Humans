@@ -265,7 +265,7 @@ internal sealed class CommunicationPreferenceService(
                 cp.InboxEnabled,
                 SubscribedAt = cp.SubscribedAt.ToIso8601(),
                 UpdatedAt = cp.UpdatedAt.ToIso8601(),
-                cp.UpdateSource
+                cp.UpdateSource,
             }).ToList()),
         ];
     }

@@ -286,7 +286,7 @@ public sealed class VolunteerTrackingExportServiceTests
         var day = new LocalDate(2026, 10, 25);
         // Both endpoints display 02:30 in Madrid; the shift still lasts one real hour.
         var shifts = new[] { new ConfirmedShiftRow(Alice, TeamA,
-            Instant.FromUtc(2026, 10, 25, 0, 30), Instant.FromUtc(2026, 10, 25, 1, 30)) };
+            Instant.FromUtc(2026, 10, 25, 0, 30), Instant.FromUtc(2026, 10, 25, 1, 30)), };
         var (repo, shiftMgmt, burnSettings, users) = BuildMocks(shifts,
             departments: [(TeamA, "TeamA")],
             playaNames: new Dictionary<Guid, string> { [Alice] = "Alice" });
@@ -313,7 +313,7 @@ public sealed class VolunteerTrackingExportServiceTests
         {
             // 01:00–04:00 spans two real hours in spring and four in autumn.
             ShiftRow(Alice, TeamA, day, 1, 4),
-            new ConfirmedShiftRow(Alice, TeamB, otherStart, otherStart.Plus(Duration.FromHours(otherHours)))
+            new ConfirmedShiftRow(Alice, TeamB, otherStart, otherStart.Plus(Duration.FromHours(otherHours))),
         };
         var (repo, shiftMgmt, burnSettings, users) = BuildMocks(shifts,
             departments: [(TeamA, "TeamA"), (TeamB, "TeamB")],

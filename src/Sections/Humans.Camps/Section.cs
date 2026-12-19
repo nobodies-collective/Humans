@@ -153,7 +153,7 @@ public sealed class Section :
                 Of("Approve/reject camps", ("Volunteer", Denied), ("Camp Lead", Denied), ("CampsAdmin", Allowed)),
                 Of("Camp settings", ("Volunteer", Denied), ("Camp Lead", Denied), ("CampsAdmin", Allowed)),
             ]
-        }
+        },
     ];
 
     private static readonly AdminNavItem OverviewLink =
@@ -161,7 +161,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new("camps.overview", "Barrios", null, Weight: 30) { Tools = [OverviewLink with { Label = "Barrios" }] }
+        new("camps.overview", "Barrios", null, Weight: 30) { Tools = [OverviewLink with { Label = "Barrios" }] },
     ];
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -170,7 +170,7 @@ public sealed class Section :
             OverviewLink,
             AdminLink<CampAdminController>("Roles", nameof(CampAdminController.Roles), "fa-solid fa-user-tag", CampsPolicies.Read, weight: 10),
             AdminLink<CampComplianceController>("Compliance", nameof(CampComplianceController.Compliance), "fa-solid fa-clipboard-check", CampsPolicies.Compliance, weight: 20)
-        ])
+        ]),
     ];
 
     internal const string RegistrationInfoCopyKey = "camps.registration-info-from-city-planning";
@@ -246,7 +246,7 @@ public sealed class Section :
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
         new SettingsTab("barrios", "Settings_TabBarrios", typeof(CampBarriosSettingsTabViewComponent), CampsPolicies.Manage),
-        new SettingsTab("free-camping", "Settings_TabFreeCamping", typeof(FreeCampingSettingsTabViewComponent), FreeCampingManage)
+        new SettingsTab("free-camping", "Settings_TabFreeCamping", typeof(FreeCampingSettingsTabViewComponent), FreeCampingManage),
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() => [new(UserPartSlots.Profile, typeof(MyCampsViewComponent))];

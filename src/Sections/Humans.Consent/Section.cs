@@ -161,7 +161,7 @@ public sealed class Section :
                 Of("Clear consent checks", ("ConsentAdmin", Allowed), ("Board", Allowed)),
                 Of("Flag / reject signup", ("ConsentAdmin", Allowed), ("Board", Allowed)),
                 Of("Board voting", ("ConsentAdmin", Denied), ("Board", Allowed)),
-            ]
+            ],
         },
         new()
         {
@@ -173,7 +173,7 @@ public sealed class Section :
             [
                 Of("Legal documents", ("Board", Allowed), ("Admin", Allowed)),
             ]
-        }
+        },
     ];
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -182,7 +182,7 @@ public sealed class Section :
             AdminLink<ConsentReviewQueueController>("Review queue", nameof(ConsentReviewQueueController.Index), "fa-solid fa-clipboard-check", PolicyNames.ReviewQueueAccess,
                 pillCount: ReviewQueuePillCountAsync),
             AdminLink<AdminLegalDocumentsController>("Legal documents", nameof(AdminLegalDocumentsController.LegalDocuments), "fa-solid fa-scale-balanced", PolicyNames.BoardOrAdmin)
-        ])
+        ]),
     ];
 
     private static async ValueTask<int?> ReviewQueuePillCountAsync(IServiceProvider sp)

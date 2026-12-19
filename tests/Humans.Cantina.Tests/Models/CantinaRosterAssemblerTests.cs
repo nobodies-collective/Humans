@@ -50,7 +50,7 @@ public class CantinaRosterAssemblerTests
             P("Alice", GateOpening, dietary: "Vegan"),
             P("Bob", GateOpening, dietary: "Omnivore", allergies: ["Peanut"]),
             P("Charlie", GateOpening.PlusDays(1), dietary: "Omnivore"),
-            P("Donna", GateOpening.PlusDays(1), dietary: "Vegetarian")
+            P("Donna", GateOpening.PlusDays(1), dietary: "Vegetarian"),
         };
 
         var sorted = CantinaRosterAssembler.SortForDisplay(input);
@@ -66,7 +66,7 @@ public class CantinaRosterAssemblerTests
         var input = new List<RosterPersonDto>
         {
             P("Zane", GateOpening, dietary: "Omnivore"),
-            P("Anne", GateOpening, dietary: "Omnivore")
+            P("Anne", GateOpening, dietary: "Omnivore"),
         };
 
         var sorted = CantinaRosterAssembler.SortForDisplay(input);
@@ -83,7 +83,7 @@ public class CantinaRosterAssemblerTests
         var input = new List<RosterPersonDto>
         {
             P("Aaron", GateOpening, dietary: null),
-            P("Bertha", GateOpening, dietary: "Omnivore")
+            P("Bertha", GateOpening, dietary: "Omnivore"),
         };
 
         var sorted = CantinaRosterAssembler.SortForDisplay(input);
@@ -98,7 +98,7 @@ public class CantinaRosterAssemblerTests
         var input = new List<RosterPersonDto>
         {
             P("Bob", GateOpening),
-            P("alice", GateOpening)
+            P("alice", GateOpening),
         };
 
         var sorted = CantinaRosterAssembler.SortForDisplay(input);

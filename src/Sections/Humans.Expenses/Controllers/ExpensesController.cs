@@ -52,7 +52,7 @@ internal sealed class ExpensesController(
             {
                 Reports = [],
                 HasActiveYear = false,
-                HasIban = false
+                HasIban = false,
             });
         }
     }
@@ -321,7 +321,7 @@ internal sealed class ExpensesController(
         {
             null => View("NewLineChoice", model),
             ExpenseLineType.NoReceipt => View("NewNoReceiptLine", model),
-            _ => View(model)
+            _ => View(model),
         };
     }
 

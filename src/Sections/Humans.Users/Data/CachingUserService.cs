@@ -246,7 +246,7 @@ internal sealed class CachingUserService(
                         MatchField: SearchResources.GetString("Users_AdminHuman_UserId", CultureInfo.CurrentUICulture),
                         MatchSnippet: null,
                         MatchedEmail: null,
-                        Score: 100) // Exact id hit — top relevance (sole result, so ordering is moot).
+                        Score: 100), // Exact id hit — top relevance (sole result, so ordering is moot).
                 ];
             }
             return [];

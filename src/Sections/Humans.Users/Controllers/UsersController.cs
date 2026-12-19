@@ -61,7 +61,7 @@ internal sealed class UsersController(
                 UserId = u.Id,
                 DayOfMonth = u.Profile!.BirthdayDay!.Value,
                 TeamNames = teamsByUser.GetValueOrDefault(u.Id, [])
-            })]
+            })],
         });
     }
 
@@ -78,7 +78,7 @@ internal sealed class UsersController(
                 Latitude = u.Profile!.Latitude!.Value,
                 Longitude = u.Profile.Longitude!.Value,
                 City = u.Profile.City,
-                CountryCode = u.Profile.CountryCode
+                CountryCode = u.Profile.CountryCode,
             })
             .ToList();
 

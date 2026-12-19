@@ -48,7 +48,7 @@ public class VatInclusivePriceTests
             Lines = new List<OrderLine>
             {
                 new() { Qty = 3, UnitPriceSnapshot = 9.99m, VatRateSnapshot = 21m }
-            }
+            },
         };
         var authoritativeLineTotal = BalanceCalculator.Compute(order).Lines.Single().TotalEur;
 

@@ -68,7 +68,7 @@ internal sealed class GovernanceController(
             YourAccess = [.. data.YourAccess.OrderBy(a => a.Body)],
             UpcomingAssemblies = [.. upcomingAssemblies.Select(a => new AssemblyVotingViewModel(a, AssemblyVoteSteps.For(a, myVotes)))],
             NewResults = newResults,
-            PastAssemblies = [.. pastAssemblies.Where(p => !p.ResultsAreNew)]
+            PastAssemblies = [.. pastAssemblies.Where(p => !p.ResultsAreNew)],
         };
 
         return View(viewModel);

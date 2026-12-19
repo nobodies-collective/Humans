@@ -248,7 +248,7 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
                 LoginProvider = login.LoginProvider,
                 ProviderKey = login.ProviderKey,
                 ProviderDisplayName = login.ProviderDisplayName,
-                UserId = targetUserId
+                UserId = targetUserId,
             });
         }
 
@@ -948,7 +948,7 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         }
         catch (DbUpdateException dbex)
             when (dbex.InnerException is Npgsql.PostgresException
-            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_user_emails_Email" })
+            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_user_emails_Email", })
         {
             // The verified-email unique index caught a concurrent cross-user insert. Translated
             // here so callers never see Npgsql types; the sign-in callers swallow and log it so

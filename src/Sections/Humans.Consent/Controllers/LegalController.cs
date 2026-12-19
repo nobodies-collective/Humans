@@ -50,7 +50,7 @@ internal sealed class LegalController(
                 ContentStyle = "",
                 EmptyMessage = localizer["Consent_Review_ContentNotAvailable"].Value,
                 UseLegalLanguageLabels = true
-            }
+            },
         };
 
         ViewData["Title"] = documentName;

@@ -62,12 +62,12 @@ public sealed class HumanSummaryViewComponentTests
                 [new TeamMemberInfo(Guid.NewGuid(), userId, "Sparkle", null, TeamMemberRole.Member, at)]);
         teams.GetUserTeamMembershipsAsync(userId, Arg.Any<CancellationToken>()).Returns(
             new[] { Team("Zulu"), Team("Hidden", hidden: true), Team("Alpha"),
-                Team("Inactive", active: false), Team("Volunteers", system: SystemTeamType.Volunteers) }
+                Team("Inactive", active: false), Team("Volunteers", system: SystemTeamType.Volunteers), }
                 .Select(t => new UserTeamMembershipInfo(t.Id, t.Name, t.Members[0].Role)
                 {
                     IsActive = t.IsActive,
                     IsHidden = t.IsHidden,
-                    SystemTeamType = t.SystemTeamType
+                    SystemTeamType = t.SystemTeamType,
                 }).ToList());
         var component = new HumanSummaryViewComponent(users, teams)
         {
@@ -78,7 +78,7 @@ public sealed class HumanSummaryViewComponentTests
                     HttpContext = new DefaultHttpContext(),
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
                 }
-            }
+            },
         };
 
         var result = await component.InvokeAsync(requestedId);
@@ -109,7 +109,7 @@ public sealed class HumanSummaryViewComponentTests
                     HttpContext = new DefaultHttpContext(),
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
                 }
-            }
+            },
         };
 
         var result = await component.InvokeAsync(userId);

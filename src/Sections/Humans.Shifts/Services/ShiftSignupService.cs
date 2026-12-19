@@ -297,7 +297,7 @@ internal sealed class ShiftSignupService(
             CreatedAt = now,
             UpdatedAt = now,
             Enrolled = enrollment.Voluntold,
-            EnrolledByUserId = enrollment.Voluntold ? enrollment.ActorUserId : null
+            EnrolledByUserId = enrollment.Voluntold ? enrollment.ActorUserId : null,
         };
 
         repo.AddRange([signup]);
@@ -645,7 +645,7 @@ internal sealed class ShiftSignupService(
             [VolunteerEventProfiles] = null,
             [GeneralAvailability] = null,
             [VolunteerBuildStatuses] = null,
-            [ShiftTagPreferences] = null
+            [ShiftTagPreferences] = null,
         };
 
     /// <summary>Cancels live commitments, then deletes the profile, availability, build-status and tag rows.</summary>
@@ -1040,7 +1040,7 @@ internal sealed class ShiftSignupService(
             ss.StatusReason,
             CreatedAt = ss.CreatedAt.ToIso8601(),
             UpdatedAt = ss.UpdatedAt.ToIso8601(),
-            ReviewedAt = ss.ReviewedAt.ToIso8601()
+            ReviewedAt = ss.ReviewedAt.ToIso8601(),
         }).ToList());
 
         var vepSlice = new UserDataSlice(VolunteerEventProfiles, volunteerEventProfiles.Select(vep => new
@@ -1049,19 +1049,19 @@ internal sealed class ShiftSignupService(
             vep.Quirks,
             vep.Languages,
             CreatedAt = vep.CreatedAt.ToIso8601(),
-            UpdatedAt = vep.UpdatedAt.ToIso8601()
+            UpdatedAt = vep.UpdatedAt.ToIso8601(),
         }).ToList());
 
         var availabilitySlice = new UserDataSlice(GeneralAvailability, generalAvailability.Select(ga => new
         {
             EventName = eventNamesById.TryGetValue(ga.EventSettingsId, out var eventName) ? eventName : string.Empty,
             ga.AvailableDayOffsets,
-            UpdatedAt = ga.UpdatedAt.ToIso8601()
+            UpdatedAt = ga.UpdatedAt.ToIso8601(),
         }).ToList());
 
         var tagPreferenceSlice = new UserDataSlice(ShiftTagPreferences, tagPreferences.Select(vtp => new
         {
-            TagName = vtp.ShiftTag.Name
+            TagName = vtp.ShiftTag.Name,
         }).ToList());
 
         var buildStatusSlice = new UserDataSlice(VolunteerBuildStatuses, buildStatuses.Select(bs => new
@@ -1076,7 +1076,7 @@ internal sealed class ShiftSignupService(
                 day.DayOffset,
                 day.Reason,
                 MarkedAt = day.MarkedAt.ToIso8601()
-            }).ToList()
+            }).ToList(),
         }).ToList());
 
         return [signupSlice, vepSlice, availabilitySlice, tagPreferenceSlice, buildStatusSlice];

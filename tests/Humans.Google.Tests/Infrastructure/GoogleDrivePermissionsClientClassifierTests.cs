@@ -34,7 +34,7 @@ public class GoogleDrivePermissionsClientClassifierTests
             Errors =
             [
                 new SingleError { Reason = "duplicate", Message = "duplicate entry" }
-            ]
+            ],
         };
 
         GoogleDrivePermissionsClient.IsDuplicatePermissionError(error).Should().BeTrue();
@@ -50,7 +50,7 @@ public class GoogleDrivePermissionsClientClassifierTests
             Errors =
             [
                 new SingleError { Reason = "alreadyExists" }
-            ]
+            ],
         };
 
         GoogleDrivePermissionsClient.IsDuplicatePermissionError(error).Should().BeTrue();
@@ -80,7 +80,7 @@ public class GoogleDrivePermissionsClientClassifierTests
             Errors =
             [
                 new SingleError { Reason = "invalidSharingRequest", Message = "shared drive requires manager role" }
-            ]
+            ],
         };
 
         GoogleDrivePermissionsClient.IsDuplicatePermissionError(error)
@@ -123,7 +123,7 @@ public class GoogleDrivePermissionsClientInheritedErrorClassifierTests
             Errors =
             [
                 new SingleError { Reason = "cannotDeletePermission", Message = "Cannot delete inherited permission" }
-            ]
+            ],
         };
 
         GoogleDrivePermissionsClient.IsInheritedPermissionError(error).Should().BeTrue();
@@ -151,7 +151,7 @@ public class GoogleDrivePermissionsClientInheritedErrorClassifierTests
             Errors =
             [
                 new SingleError { Reason = "insufficientFilePermissions", Message = "caller lacks permission" }
-            ]
+            ],
         };
 
         GoogleDrivePermissionsClient.IsInheritedPermissionError(error)

@@ -142,7 +142,7 @@ internal sealed class GoogleGroupSyncService(
                 ResourceId = resource?.Id ?? Guid.Empty,
                 ResourceName = resource?.Name ?? claim.GroupKey,
                 ResourceType = GoogleResourceType.Group.ToString(),
-                Url = resource?.Url
+                Url = resource?.Url,
             };
         }
 
@@ -204,7 +204,7 @@ internal sealed class GoogleGroupSyncService(
             ResourceType = GoogleResourceType.Group.ToString(),
             GoogleId = lookup.GroupNumericId,
             Url = resource?.Url,
-            Members = plan.Members
+            Members = plan.Members,
         };
     }
 
@@ -778,7 +778,7 @@ internal sealed class GoogleGroupSyncService(
             Url = resource?.Url,
             ErrorMessage = error,
             OnlyKnownRejections = knownRejection,
-            Members = members ?? []
+            Members = members ?? [],
         };
 
     private static string FormatGoogleError(string prefix, GoogleClientError? error) =>

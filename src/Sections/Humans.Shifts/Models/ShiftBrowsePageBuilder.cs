@@ -140,7 +140,7 @@ internal sealed class ShiftBrowsePageBuilder(
             UserPreferredTagIds = [.. request.UserTagPreferences.Select(t => t.ShiftTagId)],
             MySignupCount = request.UserSignups.Count(s => s.Status is SignupStatus.Confirmed or SignupStatus.Pending),
             UserActiveSignups = request.UserActiveSignups,
-            CoveragePies = coveragePies
+            CoveragePies = coveragePies,
         };
     }
 
@@ -214,7 +214,7 @@ internal sealed class ShiftBrowsePageBuilder(
                     Rotas = [.. deptGroup
                         .GroupBy(u => u.Shift.RotaId)
                         .Select(rg => ShiftBrowseMapper.BuildRotaGroup(rg, deptName))
-                        .OrderBy(r => r.Rota.Name, StringComparer.Ordinal)]
+                        .OrderBy(r => r.Rota.Name, StringComparer.Ordinal)],
                 };
             })
             .OrderBy(d => d.TeamName, StringComparer.Ordinal)];

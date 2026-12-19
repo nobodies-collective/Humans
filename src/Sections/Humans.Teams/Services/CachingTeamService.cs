@@ -221,7 +221,7 @@ internal sealed class CachingTeamService(
             {
                 IsActive = team.Team.IsActive,
                 IsHidden = team.Team.IsHidden,
-                SystemTeamType = team.Team.SystemTeamType
+                SystemTeamType = team.Team.SystemTeamType,
             });
         }
 
@@ -635,7 +635,7 @@ internal sealed class CachingTeamService(
                 "worked on what — Ley Orgánica 1/2002 Art. 14, GDPR Art. 17(3)(b). Every still-" +
                 "active membership is ended immediately.",
             [TeamService.TeamJoinRequests] = null,
-            [TeamService.TeamEarlyEntry] = null
+            [TeamService.TeamEarlyEntry] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

@@ -86,7 +86,7 @@ internal sealed class PreapprovalDeadlineReminders(
                 GrantId = fresh.Id,
                 Kind = kind,
                 ClaimBy = fresh.Program.ClaimBy,
-                SentAt = clock.GetCurrentInstant()
+                SentAt = clock.GetCurrentInstant(),
             }, ct);
             scope.Complete();
         }

@@ -40,7 +40,7 @@ internal sealed class GovernanceBoardVotingController(
                     ApplicationId = a.ApplicationId,
                     UserId = a.UserId,
                     MembershipTier = a.MembershipTier,
-                    SubmittedAt = a.SubmittedAt
+                    SubmittedAt = a.SubmittedAt,
                 };
                 foreach (var vote in a.Votes)
                 {
@@ -78,7 +78,7 @@ internal sealed class GovernanceBoardVotingController(
             Votes = [.. application.Votes.OrderBy(v => v.VotedAt)],
             CurrentUserVote = currentVote?.Vote,
             CurrentUserNote = currentVote?.Note,
-            CanFinalize = isAdmin
+            CanFinalize = isAdmin,
         };
 
         return View("~/Views/Governance/BoardVoting/Detail.cshtml", viewModel);
@@ -104,7 +104,7 @@ internal sealed class GovernanceBoardVotingController(
             {
                 "NotFound" => localizer["Governance_BoardVoting_ApplicationNotFound"].Value,
                 "NoteTooLong" => localizer["Governance_BoardVoting_NoteTooLong"].Value,
-                _ => localizer["Governance_BoardVoting_ApplicationNotVotable"].Value
+                _ => localizer["Governance_BoardVoting_ApplicationNotVotable"].Value,
             });
             return result.ErrorKey is "NoteTooLong"
                 ? RedirectToAction(nameof(BoardVotingDetail), new { applicationId })
@@ -169,6 +169,6 @@ internal sealed class GovernanceBoardVotingController(
         "NoVotes" => ("Governance_BoardVoting_NoVotes", true),
         "DecisionNoteTooLong" => ("Governance_BoardVoting_DecisionNoteTooLong", true),
         "DecisionNoteRequired" => ("Governance_BoardVoting_DecisionNoteRequired", true),
-        _ => ("Governance_BoardVoting_ApplicationNotVotable", false)
+        _ => ("Governance_BoardVoting_ApplicationNotVotable", false),
     };
 }

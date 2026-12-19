@@ -458,10 +458,10 @@ public class ExpenseReportServiceHoldedOutboxTests
         // invoice file, never the proofs.
         var invoiceLine = MakeLineWithAttachment("invoice.pdf", 0, holdedUploadedAt: null)
             with
-        { LineType = ExpenseLineType.Invoice, Amount = 1000m };
+        { LineType = ExpenseLineType.Invoice, Amount = 1000m, };
         var proofLine = MakeLineWithAttachment("proof.pdf", 1, holdedUploadedAt: null)
             with
-        { ParentLineId = invoiceLine.Id, Amount = 400m };
+        { ParentLineId = invoiceLine.Id, Amount = 400m, };
 
         var report = MakeReport() with { Total = 1000m, Lines = [invoiceLine, proofLine] };
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
@@ -684,7 +684,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             {
                 new() { Id = Guid.NewGuid(), Description = "Line A", Amount = 10m, LineType = ExpenseLineType.Receipt, SortOrder = 1, AttachmentId = attachment1.Id, Attachment = attachment1 },
                 new() { Id = Guid.NewGuid(), Description = "Line B", Amount = 20m, LineType = ExpenseLineType.Receipt, SortOrder = 2, AttachmentId = attachment2.Id, Attachment = attachment2 },
-            }
+            },
         };
 
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
@@ -734,7 +734,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             Lines = new List<ExpenseLineDto>
             {
                 new() { Id = Guid.NewGuid(), Description = "No receipt", Amount = 5m, LineType = ExpenseLineType.Receipt, SortOrder = 1, AttachmentId = null, Attachment = null },
-            }
+            },
         };
 
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
@@ -776,7 +776,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             Lines = new List<ExpenseLineDto>
             {
                 new() { Id = Guid.NewGuid(), Description = "Line A", Amount = 10m, LineType = ExpenseLineType.Receipt, SortOrder = 1, AttachmentId = attachment.Id, Attachment = attachment },
-            }
+            },
         };
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
 
@@ -924,10 +924,10 @@ public class ExpenseReportServiceHoldedOutboxTests
         // the skip must be loud — named in the audit entry, never silent.
         var line1 = MakeLineWithAttachment("first.pdf", 0, holdedUploadedAt: null)
             with
-        { Amount = 100m };
+        { Amount = 100m, };
         var line2 = MakeLineWithAttachment("second.pdf", 1, holdedUploadedAt: null)
             with
-        { Amount = 100m };
+        { Amount = 100m, };
         var report = MakeReport() with
         {
             Total = 200m,
@@ -976,7 +976,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             Lines = Enumerable.Range(0, 8).Select(i =>
                 MakeLineWithAttachment($"receipt-{i}.pdf", i, holdedUploadedAt: null)
                     with
-                { Description = description, Amount = 100m }).ToList(),
+                { Description = description, Amount = 100m, }).ToList(),
         };
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
         _repo.GetUnprocessedOutboxAsync(Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
@@ -1190,7 +1190,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         {
             BookkeepingFailure.RetrySave => new HoldedTransientException("Vendor unavailable"),
             BookkeepingFailure.WriteOffSave => new HoldedPermanentException("Vendor refused"),
-            _ => new IOException("Unexpected dependency failure")
+            _ => new IOException("Unexpected dependency failure"),
         };
         _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), CancellationToken.None)
             .Returns(Task.FromException<string>(initial));

@@ -274,7 +274,7 @@ internal sealed class CachingWorkgroupService(
             [WorkgroupService.WorkgroupComments] =
                 "Partially retained: the author attribution is dropped; the comment body and the " +
                 "group's answer stay. The resolution's obligation to show what was heard and " +
-                "decided against is this record, and it is no longer attributable to anyone."
+                "decided against is this record, and it is no longer attributable to anyone.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

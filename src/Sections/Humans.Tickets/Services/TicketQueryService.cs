@@ -261,7 +261,7 @@ internal sealed class TicketQueryService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [TicketOrders] = SalesRecordRetention,
-            [TicketAttendeeMatches] = SalesRecordRetention
+            [TicketAttendeeMatches] = SalesRecordRetention,
         };
 
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)

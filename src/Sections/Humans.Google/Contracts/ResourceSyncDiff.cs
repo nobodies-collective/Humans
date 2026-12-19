@@ -24,7 +24,7 @@ public enum MemberSyncState
     /// Drive only: member holds a direct role above what the sources claim (e.g. raised by
     /// hand). AddAndRemove lowers it to the expected role; Preview lists it beforehand.
     /// </summary>
-    Downgrade
+    Downgrade,
 }
 
 public class ResourceSyncDiff

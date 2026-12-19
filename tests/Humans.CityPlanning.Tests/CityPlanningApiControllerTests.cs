@@ -125,7 +125,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     {
         SavePlacement,
         UpdatePlacementNotes,
-        ClearPlacement
+        ClearPlacement,
     }
 
     [HumansFact]
@@ -321,7 +321,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
                 EventSettingsId = Event2026,
                 LimitZoneGeoJson = "active boundary",
                 OfficialZonesGeoJson = "active zones",
-                PlacementOverride = true
+                PlacementOverride = true,
             },
             new CityPlanningSettings
             {
@@ -329,7 +329,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
                 EventSettingsId = selectedEvent,
                 LimitZoneGeoJson = "selected boundary",
                 OfficialZonesGeoJson = "selected zones",
-                PlacementOverride = false
+                PlacementOverride = false,
             });
         CityPlanningDb.CampPolygons.AddRange(
             new CampPolygon { CampSeasonId = currentSeason.Id, GeoJson = Square },

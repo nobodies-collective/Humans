@@ -51,7 +51,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
             AdminLink<PleoController>("Summary", nameof(PleoController.Index), "fa-solid fa-credit-card", FinancePolicies.Read),
             AdminLink<PleoController>("Entries", nameof(PleoController.Entries), "fa-solid fa-list", FinancePolicies.Read),
             AdminLink<PleoController>("Categories", nameof(PleoController.Categories), "fa-solid fa-tags", FinancePolicies.Read)
-        ])
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)

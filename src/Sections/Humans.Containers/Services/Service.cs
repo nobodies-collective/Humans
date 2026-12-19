@@ -55,7 +55,7 @@ internal sealed class Service(
             Name = data.Name,
             Description = data.Description,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         if (await SetInventoryAsync(container, data, ct) is { } refusal) return refusal.ToResult<ContainerDto>();
@@ -514,7 +514,7 @@ internal sealed class Service(
             .Where(t => t.Id == current?.DepartmentId || (t.IsActive && !t.IsSystemTeam && t.ParentTeamId is null));
         return [
             .. camps.Values.Select(c => new InventoryOwner(c.Id, false, c.Active?.Name ?? c.Slug, c.Slug)),
-            .. departments.Select(t => new InventoryOwner(t.Id, true, t.Name, t.Slug))
+            .. departments.Select(t => new InventoryOwner(t.Id, true, t.Name, t.Slug)),
         ];
     }
 

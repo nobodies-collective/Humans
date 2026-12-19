@@ -191,7 +191,7 @@ internal sealed class UserService(
                 "erased list, with no link to the account, so imports and sign-ups never bring the person back " +
                 "(legitimate interest, Art. 6(1)(f)). An Admin removes one on request.",
             [VolunteerHistory] = null,
-            [Languages] = null
+            [Languages] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -339,7 +339,7 @@ internal sealed class UserService(
         {
             return [
                 new UserDataSlice(Account, null),
-                new UserDataSlice(Profile, null)
+                new UserDataSlice(Profile, null),
             ];
         }
 
@@ -370,7 +370,7 @@ internal sealed class UserService(
             DeletionScheduledFor = user.DeletionScheduledFor.ToIso8601(),
             DeletionEligibleAfter = user.DeletionEligibleAfter.ToIso8601(),
             CreatedAt = user.CreatedAt.ToIso8601(),
-            LastSignInAt = user.LastSignInAt.ToIso8601()
+            LastSignInAt = user.LastSignInAt.ToIso8601(),
         };
 
         var profile = await repo.GetByUserIdReadOnlyAsync(userId, ct);
@@ -410,7 +410,7 @@ internal sealed class UserService(
             .Select(p => new
             {
                 p.UserId,
-                Profile = ShapeProfileForExport(allUsers[p.UserId], p)
+                Profile = ShapeProfileForExport(allUsers[p.UserId], p),
             }).ToList());
 
         var contactFieldSlice = new UserDataSlice(ContactFields, contactFields.Select(cf => new
@@ -418,7 +418,7 @@ internal sealed class UserService(
             cf.FieldType,
             Label = cf.DisplayLabel,
             cf.Value,
-            cf.Visibility
+            cf.Visibility,
         }).ToList());
 
         var userEmailsSlice = new UserDataSlice(UserEmails, userEmails.Select(e => new
@@ -431,7 +431,7 @@ internal sealed class UserService(
             VerificationSentAt = e.VerificationSentAt.ToIso8601(),
             CreatedAt = e.CreatedAt.ToIso8601(),
             UpdatedAt = e.UpdatedAt.ToIso8601(),
-            e.Visibility
+            e.Visibility,
         }).ToList());
 
         var volunteerHistorySlice = new UserDataSlice(VolunteerHistory, volunteerHistory.Select(vh => new
@@ -439,13 +439,13 @@ internal sealed class UserService(
             Date = vh.Date.ToInvariantDate(),
             vh.EventName,
             vh.Description,
-            CreatedAt = vh.CreatedAt.ToIso8601()
+            CreatedAt = vh.CreatedAt.ToIso8601(),
         }).ToList());
 
         var languagesSlice = new UserDataSlice(Languages, profileLanguages.Select(pl => new
         {
             pl.LanguageCode,
-            pl.Proficiency
+            pl.Proficiency,
         }).ToList());
 
         return
@@ -456,7 +456,7 @@ internal sealed class UserService(
             contactFieldSlice,
             userEmailsSlice,
             volunteerHistorySlice,
-            languagesSlice
+            languagesSlice,
         ];
     }
 
@@ -487,7 +487,7 @@ internal sealed class UserService(
             profile.MedicalConditions,
             profile.HasCustomProfilePicture,
             CreatedAt = profile.CreatedAt.ToIso8601(),
-            UpdatedAt = profile.UpdatedAt.ToIso8601()
+            UpdatedAt = profile.UpdatedAt.ToIso8601(),
         };
 
     /// <summary>The address belongs to an erased account; only an Admin can take it off the list.</summary>

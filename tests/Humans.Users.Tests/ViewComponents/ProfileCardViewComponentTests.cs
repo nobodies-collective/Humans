@@ -73,7 +73,7 @@ public sealed class ProfileCardViewComponentTests
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
                 }
-            }
+            },
         };
 
         var result = await component.InvokeAsync(targetId, ProfileCardViewMode.Public);
@@ -135,7 +135,7 @@ public sealed class ProfileCardViewComponentTests
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
         {
             [parent.Id] = parent,
-            [child.Id] = child
+            [child.Id] = child,
         });
         var component = new ProfileCardViewComponent(
             users, Substitute.For<IContactFieldService>(), Substitute.For<IUserEmailService>(), teams,
@@ -152,7 +152,7 @@ public sealed class ProfileCardViewComponentTests
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
                 }
-            }
+            },
         };
 
         var result = await component.InvokeAsync(userId, viewMode);
@@ -190,7 +190,7 @@ public sealed class ProfileCardViewComponentTests
                     HttpContext = new DefaultHttpContext(),
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
                 }
-            }
+            },
         };
 
         var result = await component.InvokeAsync(ownerId, ProfileCardViewMode.Admin);
@@ -238,7 +238,7 @@ public sealed class ProfileCardViewComponentTests
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
                 }
-            }
+            },
         };
         var result = (await component.InvokeAsync(userId, viewMode)).Should().BeOfType<ViewViewComponentResult>().Which;
         var model = result.ViewData!.Model.Should().BeOfType<ProfileCardViewModel>().Which;

@@ -133,7 +133,7 @@ internal sealed class NotificationInboxService(
             nr.Notification.Source,
             CreatedAt = nr.Notification.CreatedAt.ToIso8601(),
             ReadAt = nr.ReadAt.ToIso8601(),
-            ResolvedAt = nr.Notification.ResolvedAt.ToIso8601()
+            ResolvedAt = nr.Notification.ResolvedAt.ToIso8601(),
         }).ToList();
 
         return [new UserDataSlice(Notifications, shaped)];
@@ -142,7 +142,7 @@ internal sealed class NotificationInboxService(
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [Notifications] = null
+            [Notifications] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

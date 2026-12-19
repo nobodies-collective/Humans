@@ -327,7 +327,7 @@ public sealed class WorkspaceIdentityServiceTests
         {
             Email = "alice+burn@example.org",
             Status = "Unknown",
-            DriveEmail = "alice@example.org"
+            DriveEmail = "alice@example.org",
         });
     }
 

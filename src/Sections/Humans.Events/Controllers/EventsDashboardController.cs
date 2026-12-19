@@ -39,7 +39,7 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
             ApprovedCount = statusCounts.GetValueOrDefault(EventStatus.Approved),
             RejectedCount = statusCounts.GetValueOrDefault(EventStatus.Rejected),
             ResubmitRequestedCount = statusCounts.GetValueOrDefault(EventStatus.ResubmitRequested),
-            WithdrawnCount = statusCounts.GetValueOrDefault(EventStatus.Withdrawn)
+            WithdrawnCount = statusCounts.GetValueOrDefault(EventStatus.Withdrawn),
         };
 
         var approvedEvents = allEvents.Where(e => e.Status == EventStatus.Approved).ToList();
@@ -67,7 +67,7 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
                 .Select(kv => new DayCoverageRow
                 {
                     DayLabel = gateOpeningDate.Value.PlusDays(kv.Key).ToWeekdayDayMonth(),
-                    ApprovedCount = kv.Value
+                    ApprovedCount = kv.Value,
                 })];
         }
 
@@ -81,7 +81,7 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
                 SubmittedCount = catEvents.Count,
                 ApprovedCount = catEvents.Count(e => e.Status == EventStatus.Approved),
                 PendingCount = catEvents.Count(e => e.Status == EventStatus.Pending),
-                RejectedCount = catEvents.Count(e => e.Status == EventStatus.Rejected)
+                RejectedCount = catEvents.Count(e => e.Status == EventStatus.Rejected),
             };
         })];
 
@@ -97,7 +97,7 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
                     CampName = ResolveCampName(camp) ?? "Unknown",
                     SubmittedCount = g.Count(),
                     ApprovedCount = g.Count(e => e.Status == EventStatus.Approved),
-                    PendingCount = g.Count(e => e.Status == EventStatus.Pending)
+                    PendingCount = g.Count(e => e.Status == EventStatus.Pending),
                 };
             })
             .OrderByDescending(c => c.SubmittedCount)

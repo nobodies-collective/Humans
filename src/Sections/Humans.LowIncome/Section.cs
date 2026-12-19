@@ -19,7 +19,7 @@ public sealed class Section : SectionBase, ISectionAdminNav
     [
         AdminGroup([
             AdminLink<LowIncomeAdminController>("Grants", nameof(LowIncomeAdminController.Index), "fa-solid fa-hand-holding-heart", PolicyNames.AdminOnly)
-        ])
+        ]),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)

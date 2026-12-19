@@ -90,7 +90,7 @@ internal sealed class CampSeason
             SoundZone = SoundZone,
             ElectricalGrid = ElectricalGrid,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
     public void Approve(Guid reviewedByUserId, string? notes, Instant now)

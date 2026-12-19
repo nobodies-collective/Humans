@@ -85,7 +85,7 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                     Net = periodNet,
                     RunningNet = runningNet,
                     FundsExhausted = isExhausted,
-                    Categories = categories
+                    Categories = categories,
                 });
             }
         }
@@ -105,7 +105,7 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                 ExpenseTotal = unscheduledExpense,
                 Net = unscheduledIncome + unscheduledExpense,
                 Categories = unscheduledCategories
-            }
+            },
         };
     }
 
@@ -132,7 +132,7 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
             {
                 CategoryName = cg.Key.CategoryName,
                 GroupName = cg.Key.GroupName,
-                Amount = cg.Sum(x => x.Amount)
+                Amount = cg.Sum(x => x.Amount),
             })];
     }
 

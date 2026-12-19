@@ -324,10 +324,10 @@ public class TicketingBudgetServiceTests
             .Returns(new List<TicketOrderInfo>
             {
                 BuildOrder(purchasedAt, 100m, stripeFee: 2m, applicationFee: 1m, TicketAttendeeStatus.Valid)
-                    with { FeeTax = 0.42m },
+                    with { FeeTax = 0.42m, },
                 BuildOrder(purchasedAt, 50m, stripeFee: 1m, applicationFee: 0.5m, TicketAttendeeStatus.Valid),
                 BuildOrder(purchasedAt, 50m, stripeFee: 0.7m, applicationFee: 0.5m, TicketAttendeeStatus.Valid)
-                    with { FeeTax = 0m },
+                    with { FeeTax = 0m, },
             });
 
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
@@ -381,7 +381,7 @@ public class TicketingBudgetServiceTests
             .Returns(new List<TicketOrderInfo>
             {
                 BuildOrder(Instant.FromUtc(2026, 3, 3, 10, 0), 100m, 2m, 1m, TicketAttendeeStatus.Valid)
-                    with { IsCurrentEvent = false },
+                    with { IsCurrentEvent = false, },
             });
 
         var result = await CreateSut().SyncActualsAsync(_yearId);

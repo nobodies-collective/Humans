@@ -110,7 +110,7 @@ internal sealed class SurveyInvitationDelivery(
                 var deliveryKey = $"{msg.TemplateName}:{inv.Id:N}";
                 msg = msg with
                 {
-                    DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(deliveryKey)).AsSpan(0, 16))
+                    DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(deliveryKey)).AsSpan(0, 16)),
                 };
 
                 step = "enqueue";
@@ -261,7 +261,7 @@ internal sealed class SurveyInvitationDelivery(
                     var title = meta.Title.Resolve(culture, meta.DefaultCulture);
                     var msg = emailMessages.SurveyReminder(inv.UserId, email, name, title, token, culture, meta.PublicSlug)
                         with
-                    { DeliveryId = inv.Id };
+                    { DeliveryId = inv.Id, };
 
                     ct.ThrowIfCancellationRequested();
                     try

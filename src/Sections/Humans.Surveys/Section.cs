@@ -99,7 +99,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             AdminLink<SurveyAdminController>("Surveys", nameof(SurveyAdminController.Index), "fa-solid fa-square-poll-vertical", PolicyNames.AppAccess),
             AdminLink<SurveyAdminController>("Approvals", nameof(SurveyAdminController.Queue), "fa-solid fa-square-poll-vertical", SurveysPolicies.Read,
                 pillCount: PillCounts.PendingApprovalQueueAsync)
-        ])
+        ]),
     ];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)

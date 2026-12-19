@@ -210,7 +210,7 @@ internal sealed class CampService(
             SeasonYear = a.CampSeason.Year,
             RoleName = a.Definition.Name,
             AssignedAt = a.AssignedAt.ToIso8601(),
-            a.AssignedByUserId
+            a.AssignedByUserId,
         }).ToList();
 
         var memberships = await _repo.GetAllMembershipsForUserAsync(userId, ct);
@@ -226,7 +226,7 @@ internal sealed class CampService(
             m.ConfirmedByUserId,
             RemovedAt = m.RemovedAt?.ToIso8601(),
             m.RemovedByUserId,
-            m.HasEarlyEntry
+            m.HasEarlyEntry,
         }).ToList();
 
         var plans = await _repo.GetCampingPlansAsync(userId: userId, ct: ct);
@@ -235,7 +235,7 @@ internal sealed class CampService(
             p.EventSettingsId,
             Choice = p.Choice.ToString(),
             Visibility = p.Visibility.ToString(),
-            p.CampMemberId
+            p.CampMemberId,
         }).ToList();
         return [new UserDataSlice(CampRoleAssignments, shapedRoles), new UserDataSlice(CampMemberships, shapedMemberships),
             new UserDataSlice(CampingPlans, answers)];
@@ -246,7 +246,7 @@ internal sealed class CampService(
         {
             [CampRoleAssignments] = null,
             [CampMemberships] = null,
-            [CampingPlans] = null
+            [CampingPlans] = null,
         };
 
     /// <summary>
@@ -336,7 +336,7 @@ internal sealed class CampService(
             CampId = campId,
             Name = name,
             Source = CampNameSource.Manual,
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         await _repo.AddHistoricalNameAsync(entry, cancellationToken);
@@ -417,7 +417,7 @@ internal sealed class CampService(
             FileName = fileName,
             StoragePath = storageKey,
             ContentType = contentType,
-            UploadedAt = _clock.GetCurrentInstant()
+            UploadedAt = _clock.GetCurrentInstant(),
         };
 
         try
@@ -623,7 +623,7 @@ internal sealed class CampService(
             EventSettingsId = eventSettingsId,
             UserId = userId,
             Choice = choice,
-            Visibility = choice == CampingChoice.Decline ? CampingVisibility.Private : visibility
+            Visibility = choice == CampingChoice.Decline ? CampingVisibility.Private : visibility,
         };
         if (choice == CampingChoice.Named)
         {
@@ -735,7 +735,7 @@ internal sealed class CampService(
                 new CampMemberRequestResult("Camps_Flash_RequestCreated", CampMemberRequestNoticeLevel.Success),
             CampMemberInsertOutcome.AlreadyActive =>
                 new CampMemberRequestResult("Camps_Flash_RequestAlreadyActive", CampMemberRequestNoticeLevel.Info),
-            _ => new CampMemberRequestResult("Camps_Flash_RequestAlreadyPending", CampMemberRequestNoticeLevel.Info)
+            _ => new CampMemberRequestResult("Camps_Flash_RequestAlreadyPending", CampMemberRequestNoticeLevel.Info),
         };
     }
 
@@ -1072,7 +1072,7 @@ internal sealed class CampService(
                 .ToList(),
             Images = camp.Images
                 .Select(image => new CampImageSummary(image.Id, $"/{image.StoragePath}", image.SortOrder))
-                .ToList()
+                .ToList(),
         };
     }
 
@@ -1121,11 +1121,11 @@ internal sealed class CampService(
                     m.RequestedAt,
                     m.HasEarlyEntry)
                 {
-                    Roles = roles?.MemberRoles.GetValueOrDefault(m.Id, []) ?? []
+                    Roles = roles?.MemberRoles.GetValueOrDefault(m.Id, []) ?? [],
                 })
                 .ToList(),
             LeadUserIds = roles?.SpecialRoleUserIds.GetValueOrDefault((season.Id, CampSpecialRole.Lead), []) ?? [],
-            WorkshopLeadUserIds = roles?.SpecialRoleUserIds.GetValueOrDefault((season.Id, CampSpecialRole.Workshop), []) ?? []
+            WorkshopLeadUserIds = roles?.SpecialRoleUserIds.GetValueOrDefault((season.Id, CampSpecialRole.Workshop), []) ?? [],
         };
     }
 
@@ -1224,7 +1224,7 @@ internal sealed class CampService(
             season.EventSettingsId,
             _clock.GetCurrentInstant().InUtc().Date) with
         {
-            HasEarlyEntryCapacity = grantedCount < season.EeSlotCount
+            HasEarlyEntryCapacity = grantedCount < season.EeSlotCount,
         };
     }
 
@@ -1315,7 +1315,7 @@ internal sealed class CampService(
             TimesAtNowhere = timesAtNowhere,
             CreatedByUserId = createdByUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         var season = CreateSeasonFromData(camp.Id, targetEvent.Year, name, seasonData, now);
@@ -1362,7 +1362,7 @@ internal sealed class CampService(
                 CampId = camp.Id,
                 Name = oldName.Trim(),
                 Source = CampNameSource.Manual,
-                CreatedAt = now
+                CreatedAt = now,
             })];
         }
 
@@ -1794,7 +1794,7 @@ internal sealed class CampService(
                 Name = season.Name,
                 Year = season.Year,
                 Source = CampNameSource.NameChange,
-                CreatedAt = now
+                CreatedAt = now,
             };
 
             season.Name = newName;
@@ -1834,7 +1834,7 @@ internal sealed class CampService(
             Name = name,
             Status = CampSeasonStatus.Pending,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ApplySeasonDetails(season, data);
         return season;

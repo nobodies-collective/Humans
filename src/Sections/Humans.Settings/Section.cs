@@ -50,7 +50,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
     [
         AdminGroup([
             AdminLink<SettingsController>("Event settings", nameof(SettingsController.Index), "fa-solid fa-calendar-days", PolicyNames.AdminOnly, weight: 0)
-        ])
+        ]),
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -59,6 +59,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
         new SettingsTab("event", "Settings_TabEvent", typeof(EventSettingsTabViewComponent), Weight: int.MinValue),
-        new SettingsTab("retention", "Settings_TabRetention", typeof(RetentionSettingsTabViewComponent), PolicyNames.AdminOnly)
+        new SettingsTab("retention", "Settings_TabRetention", typeof(RetentionSettingsTabViewComponent), PolicyNames.AdminOnly),
     ];
 }

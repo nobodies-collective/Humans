@@ -119,6 +119,6 @@ internal sealed class ProgramFormViewModel
         ClaimBy = p.ClaimBy,
         Status = p.Status,
         ManagerUserIds = [.. p.ManagerUserIds],
-        KindLocked = p.KindLocked
+        KindLocked = p.KindLocked,
     };
 }

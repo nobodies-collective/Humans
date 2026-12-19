@@ -25,7 +25,7 @@ internal enum ShiftManageAction
     [JsonStringEnumMemberName("add_shift")] AddShift,
     [JsonStringEnumMemberName("edit_shift")] EditShift,
     [JsonStringEnumMemberName("preview")] Preview,
-    [JsonStringEnumMemberName("generate")] Generate
+    [JsonStringEnumMemberName("generate")] Generate,
 }
 
 [McpServerToolType]
@@ -112,7 +112,7 @@ internal sealed class ShiftManagerTool(
                     Policy = input.Policy,
                     Period = input.Period,
                     IsVisibleToVolunteers = input.IsVisibleToVolunteers,
-                    CreatedAt = clock.GetCurrentInstant()
+                    CreatedAt = clock.GetCurrentInstant(),
                 }, tagIds);
             }
             else if (!await shifts.UpdateRotaAsync(input))

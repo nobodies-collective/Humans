@@ -143,7 +143,7 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
                 BoardMemberUserId = boardMemberUserId,
                 Vote = vote,
                 Note = note,
-                VotedAt = now
+                VotedAt = now,
             });
         }
 

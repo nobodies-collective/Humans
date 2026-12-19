@@ -123,7 +123,7 @@ internal sealed class EventService(
         return events.Select(e => e with
         {
             DuplicateCandidates = EventConflictDetector.FindCampDuplicateCandidates(
-                e, candidates, context?.GateOpeningDate, zone)
+                e, candidates, context?.GateOpeningDate, zone),
         }).ToList();
     }
 
@@ -175,7 +175,7 @@ internal sealed class EventService(
                 "favourited, scheduled around and moderated, and event_moderation_actions " +
                 "references it under a Restrict FK, so removing it would take another human's " +
                 "moderation trail with it. Their Host display name is cleared, and " +
-                "SubmitterUserId (non-nullable) resolves to the account tombstone."
+                "SubmitterUserId (non-nullable) resolves to the account tombstone.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -285,7 +285,7 @@ internal sealed class EventService(
             GuideEventId = guideEvent.Id,
             ActorUserId = actorUserId,
             Action = EventModerationActionType.Withdrawn,
-            CreatedAt = guideEvent.LastUpdatedAt
+            CreatedAt = guideEvent.LastUpdatedAt,
         };
 
         await repo.SaveModeratedEventAsync(guideEvent, action, ct);
@@ -308,7 +308,7 @@ internal sealed class EventService(
             ActorUserId = actorUserId,
             Action = EventModerationActionType.Edited,
             Reason = string.IsNullOrWhiteSpace(note) ? null : note,
-            CreatedAt = now
+            CreatedAt = now,
         };
 
         await repo.SaveModeratedEventAsync(guideEvent, action, ct);
@@ -401,7 +401,7 @@ internal sealed class EventService(
             ActorUserId = actorUserId,
             Action = actionType,
             Reason = reason,
-            CreatedAt = clock.GetCurrentInstant()
+            CreatedAt = clock.GetCurrentInstant(),
         };
 
         await repo.SaveModeratedEventAsync(guideEvent, action, ct);
@@ -413,7 +413,7 @@ internal sealed class EventService(
                 EventModerationActionType.Approved => (EventStatus?)EventStatus.Approved,
                 EventModerationActionType.Rejected => EventStatus.Rejected,
                 EventModerationActionType.ResubmitRequested => EventStatus.ResubmitRequested,
-                _ => null
+                _ => null,
             };
             if (lifecycleStatus.HasValue)
                 await SendLifecycleEmailAsync(guideEvent, lifecycleStatus.Value, reason, submitterEditUrl);
@@ -465,7 +465,7 @@ internal sealed class EventService(
             GuidePublishAt = ToInstant(guidePublishAt, tz),
             MaxPrintSlots = maxPrintSlots,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         await repo.UpsertGuideSettingsAsync(settings, ct);
@@ -670,7 +670,7 @@ internal sealed class EventService(
             UserId = userId,
             GuideEventId = eventId,
             DayOffset = dayOffset,
-            CreatedAt = clock.GetCurrentInstant()
+            CreatedAt = clock.GetCurrentInstant(),
         }, ct)
             ? AddFavouriteOutcome.Added
             : AddFavouriteOutcome.AlreadyExists;
@@ -775,7 +775,7 @@ internal sealed class EventService(
                     e.PriorityRank,
                     Status = e.Status.ToString(),
                     SubmittedAt = e.SubmittedAt.ToIso8601(),
-                    LastUpdatedAt = e.LastUpdatedAt.ToIso8601()
+                    LastUpdatedAt = e.LastUpdatedAt.ToIso8601(),
                 }).ToList(),
             Favourites = favourites
                 .OrderBy(f => f.CreatedAt)
@@ -783,19 +783,19 @@ internal sealed class EventService(
                 {
                     f.GuideEventId,
                     f.DayOffset,
-                    CreatedAt = f.CreatedAt.ToIso8601()
+                    CreatedAt = f.CreatedAt.ToIso8601(),
                 }).ToList(),
             Preference = requestedPreference is null ? null : new
             {
                 requestedPreference.ExcludedCategorySlugs,
-                UpdatedAt = requestedPreference.UpdatedAt.ToIso8601()
+                UpdatedAt = requestedPreference.UpdatedAt.ToIso8601(),
             },
             AdditionalPreferences = preferences.Where(p => p.UserId != userId).OrderBy(p => p.UpdatedAt).Select(p => new
             {
                 p.UserId,
                 p.ExcludedCategorySlugs,
                 UpdatedAt = p.UpdatedAt.ToIso8601()
-            }).ToList()
+            }).ToList(),
         };
 
         return [new UserDataSlice(Events, shaped)];
@@ -836,7 +836,7 @@ internal sealed class EventService(
                     Id = Guid.NewGuid(),
                     CampId = campId,
                     SubmitterUserId = submitterUserId,
-                    EventSettingsId = eventSettingsId
+                    EventSettingsId = eventSettingsId,
                 };
             var recurrenceChanged = true;
             if (row.Id.HasValue)

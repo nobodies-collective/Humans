@@ -687,7 +687,7 @@ public sealed class ServiceImageTests
                 Year = 2026,
                 PlacementImageStoragePath = placementPath,
                 CreatedAt = StartTime,
-                UpdatedAt = StartTime
+                UpdatedAt = StartTime,
             });
             await db.SaveChangesAsync();
         }
@@ -741,7 +741,7 @@ public sealed class ServiceImageTests
                     Year = year,
                     PlacementImageStoragePath = $"uploads/containers/{container.Id}/placement-{year}.jpg",
                     CreatedAt = StartTime,
-                    UpdatedAt = StartTime
+                    UpdatedAt = StartTime,
                 });
             db.ContainerPlacements.Add(new ContainerPlacement
             {
@@ -749,7 +749,7 @@ public sealed class ServiceImageTests
                 Year = 2026,
                 PlacementImageStoragePath = $"uploads/containers/{other.Id}/placement.jpg",
                 CreatedAt = StartTime,
-                UpdatedAt = StartTime
+                UpdatedAt = StartTime,
             });
             await db.SaveChangesAsync();
         }

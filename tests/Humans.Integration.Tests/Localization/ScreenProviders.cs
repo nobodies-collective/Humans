@@ -58,7 +58,7 @@ internal static class ScreenProviders
                 transactionValue = new { currency = "EUR", minors = 500 },
                 merchant = new { name = "Screen market" },
                 note = "Screen card purchase"
-            })
+            }),
         ]);
         card.SearchAccountsAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<PleoAccountWire>());
         card.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<PleoCategoryWire>());
@@ -88,7 +88,7 @@ internal static class ScreenProviders
                 Created = now,
                 AvailableOn = now,
                 Description = "Screen transaction",
-                Raw = "{}"
+                Raw = "{}",
             };
             payments.FetchAsync(Arg.Is<StripeMirrorAccount>(a => string.Equals(a.Id, Account, StringComparison.Ordinal)), Arg.Any<CancellationToken>())
                 .Returns(new StripeAccountFetch([fee], [], []));
@@ -118,7 +118,7 @@ internal static class ScreenProviders
             Currency = "EUR",
             TotalAmount = 100m,
             PurchasedAt = then,
-            SyncedAt = then
+            SyncedAt = then,
         };
         var archiveDb = sp.GetRequiredService<TicketsDbContext>();
         archiveDb.TicketOrders.Add(previous);
@@ -127,7 +127,7 @@ internal static class ScreenProviders
         {
             Id = Guid.NewGuid(), TicketOrderId = previous.Id, VendorTicketId = "old-ticket", VendorEventId = previous.VendorEventId,
             AttendeeName = previous.BuyerName, AttendeeEmail = previous.BuyerEmail, MatchedUserId = previous.MatchedUserId,
-            TicketTypeName = "Entry", Price = 100m, Barcode = "screen-volunteer", Status = TicketAttendeeStatus.Valid, SyncedAt = then
+            TicketTypeName = "Entry", Price = 100m, Barcode = "screen-volunteer", Status = TicketAttendeeStatus.Valid, SyncedAt = then,
         }]);
 
         var checkout = sp.GetRequiredService<ITicketCheckoutService>();

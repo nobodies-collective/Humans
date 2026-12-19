@@ -326,7 +326,7 @@ internal sealed class CityPlanningService(
         SpaceSize.Sqm1800 => 1800,
         SpaceSize.Sqm2200 => 2200,
         SpaceSize.Sqm2800 => 2800,
-        _ => null
+        _ => null,
     };
 
     /// <summary>The schedule counts from <paramref name="evt"/>'s gate opening.</summary>
@@ -549,7 +549,7 @@ internal sealed class CityPlanningService(
                     year = evt.Year,
                     eventName = evt.EventName,
                     areaSqm = p.AreaSqm
-                }
+                },
             };
         }).ToList();
 

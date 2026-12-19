@@ -67,7 +67,7 @@ public class CampAdminViewTests
             [
                 new() { Name = "A", Slug = "a", MemberCount = 3, JoinedMemberCount = 2, EeGrantedCount = 3, EeSlotCount = 4 },
                 new() { Name = "B", Slug = "b", MemberCount = 5, JoinedMemberCount = 4, EeGrantedCount = 8, EeSlotCount = 6 },
-            ]
+            ],
         };
 
         var html = await RenderAsync("Index", model);
@@ -92,7 +92,7 @@ public class CampAdminViewTests
             [
                 new() { CampMemberId = Guid.NewGuid(), HasEarlyEntry = false },
                 new() { CampMemberId = Guid.NewGuid(), HasEarlyEntry = true },
-            ]
+            ],
         };
         var html = await RenderAsync("Members", model, "Camp");
         var document = await new HtmlParser().ParseDocumentAsync(html);
@@ -115,13 +115,13 @@ public class CampAdminViewTests
             ("CampCompliance", "Compliance", new CampComplianceViewModel
             {
                 Event = selected, EventOptions = [selected], Roles = [],
-                Rows = [new("Camp", "camp", 1, 1, [])]
+                Rows = [new("Camp", "camp", 1, 1, [])],
             }),
             ("CampAdmin", "RoleDrillDown", new CampRoleDrillDownViewModel
             {
                 RouteKey = "lead", RoleName = "Lead", Event = selected, EventOptions = [selected],
                 Camps = [new("Camp", "camp", [])]
-            })
+            }),
         };
 
         foreach (var (controller, page, model) in pages)
@@ -152,13 +152,13 @@ public class CampAdminViewTests
             {
                 EventSettingsId = future.EventSettingsId, Name = "Autumn Camp", Year = 2026,
                 Members = [new CampMember { UserId = userId, Status = CampMemberStatus.Active }]
-            }]
+            }],
         });
         var camps = Substitute.For<ICampManagement>();
         camps.GetSettingsAsync().Returns(new CampSettingsInfo(2026, [2026])
         {
             ActiveEventSettingsId = active.EventSettingsId,
-            Events = [active, future]
+            Events = [active, future],
         });
         camps.GetCampsForEventAsync(active.EventSettingsId).Returns([]);
         camps.GetCampsForEventAsync(future.EventSettingsId).Returns([camp]);
@@ -175,7 +175,7 @@ public class CampAdminViewTests
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
                 }
-            }
+            },
         };
 
         var result = await component.InvokeAsync(userId, ProfileCardViewMode.Self);
@@ -202,11 +202,11 @@ public class CampAdminViewTests
             {
                 CampId = campId, EventSettingsId = eventId, Name = "Autumn Camp", Year = 2026,
                 Status = CampSeasonStatus.Active
-            }]
+            }],
         });
         var model = new MyCampsViewModel
         {
-            Plan = new MyCampingPlan(eventId, "Autumn", null, CampingVisibility.Private, null, false, camp.Seasons)
+            Plan = new MyCampingPlan(eventId, "Autumn", null, CampingVisibility.Private, null, false, camp.Seasons),
         };
         var html = await RenderAsync("Default", model, "Shared/Components/MyCamps");
         var document = await new HtmlParser().ParseDocumentAsync(html);

@@ -109,7 +109,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         [
             new CallToAction { Text = "Unsafe", Url = "javascript:alert(1)" },
             new CallToAction { Text = "Obfuscated", Url = "java\tscript:alert(1)" },
-            new CallToAction { Text = "Join", Url = "/join" }
+            new CallToAction { Text = "Join", Url = "/join" },
         ];
         SeedTeams(team);
 
@@ -141,7 +141,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             TeamId = team.Id,
             UserId = memberId,
             Role = TeamMemberRole.Member,
-            JoinedAt = Instant.FromUtc(2026, 1, 1, 0, 0)
+            JoinedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         });
         SeedTeams(team);
 
@@ -264,7 +264,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                 TeamId = child.Id,
                 UserId = memberId,
                 Role = child == zeta ? TeamMemberRole.Coordinator : TeamMemberRole.Member,
-                JoinedAt = child.CreatedAt
+                JoinedAt = child.CreatedAt,
             });
         SeedTeams(parent, zeta, alpha);
 
@@ -314,7 +314,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         teams[privateRoleChild.Id] = teams[privateRoleChild.Id] with
         {
             RoleDefinitions = [Definition("Private", 0, visible: false) with
-                { TeamId = privateRoleChild.Id, TeamName = privateRoleChild.Name, TeamSlug = privateRoleChild.Slug }],
+                { TeamId = privateRoleChild.Id, TeamName = privateRoleChild.Name, TeamSlug = privateRoleChild.Slug, }],
         };
         _innerTeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
 
@@ -383,7 +383,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             IsPublicPage = isPublicPage,
             IsHidden = isHidden,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0)
+            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         };
     }
 

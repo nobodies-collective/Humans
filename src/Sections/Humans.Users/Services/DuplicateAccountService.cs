@@ -105,7 +105,7 @@ internal sealed class DuplicateAccountService(
                         [
                             BuildAccountInfo(infoMap[id1]),
                             BuildAccountInfo(infoMap[id2])
-                        ]
+                        ],
                     };
                 }
             }
@@ -148,6 +148,6 @@ internal sealed class DuplicateAccountService(
             : info.State == UserState.Active ? "Active" : "Pending",
         LastSignIn = info.LastSignInAt,
         CreatedAt = info.CreatedAt,
-        HasProfile = info.Profile is not null
+        HasProfile = info.Profile is not null,
     };
 }

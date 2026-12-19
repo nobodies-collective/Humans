@@ -17,7 +17,7 @@ public class AdminNavCompositionTests
         new("Debug", [
             new("Logs",     "Debug", "Logs",    null, null, "icon", null),
             new("DB stats", "Debug", "DbStats", null, null, "icon", null)
-        ])
+        ]),
     ];
 
     [HumansFact]

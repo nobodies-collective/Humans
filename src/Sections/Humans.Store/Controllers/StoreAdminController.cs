@@ -35,7 +35,7 @@ internal sealed class StoreAdminController(
             EventLabel = eventName ?? key.Year.ToString(CultureInfo.InvariantCulture),
             EventSettingsId = key.EventSettingsId,
             Events = await events.ListAsync(),
-            Products = products
+            Products = products,
         });
     }
 
@@ -128,7 +128,7 @@ internal sealed class StoreAdminController(
             OrderableUntil = $"{key.Year}-12-31",
             IsActive = true,
             Events = await events.ListAsync(),
-            AccountChoices = await catalogService.GetAccountChoicesAsync()
+            AccountChoices = await catalogService.GetAccountChoicesAsync(),
         };
         return View("CatalogEdit", model);
     }
@@ -155,7 +155,7 @@ internal sealed class StoreAdminController(
             OrderableUntil = LocalDatePattern.Iso.Format(p.OrderableUntil),
             IsActive = p.IsActive,
             Events = await events.ListAsync(),
-            AccountChoices = await catalogService.GetAccountChoicesAsync()
+            AccountChoices = await catalogService.GetAccountChoicesAsync(),
         };
         return View("CatalogEdit", model);
     }
@@ -235,7 +235,7 @@ internal sealed class StoreAdminController(
             Rows = products.Select((p, i) => postedById.TryGetValue(p.Id, out var r)
                     ? new CatalogAccountsRow(i, p, r.Income, r.Cost, r.TeamUsage)
                     : new CatalogAccountsRow(i, p, p.HoldedRevenueAccountNum, p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum))
-                .ToList()
+                .ToList(),
         };
     }
 

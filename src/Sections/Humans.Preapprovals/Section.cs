@@ -29,7 +29,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs, ISect
     [
         AdminGroup([
             AdminLink<PreapprovalsAdminController>("Programs", nameof(PreapprovalsAdminController.Index), "fa-solid fa-stamp", PreapprovalsPolicies.Manage)
-        ])
+        ]),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)

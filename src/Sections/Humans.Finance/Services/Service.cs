@@ -2184,7 +2184,7 @@ internal sealed class Service(
             {
                 (_, 0) => "Every transfer in that file is already booked. Nothing was posted.",
                 (0, _) => "Every transfer in that file was withdrawn. Nothing was posted.",
-                var (bookedCount, withdrawnCount) => $"Nothing is left to post: {bookedCount} transfer(s) in that file are already booked and {withdrawnCount} withdrawn."
+                var (bookedCount, withdrawnCount) => $"Nothing is left to post: {bookedCount} transfer(s) in that file are already booked and {withdrawnCount} withdrawn.",
             });
         var unmatched = unbooked.Where(r => !r.CanBook).ToList();
         if (unmatched.Count > 0)

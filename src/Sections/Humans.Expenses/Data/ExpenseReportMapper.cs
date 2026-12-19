@@ -61,6 +61,6 @@ internal static class ExpenseReportMapper
                     HoldedUploadedAt = l.Attachment.HoldedUploadedAt
                 },
             SortOrder = l.SortOrder
-        }).ToList()
+        }).ToList(),
     };
 }

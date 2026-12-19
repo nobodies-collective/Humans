@@ -36,7 +36,7 @@ internal sealed class TicketsOnsiteAdminController(
             {
                 CampNames = r.CampNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
                 TeamNames = r.TeamNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
-                RoleNames = r.RoleNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList()
+                RoleNames = r.RoleNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
             })
             .ToList();
 

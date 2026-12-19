@@ -49,7 +49,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         Stop,
         Cancel,
         Peek,
-        Ballots
+        Ballots,
     }
 
     public enum MemberOperation
@@ -58,7 +58,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         Details,
         Ballot,
         Results,
-        ResultsCsv
+        ResultsCsv,
     }
 
     private readonly AssemblyVoteServiceFixture _fx = new();
@@ -86,7 +86,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             HttpContext = new DefaultHttpContext
             {
                 User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-            }
+            },
         };
         var controller = new GovernanceVotesController(_fx.Users, votes,
             Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting(),
@@ -125,14 +125,14 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
         };
         var controller = new GovernanceVotesController(_fx.Users, _fx.Service, localizer,
             NullLogger<GovernanceVotesController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
         var abstain = string.Equals(scenario, "abstain", StringComparison.Ordinal);
         var missingKey = string.Equals(scenario, "missing-key", StringComparison.Ordinal);
@@ -144,7 +144,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         {
             VoteId = vote.Id,
             Choice = abstain ? AssemblyBallotChoice.Abstain : AssemblyBallotChoice.Ranked,
-            RankedOptions = [new() { OptionKey = "a", Selection = 1 }, new() { OptionKey = "b", Selection = null }]
+            RankedOptions = [new() { OptionKey = "a", Selection = 1 }, new() { OptionKey = "b", Selection = null }],
         };
 
         if (missingKey) form.RankedOptions[1].OptionKey = null!; // MVC can bind an empty non-nullable string as null.
@@ -328,7 +328,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["en"] = new string('t', 201)
-            }
+            },
         };
 
         var (voteId, _) = await _fx.Service.CreateDraftAsync(
@@ -349,7 +349,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             {
                 ["en"] = "Test vote",
                 ["es"] = new string('t', 201)
-            }
+            },
         };
 
         var (voteId, _) = await _fx.Service.CreateDraftAsync(
@@ -413,7 +413,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []) with
         {
-            InfoUrl = "https://example.org/" + new string('u', 2000)
+            InfoUrl = "https://example.org/" + new string('u', 2000),
         };
 
         var (voteId, _) = await _fx.Service.CreateDraftAsync(
@@ -429,7 +429,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []) with
         {
-            OfficialCulture = new string('x', 11)
+            OfficialCulture = new string('x', 11),
         };
 
         var (voteId, _) = await _fx.Service.CreateDraftAsync(
@@ -444,7 +444,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.RankedChoice, ["a", "b"]) with
         {
-            RequiredMajority = RequiredMajority.TwoThirds
+            RequiredMajority = RequiredMajority.TwoThirds,
         };
 
         var (voteId, _) = await _fx.Service.CreateDraftAsync(
@@ -461,7 +461,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []) with
         {
-            Kind = (AssemblyVoteKind)99
+            Kind = (AssemblyVoteKind)99,
         };
 
         var (voteId, _) = await _fx.Service.CreateDraftAsync(
@@ -534,7 +534,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Id = Guid.NewGuid(),
             VoteId = vote.Id,
             AdminUserId = officer,
-            PeekedAt = _fx.Clock.GetCurrentInstant()
+            PeekedAt = _fx.Clock.GetCurrentInstant(),
         });
         await _fx.Db.SaveChangesAsync();
 
@@ -935,7 +935,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var actorId = Guid.NewGuid();
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         _fx.Users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
@@ -943,7 +943,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         if (malformed) controller.ModelState.AddModelError(nameof(model.Kind), "Invalid value.");
         _fx.Audit.ClearReceivedCalls();
@@ -998,7 +998,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             BallotDisclosure = disclosure,
             ClosesAt = new LocalDateTime(2026, 9, 2, 15, 0),
             Options = [new() { Key = "a", Label = new(StringComparer.Ordinal) { ["en"] = "A", ["es"] = "A" } },
-                new() { Key = "b", Label = new(StringComparer.Ordinal) { ["en"] = "B", ["es"] = "B" } }]
+                new() { Key = "b", Label = new(StringComparer.Ordinal) { ["en"] = "B", ["es"] = "B" } }],
         };
         var voteId = edit ? (await _fx.Service.CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone), actor)).VoteId : null;
         if (edit) voteId.Should().NotBeNull();
@@ -1008,7 +1008,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var http = new DefaultHttpContext
         {
             RequestServices = services,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         _fx.Users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
@@ -1017,7 +1017,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
@@ -1036,14 +1036,14 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             ["Options[0].Label[es]"] = "A",
             ["Options[1].Key"] = "b",
             ["Options[1].Label[en]"] = "B",
-            ["Options[1].Label[es]"] = "B"
+            ["Options[1].Label[es]"] = "B",
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(AssemblyVoteDraftFormViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(AssemblyVoteDraftFormViewModel)
+            CacheToken = typeof(AssemblyVoteDraftFormViewModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -1176,7 +1176,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 new AssemblyVoteDraftOption("a", 0,
                     new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Option A" }),
                 new AssemblyVoteDraftOption("b", 1,
-                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)),
             ]);
 
         var (voteId, _) = await _fx.Service.CreateDraftAsync(
@@ -1227,7 +1227,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         tracked.Title = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["en"] = "Test vote",
-            ["es"] = "Mi propio título"
+            ["es"] = "Mi propio título",
         });
         await _fx.Db.SaveChangesAsync();
         _fx.Db.ChangeTracker.Clear();
@@ -1291,7 +1291,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 tracked.Title = new GovernanceLocalizedText(
                     new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
-                        ["en"] = "The motion the Board actually wants"
+                        ["en"] = "The motion the Board actually wants",
                     });
                 tracked.UpdatedAt = _fx.Clock.GetCurrentInstant() + Duration.FromMinutes(5);
                 await _fx.Db.SaveChangesAsync();
@@ -1413,7 +1413,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Id = Guid.NewGuid(),
             VoteId = vote.Id,
             AdminUserId = source,
-            PeekedAt = _fx.Clock.GetCurrentInstant()
+            PeekedAt = _fx.Clock.GetCurrentInstant(),
         });
         await _fx.Db.SaveChangesAsync();
         _fx.Db.ChangeTracker.Clear();
@@ -1554,7 +1554,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 Key = "c",
                 Order = 0,
                 Label = new GovernanceLocalizedText(
-                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "C" })
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "C" }),
             }]);
 
         written.Should().BeFalse();
@@ -1620,7 +1620,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 Id = Guid.NewGuid(),
                 VoteId = vote.Id,
                 UserId = Guid.NewGuid(),
-                IsOfficial = true
+                IsOfficial = true,
             }]);
 
         written.Should().BeFalse();
@@ -1895,7 +1895,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id);
         stored.Title = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["en"] = legacyTitle
+            ["en"] = legacyTitle,
         });
         await _fx.Db.SaveChangesAsync();
         _fx.Db.ChangeTracker.Clear();
@@ -2187,7 +2187,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.StubActiveUsers(member);
         var info = (await _fx.Users.GetUserInfosAsync([member]))[member]
             with
-        { PreferredLanguage = language };
+        { PreferredLanguage = language, };
         _fx.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [member] = info }));
@@ -2711,7 +2711,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 Id = Guid.NewGuid(),
                 VoteId = vote.Id,
                 UserId = Guid.NewGuid(),
-                IsOfficial = true
+                IsOfficial = true,
             }]);
 
         written.Should().BeFalse();
@@ -2821,7 +2821,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 Id = Guid.NewGuid(),
                 VoteId = vote.Id,
                 AdminUserId = Guid.NewGuid(),
-                PeekedAt = _fx.Clock.GetCurrentInstant()
+                PeekedAt = _fx.Clock.GetCurrentInstant(),
             });
 
         recorded.Should().BeFalse();
