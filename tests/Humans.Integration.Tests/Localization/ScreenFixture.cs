@@ -40,7 +40,7 @@ internal sealed record ScreenFixture(
             guide.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns("# Synthetic reference");
             guide.ListMarkdownPathsAsync(Arg.Any<CancellationToken>())
-                .Returns(((IReadOnlyList<string>)Array.Empty<string>(), true));
+                .Returns(((IReadOnlyList<string>)[], true));
             guide.ListMarkdownStemsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<string>());
             services.RemoveAll<IGuideContentSource>();
             services.AddSingleton(guide);

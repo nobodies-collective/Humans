@@ -959,7 +959,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         stored.Kind.Should().Be(malformed ? AssemblyVoteKind.RankedChoice : AssemblyVoteKind.YesNo);
         var keys = await _fx.Db.AssemblyVoteOptions.AsNoTracking().Where(o => o.VoteId == vote.Id)
             .Select(o => o.Key).ToListAsync();
-        keys.Should().BeEquivalentTo(malformed ? ["a", "b"] : Array.Empty<string>());
+        keys.Should().BeEquivalentTo(malformed ? ["a", "b"] : []);
         if (malformed) _fx.Audit.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -1078,7 +1078,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         stored.BallotDisclosure.Should().Be(disclosure);
         stored.OfficialCulture.Should().Be(culture);
         (await _fx.Db.AssemblyVoteOptions.AsNoTracking().Where(o => o.VoteId == stored.Id).Select(o => o.Key).ToListAsync())
-            .Should().BeEquivalentTo(ranked ? ["a", "b"] : Array.Empty<string>());
+            .Should().BeEquivalentTo(ranked ? ["a", "b"] : []);
     }
 
     [HumansFact]

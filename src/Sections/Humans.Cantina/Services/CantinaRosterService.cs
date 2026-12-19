@@ -110,7 +110,7 @@ internal sealed class CantinaRosterService(
             .Select(id => dietById[id]).ToList();
 
         var weekDays = weekStartDate is null
-            ? Array.Empty<LocalDate>()
+            ? []
             : Enumerable.Range(0, DaysPerWeek)
                 .Select(i => weekStartDate.Value.PlusDays(i)).ToArray();
 
