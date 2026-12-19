@@ -33,6 +33,7 @@ public sealed class Section :
     ISectionHelp,
     ISectionAdminNav,
     ISectionBackfills,
+    ISectionHandovers,
     ISectionRoles,
     IUserPart
 {
@@ -131,6 +132,8 @@ public sealed class Section :
             "SystemRoleService.EndRetiredRolesAsync and GetActiveRowsUnderRetiredNamesAsync",
             RetiredStatusAsync, RetiredApplyAsync),
     ];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [RoleKeyDefaultsHandover.FromCode];
 
     private static async Task<BackfillStatus> StatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["User", "Stored role", "Current role", "Valid to"],
