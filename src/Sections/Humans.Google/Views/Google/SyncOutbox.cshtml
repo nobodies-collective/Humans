@@ -25,7 +25,7 @@
 
 @if (failedPermanently.Count > 0)
 {
-    <div class="alert alert-danger d-flex justify-content-between align-items-start">
+    <div class="alert alert-danger d-flex justify-content-between align-items-start" role="alert">
         <div>
             <i class="fa-solid fa-triangle-exclamation me-1"></i>
             <strong>@failedPermanently.Count permanently failed event(s)</strong> require manual attention.
@@ -43,17 +43,17 @@
 <ul class="nav nav-tabs mb-3" role="tablist">
     <li class="nav-item">
         <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#failed-tab" type="button">
-            Failed <span class="badge bg-danger ms-1">@failedPermanently.Count</span>
+            Failed <span class="badge bg-secondary ms-1">@failedPermanently.Count</span>
         </button>
     </li>
     <li class="nav-item">
         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pending-tab" type="button">
-            Pending <span class="badge bg-warning text-dark ms-1">@pending.Count</span>
+            Pending <span class="badge bg-secondary ms-1">@pending.Count</span>
         </button>
     </li>
     <li class="nav-item">
         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#processed-tab" type="button">
-            Processed <span class="badge bg-success ms-1">@processed.Count</span>
+            Processed <span class="badge bg-secondary ms-1">@processed.Count</span>
         </button>
     </li>
 </ul>
