@@ -78,7 +78,7 @@ internal sealed class SystemRoleService(
             ? new Dictionary<Guid, UserInfo>()
             : await userService.GetUserInfosAsync(userIds, ct);
 
-        return assignments.Select(assignment =>
+        return [.. assignments.Select(assignment =>
         {
             users.TryGetValue(assignment.UserId, out var user);
             return new SystemRoleSummarySnapshot(
@@ -90,7 +90,7 @@ internal sealed class SystemRoleService(
             assignment.ValidTo,
             assignment.Notes,
             assignment.CreatedByUserId);
-        }).ToList();
+        })];
     }
 
     public async Task<SystemRoleResult> AssignRoleAsync(
@@ -132,7 +132,7 @@ internal sealed class SystemRoleService(
             ValidFrom = now,
             Notes = notes,
             CreatedAt = now,
-            CreatedByUserId = assignerId
+            CreatedByUserId = assignerId,
         };
 
         await repository.AddAsync(systemRole, ct);
@@ -285,19 +285,16 @@ internal sealed class SystemRoleService(
     {
         var now = clock.GetCurrentInstant();
         var all = await repository.GetByUserIdAsync(userId, ct);
-        return all
+        return [.. all
             .Where(ra => ra.IsActive(now))
-            .Select(ra => new SystemRoleSnapshot(ra.RoleName, ra.ValidTo))
-            .ToList();
+            .Select(ra => new SystemRoleSnapshot(ra.RoleName, ra.ValidTo))];
     }
 
     public Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default) =>
         repository.GetActiveCountsByRoleAsync(clock.GetCurrentInstant(), ct);
 
     public async Task<IReadOnlyList<SystemRolePermissionRow>> GetRolePermissionsAsync(CancellationToken ct = default) =>
-        (await repository.GetRolePermissionsAsync(ct))
-            .Select(p => new SystemRolePermissionRow(p.Id, p.RoleName, p.PermissionKey))
-            .ToList();
+        [.. (await repository.GetRolePermissionsAsync(ct)).Select(p => new SystemRolePermissionRow(p.Id, p.RoleName, p.PermissionKey))];
 
     public async Task<bool> SetRolePermissionsAsync(
         string roleName, IReadOnlyCollection<string> permissionKeys, CancellationToken ct = default)
@@ -358,7 +355,7 @@ internal sealed class SystemRoleService(
         {
             ra.RoleName,
             ValidFrom = ra.ValidFrom.ToIso8601(),
-            ValidTo = ra.ValidTo.ToIso8601()
+            ValidTo = ra.ValidTo.ToIso8601(),
         }).ToList();
 
         return [new UserDataSlice(SystemRoles, shaped)];
@@ -371,7 +368,7 @@ internal sealed class SystemRoleService(
                 "Partially retained: expired role rows (role name + validity dates, keyed to the " +
                 "user id the Users section tombstones) stay as the association's record of who " +
                 "held which governance office — Ley Orgánica 1/2002 Arts. 11 and 14, GDPR " +
-                "Art. 17(3)(b). Every still-active assignment is ended immediately."
+                "Art. 17(3)(b). Every still-active assignment is ended immediately.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

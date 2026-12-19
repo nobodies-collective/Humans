@@ -40,7 +40,7 @@ internal sealed class TicketsSupportAdminController(
                     .OrderBy(ticket => ticket.IssuedAt).ToLookup(t => t.OrderId);
                 hits.AddRange((await checkout.GetOrdersForSettingsAsync(ticketing.Id))
                     .Where(o => TicketSupportReports.Matches(o, tickets[o.Id], query))
-                    .Select(o => new OrderSearchHit(o, tickets[o.Id].ToList(), eventName)));
+                    .Select(o => new OrderSearchHit(o, [.. tickets[o.Id]], eventName)));
             }
         }
         var newest = hits.OrderByDescending(h => h.Order.CreatedAt).Take(TicketSupportReports.MaxHits).ToList();
@@ -96,7 +96,7 @@ internal sealed class TicketsSupportAdminController(
         var progress = await checkout.GetCancellationProgressAsync(id);
         if (ticketing is null || progress is null)
             return NotFound();
-        progress = progress with { RefundsSince = progress.RefundsSince.OrderBy(row => row.State).ToList() };
+        progress = progress with { RefundsSince = [.. progress.RefundsSince.OrderBy(row => row.State)] };
         return View("~/Views/Tickets/Admin/Sales/Cancel.cshtml", new CancelViewModel(
             id, await EventNameAsync(ticketing), ticketing.PlatformKey, progress));
     }
@@ -124,10 +124,9 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetResaleOpen(Guid id, [BindRequired] bool open)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed resale control for sale {SaleId} by {ActorUserId}", id, userId);
+            logger.LogWarning("Rejected malformed resale control for sale {SaleId} by {ActorUserId}", id, CurrentUserId);
             return BadRequest(ModelState);
         }
 
@@ -157,10 +156,9 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DecideCompanion(Guid id, Guid requestId, [BindRequired] bool approve, string? note)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed companion decision for request {RequestId} by {ActorUserId}", requestId, userId);
+            logger.LogWarning("Rejected malformed companion decision for request {RequestId} by {ActorUserId}", requestId, CurrentUserId);
             return BadRequest(ModelState);
         }
 
@@ -187,10 +185,10 @@ internal sealed class TicketsSupportAdminController(
             evt?.TimeZone ?? DateTimeZone.Utc);
         report = report with
         {
-            ByPrice = report.ByPrice.OrderByDescending(row => row.Count).ThenBy(row => row.Label, StringComparer.Ordinal).ToList(),
-            DonationsByPurpose = report.DonationsByPurpose.OrderBy(row => row.Purpose, StringComparer.Ordinal).ToList(),
-            RefundsByState = report.RefundsByState.OrderBy(row => row.State).ToList(),
-            ResaleByState = report.ResaleByState.OrderBy(row => row.State).ToList(),
+            ByPrice = [.. report.ByPrice.OrderByDescending(row => row.Count).ThenBy(row => row.Label, StringComparer.Ordinal)],
+            DonationsByPurpose = [.. report.DonationsByPurpose.OrderBy(row => row.Purpose, StringComparer.Ordinal)],
+            RefundsByState = [.. report.RefundsByState.OrderBy(row => row.State)],
+            ResaleByState = [.. report.ResaleByState.OrderBy(row => row.State)],
         };
         return View("~/Views/Tickets/Admin/Sales/Report.cshtml",
             new ReportViewModel(id, evt?.EventName ?? ticketing.EventSettingsId.ToString(), ticketing.Capacity, report));
@@ -235,13 +233,13 @@ internal sealed class TicketsSupportAdminController(
     {
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed ticket void for {TicketId} by {UserId}", ticketId, GetCurrentUserId());
+            logger.LogWarning("Rejected malformed ticket void for {TicketId} by {UserId}", ticketId, CurrentUserId);
             return BadRequest(ModelState);
         }
         var refundMinor = 0L;
         if (!noRefund && (!SalesEditForm.TryMinor(refund, out refundMinor) || refundMinor <= 0))
         {
-            logger.LogWarning("Rejected void refund amount for ticket {TicketId} by {UserId}", ticketId, GetCurrentUserId());
+            logger.LogWarning("Rejected void refund amount for ticket {TicketId} by {UserId}", ticketId, CurrentUserId);
             SetError("Enter the amount to refund, or choose 'No refund' to void without one. Nothing was voided.");
             return RedirectToAction(nameof(Ticket), new { orderId, ticketId });
         }

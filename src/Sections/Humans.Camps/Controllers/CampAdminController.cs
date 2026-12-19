@@ -30,8 +30,6 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(Guid seasonId, string? notes)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         var result = await campService.ApproveSeasonAsync(seasonId, notes);
         if (result.Succeeded)
         {
@@ -39,7 +37,7 @@ internal sealed class CampAdminController(
         }
         else
         {
-            logger.LogWarning("Failed to approve camp season {SeasonId} for admin {UserId}: {Reason}", seasonId, userId, result.ErrorMessage);
+            logger.LogWarning("Failed to approve camp season {SeasonId} for admin {UserId}: {Reason}", seasonId, CurrentUserId, result.ErrorMessage);
             SetError(result.ErrorMessage!);
         }
 
@@ -51,8 +49,6 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(Guid seasonId, string notes)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         if (string.IsNullOrWhiteSpace(notes))
         {
             SetError("Rejection notes are required.");
@@ -66,7 +62,7 @@ internal sealed class CampAdminController(
         }
         else
         {
-            logger.LogWarning("Failed to reject camp season {SeasonId} for admin {UserId}: {Reason}", seasonId, userId, result.ErrorMessage);
+            logger.LogWarning("Failed to reject camp season {SeasonId} for admin {UserId}: {Reason}", seasonId, CurrentUserId, result.ErrorMessage);
             SetError(result.ErrorMessage!);
         }
 
@@ -78,8 +74,6 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OpenSeason(Guid eventSettingsId)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         await campService.OpenSeasonAsync(eventSettingsId);
         SetSuccess("Camp registration opened.");
         // Posted from the /Settings#barrios tab, so post-redirect-get lands back there.
@@ -91,8 +85,6 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegistrationInfo(Guid eventSettingsId, string? registrationInfo)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         await campService.SetRegistrationInfoAsync(eventSettingsId, registrationInfo);
         SetSuccess("Registration info saved.");
         return Redirect("/Settings#barrios");
@@ -103,8 +95,6 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CloseSeason(Guid eventSettingsId)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         await campService.CloseSeasonAsync(eventSettingsId);
         SetSuccess("Camp registration closed.");
         // Posted from the /Settings#barrios tab, so post-redirect-get lands back there.
@@ -116,7 +106,6 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetNameLockDate([BindRequired] Guid eventSettingsId, string lockDate)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var parseResult = NodaTime.Text.LocalDatePattern.Iso.Parse(lockDate);
@@ -137,7 +126,6 @@ internal sealed class CampAdminController(
     public async Task<IActionResult> SetCampSeasonEeSlotCount(
         Guid seasonId, [BindRequired] int slotCount)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var result = await campService.SetCampSeasonEeSlotCountAsync(
@@ -150,7 +138,7 @@ internal sealed class CampAdminController(
         {
             logger.LogWarning(
                 "Failed to set EE slot count on season {SeasonId} for actor {UserId}: {Reason}",
-                seasonId, userId, result.ErrorMessage);
+                seasonId, CurrentUserId, result.ErrorMessage);
             SetError(result.ErrorMessage!);
         }
 
@@ -162,8 +150,6 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reactivate(Guid seasonId, string? returnSlug)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         var result = await campService.ReactivateSeasonAsync(seasonId);
         if (result.Succeeded)
         {
@@ -184,9 +170,7 @@ internal sealed class CampAdminController(
     [Authorize(Policy = CampsPolicies.Manage)]
     public async Task<IActionResult> ExportCamps()
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-
-        var export = await campCsvExportBuilder.BuildAsync(actorId);
+        var export = await campCsvExportBuilder.BuildAsync(CurrentUserId);
         return File(export.Content, export.ContentType, export.FileName);
     }
 
@@ -195,8 +179,6 @@ internal sealed class CampAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Delete([FromForm] Guid campId)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         var result = await campService.DeleteCampAsync(campId);
         if (result.Succeeded)
         {
@@ -264,14 +246,12 @@ internal sealed class CampAdminController(
             Event = data.Event,
             GroupEmail = data.GroupEmail,
             EventOptions = events,
-            Camps = data.Rows
+            Camps = [.. data.Rows
                 .OrderBy(r => r.CampName, StringComparer.OrdinalIgnoreCase)
                 .Select(r => new CampRoleDrillDownCampRowViewModel(
-                    r.CampName, r.CampSlug, r.Assignees
+                    r.CampName, r.CampSlug, [.. r.Assignees
                         .OrderBy(a => a.AssignedAt)
-                        .Select(a => a.UserId)
-                        .ToList()))
-                .ToList(),
+                        .Select(a => a.UserId)]))],
         };
         return View("RoleDrillDown", vm);
     }
@@ -288,8 +268,6 @@ internal sealed class CampAdminController(
         if (!ModelState.IsValid)
             return View("RoleForm", form);
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         try
         {
             var input = new CampRoleDefinitionInput(
@@ -297,7 +275,7 @@ internal sealed class CampAdminController(
             var result = await campRoleService.CreateDefinitionAsync(input);
             if (!result.Succeeded)
             {
-                logger.LogWarning("CreateRole rejected for actor {UserId}: {Reason}", userId, result.ErrorMessage);
+                logger.LogWarning("CreateRole rejected for actor {UserId}: {Reason}", CurrentUserId, result.ErrorMessage);
                 ModelState.AddModelError(string.Empty, result.ErrorMessage!);
                 return View("RoleForm", form);
             }
@@ -339,8 +317,6 @@ internal sealed class CampAdminController(
         if (!ModelState.IsValid)
             return View("RoleForm", form);
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         try
         {
             var input = new CampRoleDefinitionInput(
@@ -359,7 +335,7 @@ internal sealed class CampAdminController(
 
             if (result.Status == UpdateCampRoleDefinitionStatus.Rejected)
             {
-                logger.LogWarning("EditRole rejected for role {RoleId} by actor {UserId}: {Reason}", id, userId, result.ErrorMessage);
+                logger.LogWarning("EditRole rejected for role {RoleId} by actor {UserId}: {Reason}", id, CurrentUserId, result.ErrorMessage);
                 ModelState.AddModelError(string.Empty, result.ErrorMessage!);
                 return View("RoleForm", form);
             }
@@ -379,8 +355,6 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeactivateRole(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         var ok = await campRoleService.DeactivateDefinitionAsync(id);
         if (!ok) return NotFound();
         SetSuccess("Camp role deactivated.");
@@ -392,8 +366,6 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ReactivateRole(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         var ok = await campRoleService.ReactivateDefinitionAsync(id);
         if (!ok) return NotFound();
         SetSuccess("Camp role reactivated.");
@@ -405,8 +377,6 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SeedSystemRoles()
     {
-        if (GetCurrentUserId() is null) return Unauthorized();
-
         var definitionsCreated = await campRoleService.SeedSystemRolesAsync();
         SetSuccess($"System roles: {definitionsCreated} created.");
         return RedirectToAction(nameof(Index));

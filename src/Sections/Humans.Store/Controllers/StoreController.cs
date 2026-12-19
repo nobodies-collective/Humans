@@ -52,9 +52,9 @@ internal sealed class StoreController(
         var model = new IndexViewModel
         {
             EventLabel = pageData.EventName ?? pageData.Year.ToString(CultureInfo.InvariantCulture),
-            Catalog = pageData.Catalog.OrderBy(p => p.Name, StringComparer.Ordinal).ToList(),
+            Catalog = [.. pageData.Catalog.OrderBy(p => p.Name, StringComparer.Ordinal)],
             Counterparties = pageData.Counterparties,
-            CanManageByCounterparty = canManage
+            CanManageByCounterparty = canManage,
         };
         return View(model);
     }
@@ -81,7 +81,7 @@ internal sealed class StoreController(
         var model = new OrderViewModel
         {
             Order = pageData.Order,
-            Catalog = catalog.OrderBy(p => p.Name, StringComparer.Ordinal).ToList(),
+            Catalog = [.. catalog.OrderBy(p => p.Name, StringComparer.Ordinal)],
             CanEdit = pageData.CanEdit,
             CanPay = pageData.CanPay,
             IsStripeConfigured = pageData.IsStripeConfigured,
@@ -90,7 +90,7 @@ internal sealed class StoreController(
             CanRecordPayment = canRecordPayment,
             CanRecordFinancePayment = canRecordFinancePayment,
             CanDeletePayment = canDeletePayment,
-            RemovableLineIds = removableLineIds
+            RemovableLineIds = removableLineIds,
         };
         if (model.CanIssueInvoice)
             model.InvoicePlan = await invoiceService.GetInvoicePlanAsync(order.Id);
@@ -279,7 +279,7 @@ internal sealed class StoreController(
             ModelState.AddModelError(nameof(amountEur), localizer["Store_PaymentPositive"].Value);
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed Store payment form for order {OrderId} by {UserId}", id, GetCurrentUserId());
+            logger.LogWarning("Rejected malformed Store payment form for order {OrderId} by {UserId}", id, CurrentUserId);
             return BadRequest(ModelState);
         }
 

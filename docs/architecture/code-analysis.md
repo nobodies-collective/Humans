@@ -22,6 +22,21 @@ Runs during `dotnet build`:
 
 <!-- /freshness:auto -->
 
+## Enforced C# syntax style
+
+`.editorconfig` raises these to `warning`, so the build fails on them. One style, so every session writes and reads the same code:
+
+| Rule | Style |
+|---|---|
+| `MA0007` | A multiline list ends with a comma |
+| `IDE0300`–`IDE0305` | Collections are collection expressions: `[a, b]`, `[]`, `[.. items]` |
+| `IDE0090` | `new()` where the declaration already names the type |
+| `IDE0078` | Several comparisons of one value are one pattern: `x is A or B` |
+| `IDE0057` | A slice is a range (`text[1..]`), not `Substring` |
+| `IDE0290` | A constructor that only stores its parameters is a primary constructor |
+
+Each has a fixer: `dotnet format style Humans.slnx --diagnostics <id> --severity warn` (`dotnet format analyzers` for `MA0007`). Migrations are `generated_code` and exempt.
+
 ## Test attribute policy: HumansFact / HumansTheory
 
 Test projects ban xUnit's bare `[Fact]` and `[Theory]` via
@@ -120,8 +135,9 @@ HUM0070 | Screen rule R86: an inline event handler attribute (`onclick=` and the
 HUM0071 | Screen rule R87: a boolean attribute (`disabled`, `checked`, …) given a string that renders it either way (`c ? "x" : ""`, `flag.ToString()`). A bool is safe: Razor drops the attribute for `false` | Info
 HUM0072 | `TempData` is written with the `SuccessMessage`, `ErrorMessage` or `InfoMessage` key outside `HumansControllerBase`. Set the banner with `SetSuccess` / `SetError` / `SetInfo` | Error
 HUM0073 | A namespace has a segment named `System` below its root (`Humans.X.Configurations.System`). It shadows the BCL for every sibling: `System.Linq` there resolves to the inner namespace first. Name the folder `SystemSettings`, `Platform` or `Infra` | Error
+HUM0074 | In a `HumansControllerBase` controller, the nullable `GetCurrentUserId()` is read outside an `[AllowAnonymous]` action or controller. Behind `[Authorize]` the id is never missing: read `CurrentUserId`, which has no null case to guard. `ApiControllerBase` endpoints are out of scope | Error
 
-> The next free id is **HUM0074** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040 unused — all retired, not reassigned: 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `memory/architecture/section-public-contract.md`), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
+> The next free id is **HUM0075** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040 unused — all retired, not reassigned: 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `memory/architecture/section-public-contract.md`), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
 
 Authoritative declaration: `src/Humans.Analyzers/AnalyzerReleases.Unshipped.md`
 (plus `AnalyzerReleases.Shipped.md` once we cut a 1.0).
