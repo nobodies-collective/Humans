@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
+using Humans.Auth.Data;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
@@ -70,6 +71,22 @@ public class SectionRolesTests
         lost.Should().BeEmpty(
             because: "a stored role name that no longer resolves silently strips the role from everyone holding it; "
                    + "rename with a handover that rewrites the rows");
+    }
+
+    /// <summary>Retired handovers rerun at every start-up, so a role declared under a frozen name loses its holders on every boot.</summary>
+    [HumansFact]
+    public void DeclaredRoles_FrozenHandoverName_IsRefused()
+    {
+        var frozen = RoleRenamesHandover.Renames.Select(r => (Name: r.Former, Handover: RoleRenamesHandover.Key))
+            .Concat(RetiredRolesHandover.Names.Select(n => (Name: n, Handover: RetiredRolesHandover.Key)))
+            .ToList();
+
+        var reused = Catalog.Roles
+            .SelectMany(role => frozen.Where(f => string.Equals(f.Name, role.Name, StringComparison.Ordinal))
+                .Select(f => $"{role.Name} (frozen by {f.Handover})"))
+            .ToList();
+
+        reused.Should().BeEmpty(because: "a name an Auth handover rewrites or ends is never declared as a role again");
     }
 
     [HumansFact]

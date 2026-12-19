@@ -5,30 +5,38 @@ namespace Humans.Auth.Data;
 
 /// <summary>
 /// Rewrites system roles stored under a role's old name to its current one, ended rows included, so history reads
-/// under the current name. A handover, so a deployment that never pressed the button still gets it once retired.
+/// under the current name.
 /// </summary>
 internal static class RoleRenamesHandover
 {
     internal const string Key = "auth.role-renames";
 
-    // Frozen: the renames shipped up to the handover's retirement. Reads only the stored name, never the catalog, so a
-    // later rename brings its own handover. auth_role_permissions postdates every rename here.
-    private const string Renames = """
+    /// <summary>
+    /// Frozen: never read from the catalog, so a later rename brings its own handover. No role may be declared under a
+    /// former name: start-up would rewrite its rows on every boot. auth_role_permissions postdates every rename here.
+    /// </summary>
+    internal static readonly IReadOnlyList<(string Former, string Current)> Renames =
+    [
+        ("HumanAdmin", "UsersAdmin"),
+        ("CampAdmin", "CampsAdmin"),
+        ("TicketAdmin", "TicketsAdmin"),
+        ("VolunteerCoordinator", "ShiftsAdmin"),
+        ("EETeamAdmin", "EarlyEntryAdmin"),
+        ("ConsentCoordinator", "ConsentAdmin"),
+    ];
+
+    // Fixed identifiers from the list above; nothing else reaches the SQL.
+    private static readonly string RenamesTable = $"""
         renames AS (
-            SELECT * FROM (VALUES
-                ('HumanAdmin', 'UsersAdmin'),
-                ('CampAdmin', 'CampsAdmin'),
-                ('TicketAdmin', 'TicketsAdmin'),
-                ('VolunteerCoordinator', 'ShiftsAdmin'),
-                ('EETeamAdmin', 'EarlyEntryAdmin'),
-                ('ConsentCoordinator', 'ConsentAdmin')) AS v(stored, current_name))
+            SELECT * FROM (VALUES {string.Join(", ", Renames.Select(r => $"('{r.Former}', '{r.Current}')"))})
+                AS v(stored, current_name))
         """;
 
     internal static readonly Handover Handover = new(Key, "Auth",
-        "Rewrite system roles stored under a former role name (HumanAdmin, CampAdmin, TicketAdmin, VolunteerCoordinator, EETeamAdmin, ConsentCoordinator) to the current name",
-        "Nothing: once production reports done it is marked Retired, so start-up runs it on every other deployment",
+        $"Rewrite system roles stored under a former role name ({string.Join(", ", Renames.Select(r => r.Former))}) to the current name",
+        "Nothing: start-up runs it on every other deployment",
         $"""
-        WITH {Renames}
+        WITH {RenamesTable}
         SELECT a."UserId" AS "User", a."RoleName" AS "Stored role", r.current_name AS "Current role",
             coalesce(a."ValidTo"::text, 'open') AS "Valid to"
         FROM auth_role_assignments a
@@ -37,7 +45,7 @@ internal static class RoleRenamesHandover
         """,
         [
             $"""
-            WITH {Renames},
+            WITH {RenamesTable},
             changed AS (
                 UPDATE auth_role_assignments a SET "RoleName" = r.current_name
                 FROM renames r
@@ -49,5 +57,8 @@ internal static class RoleRenamesHandover
             """,
         ],
         [AuthAuditActions.RoleRenamed],
-        [new MigrationStep("Auth", "20261113002711_RenameRoleAssignmentsToAuthPrefix")]);
+        [new MigrationStep("Auth", "20261113002711_RenameRoleAssignmentsToAuthPrefix")])
+    {
+        Retired = true,
+    };
 }
