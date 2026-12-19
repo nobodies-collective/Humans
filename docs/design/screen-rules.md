@@ -4,7 +4,6 @@
   src/Humans.Base/Views/Shared/**
   tools/look-audit/shoot.mjs
   tools/look-audit/facts.mjs
-  .claude/razor-lint.sh
 -->
 <!-- freshness:flag-on-change
   The design direction, shared components and checks this file names: review the rules that name them and the "How each rule is checked" tags when they change.
@@ -46,7 +45,7 @@ up this table as checks get built.
 
 | Tag | Checked by | When |
 |---|---|---|
-| `lint` | an analyzer in the build (the screen-rule analyzers are suggestions until 2027-01-22, then warnings), or the Razor lint when an agent commits | the build; the commit |
+| `lint` | an analyzer in the build, or the Razor lint when an agent commits | the build; the commit |
 | `test` | a unit test | `dotnet test` |
 | `measured` | the capture (`tools/look-audit/local.sh`), as a fact in its `index.md` beside the screenshots; a fact is checked against the image | looking at the page |
 | `look` | a person, from screenshots at 1440px and 390px | looking at the page |
@@ -80,8 +79,9 @@ up this table as checks get built.
 
 - R10. Source order equals visual order equals task order: title, then context (status, filters), then content,
   then the actions that commit it. `look` `read`
-- R11. One `<page-header>` gives the page its one `<h1>`: title, status badge beside it, actions on the right. The
-  browser title names the page, and heading levels never skip. `lint` `measured` `read`
+- R11. One `<page-header>` gives the page its one `<h1>`: title, status badge beside it, actions on the right. A
+  landing page (home, about, welcome) has a `<page-hero>` instead. The browser title names the page, and heading
+  levels never skip. `lint` `measured` `read`
 - R12. A control sits after, or to the right of, the thing it acts on. A filter goes above the list it filters; a
   Save button never sits above its fields. `look`
 - R13. Group by nearness: more space between groups (`mb-4`) than inside one (`mb-3`). Space before borders,
@@ -177,7 +177,9 @@ up this table as checks get built.
 
 ## Tables and lists
 
-- R53. A list of rows is a `_Table`, with its empty message. `lint` `read`
+- R53. A list of rows is a `_Table`, with its empty message. A table nested in a table or using `rowspan` is not
+  a list of rows and stays hand-written; so does one a page script rewrites row by row or that opens a panel under
+  a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
   Units go in the header, not in every cell. `look`
 - R55. The first column names the thing and is the link that opens it. `look`
@@ -191,7 +193,9 @@ up this table as checks get built.
 
 - R59. A state is a `<status-badge>` with a word. Status is never shown by colour alone. `lint` `look` `read`
 - R60. A tone means the same thing everywhere: sage for done and good, amber for needs attention, rust for failed
-  or rejected, plain for not started. Categories, types and counts are not coloured. `look`
+  or rejected, plain for not started. Categories, types and counts are not coloured, except a count that asks for
+  action (pending, gaps, unmatched, failed, overdue): it may be amber, as
+  `<span class="badge bg-warning text-dark">@Model.PendingCount</span>`. `lint` `look`
 - R61. A badge is one or two words, the same word for the same state on member and admin pages, and is not a
   button. `look`
 
@@ -320,7 +324,7 @@ Rules that are this app's own, with where each is written down:
 | R72 | [`datetime-format-single-home`](../../memory/architecture/datetime-format-single-home.md), [`machine-text-is-invariant`](../../memory/code/machine-text-is-invariant.md) |
 | R73 | [`no-recomputing-a-pure-function-in-a-view`](../../memory/code/no-recomputing-a-pure-function-in-a-view.md), [`no-hallucinated-content`](../../memory/code/no-hallucinated-content.md) |
 | R76 | [`no-one-off-styling-in-views`](../../memory/code/no-one-off-styling-in-views.md) |
-| R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055), `.claude/razor-lint.sh` |
+| R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055) |
 | R88, R90 | How the rules are used: plan first, and feed findings back into this file |
 | R91 | Previews are cloned from QA and show real members |
 
