@@ -262,7 +262,6 @@
   <!-- Error Pages              -->
   <!-- ======================== -->
   <data name="Error_Title" xml:space="preserve"><value>Error</value></data>
-  <data name="Error_Oops" xml:space="preserve"><value>Request failed</value></data>
   <data name="Error_SomethingWentWrong" xml:space="preserve"><value>Something went wrong</value></data>
   <data name="Error_TryAgainLater" xml:space="preserve"><value>We couldn't process your request. Try again later.</value></data>
   <data name="Error_CodeAndReference" xml:space="preserve"><value>Error {0} · Reference {1}</value></data>
