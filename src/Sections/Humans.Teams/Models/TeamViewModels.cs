@@ -260,7 +260,7 @@ internal sealed class TeamRoleDefinitionViewModel
                 Priority = priority,
                 IsFilled = assignment is not null,
                 AssignedUserId = assignment?.AssignedUserId,
-                TeamMemberId = assignment?.TeamMemberId
+                TeamMemberId = assignment?.TeamMemberId,
             });
         }
 
@@ -276,7 +276,7 @@ internal sealed class TeamRoleDefinitionViewModel
             IsPublic = d.IsPublic,
             IsManagement = d.IsManagement,
             Period = d.Period,
-            AssignedUserIds = assignedUserIds
+            AssignedUserIds = assignedUserIds,
         };
     }
 }
@@ -427,3 +427,11 @@ internal sealed record TeamRosterViewModel(
 
 /// <summary>No name field: the burner name renders through <c>&lt;vc:human&gt;</c>.</summary>
 internal sealed record TeamRosterRowViewModel(Guid UserId, string LegalName, Instant JoinedAt);
+
+/// <summary>A team's standing in the summary list, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum TeamFlag
+{
+    Active,
+    Inactive,
+    Hidden,
+}

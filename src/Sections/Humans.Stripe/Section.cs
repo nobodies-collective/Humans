@@ -10,6 +10,8 @@ using Humans.Stripe.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Stripe.Controllers;
+using Humans.Base.Models.Tables;
+using Humans.Stripe.Models;
 
 [assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: its data arrives through the Stripe sync, never from demo stories.")]
 
@@ -23,6 +25,12 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [StripeKeyState.Configured] = "bg-success",
+            [StripeKeyState.NotConfigured] = "bg-secondary",
+        });
+
         services.Configure<StripeSettings>(opts =>
         {
             opts.TicketsKey = Environment.GetEnvironmentVariable("STRIPE_TICKETS_KEY") ?? string.Empty;
@@ -54,8 +62,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
             AdminLink<StripeController>("Accounts", nameof(StripeController.Index), "fa-brands fa-stripe-s", FinancePolicies.Read),
             AdminLink<StripeController>("Transactions", nameof(StripeController.Transactions), "fa-solid fa-list", FinancePolicies.Read),
             AdminLink<StripeController>("Payouts", nameof(StripeController.Payouts), "fa-solid fa-building-columns", FinancePolicies.Read),
-            AdminLink<StripeController>("Reserves", nameof(StripeController.Reserves), "fa-solid fa-vault", FinancePolicies.Read)
-        ])
+            AdminLink<StripeController>("Reserves", nameof(StripeController.Reserves), "fa-solid fa-vault", FinancePolicies.Read),
+        ]),
     ];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
