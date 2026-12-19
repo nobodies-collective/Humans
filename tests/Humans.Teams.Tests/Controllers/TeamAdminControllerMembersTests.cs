@@ -139,15 +139,39 @@ public class TeamAdminControllerMembersTests
         }
     }
 
-    [HumansTheory]
-    [InlineData("add", true)]
-    [InlineData("edit", true)]
-    [InlineData("remove", true)]
-    [InlineData("add", false)]
-    [InlineData("edit", false)]
-    [InlineData("remove", false)]
-    public async Task TeamMutation_RefusalFeedbackAndDependencyFailures(string operation, bool dependencyFailure)
+    public sealed class TeamMutationCase
     {
+        internal TeamMutationCase(string name, bool dependencyFailure, Func<TeamAdminController, string, Task<IActionResult>> invoke)
+        {
+            Name = $"{name} dependencyFailure={dependencyFailure}";
+            DependencyFailure = dependencyFailure;
+            Invoke = invoke;
+        }
+
+        internal string Name { get; }
+        internal bool DependencyFailure { get; }
+        internal Func<TeamAdminController, string, Task<IActionResult>> Invoke { get; }
+
+        public override string ToString() => Name;
+    }
+
+    public static IEnumerable<TheoryDataRow<TeamMutationCase>> TeamMutationRows() =>
+    [
+        .. new[] { true, false }.SelectMany(failing => new TheoryDataRow<TeamMutationCase>[]
+        {
+            new(new TeamMutationCase("add", failing, (c, slug) => c.AddEarlyEntry(slug,
+                new AddTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), UserId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }))),
+            new(new TeamMutationCase("edit", failing, (c, slug) => c.EditEarlyEntry(slug,
+                new EditTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), GrantId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }))),
+            new(new TeamMutationCase("remove", failing, (c, slug) => c.RemoveEarlyEntry(slug, Guid.NewGuid()))),
+        }),
+    ];
+
+    [HumansTheory]
+    [MemberData(nameof(TeamMutationRows))]
+    public async Task TeamMutation_RefusalFeedbackAndDependencyFailures(TeamMutationCase scenario)
+    {
+        var dependencyFailure = scenario.DependencyFailure;
         var actorId = Guid.NewGuid();
         var teams = Substitute.For<ITeamManagementService>();
         var users = Substitute.For<IUserService>();
@@ -180,14 +204,7 @@ public class TeamAdminControllerMembersTests
         teams.RemoveEarlyEntryGrantAsync(team.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(_ => dependencyFailure ? throw failure : new TeamEarlyEntryMutationResult("Expected refusal"));
 
-        Func<Task<IActionResult>> action = operation switch
-        {
-            "add" => () => controller.AddEarlyEntry(team.Slug,
-                new AddTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), UserId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }),
-            "edit" => () => controller.EditEarlyEntry(team.Slug,
-                new EditTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), GrantId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }),
-            _ => () => controller.RemoveEarlyEntry(team.Slug, Guid.NewGuid()),
-        };
+        Func<Task<IActionResult>> action = () => scenario.Invoke(controller, team.Slug);
 
         if (dependencyFailure)
         {
@@ -426,18 +443,45 @@ public class TeamAdminControllerMembersTests
         controller.TempData[TempDataKeys.ErrorMessage].Should().BeNull();
     }
 
-    [HumansTheory]
-    [InlineData("approve", false)]
-    [InlineData("approve", true)]
-    [InlineData("reject", false)]
-    [InlineData("remove", false)]
-    [InlineData("add", false)]
-    [InlineData("reject", true)]
-    [InlineData("remove", true)]
-    [InlineData("add", true)]
-    public async Task ExpectedRejection_PreservesFeedbackAndContextWithoutStack_UnexpectedFailurePropagates(
-        string action, bool unexpected)
+    public sealed class MemberRejectionCase
     {
+        internal MemberRejectionCase(
+            string name, bool unexpected, Func<TeamAdminController, string, Guid, Task<IActionResult>> invoke)
+        {
+            Name = $"{name} unexpected={unexpected}";
+            Unexpected = unexpected;
+            IsRemove = string.Equals(name, "remove", StringComparison.Ordinal);
+            Invoke = invoke;
+        }
+
+        internal string Name { get; }
+        internal bool Unexpected { get; }
+        internal bool IsRemove { get; }
+        internal Func<TeamAdminController, string, Guid, Task<IActionResult>> Invoke { get; }
+
+        public override string ToString() => Name;
+    }
+
+    public static IEnumerable<TheoryDataRow<MemberRejectionCase>> MemberRejectionRows() =>
+    [
+        .. new[] { false, true }.SelectMany(unexpected => new TheoryDataRow<MemberRejectionCase>[]
+        {
+            new(new MemberRejectionCase("approve", unexpected, (c, slug, id) =>
+                c.ApproveRequest(slug, id, new ApproveRejectRequestModel { Notes = "Reason" }))),
+            new(new MemberRejectionCase("reject", unexpected, (c, slug, id) =>
+                c.RejectRequest(slug, id, new ApproveRejectRequestModel { Notes = "Reason" }))),
+            new(new MemberRejectionCase("remove", unexpected, (c, slug, id) => c.RemoveMember(slug, id))),
+            new(new MemberRejectionCase("add", unexpected, (c, slug, id) =>
+                c.AddMember(slug, new AddMemberModel { UserId = id }))),
+        }),
+    ];
+
+    [HumansTheory]
+    [MemberData(nameof(MemberRejectionRows))]
+    public async Task ExpectedRejection_PreservesFeedbackAndContextWithoutStack_UnexpectedFailurePropagates(
+        MemberRejectionCase scenario)
+    {
+        var unexpected = scenario.Unexpected;
         var actorId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
         var instant = Instant.FromUtc(2026, 1, 1, 0, 0);
@@ -450,7 +494,7 @@ public class TeamAdminControllerMembersTests
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
         const string reason = "The requested membership change is not permitted";
         Exception failure = unexpected
-            ? action is "approve" or "reject" or "add" ? new InvalidOperationException("Private dependency failure") : new IOException("Database unavailable")
+            ? new InvalidOperationException("Private dependency failure")
             : new InvalidOperationException(reason);
         teams.ApproveJoinRequestAsync(targetId, "Reason").Returns(unexpected
             ? Task.FromException<TeamJoinReviewResult>(failure)
@@ -482,18 +526,11 @@ public class TeamAdminControllerMembersTests
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
             Url = Substitute.For<IUrlHelper>(),
         };
-        Task<IActionResult> ActAsync() => action switch
-        {
-            "approve" => controller.ApproveRequest(team.Slug, targetId, new ApproveRejectRequestModel { Notes = "Reason" }),
-            "reject" => controller.RejectRequest(team.Slug, targetId, new ApproveRejectRequestModel { Notes = "Reason" }),
-            "remove" => controller.RemoveMember(team.Slug, targetId),
-            _ => controller.AddMember(team.Slug, new AddMemberModel { UserId = targetId }),
-        };
+        Task<IActionResult> ActAsync() => scenario.Invoke(controller, team.Slug, targetId);
         if (unexpected)
         {
             Func<Task> act = async () => await ActAsync();
-            if (action is "remove" or "approve" or "reject" or "add") await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Private dependency failure");
-            else await act.Should().ThrowAsync<IOException>();
+            await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Private dependency failure");
             logger.ReceivedCalls().Should().BeEmpty();
             return;
         }
@@ -505,7 +542,7 @@ public class TeamAdminControllerMembersTests
         var args = logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         args[0].Should().Be(LogLevel.Warning);
         args[3].Should().BeNull();
-        args[2]!.ToString().Should().Contain(string.Equals(action, "remove", StringComparison.Ordinal) ? "Teams_RemoveMember_Permission" : reason).And.Contain(actorId.ToString())
+        args[2]!.ToString().Should().Contain(scenario.IsRemove ? "Teams_RemoveMember_Permission" : reason).And.Contain(actorId.ToString())
             .And.Contain(team.Id.ToString()).And.Contain(targetId.ToString());
     }
 

@@ -7,13 +7,13 @@ namespace Humans.Auth.Data;
 
 internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> factory) : SectionRepository<AuthDbContext>(factory), ISystemRoleRepository
 {
-    public async Task<SystemRole?> FindForMutationAsync(Guid assignmentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SystemRoles
+    public Task<SystemRole?> FindForMutationAsync(Guid assignmentId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.SystemRoles
             .AsNoTracking()
             .FirstOrDefaultAsync(ra => ra.Id == assignmentId, ct), ct);
 
-    public async Task<SystemRole?> GetByIdAsync(Guid assignmentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SystemRoles
+    public Task<SystemRole?> GetByIdAsync(Guid assignmentId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.SystemRoles
             .AsNoTracking()
             .FirstOrDefaultAsync(ra => ra.Id == assignmentId, ct), ct);
 
@@ -26,7 +26,7 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
             .ToListAsync(ct), ct);
 
     public async Task<(IReadOnlyList<SystemRole> Items, int TotalCount)> GetFilteredAsync(
-        IReadOnlyList<string>? roleNames,
+        string? roleName,
         bool activeOnly,
         int page,
         int pageSize,
@@ -36,9 +36,9 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
         await using var ctx = await CreateDbContextAsync(ct);
         var query = ctx.SystemRoles.AsNoTracking().AsQueryable();
 
-        if (roleNames is not null)
+        if (roleName is not null)
         {
-            query = query.Where(ra => roleNames.Contains(ra.RoleName));
+            query = query.Where(ra => ra.RoleName == roleName);
         }
 
         if (activeOnly)
@@ -61,7 +61,7 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
 
     public async Task<bool> HasOverlappingAssignmentAsync(
         Guid userId,
-        IReadOnlyList<string> roleNames,
+        string roleName,
         Instant validFrom,
         Instant? validTo,
         CancellationToken ct = default)
@@ -69,7 +69,7 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
         await using var ctx = await CreateDbContextAsync(ct);
         var query = ctx.SystemRoles
             .AsNoTracking()
-            .Where(ra => ra.UserId == userId && roleNames.Contains(ra.RoleName));
+            .Where(ra => ra.UserId == userId && ra.RoleName == roleName);
 
         // [A_start, A_end) overlaps [B_start, B_end) iff A_end > B_start and B_end > A_start; null end is open.
         if (validTo.HasValue)
@@ -86,23 +86,23 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
         return await query.AnyAsync(ct);
     }
 
-    public async Task<bool> HasActiveRoleAsync(
+    public Task<bool> HasActiveRoleAsync(
         Guid userId,
-        IReadOnlyList<string> roleNames,
+        string roleName,
         Instant now,
         CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SystemRoles.AnyAsync(
+        RunAsync(ctx => ctx.SystemRoles.AnyAsync(
             ra => ra.UserId == userId &&
-                  roleNames.Contains(ra.RoleName) &&
+                  ra.RoleName == roleName &&
                   ra.ValidFrom <= now &&
                   (ra.ValidTo == null || ra.ValidTo > now),
             ct), ct);
 
-    public async Task<bool> HasAnyActiveAssignmentAsync(
+    public Task<bool> HasAnyActiveAssignmentAsync(
         Guid userId,
         Instant now,
         CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SystemRoles.AnyAsync(
+        RunAsync(ctx => ctx.SystemRoles.AnyAsync(
             ra => ra.UserId == userId &&
                   ra.ValidFrom <= now &&
                   (ra.ValidTo == null || ra.ValidTo > now),
@@ -130,13 +130,13 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
             .ToListAsync(ct), ct);
 
     public async Task<IReadOnlyList<Guid>> GetActiveUserIdsInRoleAsync(
-        IReadOnlyList<string> roleNames,
+        string roleName,
         Instant now,
         CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.SystemRoles
             .AsNoTracking()
             .Where(ra =>
-                roleNames.Contains(ra.RoleName) &&
+                ra.RoleName == roleName &&
                 ra.ValidFrom <= now &&
                 (ra.ValidTo == null || ra.ValidTo > now))
             .Select(ra => ra.UserId)
@@ -158,22 +158,8 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
         return rows.ToDictionary(r => r.Role, r => r.Count, StringComparer.Ordinal);
     }
 
-    public async Task<IReadOnlyList<SystemRole>> GetByRoleNamesForMutationAsync(
-        IReadOnlyList<string> roleNames,
-        CancellationToken ct = default)
-    {
-        if (roleNames.Count == 0)
-            return [];
-
-        await using var ctx = await CreateDbContextAsync(ct);
-        return await ctx.SystemRoles
-            .AsNoTracking()
-            .Where(ra => roleNames.Contains(ra.RoleName))
-            .ToListAsync(ct);
-    }
-
-    public async Task AddAsync(SystemRole assignment, CancellationToken ct = default) =>
-        await InsertAsync(assignment, ct);
+    public Task AddAsync(SystemRole assignment, CancellationToken ct = default) =>
+        InsertAsync(assignment, ct);
 
     public async Task<IReadOnlyList<SystemRolePermission>> GetRolePermissionsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.SystemRolePermissions.AsNoTracking().ToListAsync(ct), ct);
@@ -214,7 +200,6 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
 
     public async Task ReassignToUserAsync(
         Guid sourceUserId, Guid targetUserId, Instant updatedAt,
-        Func<string, string> canonicalName,
         CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
@@ -232,13 +217,13 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
         {
             if (tgt.IsActive(updatedAt))
             {
-                targetActiveRoles.Add(canonicalName(tgt.RoleName));
+                targetActiveRoles.Add(tgt.RoleName);
             }
         }
 
         foreach (var src in sourceRows)
         {
-            if (src.IsActive(updatedAt) && targetActiveRoles.Contains(canonicalName(src.RoleName)))
+            if (src.IsActive(updatedAt) && targetActiveRoles.Contains(src.RoleName))
             {
                 // Target's active row already covers this role and its lifetime stands.
                 ctx.SystemRoles.Remove(src);
