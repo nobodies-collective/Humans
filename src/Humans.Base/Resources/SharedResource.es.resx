@@ -461,9 +461,6 @@
   <data name="Error_Title" xml:space="preserve">
     <value>Error</value>
   </data>
-  <data name="Error_Oops" xml:space="preserve">
-    <value>La solicitud ha fallado</value>
-  </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Algo salió mal</value>
   </data>
