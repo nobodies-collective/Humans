@@ -103,10 +103,11 @@
                 </text>;
                 Func<IssueListSnapshot, IHtmlContent> titleCell = @<text>
                     <div class="d-flex align-items-center gap-1">
-                        <span title="@Localizer.EnumDisplay(item.Category)">@IssuePresentation.CategoryEmoji(item.Category)</span>
-                        <span class="fw-semibold text-truncate mw-240">
+                        <span class="position-relative z-1" title="@Localizer.EnumDisplay(item.Category)">@IssuePresentation.CategoryEmoji(item.Category)</span>
+                        <a asp-action="Index" asp-route-selected="@item.Id"
+                           class="stretched-link text-reset text-decoration-none fw-semibold text-truncate mw-240">
                             @item.Title
-                        </span>
+                        </a>
                     </div>
                     <div class="text-muted small">
                         <span class="badge bg-light text-muted border">@AreaLabelMap.LabelFor(item.Section, Localizer, Routing)</span>
@@ -116,10 +117,10 @@
                         }
                     </div>
                     <div class="text-muted small">
-                        <vc:human user-id="@item.ReporterUserId" />
+                        <span class="position-relative z-1"><vc:human user-id="@item.ReporterUserId" /></span>
                         @if (item.AssigneeUserId.HasValue)
                         {
-                            <span> · @Localizer["Issue_AssignedTo"] <vc:human user-id="@item.AssigneeUserId.Value" /></span>
+                            <span> · @Localizer["Issue_AssignedTo"] <span class="position-relative z-1"><vc:human user-id="@item.AssigneeUserId.Value" /></span></span>
                         }
                     </div>
                 </text>;
@@ -137,7 +138,7 @@
                     .Template(Localizer["Issue_ColUpdated"].Value, updatedCell, c => c.Css("text-muted small text-end"))
                     .NoHeader()
                     .Css("align-middle issues-table")
-                    .RowCss(i => i.Id == Model.SelectedIssueId ? "issues-list-item table-active" : "issues-list-item")
+                    .RowCss(i => i.Id == Model.SelectedIssueId ? "issues-list-item position-relative table-active" : "issues-list-item position-relative")
                     .RowData("issue-id", i => i.Id.ToString())
                     .Empty(Localizer["Issue_NoneFound"])
                     .Build();
@@ -191,7 +192,12 @@
         }
 
         document.querySelectorAll('[data-issue-id]').forEach(el => {
-            el.addEventListener('click', () => loadIssueDetail(el.dataset.issueId));
+            el.addEventListener('click', e => {
+                // Reporter and assignee links navigate; a modified click opens the title link as usual.
+                if (e.target.closest('a:not(.stretched-link)') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                e.preventDefault();
+                loadIssueDetail(el.dataset.issueId);
+            });
         });
 
         @if (Model.SelectedIssueId.HasValue)
