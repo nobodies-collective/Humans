@@ -811,10 +811,10 @@
     <value>Ich war Original Elector bei der Wahl des Vorstands (Junta Directiva) von Nobodies Collective im Januar 2026.</value>
   </data>
   <data name="Governance_AsociadoCriteria_EventLead" xml:space="preserve">
-    <value>Ich war bei einem oder mehreren Events Norg Metalead, Norg Lead oder Barrio Lead, bis zum erfolgreichen Abschluss des Events.</value>
+    <value>Ich war bei einem oder mehreren Events Spanish Burn Lead oder Barrio Lead, bis zum erfolgreichen Abschluss des Events.</value>
   </data>
   <data name="Governance_AsociadoCriteria_VolunteerAndBurnContributor" xml:space="preserve">
-    <value>Ich war bei zwei oder mehr Events Norg Volunteer und habe zu mindestens einem anderen Burn in einer bedeutenden Koordinations-, Leitungs-, Betriebs- oder Expertenrolle beigetragen.</value>
+    <value>Ich war bei zwei oder mehr Events Spanish Burn Volunteer und habe zu mindestens einem anderen Burn in einer bedeutenden Koordinations-, Leitungs-, Betriebs- oder Expertenrolle beigetragen.</value>
   </data>
   <data name="Governance_AsociadoCriteria_RepeatAttendeeAndBurnLead" xml:space="preserve">
     <value>Ich habe drei oder mehr Events besucht und war bei einem anderen Burn Lead.</value>

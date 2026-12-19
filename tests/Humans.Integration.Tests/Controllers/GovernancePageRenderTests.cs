@@ -185,7 +185,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         // ProfileCard is invoked by name and throws if unresolvable, so reaching this is the proof.
         detailHtml.Should().Contain("Strong contributor.");
         detailHtml.Should().Contain("Membership criteria met");     // Governance_ApplicationDetail_AsociadoCriteria
-        detailHtml.Should().Contain("Norg Metalead", "the Board sees the criterion the applicant ticked");
+        detailHtml.Should().Contain("Spanish Burn Lead or Barrio Lead", "the Board sees the criterion the applicant ticked");
     }
 
     [HumansFact(Timeout = 120000)]
