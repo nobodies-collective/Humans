@@ -788,7 +788,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
                 // ILike needs PostgreSQL; perform the exact-address lookup over the same stored rows.
                 await using var lookup = await DbFactory.CreateDbContextAsync(call.Arg<CancellationToken>());
                 var rows = await lookup.UserEmails.AsNoTracking().ToListAsync(call.Arg<CancellationToken>());
-                return (IReadOnlyList<UserEmail>)[.. rows.Where(email => string.Equals(email.Email, call.ArgAt<string>(0), StringComparison.OrdinalIgnoreCase)
+                return [.. rows.Where(email => string.Equals(email.Email, call.ArgAt<string>(0), StringComparison.OrdinalIgnoreCase)
                     || string.Equals(email.Email, call.ArgAt<string?>(1), StringComparison.OrdinalIgnoreCase))];
             });
         repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())

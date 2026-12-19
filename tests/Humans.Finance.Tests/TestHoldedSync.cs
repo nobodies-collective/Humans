@@ -62,7 +62,7 @@ internal static class TestHoldedSync
             var balance = (await feed.ListAccountingAccountsAsync(CancellationToken.None))
                 .Where(a => a.Number == account).Select(a => a.HoldedBalance).DefaultIfEmpty(0m).First();
             var opening = -balance + entries.Where(l => l.AccountNum == account).Sum(l => l.Debit - l.Credit);
-            return (IReadOnlyList<HoldedLedgerLineInfo>)[.. entries
+            return [.. entries
                 .Prepend(new HoldedLedgerLineInfo(0, 0, account, Instant.FromUtc(2026, 1, 1, 0, 0), "opening", null,
                     opening < 0m ? -opening : 0m, opening > 0m ? opening : 0m))];
         });

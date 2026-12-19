@@ -66,7 +66,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             {
                 var teamIds = callInfo.ArgAt<IReadOnlyCollection<Guid>>(0);
                 if (teamIds.Count == 0)
-                    return (IReadOnlyList<ActiveRequiredLegalDocumentSnapshot>)[];
+                    return [];
 
                 var teamNamesById = Teams
                     .Where(kv => teamIds.Contains(kv.Key))
