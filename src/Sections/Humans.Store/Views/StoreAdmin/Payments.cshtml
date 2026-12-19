@@ -62,9 +62,9 @@ else if (!report.StripeQueried)
             }
             @if (report.RecordedFailedCount > 0)
             {
-                <span class="badge bg-danger">@report.RecordedFailedCount recorded as failed but paid in Stripe</span>
+                <span class="badge bg-warning text-dark">@report.RecordedFailedCount recorded as failed but paid in Stripe</span>
             }
-            <span class="badge bg-danger">@report.MissingCount missing</span>
+            <span class="badge bg-warning text-dark">@report.MissingCount missing</span>
             <span class="badge bg-warning text-dark">@report.UnmatchedCount unmatched</span>
         </div>
         <div class="ms-auto d-flex align-items-center gap-3">

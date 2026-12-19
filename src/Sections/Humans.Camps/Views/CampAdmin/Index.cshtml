@@ -10,7 +10,7 @@
                 @Html.AntiForgeryToken()
                 <input type="number" name="slotCount" min="0" aria-label="Early entry slots"
                        value="@item.EeSlotCount"
-                       class="form-control form-control-sm d-inline" style="width:5rem" />
+                       class="form-control form-control-sm d-inline w-25" />
                 <small class="text-muted ms-1">@item.EeGrantedCount / @item.EeSlotCount</small>
                 @if (item.EeGrantedCount > item.EeSlotCount)
                 {
@@ -156,6 +156,7 @@
     else
     {
         <div class="table-responsive">
+            @* screen-rules: hand-written table (a reject form opens under each row) *@
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
