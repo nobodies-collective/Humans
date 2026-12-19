@@ -1820,7 +1820,7 @@ Segunda línea (pre-wrap conserva este salto)</value>
     <value>Pequeño ({0}):</value>
   </data>
   <data name="Development_DevLogin_NoUsers" xml:space="preserve">
-    <value>Todavía no hay cuentas. Entra con un botón de perfil de prueba para crear una.</value>
+    <value>Todavía no hay cuentas. Usa un botón de perfil de prueba en la página de acceso para crear una.</value>
   </data>
   <data name="Development_Palette_Bold" xml:space="preserve">
     <value>Negrita</value>

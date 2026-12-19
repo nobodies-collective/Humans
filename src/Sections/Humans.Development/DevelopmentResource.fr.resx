@@ -1820,7 +1820,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Petit ({0}) :</value>
   </data>
   <data name="Development_DevLogin_NoUsers" xml:space="preserve">
-    <value>Aucun compte pour l’instant. Connectez-vous avec un bouton de profil test pour en créer un.</value>
+    <value>Aucun compte pour l’instant. Utilisez un bouton de profil test sur la page de connexion pour en créer un.</value>
   </data>
   <data name="Development_Palette_Bold" xml:space="preserve">
     <value>Gras</value>

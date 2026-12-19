@@ -1820,7 +1820,7 @@ Segona línia (pre-wrap conserva aquest salt)</value>
     <value>Petit ({0}):</value>
   </data>
   <data name="Development_DevLogin_NoUsers" xml:space="preserve">
-    <value>Encara no hi ha cap compte. Entra amb un botó de perfil de prova per crear-ne un.</value>
+    <value>Encara no hi ha cap compte. Fes servir un botó de perfil de prova a la pàgina d’accés per crear-ne un.</value>
   </data>
   <data name="Development_Palette_Bold" xml:space="preserve">
     <value>Negreta</value>

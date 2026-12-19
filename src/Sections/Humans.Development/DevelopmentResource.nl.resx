@@ -1820,7 +1820,7 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
     <value>Klein ({0}):</value>
   </data>
   <data name="Development_DevLogin_NoUsers" xml:space="preserve">
-    <value>Nog geen accounts. Meld je aan met een personaknop om er een te maken.</value>
+    <value>Nog geen accounts. Gebruik een personaknop op de aanmeldpagina om er een te maken.</value>
   </data>
   <data name="Development_Palette_Bold" xml:space="preserve">
     <value>Vet</value>

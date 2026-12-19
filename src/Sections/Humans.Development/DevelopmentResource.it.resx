@@ -1820,7 +1820,7 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
     <value>Piccolo ({0}):</value>
   </data>
   <data name="Development_DevLogin_NoUsers" xml:space="preserve">
-    <value>Ancora nessun account. Accedi con un pulsante persona per crearne uno.</value>
+    <value>Ancora nessun account. Usa un pulsante persona nella pagina di accesso per crearne uno.</value>
   </data>
   <data name="Development_Palette_Bold" xml:space="preserve">
     <value>Grassetto</value>

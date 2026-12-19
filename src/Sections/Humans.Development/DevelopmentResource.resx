@@ -1820,7 +1820,7 @@ Line two (pre-wrap keeps this break)</value>
     <value>Small ({0}):</value>
   </data>
   <data name="Development_DevLogin_NoUsers" xml:space="preserve">
-    <value>No accounts yet. Sign in with a persona button to create one.</value>
+    <value>No accounts yet. Use a persona button on the sign-in page to create one.</value>
   </data>
   <data name="Development_Palette_Bold" xml:space="preserve">
     <value>Bold</value>

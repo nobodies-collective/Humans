@@ -1820,7 +1820,7 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
     <value>Klein ({0}):</value>
   </data>
   <data name="Development_DevLogin_NoUsers" xml:space="preserve">
-    <value>Noch keine Konten. Melde dich mit einer Persona-Schaltfläche an, um eines anzulegen.</value>
+    <value>Noch keine Konten. Nutze eine Persona-Schaltfläche auf der Anmeldeseite, um eines anzulegen.</value>
   </data>
   <data name="Development_Palette_Bold" xml:space="preserve">
     <value>Fett</value>
