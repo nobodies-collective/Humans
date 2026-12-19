@@ -8,7 +8,6 @@
     {
         var enc = System.Text.Encodings.Web.HtmlEncoder.Default;
         var classExtra = string.IsNullOrEmpty(extraClass) ? "" : " " + extraClass;
-        var sizeStyle = $"width: {Model.Size}px; height: {Model.Size}px;";
         if (!string.IsNullOrEmpty(Model.ProfilePictureUrl))
         {
             return $"<img src=\"{enc.Encode(Model.ProfilePictureUrl)}\" alt=\"{(decorative ? "" : enc.Encode(Model.DisplayName))}\" class=\"rounded-circle object-fit-cover {Model.CssClass}{classExtra}\" width=\"{Model.Size}\" height=\"{Model.Size}\" />";
