@@ -30,7 +30,6 @@ public class AdminHumanListAssemblerTests
 
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = user.Id,
         };
 

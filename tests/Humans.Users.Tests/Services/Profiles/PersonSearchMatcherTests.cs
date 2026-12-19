@@ -58,11 +58,9 @@ public class PersonSearchMatcherTests
         IEnumerable<(string EventName, string? Description)>? cv = null)
     {
         var userId = Guid.NewGuid();
-        var profileId = Guid.NewGuid();
 
         var profile = new Profile
         {
-            Id = profileId,
             UserId = userId,
             City = city,
             Bio = bio,
