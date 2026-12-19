@@ -186,8 +186,14 @@ internal sealed partial record ScreenStates(
             .GetSalesDocumentAsync(Arg.Any<HoldedSalesDocumentKind>(), ScreenRecords.Invoice, Arg.Any<CancellationToken>())
             .Returns(new HoldedSalesDocumentDto
             {
-                Id = ScreenRecords.Invoice, DocNumber = "SCREEN-1", IsDraft = false, Subtotal = plan!.SubtotalEur,
-                Tax = plan.TaxEur, Total = plan.TotalEur, Lines = [], RawJson = "{}"
+                Id = ScreenRecords.Invoice,
+                DocNumber = "SCREEN-1",
+                IsDraft = false,
+                Subtotal = plan!.SubtotalEur,
+                Tax = plan.TaxEur,
+                Total = plan.TotalEur,
+                Lines = [],
+                RawJson = "{}"
             });
         await admin.PostAsync(order + "/IssueInvoice");
         if (await invoices.GetInvoiceAsync(records.Order) is null)
