@@ -1,12 +1,11 @@
 using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Users.Data;
 
 /// <summary>
 /// Dismisses merge requests left from before merges were self-service: removes each one's pending email and marks it
-/// rejected; the accounts are untouched. A handover, so a deployment that never pressed the button still gets it.
+/// rejected; the accounts are untouched. A handover, so every deployment gets it at start-up.
 /// </summary>
 internal static class LeftoverMergeRequestsHandover
 {
@@ -17,7 +16,7 @@ internal static class LeftoverMergeRequestsHandover
     // No operator acts at start-up, so a dismissed request names no resolver.
     internal static readonly Handover Handover = new(Key, "Users",
         "Dismiss merge requests left from before merges were self-service: removes each pending email, the accounts are untouched",
-        "Nothing: once production reports done it is marked Retired, so start-up runs it on every other deployment",
+        "Nothing: start-up runs it on every other deployment",
         $"""
         SELECT "Email" AS "Address", "TargetUserId" AS "Asked by", "SourceUserId" AS "Already on", "CreatedAt" AS "Asked"
         FROM user_account_merge_requests
@@ -50,13 +49,6 @@ internal static class LeftoverMergeRequestsHandover
         [UsersAuditActions.AccountMergeRejected],
         [new MigrationStep("Users", "20261206153347_DropUserProfilePictureUrl")])
     {
-        Reload = ReloadAsync,
+        Retired = true,
     };
-
-    /// <summary>The statement bypasses the UserInfo cache, which holds each account's emails.</summary>
-    private static Task ReloadAsync(IServiceProvider services, CancellationToken ct)
-    {
-        services.GetRequiredService<CachingUserService>().Clear();
-        return Task.CompletedTask;
-    }
 }

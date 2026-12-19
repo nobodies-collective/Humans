@@ -1,11 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Camps.Data;
 
 /// <summary>
 /// Copies each event's Register page text from City Planning's settings onto Camps' event row, where Camps has never
-/// set one. A handover, so a deployment that never pressed the button still gets it before City Planning's column is
-/// dropped.
+/// set one. A handover, so every deployment gets it at start-up, before City Planning's column is dropped.
 /// </summary>
 internal static class RegistrationInfoHandover
 {
@@ -35,7 +33,7 @@ internal static class RegistrationInfoHandover
 
     internal static readonly Handover Handover = new(Key, "Camps",
         "Copy each event's Register page info from City Planning's settings onto the Camps event row",
-        "Nothing: once production reports done it is marked Retired, so start-up runs it on every other deployment",
+        "Nothing: start-up runs it on every other deployment",
         $"""
         {Pending}
         SELECT event_id AS "Event id", event_name AS "Event", info AS "Registration info from City Planning"
@@ -64,13 +62,6 @@ internal static class RegistrationInfoHandover
             new MigrationStep("Settings", "20261112195820_RenameTablesToSectionPrefix"),
         ])
     {
-        Reload = ReloadAsync,
+        Retired = true,
     };
-
-    /// <summary>The statement bypasses the cached settings snapshot the Register page reads.</summary>
-    private static Task ReloadAsync(IServiceProvider services, CancellationToken ct)
-    {
-        services.GetRequiredService<CachingCampService>().EventSettingsChanged(Guid.Empty);
-        return Task.CompletedTask;
-    }
 }
