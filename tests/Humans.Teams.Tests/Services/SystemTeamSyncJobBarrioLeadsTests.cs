@@ -109,7 +109,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
         var team = new TeamInfo(SystemTeamIds.Volunteers, "Volunteers", null, "volunteers",
             true, true, SystemTeamType.Volunteers, false, false, false, false, default, []);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
-        _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new[] { user });
+        _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns([user]);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [user.Id] = user }));
         var calculator = Substitute.For<IConsentService>();
@@ -146,7 +146,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
             true, true, SystemTeamType.BarrioLeads, false, false, false, false, default, []);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
-        _campRepository.GetActiveLeadUserIdsAsync(Arg.Any<CancellationToken>()).Returns(new[] { erasedId, liveId });
+        _campRepository.GetActiveLeadUserIdsAsync(Arg.Any<CancellationToken>()).Returns([erasedId, liveId]);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [erasedId] = erased, [liveId] = live });
 
@@ -171,7 +171,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
         var lead = UserInfo.Create(new User { Id = userId, BurnerName = "Sparkle Pony" },
             [new UserEmail { UserId = userId, Email = "sparkle@example.org", IsVerified = true, IsPrimary = true }], [], null);
         var team = StubBarrioLeadsTeam();
-        _campRepository.GetActiveLeadUserIdsAsync(Arg.Any<CancellationToken>()).Returns(new[] { userId });
+        _campRepository.GetActiveLeadUserIdsAsync(Arg.Any<CancellationToken>()).Returns([userId]);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [userId] = lead });
 
@@ -315,7 +315,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
             Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: true, [],
             [new(kept.UserId, 0), new(promoted.UserId, 1)]));
         _teamService.GetActiveMembershipsForRoleReconciliationAsync(Arg.Any<CancellationToken>())
-            .Returns(new[] { kept, promoted, otherTeam });
+            .Returns([kept, promoted, otherTeam]);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
         _teamService.ApplyMemberRoleChangesAsync(
@@ -341,13 +341,13 @@ public class SystemTeamSyncJobBarrioLeadsTests
         var unchanged = promote with { TeamMemberId = Guid.NewGuid(), UserId = Guid.NewGuid(), HasManagementRoleAssignment = false };
         var systemCoordinator = demote with { TeamMemberId = Guid.NewGuid(), UserId = Guid.NewGuid(), SystemTeamType = SystemTeamType.Board };
         _teamService.GetActiveMembershipsForRoleReconciliationAsync(Arg.Any<CancellationToken>())
-            .Returns(new[] { promote, demote, skipped, unchanged, systemCoordinator });
+            .Returns([promote, demote, skipped, unchanged, systemCoordinator]);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
         var saved = false;
         _teamService.ApplyMemberRoleChangesAsync(
                 Arg.Any<IReadOnlyCollection<(Guid TeamMemberId, TeamMemberRole Role)>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => { saved = true; return new[] { promote.TeamMemberId, demote.TeamMemberId }; });
+            .Returns(_ => { saved = true; return [promote.TeamMemberId, demote.TeamMemberId]; });
         _auditLogService.LogAsync(TeamsAuditActions.TeamMemberRoleChanged, "Team", promote.TeamId,
                 Arg.Any<string>(), nameof(SystemTeamSyncJob), promote.UserId, nameof(User))
             .Returns(_ =>
@@ -372,7 +372,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
             "Set member role to Member by system sync", nameof(SystemTeamSyncJob), demote.UserId, nameof(User));
         _auditLogService.ReceivedCalls().Should().HaveCount(2);
         report.Steps.Should().ContainSingle().Which.Changes.Select(change => change.User.UserId)
-            .Should().BeEquivalentTo(new[] { promote.UserId, demote.UserId });
+            .Should().BeEquivalentTo([promote.UserId, demote.UserId]);
     }
 
     [HumansFact]

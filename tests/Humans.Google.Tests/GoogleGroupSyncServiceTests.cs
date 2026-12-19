@@ -64,7 +64,7 @@ public sealed class GoogleGroupSyncServiceTests
         using var shutdown = new CancellationTokenSource();
         const string groupKey = "team@nobodies.team";
         var userId = Guid.NewGuid();
-        var service = CreateService(new StaticSource(groupKey, mutation == DetachedMutation.Add ? new[] { userId } : []));
+        var service = CreateService(new StaticSource(groupKey, mutation == DetachedMutation.Add ? [userId] : []));
         var resource = StageResource(groupKey);
         StubUsers((userId, "Alice", "alice@nobodies.team"));
         StubGroup(groupKey, "group-1", mutation == DetachedMutation.Remove

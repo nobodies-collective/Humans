@@ -408,7 +408,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
 
         items.Should().HaveCount(2);
         total.Should().Be(2);
-        items.Select(ra => ra.UserId).Should().BeEquivalentTo(new[] { user1, user2 });
+        items.Select(ra => ra.UserId).Should().BeEquivalentTo([user1, user2]);
     }
 
     [HumansFact]

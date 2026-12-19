@@ -106,7 +106,7 @@ public sealed class SendReConsentReminderJobTests
         var first = MakeUser("first@example.com");
         var next = MakeUser("next@example.com");
         var membership = Substitute.For<IConsentService>();
-        membership.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), Arg.Any<CancellationToken>()).Returns(new[] { first.Id, next.Id });
+        membership.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), Arg.Any<CancellationToken>()).Returns([first.Id, next.Id]);
         membership.GetPendingDocumentNamesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(["Pending document"]);
         var users = Substitute.For<IUserService>();
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -179,7 +179,7 @@ public sealed class SendReConsentReminderJobTests
         var cooling = MakeUser("cooling@example.com");
         var membership = Substitute.For<IConsentService>();
         membership.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { first.Id, next.Id, cooling.Id });
+            .Returns([first.Id, next.Id, cooling.Id]);
         membership.GetPendingDocumentNamesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(["Pending document"]);
         var users = Substitute.For<IUserService>();
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -247,7 +247,7 @@ public sealed class SendReConsentReminderJobTests
         var member = MakeUser("member@example.com");
         var membership = Substitute.For<IConsentService>();
         membership.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { member.Id });
+            .Returns([member.Id]);
         membership.GetPendingDocumentNamesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(["Pending document"]);
         var users = Substitute.For<IUserService>();
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -303,7 +303,7 @@ public sealed class SendReConsentReminderJobTests
         var next = MakeUser("next@example.com");
         var membership = Substitute.For<IConsentService>();
         membership.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { first.Id, next.Id });
+            .Returns([first.Id, next.Id]);
         membership.GetPendingDocumentNamesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(["Pending document"]);
         var users = Substitute.For<IUserService>();
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())

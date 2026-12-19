@@ -135,7 +135,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     {
         var userId = Guid.NewGuid();
         await SeedUserAsync(userId);
-        var data = kind is "size" ? new byte[20 * 1024 * 1024 + 1] : kind is "bytes" ? new byte[] { 1, 2, 3 } : PictureBytes();
+        var data = kind is "size" ? new byte[20 * 1024 * 1024 + 1] : kind is "bytes" ? [1, 2, 3] : PictureBytes();
         var request = MakeRequest(pictureData: data, pictureContentType: kind is "type" ? "text/plain" : "image/png");
 
         var result = await _editor.SaveProfileAsync(userId, request);

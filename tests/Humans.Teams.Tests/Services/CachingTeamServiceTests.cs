@@ -152,7 +152,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var result = await _service.GetEffectiveBudgetCoordinatorTeamIdsAsync(userId);
 
-        result.Should().BeEquivalentTo(new[] { deptId, activeChildId });
+        result.Should().BeEquivalentTo([deptId, activeChildId]);
     }
 
     [HumansFact]
@@ -171,7 +171,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var result = await _service.GetEffectiveBudgetCoordinatorTeamIdsAsync(userId);
 
-        result.Should().BeEquivalentTo(new[] { deptId });
+        result.Should().BeEquivalentTo([deptId]);
     }
 
     [HumansFact]
@@ -519,8 +519,8 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var privileged = role is not null;
         result.Select(row => row.TeamSlug).Should().BeEquivalentTo(privileged
-            ? new[] { hiddenParent.Slug, publicChild.Slug, publicParent.Slug, hiddenChild.Slug }
-            : new[] { publicChild.Slug, publicParent.Slug });
+            ? [hiddenParent.Slug, publicChild.Slug, publicParent.Slug, hiddenChild.Slug]
+            : [publicChild.Slug, publicParent.Slug]);
         result.Single(row => string.Equals(row.TeamSlug, publicChild.Slug, StringComparison.Ordinal)).TeamName.Should().Be(privileged
             ? "Private parent - Visible child" : "Visible child");
         result.Single(row => string.Equals(row.TeamSlug, publicParent.Slug, StringComparison.Ordinal)).PendingRequestCount.Should().Be(privileged ? 2 : 1);
@@ -874,12 +874,12 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var results = await _service.SearchAsync("Kitchen", int.MaxValue);
 
-        results.Should().BeEquivalentTo(new[]
-        {
+        results.Should().BeEquivalentTo(
+        [
             new { Name = "Kitchen", Score = StringSearchExtensions.ExactNameScore },
             new { Name = "Kitchen Crew", Score = StringSearchExtensions.PrefixNameScore },
             new { Name = "Main Kitchen", Score = StringSearchExtensions.ContainsNameScore },
-        });
+        ]);
     }
 
     [HumansFact]

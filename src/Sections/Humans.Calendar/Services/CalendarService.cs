@@ -295,7 +295,7 @@ internal sealed class CalendarService(
             {
                 var contributed = await contributor.GetPublicItemsForWindowAsync(from, to, ct);
                 var occurrences = contributed.SelectMany(item => item.RecurrenceRule is null
-                    ? new[] { ToOccurrence(item, item.Start, item.End, recurring: false) }
+                    ? [ToOccurrence(item, item.Start, item.End, recurring: false)]
                     : CalendarRecurrence.Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
                         .Select(o => ToOccurrence(item, o.Start, o.End, recurring: true))).ToList();
                 items.AddRange(occurrences);

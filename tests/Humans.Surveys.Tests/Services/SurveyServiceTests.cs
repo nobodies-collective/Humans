@@ -4255,7 +4255,7 @@ public class SurveyServiceTests
         var result = await CreateResponses().AdvanceWizardAsync(state, 1, back: false, []);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
-        result.MissingRequired.Should().BeEquivalentTo(new[] { q1Id });
+        result.MissingRequired.Should().BeEquivalentTo([q1Id]);
         state.CurrentPage.Should().Be(1);
     }
 
@@ -4528,7 +4528,7 @@ public class SurveyServiceTests
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
         captured.Should().NotBeNull();
         captured!.Anonymity.Should().Be(ResponseAnonymity.Anonymous);
-        captured.Answers.Select(a => a.QuestionId).Should().BeEquivalentTo(new[] { q1Id, q2Id });
+        captured.Answers.Select(a => a.QuestionId).Should().BeEquivalentTo([q1Id, q2Id]);
     }
 
     [HumansFact]
@@ -5195,10 +5195,10 @@ public class SurveyServiceTests
 
         var choice = result.Questions.Single(q => q.QuestionId == choiceId);
         result.Questions.Select(question => (question.QuestionId, question.PageNumber, question.Order))
-            .Should().BeEquivalentTo(new[] { (choiceId, 1, 1), (ratingId, 1, 2), (textId, 1, 3) });
+            .Should().BeEquivalentTo([(choiceId, 1, 1), (ratingId, 1, 2), (textId, 1, 3)]);
         choice.OptionCounts.Should().HaveCount(3);
         choice.OptionCounts.Select(o => (o.Value, o.Order)).Should().BeEquivalentTo(
-            new[] { ("yes", 1), ("no", 2), ("maybe", 3) });
+            [("yes", 1), ("no", 2), ("maybe", 3)]);
         choice.OptionCounts.Single(o => string.Equals(o.Value, "yes", StringComparison.Ordinal)).Count.Should().Be(2);
         choice.OptionCounts.Single(o => string.Equals(o.Value, "no", StringComparison.Ordinal)).Count.Should().Be(1);
         var maybe = choice.OptionCounts.Single(o => string.Equals(o.Value, "maybe", StringComparison.Ordinal));
@@ -5215,7 +5215,7 @@ public class SurveyServiceTests
         rating.RatingDistribution.Single(b => b.Value == 5).Count.Should().Be(1);
 
         var text = result.Questions.Single(q => q.QuestionId == textId);
-        text.FreeTextAnswers.Should().BeEquivalentTo(new[] { "great", "ok" });
+        text.FreeTextAnswers.Should().BeEquivalentTo(["great", "ok"]);
     }
 
     [HumansTheory]

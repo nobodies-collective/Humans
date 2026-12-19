@@ -669,15 +669,15 @@ public class VolunteerTrackingServiceTests
         var userId = Guid.NewGuid();
         // Harness default: GateOpening 2026-06-16, clock 2026-06-15 → todayOffset = -1.
         var sut = BuildSut(es,
-            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) },
-            availabilities: new[] { Availability(userId, es.Id, [-2, -1]) });
+            participations: [Participation(userId, ParticipationStatus.Ticketed, es.Id)],
+            availabilities: [Availability(userId, es.Id, [-2, -1])]);
 
         var strip = await sut.GetUserBuildStripAsync(userId);
 
         strip.Should().NotBeNull();
         // Declared flag set on exactly the declared days:
         strip.Row.Cells.Where(c => c.DeclaredAvailable).Select(c => c.DayOffset)
-            .Should().BeEquivalentTo(new[] { -2, -1 });
+            .Should().BeEquivalentTo([-2, -1]);
         // Precedence: -2 is before today → AvailableUnbooked; -1 is today/future → AvailableExpected.
         strip.Row.Cells.Single(c => c.DayOffset == -2).State.Should().Be(VolunteerCellState.AvailableUnbooked);
         strip.Row.Cells.Single(c => c.DayOffset == -1).State.Should().Be(VolunteerCellState.AvailableExpected);
@@ -689,8 +689,8 @@ public class VolunteerTrackingServiceTests
         var es = MakeEvent(buildStartOffset: -3);
         var userId = Guid.NewGuid();
         var sut = BuildSut(es,
-            signups: new[] { new EligibleBuildSignup(userId, -3, SignupStatus.Confirmed, "Cleanup") },
-            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) });
+            signups: [new EligibleBuildSignup(userId, -3, SignupStatus.Confirmed, "Cleanup")],
+            participations: [Participation(userId, ParticipationStatus.Ticketed, es.Id)]);
 
         var strip = await sut.GetUserBuildStripAsync(userId);
 
@@ -702,7 +702,7 @@ public class VolunteerTrackingServiceTests
     {
         var es = MakeEvent(buildStartOffset: -2);
         var userId = Guid.NewGuid();
-        var sut = BuildSut(es, participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) });
+        var sut = BuildSut(es, participations: [Participation(userId, ParticipationStatus.Ticketed, es.Id)]);
 
         var strip = await sut.GetUserBuildStripAsync(userId);
 

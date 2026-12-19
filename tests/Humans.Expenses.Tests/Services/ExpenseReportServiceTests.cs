@@ -3705,7 +3705,7 @@ public sealed class ExpenseReportServiceTests
             .Returns("doc-1");
         _holdedService.GetContactsAsync(Arg.Any<CancellationToken>())
             .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "contact-123", SupplierAccountNum = 40000007 }]));
-        _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new byte[] { 1, 2, 3 });
+        _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([1, 2, 3]);
 
         var reportId = (await _sut.As(Caller, userId).CreateDraftAsync(userId, CategoryAccountNumber, "note")).ReportId!.Value;
         var lineIds = new List<Guid>();
@@ -3757,7 +3757,7 @@ public sealed class ExpenseReportServiceTests
         _holdedService.GetContactsAsync(Arg.Any<CancellationToken>())
             .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "contact-123", SupplierAccountNum = 40000007 }]));
         _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new byte[] { 1, 2, 3 });
+            .Returns([1, 2, 3]);
 
         // First report links the member to contact-123 — this is the pre-existing Holded contact.
         await SeedApprovedReportWithAttachmentAsync(userId);
@@ -3811,7 +3811,7 @@ public sealed class ExpenseReportServiceTests
         _fileStorage.TryReadAsync(
                 ExpenseReportService.AttachmentKey(line.Attachment!.Id, line.Attachment.Extension),
                 Arg.Any<CancellationToken>())
-            .Returns(new byte[] { 1, 2, 3 });
+            .Returns([1, 2, 3]);
 
         // Also set up category for DrainHoldedOutboxAsync (it re-fetches)
         _budgetService.GetCategoryByIdAsync(category.Id, Arg.Any<CancellationToken>()).Returns(

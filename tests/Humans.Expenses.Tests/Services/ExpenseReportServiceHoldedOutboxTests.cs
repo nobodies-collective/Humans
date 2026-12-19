@@ -943,7 +943,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns("doc-first");
         _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new byte[] { 1, 2, 3 });
+            .Returns([1, 2, 3]);
 
         await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
 
@@ -984,7 +984,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns("doc-emoji");
-        _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new byte[] { 1 });
+        _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([1]);
 
         await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
 
@@ -1358,7 +1358,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             .Returns([outboxEvent]);
         _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new byte[] { 1, 2, 3 });
+            .Returns([1, 2, 3]);
 
         await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
 
@@ -1383,7 +1383,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             .Returns([outboxEvent]);
         _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new byte[] { 1, 2, 3 });
+            .Returns([1, 2, 3]);
 
         await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
 

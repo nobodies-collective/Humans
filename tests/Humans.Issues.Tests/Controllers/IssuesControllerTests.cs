@@ -42,12 +42,11 @@ public sealed class IssuesControllerTests
                 null, null, null, null, reporterId, Guid.NewGuid(), resolverId, null, null,
                 default, default, default(NodaTime.Instant), 1));
         issues.GetThreadAsync(issueId, Arg.Any<CancellationToken>()).Returns(
-            new IssueThreadEvent[]
-            {
+            [
                 new IssueCommentEvent(Guid.NewGuid(), default, reporterId, "Reporter", true, "Comment"),
                 new IssueAuditEvent(default, resolverId, "Resolver", "Resolved", "Closed"),
                 new IssueAuditEvent(default, null, null, "System", "Automatic"),
-            });
+            ]);
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(reporterId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = reporterId }, [], [], null));
@@ -405,8 +404,8 @@ public sealed class IssuesControllerTests
         var result = await controller.Index(null, null, null, null, null, null);
 
         var model = Assert.IsType<IssuePageViewModel>(Assert.IsType<ViewResult>(result).Model);
-        Assert.Equal(new[] { "Alice", "Zoe" }, model.Reporters.Select(r => r.DisplayName), StringComparer.Ordinal);
-        Assert.Equal(new[] { 1, 2 }, model.Reporters.Select(r => r.Count));
+        Assert.Equal(["Alice", "Zoe"], model.Reporters.Select(r => r.DisplayName), StringComparer.Ordinal);
+        Assert.Equal([1, 2], model.Reporters.Select(r => r.Count));
     }
 
     [HumansTheory]

@@ -52,7 +52,7 @@ public class StatementLedgerTests
         var receivable = AssertBoth(balance, "Receivables including Stripe", "B.IV · Deudores comerciales y otros, incluido Stripe", 121m);
         receivable.Should().Equal(new StatementSource(Stripe, "Stripe receivable", 121m));
         AssertBoth(balance, "Cash and cash equivalents", "B.VIII · Efectivo y equivalentes", 1372m)
-            .Should().BeEquivalentTo(new[] { new StatementSource(Bank, "Operating bank", 1322m), new StatementSource(OtherBank, null, 50m) });
+            .Should().BeEquivalentTo([new StatementSource(Bank, "Operating bank", 1322m), new StatementSource(OtherBank, null, 50m)]);
         AssertBoth(balance, "Property and equipment", "A.III · Inmovilizado material", 80m);
         AssertBoth(balance, "Tax receivables and input VAT", "B.IV · Créditos fiscales e IVA soportado", 8.40m);
         AssertBoth(balance, "Taxes due and output VAT", "C.VI · Deudas fiscales e IVA repercutido", 63m);

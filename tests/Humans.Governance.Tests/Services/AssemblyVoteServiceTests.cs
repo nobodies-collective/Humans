@@ -1870,7 +1870,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var notice = _fx.Notifications.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         notice[0].Should().Be(GovernanceNotificationSources.AssemblyVoteOpened);
         var recipients = (IReadOnlyList<Guid>)notice[4]!;
-        if (lookupFails) recipients.Should().BeEquivalentTo(new[] { source, survivor });
+        if (lookupFails) recipients.Should().BeEquivalentTo([source, survivor]);
         else recipients.Should().ContainSingle().Which.Should().Be(survivor);
         var roster = await _fx.Repository.GetRosterAsync(vote.Id);
         roster.Select(row => row.UserId).Should().BeEquivalentTo(new Guid?[] { source, survivor });
@@ -2394,7 +2394,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var failed = Guid.NewGuid();
         var reached = Guid.NewGuid();
         _fx.StubActiveUsers(failed, reached);
-        var people = await _fx.Users.GetUserInfosAsync(new[] { failed, reached });
+        var people = await _fx.Users.GetUserInfosAsync([failed, reached]);
         var failedRow = await _fx.AddRosterRowAsync(failedVote.Id, failed, isOfficial: true, notified: reminder);
         var reachedRow = await _fx.AddRosterRowAsync(reachedVote.Id, reached, isOfficial: true, notified: reminder);
         var failure = new IOException("Vote recipient discovery failed");
@@ -2447,7 +2447,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         repo.GetRosterAsync(vote.Id).Returns(roster);
         repo.GetRosterNeedingReminderAsync(vote.Id).Returns(roster);
         repo.GetOpenVotesClosingBetweenAsync(now, now + Duration.FromHours(24))
-            .Returns(new[] { vote });
+            .Returns([vote]);
         repo.GetByIdAsync(vote.Id).Returns(vote);
         var failure = new IOException("Recipient eligibility read failed");
         if (read == AssemblyDeliveryRead.ReminderBallot)

@@ -619,7 +619,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var matrix = await _service.BuildComplianceMatrixAsync(Event2026.EventSettingsId);
 
         matrix!.Event.Should().Be(Event2026);
-        matrix.Roles.Select(r => (r.Name, r.SortOrder)).Should().BeEquivalentTo(new[] { ("LNT", -5), ("Consent Lead", 0) });
+        matrix.Roles.Select(r => (r.Name, r.SortOrder)).Should().BeEquivalentTo([("LNT", -5), ("Consent Lead", 0)]);
 
         var row = matrix.Rows.Single();
         row.CampName.Should().Be(season.Name);

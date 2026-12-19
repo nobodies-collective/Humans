@@ -2471,7 +2471,7 @@ public sealed class BudgetServiceTests
             NullLogger<BudgetServiceImpl>.Instance);
         var inputs = field is "Notes" or "PlatformEventId"
             ? new[] { new string('x', limit + 1) }
-            : new[] { "", "   ", new string('x', limit + 1) };
+            : ["", "   ", new string('x', limit + 1)];
         foreach (var text in inputs)
         {
             var year = field is "Year" ? text : "2026";

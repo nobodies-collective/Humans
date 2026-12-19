@@ -586,7 +586,7 @@ public sealed class CampRepositoryTests : IDisposable
         var targetAssignments = await _dbContext.CampRoleAssignments.AsNoTracking()
             .Where(a => a.CampMemberId == targetMember.Id).ToListAsync();
         targetAssignments.Select(a => a.CampRoleDefinitionId)
-            .Should().BeEquivalentTo(new[] { leadDef.Id, workshopDef.Id });
+            .Should().BeEquivalentTo([leadDef.Id, workshopDef.Id]);
         // Nothing left dangling on the deleted source member.
         (await _dbContext.CampRoleAssignments.AsNoTracking()
             .CountAsync(a => a.CampMemberId == sourceMember.Id)).Should().Be(0);
@@ -609,7 +609,7 @@ public sealed class CampRepositoryTests : IDisposable
         var targetMembers = await _dbContext.CampMembers.AsNoTracking()
             .Where(m => m.UserId == target && m.CampSeasonId == season.Id).ToListAsync();
         targetMembers.Select(m => m.Status)
-            .Should().BeEquivalentTo(new[] { CampMemberStatus.Active, CampMemberStatus.Removed });
+            .Should().BeEquivalentTo([CampMemberStatus.Active, CampMemberStatus.Removed]);
     }
 
     [HumansFact]

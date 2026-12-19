@@ -454,7 +454,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
         var result = await _service.GetSalesAggregatesAsync();
 
-        result.MonthlySales.Select(m => m.MonthLabel).Should().BeEquivalentTo(new[] { "2026-03", "2026-04", "2026-05" });
+        result.MonthlySales.Select(m => m.MonthLabel).Should().BeEquivalentTo(["2026-03", "2026-04", "2026-05"]);
 
         var mar = result.MonthlySales.Single(month => string.Equals(month.MonthLabel, "2026-03", StringComparison.Ordinal));
         mar.OrderCount.Should().Be(1);

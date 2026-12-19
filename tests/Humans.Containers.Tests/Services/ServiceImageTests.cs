@@ -583,10 +583,10 @@ public sealed class ServiceImageTests
             });
             await seed.SaveChangesAsync();
         }
-        var files = images.Select(image => image.StoragePath).Concat(new[]
-        {
+        var files = images.Select(image => image.StoragePath).Concat(
+        [
             container.ImageStoragePath!, "uploads/containers/placement-2025.jpg", "uploads/containers/placement-2026.jpg", "uploads/containers/other.jpg",
-        }).ToHashSet(StringComparer.Ordinal);
+        ]).ToHashSet(StringComparer.Ordinal);
         var originalFiles = files.ToList();
         var uploads = new List<string>();
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>()).Returns(call =>

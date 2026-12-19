@@ -106,7 +106,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         using var shutdown = new CancellationTokenSource();
         var first = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
         var repository = Substitute.For<IGoogleSyncOutboxRepository>();
-        repository.GetProcessingBatchAsync(100, 10, shutdown.Token).Returns(new[] { first });
+        repository.GetProcessingBatchAsync(100, 10, shutdown.Token).Returns([first]);
         var vendorFailure = new global::Google.GoogleApiException("drive", "vendor refused")
         {
             Error = new global::Google.Apis.Requests.RequestError { Code = permanent ? 403 : 503 }

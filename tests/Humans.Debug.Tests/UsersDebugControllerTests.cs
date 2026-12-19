@@ -114,7 +114,7 @@ public class UsersDebugControllerTests
         var no = MakeUserInfo(Guid.NewGuid(), "No", true, false);
         var unknown = MakeUserInfo(Guid.NewGuid(), "Unknown", true, false);
         var users = Substitute.For<IUserService>();
-        users.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new[] { yes, no, unknown });
+        users.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>()).Returns([yes, no, unknown]);
         var preferences = Substitute.For<ICommunicationPreferenceService>();
         preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing, Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, CommunicationPreferenceSnapshot>

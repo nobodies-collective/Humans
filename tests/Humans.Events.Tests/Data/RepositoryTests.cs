@@ -305,7 +305,7 @@ public sealed class EventRepositoryTests : IDisposable
         counts.Should().ContainKey(EventStatus.Pending).WhoseValue.Should().Be(unscoped ? 3 : 1);
         overlaps.Select(e => e.Id).Should().BeEquivalentTo(unscoped
             ? new[] { current.Id, unassigned.Id, other.Id }
-            : new[] { current.Id });
+            : [current.Id]);
     }
 
     [HumansFact]

@@ -98,7 +98,7 @@ public class OnboardingWidgetControllerShiftsTests
             with
         { EarlyEntrySignupsClosed = locked };
         _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { row, row with { EarlyEntrySignupsClosed = otherLocked } });
+            .Returns([row, row with { EarlyEntrySignupsClosed = otherLocked }]);
 
         var result = await BuildSut(userId).Shifts();
 

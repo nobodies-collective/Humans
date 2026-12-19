@@ -17,7 +17,7 @@ public sealed class FreeCampingControllerTests
         var users = Substitute.For<IUserService>();
         var active = new FreeCampingResources(Guid.NewGuid(), "Active event", true, null, null, null);
         var past = new FreeCampingResources(Guid.NewGuid(), "Past event", false, "https://example.com", null, null);
-        camps.GetFreeCampingAsync().Returns(new[] { past, active });
+        camps.GetFreeCampingAsync().Returns([past, active]);
         var controller = Build(camps, users, new ClaimsPrincipal());
 
         var result = await controller.Index();
@@ -38,7 +38,7 @@ public sealed class FreeCampingControllerTests
         var viewer = Guid.NewGuid();
         var free = Guid.NewGuid();
         var named = Guid.NewGuid();
-        camps.GetFreeCampingAsync().Returns(new[] { active });
+        camps.GetFreeCampingAsync().Returns([active]);
         camps.GetVisibleCampingAsync(active.EventSettingsId).Returns(new Dictionary<Guid, CampingInfo>
         {
             [viewer] = new(null, null, []),

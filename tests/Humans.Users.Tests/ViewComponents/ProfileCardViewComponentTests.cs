@@ -161,7 +161,7 @@ public sealed class ProfileCardViewComponentTests
             ?? throw new InvalidOperationException("Profile card returned no view data.");
         var model = viewData.Model.Should().BeOfType<ProfileCardViewModel>().Which;
         model.Teams.Select(team => team.TeamName).Should().Equal(viewMode == ProfileCardViewMode.Public
-            ? new[] { "Visible" } : new[] { "Hidden", "Hidden - Visible" });
+            ? ["Visible"] : ["Hidden", "Hidden - Visible"]);
     }
 
     [HumansTheory]

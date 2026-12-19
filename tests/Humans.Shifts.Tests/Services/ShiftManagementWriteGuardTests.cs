@@ -330,7 +330,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         var saved = await ShiftsDb.VolunteerTagPreferences.AsNoTracking()
             .Where(p => p.UserId == userId).Select(p => p.ShiftTagId)
             .ToListAsync();
-        saved.Should().Equal(clear ? [] : new[] { newTag.Id });
+        saved.Should().Equal(clear ? [] : [newTag.Id]);
     }
 
     [HumansTheory]
@@ -1265,7 +1265,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         }
 
         (await ShiftsDb.Shifts.AsNoTracking().Select(s => s.DayOffset).ToListAsync())
-            .Should().BeEquivalentTo(new[] { firstDay, lastDay });
+            .Should().BeEquivalentTo([firstDay, lastDay]);
     }
 
     [HumansTheory]

@@ -82,7 +82,7 @@ internal sealed class DevPersonaSeeder(
 
         var isCoordinatorPersona = string.Equals(slug, "coordinator", StringComparison.OrdinalIgnoreCase);
         var roleName = isCoordinatorPersona ? null : RoleNameFromSlug(slug);
-        var roles = roleName is not null ? new[] { roleName } : Array.Empty<string>();
+        var roles = roleName is not null ? [roleName] : Array.Empty<string>();
 
         var errors = await accountProvisioning.CreateAccountAsync(id, displayName, now, lastSignInAt: now);
         if (errors.Count > 0)

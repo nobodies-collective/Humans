@@ -99,7 +99,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
             Period = period,
         });
 
-        model.FilterPeriods.Should().Equal(valid ? new[] { "Strike" } : []);
+        model.FilterPeriods.Should().Equal(valid ? ["Strike"] : []);
     }
 
     [HumansFact]

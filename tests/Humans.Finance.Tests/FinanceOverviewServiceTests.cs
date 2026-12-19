@@ -276,7 +276,7 @@ public class FinanceOverviewServiceTests
         var open = FinanceOverviewService.BuildSepaInProgress(
             [Transfer(1m, 2), Transfer(2m, 1), Transfer(3m, 0, booked: now), Transfer(4m, 0, withdrawn: now)]);
 
-        open.Select(t => t.Amount).Should().BeEquivalentTo(new[] { 2m, 1m });
+        open.Select(t => t.Amount).Should().BeEquivalentTo([2m, 1m]);
     }
 
     [HumansFact]

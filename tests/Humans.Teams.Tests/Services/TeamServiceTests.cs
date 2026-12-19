@@ -1983,7 +1983,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
                 continue;
             }
             var args = coordinatorNotices.Single().GetArguments();
-            ((IReadOnlyList<Guid>)args[4]!).Should().BeEquivalentTo(new[] { coordinator.Id, secondCoordinator.Id });
+            ((IReadOnlyList<Guid>)args[4]!).Should().BeEquivalentTo([coordinator.Id, secondCoordinator.Id]);
             args[3].Should().Be(requiresApproval
                 ? Notice(language, "Teams_Notification_JoinRequestSubmitted", "Alpha")
                 : Notice(language, "Teams_Notification_MemberJoined", "Requester", "Alpha"));
@@ -2034,7 +2034,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         english[5].Should().Be(requiresApproval
             ? "Someone has requested to join Alpha." : "Someone has joined Alpha.");
         var spanish = calls.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(firstSpanish.Id));
-        ((IReadOnlyList<Guid>)spanish[4]!).Should().BeEquivalentTo(new[] { firstSpanish.Id, secondSpanish.Id });
+        ((IReadOnlyList<Guid>)spanish[4]!).Should().BeEquivalentTo([firstSpanish.Id, secondSpanish.Id]);
         spanish[5].Should().Be(Notice("es",
             requiresApproval ? "Teams_Notification_JoinRequestSubmittedBody" : "Teams_Notification_MemberJoinedBody",
             Notice("es", "Teams_Notification_Someone"), "Alpha"));
@@ -3451,12 +3451,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var result = await _pages.GetRosterAsync(priority: null, status: null, period: null);
 
         result.Select(slot => (slot.TeamName, slot.RoleName, slot.SlotNumber))
-            .Should().BeEquivalentTo(new[]
-            {
+            .Should().BeEquivalentTo(
+            [
                 ("Beta", "Greeter", 1),
                 ("Alpha", "Lead", 1),
                 ("Alpha", "Lead", 2)
-            });
+            ]);
 
         var critical = result.Single(slot => string.Equals(slot.TeamName, "Beta", StringComparison.Ordinal));
         critical.IsPublic.Should().BeTrue();

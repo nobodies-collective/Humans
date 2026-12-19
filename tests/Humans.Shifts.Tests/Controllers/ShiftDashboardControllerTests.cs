@@ -71,30 +71,30 @@ public class ShiftDashboardControllerTests
         _management.GetCoverageHeatmapAsync(settings.Id, null, null, Arg.Any<CancellationToken>())
             .Returns(new CoverageHeatmap([], []));
         _management.GetShiftDurationBreakdownAsync(settings.Id, null, null, Arg.Any<CancellationToken>())
-            .Returns(new[]
-            {
+            .Returns(
+            [
                 new ShiftDurationBreakdownRow(false, 4, 10, 2),
                 new ShiftDurationBreakdownRow(false, 2, 3, 1),
                 new ShiftDurationBreakdownRow(true, 0, 5, 4)
-            });
+            ]);
 
         var result = Assert.IsType<ViewResult>(await Controller().Index(
             null, null, null, null, null, null, null));
         var model = Assert.IsType<ShiftDashboardViewModel>(result.Model);
-        Assert.Equal(new[] { "Empty", "Zero", "Filled" },
+        Assert.Equal(["Empty", "Zero", "Filled"],
             model.Overview!.Departments.Select(d => d.DepartmentName), StringComparer.Ordinal);
-        Assert.Equal(new[] { "Direct", "Plumbing", "Zero", "Power" },
+        Assert.Equal(["Direct", "Plumbing", "Zero", "Power"],
             model.Overview.Departments[0].Subgroups.Select(s => s.Name), StringComparer.Ordinal);
-        Assert.Equal(new[] { "Filled", "Zero", "Empty" }, original.Departments.Select(d => d.DepartmentName), StringComparer.Ordinal);
-        Assert.Equal(new[] { "A Empty", "Z Never", "Parent", "Recent" },
+        Assert.Equal(["Filled", "Zero", "Empty"], original.Departments.Select(d => d.DepartmentName), StringComparer.Ordinal);
+        Assert.Equal(["A Empty", "Z Never", "Parent", "Recent"],
             model.CoordinatorActivity.Select(r => r.TeamName), StringComparer.Ordinal);
-        Assert.Equal(new[] { (true, 0), (false, 2), (false, 4) },
+        Assert.Equal([(true, 0), (false, 2), (false, 4)],
             model.ShiftDurationBreakdown.Select(r => (r.IsAllDay, r.DurationHours)));
         var parent = model.CoordinatorActivity[2];
-        Assert.Equal(new[] { "Old child", "Recent child" }, parent.Subgroups.Select(r => r.TeamName), StringComparer.Ordinal);
-        Assert.Equal(new[] { older, recent }, parent.Subgroups[0].Coordinators.Select(c => c.LastSignInAt!.Value));
+        Assert.Equal(["Old child", "Recent child"], parent.Subgroups.Select(r => r.TeamName), StringComparer.Ordinal);
+        Assert.Equal([older, recent], parent.Subgroups[0].Coordinators.Select(c => c.LastSignInAt!.Value));
         Assert.Equal(activity[1].AggregatePendingCount, parent.AggregatePendingCount);
-        Assert.Equal(new[] { "Recent", "Parent", "Z Never", "A Empty" },
+        Assert.Equal(["Recent", "Parent", "Z Never", "A Empty"],
             activity.Select(r => r.TeamName), StringComparer.Ordinal);
     }
 

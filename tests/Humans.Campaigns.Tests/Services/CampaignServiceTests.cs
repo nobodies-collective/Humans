@@ -983,7 +983,7 @@ public sealed class CampaignServiceTests
             .ToListAsync();
         grants.Should().HaveCount(2);
         var notice = _notifications.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        ((IReadOnlyList<Guid>)notice[4]!).Should().BeEquivalentTo(new[] { user1.Id, user2.Id });
+        ((IReadOnlyList<Guid>)notice[4]!).Should().BeEquivalentTo([user1.Id, user2.Id]);
         notice[5].Should().Be("Your campaign code is available under My Codes in your profile.");
         notice[6].Should().Be("/Profile/Me");
         notice[7].Should().Be("My Codes");

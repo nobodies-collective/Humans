@@ -121,7 +121,7 @@ public sealed class LegalDocumentSyncRunnerTests
             {
                 var broken = MakeDocument("Broken team", true);
                 broken.CurrentVersion!.PendingReConsentBatchId = run.BatchId;
-                run.Documents.GetDocumentsAsync(null, Arg.Any<CancellationToken>()).Returns(new[] { broken, run.Document });
+                run.Documents.GetDocumentsAsync(null, Arg.Any<CancellationToken>()).Returns([broken, run.Document]);
                 run.Teams.GetTeamAsync(broken.TeamId, Arg.Any<CancellationToken>()).Returns(Task.FromException<TeamInfo?>(failure));
             }
             run.Email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>()).Returns(async call =>
@@ -153,7 +153,7 @@ public sealed class LegalDocumentSyncRunnerTests
         public SyncRun(bool singleRecipient = false)
         {
             Sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns(Array.Empty<LegalDocument>());
-            Documents.GetDocumentsAsync(null, Arg.Any<CancellationToken>()).Returns(new[] { Document });
+            Documents.GetDocumentsAsync(null, Arg.Any<CancellationToken>()).Returns([Document]);
             var users = Substitute.For<IUserService>();
             var recipients = Enumerable.Range(0, singleRecipient ? 1 : 2).Select(_ =>
             {
@@ -202,7 +202,7 @@ public sealed class LegalDocumentSyncRunnerTests
         var optional = MakeDocument("Own optional", false);
         optional.TeamId = own.TeamId;
         var sync = Substitute.For<ILegalDocumentSyncManagement>();
-        sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns(new[] { own, other, optional });
+        sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns([own, other, optional]);
         var teams = Substitute.For<ITeamService>();
         teams.GetTeamAsync(own.TeamId, Arg.Any<CancellationToken>()).Returns(new TeamInfo(
             own.TeamId, "Own", null, "own", true, false, SystemTeamType.None, false,
@@ -212,7 +212,7 @@ public sealed class LegalDocumentSyncRunnerTests
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [user.Id] = user });
         var repository = Substitute.For<ILegalDocumentRepository>();
-        repository.GetDocumentsAsync(null, Arg.Any<CancellationToken>()).Returns(new[] { own, other, optional });
+        repository.GetDocumentsAsync(null, Arg.Any<CancellationToken>()).Returns([own, other, optional]);
         var consents = Substitute.For<IConsentManagement>();
         consents.GetConsentMapForUsersAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, IReadOnlySet<Guid>> { [user.Id] = alreadyConsented ? new HashSet<Guid> { own.CurrentVersion!.Id } : new HashSet<Guid>() });
@@ -248,7 +248,7 @@ public sealed class LegalDocumentSyncRunnerTests
     public async Task Sync_OptionalUpdate_SendsNoConsentEmail()
     {
         var sync = Substitute.For<ILegalDocumentSyncManagement>();
-        sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns(new[] { MakeDocument("Optional", false) });
+        sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns([MakeDocument("Optional", false)]);
         var teams = Substitute.For<ITeamService>();
         var email = Substitute.For<IEmailService>();
         var runner = new LegalDocumentSyncRunner(sync, email, TestConsentEmails.Create(), teams,
@@ -282,7 +282,7 @@ public sealed class LegalDocumentSyncRunnerTests
         var sync = Substitute.For<ILegalDocumentSyncManagement>();
         sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns(Array.Empty<LegalDocument>());
         var documents = Substitute.For<ILegalDocumentRepository>();
-        documents.GetDocumentsAsync(null, Arg.Any<CancellationToken>()).Returns(new[] { document });
+        documents.GetDocumentsAsync(null, Arg.Any<CancellationToken>()).Returns([document]);
         var teams = Substitute.For<ITeamService>();
         var email = Substitute.For<IEmailService>();
         var runner = new LegalDocumentSyncRunner(sync, email, TestConsentEmails.Create(), teams,

@@ -279,7 +279,7 @@ public class ExpenseReportViewTests
                     var value = input.GetValueOrDefault("value", "");
                     if (value.Length > 0)
                         value.Should().Be("12.34", $"{page}/{name} must render an HTML number in {language}");
-                    foreach (var posted in name is "MaxAmount" ? new[] { "12.34", "" } : new[] { "12.34" })
+                    foreach (var posted in name is "MaxAmount" ? new[] { "12.34", "" } : ["12.34"])
                     {
                         fields[name] = posted;
                         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(decimal?));

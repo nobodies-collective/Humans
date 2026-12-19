@@ -141,7 +141,7 @@ public class SurveyBranchingEvaluatorTests
             new() { Id = q3, PageNumber = 2, Order = 1, ShowIf = Cond(BranchCombine.All, Clause(q1, BranchOperator.Is, "x")) },
         };
 
-        SurveyBranchingEvaluator.ValidateNoForwardReferences(questions).Should().BeEquivalentTo(new[] { q2 });
+        SurveyBranchingEvaluator.ValidateNoForwardReferences(questions).Should().BeEquivalentTo([q2]);
     }
 
     [HumansFact]
@@ -176,7 +176,7 @@ public class SurveyBranchingEvaluatorTests
             new() { Id = q4, PageNumber = 1, Order = 4, ShowIf = Cond(BranchCombine.All, Clause(q1, BranchOperator.Answered)) },
         };
 
-        SurveyBranchingEvaluator.ValidateClauseOptionValues(questions).Should().BeEquivalentTo(new[] { q2, q3 });
+        SurveyBranchingEvaluator.ValidateClauseOptionValues(questions).Should().BeEquivalentTo([q2, q3]);
     }
 
     [HumansFact]
@@ -202,6 +202,6 @@ public class SurveyBranchingEvaluatorTests
 
         var effective = SurveyBranchingEvaluator.EffectiveAnswerStates(ordered, raw);
 
-        effective.Keys.Should().BeEquivalentTo(new[] { q1 });
+        effective.Keys.Should().BeEquivalentTo([q1]);
     }
 }

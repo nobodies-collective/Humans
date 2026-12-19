@@ -359,6 +359,6 @@ public class BackdoorSurveysControllerTests
         options.Select(option => option.GetProperty("value").GetString()).Should().Equal("yes", "no", "maybe");
         options.SelectMany(option => option.EnumerateObject()).Select(property => property.Name).Should().NotContain("order");
         questions.SelectMany(question => question.EnumerateObject()).Select(property => property.Name)
-            .Should().NotContain(new[] { "pageNumber", "order" });
+            .Should().NotContain(["pageNumber", "order"]);
     }
 }

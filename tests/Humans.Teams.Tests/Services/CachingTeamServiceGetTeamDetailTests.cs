@@ -224,7 +224,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         rootPage.Should().NotBeNull();
         childPage.Should().NotBeNull();
         var privileged = role is RoleNames.Admin or RoleNames.Board or TeamsRoles.TeamsAdmin;
-        rootPage.ChildTeams.Select(team => team.Id).Should().Equal(privileged ? new[] { hiddenChild.Id } : []);
+        rootPage.ChildTeams.Select(team => team.Id).Should().Equal(privileged ? [hiddenChild.Id] : []);
         var parentId = childPage.Team.ParentTeam?.Id;
         parentId.Should().Be(privileged ? hiddenParent.Id : null);
         childPage.Team.DisplayName.Should().Be(privileged ? "PrivateParent - VisibleChild" : "VisibleChild");

@@ -155,7 +155,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
         using var shutdown = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         var access = mutation == DetachedMutation.Remove ? Array.Empty<(Guid, DrivePermissionLevel)>()
-            : new[] { (userId, mutation == DetachedMutation.ChangeRole ? DrivePermissionLevel.Viewer : DrivePermissionLevel.Contributor) };
+            : [(userId, mutation == DetachedMutation.ChangeRole ? DrivePermissionLevel.Viewer : DrivePermissionLevel.Contributor)];
         var service = CreateService(new StaticSource("folder-1", access));
         var resource = new TeamGoogleResource
         {
@@ -165,7 +165,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             Name = "Folder",
             ResourceType = GoogleResourceType.DriveFolder
         };
-        _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns(new[] { resource });
+        _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns([resource]);
         StubUsers((userId, "Alice", "alice@nobodies.team"));
         StubFolder("folder-1", mutation switch
         {
@@ -203,7 +203,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
             Name = "Folder",
             ResourceType = GoogleResourceType.DriveFolder
         };
-        _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns(new[] { resource });
+        _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns([resource]);
         StubFolder("folder-1");
         var failure = new OperationCanceledException("Status write stopped");
         _resources.MarkSyncedManyAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Instant>(), CancellationToken.None)

@@ -566,7 +566,7 @@ public sealed class ServicePlacementTests
         using var json = System.Text.Json.JsonDocument.Parse(geoJson!);
         json.RootElement.GetProperty("features").EnumerateArray()
             .Select(feature => feature.GetProperty("properties").GetProperty("containerId").GetGuid())
-            .Should().BeEquivalentTo(isAdmin ? new[] { mine.Id, theirs.Id } : new[] { mine.Id });
+            .Should().BeEquivalentTo(isAdmin ? new[] { mine.Id, theirs.Id } : [mine.Id]);
     }
 
     [HumansFact]

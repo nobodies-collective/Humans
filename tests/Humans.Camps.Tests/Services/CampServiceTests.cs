@@ -1065,11 +1065,11 @@ public sealed class CampServiceTests : CampsTestHarness
         await _service.As(Caller, Guid.NewGuid()).CloseSeasonAsync(e2026.Id);
 
         (await _service.GetSettingsAsync()).OpenSeasons.Should().Equal(2027);
-        (await _service.GetRegistrationByEventAsync()).Should().BeEquivalentTo(new[]
-        {
+        (await _service.GetRegistrationByEventAsync()).Should().BeEquivalentTo(
+        [
             new CampEventRegistration(e2027.Id, e2027.EventName, 2027, true) { GateOpeningDate = e2027.GateOpeningDate },
             new CampEventRegistration(e2026.Id, e2026.EventName, 2026, false) { GateOpeningDate = e2026.GateOpeningDate }
-        });
+        ]);
     }
 
     [HumansFact]

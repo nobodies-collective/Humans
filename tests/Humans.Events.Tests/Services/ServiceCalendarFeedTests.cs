@@ -202,16 +202,16 @@ public class EventServiceCalendarFeedTests
         var items = await _service.GetCalendarItemsForUserAsync(userId, CancellationToken.None);
 
         items.Should().HaveCount(2);
-        items.Select(i => i.Start).Should().BeEquivalentTo(new[]
-        {
+        items.Select(i => i.Start).Should().BeEquivalentTo(
+        [
             Instant.FromUtc(2026, 7, 1, 17, 0),
             Instant.FromUtc(2026, 7, 3, 17, 0),
-        });
-        items.Select(i => i.Uid).Should().BeEquivalentTo(new[]
-        {
+        ]);
+        items.Select(i => i.Uid).Should().BeEquivalentTo(
+        [
             $"event-{ev.Id}-20260701@humans.nobodies.team",
             $"event-{ev.Id}-20260703@humans.nobodies.team",
-        });
+        ]);
     }
 
     [HumansFact]

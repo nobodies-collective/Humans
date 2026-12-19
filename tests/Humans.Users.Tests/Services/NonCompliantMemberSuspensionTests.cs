@@ -84,7 +84,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
     {
         using var shutdown = new CancellationTokenSource();
         var user = SetupUser();
-        _consentService.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), shutdown.Token).Returns(new[] { user.Id });
+        _consentService.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), shutdown.Token).Returns([user.Id]);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), shutdown.Token)
             .Returns(async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> (_) =>
             {
@@ -135,7 +135,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
     {
         using var shutdown = new CancellationTokenSource();
         var user = SetupUser();
-        _consentService.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), shutdown.Token).Returns(new[] { user.Id });
+        _consentService.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), shutdown.Token).Returns([user.Id]);
         var failure = new OperationCanceledException("Suspension save stopped");
         _userService.SuspendProfilesForMissingConsentAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(async Task<IReadOnlySet<Guid>> (_) => { await shutdown.CancelAsync(); throw failure; });

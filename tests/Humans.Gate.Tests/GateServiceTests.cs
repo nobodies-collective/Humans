@@ -141,7 +141,7 @@ public class GateServiceTests
             PurchasedAt: _clock.GetCurrentInstant(),
             MatchedUserId: matchedUserId,
             IsCurrentEvent: true,
-            Attendees: new[] { attendee });
+            Attendees: [attendee]);
 
         _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TicketOrderInfo> { order });
@@ -503,7 +503,7 @@ public class GateServiceTests
         // Holds a *later-day* Early Entry grant (tomorrow) — the distinguishing too-early sub-case.
         var tomorrow = _clock.GetCurrentInstant().InUtc().Date.PlusDays(1);
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
-            .Returns(new EarlyEntryRosterRow(GuestId, tomorrow, new[] { "Crew" }, false));
+            .Returns(new EarlyEntryRosterRow(GuestId, tomorrow, ["Crew"], false));
 
         var r = await _svc.EvaluateAsync(Barcode);
 
@@ -554,7 +554,7 @@ public class GateServiceTests
         await _svc.SaveSettingsAsync(new GateSettingsDto(
             _clock.GetCurrentInstant().Plus(Duration.FromHours(6))));
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
-            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, new[] { "Build crew" }, false));
+            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, ["Build crew"], false));
 
         (await RecordAsync(idConfirmed: true))
             .Verdict.Should().Be(GateVerdict.AdmittedEarly);
@@ -753,7 +753,7 @@ public class GateServiceTests
         await _svc.SaveSettingsAsync(new GateSettingsDto(_clock.GetCurrentInstant().Plus(Duration.FromDays(2))));
         StubIssued(holder: null, entryUser: GuestId, label: "Child · Wave 1");
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
-            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, new[] { "Build crew" }, false));
+            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, ["Build crew"], false));
 
         var eval = await _svc.EvaluateAsync(IssuedBarcode);
 

@@ -50,8 +50,8 @@ internal static class ScreenProviders
 
         var card = Substitute.For<IPleoClient>();
         card.IsConfigured.Returns(true);
-        card.SearchEntriesAsync(Arg.Any<CancellationToken>()).Returns(new[]
-        {
+        card.SearchEntriesAsync(Arg.Any<CancellationToken>()).Returns(
+        [
             JsonSerializer.SerializeToElement(new
             {
                 id = PleoEntry, family = "CARD_PURCHASE", subFamily = "IN_STORE", status = "COMPLETED",
@@ -59,7 +59,7 @@ internal static class ScreenProviders
                 merchant = new { name = "Screen market" },
                 note = "Screen card purchase"
             })
-        });
+        ]);
         card.SearchAccountsAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<PleoAccountWire>());
         card.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<PleoCategoryWire>());
         card.ListEmployeesAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<PleoEmployeeWire>());

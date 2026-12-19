@@ -222,8 +222,8 @@ public sealed class CachingConsentServiceTests
 
         var after = await ReadBothAsync();
 
-        after[survivorId].Should().BeEquivalentTo(new[] { survivorVersion, archivedVersion });
-        after[archivedId].Should().BeEquivalentTo(new[] { survivorVersion, archivedVersion });
+        after[survivorId].Should().BeEquivalentTo([survivorVersion, archivedVersion]);
+        after[archivedId].Should().BeEquivalentTo([survivorVersion, archivedVersion]);
         _inner.ClearReceivedCalls();
         await ReadBothAsync();
         await _inner.DidNotReceive().GetConsentedVersionIdsAsync(

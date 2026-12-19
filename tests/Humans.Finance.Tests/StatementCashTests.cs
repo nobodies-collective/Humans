@@ -80,8 +80,8 @@ public class StatementCashTests
     public void Classify_LoanRepayment_SplitsInterest(int direction)
     {
         Classify((57200001, -105.25m * direction), (52000000, 100m * direction), (52700000, 5.25m * direction))
-            .Should().BeEquivalentTo(new[] { (CashActivity.Financing, -100m * direction),
-                (CashActivity.InterestPaid, -5.25m * direction) });
+            .Should().BeEquivalentTo([ (CashActivity.Financing, -100m * direction),
+                (CashActivity.InterestPaid, -5.25m * direction) ]);
     }
 
     [HumansFact]

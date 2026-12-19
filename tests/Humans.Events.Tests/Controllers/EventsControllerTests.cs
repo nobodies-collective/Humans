@@ -534,7 +534,7 @@ public class EventsControllerTests
         var approved = new ApprovedEventView(Guid.NewGuid(), null, null, submitterId, Guid.NewGuid(), "music", "Music", false,
             null, "Event", "Description", null, null, Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null);
         _guide.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { approved });
+            .Returns([approved]);
         var controller = BuildController(userId);
 
         var result = await controller.Browse(null, null, null, null);
