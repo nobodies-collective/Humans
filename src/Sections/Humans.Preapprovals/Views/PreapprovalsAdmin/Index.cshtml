@@ -5,7 +5,7 @@
     Func<ProgramInfo, IHtmlContent> applicationsCell = @<text>
         @if (item.OpenApplications > 0)
         {
-            <span class="badge bg-warning text-dark">@item.OpenApplications</span>
+            <span class="badge bg-secondary">@item.OpenApplications</span>
         }
     </text>;
     Func<ProgramInfo, IHtmlContent> statusCell = @<text>
@@ -26,6 +26,7 @@
         .Column("Claim by", p => p.ClaimBy, o => o.Date())
         .Template("Status", statusCell)
         .RowCss(p => p.DeadlinePassed(Model.Today) ? "text-muted" : null)
+        .Empty("No programs yet. A finance admin creates one with New program.")
         .Css("align-middle")
         .Build();
 }
@@ -38,11 +39,4 @@
     }
 </page-header>
 
-@if (Model.Programs.Count == 0)
-{
-    <empty-state>No programs yet.</empty-state>
-}
-else
-{
-    <partial name="_Table" model="table" />
-}
+<partial name="_Table" model="table" />

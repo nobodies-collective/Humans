@@ -16,6 +16,7 @@ using Humans.Governance.Contracts;
 using Humans.Governance.Data;
 using Humans.Governance.Domain;
 using Humans.Governance.Jobs;
+using Humans.Governance.Models;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Contributors;
 using Humans.Governance.Services.Demo;
@@ -131,6 +132,14 @@ public sealed class Section :
             [AssemblyVoteStatus.Open] = "bg-primary",
             [AssemblyVoteStatus.Closed] = "bg-success",
             [AssemblyVoteStatus.Cancelled] = "bg-danger",
+
+            [AssemblyItemOutcome.None] = "bg-secondary",
+            [AssemblyItemOutcome.Passed] = "bg-success",
+            [AssemblyItemOutcome.NotPassed] = "bg-danger",
+            [AssemblyItemOutcome.Tied] = "bg-warning text-dark",
+            [AssemblyItemOutcome.Elected] = "bg-success",
+            [AssemblyItemOutcome.NobodyElected] = "bg-secondary",
+            [AssemblyItemOutcome.Cancelled] = "bg-danger",
 
             [AssemblyVoteVerdict.Passed] = "bg-success",
             [AssemblyVoteVerdict.Failed] = "bg-danger",

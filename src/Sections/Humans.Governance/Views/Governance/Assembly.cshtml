@@ -98,7 +98,7 @@
                             <p class="small text-muted">@Localizer[AssemblyVotePresentation.AgendaKindKey(item.Kind, item.RequiredMajority)]</p>
                             @if (item.IsTranslation)
                             {
-                                <p class="alert alert-warning small">@Localizer["Governance_Votes_TranslationNotice", item.OfficialCulture]</p>
+                                <p class="alert alert-warning small" role="status">@Localizer["Governance_Votes_TranslationNotice", item.OfficialCulture]</p>
                             }
                             @Html.SanitizedMarkdown(item.OfficialText)
                             @if (!string.IsNullOrEmpty(item.InfoUrl))
