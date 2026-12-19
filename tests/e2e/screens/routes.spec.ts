@@ -138,7 +138,7 @@ const signals: Record<string, Signal> = {
   'Agent/ConversationDetail': shows('Synthetic agent answer'),
   'GovernanceVotes/Item': shows('Screen open motion'),
   'GovernanceVotes/Summary': shows('Screen open motion'),
-  'GovernanceVotesAdmin/Peek': shows('Screen open motion'),
+  'GovernanceVotesAdmin/Peek': heading('Live tally'),
   'GovernanceVotes/Details': shows('Screen open motion'),
   'GovernanceVotes/Results': shows('Screen closed motion'),
   'TicketBuy/Resale': control('form:has(input[name=directedToken]) button[type=submit]'),
