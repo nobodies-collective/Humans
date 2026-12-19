@@ -37,7 +37,7 @@
                 @foreach (var row in Model.Rotas)
                 {
                     <tr>
-                        <td class="position-sticky start-0 z-1 bg-body small text-nowrap">
+                        <td class="position-sticky start-0 z-1 small text-nowrap">
                             @if (!string.Equals(row.DepartmentName, row.RotaName, StringComparison.Ordinal))
                             {
                                 <div class="text-muted small">@row.DepartmentName</div>
