@@ -1,3 +1,4 @@
+using Humans.Base.Configuration;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
@@ -26,7 +27,8 @@ public sealed class Section :
     SectionBase,
     ISectionRoles,
     ISectionAdminNav,
-    ISectionPolicies
+    ISectionPolicies,
+    ISectionConfiguration
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -85,9 +87,16 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<RideshareAdminController>("Settings & stats", nameof(RideshareAdminController.Index), "fa-solid fa-car", RidesharePolicies.Read),
-            AdminLink<RideshareAdminController>("Day roster", nameof(RideshareAdminController.Day), "fa-solid fa-calendar-day", RidesharePolicies.Read)
-        ])
+            AdminLink<RideshareAdminController>("Day roster", nameof(RideshareAdminController.Day), "fa-solid fa-calendar-day", RidesharePolicies.Read),
+        ]),
     ];
+
+    void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
+    {
+        configuration.GetOptionalSetting(registry, "Rideshare:RouteProvider:BaseUrl", "Rideshare");
+        registry.RegisterEnvironmentVariable("ORS_API_KEY", "Rideshare", isSensitive: true,
+            importance: ConfigurationImportance.Recommended, setup: RideshareCredentials.OpenRouteServiceKey);
+    }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {

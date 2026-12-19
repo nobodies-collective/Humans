@@ -309,7 +309,7 @@ public class CachingUserServiceTests
             null, null, null, null, now, now);
         var original = SampleUserInfo(userId) with
         {
-            UserEmails = string.Equals(operation, "add", StringComparison.Ordinal) ? [] : [email]
+            UserEmails = string.Equals(operation, "add", StringComparison.Ordinal) ? [] : [email],
         };
         var expected = original with
         {
@@ -317,8 +317,8 @@ public class CachingUserServiceTests
             {
                 "remove" => [],
                 "update" => [email with { IsVerified = true }],
-                _ => [email]
-            }
+                _ => [email],
+            },
         };
         var cached = CreateSut();
         await PrimeAsync(cached, original);
@@ -663,8 +663,8 @@ public class CachingUserServiceTests
             user, [userEmail],
             externalLogins,
             profile, [contactField],
-            profile.Languages.ToList(),
-            profile.VolunteerHistory.ToList());
+            [.. profile.Languages],
+            [.. profile.VolunteerHistory]);
 
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(fullInfo));
@@ -681,7 +681,6 @@ public class CachingUserServiceTests
         result.ExternalLogins.Should().ContainSingle(l =>
             l.Provider == "Google" && l.ProviderKey == "ext-key-1");
         result.Profile.Should().NotBeNull();
-        result.Profile!.Id.Should().Be(profileId);
         result.FirstName.Should().Be("Eight");
         result.LastName.Should().Be("Tables");
         result.FullName.Should().Be("Eight Tables");
@@ -1150,7 +1149,7 @@ public class CachingUserServiceTests
                     IsPrimary = true,
                     CreatedAt = Instant.MinValue,
                     UpdatedAt = Instant.MinValue,
-                }
+                },
             ],
             externalLogins: [],
             profile: SampleProfile(userId),

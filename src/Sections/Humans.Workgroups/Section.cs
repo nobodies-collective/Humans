@@ -16,6 +16,7 @@ using Humans.Workgroups.Authorization;
 using Humans.Workgroups.Data;
 using Humans.Workgroups.Domain;
 using Humans.Workgroups.Jobs;
+using Humans.Workgroups.Models;
 using Humans.Workgroups.Services;
 using Humans.Workgroups.Services.Contributors;
 using Humans.Workgroups.ViewComponents;
@@ -100,6 +101,10 @@ public sealed class Section :
             [WorkgroupCommentDisposition.Rejected] = "bg-secondary",
             [WorkgroupCommentDisposition.Incorporated] = "bg-success",
             [WorkgroupCommentDisposition.Noted] = "bg-info text-dark",
+            [WorkgroupFlag.Sensitive] = "bg-secondary",
+            [WorkgroupFlag.OpenForComment] = "bg-warning text-dark",
+            [WorkgroupFlag.UpdateDue] = "bg-warning text-dark",
+            [WorkgroupFlag.RegistrationOverdue] = "bg-danger",
         });
     }
 
@@ -108,8 +113,8 @@ public sealed class Section :
         new AdminTile("workgroups.queue", "Workgroups", QueueAsync,
             Policy: PolicyNames.BoardOrAdmin, Weight: 55)
         {
-            Tools = [RegisterLink with { Label = "View register" }]
-        }
+            Tools = [RegisterLink with { Label = "View register" }],
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> QueueAsync(IServiceProvider sp, CancellationToken ct)
