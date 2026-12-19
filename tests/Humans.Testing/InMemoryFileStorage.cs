@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Humans.Base.Interfaces;
 
-namespace Humans.Camps.Tests.Infrastructure;
+namespace Humans.Testing;
 
 /// <summary>
 /// In-memory <see cref="IFileStorage"/> for tests. Thread-safe via
