@@ -94,7 +94,7 @@ public abstract class AuthTestHarness : IDisposable
                     .ToDictionary(id => id, id => _users[id])));
 
         svc.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(_users.Values.ToList()));
+            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>([.. _users.Values]));
 
         return svc;
     }

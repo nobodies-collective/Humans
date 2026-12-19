@@ -180,14 +180,14 @@ internal sealed class SurveyInvitationDelivery(
         var userIds = invitations.Select(i => i.UserId).Distinct().ToList();
         var users = await userService.GetUserInfosAsync(userIds, ct);
 
-        return invitations.Select(i => new SurveyInviteStatus(
+        return [.. invitations.Select(i => new SurveyInviteStatus(
             i.UserId,
             users.TryGetValue(i.UserId, out var user) ? user.BurnerName : i.UserId.ToString(),
             i.LatestEmailStatus,
             i.Completed,
             i.Started,
             i.SentAt,
-            i.ReminderSentAt)).ToList();
+            i.ReminderSentAt))];
     }
 
     public async Task<int> SendDueRemindersAsync(CancellationToken ct = default)

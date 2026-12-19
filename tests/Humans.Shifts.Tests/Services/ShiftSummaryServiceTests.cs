@@ -202,8 +202,8 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         var current = MakeSeason(_fuego, "Current event camp") with
         {
             EventSettingsId = _event.Id,
-            Members = new[] { _userA, _userB }.Select(id => new CampSeasonMemberInfo(
-                Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false)).ToList(),
+            Members = [.. new[] { _userA, _userB }.Select(id => new CampSeasonMemberInfo(
+                Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false))],
         };
         var prior = MakeSeason(_fuego, "Other event camp") with { EventSettingsId = otherEventId };
         var camp = MakeCamp(_fuego, "fuego", "Unused") with { Seasons = [prior, current] };
@@ -430,7 +430,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         new(campId, slug, "e@example.com", "+34 600 000 000", false, 0,
             [MakeSeason(campId, name) with
             {
-                Members = memberIds.Select(id => new CampSeasonMemberInfo(
-                    Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false)).ToList(),
+                Members = [.. memberIds.Select(id => new CampSeasonMemberInfo(
+                    Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false))],
             }]);
 }

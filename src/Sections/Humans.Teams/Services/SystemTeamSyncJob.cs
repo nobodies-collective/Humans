@@ -127,7 +127,7 @@ internal sealed class SystemTeamSyncJob(
             .Concat(shouldBeMember.Select(member => (Member: member, Role: TeamMemberRole.Member)))
             .ToList();
         var changedMemberIds = (await teamService.ApplyMemberRoleChangesAsync(
-            plannedChanges.Select(change => (change.Member.TeamMemberId, change.Role)).ToList(), cancellationToken))
+            [.. plannedChanges.Select(change => (change.Member.TeamMemberId, change.Role))], cancellationToken))
             .ToHashSet();
 
         foreach (var change in plannedChanges.Where(change => changedMemberIds.Contains(change.Member.TeamMemberId)))
@@ -327,7 +327,7 @@ internal sealed class SystemTeamSyncJob(
         (await teamService.GetTeamsAsync(cancellationToken)).Values
             .Where(t => t.SystemTeamType == teamType)
             .Select(t => new SystemTeamMembershipSnapshot(
-                t.Id, t.Name, t.Slug, t.IsHidden, t.Members.Select(m => m.UserId).ToList()))
+                t.Id, t.Name, t.Slug, t.IsHidden, [.. t.Members.Select(m => m.UserId)]))
             .FirstOrDefault();
 
     private async Task SyncTeamMembershipAsync(SystemTeamMembershipSnapshot team, List<Guid> eligibleUserIds,

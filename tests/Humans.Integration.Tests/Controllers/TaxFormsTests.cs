@@ -32,10 +32,10 @@ public class TaxFormsTests(HumansTestDatabase database) : IntegrationTestBase(da
         ledger.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(Instant.FromUtc(2027, 1, 2, 12, 0));
         var balances = journal.GroupBy(l => l.AccountNum).ToDictionary(g => g.Key, g => g.Sum(l => l.Debit - l.Credit));
         ledger.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(balances);
-        ledger.GetChartAsync(Arg.Any<CancellationToken>()).Returns(balances.Select(a =>
-            new HoldedChartAccountInfo(a.Key, "Test", null, false, a.Value)).ToList());
+        ledger.GetChartAsync(Arg.Any<CancellationToken>()).Returns([.. balances.Select(a =>
+            new HoldedChartAccountInfo(a.Key, "Test", null, false, a.Value))]);
         foreach (var number in balances.Keys)
-            ledger.GetLedgerLinesAsync(number, Arg.Any<CancellationToken>()).Returns(journal.Where(l => l.AccountNum == number).ToList());
+            ledger.GetLedgerLinesAsync(number, Arg.Any<CancellationToken>()).Returns([.. journal.Where(l => l.AccountNum == number)]);
 
         await using var host = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(
             services => services.AddSingleton(ledger)));

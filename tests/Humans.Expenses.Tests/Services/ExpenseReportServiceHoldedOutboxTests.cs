@@ -973,10 +973,10 @@ public class ExpenseReportServiceHoldedOutboxTests
         {
             Total = 800m,
             MaxAmount = 1m,
-            Lines = Enumerable.Range(0, 8).Select(i =>
+            Lines = [.. Enumerable.Range(0, 8).Select(i =>
                 MakeLineWithAttachment($"receipt-{i}.pdf", i, holdedUploadedAt: null)
                     with
-                { Description = description, Amount = 100m, }).ToList(),
+                { Description = description, Amount = 100m, })],
         };
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
         _repo.GetUnprocessedOutboxAsync(Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<CancellationToken>())

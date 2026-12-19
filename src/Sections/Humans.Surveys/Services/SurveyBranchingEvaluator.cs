@@ -88,10 +88,9 @@ internal static class SurveyBranchingEvaluator
     /// <c>Is</c> never), so authoring rejects it. Empty list = valid.
     /// </summary>
     public static IReadOnlyList<Guid> ValidateClauseOptionValues(IReadOnlyList<SurveyQuestion> questions)
-        => questions
+        => [.. questions
             .Where(q => q.ShowIf is not null && q.ShowIf.Clauses.Any(clause =>
                 clause.Operator is BranchOperator.Is or BranchOperator.IsNot
                 && clause.OptionValues.Count == 0))
-            .Select(q => q.Id)
-            .ToList();
+            .Select(q => q.Id)];
 }

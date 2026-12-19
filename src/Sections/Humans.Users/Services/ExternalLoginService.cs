@@ -456,6 +456,6 @@ internal sealed class ExternalLoginService(
     private static ExternalLoginCompletionResult CreateFailed(IEnumerable<IdentityError> errors) =>
         new(ExternalLoginOutcome.CreateFailed)
         {
-            Errors = errors.Select(e => e.Description).ToList(),
+            Errors = [.. errors.Select(e => e.Description)],
         };
 }

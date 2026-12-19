@@ -160,7 +160,7 @@ public class StatementCashTests
     }
 
     private static IReadOnlyList<(CashActivity Activity, decimal Amount)> Classify(
-        params (int Account, decimal Net)[] postings) => StatementCash.Classify(postings.Select((p, index) =>
+        params (int Account, decimal Net)[] postings) => StatementCash.Classify([.. postings.Select((p, index) =>
         new HoldedLedgerLineInfo(1, index, p.Account, Instant.FromUtc(2026, 6, 1, 0, 0), "entry", null,
-            Math.Max(0m, p.Net), Math.Max(0m, -p.Net))).ToList());
+            Math.Max(0m, p.Net), Math.Max(0m, -p.Net)))]);
 }

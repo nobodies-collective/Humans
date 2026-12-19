@@ -121,7 +121,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             .GetUnansweredAsync(userId, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, ct);
         var localizer = services.GetRequiredService<IStringLocalizer<SurveysResource>>();
 
-        return surveys
+        return [.. surveys
             .Select(s => new ThingsToDoEntry(
                 $"survey-{s.SurveyId}",
                 localizer["Surveys_Todo_Title"].Value,
@@ -133,8 +133,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             {
                 Description = localizer["Surveys_Todo_Pending", s.Title].Value,
                 ActionText = localizer["Surveys_Todo_Action"].Value,
-            })
-            .ToList();
+            })];
     }
 }
 

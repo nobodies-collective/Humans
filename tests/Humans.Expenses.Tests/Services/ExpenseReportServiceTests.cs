@@ -145,7 +145,7 @@ public sealed class ExpenseReportServiceTests
     public ExpenseReportServiceTests()
     {
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => _grantStore.Values.ToList());
+            .Returns(_ => [.. _grantStore.Values]);
         _preapprovalWrites.ReleaseAsync(default, default, default, default, Arg.Any<Action<Func<CancellationToken, Task>>>()).ReturnsForAnyArgs(new PreapprovalWriteResult());
         _preapprovalWrites.ConsumeAsync(default, default, default, default, Arg.Any<Action<Func<CancellationToken, Task>>>()).ReturnsForAnyArgs(new PreapprovalWriteResult());
         _expenseRepo = new ExpenseRepository(new TestDbContextFactory<ExpensesDbContext>(_expensesOptions));
@@ -3921,9 +3921,7 @@ public sealed class ExpenseReportServiceTests
             .Append(new ExpenseAccountOption(OtherAccountNumber, OtherAccountId, "Other account", IsBudgetCategory: false, IsActive: true))
             .ToList();
         _finance.ListExpenseAccountsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(options);
-        _finance.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns(categoryAccounts
-            .Select(a => new CategoryAccountRow(a.CategoryId, null, null, a.AccountNumber, a.AccountId, $"tag-{a.AccountNumber}", FakeNow))
-            .ToList());
+        _finance.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns([.. categoryAccounts.Select(a => new CategoryAccountRow(a.CategoryId, null, null, a.AccountNumber, a.AccountId, $"tag-{a.AccountNumber}", FakeNow))]);
     }
 
     /// <summary>

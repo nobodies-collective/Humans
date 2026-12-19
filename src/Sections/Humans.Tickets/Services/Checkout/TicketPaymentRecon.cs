@@ -133,7 +133,7 @@ internal static class TicketPaymentReconBuilder
             payments.Sum(r => r.Entry.FeeMinor),
             payments.Sum(r => r.Order!.FeeMinor ?? 0),
             rows,
-            ledger.Payouts.OrderBy(p => p.CreatedAt).Select(p => new TicketPayoutRow(p, Check(p))).ToList(),
+            [.. ledger.Payouts.OrderBy(p => p.CreatedAt).Select(p => new TicketPayoutRow(p, Check(p)))],
             otherInstance,
             null);
     }

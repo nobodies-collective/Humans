@@ -238,7 +238,7 @@ internal static class CalendarOccurrenceExpander
             RecurrenceUntilUtc: ev.IsAllDay ? null : ev.RecurrenceUntilUtc,
             CreatedAt: ev.CreatedAt,
             UpdatedAt: ev.UpdatedAt,
-            Exceptions: ev.Exceptions
+            Exceptions: [.. ev.Exceptions
                 .Select(x => new CalendarEventExceptionInfo(
                     Id: x.Id,
                     OriginalOccurrenceStartUtc: ev.IsAllDay ? null : x.OriginalOccurrenceStartUtc,
@@ -252,8 +252,7 @@ internal static class CalendarOccurrenceExpander
                     OriginalOccurrenceDate: ev.IsAllDay ? x.OriginalOccurrenceDate ?? x.OriginalOccurrenceStartUtc!.Value.InZone(zone).Date : null,
                     OverrideStartDate: ev.IsAllDay ? x.OverrideStartDate ?? x.OverrideStartUtc?.InZone(zone).Date : null,
                     OverrideEndDateExclusive: ev.IsAllDay ? x.OverrideEndDateExclusive ??
-                        x.OverrideEndUtc?.Minus(NodaTime.Duration.FromNanoseconds(1)).InZone(zone).Date.PlusDays(1) : null))
-                .ToList(),
+                        x.OverrideEndUtc?.Minus(NodaTime.Duration.FromNanoseconds(1)).InZone(zone).Date.PlusDays(1) : null))],
             StartDate: startDate,
             EndDateExclusive: endDate,
             RecurrenceUntilDate: ev.IsAllDay ? ev.RecurrenceUntilDate : null);

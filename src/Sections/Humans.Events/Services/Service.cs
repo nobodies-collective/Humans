@@ -38,7 +38,7 @@ internal sealed class EventService(
     {
         var guideEventId = await GetGuideEventIdAsync(ct);
         var events = await repo.GetUserSubmissionsAsync(userId, ct);
-        return EventSubmissionsSummary.From(events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent).ToList());
+        return EventSubmissionsSummary.From([.. events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent)]);
     }
 
     public async Task<EventInfo?> GetUserEventAsync(Guid eventId, Guid userId, CancellationToken ct = default)
@@ -51,7 +51,7 @@ internal sealed class EventService(
     {
         var guideEventId = await GetGuideEventIdAsync(ct);
         var events = await repo.GetCampSubmissionsAsync(campId, ct);
-        return events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent).ToList();
+        return [.. events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent)];
     }
 
     public async Task<EventInfo?> GetCampEventAsync(Guid eventId, Guid campId, CancellationToken ct = default)
@@ -87,7 +87,7 @@ internal sealed class EventService(
     {
         var guideEventId = await GetGuideEventIdAsync(ct);
         var events = await repo.GetApprovedEventsAsync(campId, venueId, categoryId, q, excludedSlugs, ct);
-        return events.Where(e => e.IsInEvent(guideEventId)).Select(ToApprovedEventView).ToList();
+        return [.. events.Where(e => e.IsInEvent(guideEventId)).Select(ToApprovedEventView)];
     }
 
     public async Task<ApprovedEventView?> GetApprovedEventByIdAsync(Guid id, CancellationToken ct = default)
@@ -120,11 +120,11 @@ internal sealed class EventService(
             ? await settingsService.GetEventSettingsByIdAsync(id, ct) : null;
         var candidates = await repo.GetActiveCampEventsAsync(guideEventId, ct);
         var zone = context?.TimeZone;
-        return events.Select(e => e with
+        return [.. events.Select(e => e with
         {
             DuplicateCandidates = EventConflictDetector.FindCampDuplicateCandidates(
                 e, candidates, context?.GateOpeningDate, zone),
-        }).ToList();
+        })];
     }
 
     public async Task<EventInfo?> GetEventForModerationAsync(Guid eventId, CancellationToken ct = default)
@@ -137,7 +137,7 @@ internal sealed class EventService(
     {
         var guideEventId = await GetGuideEventIdAsync(ct);
         var events = await repo.GetAllEventsForDashboardAsync(ct);
-        return events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent).ToList();
+        return [.. events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent)];
     }
 
     private static ApprovedEventView ToApprovedEventView(Event e) => new(
@@ -475,14 +475,14 @@ internal sealed class EventService(
     public async Task<IReadOnlyList<EventCategoryView>> GetActiveCategoriesAsync(CancellationToken ct = default)
     {
         var categories = await repo.GetActiveCategoriesAsync(ct);
-        return categories.Select(ToCategoryView).ToList();
+        return [.. categories.Select(ToCategoryView)];
     }
 
     public async Task<IReadOnlyList<EventCategoryView>> GetAllCategoriesAsync(CancellationToken ct = default)
     {
         var categories = await repo.GetAllCategoriesAsync(ct);
-        return categories.Select(c => new EventCategoryView(
-            c.Id, c.Name, c.Slug, c.IsSensitive, c.DisplayOrder, c.IsActive, c.Events.Count)).ToList();
+        return [.. categories.Select(c => new EventCategoryView(
+            c.Id, c.Name, c.Slug, c.IsSensitive, c.DisplayOrder, c.IsActive, c.Events.Count))];
     }
 
     public async Task<EventCategoryView?> GetCategoryAsync(Guid id, CancellationToken ct = default)
@@ -512,14 +512,14 @@ internal sealed class EventService(
     public async Task<IReadOnlyList<EventVenueView>> GetActiveVenuesAsync(CancellationToken ct = default)
     {
         var venues = await repo.GetActiveVenuesAsync(ct);
-        return venues.Select(ToVenueView).ToList();
+        return [.. venues.Select(ToVenueView)];
     }
 
     public async Task<IReadOnlyList<EventVenueView>> GetAllVenuesAsync(CancellationToken ct = default)
     {
         var venues = await repo.GetAllVenuesAsync(ct);
-        return venues.Select(v => new EventVenueView(
-            v.Id, v.Name, v.Description, v.LocationDescription, v.DisplayOrder, v.IsActive, v.Events.Count)).ToList();
+        return [.. venues.Select(v => new EventVenueView(
+            v.Id, v.Name, v.Description, v.LocationDescription, v.DisplayOrder, v.IsActive, v.Events.Count))];
     }
 
     public async Task<EventVenueView?> GetVenueAsync(Guid id, CancellationToken ct = default)

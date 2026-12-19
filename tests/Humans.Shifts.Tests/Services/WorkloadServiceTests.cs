@@ -440,7 +440,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     private static RoleInfo MovedRole(
         Guid teamId, Humans.Roles.Contracts.RolePeriod period, int? estimatedHours, int slotCount, params Guid[] holders) =>
         new(Guid.NewGuid(), TeamOwner.Of(teamId), "Role", "role", null, null, slotCount, [], 0, period, estimatedHours,
-            IsPublic: true, IsCoordinator: false, [], holders.Select((h, i) => new RoleHolder(h, i)).ToList());
+            IsPublic: true, IsCoordinator: false, [], [.. holders.Select((h, i) => new RoleHolder(h, i))]);
 
     private void StubTeams(params TeamInfo[] teams) =>
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())

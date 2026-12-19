@@ -254,7 +254,7 @@ public sealed class Section :
         var votes = await services.GetRequiredService<IAssemblyVoteService>()
             .GetVotesForMemberAsync(userId, ct);
 
-        return votes
+        return [.. votes
             .Where(v => v.Status == AssemblyVoteStatus.Open && v.IsOnRoster && !v.HasBallot && v.GeneralAssemblyId is null)
             .OrderByDescending(v => v.ClosesAt)
             .Select(v => new ThingsToDoEntry(
@@ -265,8 +265,7 @@ public sealed class Section :
             {
                 Description = localizer["Todo_AssemblyVote_Pending", v.Title],
                 ActionText = localizer["Todo_AssemblyVote_Action"].Value,
-            })
-            .ToList();
+            })];
     }
 }
 

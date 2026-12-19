@@ -863,7 +863,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Task.FromResult<IReadOnlyList<UserEmail>>(rows.ToList());
+            return Task.FromResult<IReadOnlyList<UserEmail>>([.. rows]);
         });
         repository.AddUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>()).Returns(async call =>
         {

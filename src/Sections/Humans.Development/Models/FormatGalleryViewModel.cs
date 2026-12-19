@@ -70,8 +70,8 @@ internal static class FormatGalleryModelBuilder
             SampleUtc: SampleInstant.ToIso8601(),
             SampleLocal: local.ToInvariantTimestamp(),
             SampleZone: SampleZone.Id,
-            CultureSensitive: formatters.Where(c => !string.Equals(c.EsOutput, c.EnOutput, StringComparison.Ordinal)).ToList(),
-            CultureStable: formatters.Where(c => string.Equals(c.EsOutput, c.EnOutput, StringComparison.Ordinal)).ToList(),
+            CultureSensitive: [.. formatters.Where(c => !string.Equals(c.EsOutput, c.EnOutput, StringComparison.Ordinal))],
+            CultureStable: [.. formatters.Where(c => string.Equals(c.EsOutput, c.EnOutput, StringComparison.Ordinal))],
             Patterns: BuildPatternCards(samples));
     }
 
@@ -143,13 +143,12 @@ internal static class FormatGalleryModelBuilder
         [.. cards
             .Select(c => c with
             {
-                SameOutputAs = cards
+                SameOutputAs = [.. cards
                     .Where(o => !string.Equals(o.Name, c.Name, StringComparison.Ordinal)
                         && string.Equals(o.EsOutput, c.EsOutput, StringComparison.Ordinal)
                         && string.Equals(o.EnOutput, c.EnOutput, StringComparison.Ordinal))
                     .Select(o => o.Name)
-                    .OrderBy(n => n, StringComparer.Ordinal)
-                    .ToList(),
+                    .OrderBy(n => n, StringComparer.Ordinal)],
             })];
 
     private static bool IsNullableValueParam(MethodInfo method)

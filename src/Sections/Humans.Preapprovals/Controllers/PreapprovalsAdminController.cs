@@ -43,7 +43,7 @@ internal sealed class PreapprovalsAdminController(
         return View(new AdminIndexViewModel
         {
             Today = Today,
-            Programs = programs.OrderBy(p => p.Status).ThenBy(p => p.ClaimBy).ToList(),
+            Programs = [.. programs.OrderBy(p => p.Status).ThenBy(p => p.ClaimBy)],
             CanAdminister = (await authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded,
         });
     }

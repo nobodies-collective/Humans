@@ -303,9 +303,7 @@ internal sealed class GoogleAdminService(
     {
         var options = (await teamService.GetTeamsAsync(ct)).Values
             .Where(t => t.IsActive);
-        return options
-            .Select(o => new TeamSummary(o.Id, o.Name))
-            .ToList();
+        return [.. options.Select(o => new TeamSummary(o.Id, o.Name))];
     }
 
     public async Task<WorkspaceAccountListResult> GetWorkspaceAccountListAsync(
@@ -390,9 +388,7 @@ internal sealed class GoogleAdminService(
             foreach (var u in nobodiesUsers)
             {
                 var memberships = await teamService.GetUserTeamMembershipsAsync(u.Id, ct);
-                userTeamNameLookup[u.Id] = memberships
-                    .Select(m => m.TeamId)
-                    .ToList();
+                userTeamNameLookup[u.Id] = [.. memberships.Select(m => m.TeamId)];
             }
 
             var renames = new List<EmailRenameInfo>();

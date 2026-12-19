@@ -179,12 +179,12 @@ public class CreditorPayabilityTests
     public async Task Row_Ineligible_PayoutSharesRefusal(int bindingCount, int balance, string? iban, string reason)
     {
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            Enumerable.Range(0, bindingCount).Select(_ => new HoldedCreditorContact
+            [.. Enumerable.Range(0, bindingCount).Select(_ => new HoldedCreditorContact
             {
                 UserId = Guid.NewGuid(),
                 HoldedContactId = "c1",
                 SupplierAccountNum = Account,
-            }).ToList());
+            })]);
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, decimal> { [Account] = balance });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([

@@ -287,15 +287,14 @@ internal sealed class GovernanceVotesController(
             }
         }
 
-        return vote.Options
+        return [.. vote.Options
             .OrderBy(o => o.Order)
             .Select(o => new AssemblyRankedBallotOptionRow
             {
                 OptionKey = o.Key,
                 Label = o.Label,
                 Selection = ranks.TryGetValue(o.Key, out var rank) ? rank : null,
-            })
-            .ToList();
+            })];
     }
 
     /// <summary>In the downloader's culture, with authored option labels rather than storage keys.</summary>

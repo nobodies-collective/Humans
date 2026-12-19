@@ -106,7 +106,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         async Task<IReadOnlyList<CampInfo>> LoadCampsForYearAsync(int year, CancellationToken ct)
         {
             var camps = await repo.GetCampsWithLeadsForYearAsync(year, statusFilter: null, ct);
-            return camps.Select(ProjectCampInfo).ToList();
+            return [.. camps.Select(ProjectCampInfo)];
         }
 
     }
@@ -122,7 +122,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             [second.Id] = (await _innerSubstitute.GetCampByIdAsync(second.Id))!,
         };
         _innerSubstitute.GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(call => source.Values.Where(camp => camp.Seasons.Any(season => season.Year == call.Arg<int>())).ToList());
+            .Returns(call => [.. source.Values.Where(camp => camp.Seasons.Any(season => season.Year == call.Arg<int>()))]);
         var reads = 0;
         var publishedId = Guid.Empty;
         var fail = true;
@@ -938,7 +938,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         camp.ContactPhone,
         camp.IsSwissCamp,
         camp.TimesAtNowhere,
-        camp.Seasons.Select(ProjectSeasonInfo).ToList());
+        [.. camp.Seasons.Select(ProjectSeasonInfo)]);
 
     private static CampSeasonInfo ProjectSeasonInfo(CampSeason season) => new(
             season.Id,
@@ -948,7 +948,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             season.Name,
             season.BlurbShort,
             season.Languages,
-            season.Vibes.ToList(),
+            [.. season.Vibes],
             season.Status,
             season.AcceptingMembers,
             season.KidsWelcome,
@@ -962,7 +962,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             season.Members.Count(m => m.Status == CampMemberStatus.Active))
     {
         EventSettingsId = season.EventSettingsId ?? EventIdFor(season.Year),
-        Members = season.Members
+        Members = [.. season.Members
                 .Where(m => m.Status != CampMemberStatus.Removed)
                 .OrderBy(m => m.RequestedAt)
                 .Select(m => new CampSeasonMemberInfo(
@@ -970,7 +970,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                     m.UserId,
                     m.Status,
                     m.RequestedAt,
-                    m.HasEarlyEntry))
-                .ToList(),
+                    m.HasEarlyEntry))],
     };
 }

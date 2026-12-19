@@ -131,8 +131,7 @@ internal sealed class OnsiteRosterService(
 
     private static IReadOnlyList<string> DistinctNames(
         Dictionary<Guid, HashSet<string>> map) =>
-        map.Values
+        [.. map.Values
             .SelectMany(s => s)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
 }

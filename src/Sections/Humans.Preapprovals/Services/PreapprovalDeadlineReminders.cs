@@ -33,7 +33,7 @@ internal sealed class PreapprovalDeadlineReminders(
             .ToList();
         if (due.Count == 0) return;
 
-        var sent = (await repository.GetRemindersSentAsync(due.Select(x => x.Grant.Id).ToList(), ct))
+        var sent = (await repository.GetRemindersSentAsync([.. due.Select(x => x.Grant.Id)], ct))
             .Select(r => (r.GrantId, r.Kind, r.ClaimBy))
             .ToHashSet();
 

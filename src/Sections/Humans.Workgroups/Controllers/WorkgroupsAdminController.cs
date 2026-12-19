@@ -67,7 +67,7 @@ internal sealed class WorkgroupsAdminController(
     [HttpPost("{id:guid}/Coordinators")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Coordinators(Guid id, Guid?[] coordinatorUserIds, string? slug) =>
-        ActAsync(() => workgroups.AppointCoordinatorsAsync(id, coordinatorUserIds.OfType<Guid>().ToArray()),
+        ActAsync(() => workgroups.AppointCoordinatorsAsync(id, [.. coordinatorUserIds.OfType<Guid>()]),
             "Coordinators set", id, slug);
 
     [HttpGet("RegisterExisting")]

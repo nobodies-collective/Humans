@@ -243,10 +243,9 @@ internal sealed class GateService(
                 .Where(t => (t.IsValid || t.InResaleQueue) && Matches(t.HolderName, t.HolderUserId, t.EntryUserId))
                 .Select(t => new GateNameMatch(GateBarcode.Normalize(t.Barcode), t.HolderName, t.TicketLabel));
 
-        return vendor.Concat(issued)
+        return [.. vendor.Concat(issued)
             .DistinctBy(m => m.Barcode, StringComparer.Ordinal)
-            .Take(MaxSearchResults)
-            .ToList();
+            .Take(MaxSearchResults)];
     }
 
     private const int MinSearchLength = 2;

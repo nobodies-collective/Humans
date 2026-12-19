@@ -198,7 +198,7 @@ internal static class WordingCheckPrompt
 
     /// <summary>The survey's items in the order respondents meet them; an item's number is its index plus one.</summary>
     internal static IReadOnlyList<QuestionInput> OrderedItems(SurveyEditInput survey) =>
-        survey.Questions.OrderBy(q => q.PageNumber).ThenBy(q => q.Order).ToList();
+        [.. survey.Questions.OrderBy(q => q.PageNumber).ThenBy(q => q.Order)];
 
     internal static string Request(SurveyEditInput survey, SurveyAudienceFacts facts, string reviewerLanguage)
     {

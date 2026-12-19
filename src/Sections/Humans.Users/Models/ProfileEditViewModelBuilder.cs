@@ -74,12 +74,12 @@ internal static class ProfileEditViewModelBuilder
     }
 
     public static IReadOnlyList<ContactFieldViewModel> BuildLegacyContactFields(ProfileInfo? profile)
-        => (profile?.ContactFields ?? []).Where(cf => cf.FieldType == default)
+        => [.. (profile?.ContactFields ?? []).Where(cf => cf.FieldType == default)
         .OrderBy(cf => cf.DisplayOrder).Select(cf => new ContactFieldViewModel
         {
             Id = cf.Id,
             FieldType = cf.FieldType,
             Value = cf.Value,
             Visibility = cf.Visibility,
-        }).ToList();
+        })];
 }

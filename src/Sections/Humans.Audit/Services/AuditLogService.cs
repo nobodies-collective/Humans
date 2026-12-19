@@ -188,7 +188,7 @@ internal sealed class AuditLogService(
         if (rows.FirstOrDefault(r => r.Action.Kept != AuditKept.RetentionPeriod) is { } forever)
             throw new InvalidOperationException($"{forever.Action.Name} is kept forever; imports go to the temporary side only.");
 
-        var imported = await repo.GetTemporaryIdsAsync(rows.Select(r => r.Id).ToList(), ct);
+        var imported = await repo.GetTemporaryIdsAsync([.. rows.Select(r => r.Id)], ct);
         var pending = rows
             .Where(r => !imported.Contains(r.Id))
             .Select(r => new AuditLogEntrySnapshot(r.Id, r.Action.Name, r.SubjectType, r.SubjectId, r.Description,

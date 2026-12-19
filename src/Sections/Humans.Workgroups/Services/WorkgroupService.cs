@@ -579,9 +579,7 @@ internal sealed class WorkgroupService(
     {
         try
         {
-            return (await holded.GetChartAsync(ct))
-                .Where(a => a.Number is >= 60000000 and <= 69999999 && !a.Archived)
-                .ToList();
+            return [.. (await holded.GetChartAsync(ct)).Where(a => a.Number is >= 60000000 and <= 69999999 && !a.Archived)];
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -1525,7 +1523,7 @@ internal sealed class WorkgroupService(
     public async Task<IReadOnlyList<WorkgroupInfo>> GetRegisterAsync(CancellationToken ct = default)
     {
         var graph = await repository.GetGraphAsync(ct);
-        return graph.Workgroups.Select(ToInfo).ToList();
+        return [.. graph.Workgroups.Select(ToInfo)];
     }
 
     public async Task<WorkgroupInfo?> GetBySlugAsync(string slug, CancellationToken ct = default) =>
@@ -1540,7 +1538,7 @@ internal sealed class WorkgroupService(
     public async Task<IReadOnlyList<WorkgroupInfo>> GetForMemberAsync(Guid userId, CancellationToken ct = default)
     {
         var register = await GetRegisterAsync(ct);
-        return register.Where(w => w.IsMember(userId)).ToList();
+        return [.. register.Where(w => w.IsMember(userId))];
     }
 
     public static WorkgroupInfo ToInfo(Workgroup w) => new(
@@ -1560,24 +1558,18 @@ internal sealed class WorkgroupService(
         w.AppliedAt,
         w.RegisteredAt,
         w.EndedAt,
-        w.Members
-            .Select(m => new WorkgroupMemberInfo(m.UserId, m.Role, m.JoinedAt, m.LeftAt, m.IsPending == true))
-            .ToList(),
+        [.. w.Members.Select(m => new WorkgroupMemberInfo(m.UserId, m.Role, m.JoinedAt, m.LeftAt, m.IsPending == true))],
         // Soft-deleted meetings are gone outside the repository; the log keeps the history.
-        w.Meetings
+        [.. w.Meetings
             .Where(m => m.DeletedAt is null)
             .Select(m => new WorkgroupMeetingInfo(
                 m.Id, m.Title, m.StartUtc, m.EndUtc, m.Location, SafeHttpLink(m.LocationUrl), m.IsPublic,
                 m.Minutes, m.CreatedByUserId, m.Description,
-                m.RecurrenceRule, m.RecurrenceTimezone))
-            .ToList(),
-        w.LogEntries
+                m.RecurrenceRule, m.RecurrenceTimezone))],
+        [.. w.LogEntries
             .Select(e => new WorkgroupLogEntryInfo(
-                e.Id, e.Kind, e.OccurredOn, e.Title, e.Body, e.AuthorUserId, e.CreatedAt, e.MeetingId))
-            .ToList(),
-        w.Documents
-            .Select(ToInfo)
-            .ToList(),
+                e.Id, e.Kind, e.OccurredOn, e.Title, e.Body, e.AuthorUserId, e.CreatedAt, e.MeetingId))],
+        [.. w.Documents.Select(ToInfo)],
         w.BudgetAmount,
         w.HoldedAccountNumber,
         w.HoldedAccountId,
@@ -1590,7 +1582,7 @@ internal sealed class WorkgroupService(
         d.Kind,
         d.Body,
         d.Status,
-        d.CommentCategories.ToList(),
+        [.. d.CommentCategories],
         d.CommentsOpenAt,
         d.CommentsCloseAt,
         d.DeliveredAt,
@@ -1600,12 +1592,11 @@ internal sealed class WorkgroupService(
         d.UpdatedByUserId,
         d.CreatedAt,
         d.UpdatedAt,
-        d.Comments
+        [.. d.Comments
             .Select(c => new WorkgroupCommentInfo(
                 c.Id, c.Category, c.AuthorUserId, c.Body, c.CreatedAt,
                 c.Disposition, c.Response, c.HiddenAt,
-                c.HiddenReason))
-            .ToList());
+                c.HiddenReason))]);
 
     // Also guards stored legacy links when projecting them into an href.
     internal static string? SafeHttpLink(string? url)

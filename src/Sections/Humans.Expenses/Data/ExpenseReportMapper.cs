@@ -33,7 +33,7 @@ internal static class ExpenseReportMapper
         HoldedSupplierAccountNum = r.HoldedSupplierAccountNum,
         CreatedAt = r.CreatedAt,
         UpdatedAt = r.UpdatedAt,
-        Lines = r.Lines.Select(l => new ExpenseLineDto
+        Lines = [.. r.Lines.Select(l => new ExpenseLineDto
         {
             Id = l.Id,
             Description = l.Description,
@@ -61,6 +61,6 @@ internal static class ExpenseReportMapper
                     HoldedUploadedAt = l.Attachment.HoldedUploadedAt
                 },
             SortOrder = l.SortOrder
-        }).ToList(),
+        })],
     };
 }

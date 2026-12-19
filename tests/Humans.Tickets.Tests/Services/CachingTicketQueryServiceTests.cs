@@ -332,7 +332,7 @@ public sealed class CachingTicketQueryServiceTests
             PurchasedAt: Instant.FromUtc(2026, 5, 1, 0, 0),
             MatchedUserId: matchedUserId,
             IsCurrentEvent: true,
-            Attendees: attendees.ToList());
+            Attendees: [.. attendees]);
 
     private static TicketAttendeeInfo MakeAttendee(
         Guid? matchedUserId,

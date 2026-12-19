@@ -93,28 +93,28 @@ public sealed class ProfileCardViewComponent(
             EmergencyContactRelationship = canViewLegalName ? profile?.EmergencyContactRelationship : null,
             ViewMode = viewMode,
             CanViewLegalName = canViewLegalName,
-            UserEmails = visibleEmails.OrderBy(e => e.Email, StringComparer.OrdinalIgnoreCase).Select(e => new UserEmailDisplayViewModel
+            UserEmails = [.. visibleEmails.OrderBy(e => e.Email, StringComparer.OrdinalIgnoreCase).Select(e => new UserEmailDisplayViewModel
             {
                 Email = e.Email,
                 IsPrimary = e.IsPrimary,
                 Visibility = e.Visibility,
-            }).ToList(),
-            ContactFields = contactFields.OrderBy(cf => cf.DisplayOrder).Select(cf => new ContactFieldViewModel
+            })],
+            ContactFields = [.. contactFields.OrderBy(cf => cf.DisplayOrder).Select(cf => new ContactFieldViewModel
             {
                 Id = cf.Id,
                 FieldType = cf.FieldType,
                 Label = cf.Label,
                 Value = cf.Value,
                 Visibility = cf.Visibility,
-            }).ToList(),
-            VolunteerHistory = (profile?.VolunteerHistory ?? [])
+            })],
+            VolunteerHistory = [.. (profile?.VolunteerHistory ?? [])
                 .OrderByDescending(cv => cv.Date)
                 .Select(cv => new VolunteerHistoryEntryViewModel
                 {
                     Date = cv.Date,
                     EventName = cv.EventName,
                     Description = cv.Description,
-                }).ToList(),
+                })],
             Teams = displayableTeams,
             Languages = ProfileLanguageDisplayViewModel.FromLanguages(profile?.Languages ?? []),
             PreferredLanguage = info.PreferredLanguage,

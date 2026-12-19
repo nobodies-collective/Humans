@@ -69,10 +69,9 @@ internal sealed class DebugController(
 
         var vm = new HttpErrorsViewModel(
             TotalErrors: snapshot.TotalErrors,
-            LifetimeCounts: snapshot.LifetimeCounts
+            LifetimeCounts: [.. snapshot.LifetimeCounts
                 .OrderBy(kv => kv.Key)
-                .Select(kv => new HttpErrorCountRow(kv.Key, kv.Value))
-                .ToList(),
+                .Select(kv => new HttpErrorCountRow(kv.Key, kv.Value))],
             Entries: snapshot.Recent);
 
         return View(vm);
@@ -240,9 +239,8 @@ internal sealed class DebugController(
         var snapshot = clientStats.GetSnapshot();
 
         static IReadOnlyList<ClientStatRow> ToRows(IReadOnlyList<ClientStatCount> items, long total)
-            => items.Select(i => new ClientStatRow(
-                    i.Label, i.Count, total > 0 ? Math.Round(i.Count * 100.0 / total, 1) : 0))
-                .ToList();
+            => [.. items.Select(i => new ClientStatRow(
+                    i.Label, i.Count, total > 0 ? Math.Round(i.Count * 100.0 / total, 1) : 0))];
 
         var statusTotal = httpStatus.Total;
         var statusRows = httpStatus.GetCounts()

@@ -53,9 +53,9 @@ public class FinancialStatementsTests(HumansTestDatabase database) : Integration
         ledger.GetLedgerSyncedAtAsync().Returns(sync);
         var balances = journal.GroupBy(l => l.AccountNum).ToDictionary(g => g.Key, g => g.Sum(l => l.Debit - l.Credit));
         ledger.GetAccountBalancesAsync().Returns(balances);
-        ledger.GetChartAsync().Returns(balances.Select(a => new HoldedChartAccountInfo(a.Key, "Test", null, false, a.Value)).ToList());
+        ledger.GetChartAsync().Returns([.. balances.Select(a => new HoldedChartAccountInfo(a.Key, "Test", null, false, a.Value))]);
         foreach (var number in balances.Keys)
-            ledger.GetLedgerLinesAsync(number).Returns(journal.Where(l => l.AccountNum == number).ToList());
+            ledger.GetLedgerLinesAsync(number).Returns([.. journal.Where(l => l.AccountNum == number)]);
 
         await using var host = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {

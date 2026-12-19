@@ -105,7 +105,7 @@ internal sealed class ShiftAdminPageBuilder(
             userIds,
             SystemTeamIds.Volunteers, ct);
 
-        return signups.Where(s => !withConsents.Contains(s.UserId)).ToList();
+        return [.. signups.Where(s => !withConsents.Contains(s.UserId))];
     }
 
     private async Task<Dictionary<Guid, VolunteerBadgesViewModel>> LoadProfilesAsync(
@@ -143,10 +143,9 @@ internal sealed class ShiftAdminPageBuilder(
     private static IReadOnlyList<Guid> GetRelevantUserIds(
         IReadOnlyList<ShiftAdminRota> rotas,
         IReadOnlyList<ShiftAdminPendingSignup> pendingSignups) =>
-        rotas.SelectMany(r => r.Shifts)
+        [.. rotas.SelectMany(r => r.Shifts)
             .SelectMany(s => s.Signups)
             .Select(su => su.UserId)
             .Concat(pendingSignups.Select(p => p.UserId))
-            .Distinct()
-            .ToList();
+            .Distinct()];
 }

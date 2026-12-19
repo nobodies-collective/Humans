@@ -205,6 +205,6 @@ public sealed class VolunteerTrackingXlsxBuilderTests
         GeneratedByName: "Tester",
         Days: days,
         Groups: [],
-        TotalsPerDay: Enumerable.Repeat(0, days.Count).ToArray(),
+        TotalsPerDay: [.. Enumerable.Repeat(0, days.Count)],
         SuggestedFileName: "x.xlsx");
 }

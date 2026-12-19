@@ -115,7 +115,7 @@ internal sealed class TeamController(
             })],
             Members = members,
             ParentTeam = team.ParentTeam,
-            ChildTeams = teamPage.ChildTeams.OrderBy(child => child.Name, StringComparer.Ordinal).ToList(),
+            ChildTeams = [.. teamPage.ChildTeams.OrderBy(child => child.Name, StringComparer.Ordinal)],
             IsCurrentUserMember = teamPage.IsCurrentUserMember,
             IsCurrentUserCoordinator = teamPage.IsCurrentUserCoordinator,
             CanCurrentUserJoin = teamPage.CanCurrentUserJoin,
@@ -202,10 +202,9 @@ internal sealed class TeamController(
         var viewModel = new MyTeamsViewModel
         {
             Memberships = membershipVMs,
-            PendingRequests = (await teamService.GetPendingRequestsForUserAsync(CurrentUserId))
+            PendingRequests = [.. (await teamService.GetPendingRequestsForUserAsync(CurrentUserId))
                 .Where(request => canSeeHiddenTeams
-                    || (teamsById.TryGetValue(request.TeamId, out var team) && !team.IsHidden))
-                .ToList(),
+                    || (teamsById.TryGetValue(request.TeamId, out var team) && !team.IsHidden))],
         };
 
         return View(viewModel);

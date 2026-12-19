@@ -59,10 +59,9 @@ public abstract class AuditActionContributor : IAuditActionContributor
 
     protected AuditActionContributor()
     {
-        Actions = GetType()
+        Actions = [.. GetType()
             .GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(f => f.GetValue(null))
-            .OfType<AuditActionDefinition>()
-            .ToList();
+            .OfType<AuditActionDefinition>()];
     }
 }

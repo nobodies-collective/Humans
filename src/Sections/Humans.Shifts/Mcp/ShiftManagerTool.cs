@@ -147,7 +147,7 @@ internal sealed class ShiftManagerTool(
             var preview = action == ShiftManageAction.Preview;
             var result = allDay
                 ? await shifts.CreateBuildStrikeShiftsAsync(new(plan.Rota.Id, department.Id,
-                    Enumerable.Range(day, last - day + 1).Select(d => new DayStaffingInput(d, minimum, maximum)).ToArray(), preview))
+                    [.. Enumerable.Range(day, last - day + 1).Select(d => new DayStaffingInput(d, minimum, maximum))], preview))
                 : await shifts.GenerateEventShiftsAsync(new(plan.Rota.Id, department.Id, day, last,
                     [new ShiftTimeSlotInput(time, duration)], minimum, maximum, preview));
             if (!result.Succeeded) throw new McpException(result.Message);

@@ -202,8 +202,7 @@ internal static class StatementLedger
             var margin = sales + (recharge.HasValue ? transfer : 0m) - cost;
             foreach (var missing in accounts.Where(n => !chart.ContainsKey(n) && !movement.ContainsKey(n)))
                 issues.Add(new($"{product} account {missing} is missing from the chart. Its breakdown is incomplete."));
-            results.Add(new(product, sales, transfer, cost, margin, accounts.Where(movement.ContainsKey)
-                .Select(n => new StatementSource(n, chart.GetValueOrDefault(n)?.Name, movement[n])).ToList()));
+            results.Add(new(product, sales, transfer, cost, margin, [.. accounts.Where(movement.ContainsKey).Select(n => new StatementSource(n, chart.GetValueOrDefault(n)?.Name, movement[n]))]));
         }
 
         Match("Tickets", [72100001], null);

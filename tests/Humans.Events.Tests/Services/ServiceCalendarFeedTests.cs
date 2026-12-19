@@ -68,7 +68,7 @@ public class EventServiceCalendarFeedTests
 
     private void StubFavourites(Guid userId, int? dayOffset, params Event[] events)
     {
-        IReadOnlyList<EventFavourite> favourites = events.Select(e => new EventFavourite
+        IReadOnlyList<EventFavourite> favourites = [.. events.Select(e => new EventFavourite
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -76,7 +76,7 @@ public class EventServiceCalendarFeedTests
             DayOffset = dayOffset,
             CreatedAt = FixedNow,
             Event = e,
-        }).ToList();
+        })];
         _repo.GetFavouritesWithEventsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(favourites);
     }

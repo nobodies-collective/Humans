@@ -54,7 +54,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
                 return new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(dict);
             });
         Users.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(_users.Values.ToList()));
+            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>([.. _users.Values]));
 
         Roles = Substitute.For<ISystemRoleService>();
         Roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())

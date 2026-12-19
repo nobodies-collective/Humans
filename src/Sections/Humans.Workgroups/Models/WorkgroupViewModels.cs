@@ -30,19 +30,16 @@ internal sealed class RegisterViewModel
         {
             Now = now,
             CurrentUserId = currentUserId,
-            Active = register
+            Active = [.. register
                 .Where(w => w.Status == WorkgroupStatus.Active)
-                .OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToList(),
-            Pending = register
+                .OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)],
+            Pending = [.. register
                 .Where(w => w.Status is WorkgroupStatus.Applied or WorkgroupStatus.Referred)
-                .OrderBy(w => w.AppliedAt)
-                .ToList(),
-            Archive = register
+                .OrderBy(w => w.AppliedAt)],
+            Archive = [.. register
                 .Where(w => w.Status is WorkgroupStatus.Dormant or WorkgroupStatus.Withdrawn
                     or WorkgroupStatus.Refused)
-                .OrderByDescending(w => w.EndedAt ?? w.AppliedAt)
-                .ToList(),
+                .OrderByDescending(w => w.EndedAt ?? w.AppliedAt)],
         };
 }
 

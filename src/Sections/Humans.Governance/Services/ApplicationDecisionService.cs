@@ -333,13 +333,12 @@ internal sealed class ApplicationDecisionService(
     {
         var applications = await repository.GetExpiringApplicationsNeedingReminderAsync(
             today, reminderThreshold, ct);
-        return applications
+        return [.. applications
             .Select(application => new ApplicationRenewalReminderCandidate(
                 application.Id,
                 application.UserId,
                 application.MembershipTier,
-                application.TermExpiresAt))
-            .ToList();
+                application.TermExpiresAt))];
     }
 
     public Task<IReadOnlySet<(Guid UserId, MembershipTier Tier)>> GetPendingApplicationUserTiersAsync(
@@ -534,15 +533,14 @@ internal sealed class ApplicationDecisionService(
         Guid userId, CancellationToken ct = default)
     {
         var applications = await repository.GetByUserIdAsync(userId, ct);
-        return applications
+        return [.. applications
             .Select(application => new UserApplicationSnapshot(
                 application.Id,
                 application.Status,
                 application.MembershipTier,
                 application.SubmittedAt,
                 application.ResolvedAt,
-                application.TermExpiresAt))
-            .ToList();
+                application.TermExpiresAt))];
     }
 
     public async Task<ApplicationUserDetailDto?> GetUserApplicationDetailAsync(
@@ -698,13 +696,12 @@ internal sealed class ApplicationDecisionService(
         repository.CountByStatusAsync(ApplicationStatus.Submitted, ct);
 
     private static IReadOnlyList<BoardVoteRow> ProjectBoardVotes(MemberApplication application) =>
-        application.BoardVotes
+        [.. application.BoardVotes
             .Select(vote => new BoardVoteRow(
                 BoardMemberUserId: vote.BoardMemberUserId,
                 Vote: vote.Vote,
                 Note: vote.Note,
-                VotedAt: vote.VotedAt))
-            .ToList();
+                VotedAt: vote.VotedAt))];
 
     /// <summary>Submission, then the resolution once there is one: a withdrawal is the applicant's, a decision the
     /// reviewer's.</summary>

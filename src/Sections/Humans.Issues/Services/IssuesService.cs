@@ -532,7 +532,7 @@ internal sealed class IssuesService(
 
         try
         {
-            var deleted = await repo.DeleteByIdsAsync(expired.Select(issue => issue.Id).ToList(), ct);
+            var deleted = await repo.DeleteByIdsAsync([.. expired.Select(issue => issue.Id)], ct);
             logger.LogInformation(
                 "PurgeExpiredAsync: deleted {Count} issues older than {Cutoff} (retention {Days}d)",
                 deleted, cutoff, RetentionPeriod.Days);
@@ -748,7 +748,7 @@ internal sealed class IssuesService(
         var person = await users.GetUserInfoAsync(userId, ct);
         if (person is not { IsActive: true, State: UserState.Active }) return false;
         var held = await roles.GetActiveForUserAsync(person.Id, ct);
-        return routing.CanHandle(section, held.Select(role => role.RoleName).ToList());
+        return routing.CanHandle(section, [.. held.Select(role => role.RoleName)]);
     }
 
     public async Task<IReadOnlyList<UserInfo>> GetAssignableUsersAsync(Guid issueId, CancellationToken ct = default)
@@ -829,7 +829,7 @@ internal sealed class IssuesService(
                 var culture = CultureInfo.GetCultureInfo(group.Key);
                 var (title, body) = content(culture);
                 await notifications.SendAsync(
-                    source, notificationClass, priority, title, group.Select(target => target.Id).ToList(), body,
+                    source, notificationClass, priority, title, [.. group.Select(target => target.Id)], body,
                     actionUrl: actionUrl,
                     actionLabel: Notice(culture, "Issue_Notice_Open"),
                     sourceKey: sourceKey,
@@ -925,7 +925,7 @@ internal sealed class IssuesService(
             .ToHashSet();
 
         var users1 = await users.GetUserInfosAsync(userIds, ct);
-        return issues.Select(issue => new IssueListSnapshot(
+        return [.. issues.Select(issue => new IssueListSnapshot(
             issue.Id,
             issue.Status,
             issue.Category,
@@ -949,7 +949,7 @@ internal sealed class IssuesService(
             issue.AssigneeUserId.HasValue && users1.TryGetValue(issue.AssigneeUserId.Value, out var assignee)
                 ? assignee.BurnerName
                 : null,
-            issue.GitHubIssueNumber)).ToList();
+            issue.GitHubIssueNumber))];
     }
 
     public async Task<IReadOnlyList<IssueThreadEvent>> GetThreadAsync(
@@ -1005,10 +1005,9 @@ internal sealed class IssuesService(
             a.Action.Name,
             a.Description));
 
-        return commentEvents
+        return [.. commentEvents
             .Concat(auditEvents)
-            .OrderBy(e => e.At)
-            .ToList();
+            .OrderBy(e => e.At)];
     }
 
     public async Task<int> GetActionableCountAsync(CancellationToken ct = default) =>
@@ -1027,11 +1026,10 @@ internal sealed class IssuesService(
         if (rows.Count == 0) return [];
 
         var users1 = await users.GetUserInfosAsync(rows.Select(r => r.UserId), ct);
-        return rows
+        return [.. rows
             .Select(r => new DistinctReporterRow(
                 r.UserId,
                 users1.TryGetValue(r.UserId, out var u) ? u.BurnerName : r.UserId.ToString(),
-                r.Count))
-            .ToList();
+                r.Count))];
     }
 }

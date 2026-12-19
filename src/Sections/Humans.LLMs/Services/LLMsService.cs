@@ -127,7 +127,7 @@ internal sealed class LLMsService(
         return new LLMsDashboard(
             KeyConfigured: keyConfigured,
             Default: current,
-            Families: LLMModelCatalog.CurrentModels.ToList(),
+            Families: [.. LLMModelCatalog.CurrentModels],
             OutOfCredit: await IsOutOfCreditAsync(ct),
             Callers: callers,
             Days: days,

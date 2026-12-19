@@ -223,12 +223,12 @@ internal sealed class BoxOfficePlatform(
         if (account is null)
             return null;
 
-        return new PaymentLedger(account.Lines.Select(line => new PaymentLedgerEntry(
+        return new PaymentLedger([.. account.Lines.Select(line => new PaymentLedgerEntry(
             line.Id, line.CreatedAt, PaymentLedgerEntry.KindOf(line.ReportingCategory), line.AmountMinor, line.FeeMinor,
             line.Payment is { } payment && payment.Metadata.TryGetValue(OrderMetadataKey, out var value)
                 && Guid.TryParse(value, out var id) ? id : null,
-            line.Description)).ToList(), account.Payouts.Select(p => new PaymentPayout(
-                p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount)).ToList());
+            line.Description))], [.. account.Payouts.Select(p => new PaymentPayout(
+                p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount))]);
     }
 
     private static Instant InstantOf(DateTime utc) => Instant.FromDateTimeUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc));
@@ -424,8 +424,8 @@ internal sealed class BoxOfficePlatform(
     }
 
     private async Task<IReadOnlyList<string>> SessionsForAsync(string paymentIntentId, CancellationToken ct) =>
-        (await new SessionService(Client()).ListAsync(
-            new SessionListOptions { PaymentIntent = paymentIntentId, Limit = 10 }, cancellationToken: ct)).Data.Select(s => s.Id).ToList();
+        [.. (await new SessionService(Client()).ListAsync(
+            new SessionListOptions { PaymentIntent = paymentIntentId, Limit = 10 }, cancellationToken: ct)).Data.Select(s => s.Id)];
 
     private async Task<Session> GetSessionAsync(string sessionId, CancellationToken ct)
     {

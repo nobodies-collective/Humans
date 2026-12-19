@@ -302,7 +302,7 @@ public class HoldedDuplicateTests
             id => _notes.TryGetValue(id, out var n) ? n : $"Expense report {ReportId}");
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(mirror with
         {
-            Docs = mirror.Docs.Select(d => string.Equals(d.Id, "doc-c", StringComparison.Ordinal) ? d with { PaymentsPending = null } : d).ToList(),
+            Docs = [.. mirror.Docs.Select(d => string.Equals(d.Id, "doc-c", StringComparison.Ordinal) ? d with { PaymentsPending = null } : d)],
         });
 
         var vm = await MakeService().GetHoldedDuplicatesAsync();

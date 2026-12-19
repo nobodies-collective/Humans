@@ -141,10 +141,10 @@ internal sealed class ProfileViewModel
     public IReadOnlyList<UserEmailDisplayViewModel> UserEmails { get; set; } = [];
 
     public IReadOnlyList<UserEmailDisplayViewModel> PublicUserEmails =>
-        UserEmails.Where(e => e.Visibility != ContactFieldVisibility.BoardOnly).ToList();
+        [.. UserEmails.Where(e => e.Visibility != ContactFieldVisibility.BoardOnly)];
 
     public IReadOnlyList<UserEmailDisplayViewModel> BoardOnlyUserEmails =>
-        UserEmails.Where(e => e.Visibility == ContactFieldVisibility.BoardOnly).ToList();
+        [.. UserEmails.Where(e => e.Visibility == ContactFieldVisibility.BoardOnly)];
 
     [BindNever]
     public IReadOnlyList<ContactFieldViewModel> ContactFields { get; set; } = [];
@@ -336,13 +336,13 @@ internal sealed class ProfileLanguageEditViewModel
 internal sealed class ProfileLanguageDisplayViewModel
 {
     public static IReadOnlyList<ProfileLanguageDisplayViewModel> FromLanguages(IEnumerable<ProfileLanguageInfo> languages) =>
-        languages.OrderByDescending(language => language.Proficiency)
+        [.. languages.OrderByDescending(language => language.Proficiency)
             .ThenBy(language => language.LanguageCode, StringComparer.OrdinalIgnoreCase)
             .Select(language => new ProfileLanguageDisplayViewModel
             {
                 LanguageName = LanguageCatalog.GetDisplayName(language.LanguageCode),
                 Proficiency = language.Proficiency,
-            }).ToList();
+            })];
 
     public string LanguageName { get; set; } = string.Empty;
     public LanguageProficiency Proficiency { get; set; }

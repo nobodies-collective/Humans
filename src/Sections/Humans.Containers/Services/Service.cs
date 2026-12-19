@@ -125,7 +125,7 @@ internal sealed class Service(
 
         try
         {
-            var updated = await repo.UpdateAsync(container, images, removed.Select(i => i.Id).ToList(), ct);
+            var updated = await repo.UpdateAsync(container, images, [.. removed.Select(i => i.Id)], ct);
             var after = InventoryLabel(updated);
             var change = string.Equals(before, after, StringComparison.Ordinal) ? "" : $" ({before} → {after})";
             await auditLog.LogAsync(
@@ -530,7 +530,7 @@ internal sealed class Service(
     {
         var (_, key) = await ResolveEventAsync(eventSettingsId, ct);
         var placements = await repo.GetPlacementsAsync(key, ct);
-        return placements.Select(p => ToPlacementDto(p, eventSettingsId)).ToList();
+        return [.. placements.Select(p => ToPlacementDto(p, eventSettingsId))];
     }
 
     public async Task<string?> ExportPlacementsAsGeoJsonAsync(Guid eventSettingsId, CancellationToken ct = default)
@@ -585,14 +585,13 @@ internal sealed class Service(
             .GroupBy(c => c.CampId!.Value)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        return camps
+        return [.. camps
             .Select(camp => new ContainerCampGroup(
                 camp.Id,
                 camp.Seasons.First(s => s.EventSettingsId == eventSettingsId).Name,
                 byCampId.TryGetValue(camp.Id, out var cs)
                     ? cs.Select(Compose).ToList()
-                    : []))
-            .ToList();
+                    : []))];
     }
 
     private async Task<IReadOnlyList<ContainerDto>> ToDtosAsync(
@@ -610,16 +609,16 @@ internal sealed class Service(
             foreach (var team in (await teams.GetTeamsWithParentsAsync(departments, ct)).Values)
                 names[team.Id] = team.Name;
 
-        return containers.Select(c => ToDto(c, imagesByContainerId.GetValueOrDefault(c.Id, [])) with
+        return [.. containers.Select(c => ToDto(c, imagesByContainerId.GetValueOrDefault(c.Id, [])) with
         {
             OwnerName = (c.CampId ?? c.DepartmentId) is { } id ? names.GetValueOrDefault(id) : null,
-        }).ToList();
+        })];
     }
 
     private async Task<Dictionary<Guid, List<ContainerImage>>> LoadImagesAsync(
         IReadOnlyList<Container> containers, CancellationToken ct)
     {
-        var images = await repo.GetImagesAsync(containers.Select(c => c.Id).ToList(), ct);
+        var images = await repo.GetImagesAsync([.. containers.Select(c => c.Id)], ct);
         return images
             .GroupBy(i => i.ContainerId)
             .ToDictionary(g => g.Key, g => g.ToList());

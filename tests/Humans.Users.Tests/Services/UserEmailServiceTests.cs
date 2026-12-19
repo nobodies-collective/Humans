@@ -54,7 +54,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailForUserAsync(Arg.Any<Guid>(), userId, Arg.Any<CancellationToken>())
             .Returns(call => rows.SingleOrDefault(row => row.Id == call.ArgAt<Guid>(0)));
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyList<UserEmail>>(rows.ToList()));
+            .Returns(_ => Task.FromResult<IReadOnlyList<UserEmail>>([.. rows]));
         _repository.RemoveUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             rows.Remove(call.Arg<UserEmail>());
@@ -426,7 +426,7 @@ public class UserEmailServiceTests
     private void StubAllUserInfosFromRows(IReadOnlyList<UserEmail> rows)
     {
         var infos = rows.GroupBy(r => r.UserId)
-            .Select(g => BuildStubUserInfo(g.Key, g.ToList()))
+            .Select(g => BuildStubUserInfo(g.Key, [.. g]))
             .ToList();
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(infos);

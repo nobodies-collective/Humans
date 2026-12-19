@@ -198,7 +198,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 users.ToDictionary(user => user.Id, user => UserInfoFixtures.FromUser(user))));
-        StubSuspendSucceeds(ids.Take(2).ToList());
+        StubSuspendSucceeds([.. ids.Take(2)]);
 
         await _sut.SuspendNonCompliantAsync();
 

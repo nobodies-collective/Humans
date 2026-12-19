@@ -737,7 +737,7 @@ internal sealed class GoogleWorkspaceSyncService(
         int take, CancellationToken cancellationToken = default)
     {
         var events = await googleSyncOutboxRepository.GetRecentAsync(take, cancellationToken);
-        return events
+        return [.. events
             .Select(e => new GoogleSyncOutboxEventSnapshot(
                 e.Id,
                 e.EventType,
@@ -747,8 +747,7 @@ internal sealed class GoogleWorkspaceSyncService(
                 e.ProcessedAt,
                 e.RetryCount,
                 e.LastError,
-                e.FailedPermanently))
-            .ToList();
+                e.FailedPermanently))];
     }
 
     public async Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, CancellationToken cancellationToken = default)

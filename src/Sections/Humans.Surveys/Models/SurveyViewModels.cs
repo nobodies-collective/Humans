@@ -259,13 +259,13 @@ internal sealed class SurveyBuilderViewModel
     private IReadOnlyList<QuestionInput> ToQuestionInputsInPageOrder()
     {
         var nextOrderByPage = new Dictionary<int, int>();
-        return Questions.Select(question =>
+        return [.. Questions.Select(question =>
         {
             var page = question.PageNumber <= 0 ? 1 : question.PageNumber;
             var order = nextOrderByPage.GetValueOrDefault(page);
             nextOrderByPage[page] = order + 1;
             return question.ToInput(order);
-        }).ToList();
+        })];
     }
 
     public static SurveyBuilderViewModel FromDetail(SurveyDetail detail, IReadOnlyList<TeamInfo> teams, DateTimeZone zone)
@@ -352,7 +352,7 @@ internal sealed class SurveyQuestionBuilderViewModel
         new LocalizedText(RatingMinLabel),
         new LocalizedText(RatingMaxLabel),
         ToShowIf(),
-        Options.Select((o, i) => o.ToInput(i)).ToList(),
+        [.. Options.Select((o, i) => o.ToInput(i))],
         Type == SurveyQuestionType.Grid ? GridSelectionMode : null,
         Type == SurveyQuestionType.Grid ? GridRows.Select(r => r.ToInput()).ToList() : null,
         Type == SurveyQuestionType.Information
@@ -367,7 +367,7 @@ internal sealed class SurveyQuestionBuilderViewModel
         Comment: CommentEnabled
             ? new SurveyCommentSettings(
                 new LocalizedText(CommentPrompt),
-                CommentOptionValues.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.Ordinal).ToList())
+                [.. CommentOptionValues.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.Ordinal)])
             : null);
 
     public static SurveyQuestionBuilderViewModel FromInput(QuestionInput q) => new()

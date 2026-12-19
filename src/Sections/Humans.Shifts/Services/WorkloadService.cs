@@ -230,12 +230,12 @@ internal sealed class WorkloadService(
             .SelectMany(t => t.RoleDefinitions ?? [])
             .Select(r => new TeamRoleHours(r.TeamId, r.TeamName, r.TeamSlug, r.SlotCount, r.EstimatedHours,
                 (RolePeriod)(int)r.Period,
-                r.Assignments.Select(a => a.AssignedUserId).OfType<Guid>().ToList()));
+                [.. r.Assignments.Select(a => a.AssignedUserId).OfType<Guid>()]));
         var moved = roles
             .Where(r => string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal)
                         && allTeams.TryGetValue(r.Owner.Id, out var team) && team.IsActive)
             .Select(r => new TeamRoleHours(r.Owner.Id, allTeams[r.Owner.Id].Name, allTeams[r.Owner.Id].Slug,
-                r.SlotCount, r.EstimatedHours, r.Period, r.Holders.Select(h => h.UserId).ToList()));
+                r.SlotCount, r.EstimatedHours, r.Period, [.. r.Holders.Select(h => h.UserId)]));
         return [.. old, .. moved];
     }
 

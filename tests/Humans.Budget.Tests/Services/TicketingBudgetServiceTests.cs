@@ -584,13 +584,13 @@ public class TicketingBudgetServiceTests
             PurchasedAt: purchasedAt,
             MatchedUserId: null,
             IsCurrentEvent: true,
-            Attendees: attendeeStatuses.Select(status => new TicketAttendeeInfo(
+            Attendees: [.. attendeeStatuses.Select(status => new TicketAttendeeInfo(
                 Id: Guid.NewGuid(),
                 AttendeeName: null,
                 AttendeeEmail: null,
                 TicketTypeName: null,
                 Status: status,
-                MatchedUserId: null)).ToList(),
+                MatchedUserId: null))],
             StripeFee: stripeFee,
             ApplicationFee: applicationFee);
     }

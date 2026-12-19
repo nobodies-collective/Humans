@@ -155,7 +155,7 @@ internal sealed class CachingUserService(
     public async Task<IReadOnlyCollection<UserInfo>> GetAllRawUserInfosAsync(CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct).ConfigureAwait(false);
-        return Values.Select(Stamp).ToArray();
+        return [.. Values.Select(Stamp)];
     }
 
     protected override async ValueTask<UserInfo?> LoadRowAsync(Guid userId, CancellationToken ct)
@@ -170,7 +170,7 @@ internal sealed class CachingUserService(
     {
         await EnsureWarmedAsync(ct).ConfigureAwait(false);
         // Merge tombstones and GDPR-erased rows alike: outside Users a merge chain does not exist.
-        return Values.Where(r => !r.IsTombstone).Select(Stamp).ToArray();
+        return [.. Values.Where(r => !r.IsTombstone).Select(Stamp)];
     }
 
     /// <inheritdoc cref="IUserService.GetUserInfosAsync" />
@@ -274,11 +274,10 @@ internal sealed class CachingUserService(
                 Score: match.Score));
         }
 
-        return results
+        return [.. results
             .OrderByDescending(result => result.Score) // arch:db-sort-ok top-N relevance selection
             .ThenBy(result => result.UserId)
-            .Take(limit)
-            .ToList();
+            .Take(limit)];
     }
 
     /// <summary>
@@ -336,7 +335,7 @@ internal sealed class CachingUserService(
 
         Set(user.Id, UserInfo.Create(
             user,
-            user.UserEmails.ToList(),
+            [.. user.UserEmails],
             externalLogins: [],
             profile: null));
     }

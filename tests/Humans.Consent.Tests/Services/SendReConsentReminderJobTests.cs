@@ -257,7 +257,7 @@ public sealed class SendReConsentReminderJobTests
             stamps.Add(new ConsentReminder { UserId = member.Id, LastSentAt = now - Duration.FromDays(14) });
         var repo = Substitute.For<IConsentReminderRepository>();
         repo.GetByUserIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => stamps.ToList());
+            .Returns(_ => [.. stamps]);
         var failStamp = true;
         repo.UpsertAsync(member.Id, Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns(call =>

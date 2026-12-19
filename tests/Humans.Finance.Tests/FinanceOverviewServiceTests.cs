@@ -385,7 +385,7 @@ public class FinanceOverviewServiceTests
                 [Category($"Category {sortOrder}", -100m)]);
         }).ToList();
         var year = new BudgetYearDetail(yearId, "2026", "2026", BudgetYearStatus.Active, false,
-            groups.AsEnumerable().Reverse().ToList());
+            [.. groups.AsEnumerable().Reverse()]);
         var actuals = groups.Select(group => new CategoryActualRow(
             group.Categories[0].Id, group.SortOrder == 3 ? 150m : 125m, [])).ToList();
 
@@ -414,9 +414,9 @@ public class FinanceOverviewServiceTests
         _holded.GetLedgerSyncedAtAsync().Returns(sync);
         var balances = lines.GroupBy(l => l.AccountNum).ToDictionary(g => g.Key, g => g.Sum(l => l.Debit - l.Credit));
         _holded.GetAccountBalancesAsync().Returns(balances);
-        _holded.GetLedgerLinesAsync(Arg.Any<int>()).Returns(c => lines.Where(l => l.AccountNum == c.Arg<int>()).ToList());
-        _holded.GetChartAsync().Returns(balances.Select(a =>
-            new HoldedChartAccountInfo(a.Key, "Ledger account", null, a.Value == 0m, a.Value)).ToList());
+        _holded.GetLedgerLinesAsync(Arg.Any<int>()).Returns(c => [.. lines.Where(l => l.AccountNum == c.Arg<int>())]);
+        _holded.GetChartAsync().Returns([.. balances.Select(a =>
+            new HoldedChartAccountInfo(a.Key, "Ledger account", null, a.Value == 0m, a.Value))]);
         return ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>(),
             Instant.FromUtc(2027, 6, 30, 12, 0));
     }

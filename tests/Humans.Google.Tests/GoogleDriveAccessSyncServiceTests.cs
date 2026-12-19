@@ -559,7 +559,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
                 $"{call.ArgAt<string>(3)}: {call.ArgAt<string>(2)}", null,
                 call.ArgAt<string>(4), call.ArgAt<string>(5), call.ArgAt<GoogleSyncSource>(6), call.ArgAt<bool>(7),
                 call.ArgAt<string?>(8), call.ArgAt<Guid?>(9))));
-        _googleSyncLogViewer.GetForUserAsync(userId, Arg.Any<CancellationToken>()).Returns(_ => trail.ToList());
+        _googleSyncLogViewer.GetForUserAsync(userId, Arg.Any<CancellationToken>()).Returns(_ => [.. trail]);
     }
 
     [HumansFact]

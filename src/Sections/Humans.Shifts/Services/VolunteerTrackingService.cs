@@ -42,11 +42,10 @@ internal sealed class VolunteerTrackingService(
     {
         // EF can't translate List<int>.Contains over jsonb, so filter in memory.
         var all = await trackingRepo.GetAvailabilityForEventAsync(eventSettingsId, ct: ct);
-        return all
+        return [.. all
             .Where(g => g.AvailableDayOffsets.Contains(dayOffset))
             .Select(availability => new GeneralAvailabilitySnapshot(
-                availability.UserId))
-            .ToList();
+                availability.UserId))];
     }
 
     public async Task<bool> SetDayAvailabilityAsync(
@@ -285,10 +284,9 @@ internal sealed class VolunteerTrackingService(
                     dg => new VolunteerDaySignup(
                         dg.Any(x => x.Status == SignupStatus.Confirmed)
                             ? SignupStatus.Confirmed : SignupStatus.Pending,
-                        dg
+                        [.. dg
                             .Select(x => x.RotaName)
-                            .Distinct(StringComparer.Ordinal)
-                            .ToList())));
+                            .Distinct(StringComparer.Ordinal)])));
 
     private static List<VolunteerHeatmapRow> BuildMainCohortRows(
         BurnSettingsInfo es,

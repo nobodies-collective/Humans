@@ -69,12 +69,11 @@ internal sealed class UserService(
             .Where(e => e.IsVerified)
             .Select(e => e.Email)
             .Append(user.IdentityEmailColumn);
-        return addresses
+        return [.. addresses
             .Where(ErasedAddressFingerprint.IsRecordable)
             .Select(a => ErasedAddressFingerprint.Normalize(a!))
             .Distinct(StringComparer.Ordinal)
-            .Select(ErasedAddressFingerprint.Compute)
-            .ToList();
+            .Select(ErasedAddressFingerprint.Compute)];
     }
 
     public Task<IReadOnlyList<Guid>> GetAccountsDueForAnonymizationAsync(
@@ -316,7 +315,7 @@ internal sealed class UserService(
 
         var withEmail = await repo.GetUserIdsWithEmailsAsync(loginUserIds, ct);
         var withEmailSet = withEmail.ToHashSet();
-        return loginUserIds.Where(id => !withEmailSet.Contains(id)).ToList();
+        return [.. loginUserIds.Where(id => !withEmailSet.Contains(id))];
     }
 
     public Task<IReadOnlyDictionary<Guid, IReadOnlyList<(string Provider, string ProviderKey)>>>
@@ -1095,8 +1094,8 @@ internal sealed class UserService(
         if (profile is not null)
         {
             contactFields = await repo.GetContactFieldsByUserIdAsync(userId, ct);
-            languages = profile.Languages.ToList();
-            volunteerHistory = profile.VolunteerHistory.ToList();
+            languages = [.. profile.Languages];
+            volunteerHistory = [.. profile.VolunteerHistory];
         }
 
         var info = UserInfoFactory.Create(
@@ -1128,7 +1127,7 @@ internal sealed class UserService(
             .GroupBy(c => c.UserId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<ContactField>)[.. g]);
 
-        return users.Select(user =>
+        return [.. users.Select(user =>
         {
             var emails = emailsByUser.TryGetValue(user.Id, out var es) ? es : [];
             var logins = loginsByUser.TryGetValue(user.Id, out var ls) ? ls : [];
@@ -1139,14 +1138,14 @@ internal sealed class UserService(
             if (profile is not null)
             {
                 contactFields = contactFieldsByUser.TryGetValue(user.Id, out var cf) ? cf : [];
-                languages = profile.Languages.ToList();
-                volunteerHistory = profile.VolunteerHistory.ToList();
+                languages = [.. profile.Languages];
+                volunteerHistory = [.. profile.VolunteerHistory];
             }
 
             return UserInfoFactory.Create(
                 user, emails, logins,
                 profile, contactFields, languages, volunteerHistory);
-        }).ToList();
+        })];
     }
 
     public async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> GetUserInfosAsync(

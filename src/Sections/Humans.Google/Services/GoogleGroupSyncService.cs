@@ -60,7 +60,7 @@ internal sealed class GoogleGroupSyncService(
         var claims = await LoadClaimsAsync(groupKey: null, ct, syncSource);
         var resourcesByGroup = await LoadActiveGroupResourcesByEmailAsync(ct);
         var expectedMembersByUserId = await GoogleSyncMemberHydration.LoadAsync(
-            claims.SelectMany(c => c.UserIds).Distinct().ToList(), userService, workspaceIdentities, ct);
+            [.. claims.SelectMany(c => c.UserIds).Distinct()], userService, workspaceIdentities, ct);
         var diffs = new List<ResourceSyncDiff>();
 
         foreach (var claim in claims)
@@ -816,15 +816,14 @@ internal sealed class GoogleGroupSyncService(
             }
         }
 
-        return claims
+        return [.. claims
             .GroupBy(c => c.GroupKey, StringComparer.OrdinalIgnoreCase)
             .Select(g => new GroupClaim(
                 g.Key,
                 g.Count(),
                 [.. g.Select(c => c.SourceName).Distinct(StringComparer.Ordinal)],
                 [.. g.SelectMany(c => c.UserIds).Distinct()],
-                syncSource))
-            .ToList();
+                syncSource))];
     }
 
     private async Task<IReadOnlyDictionary<string, GoogleResourceSnapshot>> LoadActiveGroupResourcesByEmailAsync(CancellationToken ct)
@@ -833,7 +832,7 @@ internal sealed class GoogleGroupSyncService(
         if (counts.Count == 0)
             return new Dictionary<string, GoogleResourceSnapshot>(StringComparer.OrdinalIgnoreCase);
 
-        var byTeam = await teamResourceService.GetResourcesByTeamIdsAsync(counts.Keys.ToList(), ct);
+        var byTeam = await teamResourceService.GetResourcesByTeamIdsAsync([.. counts.Keys], ct);
         var teamIds = byTeam.Keys.ToList();
         var teamsById = new Dictionary<Guid, TeamInfo?>();
         foreach (var teamId in teamIds)

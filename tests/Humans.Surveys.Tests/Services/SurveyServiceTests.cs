@@ -132,7 +132,7 @@ public class SurveyServiceTests
     private static OptionInput Opt(string value, string label, int order) => new(null, order, value, L(label));
 
     private static QuestionInput Q(string prompt, SurveyQuestionType type, int page, int order, params OptionInput[] opts) =>
-        new(null, page, order, type, L(prompt), LocalizedText.Empty, false, null, null, LocalizedText.Empty, LocalizedText.Empty, null, opts.ToList());
+        new(null, page, order, type, L(prompt), LocalizedText.Empty, false, null, null, LocalizedText.Empty, LocalizedText.Empty, null, [.. opts]);
 
     private static QuestionInput GridInput(
         Guid? id = null,
@@ -166,7 +166,7 @@ public class SurveyServiceTests
         new(
             L("Title"), L("Intro"), L("Thanks"),
             LocalizedText.Empty, LocalizedText.Empty,
-            "en", false, null, null, null, null, null, null, qs.ToList());
+            "en", false, null, null, null, null, null, null, [.. qs]);
 
     [HumansFact]
     public async Task CreateAsync_Valid_PersistsDraftWithQuestions()
@@ -1551,7 +1551,7 @@ public class SurveyServiceTests
     private void StubTranslationAsMarker() =>
         _translation.TranslateAsync(Arg.Any<IReadOnlyList<string>>(), "en", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(ci => Task.FromResult<IReadOnlyList<string>>(
-                ci.Arg<IReadOnlyList<string>>().Select(t => ci.ArgAt<string>(2) + ":" + t).ToList()));
+                [.. ci.Arg<IReadOnlyList<string>>().Select(t => ci.ArgAt<string>(2) + ":" + t)]));
 
     [HumansTheory]
     [InlineData("en", "es")]
@@ -1705,7 +1705,7 @@ public class SurveyServiceTests
             .Select(state => UserWithLastSignIn(Guid.NewGuid(), null, state)).ToList();
         inactive.Add(active with { Id = Guid.NewGuid(), IsFake = true });
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(new List<UserInfo> { active }.Concat(inactive).ToList());
+            .Returns([active, .. inactive]);
         var requestedShiftIds = new List<Guid>();
         _shiftView.GetUsersAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -3672,7 +3672,7 @@ public class SurveyServiceTests
         return survey;
     }
 
-    private static SurveyAnswerInput Ans(Guid q, params string[] options) => new(q, options.ToList(), null, null);
+    private static SurveyAnswerInput Ans(Guid q, params string[] options) => new(q, [.. options], null, null);
     private static SurveyAnswerInput TextAns(Guid q, string text) => new(q, [], text, null);
 
     [HumansTheory]
@@ -5462,14 +5462,14 @@ public class SurveyServiceTests
         _repo.GetResponsesForResultsAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(responses);
         _repo.GetInvitationsAsync(surveyId, Arg.Any<CancellationToken>())
-            .Returns(Enumerable.Range(0, 10).Select(index => new SurveyInvitation
+            .Returns([.. Enumerable.Range(0, 10).Select(index => new SurveyInvitation
             {
                 Id = Guid.NewGuid(),
                 SurveyId = surveyId,
                 UserId = Guid.NewGuid(),
                 SentAt = _clock.GetCurrentInstant(),
                 Started = index < 7,
-            }).ToList());
+            })]);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
@@ -6126,14 +6126,14 @@ public class SurveyServiceTests
         _repo.GetResponsesForResultsAsync(survey.Id, Arg.Any<CancellationToken>())
             .Returns([response]);
         _repo.GetInvitationsAsync(survey.Id, Arg.Any<CancellationToken>())
-            .Returns(Enumerable.Range(0, 4).Select(index => new SurveyInvitation
+            .Returns([.. Enumerable.Range(0, 4).Select(index => new SurveyInvitation
             {
                 Id = Guid.NewGuid(),
                 SurveyId = survey.Id,
                 UserId = Guid.NewGuid(),
                 SentAt = _clock.GetCurrentInstant(),
                 Started = index < 2,
-            }).ToList());
+            })]);
 
         var service = CreateResults();
         var scoped = await service.GetScopedResultsAsync(

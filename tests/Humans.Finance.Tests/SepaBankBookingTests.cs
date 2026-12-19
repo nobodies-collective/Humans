@@ -1759,7 +1759,7 @@ public class SepaBankBookingTests
         var result = await service.BookSepaFileMatchesAsync(MatchedFileId, Guid.NewGuid());
 
         var file = new SepaPayoutFileVm(MatchedFileId, "f.xml", FixedNow, Guid.Empty,
-            rows.Where(row => row.FileId == MatchedFileId).Select(row => new SepaTransferVm(row, "Member")).ToList(), null);
+            [.. rows.Where(row => row.FileId == MatchedFileId).Select(row => new SepaTransferVm(row, "Member"))], null);
         file.UnbookedCount.Should().Be(2);
         file.MatchedUnbookedCount.Should().Be(1);
         file.AllUnbookedMatched.Should().BeFalse();
@@ -1789,7 +1789,7 @@ public class SepaBankBookingTests
         var result = await service.BookSepaFileMatchesAsync(MatchedFileId, actor);
 
         var file = new SepaPayoutFileVm(MatchedFileId, "f.xml", FixedNow, Guid.Empty,
-            rows.Where(row => row.FileId == MatchedFileId).Select(row => new SepaTransferVm(row, "Member")).ToList(), null);
+            [.. rows.Where(row => row.FileId == MatchedFileId).Select(row => new SepaTransferVm(row, "Member"))], null);
         file.WithdrawnCount.Should().Be(1);
         file.UnbookedCount.Should().Be(1);
         file.SummaryTransferCount.Should().Be(1);
@@ -1909,7 +1909,7 @@ public class SepaBankBookingTests
             SeedBinding(users[i], accounts[i]);
         }
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            Enumerable.Range(0, transfers)
+            [.. Enumerable.Range(0, transfers)
                 .Where(i => !(unboundSecond && i == 1))
                 .Select(i => new HoldedCreditorContact
                 {
@@ -1917,8 +1917,7 @@ public class SepaBankBookingTests
                     HoldedContactId = "c1",
                     SupplierAccountNum = accounts[i],
                     Source = CreditorContactSource.Auto,
-                })
-                .ToList());
+                })]);
         SeedOwed(30m, (OtherAccount, 30m), (40000009, 30m));
         SeedMovements([.. Enumerable.Range(1, lines).Select(i => Movement("mov-" + i.ToString(CultureInfo.InvariantCulture), description: Textless))]);
     }
@@ -2270,13 +2269,13 @@ public class SepaBankBookingTests
             SeedBinding(t.User, t.Account, contactId: "c-" + t.Account.ToString(CultureInfo.InvariantCulture));
         }
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            Batch.Select(t => new HoldedCreditorContact
+            [.. Batch.Select(t => new HoldedCreditorContact
             {
                 UserId = t.User,
                 HoldedContactId = "c-" + t.Account.ToString(CultureInfo.InvariantCulture),
                 SupplierAccountNum = t.Account,
                 Source = CreditorContactSource.Auto,
-            }).ToList());
+            })]);
         if (withDocs)
             SeedOpenDocs([.. Batch.Select(t => Doc("d-" + t.Account.ToString(CultureInfo.InvariantCulture), t.Amount, 1, "c-" + t.Account.ToString(CultureInfo.InvariantCulture)))]);
         SeedOwed(0m, [.. Batch.Select(t => (t.Account, t.Amount))]);
@@ -2375,13 +2374,13 @@ public class SepaBankBookingTests
     {
         SeedBatch();
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            Batch.Skip(1).Select(t => new HoldedCreditorContact
+            [.. Batch.Skip(1).Select(t => new HoldedCreditorContact
             {
                 UserId = t.User,
                 HoldedContactId = "c-" + t.Account.ToString(CultureInfo.InvariantCulture),
                 SupplierAccountNum = t.Account,
                 Source = CreditorContactSource.Auto,
-            }).ToList());
+            })]);
 
         var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
@@ -2450,13 +2449,13 @@ public class SepaBankBookingTests
     {
         SeedBatch();
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            Batch.Take(3).Select(t => new HoldedCreditorContact
+            [.. Batch.Take(3).Select(t => new HoldedCreditorContact
             {
                 UserId = t.User,
                 HoldedContactId = "c-" + t.Account.ToString(CultureInfo.InvariantCulture),
                 SupplierAccountNum = t.Account,
                 Source = CreditorContactSource.Auto,
-            }).ToList());
+            })]);
 
         var result = await MakeService().BookSepaFileAsync(BatchFileId, BatchMovementId, Guid.NewGuid());
 
@@ -2511,13 +2510,13 @@ public class SepaBankBookingTests
 
     private void SeedContacts(params Guid[] userIds) =>
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            userIds.Select(u => new HoldedCreditorContact
+            [.. userIds.Select(u => new HoldedCreditorContact
             {
                 UserId = u,
                 HoldedContactId = "c1",
                 SupplierAccountNum = Account,
                 Source = CreditorContactSource.Auto,
-            }).ToList());
+            })]);
 
     /// <summary>Tagged lines the fake only returns when the window the service asked for contains
     /// them — what makes the width of that window testable.</summary>
@@ -2528,10 +2527,9 @@ public class SepaBankBookingTests
             {
                 var from = ci.ArgAt<LocalDate>(0);
                 var to = ci.ArgAt<LocalDate>(1);
-                return lines
+                return [.. lines
                     .Where(l => l.On >= from && l.On <= to)
-                    .Select(l => TaggedLine(l.Debit) with { Date = l.On.AtMidnight().InUtc().ToInstant() })
-                    .ToList();
+                    .Select(l => TaggedLine(l.Debit) with { Date = l.On.AtMidnight().InUtc().ToInstant() })];
             });
 
     private static List<HoldedChartAccountInfo> OwedAccounts(decimal owed) =>
@@ -2584,7 +2582,7 @@ public class SepaBankBookingTests
             });
 
     private void SeedRows(params SepaPayoutTransferRow[] rows) =>
-        _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(rows.ToList());
+        _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns([.. rows]);
 
     private static SepaPayoutTransferRow Row(
         Guid id, Guid userId, int account = Account, decimal amount = 30m,
@@ -2610,15 +2608,14 @@ public class SepaBankBookingTests
     private void SeedMovements(params HoldedBankMovementDto[] movements) =>
         _feed.ListBankMovementsAsync(
                 Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>())
-            .Returns(movements.ToList());
+            .Returns([.. movements]);
 
     /// <summary>The live chart of accounts, as one owed amount per creditor account.</summary>
     private void SeedOwed(decimal owed, params (int Account, decimal Owed)[] others) =>
         _feed.ListAccountingAccountsAsync(Arg.Any<CancellationToken>()).Returns(
-            others.Prepend((Account, Owed: owed))
+            [.. others.Prepend((Account, Owed: owed))
                 .Select(a => new HoldedChartAccountInfo(
-                    a.Account, "Creditor", null, false, -a.Owed))
-                .ToList());
+                    a.Account, "Creditor", null, false, -a.Owed))]);
 
     /// <summary>A ledger line this transfer's tag already put on the creditor account — what a
     /// crashed earlier run left behind.</summary>
@@ -2628,7 +2625,7 @@ public class SepaBankBookingTests
     private void SeedTaggedLines(params HoldedLedgerLineInfo[] lines) =>
         _feed.ListLedgerEntriesAsync(
                 Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
-            .Returns(lines.ToList());
+            .Returns([.. lines]);
 
     private static HoldedPurchaseDocInfo Doc(
         string id, decimal pending, int day, string contactId = "c1") =>
@@ -2642,5 +2639,5 @@ public class SepaBankBookingTests
                 100 + i, 1, Account, LineDate.AtMidnight().InZoneLeniently(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant(), "payment", null, a, 0m))]);
 
     private void SeedOpenDocs(params HoldedPurchaseDocInfo[] docs) =>
-        _feed.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(docs.ToList());
+        _feed.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns([.. docs]);
 }

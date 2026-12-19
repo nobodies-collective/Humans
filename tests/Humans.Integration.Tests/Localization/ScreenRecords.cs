@@ -43,8 +43,8 @@ internal sealed record ScreenRecords(
             ];
             client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>()).Returns(accounts);
             client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
-                .Returns(call => lines.Where(line =>
-                    call.ArgAt<int?>(2) is not { } account || line.AccountNum == account).ToArray());
+                .Returns(call => [.. lines.Where(line =>
+                    call.ArgAt<int?>(2) is not { } account || line.AccountNum == account)]);
             return client;
         });
     }

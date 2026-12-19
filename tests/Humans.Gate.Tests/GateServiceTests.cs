@@ -909,7 +909,7 @@ public class GateServiceTests
 
     private void StubPeople(string query, params Guid[] ids) =>
         _people.SearchUsersAsync(query, PersonSearchFields.Name | PersonSearchFields.LegalName, Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(ids.Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1)).ToList());
+            .Returns([.. ids.Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1))]);
 
     [HumansFact]
     public async Task Find_TicketName_MatchesAccentCaseBlind()
@@ -951,7 +951,7 @@ public class GateServiceTests
         _issued.GetIssuedTicketsForEventAsync(_activeEvent.Id, Arg.Any<CancellationToken>())
             .Returns([IssuedFor("Luna Vidal", holder: GuestId)]);
         _people.SearchUsersAsync("Moon", PersonSearchFields.Name | PersonSearchFields.LegalName, Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(ci => crowd.Take(ci.ArgAt<int>(2)).Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1)).ToList());
+            .Returns(ci => [.. crowd.Take(ci.ArgAt<int>(2)).Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1))]);
 
         (await _svc.FindTicketsByNameAsync("Moon")).Should().ContainSingle(m => m.Name == "Luna Vidal");
     }

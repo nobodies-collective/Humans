@@ -524,7 +524,7 @@ internal sealed partial class LegalDocumentSyncService(
                         NotificationClass.Actionable,
                         NotificationPriority.High,
                         title,
-                        group.Select(u => u.Id).ToList(),
+                        [.. group.Select(u => u.Id)],
                         body: body,
                         actionUrl: "/Consent",
                         actionLabel: NoticeResources.GetString("Consent_ReviewAndConsent", culture),
@@ -560,7 +560,7 @@ internal sealed partial class LegalDocumentSyncService(
         var teamIds = documents.Select(d => d.TeamId).Distinct().ToList();
         var teams = await teamService.GetTeamsWithParentsAsync(teamIds, cancellationToken);
 
-        return documents
+        return [.. documents
             .Select(d =>
             {
                 var teamName = teams.TryGetValue(d.TeamId, out var team) ? team.Name : string.Empty;
@@ -577,8 +577,7 @@ internal sealed partial class LegalDocumentSyncService(
                     d.GracePeriodDays,
                     currentVersion?.VersionNumber,
                     lastSyncedAt);
-            })
-            .ToList();
+            })];
     }
 
     /// <summary>The version in force at <paramref name="now"/>: latest already-effective one.</summary>
@@ -605,15 +604,14 @@ internal sealed partial class LegalDocumentSyncService(
             document.GitHubFolderPath,
             document.LastSyncedAt,
             CurrentVersionAt(document, clock.GetCurrentInstant())?.VersionNumber,
-            document.Versions
+            [.. document.Versions
                 .Select(v => new AdminLegalDocumentVersionDetail(
                     v.Id,
                     v.VersionNumber,
                     v.EffectiveFrom,
                     v.ChangesSummary,
                     v.RequiresReConsent,
-                    v.Content.Keys.ToList()))
-                .ToList());
+                    [.. v.Content.Keys]))]);
     }
 
     public async Task<LegalDocumentVersionSnapshot?> GetVersionByIdAsync(
@@ -629,10 +627,9 @@ internal sealed partial class LegalDocumentSyncService(
         var now = clock.GetCurrentInstant();
         var requiredDocuments = await repository.GetActiveRequiredDocumentsForTeamAsync(teamId, cancellationToken);
 
-        return requiredDocuments
+        return [.. requiredDocuments
             .Select(d => ToLatestRequiredVersionSnapshot(d, now))
-            .OfType<RequiredDocumentVersionSnapshot>()
-            .ToList();
+            .OfType<RequiredDocumentVersionSnapshot>()];
     }
 
     private static RequiredDocumentVersionSnapshot? ToLatestRequiredVersionSnapshot(LegalDocument document, Instant now)
@@ -671,7 +668,7 @@ internal sealed partial class LegalDocumentSyncService(
         var distinctTeamIds = documents.Select(d => d.TeamId).Distinct().ToList();
         var teams = await teamService.GetTeamsWithParentsAsync(distinctTeamIds, cancellationToken);
 
-        return documents.Select(d =>
+        return [.. documents.Select(d =>
         {
             var teamName = teams.TryGetValue(d.TeamId, out var team) ? team.Name : string.Empty;
             return new ActiveRequiredLegalDocumentSnapshot(
@@ -680,7 +677,7 @@ internal sealed partial class LegalDocumentSyncService(
                 d.TeamId,
                 teamName,
                 d.LastSyncedAt,
-                d.Versions.Select(ToVersionSnapshot).ToList());
-        }).ToList();
+                [.. d.Versions.Select(ToVersionSnapshot)]);
+        })];
     }
 }

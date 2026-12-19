@@ -30,7 +30,7 @@ internal sealed class CampApiController(ICampService campService) : ControllerBa
                 row.Season.BlurbShort,
                 row.Season.BlurbLong,
                 row.Camp.Images.MinBy(image => image.SortOrder)?.Url,
-                row.Season.Vibes.Select(vibe => vibe.ToString()).ToList(),
+                [.. row.Season.Vibes.Select(vibe => vibe.ToString())],
                 row.Season.AcceptingMembers.ToString(),
                 row.Season.KidsWelcome.ToString(),
                 row.Season.SoundZone?.ToString(),

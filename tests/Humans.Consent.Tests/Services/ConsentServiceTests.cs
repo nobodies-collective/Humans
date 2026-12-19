@@ -78,7 +78,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
                     .Include(d => d.Versions)
                     .ToListAsync();
 
-                return documents.Select(d => ToActiveRequiredDocumentSnapshot(d, teamNamesById)).ToList();
+                return [.. documents.Select(d => ToActiveRequiredDocumentSnapshot(d, teamNamesById))];
             });
 
         var consentRepository = new ConsentRepository(LegalDbFactory);
@@ -96,7 +96,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => ResolveUserInfosAsync(
-                call.ArgAt<IEnumerable<Guid>>(0).ToList(), call.ArgAt<CancellationToken>(1)));
+                [.. call.ArgAt<IEnumerable<Guid>>(0)], call.ArgAt<CancellationToken>(1)));
 
         var services = new ServiceCollection();
         services.AddKeyedScoped<IConsentManagement>(CachingConsentService.InnerServiceKey, (_, _) =>
@@ -443,14 +443,14 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             document.TeamId,
             teamNamesById.GetValueOrDefault(document.TeamId, string.Empty),
             document.LastSyncedAt,
-            document.Versions.Select(v => new LegalDocumentVersionSnapshot(
+            [.. document.Versions.Select(v => new LegalDocumentVersionSnapshot(
                 v.Id,
                 document.Name,
                 document.GracePeriodDays,
                 v.VersionNumber,
                 v.Content,
                 v.EffectiveFrom,
-                v.ChangesSummary)).ToList());
+                v.ChangesSummary))]);
 
     [HumansFact]
     public async Task SubmitConsentAsync_ReturnsDocumentName()

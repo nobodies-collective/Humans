@@ -440,10 +440,9 @@ internal sealed class ExpensesController(
         {
             Report = report,
             InvoiceLine = invoiceLine,
-            Proofs = report.Lines
+            Proofs = [.. report.Lines
                 .Where(l => l.ParentLineId == lineId)
-                .OrderBy(l => l.SortOrder)
-                .ToList(),
+                .OrderBy(l => l.SortOrder)],
             CanEditLines = canEditLines,
         });
     }
@@ -861,11 +860,10 @@ internal sealed class ExpensesController(
     private async Task<IReadOnlyList<ExpenseAccountOption>> BuildAccountOptionsAsync()
     {
         var accounts = await finance.ListExpenseAccountsAsync(activeOnly: true);
-        return accounts
+        return [.. accounts
             .OrderByDescending(a => a.IsBudgetCategory)
             .ThenBy(a => a.Label, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(a => a.AccountNum)
-            .ToList();
+            .ThenBy(a => a.AccountNum)];
     }
 
     private string? GetErrorMessage(ExpenseError? error)

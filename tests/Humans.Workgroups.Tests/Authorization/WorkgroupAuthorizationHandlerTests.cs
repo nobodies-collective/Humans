@@ -156,7 +156,7 @@ public sealed class WorkgroupAuthorizationHandlerTests
     {
         var workgroup = active ? ActiveWorkgroup() : DormantWorkgroup();
         if (string.Equals(actor, "Member", StringComparison.Ordinal))
-            workgroup = workgroup with { Members = workgroup.Members.Select(m => m with { Role = WorkgroupMemberRole.Member }).ToList() };
+            workgroup = workgroup with { Members = [.. workgroup.Members.Select(m => m with { Role = WorkgroupMemberRole.Member })] };
         var principal = actor switch
         {
             "Board" => SignedInWithRole(RoleNames.Board),

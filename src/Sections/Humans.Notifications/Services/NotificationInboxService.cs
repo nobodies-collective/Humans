@@ -28,8 +28,8 @@ internal sealed class NotificationInboxService(
             r.ReadAt is null && r.Notification.Class == NotificationClass.Actionable);
         var meters = needsWork ? await provider.GetMetersAsync(ct) : [];
         var visible = Match(candidates, meters);
-        return new(visible.Where(r => !r.IsRead).ToList(),
-            visible.Where(r => r.IsRead && r.Class == NotificationClass.Informational).ToList(),
+        return new([.. visible.Where(r => !r.IsRead)],
+            [.. visible.Where(r => r.IsRead && r.Class == NotificationClass.Informational)],
             meters, needsWork && provider.Incomplete);
     }
 

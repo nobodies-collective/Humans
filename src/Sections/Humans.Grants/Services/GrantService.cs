@@ -35,7 +35,7 @@ internal sealed class GrantService(
     public async Task<IReadOnlyList<ProgramInfo>> GetProgramsAsync(CancellationToken ct = default)
     {
         var events = await settingsService.GetAllEventSettingsAsync(ct);
-        return (await repository.GetProgramsAsync(ct)).Select(p => ToInfo(p, events)).ToList();
+        return [.. (await repository.GetProgramsAsync(ct)).Select(p => ToInfo(p, events))];
     }
 
     public async Task<ProgramInfo?> GetProgramAsync(Guid programId, CancellationToken ct = default)
@@ -48,7 +48,7 @@ internal sealed class GrantService(
     {
         var grants = await repository.GetGrantsForUsersAsync(await AllIdsAsync(userId, ct), ct);
         var events = await settingsService.GetAllEventSettingsAsync(ct);
-        return grants.Select(g => ToInfo(g, g.Program, EventOf(g.Program, events))).ToList();
+        return [.. grants.Select(g => ToInfo(g, g.Program, EventOf(g.Program, events)))];
     }
 
     public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
@@ -62,8 +62,8 @@ internal sealed class GrantService(
             evt?.EventName ?? p.Year.ToString(CultureInfo.InvariantCulture),
             p.IssuedBy, p.SourceKey, p.GrantsExpireOn,
             p.Status,
-            p.Managers.Select(m => m.UserId).ToList(),
-            p.Grants.Select(g => ToInfo(g, p, evt)).ToList());
+            [.. p.Managers.Select(m => m.UserId)],
+            [.. p.Grants.Select(g => ToInfo(g, p, evt))]);
     }
 
     internal static EventSettingsInfo? EventOf(GrantProgram p, IReadOnlyList<EventSettingsInfo> events) =>
@@ -192,19 +192,17 @@ internal sealed class GrantService(
         var grants = await repository.GetGrantsForUsersAsync(await AllIdsAsync(userId, ct), ct);
         var events = await settingsService.GetAllEventSettingsAsync(ct);
         var today = Today;
-        return grants
+        return [.. grants
             .Select(g => (Grant: g, Info: ToInfo(g, g.Program, EventOf(g.Program, events))))
             .Where(x => x.Info.State(today) == GrantState.Active)
-            .Select(x => new ActiveGrantInfo(x.Grant.ProgramId, x.Grant.Program.EventSettingsId, x.Grant.IssuedAt))
-            .ToList();
+            .Select(x => new ActiveGrantInfo(x.Grant.ProgramId, x.Grant.Program.EventSettingsId, x.Grant.IssuedAt))];
     }
 
     public async Task<IReadOnlyList<GrantProgramSummary>> GetProgramSummariesAsync(CancellationToken ct = default) =>
-        (await GetProgramsAsync(ct))
+        [.. (await GetProgramsAsync(ct))
             .OrderByDescending(p => p.Year).ThenBy(p => p.Name, StringComparer.Ordinal)
             .Select(p => new GrantProgramSummary(
-                p.Id, p.Name, p.EventName, p.EventSettingsId, p.SourceKey, p.Status == GrantProgramStatus.Open))
-            .ToList();
+                p.Id, p.Name, p.EventName, p.EventSettingsId, p.SourceKey, p.Status == GrantProgramStatus.Open))];
 
     private const int NameMax = 200;
     private const int EntitlesMax = 500;
@@ -293,7 +291,7 @@ internal sealed class GrantService(
         var added = wanted.Except(current).ToList();
         var removed = current.Except(wanted).ToList();
         await repository.UpdateProgramAsync(program,
-            added.Select(id => new GrantProgramManager { UserId = id, AddedByUserId = actorUserId, AddedAt = now }).ToList(),
+            [.. added.Select(id => new GrantProgramManager { UserId = id, AddedByUserId = actorUserId, AddedAt = now })],
             removed, ct);
 
         if (changes.Count > 0)
@@ -320,7 +318,7 @@ internal sealed class GrantService(
             if (personIds is null) return null;
             managers.Add(personIds[0]);
         }
-        return managers.Distinct().ToList();
+        return [.. managers.Distinct()];
     }
 
     private static string? Validate(ProgramSave save)
@@ -403,7 +401,7 @@ internal sealed class GrantService(
         await PersistIssuedGrantsAsync(program, grants, actorUserId,
             (grant, year) => $"Issued under \"{program.Name}\" ({year}){ExpirySuffix(grant, program)}" +
                 $"{(grants.Count > 1 ? $" (batch of {grants.Count})" : "")}.", ct);
-        return new(grants.Select(g => g.Id).ToList());
+        return new([.. grants.Select(g => g.Id)]);
     }
 
     public async Task<GrantMutationResult> RevokeGrantAsync(

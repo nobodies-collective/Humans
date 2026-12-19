@@ -168,9 +168,7 @@ public class MailerLiteAdminControllerTests
         // Humans-side dependencies still succeed — 7 users sourced from MailerLite.
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyCollection<UserInfo>>(
-                Enumerable.Range(0, 7)
-                    .Select(_ => MakeUserInfoWithContactSource(ContactSource.MailerLite))
-                    .ToList()));
+                [.. Enumerable.Range(0, 7).Select(_ => MakeUserInfoWithContactSource(ContactSource.MailerLite))]));
         _prefs.GetCountAsync(
                 Arg.Any<MessageCategory>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(3);

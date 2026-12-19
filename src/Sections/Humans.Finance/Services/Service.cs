@@ -380,14 +380,14 @@ internal sealed class Service(
         var map = await repo.GetCategoryMapAsync(ct);
         var categories = await ActiveYearCategoriesAsync(ct);
 
-        return map.Select(m => new CategoryAccountRow(
+        return [.. map.Select(m => new CategoryAccountRow(
             m.BudgetCategoryId,
             categories.TryGetValue(m.BudgetCategoryId, out var c) ? c.Name : null,
             categories.TryGetValue(m.BudgetCategoryId, out var g) ? g.Group : null,
             m.HoldedAccountNumber,
             m.HoldedAccountId,
             m.Tag,
-            m.UpdatedAt)).ToList();
+            m.UpdatedAt))];
     }
 
     /// <summary>Empty when no year is active.</summary>
@@ -444,24 +444,22 @@ internal sealed class Service(
         // Doc-derived, not ledger balances: the budget pages are gross/IVA-inclusive while a 629
         // balance is net, and the ledger carries drafts Holded has not approved.
         var (_, docs) = await AttributedDocsAsync(ct);
-        return docs
+        return [.. docs
             .Where(d => d.Doc.IsApproved && d.Doc.Date.Year == calendarYear && d.Match.CategoryId is not null)
             .GroupBy(d => d.Match.CategoryId!.Value)
             .Select(g => new CategoryActualRow(
                 g.Key,
                 g.Sum(d => d.Doc.Total),
-                g.Select(d => new CategoryActualDoc(
+                [.. g.Select(d => new CategoryActualDoc(
                         d.Doc.Id, d.Doc.DocNumber, d.Doc.ContactName, d.Doc.Description, d.Doc.Date, d.Doc.Total,
-                        d.Doc.HoldedUrl))
-                    .ToList()))
-            .Where(r => r.Actual != 0m)
-            .ToList();
+                        d.Doc.HoldedUrl))]))
+            .Where(r => r.Actual != 0m)];
     }
 
     public async Task<IReadOnlyList<UnmatchedDocRow>> GetUnmatchedAsync(CancellationToken ct = default)
     {
         var (_, docs) = await AttributedDocsAsync(ct);
-        return docs
+        return [.. docs
             .Where(d => d.IsUnmatched)
             .Select(d => new UnmatchedDocRow(
                 d.Doc.Id,
@@ -471,14 +469,11 @@ internal sealed class Service(
                 d.Doc.Total,
                 ReasonFor(d.Doc),
                 d.Doc.HoldedUrl)
-            { Date = d.Doc.Date })
-            .ToList();
+            { Date = d.Doc.Date })];
     }
 
     public async Task<IReadOnlyList<HoldedManagedAccountVm>> GetManagedAccountsAsync(CancellationToken ct = default) =>
-        (await repo.GetManagedAccountsAsync(ct))
-            .Select(m => new HoldedManagedAccountVm(m.HoldedAccountNumber, m.HoldedAccountId, m.Label, m.IsActive, m.CreatedAt))
-            .ToList();
+        [.. (await repo.GetManagedAccountsAsync(ct)).Select(m => new HoldedManagedAccountVm(m.HoldedAccountNumber, m.HoldedAccountId, m.Label, m.IsActive, m.CreatedAt))];
 
     private static string ReasonFor(HoldedPurchaseDocInfo d)
     {
@@ -1277,7 +1272,7 @@ internal sealed class Service(
             SupplierAccountNum: supplierAccountNum,
             Balance: balance,
             OwedToMember: Math.Max(0m, -balance),
-            Lines: lines.Select((l, i) => new CreditorLedgerLine
+            Lines: [.. lines.Select((l, i) => new CreditorLedgerLine
             {
                 EntryNumber = l.EntryNumber,
                 Line = l.Line,
@@ -1288,7 +1283,7 @@ internal sealed class Service(
                 Type = l.Type,
                 Description = l.Description,
                 RunningBalance = runningBalances[i],
-            }).ToList(),
+            })],
             Contact: contact is null
                 ? null
                 : new CreditorContactInfo(
@@ -1706,10 +1701,10 @@ internal sealed class Service(
 
         var after = await ReadCreditorBalancesAsync(ct);
         return new HoldedDuplicateApplyResult(
-            results.Select(r => r with
+            [.. results.Select(r => r with
             {
                 BalanceAfter = r.SupplierAccountNum is { } num ? after?.GetValueOrDefault(num) : null,
-            }).ToList(),
+            })],
             null, syncError);
     }
 
@@ -1901,7 +1896,7 @@ internal sealed class Service(
         var batchVmByFile = batchByFile.ToDictionary(kv => kv.Key, kv => BatchLineVm(kv.Key, kv.Value));
 
         return (
-            withReasons
+            [.. withReasons
                 .Select(r => candidateByTransfer.TryGetValue(r.TransferId, out var c)
                     ? r with
                     {
@@ -1912,8 +1907,7 @@ internal sealed class Service(
                         CandidateMatchedByText = c.ByText,
                     }
                     : r)
-                .Select(r => batchVmByFile.TryGetValue(r.FileId, out var batch) ? r with { BatchLine = batch } : r)
-                .ToList(),
+                .Select(r => batchVmByFile.TryGetValue(r.FileId, out var batch) ? r with { BatchLine = batch } : r)],
             null, unmatched, null);
 
         SepaBatchLineVm BatchLineVm(Guid fileId, HoldedBankMovementDto m) => new(
@@ -2264,7 +2258,7 @@ internal sealed class Service(
 
         var live = rows.Where(r => !r.IsWithdrawn).ToList();
         var fileName = rows[0].FileName;
-        await repo.SaveSepaTransfersWithdrawnAsync(live.Select(r => r.TransferId).ToList(),
+        await repo.SaveSepaTransfersWithdrawnAsync([.. live.Select(r => r.TransferId)],
             clock.GetCurrentInstant(), actorUserId, ct);
 
         foreach (var r in live)
@@ -2548,13 +2542,10 @@ internal sealed class Service(
                 if (!await holded.SyncPurchaseDocumentsAsync(ct))
                     return new SepaBookingResult(false,
                         "A Holded purchase-document sync is running — try again in a minute. Nothing was posted.");
-                open = OpenDocs((await holded.GetPurchaseDocumentsAsync(ct)).Docs
-                        .Where(d => string.Equals(d.ContactId, binding.HoldedContactId, StringComparison.Ordinal))
-                        .ToList())
+                open = [.. OpenDocs([.. (await holded.GetPurchaseDocumentsAsync(ct)).Docs.Where(d => string.Equals(d.ContactId, binding.HoldedContactId, StringComparison.Ordinal))])
                     // Oldest first: the money the member has been owed longest clears first.
                     .OrderBy(d => d.Date)
-                    .ThenBy(d => d.Id, StringComparer.Ordinal)
-                    .ToList();
+                    .ThenBy(d => d.Id, StringComparer.Ordinal)];
             }
             catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
             {
@@ -3152,7 +3143,7 @@ internal sealed class Service(
         IReadOnlyList<SepaPayoutTransferRow> rows, HoldedBankMovementDto m,
         IReadOnlyList<HoldedBankMovementDto> feed, int tolerance) =>
         [.. rows.Where(r => !r.IsWithdrawn).GroupBy(r => r.FileId)
-            .Where(g => BatchLineRefusal(g.ToList(), m, rows, feed, tolerance) is null)
+            .Where(g => BatchLineRefusal([.. g], m, rows, feed, tolerance) is null)
             .Select(g => g.Key)];
 
     /// <summary>Judged on this line and file alone; other files and lines are the caller's ambiguity check. The amount
@@ -3438,9 +3429,7 @@ internal sealed class Service(
                 sepa.Value.CreditorName!, sepa.Value.CreditorIban!,
                 sepa.Value.CreditorBic, sepa.Value.CreditorIdentifier!),
             MaxAmountPerTransfer: maxPerTransfer,
-            Transfers: transfers
-                .Select(t => new SepaTransfer(t.CreditorName, t.Iban, t.Amount, t.SupplierAccountNum))
-                .ToList())
+            Transfers: [.. transfers.Select(t => new SepaTransfer(t.CreditorName, t.Iban, t.Amount, t.SupplierAccountNum))])
         { CreationTimeZone = OrgZone };
 
         string xml;

@@ -125,7 +125,7 @@ internal sealed class LegalDocumentSyncRunner(
         var recipients = userDocuments.Keys
             .Where(id => users.TryGetValue(id, out var user) && user.IsActive)
             .GroupBy(id => users[id].Id).ToList();
-        var consented = await consents.GetConsentMapForUsersAsync(recipients.Select(group => group.Key).ToList(), cancellationToken);
+        var consented = await consents.GetConsentMapForUsersAsync([.. recipients.Select(group => group.Key)], cancellationToken);
         var notificationCount = 0;
         foreach (var recipient in recipients)
         {

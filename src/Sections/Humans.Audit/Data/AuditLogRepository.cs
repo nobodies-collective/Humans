@@ -80,11 +80,10 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
                 }));
 
     private static async Task<IReadOnlyList<AuditLogEntrySnapshot>> ToSnapshotsAsync(IQueryable<Row> rows, CancellationToken ct) =>
-        (await rows.ToListAsync(ct))
+        [.. (await rows.ToListAsync(ct))
             .Select(r => new AuditLogEntrySnapshot(r.Id, r.Action, r.SubjectType, r.SubjectId, r.Description,
                 r.OccurredAt, r.ActorUserId, r.TargetId, r.TargetType,
-                r.Temporary ? AuditKept.RetentionPeriod : AuditKept.Forever, r.JobName))
-            .ToList();
+                r.Temporary ? AuditKept.RetentionPeriod : AuditKept.Forever, r.JobName))];
 
     private sealed class Row
     {

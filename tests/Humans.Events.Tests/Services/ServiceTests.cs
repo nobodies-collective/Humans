@@ -2139,7 +2139,7 @@ public sealed class EventServiceTests
         }
 
         public Task<IReadOnlyList<EventCategory>> GetActiveCategoriesAsync(CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<EventCategory>>(Categories.Where(c => c.IsActive).ToList());
+            => Task.FromResult<IReadOnlyList<EventCategory>>([.. Categories.Where(c => c.IsActive)]);
 
         public Task<IReadOnlyList<EventCategory>> GetAllCategoriesAsync(CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<EventCategory>>(Categories);
@@ -2190,7 +2190,7 @@ public sealed class EventServiceTests
         }
 
         public Task<IReadOnlyList<EventVenue>> GetActiveVenuesAsync(CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<EventVenue>>(Venues.Where(v => v.IsActive).ToList());
+            => Task.FromResult<IReadOnlyList<EventVenue>>([.. Venues.Where(v => v.IsActive)]);
 
         public Task<IReadOnlyList<EventVenue>> GetAllVenuesAsync(CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<EventVenue>>(Venues);
@@ -2239,13 +2239,13 @@ public sealed class EventServiceTests
         }
 
         public Task<IReadOnlyList<Event>> GetUserSubmissionsAsync(Guid userId, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<Event>>(Events.Where(e => e.CampId == null && e.SubmitterUserId == userId).ToList());
+            => Task.FromResult<IReadOnlyList<Event>>([.. Events.Where(e => e.CampId == null && e.SubmitterUserId == userId)]);
 
         public Task<Event?> GetUserEventAsync(Guid eventId, Guid userId, CancellationToken ct = default)
             => Task.FromResult(Events.FirstOrDefault(e => e.Id == eventId && e.CampId == null && e.SubmitterUserId == userId));
 
         public Task<IReadOnlyList<Event>> GetCampSubmissionsAsync(Guid campId, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<Event>>(Events.Where(e => e.CampId == campId).ToList());
+            => Task.FromResult<IReadOnlyList<Event>>([.. Events.Where(e => e.CampId == campId)]);
 
         public Task<Event?> GetCampEventAsync(Guid eventId, Guid campId, CancellationToken ct = default)
             => Task.FromResult(Events.FirstOrDefault(e => e.Id == eventId && e.CampId == campId));
@@ -2275,7 +2275,7 @@ public sealed class EventServiceTests
         }
 
         public Task<IReadOnlyList<Event>> GetApprovedEventsAsync(Guid? campId, Guid? venueId, Guid? categoryId, string? q, IReadOnlyList<string> excludedSlugs, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<Event>>(Events.Where(e => e.Status == EventStatus.Approved).ToList());
+            => Task.FromResult<IReadOnlyList<Event>>([.. Events.Where(e => e.Status == EventStatus.Approved)]);
 
         public Task<Event?> GetApprovedEventByIdAsync(Guid id, CancellationToken ct = default)
             => Task.FromResult(Events.FirstOrDefault(e => e.Id == id && e.Status == EventStatus.Approved));
@@ -2288,7 +2288,7 @@ public sealed class EventServiceTests
                 .GroupBy(e => e.Status).ToDictionary(g => g.Key, g => g.Count()));
 
         public Task<IReadOnlyList<Event>> GetEventsByStatusAsync(EventStatus status, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<Event>>(Events.Where(e => e.Status == status).ToList());
+            => Task.FromResult<IReadOnlyList<Event>>([.. Events.Where(e => e.Status == status)]);
 
         public Task<Event?> GetEventForModerationAsync(Guid eventId, CancellationToken ct = default)
             => Task.FromResult(Events.FirstOrDefault(e => e.Id == eventId));
@@ -2310,7 +2310,7 @@ public sealed class EventServiceTests
             => Task.FromResult(Favourites.Where(f => f.UserId == userId).Select(f => f.GuideEventId).ToHashSet());
 
         public Task<IReadOnlyList<EventFavourite>> GetFavouritesWithEventsAsync(Guid userId, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<EventFavourite>>(Favourites.Where(f => f.UserId == userId).ToList());
+            => Task.FromResult<IReadOnlyList<EventFavourite>>([.. Favourites.Where(f => f.UserId == userId)]);
 
         public Task<bool> AddFavouriteIfAbsentAsync(EventFavourite favourite, CancellationToken ct = default)
         {
@@ -2362,7 +2362,7 @@ public sealed class EventServiceTests
 
         public Task<IReadOnlyList<EventFavourite>> GetFavouritesForContributorAsync(Guid userId, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<EventFavourite>>(
-                Favourites.Where(f => f.UserId == userId).ToList());
+                [.. Favourites.Where(f => f.UserId == userId)]);
 
         public Task<int> DeleteForUserAsync(Guid userId, CancellationToken ct = default)
         {

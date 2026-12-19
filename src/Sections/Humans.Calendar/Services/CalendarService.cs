@@ -33,7 +33,7 @@ internal sealed class CalendarService(
     public async Task<IReadOnlyList<CalendarEventInfo>> GetAllEventInfosAsync(CancellationToken ct = default)
     {
         var events = await repo.GetAllAsync(ct);
-        return events.Select(CalendarOccurrenceExpander.ToInfo).ToList();
+        return [.. events.Select(CalendarOccurrenceExpander.ToInfo)];
     }
 
     public async Task<CalendarEventInfo?> GetEventInfoAsync(Guid id, CancellationToken ct = default)

@@ -14,7 +14,7 @@ internal static class SurveyQuestionMapping
                 settings.OfficialMethod.ToString());
 
     internal static IReadOnlyList<QuestionInput> ToQuestionInputs(Survey survey)
-        => survey.Questions
+        => [.. survey.Questions
             .OrderBy(question => question.PageNumber)
             .ThenBy(question => question.Order)
             .Select(question => new QuestionInput(
@@ -30,14 +30,13 @@ internal static class SurveyQuestionMapping
                 question.RatingMinLabel,
                 question.RatingMaxLabel,
                 question.ShowIf,
-                question.Options
+                [.. question.Options
                     .OrderBy(option => option.Order)
                     .Select(option => new OptionInput(
                         option.Id,
                         option.Order,
                         option.Value,
-                        option.Label))
-                    .ToList(),
+                        option.Label))],
                 question.GridSelectionMode,
                 question.GridRows?.ToList(),
                 question.InformationImages?
@@ -51,8 +50,7 @@ internal static class SurveyQuestionMapping
                     .ToList(),
                 question.RankedSettings,
                 question.RankedUnavailableOptionValues,
-                question.Comment))
-            .ToList();
+                question.Comment))];
 
     /// <summary>Maps builder input to tracked entities, assigning new ids where the input id is null.</summary>
     internal static List<SurveyQuestion> MapQuestions(Guid surveyId, SurveyEditInput input)

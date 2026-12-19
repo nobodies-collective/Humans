@@ -78,7 +78,7 @@ internal sealed class SystemRoleService(
             ? new Dictionary<Guid, UserInfo>()
             : await userService.GetUserInfosAsync(userIds, ct);
 
-        return assignments.Select(assignment =>
+        return [.. assignments.Select(assignment =>
         {
             users.TryGetValue(assignment.UserId, out var user);
             return new SystemRoleSummarySnapshot(
@@ -90,7 +90,7 @@ internal sealed class SystemRoleService(
             assignment.ValidTo,
             assignment.Notes,
             assignment.CreatedByUserId);
-        }).ToList();
+        })];
     }
 
     public async Task<SystemRoleResult> AssignRoleAsync(
@@ -285,10 +285,9 @@ internal sealed class SystemRoleService(
     {
         var now = clock.GetCurrentInstant();
         var all = await repository.GetByUserIdAsync(userId, ct);
-        return all
+        return [.. all
             .Where(ra => ra.IsActive(now))
-            .Select(ra => new SystemRoleSnapshot(catalog.Canonical(ra.RoleName), ra.ValidTo))
-            .ToList();
+            .Select(ra => new SystemRoleSnapshot(catalog.Canonical(ra.RoleName), ra.ValidTo))];
     }
 
     public async Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default)
@@ -300,9 +299,7 @@ internal sealed class SystemRoleService(
     }
 
     public async Task<IReadOnlyList<SystemRolePermissionRow>> GetRolePermissionsAsync(CancellationToken ct = default) =>
-        (await repository.GetRolePermissionsAsync(ct))
-            .Select(p => new SystemRolePermissionRow(p.Id, catalog.Canonical(p.RoleName), p.PermissionKey))
-            .ToList();
+        [.. (await repository.GetRolePermissionsAsync(ct)).Select(p => new SystemRolePermissionRow(p.Id, catalog.Canonical(p.RoleName), p.PermissionKey))];
 
     public async Task<bool> SetRolePermissionsAsync(
         string roleName, IReadOnlyCollection<string> permissionKeys, CancellationToken ct = default)

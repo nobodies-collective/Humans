@@ -51,7 +51,7 @@ public class AuditLogViewComponent(IAuditViewerService auditViewer, ILogger<Audi
                 subjectType, subjectId, subjectIds, userId, actionList, limit, includeTargets);
 
             model.Entries = since.HasValue
-                ? entries.Where(e => e.OccurredAt >= since.Value).ToList()
+                ? [.. entries.Where(e => e.OccurredAt >= since.Value)]
                 : entries;
         }
         catch (Exception ex)
@@ -85,7 +85,7 @@ public class AuditLogViewComponent(IAuditViewerService auditViewer, ILogger<Audi
                 merged.AddRange(await auditViewer.GetFilteredAsync(
                     subjectType, id, userId, actionList, limit, includeTargets));
             }
-            return merged.OrderByDescending(e => e.OccurredAt).Take(limit).ToList();
+            return [.. merged.OrderByDescending(e => e.OccurredAt).Take(limit)];
         }
 
         return await auditViewer.GetFilteredAsync(subjectType, subjectId, userId, actionList, limit, includeTargets);

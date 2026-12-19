@@ -22,17 +22,13 @@ internal sealed class CatalogService(
     public async Task<IReadOnlyList<ProductDto>> GetActiveCatalogAsync(StoreEventKey key, CancellationToken ct = default)
     {
         var products = await repo.GetActiveProductsForEventAsync(key, ct);
-        return products
-            .Select(MapProduct)
-            .ToList();
+        return [.. products.Select(MapProduct)];
     }
 
     public async Task<IReadOnlyList<ProductDto>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default)
     {
         var products = await repo.GetAllProductsForEventAsync(key, ct);
-        return products
-            .Select(MapProduct)
-            .ToList();
+        return [.. products.Select(MapProduct)];
     }
 
     public async Task<ProductDto?> GetProductAsync(Guid productId, CancellationToken ct = default)
@@ -210,7 +206,7 @@ internal sealed class CatalogService(
     {
         var chart = (await holded.GetChartAsync(ct)).Where(a => !a.Archived).ToList();
         IReadOnlyList<AccountChoice> Block(int from, int to) =>
-            chart.Where(a => a.Number >= from && a.Number <= to).Select(a => new AccountChoice(a.Number, a.Name)).ToList();
+            [.. chart.Where(a => a.Number >= from && a.Number <= to).Select(a => new AccountChoice(a.Number, a.Name))];
         return new ProductAccountChoices(
             Block(IncomeBlockStart, IncomeBlockEnd),
             Block(CostBlockStart, CostBlockEnd),

@@ -70,7 +70,7 @@ internal sealed class IssuesController(
 
         var allowedSections = isAdmin
             ? routing.AllKnownSections
-            : routing.SectionsForRoles(ClaimsRoles()).ToList();
+            : [.. routing.SectionsForRoles(ClaimsRoles())];
 
         var sectionOptions = allowedSections
             .Select(s => new SectionOption { Section = s, Label = AreaLabelMap.LabelFor(s, localizer, routing) })

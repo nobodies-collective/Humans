@@ -37,9 +37,7 @@ internal sealed class GovernanceApplicationsController(
 
         var viewModel = new ApplicationIndexViewModel
         {
-            Applications = applications
-                .OrderByDescending(a => a.SubmittedAt)
-                .ToList(),
+            Applications = [.. applications.OrderByDescending(a => a.SubmittedAt)],
             CanSubmitNew = !applications.Any(a => a.Status == ApplicationStatus.Submitted),
             IsApprovedColaborador = isApprovedColaborador,
         };
@@ -156,9 +154,7 @@ internal sealed class GovernanceApplicationsController(
             ReviewedByUserId = application.ReviewedByUserId,
             DecisionNote = application.DecisionNote,
             CanWithdraw = application.CanWithdraw,
-            History = application.History
-                .OrderByDescending(h => h.ChangedAt)
-                .ToList(),
+            History = [.. application.History.OrderByDescending(h => h.ChangedAt)],
         };
 
         return View("~/Views/Governance/Applications/Details.cshtml", viewModel);
@@ -251,9 +247,7 @@ internal sealed class GovernanceApplicationsController(
             ReviewedByUserId = application.ReviewedByUserId,
             DecisionNote = application.DecisionNote,
             CanApproveReject = application.CanApproveReject,
-            History = application.History
-                .OrderByDescending(h => h.ChangedAt)
-                .ToList(),
+            History = [.. application.History.OrderByDescending(h => h.ChangedAt)],
         };
 
         return View("~/Views/Governance/Applications/AdminDetail.cshtml", viewModel);

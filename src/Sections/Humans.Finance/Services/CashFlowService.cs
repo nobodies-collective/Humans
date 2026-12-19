@@ -111,7 +111,7 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
 
     /// <summary>Income owes its VAT portion ("VAT Liability", negative); an expense reclaims it ("VAT Credits").</summary>
     internal static IReadOnlyList<CashFlowEntry> ComputeVatEntries(IReadOnlyList<BudgetGroupDetail> groups) =>
-        groups
+        [.. groups
             .SelectMany(g => g.Categories)
             .SelectMany(c => c.LineItems)
             .Where(li => li.VatRate > 0 && li.ExpectedDate.HasValue)
@@ -121,8 +121,7 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                 return li.Amount > 0
                     ? new CashFlowEntry("VAT", "VAT Liability", -vatAmount, VatCalculation.ComputeSettlementDate(li.ExpectedDate!.Value))
                     : new CashFlowEntry("VAT", "VAT Credits", vatAmount, VatCalculation.ComputeSettlementDate(li.ExpectedDate!.Value));
-            })
-            .ToList();
+            })];
 
     private static List<CashFlowCategoryRow> BuildCategoryRows(List<CashFlowEntry> items)
     {

@@ -93,13 +93,12 @@ internal static class AssemblyVoteCounting
             .Select(b => b.Ranking ?? [])
             .ToList();
 
-        return options
+        return [.. options
             .Select(key =>
             {
                 var votesFor = rankings.Count(r => r.Contains(key, StringComparer.Ordinal));
                 return new CandidateSupport(key, votesFor, rankings.Count - votesFor);
-            })
-            .ToList();
+            })];
     }
 
     private static int Place(IReadOnlyList<string> ranking, string key)
@@ -317,15 +316,13 @@ internal static class AssemblyVoteCounting
             branches = next;
         }
 
-        return new AssemblyElection(null, branches
+        return new AssemblyElection(null, [.. branches
             .Select(b => new ElectionBranch(
                 b.Assumed,
-                b.Excluded
+                [.. b.Excluded
                     .Select(e => e with { Keys = [.. e.Keys.Where(k => item.Options.Contains(k, StringComparer.Ordinal))] })
-                    .Where(e => e.Keys.Count > 0)
-                    .ToList(),
-                Outcome(item, Keys(b.Excluded))))
-            .ToList());
+                    .Where(e => e.Keys.Count > 0)],
+                Outcome(item, Keys(b.Excluded))))]);
     }
 
     private static HashSet<string> Keys(IEnumerable<ChainExclusion> exclusions) =>

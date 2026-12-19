@@ -395,7 +395,7 @@ internal sealed class CampController(
             .OrderBy(r => r.Definition.SortOrder).ThenBy(r => r.Definition.Name, StringComparer.OrdinalIgnoreCase)
             .Select(r => r with
             {
-                FilledSlots = r.FilledSlots.OrderBy(s => s.AssignedAt).ToList(),
+                FilledSlots = [.. r.FilledSlots.OrderBy(s => s.AssignedAt)],
             }).ToList();
 
         return new CampRolesPanelViewModel

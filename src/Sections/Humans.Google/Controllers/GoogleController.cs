@@ -365,7 +365,7 @@ internal sealed class GoogleController(
 
         var model = result with
         {
-            Accounts = result.Accounts.OrderBy(a => a.PrimaryEmail, StringComparer.OrdinalIgnoreCase).ToList(),
+            Accounts = [.. result.Accounts.OrderBy(a => a.PrimaryEmail, StringComparer.OrdinalIgnoreCase)],
         };
 
         // TempData is single-use: the recovery credentials show once, then are gone.

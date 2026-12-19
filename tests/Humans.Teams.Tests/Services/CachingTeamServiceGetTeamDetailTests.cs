@@ -35,8 +35,8 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             {
                 var teams = await _innerTeamService.GetTeamsAsync(call.Arg<CancellationToken>());
                 return (IReadOnlyDictionary<Guid, TeamReadSnapshot>)teams.ToDictionary(pair => pair.Key, pair => new TeamReadSnapshot(
-                    pair.Value, pair.Value.Members.Select(member => new TeamMemberReference(
-                        member.TeamMemberId, member.UserId, member.Role, member.JoinedAt)).ToList()));
+                    pair.Value, [.. pair.Value.Members.Select(member => new TeamMemberReference(
+                        member.TeamMemberId, member.UserId, member.Role, member.JoinedAt))]));
             });
         _innerTeamService.ResolveTeamMembersAsync(
                 Arg.Any<IReadOnlyDictionary<Guid, TeamReadSnapshot>>(), Arg.Any<CancellationToken>())

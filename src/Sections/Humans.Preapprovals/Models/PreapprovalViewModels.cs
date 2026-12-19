@@ -104,7 +104,7 @@ internal sealed class ProgramFormViewModel
         Name, Description, Kind,
         Kind == ProgramKind.FixedPerPerson ? PerPersonAmount : null,
         TotalCeiling, HoldedAccountNumber!.Value, AcceptsApplications, ClaimBy!.Value, Status,
-        ManagerUserIds.Distinct().ToList());
+        [.. ManagerUserIds.Distinct()]);
 
     public static ProgramFormViewModel From(ProgramInfo p) => new()
     {

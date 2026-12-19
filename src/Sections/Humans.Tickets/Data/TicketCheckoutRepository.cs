@@ -73,9 +73,7 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         await using var ctx = await CreateDbContextAsync(ct);
         // Ticket lines live in a JSON column; the whole table fits in memory, so filter holders there.
         var orders = await ctx.TicketCheckoutOrders.AsNoTracking().ToListAsync(ct);
-        return orders
-            .Where(o => o.BuyerUserId == userId || o.Lines.Any(l => l.HolderUserId == userId))
-            .ToList();
+        return [.. orders.Where(o => o.BuyerUserId == userId || o.Lines.Any(l => l.HolderUserId == userId))];
     }
 
     public async Task<IReadOnlyList<TicketCheckoutOrder>> GetOpenOrdersAsync(CancellationToken ct = default) =>

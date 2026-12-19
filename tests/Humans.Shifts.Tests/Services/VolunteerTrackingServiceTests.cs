@@ -1022,20 +1022,18 @@ public class VolunteerTrackingServiceTests
             IReadOnlyCollection<Guid>? userIds = null,
             CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<VolunteerBuildStatus>>(
-                BuildStatuses
+                [.. BuildStatuses
                     .Where(b => (eventSettingsId is null || b.EventSettingsId == eventSettingsId)
-                        && (userIds is null || userIds.Contains(b.UserId)))
-                    .ToList());
+                        && (userIds is null || userIds.Contains(b.UserId)))]);
 
         public Task<IReadOnlyList<GeneralAvailability>> GetAvailabilityForEventAsync(
             Guid eventSettingsId,
             IReadOnlyCollection<Guid>? userIds = null,
             CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<GeneralAvailability>>(
-                Availabilities
+                [.. Availabilities
                     .Where(a => a.EventSettingsId == eventSettingsId
-                        && (userIds is null || userIds.Contains(a.UserId)))
-                    .ToList());
+                        && (userIds is null || userIds.Contains(a.UserId)))]);
 
         public Task<int> DeleteVolunteerTrackingForUserAsync(Guid userId, CancellationToken ct = default)
         {
@@ -1049,10 +1047,9 @@ public class VolunteerTrackingServiceTests
             Guid? eventSettingsId = null,
             CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<GeneralAvailability>>(
-                Availabilities
+                [.. Availabilities
                     .Where(a => a.UserId == userId
-                        && (!eventSettingsId.HasValue || a.EventSettingsId == eventSettingsId.Value))
-                    .ToList());
+                        && (!eventSettingsId.HasValue || a.EventSettingsId == eventSettingsId.Value))]);
 
         public Task UpsertAvailabilityAsync(
             Guid userId,

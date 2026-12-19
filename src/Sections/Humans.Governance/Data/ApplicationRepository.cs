@@ -173,14 +173,13 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
 
         // Select the current approval before filtering: an older term must not
         // reappear after a renewal or after the latest reminder was sent.
-        return approved
+        return [.. approved
             .GroupBy(a => new { a.UserId, a.MembershipTier })
             .Select(g => g.MaxBy(a => a.SubmittedAt)!)
             .Where(a => a.TermExpiresAt != null
                 && a.TermExpiresAt <= reminderThreshold
                 && a.TermExpiresAt >= today
-                && a.RenewalReminderSentAt == null)
-            .ToList();
+                && a.RenewalReminderSentAt == null)];
     }
 
     public async Task<IReadOnlySet<(Guid UserId, MembershipTier Tier)>> GetPendingApplicationUserTiersAsync(

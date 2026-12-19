@@ -424,7 +424,7 @@ internal sealed class CityPlanningService(
         Guid userId, Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
         var camps = await campService.GetCampsForEventAsync(eventSettingsId, cancellationToken);
-        return camps.Where(camp => LeadSeasonOf(camp, userId, eventSettingsId) is not null).ToList();
+        return [.. camps.Where(camp => LeadSeasonOf(camp, userId, eventSettingsId) is not null)];
     }
 
     internal static CampSeasonInfo? LeadSeasonOf(CampInfo camp, Guid userId, Guid eventSettingsId) =>

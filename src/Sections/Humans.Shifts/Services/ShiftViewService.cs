@@ -24,7 +24,7 @@ internal sealed class ShiftViewService(
     public async ValueTask<IReadOnlyDictionary<Guid, ShiftUserView>> GetUsersAsync(
         IEnumerable<Guid> userIds, CancellationToken ct = default)
     {
-        var ids = (userIds as IReadOnlyCollection<Guid>) ?? userIds.Distinct().ToList();
+        var ids = (userIds as IReadOnlyCollection<Guid>) ?? [.. userIds.Distinct()];
         if (ids.Count == 0)
             return new Dictionary<Guid, ShiftUserView>();
 

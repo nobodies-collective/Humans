@@ -90,9 +90,7 @@ internal sealed class ShiftDashboardController(
         ViewData["Title"] = "Post-Event Stats";
         var ordered = stats with
         {
-            Departments = stats.Departments
-                .OrderBy(r => r.DepartmentName, StringComparer.Ordinal)
-                .ToList(),
+            Departments = [.. stats.Departments.OrderBy(r => r.DepartmentName, StringComparer.Ordinal)],
         };
         return View(ordered);
     }

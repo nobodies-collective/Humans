@@ -122,7 +122,7 @@ internal sealed class CampService(
         }
 
         var lockDates = await _repo.GetNameLockDatesAsync(
-            openEvents.Select(e => e.Year).Distinct().ToList(), cancellationToken);
+            [.. openEvents.Select(e => e.Year).Distinct()], cancellationToken);
         var nameLockDates = new Dictionary<Guid, LocalDate?>();
         foreach (var openEvent in openEvents)
         {
@@ -147,7 +147,7 @@ internal sealed class CampService(
         var eeStartDate = activeEvent.GateOpeningDate.PlusDays(offset);
         var camps = await GetCampsForEventAsync(activeEvent.Id, ct);
         var visible = await GetVisibleCampingAsync(activeEvent.Id, ct);
-        return camps
+        return [.. camps
             .SelectMany(camp => camp.Seasons)
             .SelectMany(season => season.ActiveMembers
                 .Where(member => member.HasEarlyEntry)
@@ -155,8 +155,7 @@ internal sealed class CampService(
                     member.UserId,
                     eeStartDate,
                     visible.GetValueOrDefault(member.UserId)?.CampId == season.CampId
-                        ? $"Camp: {season.Name}" : "Camp")))
-            .ToList();
+                        ? $"Camp: {season.Name}" : "Camp")))];
     }
 
     public (int Year, Guid? EventSettingsId) GetActiveEvent()
@@ -1060,19 +1059,13 @@ internal sealed class CampService(
             camp.ContactPhone,
             camp.IsSwissCamp,
             camp.TimesAtNowhere,
-            camp.Seasons
-                .Select(s => CreateCampSeasonInfo(s, includeEarlyEntryGrantCount: true, roles: roles))
-                .ToList())
+            [.. camp.Seasons.Select(s => CreateCampSeasonInfo(s, includeEarlyEntryGrantCount: true, roles: roles))])
         {
             WebOrSocialUrl = camp.WebOrSocialUrl,
             Links = camp.Links,
             HideHistoricalNames = camp.HideHistoricalNames,
-            HistoricalNames = camp.HistoricalNames
-                .Select(name => name.Name)
-                .ToList(),
-            Images = camp.Images
-                .Select(image => new CampImageSummary(image.Id, $"/{image.StoragePath}", image.SortOrder))
-                .ToList(),
+            HistoricalNames = [.. camp.HistoricalNames.Select(name => name.Name)],
+            Images = [.. camp.Images.Select(image => new CampImageSummary(image.Id, $"/{image.StoragePath}", image.SortOrder))],
         };
     }
 
@@ -1089,7 +1082,7 @@ internal sealed class CampService(
             season.Name,
             season.BlurbShort,
             season.Languages,
-            season.Vibes.ToList(),
+            [.. season.Vibes],
             season.Status,
             season.AcceptingMembers,
             season.KidsWelcome,
@@ -1112,7 +1105,7 @@ internal sealed class CampService(
             KidsAreaDescription = season.KidsAreaDescription,
             HasPerformanceSpace = season.HasPerformanceSpace,
             PerformanceTypes = season.PerformanceTypes,
-            Members = season.Members
+            Members = [.. season.Members
                 .Where(m => m.Status != CampMemberStatus.Removed)
                 .Select(m => new CampSeasonMemberInfo(
                     m.Id,
@@ -1122,8 +1115,7 @@ internal sealed class CampService(
                     m.HasEarlyEntry)
                 {
                     Roles = roles?.MemberRoles.GetValueOrDefault(m.Id, []) ?? [],
-                })
-                .ToList(),
+                })],
             LeadUserIds = roles?.SpecialRoleUserIds.GetValueOrDefault((season.Id, CampSpecialRole.Lead), []) ?? [],
             WorkshopLeadUserIds = roles?.SpecialRoleUserIds.GetValueOrDefault((season.Id, CampSpecialRole.Workshop), []) ?? [],
         };
@@ -1158,18 +1150,14 @@ internal sealed class CampService(
             season.KidsAreaDescription,
             season.HasPerformanceSpace,
             season.PerformanceTypes,
-            season.Vibes.ToList(),
+            [.. season.Vibes],
             season.AdultPlayspace,
             season.MemberCount,
             season.SpaceRequirement,
             season.SoundZone,
             season.ElectricalGrid,
-            camp.Images
-                .Select(i => new CampImageSummary(i.Id, $"/{i.StoragePath}", i.SortOrder))
-                .ToList(),
-            camp.HistoricalNames
-                .Select(h => new CampHistoricalNameSummary(h.Id, h.Name, h.Year, h.Source.ToString()))
-                .ToList());
+            [.. camp.Images.Select(i => new CampImageSummary(i.Id, $"/{i.StoragePath}", i.SortOrder))],
+            [.. camp.HistoricalNames.Select(h => new CampHistoricalNameSummary(h.Id, h.Name, h.Year, h.Source.ToString()))]);
     }
 
     public async Task<CampInfo?> GetCampBySlugAsync(string slug, CancellationToken cancellationToken = default)
@@ -1177,7 +1165,7 @@ internal sealed class CampService(
         var camp = await _repo.GetBySlugAsync(slug, cancellationToken);
         if (camp is null) return null;
         var roles = await GetRoleProjectionForYearsAsync(
-            camp.Seasons.Select(season => season.Year).Distinct().ToList(),
+            [.. camp.Seasons.Select(season => season.Year).Distinct()],
             cancellationToken);
         return CreateCampInfo(camp, roles: roles);
     }
@@ -1187,7 +1175,7 @@ internal sealed class CampService(
         var camp = await _repo.GetByIdAsync(campId, cancellationToken);
         if (camp is null) return null;
         var roles = await GetRoleProjectionForYearsAsync(
-            camp.Seasons.Select(season => season.Year).Distinct().ToList(),
+            [.. camp.Seasons.Select(season => season.Year).Distinct()],
             cancellationToken);
         return CreateCampInfo(camp, roles: roles);
     }
@@ -1234,7 +1222,7 @@ internal sealed class CampService(
         var camps = await _repo.GetCampsWithLeadsForYearAsync(
             year, statusFilter: null, cancellationToken);
         var roles = await GetRoleProjectionForYearsAsync([year], cancellationToken);
-        return camps.Select(c => CreateCampInfo(c, roles: roles)).ToList();
+        return [.. camps.Select(c => CreateCampInfo(c, roles: roles))];
     }
 
     public async Task<CampSeasonInfo?> GetCampSeasonByIdAsync(
@@ -1949,7 +1937,7 @@ internal sealed class CampService(
 
                 if (deleted)
                 {
-                    foreach (var path in deletedImagePaths ?? camp.Images.Select(image => image.StoragePath).ToList())
+                    foreach (var path in deletedImagePaths ?? [.. camp.Images.Select(image => image.StoragePath)])
                     {
                         try
                         {

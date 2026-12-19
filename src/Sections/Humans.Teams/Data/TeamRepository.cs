@@ -208,7 +208,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         team.UpdatedAt = now;
 
         await db.SaveChangesAsync(ct);
-        return activeMembers.Select(m => m.UserId).Distinct().ToList();
+        return [.. activeMembers.Select(m => m.UserId).Distinct()];
     }
 
     public async Task<int> EraseMembersAsync(Guid teamId, CancellationToken ct = default)
@@ -277,7 +277,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             .Select(tm => tm.TeamId)
             .ToListAsync(ct);
 
-        return byRoleAssignment.Union(byMemberRole).Distinct().ToList();
+        return [.. byRoleAssignment.Union(byMemberRole).Distinct()];
     }
 
     public async Task<IReadOnlyList<Guid>> GetUserDepartmentCoordinatorTeamIdsAsync(
@@ -303,7 +303,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             .Select(tra => tra.TeamMember.TeamId)
             .ToListAsync(ct);
 
-        return directDepartmentIds.Union(mgmtDepartmentIds).Distinct().ToList();
+        return [.. directDepartmentIds.Union(mgmtDepartmentIds).Distinct()];
     }
 
     public Task<bool> IsActiveMemberAsync(Guid teamId, Guid userId, CancellationToken ct = default) =>

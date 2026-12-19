@@ -128,7 +128,7 @@ public class HumansWebApplicationFactory(string connectionString)
             services.RemoveAll<ICronRunNow>();
             services.AddSingleton(CronRunNowStub);
 
-            RegisteredServices = services.ToList();
+            RegisteredServices = [.. services];
 
         });
     }

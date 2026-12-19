@@ -414,11 +414,10 @@ internal sealed class CalendarController(
 
     private async Task<IReadOnlyList<TeamInfo>> GetSelectableTeamsAsync()
     {
-        return (await _teams.GetTeamsAsync())
+        return [.. (await _teams.GetTeamsAsync())
             .Values
             .Where(CalendarService.CanOwnEvents)
-            .OrderBy(t => t.Name, StringComparer.CurrentCulture)
-            .ToList();
+            .OrderBy(t => t.Name, StringComparer.CurrentCulture)];
     }
 
     // A null member name means a form-level error: it belongs in the validation summary, not under a field.
@@ -433,10 +432,9 @@ internal sealed class CalendarController(
 
     /// <summary>All-day dates stay floating; timed items sort by their viewer-local date, then instant.</summary>
     private static IReadOnlyList<CalendarOccurrence> OrderForDisplay(
-        IEnumerable<CalendarOccurrence> occurrences, DateTimeZone viewerZone) => occurrences
+        IEnumerable<CalendarOccurrence> occurrences, DateTimeZone viewerZone) => [.. occurrences
         .OrderBy(o => o.StartDate ?? o.OccurrenceStartUtc!.Value.InZone(viewerZone).Date)
-        .ThenBy(o => o.OccurrenceStartUtc)
-        .ToList();
+        .ThenBy(o => o.OccurrenceStartUtc)];
 
     private DateTimeZone GetViewerZone() =>
         HttpContext.Session.GetUserTimeZone(_orgTimeZone.Zone.Id);

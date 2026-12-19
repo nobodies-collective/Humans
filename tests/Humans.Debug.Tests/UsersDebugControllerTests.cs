@@ -18,7 +18,7 @@ public class UsersDebugControllerTests
     private readonly ITicketService _tickets = Substitute.For<ITicketService>();
 
     public UsersDebugControllerTests() =>
-        _tickets.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(_ => _ticketRows.ToList());
+        _tickets.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(_ => [.. _ticketRows]);
 
     private UserInfo MakeUserInfo(
         Guid id, string displayName, bool hasProfile, bool hasTicket)

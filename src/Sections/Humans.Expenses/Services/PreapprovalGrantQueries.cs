@@ -29,9 +29,7 @@ internal static class PreapprovalGrantQueries
     /// <summary>The grants this person may file an expense against today.</summary>
     internal static async Task<IReadOnlyList<GrantOption>> ListClaimableAsync(
         IPreapprovalService preapprovals, Guid personId, CancellationToken ct = default) =>
-        (await preapprovals.GetGrantsAsync(ct))
-            .Where(g => g.ClaimableToday && g.HolderUserId == personId)
-            .ToList();
+        [.. (await preapprovals.GetGrantsAsync(ct)).Where(g => g.ClaimableToday && g.HolderUserId == personId)];
 
     /// <summary>
     /// Every grant, in any state, of the programs this person is a named manager of. Admin, Board and FinanceAdmin

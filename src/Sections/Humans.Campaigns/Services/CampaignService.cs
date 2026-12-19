@@ -309,14 +309,14 @@ internal sealed class CampaignService(
         Guid userId, CancellationToken ct = default)
     {
         var grants = await repository.GetGrantsForUserAsync(userId, ct);
-        return grants.Select(ToSummary).ToList();
+        return [.. grants.Select(ToSummary)];
     }
 
     public async Task<IReadOnlyList<CampaignGrantSummary>> GetAllGrantsForUserAsync(
         Guid userId, CancellationToken ct = default)
     {
         var grants = await repository.GetAllGrantsForUserAsync(userId, ct);
-        return grants.Select(ToSummary).ToList();
+        return [.. grants.Select(ToSummary)];
     }
 
     private static CampaignGrantSummary ToSummary(CampaignGrant grant) =>
@@ -334,7 +334,7 @@ internal sealed class CampaignService(
             campaign.Title,
             campaign.Description,
             campaign.Status,
-            campaign.Grants.Select(ToSummary).ToList());
+            [.. campaign.Grants.Select(ToSummary)]);
 
     public async Task<CampaignEditSnapshot?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
@@ -352,13 +352,13 @@ internal sealed class CampaignService(
     public async Task<IReadOnlyList<CampaignListSummary>> GetAllAsync(CancellationToken ct = default)
     {
         var campaigns = await repository.GetAllAsync(ct);
-        return campaigns.Select(campaign => new CampaignListSummary(
+        return [.. campaigns.Select(campaign => new CampaignListSummary(
             campaign.Id,
             campaign.Title,
             campaign.Status,
             campaign.Codes.Count,
             campaign.Grants.Select(g => g.CampaignCodeId).Distinct().Count(),
-            campaign.CreatedAt)).ToList();
+            campaign.CreatedAt))];
     }
 
     public async Task<CampaignDetailPageDto?> GetDetailPageAsync(Guid id, CancellationToken ct = default)
@@ -554,7 +554,7 @@ internal sealed class CampaignService(
                     NotificationClass.Informational,
                     NotificationPriority.Normal,
                     title,
-                    recipients.ToList(),
+                    [.. recipients],
                     body: body,
                     actionUrl: "/Profile/Me",
                     actionLabel: NoticeResources.GetString("Campaigns_Notification_MyCodes", culture),

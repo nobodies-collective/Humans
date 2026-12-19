@@ -100,7 +100,7 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
                 throw new McpException("Each link needs text, URL and a valid style.");
         }
         var result = await teams.UpdateTeamPageContentAsync(team.Id, model.PageContent,
-            model.CallsToAction.Select(c => new TeamPageCallToActionInput(c.Text, c.Url, c.Style)).ToList(),
+            [.. model.CallsToAction.Select(c => new TeamPageCallToActionInput(c.Text, c.Url, c.Style))],
             model.IsPublicPage, model.ShowCoordinatorsOnPublicPage, ct);
         if (!result.Succeeded) throw new McpException(result.ErrorMessage ?? "Page update failed.");
         return new(team.Id, team.Name, team.Slug);

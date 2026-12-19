@@ -59,7 +59,7 @@ public sealed class ServiceImageTests
         new(Stream.Null, "image/jpeg", $"{kind}-sketch.jpg", 1024);
 
     private static IReadOnlyList<ContainerImageUpload> FakeImages(int count) =>
-        Enumerable.Range(0, count).Select(i => FakeImage($"img{i}")).ToList();
+        [.. Enumerable.Range(0, count).Select(i => FakeImage($"img{i}"))];
 
     private async Task<Container> SeedContainerAsync(string? legacyImagePath = null, int galleryImages = 0)
     {
@@ -346,7 +346,7 @@ public sealed class ServiceImageTests
             });
 
         var act = () => _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
-            NewImages: FakeImages(2), RemoveImageIds: before!.Images.Select(i => i.Id).ToList()));
+            NewImages: FakeImages(2), RemoveImageIds: [.. before!.Images.Select(i => i.Id)]));
 
         await act.Should().ThrowAsync<IOException>();
         (await _sut.GetByIdAsync(container.Id)).Should().BeEquivalentTo(before);
@@ -482,7 +482,7 @@ public sealed class ServiceImageTests
         _fileStorage.DeleteAsync(paths[1], Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("File locked"));
 
         var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
-            NewImages: FakeImages(1), RemoveImageIds: before.Images.Select(i => i.Id).ToList()))).Value!;
+            NewImages: FakeImages(1), RemoveImageIds: [.. before.Images.Select(i => i.Id)]))).Value!;
 
         updated.Name.Should().Be("Changed");
         updated.Images.Should().ContainSingle();

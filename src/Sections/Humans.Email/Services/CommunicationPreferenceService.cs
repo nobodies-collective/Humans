@@ -33,9 +33,7 @@ internal sealed class CommunicationPreferenceService(
         // Resolves a merged-away id forward to its survivor.
         var info = await userService.GetUserInfoAsync(userId, cancellationToken);
         if (info is null) return [];
-        return Recorded(await repository.GetByUserIdAsync(info.Id, cancellationToken))
-            .Select(ToSnapshot)
-            .ToList();
+        return [.. Recorded(await repository.GetByUserIdAsync(info.Id, cancellationToken)).Select(ToSnapshot)];
     }
 
     public async Task<IReadOnlyDictionary<Guid, CommunicationPreferenceSnapshot>> GetPreferencesForCategoryAsync(

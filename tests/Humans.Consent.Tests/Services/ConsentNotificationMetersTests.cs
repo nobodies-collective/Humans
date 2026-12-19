@@ -108,7 +108,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     }
 
     private static IReadOnlyCollection<UserInfo> NeedsConsentReview(int count) =>
-        Enumerable.Range(0, count).Select(_ => UserInfo.Create(
+        [.. Enumerable.Range(0, count).Select(_ => UserInfo.Create(
             user: new User
             {
                 Id = Guid.NewGuid(),
@@ -121,5 +121,5 @@ public sealed class ConsentNotificationMetersTests : IDisposable
             },
             userEmails: [],
             externalLogins: [],
-            profile: UserFixtures.Profile())).ToList();
+            profile: UserFixtures.Profile()))];
 }

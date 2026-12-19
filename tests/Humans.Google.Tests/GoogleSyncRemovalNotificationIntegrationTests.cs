@@ -118,9 +118,9 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, [.. user.UserEmails]) }));
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(user, user.UserEmails.ToList()));
+            .Returns(UserInfoFixtures.FromUser(user, [.. user.UserEmails]));
 
         await _syncService.ReconcileOneAsync(TestGroupEmail, SyncAction.Execute);
 

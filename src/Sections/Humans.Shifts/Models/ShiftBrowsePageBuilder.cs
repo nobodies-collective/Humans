@@ -93,12 +93,12 @@ internal sealed class ShiftBrowsePageBuilder(
             browseFlags), ct);
 
         var periodFilteredShifts = postFilterByPeriod
-            ? urgentShifts.Where(u => activePeriods.Contains(u.Period)).ToList()
+            ? [.. urgentShifts.Where(u => activePeriods.Contains(u.Period))]
             : urgentShifts;
 
         var activeTagFilter = request.TagIds?.Where(id => id != Guid.Empty).ToList() ?? [];
         var filteredShifts = activeTagFilter.Count > 0
-            ? periodFilteredShifts.Where(u => u.Rota.Tags.Any(t => activeTagFilter.Contains(t.Id))).ToList()
+            ? [.. periodFilteredShifts.Where(u => u.Rota.Tags.Any(t => activeTagFilter.Contains(t.Id)))]
             : periodFilteredShifts;
 
         var departments = await BuildDepartmentGroupsAsync(filteredShifts, ct);
@@ -273,9 +273,8 @@ internal sealed class ShiftBrowsePageBuilder(
     /// </summary>
     internal static IReadOnlyList<DepartmentCoveragePie> OrderPiesGroupedByParent(
         IReadOnlyList<DepartmentCoveragePie> pies) =>
-        pies
+        [.. pies
             .OrderBy(p => p.ParentTeamName ?? p.TeamName, StringComparer.Ordinal)
             .ThenBy(p => p.IsSubTeam ? 1 : 0)
-            .ThenBy(p => p.TeamName, StringComparer.Ordinal)
-            .ToList();
+            .ThenBy(p => p.TeamName, StringComparer.Ordinal)];
 }

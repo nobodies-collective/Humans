@@ -1618,8 +1618,8 @@ public class HoldedFinanceServiceTests
         _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(
             Guid.NewGuid(), "2026", "Camp 2026", BudgetYearStatus.Active, false,
             [new BudgetGroupDetail(Guid.NewGuid(), Guid.NewGuid(), group, 0, false, false, false, null,
-                ids.Select((id, index) => new BudgetCategoryDetail(id, category + new string('-', index), 0, ExpenditureType.OpEx, null, index, [])).ToList())]));
-        _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns(reservedTags.Select((tag, index) =>
+                [.. ids.Select((id, index) => new BudgetCategoryDetail(id, category + new string('-', index), 0, ExpenditureType.OpEx, null, index, []))])]));
+        _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns([.. reservedTags.Select((tag, index) =>
             new HoldedCategoryMap
             {
                 Id = Guid.NewGuid(),
@@ -1629,7 +1629,7 @@ public class HoldedFinanceServiceTests
                 Tag = tag,
                 CreatedAt = FixedNow,
                 UpdatedAt = FixedNow,
-            }).ToList());
+            })]);
         _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedChartAccountInfo>());
 
         var plan = await MakeService().GetProvisioningPlanAsync(62900100);
@@ -1843,7 +1843,7 @@ public class HoldedFinanceServiceTests
 
     private void ContactsOn40000004(params string[] ids) =>
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(
-            ids.Select(id => new HoldedContactDto { Id = id, SupplierAccountNum = 40000004 }).ToList()));
+            [.. ids.Select(id => new HoldedContactDto { Id = id, SupplierAccountNum = 40000004 })]));
 
     [HumansFact]
     public async Task ContributeForUser_BoundMember_ExportsBindingOnly()
@@ -2146,10 +2146,9 @@ public class HoldedFinanceServiceTests
                     IsDepartmentGroup: false,
                     IsTicketingGroup: false,
                     TicketingProjection: null,
-                    Categories: categories
+                    Categories: [.. categories
                         .Select((c, i) => new BudgetCategoryDetail(
-                            c.Id, c.Name, 0, ExpenditureType.OpEx, null, i, []))
-                        .ToList()),
+                            c.Id, c.Name, 0, ExpenditureType.OpEx, null, i, []))]),
             ]));
 
     [HumansFact]
@@ -2825,7 +2824,7 @@ public class HoldedFinanceServiceTests
             id, id.ToUpperInvariant(), "Ana Ruiz", contactId, null, (Instant.FromUtc(2026, 4, dayOfMonth, 0, 0)).InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, pending, draft == false, null, [], null, "", pending);
 
     private void SeedOpenDocs(params HoldedPurchaseDocInfo[] docs) =>
-        _feed.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(docs.ToList());
+        _feed.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns([.. docs]);
 
     private void SeedPaymentIds(params string[] ids)
     {
@@ -3357,7 +3356,7 @@ public class HoldedFinanceServiceTests
     private void LiveChart(params (int Num, string Id, string Name)[] accounts)
     {
         _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns(
-            accounts.Select(a => new HoldedChartAccountInfo(a.Num, a.Name, null, false, 0m)).ToList());
+            [.. accounts.Select(a => new HoldedChartAccountInfo(a.Num, a.Name, null, false, 0m))]);
         foreach (var a in accounts)
             _write.EnsureExpenseAccountAsync(a.Num, Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new HoldedExpenseAccountOutcome(a.Id, Created: false));

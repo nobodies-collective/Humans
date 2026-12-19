@@ -87,11 +87,11 @@ internal sealed class HoldedClient(
         try
         {
             var items = await _transport.GetPagedAsync("/api/v2/expenses-accounts?limit=200", pageSafetyCap, ct);
-            return items.Select(n => new HoldedExpenseAccountDto
+            return [.. items.Select(n => new HoldedExpenseAccountDto
             {
                 Id = ReadRequiredString(Prop(n, "id"), "id"),
                 AccountNum = ReadRequiredInt(Prop(n, "account_num"), "account_num"),
-            }).ToList();
+            })];
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
             or FormatException or OverflowException)
@@ -139,7 +139,7 @@ internal sealed class HoldedClient(
         var items = await _transport.GetPagedAsync(query, pageSafetyCap, ct);
         try
         {
-            return items.Select(n => new HoldedLedgerLineDto
+            return [.. items.Select(n => new HoldedLedgerLineDto
             {
                 // A manufactured 0 key would survive into ReplaceLedgerWindowAsync and evict the real row.
                 EntryNumber = ReadRequiredInt(Prop(n, "entry_number"), "entry_number"),
@@ -153,7 +153,7 @@ internal sealed class HoldedClient(
                 Description = Prop(n, "description")?.GetValue<string>(),
                 EntryId = Prop(n, "id")?.GetValue<string>(),
                 Checked = Prop(n, "checked")?.GetValue<bool>() ?? false,
-            }).ToList();
+            })];
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
             or FormatException or OverflowException or UnparsableValueException)
@@ -172,7 +172,7 @@ internal sealed class HoldedClient(
         var items = await _transport.GetPagedAsync("/api/v2/accounting-accounts?limit=200", pageSafetyCap, ct);
         try
         {
-            return items.Select(n => new HoldedAccountDto
+            return [.. items.Select(n => new HoldedAccountDto
             {
                 Id = ReadRequiredString(Prop(n, "id"), "id"),
                 // Required: the number keys the mirror, picks the PGC group and drives the POV flip. A manufactured 0
@@ -184,7 +184,7 @@ internal sealed class HoldedClient(
                 Credit = ReadRequiredDecimalV2(Prop(n, "credit"), "credit"),
                 Balance = ReadRequiredDecimalV2(Prop(n, "balance"), "balance"),
                 Archived = Prop(n, "archived")?.GetValue<bool>() ?? false,
-            }).ToList();
+            })];
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
             or FormatException or OverflowException)
@@ -544,11 +544,11 @@ internal sealed class HoldedClient(
         var items = await _transport.GetPagedAsync("/api/v2/purchases?limit=200", pageSafetyCap, ct);
         try
         {
-            return items.Select(n =>
+            return [.. items.Select(n =>
             {
                 WarnIfNotEuro(_logger, n, "purchase");
                 return ParsePurchaseDoc(n);
-            }).ToList();
+            })];
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
             or FormatException or OverflowException)
@@ -592,11 +592,11 @@ internal sealed class HoldedClient(
         IsDraft = Prop(n, "draft")?.GetValue<bool>(),
         Currency = Prop(n, "currency")?.GetValue<string>() ?? "eur",
         Tags = ReadTags(Prop(n, "tags")),
-        Lines = Arr(Prop(n, "lines")).Select(p => new HoldedPurchaseLineDto
+        Lines = [.. Arr(Prop(n, "lines")).Select(p => new HoldedPurchaseLineDto
         {
             AccountId = Prop(p, "account")?.GetValue<string>(),
             Tags = ReadTags(Prop(p, "tags")),
-        }).ToList(),
+        })],
     };
 
     private static string SalesSegment(HoldedSalesDocumentKind kind) => kind switch
@@ -642,12 +642,11 @@ internal sealed class HoldedClient(
         var items = await _transport.GetPagedAsync($"/api/v2/{SalesSegment(kind)}?limit=200", pageSafetyCap, ct);
         try
         {
-            return items
+            return [.. items
                 .Where(n => ReadTags(Prop(n, "tags")).Contains(tag, StringComparer.Ordinal))
                 // A match without an id cannot be dropped: the caller reads an empty result as
                 // "nothing issued yet" and creates a second approved document.
-                .Select(n => ReadRequiredString(Prop(n, "id"), "id"))
-                .ToList();
+                .Select(n => ReadRequiredString(Prop(n, "id"), "id"))];
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
             or FormatException or OverflowException)

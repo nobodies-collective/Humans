@@ -34,7 +34,7 @@ internal sealed class ContactFieldService(
         var accessLevel = await GetViewerAccessLevelAsync(info.Id, cancellationToken);
         var allowedVisibilities = ContactFieldVisibilityRules.GetAllowedVisibilities(accessLevel);
 
-        return info.Profile.ContactFields
+        return [.. info.Profile.ContactFields
             .Where(cf => allowedVisibilities.Contains(cf.Visibility))
             .Select(cf => new ContactFieldDto(
                 cf.Id,
@@ -45,8 +45,7 @@ internal sealed class ContactFieldService(
                 cf.Visibility)
             {
                 DisplayOrder = cf.DisplayOrder,
-            })
-            .ToList();
+            })];
     }
 
     public async Task<IReadOnlyList<ContactFieldEditDto>> GetAllContactFieldsAsync(
@@ -55,14 +54,14 @@ internal sealed class ContactFieldService(
     {
         var fields = await userRepository.GetContactFieldsByUserIdAsync(userId, cancellationToken);
 
-        return fields.Select(cf => new ContactFieldEditDto(
+        return [.. fields.Select(cf => new ContactFieldEditDto(
             cf.Id,
             cf.FieldType,
             cf.CustomLabel,
             cf.Value,
             cf.Visibility,
             cf.DisplayOrder
-        )).ToList();
+        ))];
     }
 
     public async Task<ProfileEditResult> SaveContactFieldsAsync(

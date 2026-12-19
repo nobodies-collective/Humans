@@ -996,14 +996,14 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         {
             // ComputeDashboardTrendsAsync filters LastSignInAt off the UserInfo snapshot.
             var users = db.Users.ToList();
-            IReadOnlyCollection<UserInfo> result = users.Select(u => UserInfoFactory.Create(
+            IReadOnlyCollection<UserInfo> result = [.. users.Select(u => UserInfoFactory.Create(
                 u,
                 userEmails: [],
                 externalLogins: [],
                 profile: null,
                 contactFields: [],
                 profileLanguages: [],
-                volunteerHistory: [])).ToList();
+                volunteerHistory: []))];
             return Task.FromResult(result);
         }
 

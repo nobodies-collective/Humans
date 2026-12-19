@@ -379,12 +379,12 @@ internal sealed class ShiftManagementService(
         IReadOnlyCollection<Guid>? rotaIds = null, CancellationToken ct = default)
     {
         var rotas = await repo.GetRotaRowsAsync(rotaIds, ct);
-        return rotas.Select(rota => new ShiftAdminRota(
+        return [.. rotas.Select(rota => new ShiftAdminRota(
             ToRotaInfo(rota),
             [.. rota.Shifts.Select(s => new ShiftAdminShift(
                 ToShiftInfo(s),
                 [.. s.ShiftSignups.Select(ss => new ShiftAdminSignup(
-                    ss.Id, ss.UserId, ss.SignupBlockId, ss.Status, ss.CreatedAt))]))])).ToList();
+                    ss.Id, ss.UserId, ss.SignupBlockId, ss.Status, ss.CreatedAt))]))]))];
     }
 
     public async Task<ShiftSummary?> BuildSummaryAsync(
@@ -498,13 +498,12 @@ internal sealed class ShiftManagementService(
         var rotas = await repo.SearchVolunteerVisibleRotasAsync(
             trimmed, settings.Id, cancellationToken);
 
-        return rotas
+        return [.. rotas
             .Select(r => new RotaSearchHit(r.Id, r.Name, r.Name.NameMatchScore(trimmed)))
             .OrderByDescending(hit => hit.Score)
             .ThenBy(hit => hit.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.RotaId)
-            .Take(max)
-            .ToList();
+            .Take(max)];
     }
 
     public async Task<RotaInfo?> GetRotaAsync(Guid rotaId, CancellationToken cancellationToken = default) =>
@@ -876,24 +875,22 @@ internal sealed class ShiftManagementService(
                 userLookup = await UserService.GetUserInfosAsync(userIds, ct);
         }
 
-        return shifts
+        return [.. shifts
             .Select(s =>
             {
                 var row = ToUrgentShiftInfo(s, es, teamLookup);
                 var signups = includeSignups
-                    ? s.Signups
+                    ? [.. s.Signups
                         .Where(ss => ss.Status is SignupStatus.Confirmed or SignupStatus.Pending)
                         .Select(ss =>
                         {
                             UserInfo? user = null;
                             userLookup?.TryGetValue(ss.UserId, out user);
                             return new ShiftSignupInfo(ss.UserId, user?.BurnerName ?? string.Empty, ss.Status);
-                        })
-                        .ToList()
+                        })]
                     : row.Signups;
                 return row with { Signups = signups, EarlyEntrySignupsClosed = lockedTeams.Contains(s.Rota.TeamId) };
-            })
-            .ToList();
+            })];
     }
 
     internal static ShiftInfo ToShiftInfo(Shift shift) =>
@@ -922,7 +919,7 @@ internal sealed class ShiftManagementService(
             rota.Policy,
             rota.Period,
             rota.IsVisibleToVolunteers,
-            rota.Tags.Select(t => new ShiftTagSummary(t.Id, t.Name)).ToList());
+            [.. rota.Tags.Select(t => new ShiftTagSummary(t.Id, t.Name))]);
 
     public async Task<ShiftStaffingSnapshot> GetStaffingSnapshotAsync(
         Guid eventSettingsId, Guid? departmentId = null, ShiftPeriod? period = null,
@@ -1065,7 +1062,7 @@ internal sealed class ShiftManagementService(
         }
 
         // Display order (sub-team beside parent) lives in the view model.
-        return pieTeams
+        return [.. pieTeams
             .Where(t => requested.GetValueOrDefault(t.Id) > 0)
             .Select(t => new DepartmentCoveragePie(
                 TeamId: t.Id,
@@ -1075,8 +1072,7 @@ internal sealed class ShiftManagementService(
                     ? parent.Name
                     : null,
                 RequestedHours: requested[t.Id],
-                FilledHours: filled.GetValueOrDefault(t.Id)))
-            .ToList();
+                FilledHours: filled.GetValueOrDefault(t.Id)))];
     }
 
     public async Task<IReadOnlyList<(Guid TeamId, string TeamName)>> GetDepartmentsWithRotasAsync(
@@ -1110,12 +1106,12 @@ internal sealed class ShiftManagementService(
 
         var shifts = period is null
             ? allShifts
-            : allShifts.Where(s => s.Shift.GetShiftPeriod(es) == period.Value).ToList();
+            : [.. allShifts.Where(s => s.Shift.GetShiftPeriod(es) == period.Value)];
 
         if (period == ShiftPeriod.Build && subPeriod is not null)
         {
             var (start, end) = BuildSubPeriodClassifier.BoundsFor(subPeriod.Value, es);
-            shifts = shifts.Where(s => s.Shift.DayOffset >= start && s.Shift.DayOffset < end).ToList();
+            shifts = [.. shifts.Where(s => s.Shift.DayOffset >= start && s.Shift.DayOffset < end)];
         }
 
         var aggregate = ShiftStaffingAggregation.AggregateShifts(shifts, es);
@@ -1180,11 +1176,10 @@ internal sealed class ShiftManagementService(
             return new CoordinatorActivityRow(teamId, t.Name, coords, ownPending, aggregate, subgroups);
         }
 
-        return teamMeta
+        return [.. teamMeta
             .Where(team => team.Value.ParentTeamId is not { } parentId || !teamMeta.ContainsKey(parentId))
             .Select(team => BuildRow(team.Key))
-            .Where(r => r.AggregatePendingCount > 0)
-            .ToList();
+            .Where(r => r.AggregatePendingCount > 0)];
     }
 
     public async Task<IReadOnlyList<DashboardTrendPoint>> GetDashboardTrendsAsync(
@@ -1450,9 +1445,7 @@ internal sealed class ShiftManagementService(
     public async Task<IReadOnlyList<ShiftTagSummary>> GetTagsAsync(string? query = null, CancellationToken ct = default)
     {
         var tags = await repo.GetTagsAsync(query, ct);
-        return tags
-            .Select(tag => new ShiftTagSummary(tag.Id, tag.Name))
-            .ToList();
+        return [.. tags.Select(tag => new ShiftTagSummary(tag.Id, tag.Name))];
     }
 
     public async Task<ShiftTagSummary> GetOrCreateTagAsync(string name)
@@ -1833,10 +1826,9 @@ internal sealed class ShiftManagementService(
             }
         }
 
-        return departmentIds
+        return [.. departmentIds
             .Select(id => teams[id])
-            .Select(t => new ShiftSummaryTeamLink(t.Name, t.Slug))
-            .ToList();
+            .Select(t => new ShiftSummaryTeamLink(t.Name, t.Slug))];
     }
 
     // Mirrors the pie bucketing in GetDepartmentCoveragePiesAsync: non-promoted sub-teams roll into the parent,

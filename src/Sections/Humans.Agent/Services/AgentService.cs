@@ -607,7 +607,7 @@ internal sealed class AgentService(
         Guid userId, int take, CancellationToken ct = default)
     {
         var conversations = await _repo.ListConversationsForUserAsync(userId, take, ct);
-        return conversations.Select(ToListSnapshot).ToList();
+        return [.. conversations.Select(ToListSnapshot)];
     }
 
     public async Task<AgentConversationTranscriptSnapshot?> GetConversationForUserAsync(
@@ -635,7 +635,7 @@ internal sealed class AgentService(
         CancellationToken ct = default)
     {
         var conversations = await _repo.ListAllConversationsAsync(unansweredOnly, userId, take, skip, ct);
-        return conversations.Select(ToListSnapshot).ToList();
+        return [.. conversations.Select(ToListSnapshot)];
     }
 
     public async Task<IReadOnlyList<AgentConversationTranscriptSnapshot>> ListConversationsWithMessagesAsync(
@@ -644,7 +644,7 @@ internal sealed class AgentService(
     {
         var conversations = await _repo.ListAllConversationsWithMessagesAsync(
             unansweredOnly, handoffsOnly, userId, take, skip, ct);
-        return conversations.Select(ToTranscriptSnapshot).ToList();
+        return [.. conversations.Select(ToTranscriptSnapshot)];
     }
 
     private static AgentConversationTranscriptSnapshot ToTranscriptSnapshot(AgentConversation conversation) =>
@@ -655,7 +655,7 @@ internal sealed class AgentService(
             conversation.StartedAt,
             conversation.LastMessageAt,
             conversation.MessageCount,
-            conversation.Messages
+            [.. conversation.Messages
                 .Select(message => new AgentMessageSnapshot(
                     message.Id,
                     message.Role,
@@ -668,8 +668,7 @@ internal sealed class AgentService(
                     message.DurationMs,
                     message.FetchedDocs,
                     message.Outcome,
-                    message.HandedOffToFeedbackId))
-                .ToList());
+                    message.HandedOffToFeedbackId))]);
 
     private static AgentConversationListSnapshot ToListSnapshot(AgentConversation conversation) =>
         new(

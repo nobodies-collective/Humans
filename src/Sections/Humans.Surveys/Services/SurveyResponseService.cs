@@ -715,7 +715,7 @@ internal sealed class SurveyResponseService(
         var visibleAnswers = normalizedAnswers.Where(a => effective.ContainsKey(a.QuestionId)).ToList();
         return new VisibleAnswerPreparation(
             visibleAnswers,
-            visibleAnswers.Where(a => invalidAnswers.Contains(a.QuestionId)).Select(a => a.QuestionId).ToList());
+            [.. visibleAnswers.Where(a => invalidAnswers.Contains(a.QuestionId)).Select(a => a.QuestionId)]);
     }
 
     private sealed record VisibleAnswerPreparation(
@@ -747,7 +747,7 @@ internal sealed class SurveyResponseService(
         })];
 
     private static IReadOnlyList<SurveyAnswerInput> MapDraftAnswers(SurveyResponse draft)
-        => draft.Answers
+        => [.. draft.Answers
             .Select(answer => new SurveyAnswerInput(
                 answer.QuestionId,
                 answer.SelectedOptionValues,
@@ -757,6 +757,5 @@ internal sealed class SurveyResponseService(
                     pair => pair.Key,
                     pair => (IReadOnlyList<string>)pair.Value,
                     StringComparer.Ordinal),
-                answer.RankedValue))
-            .ToList();
+                answer.RankedValue))];
 }

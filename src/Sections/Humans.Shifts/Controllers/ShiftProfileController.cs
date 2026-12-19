@@ -90,7 +90,5 @@ internal sealed class ShiftProfileController(
     }
 
     private async Task PopulateCatalogAsync(ShiftInfoViewModel model) =>
-        model.AllShiftTags = (await shiftProfiles.GetTagsAsync())
-            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        model.AllShiftTags = [.. (await shiftProfiles.GetTagsAsync()).OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)];
 }

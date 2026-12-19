@@ -27,7 +27,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         _userEmailService.AddVerifiedEmailAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(Guid.NewGuid(), true, false));
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(_allInfos.ToArray()));
+            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>([.. _allInfos]));
     }
 
     private EmailProblemsService Sut => new(

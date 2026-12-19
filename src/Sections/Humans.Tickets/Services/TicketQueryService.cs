@@ -95,7 +95,7 @@ internal sealed class TicketQueryService(
             .GroupBy(t => t.OriginalTicketAttendeeId)
             .ToDictionary(g => g.Key, g => g.MaxBy(t => t.DecidedAt)!);
 
-        return orders.Select(o => Project(o, transfersByAttendee)).ToList();
+        return [.. orders.Select(o => Project(o, transfersByAttendee))];
     }
 
     public async Task<TicketAttendeeInfo?> FindCurrentEventAttendeeByBarcodeAsync(
@@ -229,7 +229,7 @@ internal sealed class TicketQueryService(
         PurchasedAt: o.PurchasedAt,
         MatchedUserId: o.MatchedUserId,
         IsCurrentEvent: false,
-        Attendees: o.Attendees.Select(a =>
+        Attendees: [.. o.Attendees.Select(a =>
         {
             transfersByAttendee.TryGetValue(a.Id, out var tr);
             var hasTransfer = a.Status == TicketAttendeeStatus.Void && tr is not null;
@@ -244,7 +244,7 @@ internal sealed class TicketQueryService(
                 TransferredToName: hasTransfer ? tr!.ReceiverLegalName : null,
                 TransferredAt: hasTransfer ? tr!.DecidedAt : null,
                 CheckedInAt: a.CheckedInAt);
-        }).ToList(),
+        })],
         StripeFee: o.StripeFee,
         ApplicationFee: o.ApplicationFee,
         FeeTax: o.FeeTax);

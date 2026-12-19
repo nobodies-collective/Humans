@@ -207,7 +207,7 @@ internal sealed class StoreAdminController(
     {
         var (key, _) = await events.SelectAsync(eventSettingsId);
         var result = await catalogService.SaveAccountsAsync(
-            key, rows.Select(r => new ProductAccounts(r.ProductId, r.Income, r.Cost, r.TeamUsage)).ToList());
+            key, [.. rows.Select(r => new ProductAccounts(r.ProductId, r.Income, r.Cost, r.TeamUsage))]);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Refusal!);
@@ -232,10 +232,9 @@ internal sealed class StoreAdminController(
             EventLabel = eventName ?? key.Year.ToString(CultureInfo.InvariantCulture),
             EventSettingsId = key.EventSettingsId,
             Choices = await catalogService.GetAccountChoicesAsync(),
-            Rows = products.Select((p, i) => postedById.TryGetValue(p.Id, out var r)
+            Rows = [.. products.Select((p, i) => postedById.TryGetValue(p.Id, out var r)
                     ? new CatalogAccountsRow(i, p, r.Income, r.Cost, r.TeamUsage)
-                    : new CatalogAccountsRow(i, p, p.HoldedRevenueAccountNum, p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum))
-                .ToList(),
+                    : new CatalogAccountsRow(i, p, p.HoldedRevenueAccountNum, p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum))],
         };
     }
 

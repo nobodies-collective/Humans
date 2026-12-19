@@ -401,7 +401,7 @@ internal sealed class ShiftSignupService(
         var warnings = new List<string>();
         var existingSignups = await GetActiveUserSignupsAsync(group[0].UserId);
         var conflictingDays = await GetConflictingRangeDaysAsync(
-            group.Select(s => s.Shift).ToList(), existingSignups, calendar);
+            [.. group.Select(s => s.Shift)], existingSignups, calendar);
         if (conflictingDays.Count > 0)
             warnings.Add(localizer["Shifts_Signup_RangeConflictDays", FormatRangeDayList(calendar, conflictingDays)].Value);
 
@@ -933,7 +933,7 @@ internal sealed class ShiftSignupService(
             if (calendar is not null) calendarsById[id] = calendar;
         }
 
-        return signups
+        return [.. signups
             .Where(s => calendarsById.ContainsKey(s.Shift.Rota.EventSettingsId))
             .Select(s =>
             {
@@ -946,7 +946,7 @@ internal sealed class ShiftSignupService(
                     TimeZoneId: calendar.TimeZoneId,
                     ReviewedByUserId: s.ReviewedByUserId,
                     ReviewedAt: s.ReviewedAt);
-            }).ToList();
+            })];
     }
 
     public async Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct)
@@ -966,7 +966,7 @@ internal sealed class ShiftSignupService(
             if (calendar is not null) calendarsById[id] = calendar;
         }
 
-        return signups
+        return [.. signups
             .Where(ss => calendarsById.ContainsKey(ss.Shift.Rota.EventSettingsId))
             .Select(ss =>
             {
@@ -989,7 +989,7 @@ internal sealed class ShiftSignupService(
                     End: ss.Shift.GetAbsoluteEnd(es),
                     Location: null,
                     Url: "/Shifts/Mine");
-            }).ToList();
+            })];
     }
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
@@ -1085,9 +1085,7 @@ internal sealed class ShiftSignupService(
     private async Task<IReadOnlyList<ShiftSignup>> GetActiveUserSignupsAsync(Guid userId)
     {
         var signups = await repo.GetForUsersAsync([userId]);
-        return signups
-            .Where(signup => signup.Status is SignupStatus.Pending or SignupStatus.Confirmed)
-            .ToList();
+        return [.. signups.Where(signup => signup.Status is SignupStatus.Pending or SignupStatus.Confirmed)];
     }
 
     private async Task<string?> CheckOverlapAsync(Guid userId, Shift targetShift, BurnSettingsInfo es)

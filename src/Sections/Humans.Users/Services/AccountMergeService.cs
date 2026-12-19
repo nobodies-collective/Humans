@@ -25,12 +25,12 @@ internal sealed class AccountMergeService(
     public async Task<IReadOnlyList<AccountMergeRequestSnapshot>> GetPendingRequestsAsync(CancellationToken ct = default)
     {
         var requests = await mergeRepository.GetPendingAsync(ct);
-        return requests.Select(r => new AccountMergeRequestSnapshot(
+        return [.. requests.Select(r => new AccountMergeRequestSnapshot(
             r.Id,
             r.Email,
             new AccountMergeUserSnapshot(r.TargetUserId),
             new AccountMergeUserSnapshot(r.SourceUserId),
-            r.CreatedAt)).ToList();
+            r.CreatedAt))];
     }
 
     public async Task<AccountMergeResult> AdminMergeAsync(

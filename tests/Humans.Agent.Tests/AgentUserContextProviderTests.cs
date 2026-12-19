@@ -186,13 +186,13 @@ public class AgentUserContextProviderTests
 
         var teams = Substitute.For<ITeamService>();
         teams.GetUserTeamMembershipsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns((teamMemberships ?? []).Select(m => new UserTeamMembershipInfo(
+            .Returns([.. (teamMemberships ?? []).Select(m => new UserTeamMembershipInfo(
                 Guid.NewGuid(), m.TeamName, m.Role)
             {
                 IsActive = true,
                 IsHidden = m.IsHidden,
                 SystemTeamType = SystemTeamType.None,
-            }).ToList());
+            })]);
 
         var consents = Substitute.For<IConsentService>();
         consents.GetPendingDocumentNamesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())

@@ -109,12 +109,12 @@ public class ServiceTests
         _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([first, second]);
         _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(call => call.Arg<IReadOnlyCollection<Guid>>().Select(id => new Order
+            .Returns(call => [.. call.Arg<IReadOnlyCollection<Guid>>().Select(id => new Order
             {
                 Id = Guid.NewGuid(),
                 CampSeasonId = id,
                 Year = 2026,
-            }).ToList());
+            })]);
 
         var data = audience == IndexAudience.Privileged
             ? await _service.As(Caller, Guid.NewGuid()).GetIndexDataAsync()
@@ -1726,7 +1726,7 @@ public class ServiceTests
         order.PendingSettlementTotalEur.Should().Be(30m);
         var page = await _service.GetOrderPageDataAsync(order, canEdit: false, canPayAuthorized: true);
         page.CanPay.Should().BeFalse();
-        var refundOnly = order with { Payments = order.Payments.Where(p => p.AmountEur < 0).ToList() };
+        var refundOnly = order with { Payments = [.. order.Payments.Where(p => p.AmountEur < 0)] };
         refundOnly.PendingSettlementTotalEur.Should().Be(0m);
         var refundPage = await _service.GetOrderPageDataAsync(refundOnly, canEdit: false, canPayAuthorized: true);
         refundPage.CanPay.Should().BeTrue();

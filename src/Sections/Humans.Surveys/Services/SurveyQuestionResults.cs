@@ -121,11 +121,10 @@ internal static class SurveyQuestionResults
         return aggregate with
         {
             FollowUpOf = parent.Id,
-            AskedWhen = parent.Options
+            AskedWhen = [.. parent.Options
                 .OrderBy(o => o.Order)
                 .Where(o => clause.OptionValues.Contains(o.Value, StringComparer.Ordinal))
-                .Select(o => o.Label.Resolve(culture, culture))
-                .ToList(),
+                .Select(o => o.Label.Resolve(culture, culture))],
             FreeTextByParentChoice = question.Type is SurveyQuestionType.ShortText or SurveyQuestionType.LongText
                 ? GroupTextByChoice(parent, question.Id, responses, culture)
                 : [],
@@ -159,7 +158,7 @@ internal static class SurveyQuestionResults
             .Where(x => !string.IsNullOrEmpty(x.Text))
             .GroupBy(x => string.Join(", ", x.Chosen.Select(o => o.Label.Resolve(culture, culture))), StringComparer.Ordinal)
             .OrderBy(g => g.First().Chosen.Select(o => options.IndexOf(o)).DefaultIfEmpty(int.MaxValue).Min())
-            .Select(g => new FreeTextGroup(g.Key, g.Select(x => x.Text!).ToList()))];
+            .Select(g => new FreeTextGroup(g.Key, [.. g.Select(x => x.Text!)]))];
     }
 
     internal static RankedQuestionResult BuildRankedQuestionResult(
@@ -217,15 +216,14 @@ internal static class SurveyQuestionResults
         var current = Count(active);
 
         return new RankedQuestionResult(
-            options.Select(option => new RankedCandidateResult(
+            [.. options.Select(option => new RankedCandidateResult(
                 option.Value,
                 labels[option.Value],
                 !unavailable.Contains(option.Value),
                 ballots.Count(ballot => ballot.Rejected.Contains(option.Value)),
                 ballots.Count == 0
                     ? 0d
-                    : 100d * ballots.Count(ballot => ballot.Rejected.Contains(option.Value)) / ballots.Count))
-                .ToList(),
+                    : 100d * ballots.Count(ballot => ballot.Rejected.Contains(option.Value)) / ballots.Count))],
             original.Official,
             current.Official,
             current.Methods,

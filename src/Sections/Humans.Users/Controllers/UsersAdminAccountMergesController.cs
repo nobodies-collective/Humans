@@ -77,7 +77,7 @@ internal sealed class UsersAdminAccountMergesController(
         return View(new AccountMergeQueueViewModel
         {
             Rows = rows,
-            Recent = merges
+            Recent = [.. merges
                 .Where(e => e.TargetId.HasValue)
                 .OrderByDescending(e => e.OccurredAt)
                 .Select(e => new RecentMergeRow(
@@ -87,8 +87,7 @@ internal sealed class UsersAdminAccountMergesController(
                     // The account holder is one of the two accounts.
                     By: e.ActorUserId == e.SubjectId || e.ActorUserId == e.TargetId ? null : e.ActorUserId,
                     Failed: string.Equals(e.Action.Name, UsersAuditActions.AccountMergeFailed.Name, StringComparison.Ordinal),
-                    e.Description))
-                .ToList(),
+                    e.Description))],
         });
     }
 
