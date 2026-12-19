@@ -43,7 +43,7 @@ internal sealed class EmailProblemsListViewModel
                         EmailProblemKind.MultipleIsPrimary => "multiple IsPrimary",
                         EmailProblemKind.ZeroIsPrimary => "zero IsPrimary",
                         EmailProblemKind.Unverified => $"unverified: {p.Email}",
-                        _ => p.Kind.ToString()
+                        _ => p.Kind.ToString(),
                     });
                     break;
 
@@ -83,9 +83,7 @@ internal sealed class EmailProblemsListViewModel
             ScannedAt = report.ScannedAt,
             SingleUserIssues = singleUser,
             SystemLevelIssues = systemLevel,
-            MailDomainRows = mailDomains
-                .OrderBy(r => r.Email[(r.Email.LastIndexOf('@') + 1)..], StringComparer.OrdinalIgnoreCase)
-                .ToList()
+            MailDomainRows = [.. mailDomains.OrderBy(r => r.Email[(r.Email.LastIndexOf('@') + 1)..], StringComparer.OrdinalIgnoreCase)],
         };
     }
 }

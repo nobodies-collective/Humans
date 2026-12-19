@@ -97,14 +97,14 @@ public sealed class SettingsAdminControllerTests
             ["EarlyEntryClose"] = blankOptional ? "" : "2026-07-01T12:00:00Z",
             ["EarlyEntryStartOffset"] = blankOptional ? "" : "-7",
             ["IsActive"] = blankOptional ? "false" : "true",
-            ["IsOffSeason"] = blankOptional ? "false" : "true"
+            ["IsOffSeason"] = blankOptional ? "false" : "true",
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(EventSettingsViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(EventSettingsViewModel)
+            CacheToken = typeof(EventSettingsViewModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -249,25 +249,6 @@ public sealed class SettingsAdminControllerTests
             nameof(model.EarlyEntryCapacityJson), nameof(model.BarriosEarlyEntryAllocationJson)]);
         sut.ModelState.Values.Should().AllSatisfy(state => state.Errors.Should().ContainSingle());
         sut.TempData.Should().BeEmpty();
-        await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!, default);
-    }
-
-    [HumansFact]
-    public async Task IndexPost_NoActor_Challenges()
-    {
-        // Every save is audited by actor, so a principal carrying no usable id is
-        // challenged rather than saved anonymously.
-        var http = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) };
-        var sut = new SettingsAdminController(_settings, _users)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-        };
-
-        var result = await sut.Index(
-            MakeForm(Guid.NewGuid(), isActive: false));
-
-        result.Should().BeOfType<ChallengeResult>();
         await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!, default);
     }
 

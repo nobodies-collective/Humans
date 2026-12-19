@@ -23,7 +23,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         : base(Instant.FromUtc(2026, 5, 5, 12, 0))
     {
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(_allInfos.ToArray()));
+            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>([.. _allInfos]));
     }
 
     private EmailProblemsService Sut => new(
@@ -93,7 +93,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var liveId = Guid.NewGuid();
         AddInfo(MakeInfo(liveId, emails:
         [
-            Email(liveId, "live@x.com", isVerified: true) // real ZeroIsPrimary problem
+            Email(liveId, "live@x.com", isVerified: true), // real ZeroIsPrimary problem
         ]));
 
         var mergedId = Guid.NewGuid();
@@ -201,7 +201,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         AddInfo(MakeInfo(userId, emails:
         [
             Email(userId, "a@x.com", isVerified: true, isPrimary: true),
-            Email(userId, "b@x.com", isVerified: true, isPrimary: true)
+            Email(userId, "b@x.com", isVerified: true, isPrimary: true),
         ]));
         SetOrphans();
         SetGhosts();
@@ -219,7 +219,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         AddInfo(MakeInfo(userId, emails:
         [
             Email(userId, "a@x.com", isVerified: true),
-            Email(userId, "b@x.com", isVerified: true)
+            Email(userId, "b@x.com", isVerified: true),
         ]));
         SetOrphans();
         SetGhosts();
@@ -236,7 +236,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, emails:
         [
-            Email(userId, "a@x.com", isVerified: false)
+            Email(userId, "a@x.com", isVerified: false),
         ]));
         SetOrphans();
         SetGhosts();

@@ -36,8 +36,6 @@ internal sealed class GovernanceVotesAdminController(
     public async Task<IActionResult> Create(
         AssemblyVoteDraftFormViewModel model, string? submitAction)
     {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
         if (!ModelState.IsValid)
         {
             SetError(BindingProblem());
@@ -46,14 +44,14 @@ internal sealed class GovernanceVotesAdminController(
 
         ApplyRole(model);
         var draft = model.ToDraft(orgTimeZone.Zone);
-        var (voteId, result) = await voteService.CreateDraftAsync(draft, actorId);
+        var (voteId, result) = await voteService.CreateDraftAsync(draft, CurrentUserId);
         if (voteId is null)
         {
             SetError(result switch
             {
                 AssemblyVoteActionResult.ChainLocked => ChainLockedMessage,
                 AssemblyVoteActionResult.WrongState => AgendaLockedMessage,
-                _ => await voteService.FindDraftProblemAsync(draft) ?? NotSaved
+                _ => await voteService.FindDraftProblemAsync(draft) ?? NotSaved,
             });
             return await FormAsync(CreateView, model);
         }
@@ -62,7 +60,7 @@ internal sealed class GovernanceVotesAdminController(
         // as unsaved, or a re-submit would create a second draft. It reports and redirects.
         if (IsTranslate(submitAction))
         {
-            await TranslateAsync(voteId.Value, actorId, "Draft created");
+            await TranslateAsync(voteId.Value, CurrentUserId, "Draft created");
             return BackToList(model);
         }
 
@@ -84,18 +82,16 @@ internal sealed class GovernanceVotesAdminController(
     public async Task<IActionResult> Edit(
         Guid voteId, AssemblyVoteDraftFormViewModel model, string? submitAction)
     {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
         if (!ModelState.IsValid)
             return await RedisplayEditAsync(voteId, model, BindingProblem());
 
         ApplyRole(model);
         var draft = model.ToDraft(orgTimeZone.Zone);
-        var result = await voteService.UpdateDraftAsync(voteId, draft, actorId);
+        var result = await voteService.UpdateDraftAsync(voteId, draft, CurrentUserId);
         if (result == AssemblyVoteActionResult.Ok && IsTranslate(submitAction))
         {
             // Saved already, so a translation failure reports rather than re-rendering.
-            await TranslateAsync(voteId, actorId, "Draft updated");
+            await TranslateAsync(voteId, CurrentUserId, "Draft updated");
             return BackToList(model);
         }
 
@@ -120,15 +116,13 @@ internal sealed class GovernanceVotesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid voteId, Guid assemblyId)
     {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
-        var result = await voteService.DeleteDraftAsync(voteId, actorId);
+        var result = await voteService.DeleteDraftAsync(voteId, CurrentUserId);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Draft deleted.", assemblyId),
             AssemblyVoteActionResult.NotFound => NotFound(),
             AssemblyVoteActionResult.WrongState => Error("Only a draft can be deleted.", assemblyId),
-            _ => Error("That delete was rejected.", assemblyId)
+            _ => Error("That delete was rejected.", assemblyId),
         };
     }
 
@@ -145,7 +139,7 @@ internal sealed class GovernanceVotesAdminController(
             "One linked member stands under two different keys in this assembly's ranked items. The count treats the same key as the same person, so give them one key everywhere.",
         AssemblyVoteActionResult.KeyForTwoCandidates =>
             "One key is linked to two different members in this assembly's ranked items. The count treats the same key as the same person, so give each member their own key.",
-        _ => "That draft could not be opened. An election needs a candidate, the closing time must be in the future, and the electorate cannot be empty."
+        _ => "That draft could not be opened. An election needs a candidate, the closing time must be in the future, and the electorate cannot be empty.",
     };
 
     [HttpPost("{voteId:guid}/Stop")]
@@ -153,15 +147,13 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Stop(Guid voteId, Guid assemblyId)
     {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
-        var result = await voteService.StopAsync(voteId, actorId);
+        var result = await voteService.StopAsync(voteId, CurrentUserId);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Vote closed.", assemblyId),
             AssemblyVoteActionResult.NotFound => NotFound(),
             AssemblyVoteActionResult.WrongState => Error("Only an open vote can be stopped.", assemblyId),
-            _ => Error("That vote could not be stopped.", assemblyId)
+            _ => Error("That vote could not be stopped.", assemblyId),
         };
     }
 
@@ -170,18 +162,16 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Cancel(Guid voteId, Guid assemblyId, AssemblyVoteCancelFormModel model)
     {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
         if (string.IsNullOrWhiteSpace(model.Reason))
             return Error("A cancellation reason is required.", assemblyId);
 
-        var result = await voteService.CancelAsync(voteId, model.Reason, actorId);
+        var result = await voteService.CancelAsync(voteId, model.Reason, CurrentUserId);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Vote cancelled.", assemblyId),
             AssemblyVoteActionResult.NotFound => NotFound(),
             AssemblyVoteActionResult.WrongState => Error("Only an open vote can be cancelled.", assemblyId),
-            _ => Error("A cancellation reason is required.", assemblyId)
+            _ => Error("A cancellation reason is required.", assemblyId),
         };
     }
 
@@ -190,9 +180,7 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Peek(Guid voteId)
     {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
-        var (result, elections, recorded) = await voteService.PeekAsync(voteId, actorId);
+        var (result, elections, recorded) = await voteService.PeekAsync(voteId, CurrentUserId);
         if (result is null) return NotFound();
 
         // The vote closed before the click landed (or the admin typed the URL). Nothing was
@@ -206,7 +194,7 @@ internal sealed class GovernanceVotesAdminController(
 
         // The member read supplies the option labels; it carries no tally of its own, so it
         // discloses nothing beyond the peek.
-        var vote = await voteService.GetVoteForMemberAsync(voteId, actorId);
+        var vote = await voteService.GetVoteForMemberAsync(voteId, CurrentUserId);
 
         return View("~/Views/Governance/Votes/Admin/Peek.cshtml", new AssemblyVotePeekViewModel
         {
@@ -214,7 +202,7 @@ internal sealed class GovernanceVotesAdminController(
             AssemblyId = vote?.GeneralAssemblyId,
             Result = result,
             Elections = elections,
-            Options = vote?.Options ?? []
+            Options = vote?.Options ?? [],
         });
     }
 

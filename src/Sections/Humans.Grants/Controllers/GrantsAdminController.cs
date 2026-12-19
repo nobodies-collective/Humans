@@ -27,8 +27,6 @@ internal sealed class GrantsAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is null) return Challenge();
-
         var programs = new List<ProgramInfo>();
         foreach (var program in await grants.GetProgramsAsync())
         {
@@ -38,8 +36,8 @@ internal sealed class GrantsAdminController(
         return View(new AdminIndexViewModel
         {
             Today = grants.Today,
-            Programs = programs.OrderBy(p => p.Status).ThenByDescending(p => p.Year).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList(),
-            CanAdminister = (await authorization.AuthorizeAsync(User, GrantsPolicies.Manage)).Succeeded
+            Programs = [.. programs.OrderBy(p => p.Status).ThenByDescending(p => p.Year).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)],
+            CanAdminister = (await authorization.AuthorizeAsync(User, GrantsPolicies.Manage)).Succeeded,
         });
     }
 
@@ -56,7 +54,6 @@ internal sealed class GrantsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(ProgramFormViewModel model)
     {
-        if (GetCurrentUserId() is null) return Challenge();
         if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
         var result = await grants.CreateProgramAsync(model.ToSave());
@@ -98,7 +95,6 @@ internal sealed class GrantsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid programId, ProgramFormViewModel model)
     {
-        if (GetCurrentUserId() is null) return Challenge();
         var (_, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Administer);
         if (forbidden is not null) return forbidden;
         model.Id = programId;
@@ -152,12 +148,11 @@ internal sealed class GrantsAdminController(
     private async Task<IActionResult> ManageAsync(
         Guid programId, Func<Task<(GrantMutationResult Result, string Success)>> act)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
         var (_, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Manage);
         if (forbidden is not null) return forbidden;
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed grant action on {ProgramId} by {UserId}", programId, userId);
+            logger.LogWarning("Rejected malformed grant action on {ProgramId} by {UserId}", programId, CurrentUserId);
             return BadRequest(ModelState);
         }
 
@@ -172,10 +167,9 @@ internal sealed class GrantsAdminController(
 
     private async Task<ProgramFormViewModel> FillAsync(ProgramFormViewModel model)
     {
-        model.Events = (await settings.GetAllEventSettingsAsync())
+        model.Events = [.. (await settings.GetAllEventSettingsAsync())
             .Where(e => e.Status != EventSettingsStatus.Deleted)
-            .OrderByDescending(e => e.GateOpeningDate)
-            .ToList();
+            .OrderByDescending(e => e.GateOpeningDate)];
         return model;
     }
 }

@@ -9,5 +9,5 @@ internal enum EmailProblemKind
     GhostExternalLogins = 8,
     DomainNotFound = 10,
     DomainHasNoMailServer = 11,
-    DomainLookupFailed = 12
+    DomainLookupFailed = 12,
 }

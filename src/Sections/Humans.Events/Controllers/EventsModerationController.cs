@@ -49,7 +49,7 @@ internal sealed class EventsModerationController(
             RejectedCount = counts.GetValueOrDefault(EventStatus.Rejected),
             ResubmitRequestedCount = counts.GetValueOrDefault(EventStatus.ResubmitRequested),
             WithdrawnCount = counts.GetValueOrDefault(EventStatus.Withdrawn),
-            Events = events.Select(e => BuildRow(e, tz, campsById)).ToList()
+            Events = [.. events.Select(e => BuildRow(e, tz, campsById))],
         };
 
         return View(model);
@@ -72,7 +72,6 @@ internal sealed class EventsModerationController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(ModerationActionFormModel model)
     {
-        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var guideEvent = await guide.GetEventForModerationAsync(model.EventId);
@@ -89,7 +88,7 @@ internal sealed class EventsModerationController(
         }
 
         logger.LogInformation("Moderator {UserId} withdrew event '{Title}' ({EventId})",
-            moderatorId, guideEvent.Title, model.EventId);
+            CurrentUserId, guideEvent.Title, model.EventId);
 
         SetSuccess($"Event \"{guideEvent.Title}\" withdrawn.");
         return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
@@ -133,7 +132,7 @@ internal sealed class EventsModerationController(
             Host = guideEvent.Host,
             IsRecurring = guideEvent.IsRecurring,
             RecurrenceDays = guideEvent.RecurrenceDays,
-            PriorityRank = guideEvent.PriorityRank
+            PriorityRank = guideEvent.PriorityRank,
         };
 
         if (guideEvent.CampId.HasValue)
@@ -148,8 +147,6 @@ internal sealed class EventsModerationController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Update(Guid eventId, AdminEventFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
-
         var guideEvent = await guide.GetEventForModerationAsync(eventId);
         if (guideEvent == null) return NotFound();
 
@@ -209,7 +206,7 @@ internal sealed class EventsModerationController(
 
         logger.LogInformation(
             "Moderator {UserId} edited event '{Title}' ({EventId}) in place; {Status} status preserved",
-            moderatorId, model.Title, eventId, guideEvent.Status);
+            CurrentUserId, model.Title, eventId, guideEvent.Status);
 
         SetSuccess($"Event \"{model.Title}\" updated.");
         return RedirectToAction(nameof(Index), new { tab = guideEvent.Status });
@@ -276,7 +273,6 @@ Guid? eventSettingsId = null)
 
     private async Task<IActionResult> ProcessActionAsync(Guid eventId, EventModerationActionType actionType, string? reason)
     {
-        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var guideEvent = await guide.GetEventForModerationAsync(eventId);
@@ -318,11 +314,11 @@ Guid? eventSettingsId = null)
             EventModerationActionType.Approved => "approved",
             EventModerationActionType.Rejected => "rejected",
             EventModerationActionType.ResubmitRequested => "returned for edits",
-            _ => "moderated"
+            _ => "moderated",
         };
 
         logger.LogInformation("Moderator {UserId} {Action} event '{Title}' ({EventId})",
-            moderatorId, actionLabel, guideEvent.Title, eventId);
+            CurrentUserId, actionLabel, guideEvent.Title, eventId);
 
         SetSuccess($"Event \"{guideEvent.Title}\" {actionLabel}.");
         return RedirectToAction(nameof(Index));
@@ -354,22 +350,22 @@ Guid? eventSettingsId = null)
             PriorityRank = e.PriorityRank,
             SubmittedAt = ToLocalDateTime(e.SubmittedAt, tz),
             Status = e.Status,
-            DuplicateCandidates = e.DuplicateCandidates.Select(other => new DuplicateCandidateViewModel
+            DuplicateCandidates = [.. e.DuplicateCandidates.Select(other => new DuplicateCandidateViewModel
             {
                 Title = other.Title,
                 StartAt = ToLocalDateTime(other.StartAt, tz),
                 DurationMinutes = other.DurationMinutes,
-                Status = other.Status
-            }).ToList(),
-            History = e.ModerationHistory
+                Status = other.Status,
+            })],
+            History = [.. e.ModerationHistory
                 .OrderByDescending(a => a.CreatedAt)
                 .Select(a => new ModerationHistoryItemViewModel
                 {
                     ActorUserId = a.ActorUserId,
                     Action = a.Action,
                     Reason = a.Reason,
-                    CreatedAt = ToLocalDateTime(a.CreatedAt, tz)
-                }).ToList()
+                    CreatedAt = ToLocalDateTime(a.CreatedAt, tz),
+                })],
         };
     }
 

@@ -50,7 +50,7 @@ public sealed class SurveyPreviewEmailServiceTests
                         "null-email" => null,
                         "empty-email" => "",
                         "blank-email" or "blank-email-send" => " \t ",
-                        _ => "author@example.org"
+                        _ => "author@example.org",
                     }));
             emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(new IOException("Outbox unavailable")));
@@ -68,7 +68,7 @@ public sealed class SurveyPreviewEmailServiceTests
         {
             "missing-survey" => "Surveys_PreviewNotFound",
             "missing-email" or "null-email" or "empty-email" or "blank-email" or "blank-email-send" => "Surveys_PreviewNoEmail",
-            _ => "Surveys_PreviewQueueFailed"
+            _ => "Surveys_PreviewQueueFailed",
         });
         if (!string.Equals(failure, "queue-failure", StringComparison.Ordinal))
             await emailService.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
@@ -88,7 +88,7 @@ public sealed class SurveyPreviewEmailServiceTests
         {
             Id = resolvedId,
             BurnerName = "Tester",
-            PreferredLanguage = "fr"
+            PreferredLanguage = "fr",
         }, [], [], null).WithEmail("tester@example.org");
         var surveys = Substitute.For<ISurveyService>();
         var editable = new SurveyEditInput(Text("Survey"), LocalizedText.Empty, LocalizedText.Empty,
