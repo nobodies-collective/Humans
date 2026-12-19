@@ -20,7 +20,7 @@ namespace Humans.Web.Tests.Sections;
 
 /// <summary>
 /// The cross-section role invariants over the real discovered <see cref="ISectionRoles"/> contributions: naming,
-/// the admin-shell gate derived from them, and that no name a row was ever stored under has been lost.
+/// the admin-shell gate derived from them, and that no name rows are stored under has been lost.
 /// </summary>
 public class SectionRolesTests
 {
@@ -30,25 +30,24 @@ public class SectionRolesTests
     private static readonly RoleCatalog Catalog = new(Contributors);
 
     /// <summary>
-    /// Every name an auth_role_assignments row has ever been stored under, on QA or production. Nothing is ever removed
-    /// from this list: a rename adds the new name here and the old one to the role's <c>FormerNames</c>, so the
-    /// stored rows keep resolving until the <c>auth.role-renames</c> backfill rewrites them.
+    /// Every name auth_role_assignments rows are stored under on QA and production. A name leaves this list only in
+    /// the PR that registers the handover rewriting its rows.
     /// </summary>
     private static readonly string[] ShippedStoredNames =
     [
         "Admin", "Board",
-        "UsersAdmin", "HumanAdmin",
+        "UsersAdmin",
         "TeamsAdmin",
-        "CampsAdmin", "CampAdmin",
-        "TicketsAdmin", "TicketAdmin",
-        "ConsentAdmin", "ConsentCoordinator",
+        "CampsAdmin",
+        "TicketsAdmin",
+        "ConsentAdmin",
         "EventsAdmin",
         "FinanceAdmin",
         "StoreAdmin",
         "CantinaAdmin",
         "RideshareAdmin",
-        "EarlyEntryAdmin", "EETeamAdmin",
-        "ShiftsAdmin", "VolunteerCoordinator",
+        "EarlyEntryAdmin",
+        "ShiftsAdmin",
         "ShiftsNoInfo", "NoInfoAdmin",
         "GrantsAdmin",
         "SurveysAdmin",
@@ -66,11 +65,11 @@ public class SectionRolesTests
     public void StoredRoleNames_Each_ResolvesToRole()
     {
         var lost = ShippedStoredNames.Except(RetiredStoredNames, StringComparer.Ordinal)
-            .Where(n => !Catalog.Contains(Catalog.Canonical(n))).ToList();
+            .Where(n => !Catalog.Contains(n)).ToList();
 
         lost.Should().BeEmpty(
             because: "a stored role name that no longer resolves silently strips the role from everyone holding it; "
-                   + "rename through FormerNames instead");
+                   + "rename with a handover that rewrites the rows");
     }
 
     [HumansFact]

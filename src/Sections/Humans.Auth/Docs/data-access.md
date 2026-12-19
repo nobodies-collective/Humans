@@ -53,8 +53,6 @@ Repository: `ISystemRoleRepository`.
 |-------|------------|
 | `Auth.HeldRoles` TrackedCache (`CachingSystemRoleService`, injected concretely) | yes (wholesale `Clear()` right after each repository write) |
 
-Role keys are read with every stored role name mapped to its current one (`RoleCatalog.Canonical`).
-
 Cross-section calls via `IUserService`, `ISystemTeamSync`,
 `IAuditLogService`, `INotificationEmitter`. Implements `IUserDataContributor` for GDPR exports
 and `IUserMerge` for account merges.
