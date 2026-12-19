@@ -51,7 +51,6 @@ public sealed class Section :
     ISectionMemberDashboard,
     ISectionPolicies,
     ISectionSettings,
-    ISectionBackfills,
     IUserPart
 {
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -243,24 +242,6 @@ public sealed class Section :
             .Count(p => p.EventSettingsId == activeEvent.Id && p.HasTicket && living.Contains(p.UserId));
         return new AdminTileValue(count.ToString("N0", CultureInfo.CurrentCulture), Detail: "ticket holders");
     }
-
-    internal const string EventIdsKey = "tickets.event-ids";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(EventIdsKey, "Tickets",
-            "Give every participation record the event of its year",
-            "Participation records without an event id and the year fallback that reads them",
-            EventIdsStatusAsync, ApplyEventIdsAsync),
-    ];
-
-    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Year", "Event"],
-            [.. (await sp.GetRequiredService<EventParticipationService>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
-
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<EventParticipationService>().StampEventIdsAsync(ct);
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {

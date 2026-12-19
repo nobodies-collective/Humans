@@ -43,7 +43,7 @@ Interactive map surface: a read-only overview, barrio polygon editing, and conta
 
 The internal settings read model omits storage identity and container-phase timestamps; those remain on the owned settings row for persistence and auditing.
 
-Per-event singleton controlling the placement phase and map overlays. The current event is the active one (`ISettingsService.GetActiveEventSettings()`). Reads never create the row: an event with no row reads as the unpersisted defaults; the first admin write creates it. Rows written before events had ids carry only a year: the earliest non-deleted event of that year (by gate opening) reads and adopts them, and the `city-planning.event-ids` backfill stamps them. Its retirement PR drops that year fallback.
+Per-event singleton controlling the placement phase and map overlays. The current event is the active one (`ISettingsService.GetActiveEventSettings()`). Reads never create the row: an event with no row reads as the unpersisted defaults; the first admin write creates it. A row is read only by its event id; rows from before events had ids whose year has no event carry only a year, and nothing reads them.
 
 **Table:** `city_settings`
 
@@ -272,7 +272,7 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - Atomic "save polygon + append history" write (`SavePolygonAsync`). Returns the persisted `CampPolygon` only; the history row is a side effect readable via `GetHistoryForCampSeasonAsync`. Polygon upsert and history insert happen in one unit of work.
 - Season-scoped cascade delete (`DeletePolygonsForCampSeasonsAsync`) — removes a season's polygon and its history rows in one unit of work. Reached through `ICampDeletionListener.CampSeasonsDeletingAsync` when a camp is deleted.
 - Retention delete (`DeleteHistoryBeforeAsync`) — removes history rows older than a cutoff, never a `CampPolygon`. These two are the only deletes.
-- Settings read (`GetSettingsAsync` — null when the event has no row; never writes) and upsert (`MutateSettingsAsync` — write paths only; stamps the event id and returns the row id). All field-level mutations (barrio override, barrio schedule, container phase, limit zone, official zones) flow through `MutateSettingsAsync` at the service layer. Both take a `CityPlanningEventKey` (event id, year, whether this event owns the year's unstamped rows). `GetUnstampedSettingsAsync` and `StampEventIdsAsync` serve the `city-planning.event-ids` backfill.
+- Settings read (`GetSettingsAsync` — null when the event has no row; never writes) and upsert (`MutateSettingsAsync` — write paths only; stamps the event id and returns the row id). All field-level mutations (barrio override, barrio schedule, container phase, limit zone, official zones) flow through `MutateSettingsAsync` at the service layer. Both take a `CityPlanningEventKey` (event id, and the year written on a new row).
 
 `city_camp_polygon_history` is not append-only (it is retention-bounded), but its rows are never edited: the repository exposes no `UpdateHistoryAsync` / `RemoveHistoryAsync` for a single row.
 
