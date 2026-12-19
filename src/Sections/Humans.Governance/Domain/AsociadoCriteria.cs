@@ -17,5 +17,5 @@ internal enum AsociadoCriteria
 
     RepeatAttendeeAndBurnLead = 8,
 
-    SustainedRole = 16
+    SustainedRole = 16,
 }
