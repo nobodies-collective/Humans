@@ -97,7 +97,7 @@ public class UsersAdminControllerPurgeTests
         PersonSearchMatcher.Match(target, search, PersonSearchFields.AdminAll).Should().BeNull();
         _userService.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>()).Returns([target, other]);
         _userService.SearchUsersAsync(Arg.Any<string>(), PersonSearchFields.AdminAll, int.MaxValue, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<HumanSearchResult>());
+            .Returns([]);
         _userEmails.GetNotificationEmailsByUserIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [userId] = "member@example.org" });
 

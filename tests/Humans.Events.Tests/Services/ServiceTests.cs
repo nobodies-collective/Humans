@@ -235,7 +235,7 @@ public sealed class EventServiceTests
         var burn = BurnFixtures.Burn();
         _repo.Settings = new EventGuideSettings { Id = Guid.NewGuid(), EventSettingsId = burn.Id, MaxPrintSlots = 20 };
         _burnSettings.GetEventSettingsByIdAsync(burn.Id).Returns(burn);
-        _camps.GetCampsForEventAsync(burn.Id).Returns(Array.Empty<CampInfo>());
+        _camps.GetCampsForEventAsync(burn.Id).Returns([]);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>())
             .Returns(new Dictionary<Guid, UserInfo>
             {

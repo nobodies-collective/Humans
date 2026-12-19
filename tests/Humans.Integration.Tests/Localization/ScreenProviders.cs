@@ -60,9 +60,9 @@ internal static class ScreenProviders
                 note = "Screen card purchase"
             }),
         ]);
-        card.SearchAccountsAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<PleoAccountWire>());
-        card.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<PleoCategoryWire>());
-        card.ListEmployeesAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<PleoEmployeeWire>());
+        card.SearchAccountsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        card.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns([]);
+        card.ListEmployeesAsync(Arg.Any<CancellationToken>()).Returns([]);
         card.GetBalanceAsync(Arg.Any<CancellationToken>()).Returns(new PleoBalanceWire("EUR", 500L, 500L, 0L));
         services.RemoveAll<IPleoClient>();
         services.AddSingleton(card);

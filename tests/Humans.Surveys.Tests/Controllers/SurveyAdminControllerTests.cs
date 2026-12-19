@@ -723,7 +723,7 @@ public sealed class SurveyAdminControllerTests
             .Returns(new SurveyDetail(surveyId, SurveyStatus.Open, editable, Guid.NewGuid()));
         invitations.PreviewAudienceCountAsync(surveyId, Arg.Any<CancellationToken>()).Returns(3);
         invitations.GetInviteStatusesAsync(surveyId, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<SurveyInviteStatus>());
+            .Returns([]);
         teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(new TeamInfo(
                 teamId,

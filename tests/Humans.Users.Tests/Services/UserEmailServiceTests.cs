@@ -1632,7 +1632,7 @@ public class UserEmailServiceTests
         var row = new UserEmail { Id = rowId, UserId = userId, Email = "pending@example.com" };
         _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(row);
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<UserEmail>());
+            .Returns([]);
         _userService.UpdateUserEmailAsync(userId, rowId, Arg.Any<UserEmailUpdateCommand>(), Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(false, "Users_Profile_InvalidVerificationLink"));
 

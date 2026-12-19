@@ -41,7 +41,7 @@ internal sealed record ScreenFixture(
                 .Returns("# Synthetic reference");
             guide.ListMarkdownPathsAsync(Arg.Any<CancellationToken>())
                 .Returns(((IReadOnlyList<string>)[], true));
-            guide.ListMarkdownStemsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<string>());
+            guide.ListMarkdownStemsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
             services.RemoveAll<IGuideContentSource>();
             services.AddSingleton(guide);
         });

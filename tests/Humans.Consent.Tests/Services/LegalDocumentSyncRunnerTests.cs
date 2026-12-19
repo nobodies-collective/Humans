@@ -152,7 +152,7 @@ public sealed class LegalDocumentSyncRunnerTests
         public LegalDocumentSyncRunner Runner { get; }
         public SyncRun(bool singleRecipient = false)
         {
-            Sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns(Array.Empty<LegalDocument>());
+            Sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns([]);
             Documents.GetDocumentsAsync(null, Arg.Any<CancellationToken>()).Returns([Document]);
             var users = Substitute.For<IUserService>();
             var recipients = Enumerable.Range(0, singleRecipient ? 1 : 2).Select(_ =>
@@ -280,7 +280,7 @@ public sealed class LegalDocumentSyncRunnerTests
             EffectiveFrom = document.CurrentVersion.EffectiveFrom + Duration.FromDays(1),
         });
         var sync = Substitute.For<ILegalDocumentSyncManagement>();
-        sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns(Array.Empty<LegalDocument>());
+        sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns([]);
         var documents = Substitute.For<ILegalDocumentRepository>();
         documents.GetDocumentsAsync(null, Arg.Any<CancellationToken>()).Returns([document]);
         var teams = Substitute.For<ITeamService>();

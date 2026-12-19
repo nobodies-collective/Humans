@@ -317,7 +317,7 @@ public class ScannerControllerTests
         var tickets = TicketsWithAttendee(Attendee(userId));
         var consents = Substitute.For<IConsentService>();
         consents.GetPendingDocumentNamesAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<string>());
+            .Returns([]);
 
         var ctrl = NewController(tickets, consents: consents);
 

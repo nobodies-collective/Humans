@@ -59,7 +59,7 @@ public class CantinaRosterServiceTests
 
         _shiftMgmt.GetOnSiteUserIdsAsync(
                 Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>(Array.Empty<Guid>()));
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
 
         _service = new CantinaRosterService(_shiftMgmt, _burnSettings, _userRead, _dietary, clock, _audit);
     }

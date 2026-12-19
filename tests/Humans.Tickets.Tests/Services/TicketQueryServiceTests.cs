@@ -96,9 +96,9 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     {
         var repository = Substitute.For<ITicketRepository>();
         repository.GetDashboardTotalsAsync().Returns(new TicketDashboardTotals { TicketsSold = 1, GrossRevenue = 10m });
-        repository.GetPaidOrderPaymentMethodsAsync().Returns(Array.Empty<PaidOrderPaymentMethodRow>());
-        repository.GetOrderDateAttendeeCountsAsync().Returns(Array.Empty<OrderDateAndCount>());
-        repository.GetRecentOrdersAsync(10).Returns(Array.Empty<RecentOrder>());
+        repository.GetPaidOrderPaymentMethodsAsync().Returns([]);
+        repository.GetOrderDateAttendeeCountsAsync().Returns([]);
+        repository.GetRecentOrdersAsync(10).Returns([]);
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(),
             _shiftManagementService, _auditLog, Clock, _participations, _checkout, TestTicketsCaller.Create(Caller));
@@ -171,7 +171,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         repository.CountValidAttendeesMatchedToUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns(boundary is "matched" ? 1 : 0);
         repository.GetValidAttendeeEmailsAsync(Arg.Any<CancellationToken>()).Returns(["fallback@example.org"]);
-        _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<UserInfo>());
+        _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns([]);
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService, _auditLog, Clock, _participations, _checkout, TestTicketsCaller.Create(Caller));
 

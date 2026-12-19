@@ -44,7 +44,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
 
         _identities = WorkspaceIdentityFakes.ResolvingThrough(_userService, _identityRows);
         _googleSyncLogViewer.GetForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<GoogleSyncLogView>());
+            .Returns([]);
         _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, Arg.Any<CancellationToken>())
             .Returns(SyncMode.AddAndRemove);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())

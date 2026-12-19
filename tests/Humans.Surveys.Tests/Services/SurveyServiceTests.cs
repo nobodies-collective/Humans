@@ -74,9 +74,9 @@ public class SurveyServiceTests
         _governance.GetMembershipTiersAsync(Arg.Any<CancellationToken>())
             .Returns(_ => new Dictionary<Guid, MembershipTier>(_tiers));
         _repo.GetInvitationsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<SurveyInvitation>());
+            .Returns([]);
         _repo.GetInvitationsForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<SurveyInvitation>());
+            .Returns([]);
     }
 
     private SurveyService CreateService(ILogger<SurveyService>? logger = null, ISurveyRepository? repository = null)
@@ -5018,7 +5018,7 @@ public class SurveyServiceTests
         ];
         _repo.GetByIdAsync(surveyId, Arg.Any<CancellationToken>()).Returns(survey);
         _repo.GetResponsesForResultsAsync(surveyId, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<SurveyResponse>());
+            .Returns([]);
 
         var results = await CreateResults().GetResultsAsync(
             surveyId);

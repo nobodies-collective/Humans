@@ -117,7 +117,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(user.Id)), team.Id, Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid> { user.Id });
         var resources = Substitute.For<ITeamResourceService>();
-        resources.GetTeamResourcesAsync(team.Id, Arg.Any<CancellationToken>()).Returns(Array.Empty<GoogleResourceSnapshot>());
+        resources.GetTeamResourcesAsync(team.Id, Arg.Any<CancellationToken>()).Returns([]);
 
         await CreateJob(calculator, resources).SyncVolunteersTeamAsync();
 
@@ -319,7 +319,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
         _teamService.ApplyMemberRoleChangesAsync(
                 Arg.Any<IReadOnlyCollection<(Guid TeamMemberId, TeamMemberRole Role)>>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<Guid>());
+            .Returns([]);
 
         await CreateJob().ReconcileCoordinatorRolesAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken);
 

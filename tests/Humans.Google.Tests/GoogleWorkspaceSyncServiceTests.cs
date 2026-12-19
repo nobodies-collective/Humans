@@ -1609,7 +1609,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         var userId = Guid.NewGuid();
         var actor = Guid.NewGuid();
         _teamService.GetUserTeamMembershipsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<UserTeamMembershipInfo>());
+            .Returns([]);
 
         (await _syncService.As(Caller, actor).EnqueueUserSyncAsync(userId))
             .Should().Be(0);

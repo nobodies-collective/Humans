@@ -73,7 +73,7 @@ public class ProfileEmailsControllerGridTests
             _logger,
             localizer,
             _sharedLocalizer,
-            Array.Empty<IUserEmailLock>(),
+            [],
             _authorizationService,
             _signInManager,
             Options.Create(new GoogleWorkspaceOptions()));

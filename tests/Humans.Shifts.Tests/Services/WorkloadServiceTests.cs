@@ -34,7 +34,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => GetTeamInfosAsync());
 
-        _roleService.GetRolesAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<RoleInfo>());
+        _roleService.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([]);
 
         _service = new WorkloadService(rows, _teamService, _roleService, NewDbBackedUserService(), NewCalendarResolver());
     }

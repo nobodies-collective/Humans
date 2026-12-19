@@ -64,13 +64,13 @@ public class FinanceControllerTests
         _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = Ana }, [], [], profile: null));
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<ExpenseReportDto>());
+            .Returns([]);
         _finance.GetExpenseReconAsync(Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(ExpenseRecon.Unavailable(null, "never synced"));
         _finance.GetSepaTransfersAsync(Arg.Any<CancellationToken>())
-            .Returns((Array.Empty<SepaPayoutTransferRow>(), null));
+            .Returns(([], null));
         _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns((Array.Empty<SepaPayoutTransferRow>(), null, [], null, null));
+            .Returns(([], null, [], null, null));
     }
 
     private FinanceController MakeController() =>

@@ -53,7 +53,7 @@ public sealed class VolunteerTrackingExportServiceTests
 
         var shiftMgmt = Substitute.For<IShiftManagement>();
         shiftMgmt.GetDepartmentsWithRotasAsync(EventId, Arg.Any<CancellationToken>())
-            .Returns(departments ?? Array.Empty<(Guid, string)>());
+            .Returns(departments ?? []);
         var burnSettings = Substitute.For<IBurnSettingsService>();
         burnSettings.GetByIdAsync(EventId, Arg.Any<CancellationToken>())
             .Returns(TestBurnSettings());
@@ -105,7 +105,7 @@ public sealed class VolunteerTrackingExportServiceTests
     [HumansFact]
     public async Task EmptyRange_ReturnsModelWithNoGroupsButFullMetadata()
     {
-        var (repo, shiftMgmt, burnSettings, users) = BuildMocks(shifts: Array.Empty<ConfirmedShiftRow>());
+        var (repo, shiftMgmt, burnSettings, users) = BuildMocks(shifts: []);
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
         var model = await sut.BuildAsync(BuildRequest());

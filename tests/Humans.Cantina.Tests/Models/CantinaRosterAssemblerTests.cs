@@ -24,11 +24,11 @@ public class CantinaRosterAssemblerTests
         new(
             BurnerName: burnerName,
             ArrivesOn: arrivesOn,
-            NoShift: Array.Empty<LocalDate>(),
+            NoShift: [],
             DietaryPreference: dietary,
-            Allergies: allergies ?? Array.Empty<string>(),
+            Allergies: allergies ?? [],
             AllergyOtherText: allergyOther,
-            Intolerances: intolerances ?? Array.Empty<string>(),
+            Intolerances: intolerances ?? [],
             IntoleranceOtherText: intoleranceOther);
 
     [HumansFact]
@@ -109,7 +109,7 @@ public class CantinaRosterAssemblerTests
     [HumansFact]
     public void SortForDisplay_EmptyInput_ReturnsEmpty()
     {
-        var sorted = CantinaRosterAssembler.SortForDisplay(Array.Empty<RosterPersonDto>());
+        var sorted = CantinaRosterAssembler.SortForDisplay([]);
         sorted.Should().BeEmpty();
     }
 
@@ -197,7 +197,7 @@ public class CantinaRosterAssemblerTests
     [HumansFact]
     public void WithSortedPeople_DailyEmptyOrSingle_ReturnsAsIs()
     {
-        var empty = Matrix(Array.Empty<DailyPersonRowDto>());
+        var empty = Matrix([]);
         CantinaRosterAssembler.WithSortedPeople(empty).People.Should().BeEmpty();
 
         var single = Matrix([Person("Solo")]);

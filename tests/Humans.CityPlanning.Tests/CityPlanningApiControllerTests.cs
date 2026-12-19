@@ -297,7 +297,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [HumansFact]
     public async Task GetState_NoSettingsRow_ReturnsOk()
     {
-        _campService.GetCampsForEventAsync(Event2026, Arg.Any<CancellationToken>()).Returns(Array.Empty<CampInfo>());
+        _campService.GetCampsForEventAsync(Event2026, Arg.Any<CancellationToken>()).Returns([]);
 
         var result = await CreateController().GetState();
 

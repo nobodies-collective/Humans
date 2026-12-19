@@ -85,7 +85,7 @@ public sealed class PleoSyncTests
         string currency, long minors, decimal expected, int decimals)
     {
         _entries = [Entry("currency-entry", minors: minors, currency: currency)];
-        _client.ListReceiptsAsync("currency-entry").Returns(Array.Empty<PleoReceiptWire>());
+        _client.ListReceiptsAsync("currency-entry").Returns([]);
         await SyncAsync();
 
         var page = await _service.GetEntriesPageAsync(new PleoEntriesFilter(null, null, null, false, false));

@@ -75,7 +75,7 @@ public class OnboardingWidgetControllerShiftsTests
         _burnSettings.GetActiveEventSettings()
             .Returns(BurnFixtures.Burn());
         _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<UrgentShiftInfo>());
+            .Returns([]);
 
         var result = await BuildSut(inputId).Shifts();
 

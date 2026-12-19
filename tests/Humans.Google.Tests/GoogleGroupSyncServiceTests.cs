@@ -246,7 +246,7 @@ public sealed class GoogleGroupSyncServiceTests
         StubGroup("team@nobodies.team", "group-1",
             new GroupMembership("old@nobodies.team", "groups/group-1/memberships/old"));
         _userEmailService.MatchByEmailsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<UserEmailMatch>());
+            .Returns([]);
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns(_ =>
             {

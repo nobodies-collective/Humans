@@ -207,7 +207,7 @@ internal sealed class CantinaRosterService(
         var onSiteByOffset = new Dictionary<int, IReadOnlyList<Guid>>();
 
         var shiftUserIds = burn is null
-            ? Array.Empty<Guid>()
+            ? []
             : await GetOnSiteUserIdsAsync(burn.Id, dayOffset, onSiteByOffset, ct).ConfigureAwait(false);
 
         // Arrival-day feeding: anyone whose first confirmed shift is day N+1 arrives today. A day with zero shifts can
@@ -274,7 +274,7 @@ internal sealed class CantinaRosterService(
         {
             var dayOffset = weekStartOffset + i;
             var userIds = burn is null
-                ? Array.Empty<Guid>()
+                ? []
                 : await GetOnSiteUserIdsAsync(burn.Id, dayOffset, onSiteByOffset, ct).ConfigureAwait(false);
             perDay.Add((dayOffset, userIds));
         }

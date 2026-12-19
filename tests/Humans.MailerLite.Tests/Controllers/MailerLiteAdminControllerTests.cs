@@ -198,17 +198,17 @@ public class MailerLiteAdminControllerTests
     {
         var timeout = new TaskCanceledException("MailerLite read timed out", null);
         _mlService.GetAccountSummaryAsync().Returns(new MailerLiteAccountSummary(1, 0, 0, 0, 0));
-        _mlService.ListGroupsAsync().Returns(Array.Empty<MailerLiteGroup>());
+        _mlService.ListGroupsAsync().Returns([]);
         if (boundary is MailerLiteIndexBoundary.Summary)
             _mlService.GetAccountSummaryAsync().ThrowsAsync(timeout);
         else if (boundary is MailerLiteIndexBoundary.Groups)
             _mlService.ListGroupsAsync().ThrowsAsync(timeout);
         else
             _importService.ComputeDriftAsync().ThrowsAsync(timeout);
-        _userService.GetAllUserInfosAsync().Returns(Array.Empty<UserInfo>());
+        _userService.GetAllUserInfosAsync().Returns([]);
         _prefs.GetCountAsync(MessageCategory.Marketing, false).Returns(7);
         _prefs.GetCountAsync(MessageCategory.Marketing, true).Returns(3);
-        _audienceSync.ComputeAllStatsAsync().Returns(Array.Empty<AudienceStats>());
+        _audienceSync.ComputeAllStatsAsync().Returns([]);
         var ctrl = BuildSut();
         Func<Task<IActionResult>> read = () => ctrl.Index();
 

@@ -752,7 +752,7 @@ internal sealed class Service(
         var (seasonsForYear, products, departmentIds, teamNames, _) = context;
 
         var campOrders = seasonsForYear.Count == 0
-            ? Array.Empty<Order>()
+            ? []
             : await repo.GetOrdersForCampSeasonsAsync(
                 seasonsForYear.Keys.ToList(), ct);
 

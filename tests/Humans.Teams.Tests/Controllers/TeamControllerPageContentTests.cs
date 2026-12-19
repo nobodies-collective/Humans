@@ -127,7 +127,7 @@ public class TeamControllerPageContentTests
     {
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         var pages = Substitute.For<ITeamPageService>();
-        pages.GetRosterAsync(null, null, null, Arg.Any<CancellationToken>()).Returns(Array.Empty<TeamRosterSlotSummary>());
+        pages.GetRosterAsync(null, null, null, Arg.Any<CancellationToken>()).Returns([]);
         var controller = new TeamController(
             Substitute.For<ITeamManagementService>(), pages, Substitute.For<IUserService>(),
             Substitute.For<ITeamResourceService>(), services.GetRequiredService<IStringLocalizer<TeamsResource>>(),
@@ -395,7 +395,7 @@ public class TeamControllerPageContentTests
             Guid.NewGuid(), 1, nameof(SlotPriority.Important), nameof(RolePeriod.Event), false, null, IsPublic: true);
         var visibleSlot = hiddenSlot with { TeamName = visible.Name, TeamSlug = visible.Slug };
         pages.GetRosterAsync(null, null, null, Arg.Any<CancellationToken>()).Returns([hiddenSlot, visibleSlot]);
-        pages.GetMyTeamMembershipsAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<MyTeamMembershipSummary>());
+        pages.GetMyTeamMembershipsAsync(Arg.Any<CancellationToken>()).Returns([]);
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
         if (role is not null) claims.Add(new Claim(ClaimTypes.Role, role));
         var controller = new TeamController(
