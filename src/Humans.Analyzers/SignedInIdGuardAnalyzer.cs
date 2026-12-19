@@ -7,8 +7,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Humans.Analyzers;
 
 /// <summary>
-/// HUM0074 — in a <c>HumansControllerBase</c> controller, <c>if (GetCurrentUserId() is not { } id)</c> answers
-/// <c>Challenge()</c>, never <c>NotFound()</c>, <c>Unauthorized()</c> or <c>Forbid()</c>.
+/// HUM0074 — in a <c>HumansControllerBase</c> controller, the nullable <c>GetCurrentUserId()</c> is for
+/// <c>[AllowAnonymous]</c> actions. Behind <c>[Authorize]</c> the id is never missing: read <c>CurrentUserId</c>.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SignedInIdGuardAnalyzer : DiagnosticAnalyzer
@@ -17,19 +17,16 @@ public sealed class SignedInIdGuardAnalyzer : DiagnosticAnalyzer
 
     private const string ControllerBase = "Humans.Base.Controllers.HumansControllerBase";
 
-    private static readonly ImmutableHashSet<string> WrongAnswers =
-        ImmutableHashSet.Create(StringComparer.Ordinal, "NotFound", "Unauthorized", "Forbid");
-
     public static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
-        title: "Missing signed-in id answered with something other than Challenge()",
-        messageFormat: "A missing signed-in id answers Challenge(), not {0}()",
+        title: "Nullable signed-in id read behind [Authorize]",
+        messageFormat: "Behind [Authorize] the signed-in id is never missing: read CurrentUserId. GetCurrentUserId() is for [AllowAnonymous] actions.",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Behind [Authorize] the signed-in id is never missing, so the guard's answer is never seen; one fixed " +
-            "answer keeps every author from choosing another. Challenge() is the one that means \"sign in\".");
+            "A nullable id makes every action guard a case that cannot happen, and every author pick their own " +
+            "answer for it. CurrentUserId has no null case to answer.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
@@ -37,33 +34,51 @@ public sealed class SignedInIdGuardAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSyntaxNodeAction(AnalyzeIf, SyntaxKind.IfStatement);
+        context.RegisterSyntaxNodeAction(AnalyzeInvocation, SyntaxKind.InvocationExpression);
     }
 
-    private static void AnalyzeIf(SyntaxNodeAnalysisContext context)
+    private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
     {
-        var ifStatement = (IfStatementSyntax)context.Node;
-        if (ifStatement.Condition is not IsPatternExpressionSyntax
-            {
-                Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetCurrentUserId" } },
-                Pattern: UnaryPatternSyntax { Pattern: RecursivePatternSyntax },
-            })
-            return;
-
-        var returned = ifStatement.Statement switch
+        var invocation = (InvocationExpressionSyntax)context.Node;
+        var name = invocation.Expression switch
         {
-            ReturnStatementSyntax r => r.Expression,
-            BlockSyntax { Statements.Count: 1 } block when block.Statements[0] is ReturnStatementSyntax r => r.Expression,
+            IdentifierNameSyntax direct => direct,
+            MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax or BaseExpressionSyntax, Name: IdentifierNameSyntax qualified } => qualified,
             _ => null,
         };
-        if (returned is TupleExpressionSyntax tuple)
-            returned = tuple.Arguments[0].Expression;
-        if (returned is not InvocationExpressionSyntax { Expression: IdentifierNameSyntax answer, ArgumentList.Arguments.Count: 0 }
-            || !WrongAnswers.Contains(answer.Identifier.ValueText)
-            || !DerivesFromControllerBase(context.ContainingSymbol?.ContainingType))
+        if (name is null
+            || !string.Equals(name.Identifier.ValueText, "GetCurrentUserId", StringComparison.Ordinal)
+            || invocation.ArgumentList.Arguments.Count != 0)
             return;
 
-        context.ReportDiagnostic(Diagnostic.Create(Rule, answer.GetLocation(), answer.Identifier.ValueText));
+        var member = context.ContainingSymbol;
+        while (member is IMethodSymbol { MethodKind: MethodKind.LocalFunction or MethodKind.AnonymousFunction })
+            member = member.ContainingSymbol;
+
+        var type = member?.ContainingType;
+        if (!DerivesFromControllerBase(type) || AllowsAnonymous(member))
+            return;
+        for (var t = type; t is not null; t = t.BaseType)
+        {
+            if (AllowsAnonymous(t))
+                return;
+        }
+
+        context.ReportDiagnostic(Diagnostic.Create(Rule, name.GetLocation()));
+    }
+
+    private static bool AllowsAnonymous(ISymbol? symbol)
+    {
+        if (symbol is null)
+            return false;
+
+        foreach (var attribute in symbol.GetAttributes())
+        {
+            if (string.Equals(attribute.AttributeClass?.Name, "AllowAnonymousAttribute", StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
     }
 
     private static bool DerivesFromControllerBase(INamedTypeSymbol? type)

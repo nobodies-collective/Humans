@@ -6,25 +6,22 @@ public class SignedInIdGuardAnalyzerTests
 {
     private const string Source = """
         using System;
+        using Microsoft.AspNetCore.Authorization;
+
+        namespace Microsoft.AspNetCore.Authorization
+        {
+            public sealed class AllowAnonymousAttribute : Attribute { }
+        }
 
         namespace Humans.Base.Controllers
         {
-            public interface IActionResult { }
-
-            public abstract class Controller
+            public abstract class HumansControllerBase
             {
-                protected IActionResult Challenge() => null!;
-                protected IActionResult NotFound() => null!;
-                protected IActionResult Unauthorized() => null!;
-                protected IActionResult Forbid() => null!;
-            }
-
-            public abstract class HumansControllerBase : Controller
-            {
+                protected Guid CurrentUserId => Guid.Empty;
                 protected Guid? GetCurrentUserId() => null;
             }
 
-            public abstract class ApiControllerBase : Controller
+            public abstract class ApiControllerBase
             {
                 protected Guid? GetCurrentUserId() => null;
             }
@@ -36,31 +33,31 @@ public class SignedInIdGuardAnalyzerTests
 
             internal sealed class TeamController : HumansControllerBase
             {
-                public IActionResult A() { if (GetCurrentUserId() is not { } id) return NotFound(); return Challenge(); }
-                public IActionResult B()
-                {
-                    if (GetCurrentUserId() is not { } id)
-                    {
-                        return Unauthorized();
-                    }
-                    return Challenge();
-                }
-                public (IActionResult?, Guid) C() { if (GetCurrentUserId() is not { } id) return (Forbid(), default); return (null, id); }
-                public IActionResult D() { if (GetCurrentUserId() is not { } id) return Challenge(); return NotFound(); }
+                public bool Guarded() { if (GetCurrentUserId() is not { } id) return false; return id != Guid.Empty; }
+                public Guid? Passed() => GetCurrentUserId();
+                public Func<Guid?> InLambda() => () => this.GetCurrentUserId();
+                public Guid Direct() => CurrentUserId;
+                [AllowAnonymous] public bool Visitor() => GetCurrentUserId() is null;
+            }
+
+            [AllowAnonymous]
+            internal sealed class PublicTeamController : HumansControllerBase
+            {
+                public bool Visitor() => GetCurrentUserId() is null;
             }
 
             internal sealed class TeamApiController : ApiControllerBase
             {
-                public IActionResult E() { if (GetCurrentUserId() is not { } id) return Unauthorized(); return NotFound(); }
+                public bool Caller() => GetCurrentUserId() is null;
             }
         }
         """;
 
     [HumansFact]
-    public async Task Analyze_GuardAnswersOtherThanChallenge_Fires()
+    public async Task Analyze_NullableIdBehindAuthorize_Fires()
     {
         var diagnostics = await AnalyzerTestHarness.RunAsync(new SignedInIdGuardAnalyzer(), "Humans.Teams", Source);
 
-        diagnostics.Select(d => d.Location.GetLineSpan().StartLinePosition.Line).Should().BeEquivalentTo([31, 36, 40]);
+        diagnostics.Select(d => d.Location.GetLineSpan().StartLinePosition.Line).Should().BeEquivalentTo([28, 29, 30]);
     }
 }
