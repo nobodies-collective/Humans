@@ -62,7 +62,10 @@ public class TrackedCache<TKey, TValue>(string name, bool warmOnStartup, ILogger
     /// concurrent mutation — used by cascading-eviction paths that need to
     /// walk one cache to decide what to invalidate in another.
     /// </summary>
-    public KeyValuePair<TKey, TValue>[] Snapshot() => [.. _dict];
+    // ConcurrentDictionary.ToArray copies under every lock; a spread reads Count, then copies, and can throw between.
+#pragma warning disable IDE0305
+    public KeyValuePair<TKey, TValue>[] Snapshot() => _dict.ToArray();
+#pragma warning restore IDE0305
 
     /// <summary>
     /// Cache lookup. Increments <see cref="Hits"/> on success,
