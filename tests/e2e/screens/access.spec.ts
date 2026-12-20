@@ -15,7 +15,7 @@ async function denied(page: Page, path: string, slug: string) {
   expect((await from!.response())?.status()).toBe(302);
   expect(response?.headers()['x-screen-actor']).toBe(manifest.fixture.people[slug]);
   expect(response?.headers()['x-screen-action']).toBe('Account/AccessDenied');
-  await expect(page.locator('h1.text-danger')).toHaveText('Access Denied');
+  await expect(page.locator('.page-hero-danger h1.page-hero-title')).toHaveText('Access Denied');
   await expect(page.locator('form[action^="/Consent/ReviewQueue/"]')).toHaveCount(0);
 }
 
