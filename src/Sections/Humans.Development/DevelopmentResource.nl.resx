@@ -1999,4 +1999,10 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_NotShown_PhoneCards" xml:space="preserve">
     <value>de kaarten verschijnen alleen onder 768px breedte; verklein het venster bij de mobiele kaartweergave op /Development/Components.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR99" xml:space="preserve">
+    <value>De mediaevalcijfers van de displayschreef: 110 leest als ‘IIo’.</value>
+  </data>
+  <data name="Development_NotShown_FloatingControl" xml:space="preserve">
+    <value>een zwevend bedieningselement bedekt de pagina eromheen, niet een voorbeeld op halve breedte.</value>
+  </data>
 </root>

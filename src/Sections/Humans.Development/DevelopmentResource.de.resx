@@ -1999,4 +1999,10 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_NotShown_PhoneCards" xml:space="preserve">
     <value>die Karten erscheinen nur unter 768px Breite; verkleinere das Fenster bei der Kartenansicht für Mobiltelefone unter /Development/Components.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR99" xml:space="preserve">
+    <value>Die Mediävalziffern der Display-Serif: 110 liest sich wie „IIo“.</value>
+  </data>
+  <data name="Development_NotShown_FloatingControl" xml:space="preserve">
+    <value>ein schwebendes Bedienelement verdeckt die Seite um es herum, nicht ein Beispiel in halber Breite.</value>
+  </data>
 </root>
