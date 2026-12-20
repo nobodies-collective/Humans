@@ -12,7 +12,7 @@ namespace Humans.Expenses.Models;
 internal enum ExpenseReviewMark
 {
     /// <summary>The report's endorser is its submitter.</summary>
-    SelfEndorsed
+    SelfEndorsed,
 }
 
 internal sealed class ExpensesIndexViewModel
