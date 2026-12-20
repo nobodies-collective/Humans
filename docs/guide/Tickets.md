@@ -111,7 +111,7 @@ Selecting a new event does not copy attendance from a previous one. Ask the tick
 
 ### Backfilling participation
 
-When you import historical attendance from outside the vendor (e.g. from a previous year's spreadsheet), Admins can paste a CSV of `UserId,Status` rows at `/Tickets/Participation/Backfill`. The page is scoped to the active event year. Tickets Admin and Board do not have access to this page.
+When you import historical attendance from outside the vendor (e.g. from a previous year's spreadsheet), Admins can paste a CSV of `UserId,Status` rows at `/Tickets/Participation/Backfill`. Choose the event on the page (the active one is preselected); a preview comes before anything is applied. Tickets Admin and Board do not have access to this page.
 
 ### Import attendee contacts
 

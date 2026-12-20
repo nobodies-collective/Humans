@@ -14,10 +14,10 @@
 # The in-app AI helper
 
 See the round **help button** in the bottom-right corner of the app (it's got a
-question mark on it)? Tap it and you'll get a short menu: **talk with the AI
-helper** — a friendly chat assistant that can answer questions about the app and
-your account — plus **create an issue** for when something's broken or you have
-an idea.
+question mark on it)? Tap it and you'll get a short menu: **Talk with the
+Assistant** — a friendly chat assistant (the AI helper) that can answer questions
+about the app and your account — plus **Create issue** for when something's
+broken or you have an idea.
 
 Think of it as someone who has read this whole guide and knows your account, who
 you can ask things in plain words like *"how do I sign up for a shift?"* or
@@ -48,7 +48,7 @@ have to use it, and everything in the app works without it.
 Worth knowing, in plain terms:
 
 - Your chats are **saved to your own history** so you can look back at them. The
-  chat panel has a link to your past conversations.
+  chat panel has a **My conversations** link to your past conversations.
 - Organizers can review conversations to keep the helper working well and to keep
   everyone safe — so treat it like a message to the org, not a private diary.
 - **Don't paste passwords or anything secret** into it. It never needs them.
@@ -66,7 +66,7 @@ Worth knowing, in plain terms:
 | Will it do things for me? | No. It can tee things up, but you press the button |
 | Can it see my stuff? | It knows your account so it can help (your teams, shifts, tickets, to-dos). It can't see your passwords |
 | It gave me a wrong answer | It happens — check with your coordinator, or file an issue via the same help button so it gets fixed |
-| I'd rather just report a bug | Same help button → "Create issue" files it for the team |
+| I'd rather just report a bug | Same help button → **Create issue** files it for the team |
 
 ## Related
 

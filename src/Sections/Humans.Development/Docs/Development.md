@@ -101,7 +101,7 @@ Dev login and all routes under `/Development/Seed` require the dev-auth gate. Th
 ## Triggers
 
 - `GET /dev/login/{persona}` seeds or repairs the persona, then signs in.
-- `POST /Development/Seed/demo` enqueues `DemoWorldJob`. The budget and camp-role actions seed on demand.
+- `POST /Development/Seed/demo` starts `DemoWorldJob` through Cron's `ICronRunNow`. The budget and camp-role actions seed on demand.
 - `POST /Development/Seed/scrub-contacts` blanks real accounts' contact details in the request.
 - Nothing here runs on a schedule and nothing subscribes to another section's events.
 

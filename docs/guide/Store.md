@@ -10,18 +10,18 @@
 
 ## What this section is for
 
-The Store is where camp leads order supplies and services for their camp — things like water, ice, and tokens — from a catalogue set up for each event year. Each order belongs to a specific camp's season and is paid by card through Stripe checkout (a bank debit mandate also works).
+The Store is where camp leads order supplies and services for their camp — things like water, ice, and tokens — from a catalogue set up for each event. Each order belongs to a specific camp's season and is paid by card through Stripe checkout (a bank debit mandate also works).
 
 Store Admin and Finance Admin look after the catalogue, keep an eye on orders, and handle the money side.
 
 ## Key pages at a glance
 
-- **Camp orders** (`/Store`) — browse this year's catalogue and manage your camp's orders
+- **Camp orders** (`/Store`) — browse the current event's catalogue and manage your camp's orders
 - **Order detail** (`/Store/Order/{id}`) — an order's items, balance, and payment status; pay by card from here
 - **Catalogue** (`/Store/Admin/Catalog`) — create and manage products (Store Admin, Finance Admin, Admin; Board read-only)
 - **Add / edit a product** (`/Store/Admin/Catalog/Edit`) — product form: name, description, price, VAT, optional deposit, ordering deadline, Holded income, cost and dept-transfer accounts (Store Admin, Finance Admin, Admin)
-- **Map accounts** (`/Store/Admin/Catalog/Accounts`): set the Holded accounts for every product of a year on one page (Store Admin, Finance Admin, Admin)
-- **Summary report** (`/Store/Admin/Summary`) — totals by camp and by product for a year (Store Admin, Finance Admin, Admin; Board read-only)
+- **Map accounts** (`/Store/Admin/Catalog/Accounts`): set the Holded accounts for every product of an event on one page (Store Admin, Finance Admin, Admin)
+- **Summary report** (`/Store/Admin/Summary`) — totals by camp and by product for an event (Store Admin, Finance Admin, Admin; Board read-only)
 - **Stripe payments** (`/Store/Admin/Payments`) — reconcile card payments against the ledger and record any that weren't picked up automatically (Store Admin, Finance Admin, Admin; Board read-only)
 - **Team transfers** (`/Store/Admin/Transfers`): book department orders into Holded as internal transfers, month by month (Store Admin, Finance Admin, Admin; Board read-only)
 - **Order years** (`/Store/Admin/OrderYears`) — give legacy orders with no recorded year their year, resolved from their camp season (Store Admin, Finance Admin, Admin; Board read-only)
@@ -30,11 +30,11 @@ Store Admin and Finance Admin look after the catalogue, keep an eye on orders, a
 
 ### Browse and start an order
 
-Go to `/Store` to see what's available for your camp this year. Prices are shown VAT-inclusive as the headline amount, with the net price and VAT rate underneath. Start a new order and add items for what you need. While your order is still open it tracks the current catalogue price, so if a price changes the order updates to match; once an invoice is issued the prices are frozen as shown at that point. (Your order page lists any catalogue price changes that have happened since you started it.)
+Go to `/Store` to see what's available for your camp this event. Prices are shown VAT-inclusive as the headline amount, with the net price and VAT rate underneath. Start a new order and add items for what you need. While your order is still open it tracks the current catalogue price, so if a price changes the order updates to match; once an invoice is issued the prices are frozen as shown at that point. (Your order page lists any catalogue price changes that have happened since you started it.)
 
 Each camp season has a single order.
 
-People with the **Order for the team** permission on a department (a top-level team) can order for their department from the same page, one order per department per year. Department orders are non-billable: there is no Pay button, billing details or invoice.
+People with the **Order for the team** permission on a department (a top-level team) can order for their department from the same page, one order per department per event. Department orders are non-billable: there is no Pay button, billing details or invoice.
 
 ### Add and remove items
 
@@ -52,15 +52,15 @@ From your order's detail page, use **Pay** to pay by card — the payment is rec
 
 ## As a Board member / Admin (Store Admin)
 
-The tasks below need the **Store Admin**, **Finance Admin**, or **Admin** role. Board members can open the catalogue, summary, payments, order-years and payment-methods pages read-only, but can't change anything. Within the Store, a Store Admin can do everything a Finance Admin can. All of these pages are reached from the Store section of the admin sidebar.
+The tasks below need the **Store Admin**, **Finance Admin**, or **Admin** role. Board members can open the catalogue, summary, payments, transfers and order-years pages read-only, but can't change anything. Within the Store, a Store Admin can do everything a Finance Admin can. All of these pages are reached from the Store section of the admin sidebar.
 
 ### Manage the catalogue
 
-Go to `/Store/Admin/Catalog` to see all products, and add or edit one at `/Store/Admin/Catalog/Edit`. Each product has a name, description, unit price (EUR), VAT rate, an optional per-unit deposit, an ordering deadline, and an active/inactive switch. The product form shows both an ex-VAT and an incl-VAT price field — enter either and the other updates automatically. Each product also carries Holded accounts, each picked from a searchable list of the org's chart: the **income account** your accountant issued for that item, so its sales land in their own line in the books and you can read per-item break-even straight off the ledger; the **cost account**; and the **dept transfers** account that department orders are booked against. An item without an income account can't be invoiced, and one without a dept transfers account isn't booked for departments. The catalogue list shows ✓ when a product has all three, else "missing"; **Map accounts** sets them for the whole year's catalogue on one page. Switching a product off hides it from new orders without touching orders that already include it. Products belong to a year — the current event year decides which catalogue is live.
+Go to `/Store/Admin/Catalog` to see all products, and add or edit one at `/Store/Admin/Catalog/Edit`. Each product has a name, description, unit price (EUR), VAT rate, an optional per-unit deposit, an ordering deadline, and an active/inactive switch. The product form shows both an ex-VAT and an incl-VAT price field — enter either and the other updates automatically. Each product also carries Holded accounts, each picked from a searchable list of the org's chart: the **income account** your accountant issued for that item, so its sales land in their own line in the books and you can read per-item break-even straight off the ledger; the **cost account**; and the **dept transfers** account that department orders are booked against. An item without an income account can't be invoiced, and one without a dept transfers account isn't booked for departments. The catalogue list shows ✓ when a product has all three, else "missing"; **Map accounts** sets them for the whole year's catalogue on one page. Switching a product off hides it from new orders without touching orders that already include it. Products belong to an event — the catalogue page has an Event selector, and the active event decides which catalogue is live. With no active event there is nothing to order.
 
 ### Summary report
 
-`/Store/Admin/Summary` totals up orders by camp and by product for a chosen year, including a camps-by-products grid.
+`/Store/Admin/Summary` totals up orders by camp and by product for a chosen event, including a camps-by-products grid.
 
 ### Stripe payments
 

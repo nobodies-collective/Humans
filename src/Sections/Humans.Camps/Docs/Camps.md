@@ -226,11 +226,11 @@ Admin pages live under `/Camps/Admin/*` — never `/Admin/Camps/*` (per `docs/ar
 
 - Roster shift-count badges distinguish two, three, four and five-or-more signups with 25%, 50%, 75% and solid green backgrounds; their explicit text-color utilities retain readable labels.
 
-- Camp management, event submission and coordinator-based compliance access resolve the cookie identity through `IUserService` before checking the surviving account's roles. Missing accounts and roles held only by a stale alias grant no membership-based access. Existing administrator and Board bypasses are unchanged.
+- Camp management and event submission resolve the cookie identity through `IUserService` before checking the surviving account's roles. Missing accounts and roles held only by a stale alias grant no membership-based access. Coordinator-based compliance access asks Shifts' `CanManageOrApproveAnyShiftsAsync`, which reads the caller itself. Existing administrator and Board bypasses are unchanged.
 
 - Section-owned resource keys use `Camps_` in all supported cultures. Reflection-resolved enum keys retain their names; shared `Camp_Plural` stays in `SharedResource`.
 
-- Admin camp CSV downloads record `CampsExported` with the resolved authenticated actor, public year and emitted data-row count, including empty/repeated downloads. Merged sessions use the surviving account ID; missing accounts return 401 before export data is read. Camps without a season produce no row and are not counted; existing contact/lead columns and CampsAdmin/Admin access are preserved.
+- Admin camp CSV downloads record `CampsExported` with the signed-in actor, public year and emitted data-row count, including empty/repeated downloads. Camps without a season produce no row and are not counted; existing contact/lead columns and CampsAdmin/Admin access are preserved.
 
 Admin season opening, name-lock-date changes and EE slot-cap updates require their numeric form fields and reject missing or malformed numbers with HTTP 400 before mutation. An explicitly submitted zero remains a valid EE cap.
 

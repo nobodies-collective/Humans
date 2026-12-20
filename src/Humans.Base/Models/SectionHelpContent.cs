@@ -54,8 +54,9 @@ public static class SectionHelpContent
         **Q: How do I sign up for a shift?**
         Browse open shifts at /Shifts, hit Sign Up on the slot (or "Sign up for N dates" for a
         multi-day block). You will get a confirmation showing the phase, dates, and when you are
-        expected on site. Most shifts confirm immediately; some need coordinator approval. A coordinator
-        can also "voluntell" (directly assign) you.
+        expected on site. Most shifts confirm immediately; some need coordinator approval, and you get an
+        in-app notice at /Notifications when it is approved or refused. A coordinator can also
+        "voluntell" (directly assign) you.
 
         **Q: How do I cancel / decline / withdraw from a shift? (I signed up by mistake)**
         Open /Shifts/Mine and confirm Bail or Withdraw. A multi-day block goes together.
@@ -84,7 +85,8 @@ public static class SectionHelpContent
         **Q: How do I read messages sent to me / where is my inbox?**
         Profile messages go to your email. Check /Profile/Me/Emails for the address. You can
         reply by email only when the sender includes contact info. In-app notifications are
-        separate and appear at /Notifications.
+        separate and appear at /Notifications, with tabs for Unread, My work (actions waiting for you)
+        and History.
 
         **Q: Why does the "Send <name> a message" button appear on some profiles but not others?**
         It shows only when all three are true: it is not your own profile; the person has no email

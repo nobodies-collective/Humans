@@ -359,7 +359,7 @@ which owns recipient-culture copy and best-effort delivery without a separate DI
   cache at this scale, cleared on any write, is acceptable rather than tracking per-event
   invalidation keys.
 - **Display stitching** — cross-section display data resolves through `IUserService.GetUserInfosAsync`.
-- **Cross-section calls** — `IUserService`, `ISettingsService`, `INotificationEmitter`, `IAuditLogService`, `IClock` (NodaTime).
+- **Cross-section calls** — `IUserService`, `ISettingsService`, `ICurrentUserContext`, `ISystemRoleService`, `INotificationEmitter`, `INotificationAutoResolve`, `IAuditLogService`, `IClock` (NodaTime).
 - **Architecture test** — `tests/Humans.Rideshare.Tests/RideshareArchitectureTests.cs` pins the service/repository split, the canonical `Rideshare` / `api/rideshare` route names, and the caching-decorator shape.
 
 ### Routing provider

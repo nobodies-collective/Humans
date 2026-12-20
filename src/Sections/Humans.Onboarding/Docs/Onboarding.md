@@ -81,7 +81,7 @@ Board voting is Governance's: `/Governance/BoardVoting`. Onboarding does not con
 | Unauthenticated visitor | Sign up via Google OAuth (or sign-in link) |
 | Authenticated human (pre-approval) | Complete profile, sign legal documents, submit a tier application (optional), file an issue (the Help widget renders pre-approval, so `Issues` is exempt from the membership gate) |
 | ConsentAdmin | Reject signups from Consent's review queue, which calls `IOnboardingIntake.RejectSignupAsync` (`PolicyNames.ConsentAdminBoardOrAdmin`) |
-| Board, Admin | All ConsentAdmin capabilities. Board voting on Colaborador/Asociado tier applications is Board+Admin only (`PolicyNames.BoardOrAdmin` / `PolicyNames.BoardOnly`). |
+| Board, Admin | All ConsentAdmin capabilities. Board voting on Colaborador/Asociado tier applications: the voting pages are Board+Admin (`PolicyNames.BoardOrAdmin`), casting a vote is Board only (`PolicyNames.BoardOnly`), finalizing is Admin only (`PolicyNames.AdminOnly`). |
 | UsersAdmin | No review-queue access; can reject a signup from the human admin page (`UsersPolicies.Manage`). `RejectSignupAsync` itself reads the signed-in caller and accepts Consent Admin, Users Admin, Board or Admin, whichever page called it. |
 
 ## Invariants
@@ -109,7 +109,7 @@ Board voting is Governance's: `/Governance/BoardVoting`. Onboarding does not con
 - Shifts enforces `UserState.Active` for self-signups from the widget. Saving required names makes a new account eligible before consents; suspended, rejected, deletion-pending and terminal accounts cannot use those exempt endpoints to create signups.
 - Volunteers admission is `HasRequiredNameFields && !IsSuspended && !review.IsRejected && HasAllRequiredConsentsForTeam(Volunteers)` — **name + consents**. The review's `Status` (incl. `Flagged`) and `IsApproved` are NOT consulted. Suspension and rejection remain the CC's kick-out levers: `RejectSignupAsync` records the rejection (`IConsentWrite.RecordRejectionAsync`, then `IUserWrite.SetRejectedAsync`) then calls `ISystemTeamSync.SyncMembershipForUserAsync`, so reject removes the user from Volunteers. A retry after only the Consent write landed (Consent answers `AlreadyRejected`, Users state not yet `Rejected`) finishes the state, audit, deprovision and notices with the recorded reason and reviewer; once the state is `Rejected`, a reject is refused with `AlreadyRejected` and writes nothing. Consent's flag is annotation-only and does not deprovision.
 - Roles do not bypass the `UserState` access gate. Admin and coordinator tools require both `UserState.Active` and the relevant role/policy.
-- OAuth login checks verified UserEmails, unverified UserEmails, and User.Email before creating a new account — preventing duplicate accounts when the same email exists on another user in any form.
+- OAuth login checks verified UserEmails, unverified UserEmails, and User.Email before creating a new account — preventing duplicate accounts when the same email exists on another user in any form. An address on Users' erased-address list is refused at sign-up (Google or sign-in link).
 - `OnboardingService` depends only on interfaces — no `DbContext`, `IDbContextFactory`, `DbSet<T>`, `IMemoryCache`, `IFullProfileInvalidator`, or repository.
 - **No leaf-to-director callbacks.** Neither `ProfileService` nor `ConsentService` depends on `IOnboardingService`. The write reports (`ProfileSavedAsync`, `ConsentSignedAsync`) are declared on `IOnboardingIntake` (the leaf); `IOnboardingService` extends `IOnboardingIntake`. `ConsentController.Submit`, `ProfileController.Edit POST` and the reject actions of Consent's `ConsentReviewQueueController` and Users' `UsersAdminController` inject the leaf; the section's own `OnboardingWidgetController` injects `IOnboardingService`. Each controller (`ConsentController.Submit`, `ProfileController.Edit POST`, `OnboardingWidgetController.Names`) reports its write after the leaf write completes and sequences nothing itself. Director-to-leaf is one-way: `OnboardingService` writes through the owning leaf service during reject and during the threshold check, never the reverse. There is no admin-initiated volunteer approval: admission is name + consents, reconciled by `SystemTeamSyncJob`.
 - Onboarding is completed via the `/OnboardingWidget` guided flow (Names → Shifts → Consents). Volunteers admission is reconciled by `SystemTeamSyncJob` on name + consents — `ConsentService.SubmitConsentAsync` fires no per-user team sync, so admission is eventually consistent via the batch job; access never depends on it.
@@ -118,7 +118,7 @@ Board voting is Governance's: `/Governance/BoardVoting`. Onboarding does not con
 
 ## Negative Access Rules
 
-- ConsentAdmin **cannot** cast Board votes on tier applications and **cannot** finalize tier-application Approve/Reject decisions (Board+Admin only via `GovernanceBoardVotingController.Vote` / `Finalize`).
+- ConsentAdmin **cannot** cast Board votes on tier applications and **cannot** finalize tier-application Approve/Reject decisions (`GovernanceBoardVotingController.Vote` is Board only, `Finalize` Admin only).
 - Regular humans still onboarding **cannot** access most of the application (teams, shifts, budget, tickets, governance, etc.) until they enter their legal name (`UserState.Active`).
 - Profileless accounts **cannot** access the Home dashboard, City Planning, Budget, Shifts, Governance, or any member-only features. They are redirected to the name form, not to the Guest dashboard — `NameRequiredFilter` runs before `MembershipRequiredFilter` and does not exempt `Guest`. **Exception:** profileless mid-widget users see the priority-shift list rendered inside `/OnboardingWidget` Step 2; direct navigation to `/Shifts` still routes them through the membership filter as today.
 
@@ -147,7 +147,7 @@ Board voting is Governance's: `/Governance/BoardVoting`. Onboarding does not con
 ## Architecture
 
 **Owning services:** `OnboardingService` (intake funnel only).
-**Sibling services in the three-concerns split:** `HumanLifecycleService` (state-machine), `ApplicationDecisionService` (board voting), `AccountDeletionService` (cascade — single entry point for `RequestDeletionAsync` and `CancelDeletionAsync`; both Gdpr's `MemberDataController` and `GuestDataController` deletion actions call through it; ticket-hold + 30-day-grace fields written atomically, see the cascade section of `src/Sections/Humans.Users/Docs/Users.md`).
+**Sibling services in the three-concerns split:** `HumanLifecycleService` (state-machine), `ApplicationDecisionService` (board voting), `AccountDeletionService` (cascade — single entry point for `RequestDeletionAsync` and `CancelDeletionAsync`; both Gdpr's `MemberDataController` and `GuestDataController` deletion actions call through it; ticket-hold + grace-period fields written atomically, see the cascade section of `src/Sections/Humans.Users/Docs/Users.md`).
 **Owned tables:** None — orchestrator over Profiles, Consent, Teams, Governance.
 
 ### G5 shape

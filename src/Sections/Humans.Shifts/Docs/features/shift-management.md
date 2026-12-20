@@ -23,7 +23,7 @@ Shifts lets coordinators staff multi-day events and volunteers find work across 
 ## User Stories
 
 ### US-25.1: Admin Configures Event
-Configure the event calendar at `/Settings#event` and Shifts' browsing switch, sub-periods, volunteer cap and reminder timing at `/Settings#shifts`.
+Configure the event calendar at `/Settings#event` and Shifts' browsing switch and build sub-periods at `/Settings#shifts`.
 
 **Copy an earlier plan.** An Admin opens `/Shifts/Admin/Copy` and chooses an earlier source for the active event. The most recent event may be first in the list. The Admin must still select one. An invalid source or missing target leaves the plan untouched.
 

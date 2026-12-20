@@ -60,6 +60,8 @@ You have two ways to create an account:
 - **Google OAuth.** Click "Sign in with Google" on the login page. Your display name comes across automatically. If you already have an account with the same email — verified or not — Google sign-in links to it rather than creating a duplicate (the OAuth callback checks verified UserEmails, then unverified UserEmails, then `User.Email`).
 - **Sign-in link.** Enter your email and click "Send me a sign-in link". You receive a one-time link that expires in 15 minutes. If no account exists yet, the same flow creates one (via the "Complete signup" page) and asks you for a burner name and your first and last name. To prevent email-scanner replay, the link goes to a landing page with a confirm button — clicking the button is what actually signs you in.
 
+A new account starts in the language the sign-up page was shown in; existing accounts keep their own choice.
+
 If your email was imported from a mailing list, your account already exists and clicking your first sign-in link claims it.
 
 ### 2. Work through the guided flow

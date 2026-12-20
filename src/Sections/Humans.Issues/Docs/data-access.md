@@ -27,7 +27,8 @@ the section's own `IssuesEmails` builder, `INotificationEmitter`, `INotification
 `IIssueQueueOwner` DI discovered — each owning section declares its own queue
 key and roles, so Issues names no section. Implements `IUserDataContributor`,
 `IIssueTriage` (Backdoor's machine-API triage surface,
-nobodies-collective/Humans#1128).
+nobodies-collective/Humans#1128) and `IUserMerge` (`ReassignToUserAsync` moves the merged-away account's reporter and
+assignee rows and comment senders to the survivor).
 
 ### IssuesEmails (Scoped, internal)
 

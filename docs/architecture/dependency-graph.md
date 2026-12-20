@@ -257,6 +257,7 @@ graph LR
     Rideshare --> Notifications
     Rideshare --> Settings
     Roles --> Auth
+    Roles --> Google
     Scanner --> Calendar
     Scanner --> Consent
     Scanner --> EarlyEntry

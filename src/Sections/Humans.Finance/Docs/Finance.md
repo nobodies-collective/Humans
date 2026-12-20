@@ -183,7 +183,7 @@ claim is written before a Pleo entry's purchase is created; an upload row when a
 | Iban | string? (34) | Normalized, **unmasked**. Null records a removal. |
 | UpdatedAt | Instant | Last write. |
 
-Payment details read only `finance_payment_details`. The legacy fallback, copy and `ProfileInfo.Iban` were retired after production `GET https://humans.nobodies.team/api/data-migrations` reported `{"key":"finance.iban-to-payment-details","pending":0,"done":true}` on 2026-11-03. The legacy `user_profiles.Iban` column is dropped.
+Payment details read only `finance_payment_details`. The legacy fallback, copy and `ProfileInfo.Iban` were retired after production `GET https://humans.nobodies.team/api/backfills` reported `{"key":"finance.iban-to-payment-details","pending":0,"done":true}` on 2026-11-03. The legacy `user_profiles.Iban` column is dropped.
 
 Account merges preserve the survivor’s payment-details row, including an explicit cleared value; otherwise the source’s row moves. The source row is removed, and retries preserve the same result.
 

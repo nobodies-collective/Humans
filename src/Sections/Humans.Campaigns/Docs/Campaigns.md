@@ -167,7 +167,7 @@ email template is copied into audit. Refused mutations emit no success entry.
 | Public interface | Notes |
 |---|---|
 | `ICampaignService` | `GetCodeTrackingAsync` (Tickets). DTOs only. |
-| `ICampaignWrite` | `MarkGrantsRedeemedAsync` (Tickets sync marks redeemed codes). Unavoidable: it is driven by another section's job. |
+| `ICampaignWrite` | `MarkGrantsRedeemedAsync` (reconciles a redemption snapshot). No section calls it since the Ticket Tailor sync ended. |
 
 `CampaignService` implements the internal `ICampaignManagement` (`ICampaignService` + `ICampaignWrite`); DI registers each face to the same instance. The two grant-summary reads belong to management for its own cards. `CampaignGrantSummary` is internal under `Services/Dtos`, shared by this section's detail page and cards. Campaign/code CRUD, activation, wave sending and resend are not public: the section's controller injects the concrete service.
 
