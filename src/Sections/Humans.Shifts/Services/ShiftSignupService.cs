@@ -887,14 +887,15 @@ internal sealed class ShiftSignupService(
             {
                 if (await TeamService.GetTeamAsync(week.TeamId, ct) is not { } team) continue;
                 reported.Add((team.Name, week));
-                await SendCoordinatorNoticeAsync(week.TeamId, ShiftsNotificationSources.ShiftWeeklyDigest,
+                var reached = await SendCoordinatorNoticeAsync(week.TeamId, ShiftsNotificationSources.ShiftWeeklyDigest,
                     NotificationClass.Informational, NotificationPriority.Normal, culture => (
                         string.Format(culture, NoticeResources.GetString("Shifts_Notification_WeeklyDigestTitle", culture)!, team.Name),
                         DigestBody(week, calendar, culture),
                         NoticeResources.GetString("Shifts_Notification_ReviewShifts", culture)!),
                     actionUrl: $"/Teams/{team.Slug}/Shifts");
-                await auditLogService.LogAsync(ShiftsAuditActions.ShiftWeeklyDigestSent, "Team", week.TeamId,
-                    "Sent the weekly shifts summary to the department's coordinators", nameof(ShiftWeeklyDigestJob));
+                if (reached > 0)
+                    await auditLogService.LogAsync(ShiftsAuditActions.ShiftWeeklyDigestSent, "Team", week.TeamId,
+                        $"Sent the weekly shifts summary to {reached} of the department's coordinators", nameof(ShiftWeeklyDigestJob));
             }
             catch (Exception ex)
             {
@@ -905,7 +906,7 @@ internal sealed class ShiftSignupService(
         if (reported.Count == 0) return;
         var admins = await serviceProvider.GetRequiredService<ISystemRoleService>()
             .GetActiveUserIdsInRoleAsync(ShiftsRoles.ShiftsAdmin, ct);
-        await SendInRecipientLanguagesAsync(admins, ShiftsNotificationSources.ShiftWeeklyDigest,
+        var adminsReached = await SendInRecipientLanguagesAsync(admins, ShiftsNotificationSources.ShiftWeeklyDigest,
             NotificationClass.Informational, NotificationPriority.Normal, culture => (
                 string.Format(culture, NoticeResources.GetString("Shifts_Notification_WeeklyDigestRollupTitle", culture)!, calendar.EventName),
                 string.Join('\n', reported.Select(r => string.Format(culture,
@@ -913,8 +914,9 @@ internal sealed class ShiftSignupService(
                     r.Name, r.Week.NewSignups, r.Week.Bails, r.Week.Pending, r.Week.UnderMinimum))),
                 NoticeResources.GetString("Shifts_Notification_OpenDashboard", culture)!),
             sourceKey: null, actionUrl: "/Shifts/Dashboard", teamId: null);
-        await auditLogService.LogAsync(ShiftsAuditActions.ShiftWeeklyDigestSent, "EventSettings", calendar.Id,
-            $"Sent the weekly shifts summary of {reported.Count} departments to Shifts Admins", nameof(ShiftWeeklyDigestJob));
+        if (adminsReached > 0)
+            await auditLogService.LogAsync(ShiftsAuditActions.ShiftWeeklyDigestSent, "EventSettings", calendar.Id,
+                $"Sent the weekly shifts summary of {reported.Count} departments to {adminsReached} Shifts Admins", nameof(ShiftWeeklyDigestJob));
     }
 
     private static string DigestBody(DepartmentWeek week, BurnSettingsInfo calendar, CultureInfo culture)
@@ -931,7 +933,9 @@ internal sealed class ShiftSignupService(
         return string.Join('\n', lines);
     }
 
-    private async Task SendCoordinatorNoticeAsync(
+    /// <summary>To the team's coordinators and its active parents', each in their language.</summary>
+    /// <returns>How many coordinators the notice reached.</returns>
+    private async Task<int> SendCoordinatorNoticeAsync(
         Guid teamId, NotificationSourceDefinition source, NotificationClass notificationClass,
         NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy,
         string? sourceKey = null, string? actionUrl = null)
@@ -943,12 +947,13 @@ internal sealed class ShiftSignupService(
             coordinatorIds.UnionWith(team.Members.Where(member => member.Role == TeamMemberRole.Coordinator).Select(member => member.UserId));
             team = team.ParentTeamId is { } parentId ? await TeamService.GetTeamAsync(parentId) : null;
         }
-        await SendInRecipientLanguagesAsync(coordinatorIds, source, notificationClass, priority, createCopy,
+        return await SendInRecipientLanguagesAsync(coordinatorIds, source, notificationClass, priority, createCopy,
             sourceKey, actionUrl ?? $"/Shifts?departmentId={teamId}", teamId);
     }
 
     /// <summary>One send per language; a failed language is logged and the rest still go.</summary>
-    private async Task SendInRecipientLanguagesAsync(
+    /// <returns>How many recipients were in a language whose send succeeded.</returns>
+    private async Task<int> SendInRecipientLanguagesAsync(
         IEnumerable<Guid> userIds, NotificationSourceDefinition source, NotificationClass notificationClass,
         NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy,
         string? sourceKey, string actionUrl, Guid? teamId)
@@ -964,6 +969,7 @@ internal sealed class ShiftSignupService(
             recipients.Add(recipientId);
         }
 
+        var reached = 0;
         foreach (var (culture, recipients) in recipientsByCulture)
         {
             try
@@ -971,6 +977,7 @@ internal sealed class ShiftSignupService(
                 var (title, body, actionLabel) = createCopy(culture);
                 await notificationService.SendAsync(source, notificationClass, priority, title, recipients,
                     body: body, actionUrl: actionUrl, actionLabel: actionLabel, sourceKey: sourceKey);
+                reached += recipients.Count;
             }
             catch (Exception ex)
             {
@@ -978,6 +985,7 @@ internal sealed class ShiftSignupService(
                     source, teamId, culture.Name);
             }
         }
+        return reached;
     }
 
     public async Task<IReadOnlyList<ShiftSignupSummary>> GetByUserAsync(Guid userId, Guid? eventSettingsId = null, CancellationToken ct = default)

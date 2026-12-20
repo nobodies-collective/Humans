@@ -93,6 +93,18 @@ public sealed class ShiftWeeklyDigestTests : ShiftsTestHarness
     }
 
     [HumansFact]
+    public async Task ExecuteAsync_NoShiftsAdmins_AuditsOnlyDepartmentSend()
+    {
+        _roles.GetActiveUserIdsInRoleAsync(ShiftsRoles.ShiftsAdmin, Arg.Any<CancellationToken>()).Returns([]);
+        await SeedBusyWeekAsync();
+
+        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+
+        await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftWeeklyDigestSent, Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(), nameof(ShiftWeeklyDigestJob), Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
+    [HumansFact]
     public async Task ExecuteAsync_QuietWeek_SendsNothing()
     {
         var shift = SeedShift(dayOffset: 5, minVolunteers: 1);
