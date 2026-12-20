@@ -32,14 +32,14 @@ public class FinanceTodoTests
             bound ? [new CreditorContactBinding(Guid.NewGuid(), "c", num, CreditorContactSource.Manual)] : []);
 
     private static FinanceTodoSources Sources(
-        PleoWalletBalance? wallet = null, IReadOnlyList<AccountingCampInvoicingDto>? camps = null, string? campsUnavailable = null,
+        PleoWalletBalance? wallet, string? campsUnavailable = null,
         IReadOnlyList<ManualTodoItemVm>? manual = null) =>
         new(new FinanceLedgerCardsVm([], [], [], 0m, []),
             new PleoReconcileVm(wallet, 0m, Instant.FromUtc(2026, 12, 20, 3, 0), null,
                 new PleoLedgerView([], [], [], [], [], [], [], new HashSet<string>(StringComparer.Ordinal)), [], null),
             new SupplierReconVm(2026, Instant.FromUtc(2026, 12, 20, 3, 0), Instant.FromUtc(2026, 12, 20, 3, 0), null, null,
                 [], [], [], []),
-            [], null, camps ?? [], campsUnavailable, manual ?? [], []);
+            [], null, [], campsUnavailable, manual ?? [], []);
 
     [HumansFact]
     public void CampRows_Balance_PicksKind()
