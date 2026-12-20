@@ -1999,4 +1999,10 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_NotShown_PhoneCards" xml:space="preserve">
     <value>the cards appear only below 768px wide; narrow the window on the phone-cards demo in /Development/Components.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR99" xml:space="preserve">
+    <value>The display serif's old-style figures: 110 reads as "IIo".</value>
+  </data>
+  <data name="Development_NotShown_FloatingControl" xml:space="preserve">
+    <value>a floating control covers the page around it, not a half-width example.</value>
+  </data>
 </root>
