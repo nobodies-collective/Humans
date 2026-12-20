@@ -40,6 +40,12 @@ service writes the audit entries); the declared permissions come from every
 No repository. Ticks every system-wide permission onto Teams Admin through
 `ISystemRoleManagement.SetRolePermissionsAsync`, and unticks only the rows it made.
 
+### RoleKeyDefaultsHandover (static; a registered `Handover`)
+
+No repository. Its statements insert into `auth_role_permissions`, Auth's own table, and are
+run by the Backfills page's Apply button (`HandoverRunner`), never by Auth's services. After a
+run it clears the role key cache through `CachingSystemRoleService.ReloadRolePermissions`.
+
 ### SystemRoleService (Scoped — wrapped by CachingSystemRoleService Singleton decorator)
 
 Repository: `ISystemRoleRepository`.
@@ -53,7 +59,7 @@ Repository: `ISystemRoleRepository`.
 |-------|------------|
 | `Auth.HeldRoles` TrackedCache (`CachingSystemRoleService`, injected concretely) | yes (wholesale `Clear()` right after each repository write) |
 
-Role keys are read with every stored role name mapped to its current one (`RoleCatalog.Canonical`).
+The handovers `auth.role-renames` and `auth.end-retired-roles` (`Data/RoleRenamesHandover.cs`, `Data/RetiredRolesHandover.cs`) write `auth_role_assignments` in SQL, outside the repository and the cache: retired, they run at start-up before the cache warms, so they have no reload.
 
 Cross-section calls via `IUserService`, `ISystemTeamSync`,
 `IAuditLogService`, `INotificationEmitter`. Implements `IUserDataContributor` for GDPR exports

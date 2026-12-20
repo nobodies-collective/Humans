@@ -1,12 +1,15 @@
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
 using Humans.Finance.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Authorization;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
+using Humans.Store.Domain;
 using Humans.Store.Mcp;
+using Humans.Store.Models;
 using Humans.Store.Services;
 using Humans.Store.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
@@ -39,6 +42,17 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [ProductState.Active] = "bg-success",
+            [ProductState.Inactive] = "bg-secondary",
+            [InvoiceBookingState.NotBooked] = "bg-warning text-dark",
+            [InvoiceBookingState.WaitingForFeed] = "bg-warning text-dark",
+            [InvoiceBookingState.Booked] = "bg-success",
+            [InvoiceBookingState.Stopped] = "bg-danger",
+            [InvoiceBookingState.NeedsReview] = "bg-danger",
+        });
+
         services.AddSingleton<IAuditActionContributor, StoreAuditActions>();
 
         services.AddSectionDbContext<StoreDbContext>(sentinelTable: "store_orders");
@@ -86,7 +100,7 @@ public sealed class Section :
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(StorePermissions.TeamOrders, "Store_Permission_TeamOrders_Title", "Store_Permission_TeamOrders_Blurb",
+        new(StorePermissions.Manage, "Store_Permission_TeamOrders_Title", "Store_Permission_TeamOrders_Blurb",
             [TeamOwner.Kind], TopLevelOnly: true, AdminRoles: [StoreRoles.StoreAdmin, TeamsRoles.TeamsAdmin],
             typeof(StoreResource)),
     ];

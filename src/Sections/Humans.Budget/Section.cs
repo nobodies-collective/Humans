@@ -1,13 +1,13 @@
 using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Models.Tables;
-using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Budget.Authorization;
 using Humans.Budget.Contracts;
 using Humans.Budget.Data;
 using Humans.Budget.Jobs;
+using Humans.Budget.Models;
 using Humans.Budget.Services;
 using Humans.Finance.Contracts;
 using Humans.Gdpr.Contracts;
@@ -27,7 +27,6 @@ public sealed class Section :
     SectionBase,
     IIssueQueueOwner,
     ISectionAdminNav,
-    ISectionBackfills,
     ISectionJobs,
     ISectionNav,
     ISectionPermissions
@@ -39,6 +38,8 @@ public sealed class Section :
             [BudgetYearStatus.Draft] = "bg-warning text-dark",
             [BudgetYearStatus.Active] = "bg-success",
             [BudgetYearStatus.Closed] = "bg-secondary",
+            [CategoryAccess.Editable] = "bg-success",
+            [CategoryAccess.ReadOnly] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, BudgetAuditActions>();
@@ -78,22 +79,6 @@ public sealed class Section :
         ]),
     ];
 
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new("budget.audit-log-to-audit", "Budget",
-            "Copy the budget change log into the audit log's temporary side",
-            "The budget_audit_logs table, in its drop PR",
-            AuditCopyStatusAsync, ApplyAuditCopyAsync),
-    ];
-
-    private static async Task<BackfillStatus> AuditCopyStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["When", "Entity", "Description"],
-            [.. (await sp.GetRequiredService<BudgetService>().GetPendingAuditCopiesAsync(ct))
-                .Select(r => (IReadOnlyList<string>)[r.OccurredAt.ToIso8601(), r.SubjectType, r.Description])]);
-
-    private static Task<int> ApplyAuditCopyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<BudgetService>().CopyAuditLogToAuditAsync(actorUserId, ct);
-
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
@@ -106,7 +91,7 @@ public sealed class Section :
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(BudgetPermissions.Edit, "Budget_Permission_Edit_Title", "Budget_Permission_Edit_Blurb",
+        new(BudgetPermissions.Manage, "Budget_Permission_Edit_Title", "Budget_Permission_Edit_Blurb",
             [TeamOwner.Kind], TopLevelOnly: true, AdminRoles: [FinanceRoles.FinanceAdmin], typeof(BudgetResource)),
     ];
 }

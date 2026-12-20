@@ -92,7 +92,7 @@
     <value>El mandato expira</value>
   </data>
   <data name="Governance_RejectedMessage" xml:space="preserve">
-    <value>Su solicitud no fue aprobada. Si tiene preguntas, por favor contacte con la junta directiva.</value>
+    <value>Su solicitud no fue aprobada. Si tiene preguntas, contacte con la junta directiva.</value>
   </data>
   <data name="Governance_WhatIsAsociado" xml:space="preserve">
     <value>¿Qué es un asociado?</value>
@@ -153,7 +153,7 @@
     <value>Colaboradores y Asociados asumen responsabilidades de gobernanza. Elige la categoría que mejor se adapte a tu nivel de participación.</value>
   </data>
   <data name="Governance_Create_MotivationPlaceholder" xml:space="preserve">
-    <value>Por favor, comparta su motivación para unirse...</value>
+    <value>Comparta su motivación para unirse...</value>
   </data>
   <data name="Governance_Create_MotivationHelp" xml:space="preserve">
     <value>Mínimo 50 caracteres. Cuéntenos sobre usted y por qué desea formar parte del colectivo.</value>
@@ -425,6 +425,7 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve">
     <value>Posición</value>
   </data>
+  <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>No hay candidaturas en esta elección. La junta directiva las añade antes de abrir la votación.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Sin ordenar</value>
   </data>
@@ -605,6 +606,7 @@
   <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
     <value>Rondas</value>
   </data>
+  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>No se contó ninguna ronda: nadie ordenó ninguna candidatura.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Ronda</value>
   </data>
@@ -793,7 +795,34 @@
     <value>Si no se te ocurre ninguna, pero has contribuido significativamente a otro Burn, cuéntanos sobre eso.</value>
   </data>
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve">
-    <value>Por favor describe tu contribución más significativa para una solicitud de Asociado.</value>
+    <value>Describe tu contribución más significativa para una solicitud de Asociado.</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteria" xml:space="preserve">
+    <value>¿Qué criterios de membresía cumples?</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
+    <value>La política de membresía exige al menos uno. Marca todos los que se apliquen; la Junta verá lo que marcaste cuando vote. Un Evento es un evento de Elsewhere o de Nobodies Collective, o de sus predecesores, de los últimos tres años.</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
+    <value>Marca al menos un criterio de membresía que cumplas.</value>
+  </data>
+  <data name="Governance_ApplicationDetail_AsociadoCriteria" xml:space="preserve">
+    <value>Criterios de membresía cumplidos</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_OriginalElector" xml:space="preserve">
+    <value>Fui Elector Original en la elección de la Junta Directiva de Nobodies Collective de enero de 2026.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_EventLead" xml:space="preserve">
+    <value>He sido Spanish Burn Lead o Barrio Lead en uno o más Eventos, hasta su finalización satisfactoria.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_VolunteerAndBurnContributor" xml:space="preserve">
+    <value>He sido Spanish Burn Volunteer en dos o más Eventos y he contribuido a al menos otro burn en un rol significativo de coordinación, liderazgo, operaciones o experto.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_RepeatAttendeeAndBurnLead" xml:space="preserve">
+    <value>He asistido a tres o más Eventos y he sido Lead en otro burn.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_SustainedRole" xml:space="preserve">
+    <value>He ocupado un rol definido de coordinación, liderazgo, gobernanza o experto para la Asociación o un Barrio durante al menos tres meses consecutivos, preparando o apoyando un próximo Evento.</value>
   </data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve">
     <value>En tus propias palabras, ¿qué entiendes que es el rol de un asociado y por qué quieres esa responsabilidad?</value>
@@ -802,7 +831,7 @@
     <value>Cuéntanos qué significa este rol para ti y por qué estás preparado/a.</value>
   </data>
   <data name="Governance_Application_RoleUnderstandingRequired" xml:space="preserve">
-    <value>Por favor describe tu comprensión del rol de asociado.</value>
+    <value>Describe tu comprensión del rol de asociado.</value>
   </data>
   <data name="Governance_Application_AlreadyPending" xml:space="preserve">
     <value>Ya tiene una solicitud pendiente.</value>
@@ -814,10 +843,10 @@
     <value>Debe confirmar la veracidad de su información.</value>
   </data>
   <data name="Governance_Application_Submitted" xml:space="preserve">
-    <value>¡Su solicitud ha sido enviada correctamente!</value>
+    <value>Su solicitud ha sido enviada.</value>
   </data>
   <data name="Governance_Application_SubmitError" xml:space="preserve">
-    <value>Algo salió mal al enviar su solicitud. Por favor, inténtelo de nuevo.</value>
+    <value>Algo salió mal al enviar su solicitud. Inténtelo de nuevo.</value>
   </data>
   <data name="Governance_Application_CannotWithdraw" xml:space="preserve">
     <value>Esta solicitud no puede ser retirada.</value>

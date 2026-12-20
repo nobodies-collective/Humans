@@ -50,7 +50,7 @@ public class ServiceTeamOrdersTests
         _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
-        _permissions.GetOwnersAsync(StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersAsync(StorePermissions.Manage, Arg.Any<CancellationToken>())
             .Returns([]);
         _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
@@ -202,10 +202,11 @@ public class ServiceTeamOrdersTests
         _repo.GetOrderByIdAsync(orderId, Arg.Any<CancellationToken>()).Returns(teamOrder);
         _repo.StripePaymentIntentExistsAsync("pi_x", Arg.Any<CancellationToken>()).Returns(false);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _service.HandleStripeCheckoutWebhookEventAsync(new StoreCheckoutWebhookEvent(
                 "evt_team", StoreCheckoutEventKind.CheckoutSessionCompleted,
                 new StoreCheckoutSessionData("cs_team", orderId, "pi_x", 10m, PaymentStatus: "paid"))));
+        ex.Message.Should().Contain("non-billable");
     }
 
     [HumansFact]
@@ -276,7 +277,7 @@ public class ServiceTeamOrdersTests
                 [subteamId] = MakeDepartment(subteamId, "Build Sub", userId, parentTeamId: deptId),
             });
         // A department holding reaches its sub-teams; the index still lists departments only.
-        _permissions.GetOwnersAsync(StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersAsync(StorePermissions.Manage, Arg.Any<CancellationToken>())
             .Returns([new Owner(TeamOwner.Kind, deptId), new Owner(TeamOwner.Kind, subteamId)]);
         var orderId = Guid.NewGuid();
         var productId = Guid.NewGuid();
@@ -402,9 +403,9 @@ public class ServiceTeamOrdersTests
             IsHidden: false,
             IsPromotedToDirectory: false,
             CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-            Members: new List<TeamMemberInfo>(),
-            ParentTeamId: parentTeamId,
-            ManagementRoleHolderUserIds: new HashSet<Guid> { coordinatorUserId });
+            Members: [new TeamMemberInfo(Guid.NewGuid(), coordinatorUserId, "Coordinator", null,
+                TeamMemberRole.Coordinator, Instant.FromUtc(2026, 1, 1, 0, 0))],
+            ParentTeamId: parentTeamId);
     }
 
     [HumansFact]

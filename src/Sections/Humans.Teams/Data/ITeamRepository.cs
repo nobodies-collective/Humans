@@ -22,17 +22,6 @@ internal interface ITeamRepository : IRepository
     /// <summary>Active and inactive, with active members. Detached.</summary>
     Task<IReadOnlyList<Team>> GetAllWithMembersAsync(CancellationToken ct = default);
 
-    /// <summary>Active holders only. Teams with no management role holder are omitted.</summary>
-    Task<IReadOnlyDictionary<Guid, IReadOnlySet<Guid>>> GetManagerUserIdsByTeamAsync(
-        CancellationToken ct = default);
-
-    /// <summary>
-    /// Ordered by <c>SortOrder</c> then <c>Name</c>, with assignments and their members loaded. No activity or system-type
-    /// filter. Teams with no role definitions are omitted.
-    /// </summary>
-    Task<IReadOnlyDictionary<Guid, IReadOnlyList<TeamRoleDefinition>>> GetAllRoleDefinitionsByTeamAsync(
-        CancellationToken ct = default);
-
     /// <summary>Every team, including inactive; unordered.</summary>
     Task<IReadOnlyList<Team>> GetAllForAdminAsync(CancellationToken ct = default);
 
@@ -116,29 +105,6 @@ internal interface ITeamRepository : IRepository
     Task<bool> RejectRequestAsync(
         Guid requestId, Guid reviewerUserId, string reason, Instant now, CancellationToken ct = default);
 
-    /// <summary>
-    /// A non-null <paramref name="autoAddMember"/> adds the user to the team (with an outbox event). Also approves any
-    /// pending join request.
-    /// </summary>
-    Task<TeamRoleAssignmentMutationResult> AssignToRoleAsync(
-        Guid roleDefinitionId,
-        Guid targetUserId,
-        Guid actorUserId,
-        TeamMember? autoAddMember,
-        bool promoteToCoordinator,
-        Instant now,
-        CancellationToken ct = default);
-
-    /// <summary>Demotes from Coordinator when this was the member's last management assignment.</summary>
-    Task<TeamRoleAssignmentMutationResult> UnassignFromRoleAsync(
-        Guid roleDefinitionId, Guid teamMemberId, CancellationToken ct = default);
-
-    /// <summary>Persists the definition and reconciles assigned members' roles when management changes.</summary>
-    Task PersistRoleDefinitionUpdateAsync(
-        TeamRoleDefinition definition,
-        bool managementChanged,
-        CancellationToken ct = default);
-
     Task<TeamJoinRequest?> FindUserPendingRequestAsync(
         Guid teamId, Guid userId, CancellationToken ct = default);
 
@@ -162,25 +128,6 @@ internal interface ITeamRepository : IRepository
     /// </summary>
     Task ReassignActiveJoinRequestsAsync(
         Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);
-
-    /// <summary>With assignments and their members. Detached.</summary>
-    Task<IReadOnlyList<TeamRoleDefinition>> GetRoleDefinitionsAsync(
-        Guid teamId, CancellationToken ct = default);
-
-    /// <summary>With Team, Assignments and Assignments.TeamMember; detached when the context is disposed.</summary>
-    Task<TeamRoleDefinition?> FindRoleDefinitionForMutationAsync(
-        Guid roleDefinitionId, CancellationToken ct = default);
-
-    /// <summary>Matches on the lowercased name.</summary>
-    Task<bool> RoleDefinitionNameExistsAsync(
-        Guid teamId, string lowerName, Guid? excludingId, CancellationToken ct = default);
-
-    Task<bool> OtherRoleHasIsManagementAsync(
-        Guid teamId, Guid excludingRoleDefinitionId, CancellationToken ct = default);
-
-    Task AddRoleDefinitionAsync(TeamRoleDefinition definition, CancellationToken ct = default);
-
-    Task RemoveRoleDefinitionAsync(TeamRoleDefinition definition, CancellationToken ct = default);
 
     /// <summary>Active coordinators only.</summary>
     Task<IReadOnlyList<Guid>> GetCoordinatorUserIdsAsync(
@@ -223,7 +170,7 @@ internal interface ITeamRepository : IRepository
     Task<IReadOnlyList<TeamJoinRequest>> GetAllJoinRequestsForUserAsync(
         Guid userId, CancellationToken ct = default);
 
-    /// <summary>With role assignments, their definitions and the team. Detached.</summary>
+    /// <summary>With the team. Detached.</summary>
     Task<IReadOnlyList<TeamMember>> GetActiveMembershipsForRoleReconciliationAsync(
         CancellationToken ct = default);
 

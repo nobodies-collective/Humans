@@ -50,6 +50,7 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionChrome,
     ISectionHelp,
+    ISectionJobs,
     ISectionMemberDashboard,
     ISectionNav,
     IOnboardingShiftsStep,
@@ -65,8 +66,7 @@ public sealed class Section :
     [
         new(ShiftsRoles.ShiftsAdmin, "Shifts Admin",
             "The welcoming committee and the rota keepers. They shepherd new humans through onboarding, run shift management system-wide, and make sure no one gets lost along the way.",
-            "fa-solid fa-hand-holding-heart",
-            FormerNames: ["VolunteerCoordinator"]),
+            "fa-solid fa-hand-holding-heart"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -92,6 +92,8 @@ public sealed class Section :
         services.AddKeyedScoped<IShiftRowView, ShiftViewService>(inner);
         // Read-only, so it needs no cache refresh.
         services.AddScoped<ICalendarFeedContributor>(sp => sp.GetRequiredKeyedService<ShiftSignupService>(inner));
+        // Sends notices only, so it needs no cache refresh either.
+        services.AddScoped(sp => new ShiftWeeklyDigestJob(sp.GetRequiredKeyedService<ShiftSignupService>(inner)));
 
         services.AddSingleton<CachingShiftService>();
         services.AddSingleton<IShiftRotaRows>(sp => sp.GetRequiredService<CachingShiftService>());
@@ -167,6 +169,14 @@ public sealed class Section :
             [ShiftPriority.Normal] = "bg-secondary",
             [ShiftPriority.Important] = "bg-warning text-dark",
             [ShiftPriority.Essential] = "bg-danger",
+
+            [MyShiftState.SignedUp] = "bg-success",
+            [MyShiftState.SignedUpPartly] = "bg-success",
+            [MyShiftState.NeedsHelp] = "bg-warning text-dark",
+
+            [RotaVisibility.Hidden] = "bg-warning text-dark",
+
+            [VolunteerAvailability.Available] = "bg-warning text-dark",
         });
     }
 
@@ -256,6 +266,12 @@ public sealed class Section :
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
         [new ChromeComponent(ChromeSlots.MemberDashboard, typeof(DashboardShiftsViewComponent), Weight: 30)];
 
+    IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
+    {
+        yield return new RecurringJobDescriptor("shifts-weekly-digest", typeof(ShiftWeeklyDigestJob), "0 9 * * 1",
+            "Tells each department's coordinators, and Shifts Admins, how last week's signups went.");
+    }
+
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
         [new("Nav_Shifts", Controller: "Shifts", Action: "Index", Policy: PolicyNames.AppAccess, Weight: 60)];
 
@@ -269,9 +285,6 @@ public sealed class Section :
     [
         new(ShiftsPermissions.Manage, "Shifts_Permission_Manage_Title", "Shifts_Permission_Manage_Blurb",
             [TeamOwner.Kind], TopLevelOnly: false, AdminRoles: [ShiftsRoles.ShiftsAdmin], typeof(ShiftsResource)),
-        new(ShiftsPermissions.Approve, "Shifts_Permission_Approve_Title", "Shifts_Permission_Approve_Blurb",
-            [TeamOwner.Kind], TopLevelOnly: false, AdminRoles: [ShiftsRoles.ShiftsAdmin],
-            typeof(ShiftsResource)),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

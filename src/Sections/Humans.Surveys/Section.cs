@@ -10,6 +10,7 @@ using Humans.Permissions.Contracts;
 using Humans.Surveys.Authorization;
 using Humans.Surveys.Contracts;
 using Humans.Surveys.Data;
+using Humans.Surveys.Models;
 using Humans.Surveys.Jobs;
 using Humans.Surveys.Services;
 using Humans.Surveys.Services.WordingCheck;
@@ -37,10 +38,10 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(SurveysPermissions.Run, "Surveys_Permission_Run_Title", "Surveys_Permission_Run_Blurb",
+        new(SurveysPermissions.Manage, "Surveys_Permission_Manage_Title", "Surveys_Permission_Manage_Blurb",
             [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
             typeof(SurveysResource)),
-        new(SurveysPermissions.Results, "Surveys_Permission_Results_Title", "Surveys_Permission_Results_Blurb",
+        new(SurveysPermissions.View, "Surveys_Permission_View_Title", "Surveys_Permission_View_Blurb",
             [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
             typeof(SurveysResource)),
     ];
@@ -55,6 +56,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             [SurveyStatus.Open] = "bg-success",
             [SurveyStatus.Closed] = "bg-secondary",
             [SurveyStatus.PendingApproval] = "bg-info text-dark",
+            [SurveyOptionState.NoLongerAvailable] = "bg-warning text-dark",
         });
         services.AddSectionDbContext<SurveysDbContext>(sentinelTable: "surveys");
 

@@ -37,7 +37,7 @@ Standing responsibilities on an owner (a team today, camps next): Cantina coordi
 
 - `roles` reads the same visible roles as the board, most needed first. Filter by owner key/id (kind defaults to `Team`) or open slots. An id returns the description and holders. `managed=true` lists manageable active owners, including those without roles. New roles start hidden. Hour estimates follow the manager-only edit form. Holder details include only burner name, id and slot.
 - `role_manage` is discovered only by someone who can manage an owner. `add` and `edit` can change name, description, slots, priorities, annual hours, period and public/draft visibility. Every call checks the target owner's manage rights and uses the existing create/update service with the caller as audit actor.
-- Omitted edit fields stay unchanged, including custom slug, sort order, permission keys and coordinator status. Empty text clears a description or hours. New slots default to priority None. Coordinator-role edits remain Admin/RolesAdmin-only. Grants, appointments, assignments and deletion have no MCP action.
+- Omitted edit fields stay unchanged, including custom slug, sort order, permission keys (those still declared) and coordinator status. Empty text clears a description or hours. New slots default to priority None. Coordinator-role edits remain Admin/RolesAdmin-only. Grants, appointments, assignments and deletion have no MCP action.
 - [Planning tools specification](features/mcp-planning.md).
 
 ## Data Model
@@ -64,10 +64,12 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 
 - A role has one owner, of a kind a section registers.
 - Name is unique per owner, ignoring case. Slug and custom slug are unique per owner across both, checked by the service (the database enforces uniqueness on ids only). Links use slugs, never the id.
+- Page controls use the service's live authorization check shared with writes, including coordinator controls and the email field; cookie role claims do not decide these controls.
 - At most one coordinator role per owner. Only Admin and RolesAdmin create, edit, fill, empty or delete it, and whether a role is the coordinator role changes only while it is empty.
 - Who manages an owner's roles: Admin, RolesAdmin, and holders of the coordinator role on that owner or an ancestor, counted only on active, non-system owners. Never a parent or a sibling. Holding a narrow role never lets anyone manage roles.
-- A permission key goes on a role only if a section declares it, it applies to the owner's kind, and, for a top-level-only permission, the owner is top level. The shared add/edit form orders eligible permissions by title; the service returns them unordered.
+- A permission key goes on a role only if a section declares it, it applies to the owner's kind, and, for a top-level-only permission, the owner is top level. A key the role already stores that no section declares any more (keys were renamed to `<Noun>.<Verb>` in 2026-12, with no aliases) grants nothing and is dropped by the role's next edit, whichever surface makes it; the audit entry shows it going. The shared add/edit form orders eligible permissions by title; the service returns them unordered.
 - Creates and edits refuse names and normalized custom links over 100 characters, descriptions over 2000 characters, and slot priorities whose comma-separated representation exceeds 500 characters. Names and descriptions count Unicode characters. These checks precede persistence and leave refused edits untouched. After authorization, the service checks the projected priorities length before allocating slots, pads missing priorities with None and drops priorities beyond the slot count. Oversized counts are refused without padding.
+- `RoleInfo.OpenCount` owns the open-slot count (slots minus holders), shared by browser totals, MCP filtering and Teams' import capacity check.
 - One slot per person per role; an assign takes the lowest open slot. Assignment refuses missing or tombstoned people after authorizing the actor and resolves archived IDs to the survivor before checking duplicates, asking the owner, storing the holder and linking the audit entry.
 - Owner lists and team cards select the most urgent open-slot priority directly by the shared priority rank; a fully filled role has no open-priority badge.
 - Roles are added and edited only on active, non-system owners, in the browser and MCP alike (`RoleService.CreateAsync`, `UpdateAsync`); an inactive owner's page shows no add form. Deleting a role and emptying its slots stay open.
@@ -76,7 +78,6 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 - **Email address**: set in the add/edit form by Admin and RolesAdmin only (the field shows only to them, English only, as admin content), since saving it makes the group's members the role's holders. It takes the full address on our domain or its local part (lowercase letters, numbers, hyphens, at most 64). Roles claims the group for the role's holders through `IGoogleGroupMembershipSource` (`RoleGoogleGroupSource`); Google creates the group and adds and removes members. Assign, unassign and leaving request a sync of the group; the hourly sync catches the rest. Saving refuses an address another role already uses; should two roles still share one, both claim it (the group holds the holders of both, and a claim from another section still pauses it) and the source logs an error. Clearing the address or deleting the role stops the claim, and Google leaves the group as it was.
 - An address something else in Humans already uses (a team, workgroup, governance body, another role, a shift or camp list) saves with a warning: two claims on one group stop its sync until one lets go.
 - GDPR: export lists the person's roles with owner names; erasure unassigns them everywhere; a merge moves their slots to the survivor and drops one where the survivor already holds that role.
-- **Import** (`IRoleWrite.ImportAsync`, for Teams' `teams.move-roles`; goes with it): a role whose id is already here is left alone. A role of the same name on the owner (ignoring case) gets only the holders it lacks, in its free slots, and is refused when they don't fit. Otherwise the role is created with the old id, slots, holders and assigned times, an empty key list, priorities padded to the slot count with None, and the form's validation. Refuses inactive and system owners. The role and its holders save in one write; each is audited, as the acting admin or, with no actor, as the `RoleImport` job.
 - **Seeding** (`IRoleSeeding`, dev and demo seeders only): gives an owner a coordinator role if it has none and seats the listed people, adding slots as needed. No audit, no membership check.
 
 ## Negative Access Rules
@@ -105,14 +106,14 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 
 **Owning services:** `RoleService`, behind `CachingRoleService`
 **Owned tables:** `role_definitions`, `role_assignments`
-**Status:** (A) Migrated — new section, 2026-11-21. Built beside Teams' old roles, which move here through `teams.move-roles` on `/Debug/Backfills`.
+**Status:** (A) Migrated — new section, 2026-11-21. Teams' old roles moved here through the `teams.move-roles` backfill, retired 2026-12-19.
 
 ### Public contract
 
 | Public interface | Notes |
 |---|---|
 | `IRoleService` | `GetRolesAsync`; whole, from the cache |
-| `IRoleWrite` | `RemoveAsync(owner, userId, actorUserId)`; `ImportAsync(owner, RoleImport, actorUserId?)`, temporary, for `teams.move-roles` |
+| `IRoleWrite` | `RemoveAsync(owner, userId, actorUserId)` |
 | `IRoleSeeding` | `SeedCoordinatorsAsync(owner, userIds)`: dev and demo seeders only |
 | `RolesCard` | `Component` and `RolesCardArgs(Owner)`: the owner page's roles card; the component stays internal |
 | `RolePeriod`, `SlotPriority` | Roles' own enums |

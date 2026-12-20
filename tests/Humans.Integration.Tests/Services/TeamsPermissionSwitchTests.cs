@@ -7,14 +7,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// Temporary, until departments move to Roles: Teams' old manage check (coordinates the team or its department)
-/// against the new Teams.Manage and Teams.EarlyEntry checks, for today's coordinators on every active team. Delete
-/// with Teams' temporary permission source.
+/// Teams.Manage and EarlyEntry.Manage, granted by the department's coordinator role in Roles, reach exactly the teams
+/// Teams' coordinator check names, for the seeded coordinator and a plain volunteer on every active team.
 /// </summary>
 public class TeamsPermissionSwitchTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 180000)]
-    public async Task Manage_TodaysCoordinators_MatchesOldTeamCheck()
+    public async Task Manage_RolesCoordinator_MatchesCoordinatorCheck()
     {
         // The coordinator persona seeds a department it coordinates and a sub-team below it.
         var people = new[]
@@ -38,7 +37,7 @@ public class TeamsPermissionSwitchTests(HumansTestDatabase database) : Integrati
                 (await permissions.HoldsAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(team.Id)))
                     .Should().Be(coordinates, $"Teams.Manage on {team.Name}");
                 (await permissions.HoldsAsync(userId, TeamsPermissions.EarlyEntry, TeamOwner.Of(team.Id)))
-                    .Should().Be(coordinates, $"Teams.EarlyEntry on {team.Name}");
+                    .Should().Be(coordinates, $"EarlyEntry.Manage on {team.Name}");
             }
         }
 

@@ -37,6 +37,9 @@ internal sealed class CachingRoleService(
     public Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.CanManageAsync(owner, userId, ct));
 
+    public Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.CanTouchAsync(owner, coordinatorRole, ct));
+
     public Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetOwnersAsync(ct));
 
@@ -69,9 +72,6 @@ internal sealed class CachingRoleService(
 
     public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.RemoveAsync(owner, userId, actorUserId, ct));
-
-    public Task<string?> ImportAsync(Owner owner, RoleImport role, Guid? actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.ImportAsync(owner, role, actorUserId, ct));
 
     public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) =>
         MutateAsync(inner => inner.SeedCoordinatorsAsync(owner, userIds, ct));

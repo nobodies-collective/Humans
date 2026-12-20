@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- AI/LLM -->
-    <PackageVersion Include="Anthropic" Version="13.19.0" />
+    <PackageVersion Include="Anthropic" Version="13.21.0" />
     <!-- Core Framework -->
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
     <!-- CSV — ALL CSV reading/writing goes through CsvHelper (memory/code/csv-use-csvhelper.md). Exact package name "CsvHelper" only; "CsvHelper.Excel.Core.Net" is known malware. -->
@@ -43,7 +43,7 @@
     <!-- Cron: parses the cron expressions the Cron section schedules on. MIT. -->
     <PackageVersion Include="Cronos" Version="0.13.0" />
     <!-- Email -->
-    <PackageVersion Include="MailKit" Version="5.1.0" />
+    <PackageVersion Include="MailKit" Version="5.1.1" />
     <!-- GitHub API -->
     <PackageVersion Include="Octokit" Version="14.0.0" />
     <!-- Direct pin over Octokit's transitive Newtonsoft.Json 11.0.1 (GHSA-5crp-9r3c-p9vr,
@@ -54,10 +54,10 @@
     <!-- Google Workspace APIs -->
     <PackageVersion Include="Google.Apis.Admin.Directory.directory_v1" Version="1.78.0.4325" />
     <PackageVersion Include="Google.Apis.CloudIdentity.v1" Version="1.78.0.4337" />
-    <PackageVersion Include="Google.Apis.Drive.v3" Version="1.79.0.4344" />
+    <PackageVersion Include="Google.Apis.Drive.v3" Version="1.79.0.4357" />
     <PackageVersion Include="Google.Apis.DriveActivity.v2" Version="1.78.0.3880" />
     <PackageVersion Include="Google.Apis.Groupssettings.v1" Version="1.78.0.2721" />
-    <PackageVersion Include="Google.Apis.Auth" Version="1.79.0" />
+    <PackageVersion Include="Google.Apis.Auth" Version="1.80.0" />
     <!-- DNS: MX lookups for the Email Problems page (.NET has no MX query) -->
     <PackageVersion Include="DnsClient" Version="1.8.0" />
     <!-- Resilience -->
@@ -97,11 +97,11 @@
     <PackageVersion Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.Uris" Version="9.0.0" />
     <!-- Analyzers -->
-    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.350" />
     <PackageVersion Include="Meziantou.Analyzer.Annotations" Version="1.8.0" />
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
-    <PackageVersion Include="Chaff" Version="0.5.0" />
+    <PackageVersion Include="Chaff" Version="0.6.0" />
     <!-- Testing -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />

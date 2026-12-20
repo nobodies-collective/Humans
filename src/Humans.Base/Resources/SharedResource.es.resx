@@ -213,9 +213,6 @@
   <data name="Nav_Shifts" xml:space="preserve">
     <value>Voluntariado</value>
   </data>
-  <data name="Nav_Roster" xml:space="preserve">
-    <value>Lista</value>
-  </data>
   <data name="Nav_Consents" xml:space="preserve">
     <value>Acuerdos</value>
   </data>
@@ -461,9 +458,6 @@
   <data name="Error_Title" xml:space="preserve">
     <value>Error</value>
   </data>
-  <data name="Error_Oops" xml:space="preserve">
-    <value>La solicitud ha fallado</value>
-  </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Algo salió mal</value>
   </data>
@@ -708,14 +702,14 @@
     <value>Se ha levantado la suspensión del human.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
-    <value>Equipo “{0}” creado correctamente.</value>
+    <value>Equipo “{0}” creado.</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Admin_TeamCreateError" xml:space="preserve">
     <value>Se ha producido un error al crear el equipo.</value>
   </data>
   <data name="Admin_TeamUpdated" xml:space="preserve">
-    <value>Equipo actualizado correctamente.</value>
+    <value>Equipo actualizado.</value>
   </data>
   <data name="Admin_TeamDeactivated" xml:space="preserve">
     <value>Equipo desactivado.</value>
@@ -786,9 +780,6 @@
   </data>
   <data name="AdminApp_Review" xml:space="preserve">
     <value>Revisar</value>
-  </data>
-  <data name="GoogleSync_Details" xml:space="preserve">
-    <value>Detalles</value>
   </data>
   <data name="Nav_City" xml:space="preserve">
     <value>Mapa</value>

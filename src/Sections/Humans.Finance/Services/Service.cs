@@ -1304,7 +1304,7 @@ internal sealed class Service(
 
     /// <summary>The bound contact, the ones their reports name, and any same-named creditor-range contact bound to
     /// nobody else: the race created a second contact for some members.</summary>
-    internal static Dictionary<Guid, IReadOnlySet<string>> MemberContacts(
+    private static Dictionary<Guid, IReadOnlySet<string>> MemberContacts(
         IReadOnlyList<ExpenseHoldedBooking> bookings, IReadOnlyList<HoldedCreditorContact> bindings,
         IReadOnlyDictionary<string, HoldedContactDto> contactById) =>
         HoldedDuplicateMatcher.MemberContacts(
@@ -1873,24 +1873,8 @@ internal sealed class Service(
                 continue;
 
             unmatched.Add(new SepaBankMovementVm(
-                m.Date, m.Amount, m.Description, account, files.Count > 1
-                    ? $"{files.Count} payout files total {Euros(Math.Abs(m.Amount))} — settle it in Holded by hand"
-                    : files.Count == 1
-                        ? "another bank line matches that file's total too — settle it in Holded by hand"
-                        : account is null && TextlessLineFitsAFile(live, m, tolerance)
-                            ? "its text names no creditor account, and it could be one transfer's line or "
-                              + "a whole file's — settle it in Holded by hand"
-                            : matches.Count == 0
-                                ? account is null
-                                    ? $"its text names no creditor account, and no unbooked transfer is for {Euros(Math.Abs(m.Amount))}"
-                                    : string.Create(CultureInfo.InvariantCulture, $"no unbooked transfer of {Euros(Math.Abs(m.Amount))} on account {account}")
-                                : matches.Count > 1
-                                    ? account is null
-                                        ? $"{matches.Count} unbooked transfers are for {Euros(Math.Abs(m.Amount))} and its text names no creditor account — book it by hand"
-                                        : $"{matches.Count} unbooked transfers match it — settle it in Holded by hand"
-                                    : matches[0].NotBookableReason is { } why
-                                        ? $"the one transfer it matches (account {matches[0].SupplierAccountNum}) cannot be booked: {why}"
-                                        : "another bank line matches that transfer too — settle it in Holded by hand"));
+                m.Date, m.Amount, m.Description, account,
+                ExplainUnmatchedLine(m, account, matches, files.Count, live, tolerance)));
         }
 
         var batchVmByFile = batchByFile.ToDictionary(kv => kv.Key, kv => BatchLineVm(kv.Key, kv.Value));
@@ -1919,6 +1903,28 @@ internal sealed class Service(
                 .Select(r => $"the transfer on {r.SupplierAccountNum}: {r.NotBookableReason}")
                 .FirstOrDefault());
     }
+
+    private string ExplainUnmatchedLine(
+        HoldedBankMovementDto m, int? account, IReadOnlyList<SepaPayoutTransferRow> matches,
+        int fileCount, IReadOnlyList<SepaPayoutTransferRow> live, int tolerance) =>
+        fileCount > 1
+            ? $"{fileCount} payout files total {Euros(Math.Abs(m.Amount))} — settle it in Holded by hand"
+            : fileCount == 1
+                ? "another bank line matches that file's total too — settle it in Holded by hand"
+                : account is null && TextlessLineFitsAFile(live, m, tolerance)
+                    ? "its text names no creditor account, and it could be one transfer's line or "
+                      + "a whole file's — settle it in Holded by hand"
+                    : matches.Count == 0
+                        ? account is null
+                            ? $"its text names no creditor account, and no unbooked transfer is for {Euros(Math.Abs(m.Amount))}"
+                            : string.Create(CultureInfo.InvariantCulture, $"no unbooked transfer of {Euros(Math.Abs(m.Amount))} on account {account}")
+                        : matches.Count > 1
+                            ? account is null
+                                ? $"{matches.Count} unbooked transfers are for {Euros(Math.Abs(m.Amount))} and its text names no creditor account — book it by hand"
+                                : $"{matches.Count} unbooked transfers match it — settle it in Holded by hand"
+                            : matches[0].NotBookableReason is { } why
+                                ? $"the one transfer it matches (account {matches[0].SupplierAccountNum}) cannot be booked: {why}"
+                                : "another bank line matches that transfer too — settle it in Holded by hand";
 
     /// <summary>The transfer booking state shared with <see cref="PairAsync"/>, without reading the bank feed.</summary>
     public async Task<(IReadOnlyList<SepaPayoutTransferRow> Transfers, string? UnavailableReason)>
@@ -3037,7 +3043,7 @@ internal sealed class Service(
     }
 
     /// <summary>Approved and still owing. A draft books nothing to the ledger, so paying one posts against nothing.</summary>
-    internal static List<HoldedPurchaseDocInfo> OpenDocs(
+    private static List<HoldedPurchaseDocInfo> OpenDocs(
         IReadOnlyList<HoldedPurchaseDocInfo> docs) =>
         [.. docs.Where(d => d.IsApproved && d.PaymentsPending > 0m)];
 
@@ -3074,7 +3080,7 @@ internal sealed class Service(
 
     /// <summary>A withdrawn transfer was cancelled at the bank, so no line pays it and no file total includes it. Every
     /// pairing path reads through this.</summary>
-    internal static List<SepaPayoutTransferRow> Live(IEnumerable<SepaPayoutTransferRow> rows) =>
+    private static List<SepaPayoutTransferRow> Live(IEnumerable<SepaPayoutTransferRow> rows) =>
         [.. rows.Where(r => !r.IsWithdrawn)];
 
     /// <summary>Any account when the line names none (Sabadell drops the remittance text). More than one is ambiguous.

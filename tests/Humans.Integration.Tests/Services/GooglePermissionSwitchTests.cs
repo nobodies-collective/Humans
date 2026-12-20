@@ -9,14 +9,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// Temporary, until departments move to Roles: Google's old resource-manager check (coordinates the team's
-/// department) against the new permission check on that department, for today's coordinators on every active team.
-/// Delete with Teams' temporary permission source.
+/// Google.Manage, granted by the department's coordinator role in Roles, is held on each team's department exactly
+/// when Teams' coordinator check names that department, for the seeded coordinator and a plain volunteer.
 /// </summary>
 public class GooglePermissionSwitchTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     [HumansFact(Timeout = 180000)]
-    public async Task ManageResources_TodaysCoordinators_MatchesOldDepartmentCheck()
+    public async Task Manage_RolesCoordinator_MatchesDepartmentCheck()
     {
         // The coordinator persona seeds a department it coordinates and a sub-team below it.
         var people = new[]
@@ -38,9 +37,9 @@ public class GooglePermissionSwitchTests(HumansTestDatabase database) : Integrat
                 var departmentId = team.ParentTeamId ?? team.Id;
                 var coordinates = await teams.IsUserCoordinatorOfTeamAsync(departmentId, userId);
                 checkedHolding |= coordinates;
-                (await permissions.HoldsAsync(userId, GooglePermissions.ManageResources,
+                (await permissions.HoldsAsync(userId, GooglePermissions.Manage,
                         new Owner(TeamOwner.Kind, departmentId)))
-                    .Should().Be(coordinates, $"Google.ManageResources for {team.Name}");
+                    .Should().Be(coordinates, $"Google.Manage for {team.Name}");
             }
         }
 

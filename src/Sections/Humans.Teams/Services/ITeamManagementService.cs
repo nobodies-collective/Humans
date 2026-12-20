@@ -150,12 +150,6 @@ internal interface ITeamManagementService : ITeamManagement
     /// </summary>
     Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, CancellationToken cancellationToken = default);
 
-    /// <summary>Every person in an old role still to move to Roles, one row per vacant role; blocked rows say why.</summary>
-    Task<IReadOnlyList<RoleMoveRow>> GetRoleMoveRowsAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>Moves every unblocked old role to Roles and deletes its old rows. Returns how many roles moved.</summary>
-    Task<int> MoveRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default);
-
     /// <summary>Approval-required teams get a pending request, open teams an immediate membership.</summary>
     Task<TeamJoinResult> JoinTeamAsync(
         Guid teamId,
@@ -218,44 +212,6 @@ internal interface ITeamManagementService : ITeamManagement
         bool showCoordinatorsOnPublicPage,
         CancellationToken cancellationToken = default);
 
-    Task<TeamRoleDefinitionMutationResult> CreateRoleDefinitionAsync(
-        Guid teamId, string name, string? description, int slotCount,
-        List<SlotPriority> priorities, int sortOrder, RolePeriod period,
-        bool isPublic = true,
-        int? estimatedHours = null,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>A null management value leaves that field unchanged; changing it takes Teams Admin or Admin.</summary>
-    Task<TeamRoleDefinitionMutationResult> UpdateRoleDefinitionAsync(
-        Guid roleDefinitionId, string name, string? description, int slotCount,
-        List<SlotPriority> priorities, int sortOrder, bool? isManagement, RolePeriod period,
-        bool isPublic = true,
-        int? estimatedHours = null,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>Also deletes its assignments.</summary>
-    Task<TeamRoleDefinitionMutationResult> DeleteRoleDefinitionAsync(
-        Guid roleDefinitionId,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>Teams Admin or Admin. Can't be enabled while members are assigned to the role.</summary>
-    Task<TeamRoleDefinitionMutationResult> ToggleRoleIsManagementAsync(
-        Guid roleDefinitionId,
-        CancellationToken cancellationToken = default);
-
-    Task<IReadOnlyList<TeamRoleDefinitionSnapshot>> GetRoleDefinitionsAsync(
-        Guid teamId, CancellationToken cancellationToken = default);
-
-    /// <summary>Next free slot; then reconciles the target's Coordinators system-team membership.</summary>
-    Task<TeamRoleAssignmentMutationResult> AssignToRoleAsync(
-        Guid roleDefinitionId, Guid targetUserId,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>Then reconciles the target's Coordinators system-team membership.</summary>
-    Task<TeamRoleAssignmentMutationResult> UnassignFromRoleAsync(
-        Guid roleDefinitionId, Guid teamMemberId,
-        CancellationToken cancellationToken = default);
-
     /// <summary>
     /// Seed and migration only: no audit, outbox events or emails. Production changes go through
     /// <see cref="AddMemberToTeamAsync"/>, <see cref="ApproveJoinRequestAsync"/> or role assignment. Throws if already a
@@ -289,17 +245,13 @@ internal interface ITeamManagementService : ITeamManagement
     Task<TeamEarlyEntryMutationResult> RemoveEarlyEntryGrantAsync(Guid teamId, Guid grantId, CancellationToken ct = default);
 }
 
-/// <summary>One person in one old role still to move, or <c>(vacant)</c>; <paramref name="Note"/> says why it waits.</summary>
-internal sealed record RoleMoveRow(string Team, string Role, string Person, string Note);
-
 internal sealed record TeamRoleReconciliationMembership(
     Guid TeamMemberId,
     Guid UserId,
     Guid TeamId,
     string TeamName,
     TeamMemberRole Role,
-    SystemTeamType SystemTeamType,
-    bool HasManagementRoleAssignment);
+    SystemTeamType SystemTeamType);
 
 internal enum TeamJoinOutcome
 {
@@ -336,11 +288,6 @@ internal sealed record TeamJoinReviewResult(TeamMember? Member = null, string? R
 }
 
 internal sealed record TeamDeactivationResult(string? Refusal = null)
-{
-    public bool Succeeded => Refusal is null;
-}
-
-internal sealed record TeamRoleDefinitionMutationResult(TeamRoleDefinition? Definition = null, string? Refusal = null)
 {
     public bool Succeeded => Refusal is null;
 }

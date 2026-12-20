@@ -1059,10 +1059,10 @@
     <value>I miei turni</value>
   </data>
   <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve">
-    <value>posto</value>
+    <value>{0} posto</value>
   </data>
   <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve">
-    <value>posti</value>
+    <value>{0} posti</value>
   </data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve">
     <value>Partecipa</value>
@@ -1234,14 +1234,20 @@
   <data name="Shifts_Search_Category" xml:space="preserve"><value>Turni</value></data>
   <data name="Shifts_NameRequiredBeforeShifts" xml:space="preserve"><value>Aggiungi prima il tuo nome — ci serve prima che tu possa iscriverti ai turni.</value></data>
   <data name="Shifts_Permission_Manage_Title" xml:space="preserve"><value>Gestire i turni</value></data>
-  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Creare e modificare le rotazioni e i turni del team e scrivere ai suoi volontari.</value></data>
-  <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Approvare le iscrizioni</value></data>
-  <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Approvare, rifiutare e assegnare le iscrizioni ai turni del team.</value></data>
+  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Creare e modificare le rotazioni e i turni del team, scrivere ai suoi volontari, e approvare, rifiutare e assegnare le iscrizioni.</value></data>
   <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Trova copertura per {0}</value></data>
   <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Coordinatori del team</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>I tuoi turni per {0} sono pronti da rivedere</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Le tue rotazioni sono state copiate dall'ultima edizione e sono nascoste ai volontari. Modificale, poi usa il pulsante con l'occhio per mostrare ogni rotazione ai volontari.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Rivedi i turni →</value></data>
+  <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Riepilogo settimanale dei turni: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Nuove iscrizioni: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestBails" xml:space="preserve"><value>Ritiri: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestPending" xml:space="preserve"><value>In attesa di approvazione: {0}, la più vecchia dal {1}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestUnderMinimum" xml:space="preserve"><value>Turni della prossima settimana sotto il minimo: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupTitle" xml:space="preserve"><value>Riepilogo settimanale dei turni per {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupLine" xml:space="preserve"><value>{0}: nuove {1} · ritiri {2} · in attesa {3} · sotto il minimo {4}</value></data>
+  <data name="Shifts_Notification_OpenDashboard" xml:space="preserve"><value>Apri la dashboard →</value></data>
   <data name="Shifts_Gallery_Header" xml:space="preserve">
     <value>Intestazione del turno con nome, descrizione, priorità e regole di iscrizione.</value>
   </data>

@@ -1059,10 +1059,10 @@
     <value>Meine Schichten</value>
   </data>
   <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve">
-    <value>Platz</value>
+    <value>{0} Platz</value>
   </data>
   <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve">
-    <value>Plätze</value>
+    <value>{0} Plätze</value>
   </data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve">
     <value>Mach mit</value>
@@ -1234,14 +1234,20 @@
   <data name="Shifts_Search_Category" xml:space="preserve"><value>Schichten</value></data>
   <data name="Shifts_NameRequiredBeforeShifts" xml:space="preserve"><value>Füge zuerst deinen Namen hinzu — wir brauchen ihn, bevor du dich für Schichten anmelden kannst.</value></data>
   <data name="Shifts_Permission_Manage_Title" xml:space="preserve"><value>Schichten verwalten</value></data>
-  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Dienstpläne und Schichten des Teams anlegen und bearbeiten und seinen Freiwilligen schreiben.</value></data>
-  <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Anmeldungen freigeben</value></data>
-  <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Anmeldungen für die Schichten des Teams freigeben, ablehnen und Freiwillige einteilen.</value></data>
+  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Dienstpläne und Schichten des Teams anlegen und bearbeiten, seinen Freiwilligen schreiben sowie Anmeldungen freigeben, ablehnen und Freiwillige einteilen.</value></data>
   <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Besetzung für {0} finden</value></data>
   <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Teamkoordination</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Deine Schichten für {0} sind bereit zur Durchsicht</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Deine Schichtpläne wurden von der letzten Veranstaltung kopiert und sind für Freiwillige verborgen. Passe sie an und zeige dann jeden Schichtplan mit dem Augen-Button den Freiwilligen an.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Schichten prüfen →</value></data>
+  <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Wöchentliche Schichtübersicht: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Neue Anmeldungen: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestBails" xml:space="preserve"><value>Absagen: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestPending" xml:space="preserve"><value>Warten auf Freigabe: {0}, die älteste seit {1}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestUnderMinimum" xml:space="preserve"><value>Schichten der kommenden Woche unter ihrem Minimum: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupTitle" xml:space="preserve"><value>Wöchentliche Schichtübersicht für {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupLine" xml:space="preserve"><value>{0}: neu {1} · Absagen {2} · wartend {3} · unter Minimum {4}</value></data>
+  <data name="Shifts_Notification_OpenDashboard" xml:space="preserve"><value>Zum Dashboard →</value></data>
   <data name="Shifts_Gallery_Header" xml:space="preserve">
     <value>Dienstplankopf mit Name, Beschreibung, Priorität und Anmelderichtlinie.</value>
   </data>

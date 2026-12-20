@@ -9,6 +9,8 @@
 
 Colaborador and Asociado tier applications, Board voting workflow, term lifecycle, and the association's binding assembly votes. **Not** volunteer onboarding — that lives under `src/Sections/Humans.Onboarding/Docs/Onboarding.md` and is explicitly a separate track.
 
+Assembly dates and times on the overview and assembly cards use the shared date-time display formatter in the organization timezone.
+
 ## Purpose
 
 Governance is where the association decides things about itself on the record: who becomes a Colaborador or Asociado, for how long, and what the Asociados vote on. It also answers, for the rest of the app, "is this person in good standing?"
@@ -60,6 +62,7 @@ Tier application entity with state machine workflow. Used for Colaborador and As
 | AdditionalInfo | string? (4000) | Optional additional information |
 | SignificantContribution | string? | Asociado-only: applicant's most significant contribution to Elsewhere or another Burn; maximum 2000 characters. |
 | RoleUnderstanding | string? | Asociado-only: applicant's understanding of the asociado role and why they want it. No configured max length. |
+| AsociadoCriteria | AsociadoCriteria? (200) | Asociado-only: the membership-policy criteria (legal repo `Policies/Membership.md` §1.4) the applicant ticked, a flags enum stored by name. Null for Colaborador and for applications submitted before it existed. Exported; kept on erasure as the grounds of the membership decision. |
 | Language | string? (10) | UI language at submission (ISO 639-1 code) |
 | SubmittedAt | Instant | When submitted |
 | UpdatedAt | Instant | Last update |
@@ -341,6 +344,8 @@ The Consent Admin review queue (`GET /Consent/ReviewQueue`, `POST /Consent/Revie
 ## Invariants
 
 - **Every General Assembly vote gets a reminder.** Before an assembly starts, every member on the roster of one of its open items who was emailed that voting is open and has not voted on all of them is reminded once (24 hours before the start). No change may drop it, whether directly or as a side effect of how agenda items close.
+
+- **An Asociado application names its criteria.** Submission refuses an Asociado application unless the applicant ticks at least one of the five alternative criteria in the membership policy, and accepts no other value. The applicant picks them; Board voters see what was ticked on the voting page and never pick a criterion themselves (Peter, 2026-12-08, nobodies-collective/Humans#77).
 
 - The member-accessible component gallery localizes the tier-badge description and required-parameter hint in every supported culture. Colaborador and Asociado remain canonical tier names.
 

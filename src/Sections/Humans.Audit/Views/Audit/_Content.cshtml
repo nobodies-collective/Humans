@@ -39,7 +39,8 @@
                 @action.QuickFilter
                 @if (action.Alert && Model.AlertCount(action) > 0)
                 {
-                    <span class="badge bg-danger ms-1">@Model.AlertCount(action)</span>
+                    var alertCount = Model.AlertCount(action);
+                    <span class="badge bg-warning text-dark ms-1">@alertCount</span>
                 }
             </a>
         }
@@ -48,7 +49,7 @@
 
 @if (Model.Entries.Count == 0)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         No audit log entries found.
     </div>
 }
@@ -59,7 +60,7 @@ else
     Func<AuditEntry, IHtmlContent> actorCell = @<text>
         @if (!item.ActorUserId.HasValue)
         {
-            <span class="badge bg-info">@item.ToSystemActorLabel()</span>
+            <span class="badge bg-secondary">@item.ToSystemActorLabel()</span>
         }
         else
         {
