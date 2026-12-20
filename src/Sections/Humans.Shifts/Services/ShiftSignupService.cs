@@ -17,6 +17,7 @@ using Humans.Users.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Base.Authorization;
 using Humans.Settings.Contracts;
+using Humans.Auth.Contracts;
 using Microsoft.Extensions.Localization;
 
 namespace Humans.Shifts.Services;
@@ -867,6 +868,69 @@ internal sealed class ShiftSignupService(
         }
     }
 
+    /// <summary>
+    /// Monday's summary: each department with something to report tells its coordinators, and Shifts Admins get
+    /// every such department in one notice. Quiet while the active event has no shift still to come.
+    /// </summary>
+    internal async Task SendWeeklyDigestAsync(CancellationToken ct)
+    {
+        var calendar = await calendarResolver.GetActiveAsync(ct);
+        if (calendar is null) return;
+        var now = clock.GetCurrentInstant();
+        var rotas = (await repo.GetRotaRowsAsync(null, ct)).Where(r => r.EventSettingsId == calendar.Id).ToList();
+        if (!rotas.SelectMany(r => r.Shifts).Any(s => s.GetAbsoluteStart(calendar) > now)) return;
+
+        var reported = new List<(string Name, DepartmentWeek Week)>();
+        foreach (var week in ShiftWeeklyDigest.Summarize(rotas, calendar, now))
+        {
+            try
+            {
+                if (await TeamService.GetTeamAsync(week.TeamId, ct) is not { } team) continue;
+                reported.Add((team.Name, week));
+                await SendCoordinatorNoticeAsync(week.TeamId, ShiftsNotificationSources.ShiftWeeklyDigest,
+                    NotificationClass.Informational, NotificationPriority.Normal, culture => (
+                        string.Format(culture, NoticeResources.GetString("Shifts_Notification_WeeklyDigestTitle", culture)!, team.Name),
+                        DigestBody(week, calendar, culture),
+                        NoticeResources.GetString("Shifts_Notification_ReviewShifts", culture)!),
+                    actionUrl: $"/Teams/{team.Slug}/Shifts");
+                await auditLogService.LogAsync(ShiftsAuditActions.ShiftWeeklyDigestSent, "Team", week.TeamId,
+                    "Sent the weekly shifts summary to the department's coordinators", nameof(ShiftWeeklyDigestJob));
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to send the weekly shifts summary for team {TeamId}", week.TeamId);
+            }
+        }
+
+        if (reported.Count == 0) return;
+        var admins = await serviceProvider.GetRequiredService<ISystemRoleService>()
+            .GetActiveUserIdsInRoleAsync(ShiftsRoles.ShiftsAdmin, ct);
+        await SendInRecipientLanguagesAsync(admins, ShiftsNotificationSources.ShiftWeeklyDigest,
+            NotificationClass.Informational, NotificationPriority.Normal, culture => (
+                string.Format(culture, NoticeResources.GetString("Shifts_Notification_WeeklyDigestRollupTitle", culture)!, calendar.EventName),
+                string.Join('\n', reported.Select(r => string.Format(culture,
+                    NoticeResources.GetString("Shifts_Notification_WeeklyDigestRollupLine", culture)!,
+                    r.Name, r.Week.NewSignups, r.Week.Bails, r.Week.Pending, r.Week.UnderMinimum))),
+                NoticeResources.GetString("Shifts_Notification_OpenDashboard", culture)!),
+            sourceKey: null, actionUrl: "/Shifts/Dashboard", teamId: null);
+        await auditLogService.LogAsync(ShiftsAuditActions.ShiftWeeklyDigestSent, "EventSettings", calendar.Id,
+            $"Sent the weekly shifts summary of {reported.Count} departments to Shifts Admins", nameof(ShiftWeeklyDigestJob));
+    }
+
+    private static string DigestBody(DepartmentWeek week, BurnSettingsInfo calendar, CultureInfo culture)
+    {
+        using var recipientCulture = new CultureScope(culture.Name);
+        string Line(string key, params object[] args) =>
+            string.Format(culture, NoticeResources.GetString(key, culture)!, args);
+        var lines = new List<string>();
+        if (week.NewSignups > 0) lines.Add(Line("Shifts_Notification_WeeklyDigestNew", week.NewSignups));
+        if (week.Bails > 0) lines.Add(Line("Shifts_Notification_WeeklyDigestBails", week.Bails));
+        if (week.OldestPendingSince is { } oldest)
+            lines.Add(Line("Shifts_Notification_WeeklyDigestPending", week.Pending, oldest.ToWeekdayDayMonth(calendar.TimeZone)));
+        if (week.UnderMinimum > 0) lines.Add(Line("Shifts_Notification_WeeklyDigestUnderMinimum", week.UnderMinimum));
+        return string.Join('\n', lines);
+    }
+
     private async Task SendCoordinatorNoticeAsync(
         Guid teamId, NotificationSourceDefinition source, NotificationClass notificationClass,
         NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy,
@@ -879,11 +943,21 @@ internal sealed class ShiftSignupService(
             coordinatorIds.UnionWith(team.Members.Where(member => member.Role == TeamMemberRole.Coordinator).Select(member => member.UserId));
             team = team.ParentTeamId is { } parentId ? await TeamService.GetTeamAsync(parentId) : null;
         }
+        await SendInRecipientLanguagesAsync(coordinatorIds, source, notificationClass, priority, createCopy,
+            sourceKey, actionUrl ?? $"/Shifts?departmentId={teamId}", teamId);
+    }
+
+    /// <summary>One send per language; a failed language is logged and the rest still go.</summary>
+    private async Task SendInRecipientLanguagesAsync(
+        IEnumerable<Guid> userIds, NotificationSourceDefinition source, NotificationClass notificationClass,
+        NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy,
+        string? sourceKey, string actionUrl, Guid? teamId)
+    {
         var recipientsByCulture = new Dictionary<CultureInfo, List<Guid>>();
         var recipientIds = new HashSet<Guid>();
-        foreach (var coordinatorId in coordinatorIds)
+        foreach (var userId in userIds)
         {
-            var (recipientId, culture) = await ResolveRecipientAsync(coordinatorId);
+            var (recipientId, culture) = await ResolveRecipientAsync(userId);
             if (!recipientIds.Add(recipientId)) continue;
             if (!recipientsByCulture.TryGetValue(culture, out var recipients))
                 recipientsByCulture[culture] = recipients = [];
@@ -896,7 +970,7 @@ internal sealed class ShiftSignupService(
             {
                 var (title, body, actionLabel) = createCopy(culture);
                 await notificationService.SendAsync(source, notificationClass, priority, title, recipients,
-                    body: body, actionUrl: actionUrl ?? $"/Shifts?departmentId={teamId}", actionLabel: actionLabel, sourceKey: sourceKey);
+                    body: body, actionUrl: actionUrl, actionLabel: actionLabel, sourceKey: sourceKey);
             }
             catch (Exception ex)
             {
