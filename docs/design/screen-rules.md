@@ -4,7 +4,6 @@
   src/Humans.Base/Views/Shared/**
   tools/look-audit/shoot.mjs
   tools/look-audit/facts.mjs
-  .claude/razor-lint.sh
 -->
 <!-- freshness:flag-on-change
   The design direction, shared components and checks this file names: review the rules that name them and the "How each rule is checked" tags when they change.
@@ -47,7 +46,7 @@ up this table as checks get built.
 
 | Tag | Checked by | When |
 |---|---|---|
-| `lint` | an analyzer in the build (the screen-rule analyzers are suggestions until 2027-01-22, then warnings), or the Razor lint when an agent commits | the build; the commit |
+| `lint` | an analyzer in the build, or the Razor lint when an agent commits | the build; the commit |
 | `test` | a unit test | `dotnet test` |
 | `measured` | the capture (`tools/look-audit/local.sh`), as a fact in its `index.md` beside the screenshots; a fact is checked against the image | looking at the page |
 | `look` | a person, from screenshots at 1440px and 390px | looking at the page |
@@ -82,14 +81,15 @@ up this table as checks get built.
 - R10. Source order equals visual order equals task order: title, then context (status, filters), then content,
   then the actions that commit it. `look` `read`
 - R11. One `<page-header>` gives the page its one `<h1>`: title, status badge beside it, actions on the right. A
-  landing page (home, about, welcome) has a `<page-hero>` instead. The browser title names the page, and heading
-  levels never skip. `lint` `measured` `read`
+  landing page (home, about, welcome) or a message page (not found, access denied, link expired, thank you) has a
+  `<page-hero>` instead. The browser title names the page, and heading levels never skip. `lint` `measured` `read`
 - R12. A control sits after, or to the right of, the thing it acts on. A filter goes above the list it filters; a
   Save button never sits above its fields. `look`
 - R13. Group by nearness: more space between groups (`mb-4`) than inside one (`mb-3`). Space before borders,
   borders before boxes. `look`
 - R14. Strong left edge: labels, fields, headings and text share one left line, and fields side by side share one
-  label line. Centred text is for empty states and single-task cards. `look`
+  label line. Centred text is for empty states, single-task cards, and a message or hero page built with
+  `<page-hero>`. `look`
 - R15. Most used first. Reference text, explanations and rare, advanced or dangerous actions go last, or behind a
   `<details>` or a menu. `look`
 - R16. A member page is one column on a phone and works at 390px wide: nothing scrolls sideways, nothing is
@@ -209,8 +209,9 @@ up this table as checks get built.
 - R59. A state is a `<status-badge>` with a word. Status is never shown by colour alone. `lint` `look` `read`
 - R60. A tone means the same thing everywhere: sage for done and good, amber for needs attention, rust for failed
   or rejected, plain for not started. Categories, types, counts and the sign of an amount are not coloured, except
-  a count that asks for action (pending, gaps, unmatched, failed, overdue): it may be amber, as
-  `<span class="badge bg-warning text-dark">@Model.PendingCount</span>`. `lint` `look`
+  a count that asks for action: it may be amber (pending, gaps, unmatched, overdue), as
+  `<span class="badge bg-warning text-dark">@Model.PendingCount</span>`, or red when it reports a failure or something
+  urgent, as `<span class="badge bg-danger">@Model.FailedCount</span>`. A state is still a `<status-badge>`. `lint` `look`
 - R61. A badge is one or two words, the same word for the same state on member and admin pages, and is not a
   button. `look`
 
@@ -258,7 +259,7 @@ up this table as checks get built.
 - R76. No hand-picked styling in a view. Colours, radii and shadows come from `--h-*` tokens and spacing from
   Bootstrap's scale: no `style=` (a component's own custom property excepted), `fs-*`, `fa-2x` and up, `display-*`
   off a heading, hard colours (`text-white`, `bg-dark`, `*-subtle`) or hex values, and no CSS class added to dress
-  one view. `lint` `read`
+  one view. A message page's big icon or code is `<page-hero>`'s `icon` or `code`. `lint` `read`
 - R77. Text contrast is at least 4.5:1, large text and control boundaries at least 3:1, in normal and high
   contrast. `measured`
 - R78. Motion is short and stops under `prefers-reduced-motion`. No decorative animation. `read`
@@ -347,7 +348,7 @@ Rules that are this app's own, with where each is written down:
 | R72 | [`datetime-format-single-home`](../../memory/architecture/datetime-format-single-home.md), [`machine-text-is-invariant`](../../memory/code/machine-text-is-invariant.md) |
 | R73 | [`no-recomputing-a-pure-function-in-a-view`](../../memory/code/no-recomputing-a-pure-function-in-a-view.md), [`no-hallucinated-content`](../../memory/code/no-hallucinated-content.md) |
 | R76 | [`no-one-off-styling-in-views`](../../memory/code/no-one-off-styling-in-views.md) |
-| R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055), `.claude/razor-lint.sh` |
+| R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055) |
 | R88, R90 | How the rules are used: plan first, and feed findings back into this file |
 | R91 | Previews are cloned from QA and show real members |
 | R92 | [`admin-shell.md`](../sections/admin-shell.md), which picks the layout |

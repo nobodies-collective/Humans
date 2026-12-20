@@ -20,7 +20,7 @@ public class ScreenRulesAnalyzerTests
     private static string Message(Diagnostic diagnostic) => diagnostic.GetMessage(CultureInfo.InvariantCulture);
 
     [HumansFact]
-    public async Task Analyze_InlineStyle_FiresAsSuggestion()
+    public async Task Analyze_InlineStyle_FiresAsWarning()
     {
         var diagnostics = await RunAsync(ScreenRulesAnalyzer.OneOffStyle, """
             <div class="mb-3">
@@ -28,7 +28,7 @@ public class ScreenRulesAnalyzerTests
             """);
 
         var diagnostic = diagnostics.Should().ContainSingle().Subject;
-        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
         Line(diagnostic).Should().Be(1);
         Message(diagnostic).Should().StartWith("Screen rule R76: an inline style=");
     }
@@ -175,7 +175,7 @@ public class ScreenRulesAnalyzerTests
         var diagnostics = await RunAsync(ScreenRulesAnalyzer.RawBadge, """
             <span class="badge bg-warning text-dark">@item.Status</span>
             <span class="badge bg-warning">@Model.PendingCount</span>
-            <span class="badge bg-danger">@Model.FailedCount</span>
+            <span class="badge text-bg-danger">@Model.FailedCount</span>
             <span class="badge bg-warning text-dark">@(x.PendingCount > 0 ? "Late" : "OK")</span>
             <span class="badge bg-warning text-dark">@Localizer["Pending_Count"]</span>
             <span class="badge bg-warning text-dark">@a.Count of @b.Count</span>
@@ -187,11 +187,37 @@ public class ScreenRulesAnalyzerTests
     }
 
     [HumansFact]
+    public async Task Analyze_RedCountBadge_Ignored()
+    {
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.RawBadge, """
+            <span class="badge bg-danger ms-1">@Model.FailedCount</span>
+            <span class="badge bg-danger">@report.MissingCount missing</span>
+            <span class="badge bg-danger">@Localizer["Shifts_Dashboard_SlotsPlural", openCount]</span>
+            """);
+
+        diagnostics.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Analyze_RedBadgeNotACount_Fires()
+    {
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.RawBadge, """
+            <span class="badge bg-danger">@item.Status</span>
+            <span class="badge bg-danger">Failed</span>
+            <span class="badge bg-danger">@a.Count of @b.Count</span>
+            <span class="badge bg-danger bg-warning">@Model.FailedCount</span>
+            <span class="badge @(late ? "bg-danger" : "bg-secondary")">@Model.FailedCount</span>
+            """);
+
+        diagnostics.Select(Line).Should().Equal(0, 1, 2, 3, 4);
+    }
+
+    [HumansFact]
     public async Task Analyze_NestedOrRowspanTable_Ignored()
     {
         var diagnostics = await RunAsync(ScreenRulesAnalyzer.HandWrittenTable, """
             <table class="table">
-                <tr><td><table class="table-sm"><tr><td>@x</td></tr></table></td></tr>
+                <tr><td><table class="table-sm"><tr><td>@x</td></tr></table><table class="table-sm"><tr><td>@y</td></tr></table></td></tr>
             </table>
             <table class="table">
                 <tr><td rowspan="2">@team</td><td>@a</td></tr>
@@ -230,6 +256,26 @@ public class ScreenRulesAnalyzerTests
             """);
 
         Line(diagnostics.Should().ContainSingle().Subject).Should().Be(3);
+    }
+
+    [HumansFact]
+    public async Task Analyze_MessagePageHero_PassesWhereHandSizedMarkFires()
+    {
+        const string view = """
+            <page-hero icon="fa-solid fa-clock-rotate-left" tone="warning">
+                <page-hero-title>@Localizer["Title"]</page-hero-title>
+            </page-hero>
+            <page-hero code="404" tone="muted">
+                <page-hero-title>@Localizer["Title"]</page-hero-title>
+            </page-hero>
+            <div class="text-center"><i class="fa-solid fa-clock-rotate-left fa-3x"></i><h1 class="display-1">404</h1></div>
+            """;
+
+        var oneOff = await RunAsync(ScreenRulesAnalyzer.OneOffStyle, view);
+        var title = await RunAsync(ScreenRulesAnalyzer.PageTitle, view);
+
+        oneOff.Select(Line).Should().Equal(6);
+        title.Select(Line).Should().Equal(6);
     }
 
     [HumansFact]
