@@ -1,25 +1,33 @@
 using AwesomeAssertions;
+using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.CityPlanning.Data;
 using Humans.Integration.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 using Xunit;
 
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// The registration-info handover against the real tables, run the way the Apply button runs it. Start-up runs the
-/// same statement on other deployments once it is retired.
+/// The registration-info handover against the real tables, the way start-up runs it on a deployment that never pressed
+/// the button: City Planning still has its column, start-up copies the text onto Camps and only then drops it.
 /// </summary>
 public class RegistrationInfoHandoverTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     private const string Key = "camps.registration-info-from-city-planning";
 
+    private const string BeforeDrop = "20261205141916_CityPlanningSettingsEventId";
+
     private const string EmptyJson = "{}";
 
     [HumansFact(Timeout = 180000)]
-    public async Task Apply_NeverSetEvents_CopiesCityPlanningText()
+    public async Task Startup_ColumnStillThere_CopiesTextBeforeDrop()
     {
+        await RevertDropAsync();
         var yearOwner = await SeedEventAsync(2091, "2091-07-01");
         var laterSameYear = await SeedEventAsync(2091, "2091-09-01");
         var stamped = await SeedEventAsync(2092, "2092-07-01");
@@ -39,7 +47,7 @@ public class RegistrationInfoHandoverTests(HumansTestDatabase database) : Integr
         var listed = await PendingEventIdsAsync();
         listed.Should().Contain([yearOwner, stamped]).And.NotContain([laterSameYear, cleared, blank, deleted]);
 
-        await ApplyAsync();
+        await RestartAsync();
 
         (await ScalarAsync($"""SELECT "RegistrationInfo" || '|' || "RegistrationOpen" FROM camp_event_settings WHERE "EventSettingsId" = '{yearOwner}'"""))
             .Should().Be("Bring water.|false");
@@ -53,10 +61,25 @@ public class RegistrationInfoHandoverTests(HumansTestDatabase database) : Integr
             SELECT "SubjectType" || '|' || "Description"
             FROM audit_log_entries WHERE "Action" = 'CampRegistrationInfoUpdated' AND "SubjectId" = '{yearOwner}'
             """)).Should().Be($"CampEventSettings|Updated the registration info for Event {yearOwner:N}");
-
-        (await PendingEventIdsAsync()).Should().BeEmpty();
-        (await ApplyAsync()).Should().Be(0);
+        (await ScalarAsync("""
+            SELECT count(*) FROM information_schema.columns
+            WHERE table_name = 'city_settings' AND column_name = 'RegistrationInfo'
+            """)).Should().Be("0");
     }
+
+    /// <summary>Takes City Planning back to the migration before the drop: the shape an older deployment still has.</summary>
+    private async Task RevertDropAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CityPlanningDbContext>();
+        await db.GetService<IMigrator>().MigrateAsync(BeforeDrop, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Runs start-up's database step again on the same database: migrations, held drops and handovers.</summary>
+    private Task RestartAsync() => Factory.Services.GetServices<IHostedService>()
+        .OfType<DatabaseMigrationHostedService>()
+        .Single()
+        .StartingAsync(TestContext.Current.CancellationToken);
 
     private async Task<Guid> SeedEventAsync(int year, string gateOpening, string status = "Inactive")
     {
@@ -84,13 +107,6 @@ public class RegistrationInfoHandoverTests(HumansTestDatabase database) : Integr
         using var scope = Factory.Services.CreateScope();
         var status = await Migration(scope.ServiceProvider).Status(scope.ServiceProvider, TestContext.Current.CancellationToken);
         return [.. status.PendingRows.Select(r => Guid.Parse(r[0]))];
-    }
-
-    private async Task<int> ApplyAsync()
-    {
-        var admin = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        using var scope = Factory.Services.CreateScope();
-        return await Migration(scope.ServiceProvider).Apply(scope.ServiceProvider, admin, TestContext.Current.CancellationToken);
     }
 
     private async Task ExecuteAsync(string sql)

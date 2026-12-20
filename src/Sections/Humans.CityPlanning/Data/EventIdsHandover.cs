@@ -50,7 +50,7 @@ internal static class EventIdsHandover
         ],
         [CityPlanningAuditActions.CityPlanningSettingsEventStamped],
         [
-            new MigrationStep("CityPlanning", "20261205141916_CityPlanningSettingsEventId"),
+            new MigrationStep("CityPlanning", "20261220205045_DropCityPlanningRegistrationInfo"),
             new MigrationStep("Settings", "20261112195820_RenameTablesToSectionPrefix"),
         ])
     {
