@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
@@ -28,7 +27,6 @@ using Humans.Users.Contracts;
 using Microsoft.Extensions.Configuration;
 using Humans.Notifications.Contracts;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Governance.Controllers;
@@ -50,7 +48,6 @@ public sealed class Section :
     ISectionHelp,
     ISectionJobs,
     ISectionMemberDashboard,
-    ISectionThingsToDo,
     IUserPart
 {
     IEnumerable<UserPart> IUserPart.Parts() =>
@@ -230,12 +227,12 @@ public sealed class Section :
             "governance-membership-tier-expiry", typeof(MembershipTierExpiryJob), "5 0 * * *",
             "Moves members whose Colaborador or Asociado term has ended down a tier, with an audit entry for each.");
 
-        // Close lapsed assembly votes and send the T-24h ballot reminders. Hourly is enough:
+        // Close lapsed assembly votes and send the T-24h assembly reminders. Hourly is enough:
         // the service closes a lapsed vote inline on any request that sees the deadline, so
         // this only has to catch votes nobody looked at.
         yield return new RecurringJobDescriptor(
             "governance-assembly-vote-lapse", typeof(AssemblyVoteLapseJob), "0 * * * *",
-            "Closes assembly votes past their deadline. Reminds those who haven't voted 24 hours before a vote's deadline, or before a General Assembly starts.");
+            "Closes assembly votes past their deadline. Reminds those who haven't voted 24 hours before a General Assembly starts.");
     }
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
@@ -244,44 +241,6 @@ public sealed class Section :
         new ChromeComponent(ChromeSlots.MemberDashboard, typeof(AssemblyVotesCardViewComponent), Weight: 15),
         new ChromeComponent(ChromeSlots.MemberDashboard, typeof(GovernanceApplicationsTileViewComponent), Weight: 40),
     ];
-
-    async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, CancellationToken ct)
-    {
-        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
-        {
-            return [];
-        }
-
-        var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
-        return await VoteEntriesAsync(services, userId, localizer, ct);
-    }
-
-    /// <summary>
-    /// One entry per open vote the member may cast in, until they have a ballot on
-    /// record. Non-roster members get nothing here: they can see the vote, but there is
-    /// nothing for them to do. Assembly items are left out: the home page's assembly card
-    /// carries them, with its "Vote now" button into the voting flow.
-    /// </summary>
-    private static async ValueTask<IEnumerable<ThingsToDoEntry>> VoteEntriesAsync(
-        IServiceProvider services, Guid userId, IStringLocalizer<SharedResource> localizer, CancellationToken ct)
-    {
-        var votes = await services.GetRequiredService<IAssemblyVoteService>()
-            .GetVotesForMemberAsync(userId, ct);
-
-        return [.. votes
-            .Where(v => v.Status == AssemblyVoteStatus.Open && v.IsOnRoster && !v.HasBallot && v.GeneralAssemblyId is null)
-            .OrderByDescending(v => v.ClosesAt)
-            .Select(v => new ThingsToDoEntry(
-                $"assembly-vote-{v.Id}",
-                localizer["Todo_AssemblyVote_Title"].Value,
-                "fa-solid fa-check-to-slot",
-                Controller: "GovernanceVotes", Action: "Index", Weight: 15)
-            {
-                Description = localizer["Todo_AssemblyVote_Pending", v.Title],
-                ActionText = localizer["Todo_AssemblyVote_Action"].Value,
-            })];
-    }
 }
 
 internal static class PillCounts

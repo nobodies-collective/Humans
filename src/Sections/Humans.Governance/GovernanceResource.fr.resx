@@ -359,9 +359,6 @@
   <data name="Governance_Votes_Kind_RankedChoice" xml:space="preserve">
     <value>Vote par classement</value>
   </data>
-  <data name="Governance_Votes_ClosesAt" xml:space="preserve">
-    <value>Se termine le {0}</value>
-  </data>
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Clos le {0}</value>
   </data>
@@ -725,21 +722,6 @@
 &lt;p&gt;Merci pour votre engagement !&lt;br/&gt;L'équipe Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
-  <data name="Governance_Email_AssemblyVoteOpened_Subject" xml:space="preserve"><value>Un vote est ouvert : {0}</value><comment>{0} = vote title</comment></data>
-  <data name="Governance_Email_AssemblyVoteOpened_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
-&lt;p&gt;Bonjour {0},&lt;/p&gt;
-&lt;p&gt;Un vote est ouvert à l'Assemblée Générale. Il se termine le &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-{4}
-&lt;p&gt;&lt;a href="{3}"&gt;Voter maintenant&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Merci,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = vote title, {2} = closing time, {3} = vote URL, {4} = indicative-ballot note HTML, empty when official</comment></data>
-  <data name="Governance_Email_AssemblyVoteReminder_Subject" xml:space="preserve"><value>Le vote se termine bientôt : {0}</value><comment>{0} = vote title</comment></data>
-  <data name="Governance_Email_AssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
-&lt;p&gt;Bonjour {0},&lt;/p&gt;
-&lt;p&gt;Le vote &lt;strong&gt;{1}&lt;/strong&gt; se termine dans environ 24 heures et vous n'avez pas encore voté.&lt;/p&gt;
-&lt;p&gt;Il se termine le &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-{4}
-&lt;p&gt;&lt;a href="{3}"&gt;Voter maintenant&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Merci,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = vote title, {2} = closing time, {3} = vote URL, {4} = indicative-ballot note HTML, empty when official</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Vote annulé : {0}</value><comment>{0} = vote title</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
@@ -1098,7 +1080,6 @@
   <data name="Governance_Votes_ItemHeader" xml:space="preserve"><value>Point</value></data>
   <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>Votre vote</value></data>
   <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Participation</value></data>
-  <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Autres votes</value></data>
   <data name="Governance_Results_In" xml:space="preserve"><value>Les résultats sont là</value></data>
   <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>vote clos</value></data>
   <data name="Governance_Results_See" xml:space="preserve"><value>Voir les résultats</value></data>

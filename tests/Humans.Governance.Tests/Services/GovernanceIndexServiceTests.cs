@@ -29,7 +29,6 @@ public sealed class GovernanceIndexServiceTests
     private readonly IApplicationRepository _tierApplications = Substitute.For<IApplicationRepository>();
     private readonly ILegalDocumentService _legalDocuments = Substitute.For<ILegalDocumentService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
-    private readonly IAssemblyVoteService _votes = Substitute.For<IAssemblyVoteService>();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly HashSet<Guid> _inactive = [];
     private readonly GovernanceBodyRepository _bodies = new(new TestDbContextFactory<GovernanceDbContext>(
@@ -47,7 +46,7 @@ public sealed class GovernanceIndexServiceTests
                 .ToDictionary(id => id, id => UserInfo.Create(
                     new User { Id = id, BurnerName = "Member", CreatedAt = clock.GetCurrentInstant() },
                     [], [], _inactive.Contains(id) ? null : UserFixtures.Profile()))));
-        return new GovernanceIndexService(_applications, _legalDocuments, _votes, _roles, _users, BodyLinks(),
+        return new GovernanceIndexService(_applications, _legalDocuments, _roles, _users, BodyLinks(),
             new GovernanceBodyRosters(_tierApplications, _roles, clock));
     }
 
@@ -162,40 +161,6 @@ public sealed class GovernanceIndexServiceTests
         data.ColaboradorCount.Should().Be(1);
         data.AsociadoCount.Should().Be(2);
         data.IsApprovedColaborador.Should().BeTrue();
-    }
-
-    private static AssemblyVoteListItem Vote(AssemblyVoteStatus status, int closesOnDay) =>
-        new(Guid.NewGuid(), $"{status} {closesOnDay}", status,
-            Instant.FromUtc(2026, 11, closesOnDay, 12, 0), IsOnRoster: true, HasBallot: false,
-            new AssemblyVoteParticipation(0, 0, 0, 0, 0, 0, null));
-
-    [HumansFact]
-    public async Task GetIndexDataAsync_lists_only_open_votes()
-    {
-        var userId = Guid.NewGuid();
-        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
-        var later = Vote(AssemblyVoteStatus.Open, 20);
-        var sooner = Vote(AssemblyVoteStatus.Open, 10);
-        _votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([later, Vote(AssemblyVoteStatus.Closed, 1), sooner, Vote(AssemblyVoteStatus.Cancelled, 5)]);
-
-        var data = await CreateService().GetIndexDataAsync(userId);
-
-        data.OpenVotes.Should().BeEquivalentTo([later, sooner]);
-    }
-
-    [HumansFact]
-    public async Task GetIndexDataAsync_AssemblyVote_IsLeftOut()
-    {
-        var userId = Guid.NewGuid();
-        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
-        var standalone = Vote(AssemblyVoteStatus.Open, 10);
-        _votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([standalone, Vote(AssemblyVoteStatus.Open, 11) with { GeneralAssemblyId = Guid.NewGuid() }]);
-
-        var data = await CreateService().GetIndexDataAsync(userId);
-
-        data.OpenVotes.Should().Equal(standalone);
     }
 
     [HumansTheory]

@@ -34,12 +34,6 @@ internal sealed class GovernanceEmailPreviews(GovernanceEmails emails) : IEmailP
             new EmailPreviewSample("term-renewal-reminder", "Term Renewal Reminder",
                 emails.TermRenewalReminder(Guid.Empty, email, name, "Colaborador", SampleClosesAt.Date, culture)),
 
-            // Official on the opened sample, indicative on the reminder, so the gallery shows
-            // the "not counted" caveat in both of its states rather than only the empty one.
-            new EmailPreviewSample("assembly-vote-opened", "Assembly Vote Opened",
-                emails.AssemblyVoteOpened(Guid.Empty, email, name, SampleVoteTitle, SampleClosesAt, isOfficial: true, voteUrl, culture)),
-            new EmailPreviewSample("assembly-vote-reminder", "Assembly Vote Reminder (indicative)",
-                emails.AssemblyVoteReminder(Guid.Empty, email, name, SampleVoteTitle, SampleClosesAt, isOfficial: false, voteUrl, culture)),
             new EmailPreviewSample("assembly-vote-cancelled", "Assembly Vote Cancelled",
                 emails.AssemblyVoteCancelled(Guid.Empty, email, name, SampleVoteTitle, "The motion was withdrawn by the Board", culture)),
             new EmailPreviewSample("general-assembly-announced", "General Assembly Announced",

@@ -223,8 +223,7 @@ internal sealed class AssemblyVoteDraftFormViewModel
                 })],
             GeneralAssemblyId = draft.GeneralAssemblyId,
             AgendaOrder = draft.AgendaOrder,
-            ItemType = draft.GeneralAssemblyId is null ? null
-                : draft.Kind == AssemblyVoteKind.RankedChoice ? AgendaItemType.Election
+            ItemType = draft.Kind == AssemblyVoteKind.RankedChoice ? AgendaItemType.Election
                 : draft.RequiredMajority == RequiredMajority.TwoThirds ? AgendaItemType.BylawAmendment
                 : AgendaItemType.Motion,
             Seats = draft.Seats,

@@ -56,13 +56,6 @@ internal interface IAssemblyVoteRepository : IRepository
     Task<IReadOnlyList<AssemblyVote>> GetLapsedOpenVotesAsync(Instant now, CancellationToken ct = default);
 
     /// <summary>
-    /// Every Open vote whose <c>ClosesAt</c> falls within the reminder window
-    /// (<paramref name="from"/>..<paramref name="to"/>), for the T-24h reminder sweep.
-    /// </summary>
-    Task<IReadOnlyList<AssemblyVote>> GetOpenVotesClosingBetweenAsync(
-        Instant from, Instant to, CancellationToken ct = default);
-
-    /// <summary>
     /// Opens the vote and writes its roster in one unit of work, so a vote can never be
     /// Open without the roster that defines its electorate. Under the row's lock: returns
     /// false without writing when the persisted row is no longer a draft, or when it has been
@@ -88,13 +81,6 @@ internal interface IAssemblyVoteRepository : IRepository
     /// Stamps <c>ReminderSentAt</c> on the given roster rows: the reminder's idempotency anchor.
     /// </summary>
     Task StampReminderSentAsync(IReadOnlyCollection<Guid> rosterIds, Instant at, CancellationToken ct = default);
-
-    /// <summary>
-    /// Roster rows for a vote that have no ballot and no reminder yet — who the T-24h
-    /// reminder goes to.
-    /// </summary>
-    Task<IReadOnlyList<AssemblyVoteRoster>> GetRosterNeedingReminderAsync(
-        Guid voteId, CancellationToken ct = default);
 
     /// <summary>
     /// Inserts at revision 1 or bumps the revision, appending a history row in the same unit of
