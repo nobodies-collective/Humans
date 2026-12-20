@@ -185,12 +185,6 @@ internal interface IBudgetRepository : IRepository
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default);
-
-    /// <summary>
-    /// For the GDPR export, which includes entries left on merged-away ids. Newest first.
-    /// </summary>
-    Task<IReadOnlyList<BudgetChange>> GetChangesForUsersAsync(
-        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 }
 
 /// <summary>One audited change, written to Audit against its budget year.</summary>
