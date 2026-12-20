@@ -2260,41 +2260,6 @@ public sealed class BudgetServiceTests
         snapshot.AvailableAmount.Should().Be(-150m);
     }
 
-    [HumansFact]
-    public async Task ContributeForUserAsync_MergedAccounts_IncludesTheirAuditRows()
-    {
-        var userId = Guid.NewGuid();
-        var sourceId = Guid.NewGuid();
-        await using (var ctx = await _budgetDbFactory.CreateDbContextAsync())
-        {
-            ctx.BudgetYears.Add(new BudgetYear { Id = _yearId, Year = "2026", Name = "Budget 2026" });
-            foreach (var (actor, description) in new (Guid?, string)[]
-                     {
-                         (userId, "own"), (sourceId, "merged"), (Guid.NewGuid(), "stranger"), (null, "automation"),
-                     })
-            {
-                ctx.BudgetChanges.Add(new BudgetChange
-                {
-                    Id = Guid.NewGuid(),
-                    BudgetYearId = _yearId,
-                    EntityType = "BudgetGroup",
-                    Description = description,
-                    ActorUserId = actor,
-                    OccurredAt = _clock.GetCurrentInstant(),
-                });
-            }
-            await ctx.SaveChangesAsync();
-        }
-        var info = UserInfo.Create(new User { Id = userId }, [], [], null) with { MergedUserIds = [sourceId] };
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(info);
-
-        var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
-
-        var json = System.Text.Json.JsonSerializer.Serialize(slices.Single().Data);
-        json.Should().Contain("\"own\"").And.Contain("\"merged\"");
-        json.Should().NotContain("stranger").And.NotContain("automation");
-    }
-
     private sealed record ClosedYearTargets(
         Guid GroupId, Guid CategoryId, Guid LineItemId, Guid TicketingGroupId, List<BudgetAuditEntry> Changes, Instant Now);
 

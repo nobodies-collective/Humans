@@ -1999,4 +1999,10 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_NotShown_PhoneCards" xml:space="preserve">
     <value>le schede appaiono solo sotto i 768px di larghezza; restringi la finestra nella demo delle schede per telefono in /Development/Components.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR99" xml:space="preserve">
+    <value>Le cifre in stile antico del serif dei titoli: 110 si legge «IIo».</value>
+  </data>
+  <data name="Development_NotShown_FloatingControl" xml:space="preserve">
+    <value>un controllo fluttuante copre la pagina intorno, non un esempio a metà larghezza.</value>
+  </data>
 </root>

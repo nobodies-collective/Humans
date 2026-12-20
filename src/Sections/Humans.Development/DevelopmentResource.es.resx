@@ -1999,4 +1999,10 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_NotShown_PhoneCards" xml:space="preserve">
     <value>las tarjetas solo aparecen con un ancho inferior a 768px; estrecha la ventana en la demostración de tarjetas para móvil de /Development/Components.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR99" xml:space="preserve">
+    <value>Las cifras de estilo antiguo de la serif de titulares: 110 se lee como «IIo».</value>
+  </data>
+  <data name="Development_NotShown_FloatingControl" xml:space="preserve">
+    <value>un control flotante tapa la página que lo rodea, no un ejemplo de media anchura.</value>
+  </data>
 </root>

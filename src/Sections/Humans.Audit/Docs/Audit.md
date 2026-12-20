@@ -60,7 +60,7 @@ The temporary side. Same columns, lengths and indexes as `AuditLogEntry` (withou
 
 **Reads:** every repository read runs over both tables as one `UNION ALL` query, so filters, order and paging run in the database. Each row comes back as an `AuditLogEntrySnapshot` carrying the side it is stored on, which `AuditEntry.Kept` passes to the views.
 
-Note: Budget's field-level changes are the `BudgetChanged` action on the temporary side; its retired `budget_audit_logs` table is no longer read here.
+Note: Budget's field-level changes are the `BudgetChanged` action on the temporary side; its legacy `budget_audit_logs` table is dropped.
 
 ## Routing
 
@@ -187,4 +187,3 @@ User-history reads recognize `User`, `Profile` and `WorkspaceAccount` subjects a
 - Do **not** add a `Kept` column or flag to one table instead of the second table: the triggers guard the permanent side precisely because no temporary row ever shares its table.
 - Do **not** attempt to log inside an outer transaction expecting rollback — audit commits independently via its own `DbContext`.
 - Do **not** read `audit_log_entries` from outside this section. New admin dashboards go through `IAuditViewerService`; a new raw-snapshot read belongs on the internal `IAuditLogReader`, and only a read another section genuinely cannot get from the view component earns a place on `IAuditLogService`.
-- Do **not** read `budget_audit_logs` as live history: Budget's changes are `BudgetChanged` entries on the temporary side, rendered at `/Budget/Admin/Changes` through `<vc:audit-log>`.

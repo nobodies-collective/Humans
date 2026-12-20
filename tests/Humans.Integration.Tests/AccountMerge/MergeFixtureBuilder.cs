@@ -13,8 +13,6 @@ using Humans.Teams.Data;
 using Humans.Teams.Domain;
 using Humans.Consent.Domain;
 using Humans.Consent.Data;
-using Humans.Budget.Data;
-using Humans.Budget.Domain;
 using Humans.Campaigns.Data;
 using Humans.Campaigns.Domain;
 using Humans.Governance.Data;
@@ -46,7 +44,6 @@ public sealed class MergeFixtureBuilder
     private readonly NotificationsDbContext _notificationsDb;
     private readonly GovernanceDbContext _governanceDb;
     private readonly CampaignsDbContext _campaignsDb;
-    private readonly BudgetDbContext _budgetDb;
     private readonly LegalDbContext _legalDb;
     private readonly AuditLogDbContext _auditLogDb;
     private readonly ShiftsDbContext _shiftsDb;
@@ -60,7 +57,6 @@ public sealed class MergeFixtureBuilder
     private readonly List<Action<NotificationsDbContext>> _pendingNotifications = [];
     private readonly List<Action<GovernanceDbContext>> _pendingGovernance = [];
     private readonly List<Action<CampaignsDbContext>> _pendingCampaigns = [];
-    private readonly List<Action<BudgetDbContext>> _pendingBudget = [];
     private readonly List<Action<LegalDbContext>> _pendingLegal = [];
     private readonly List<Action<AuditLogDbContext>> _pendingAuditLog = [];
     private readonly List<Action<ShiftsDbContext>> _pendingShifts = [];
@@ -78,7 +74,6 @@ public sealed class MergeFixtureBuilder
         _notificationsDb = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
         _governanceDb = scope.ServiceProvider.GetRequiredService<GovernanceDbContext>();
         _campaignsDb = scope.ServiceProvider.GetRequiredService<CampaignsDbContext>();
-        _budgetDb = scope.ServiceProvider.GetRequiredService<BudgetDbContext>();
         _legalDb = scope.ServiceProvider.GetRequiredService<LegalDbContext>();
         _auditLogDb = scope.ServiceProvider.GetRequiredService<AuditLogDbContext>();
         _shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
@@ -485,39 +480,6 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    // Append-only (DB triggers block UPDATE/DELETE): insert only.
-    public Guid SeedBudgetYearNow(string yearLabel)
-    {
-        var budgetYearId = Guid.NewGuid();
-        var year = new BudgetYear
-        {
-            Id = budgetYearId,
-            Year = yearLabel,
-            Name = $"Budget {yearLabel}",
-            CreatedAt = _now,
-            UpdatedAt = _now,
-        };
-        _budgetDb.BudgetYears.Add(year);
-        _budgetDb.SaveChanges();
-        return budgetYearId;
-    }
-
-    public MergeFixtureBuilder WithSourceBudgetChange(
-        Guid budgetYearId, string description)
-    {
-        _pendingBudget.Add(db => db.BudgetChanges.Add(new BudgetChange
-        {
-            Id = Guid.NewGuid(),
-            BudgetYearId = budgetYearId,
-            EntityType = "BudgetYear",
-            EntityId = budgetYearId,
-            Description = description,
-            ActorUserId = SourceUserId,
-            OccurredAt = _now,
-        }));
-        return this;
-    }
-
     // Append-only (DB triggers block UPDATE/DELETE). SeedDocumentVersionNow builds the chain a record needs.
     public Guid SeedDocumentVersionNow(string documentName = "TestDoc")
     {
@@ -613,13 +575,6 @@ public sealed class MergeFixtureBuilder
         }
         _pendingCampaigns.Clear();
         await _campaignsDb.SaveChangesAsync();
-
-        foreach (var apply in _pendingBudget)
-        {
-            apply(_budgetDb);
-        }
-        _pendingBudget.Clear();
-        await _budgetDb.SaveChangesAsync();
 
         foreach (var apply in _pendingLegal)
         {

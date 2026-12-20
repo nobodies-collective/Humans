@@ -72,6 +72,8 @@ Then give the run's URL (`gh run list --workflow deploy-prod.yml --limit 1 --jso
 
 The run must conclude `success`: it has already waited for `/api/version` to report the commit of the image it deployed. That commit is the target, or an earlier one when the newest commits changed no image input, so never compare `/api/version` with the target yourself. A failed run is reported with its failing step; never retried with `allow_rollback`.
 
+Then read production's logs through the Humans MCP: `hello` must name Production, and `logs` must start (`since`) after the run started, or it still shows the old process. Report every error group with its count and message, and every warning that is not the start-up record of migrations and the pre-migration snapshot. Without the Humans MCP, say the log check was skipped.
+
 ### 8. Discord notes
 
 Draft the member-facing notes per [`discord-release-notes-format`](../../../memory/process/discord-release-notes-format.md), as one copy-paste block. Peter posts them.

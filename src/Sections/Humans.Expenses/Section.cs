@@ -75,6 +75,7 @@ public sealed class Section :
             [ProofCoverage.Short] = "bg-warning text-dark",
             [ReceiptState.Attached] = "bg-success",
             [ReceiptState.Missing] = "bg-warning text-dark",
+            [ExpenseReviewMark.SelfEndorsed] = "bg-warning text-dark",
         });
 
         services.AddScoped<HoldedExpenseOutboxJob>();

@@ -338,4 +338,6 @@
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Kein Beleg: {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Gib an, warum es keinen Beleg gibt.</value></data>
   <data name="Expenses_AttachmentSize" xml:space="preserve"><value>({0:N0} KB)</value></data>
+  <data name="Enum_ExpenseReviewMark_SelfEndorsed" xml:space="preserve"><value>Selbst befürwortet</value></data>
+  <data name="Expenses_SelfEndorsedTitle" xml:space="preserve"><value>Von der Person befürwortet, die sie eingereicht hat</value></data>
 </root>

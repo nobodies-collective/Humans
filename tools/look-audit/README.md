@@ -25,15 +25,15 @@ Facts name a rule in `docs/design/screen-rules.md`, the element (a short selecto
 
 | Rule | Fact |
 |------|------|
-| R11 | Not exactly one `h1`; a title that does not name the page; a heading level skipped in `main` |
+| R11 | Not exactly one `h1`; a title that does not name the page; a heading level skipped in `main`. Not on a kiosk page (R100) |
 | R16 | Phone, member pages: the page scrolls sideways; content cut off at the screen edge |
-| R33 | A field with no visible label tied to it (placeholder or `aria-label` alone does not count, unless the `aria-label` repeats its row's words). A label beside the field that names no control is reported as "on screen but not tied" |
+| R33 | A field with no visible label tied to it (placeholder or `aria-label` alone does not count, unless the `aria-label` repeats its row's words). A label beside the field that names no control is reported as "on screen but not tied". On a kiosk page (R100) an `aria-label` is enough |
 | R34 | A radio or checkbox group not in a `fieldset` with a `legend` |
 | R45 | An `.alert` with no `role` |
 | R57 | A table that sorts by one column only |
 | R62 | A nav that links to the page, or marks it with `.active`, but has no `aria-current` |
 | R77 | Text contrast below the WCAG ratio (axe), with the colours |
-| R80 | Phone, member pages: a standalone control under 40px tall. Links inside running text are exempt; a checkbox counts with its label; a table's only sort button is R57's |
+| R80 | Phone, member pages: a standalone control under 40px tall. Links inside running text are exempt; a checkbox counts with its label; a table's only sort button is R57's; a map library's own controls are not measured |
 | R82 | An image with no `alt`; a button or link with no accessible name |
 
 Not counted as facts, after checking them on real pages: anything inside a closed `<details>` (it is not in the image; its labels and link names read as empty there), the skip link (hidden until focused), the Development banner's marquee, the brand logo and dropdown toggles in the nav, a rich editor's own hidden input, and wide content that scrolls in its own wrapper.

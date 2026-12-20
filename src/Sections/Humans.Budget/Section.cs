@@ -10,7 +10,6 @@ using Humans.Budget.Jobs;
 using Humans.Budget.Models;
 using Humans.Budget.Services;
 using Humans.Finance.Contracts;
-using Humans.Gdpr.Contracts;
 using Humans.Issues.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
@@ -49,7 +48,6 @@ public sealed class Section :
         services.AddScoped<BudgetService>();
         services.AddScoped<IBudgetManagement>(sp => sp.GetRequiredService<BudgetService>());
         services.AddScoped<IBudgetService>(sp => sp.GetRequiredService<BudgetService>());
-        services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<BudgetService>());
 
         services.AddScoped<TicketingBudgetService>();
         services.AddScoped<ITicketingBudgetService>(sp => sp.GetRequiredService<TicketingBudgetService>());

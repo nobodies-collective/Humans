@@ -1999,4 +1999,10 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_NotShown_PhoneCards" xml:space="preserve">
     <value>les targetes només apareixen amb una amplada inferior a 768px; estreny la finestra a la demostració de targetes per a mòbil de /Development/Components.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR99" xml:space="preserve">
+    <value>Les xifres d'estil antic de la serif de títols: 110 es llegeix «IIo».</value>
+  </data>
+  <data name="Development_NotShown_FloatingControl" xml:space="preserve">
+    <value>un control flotant tapa la pàgina que l'envolta, no un exemple de mitja amplada.</value>
+  </data>
 </root>
