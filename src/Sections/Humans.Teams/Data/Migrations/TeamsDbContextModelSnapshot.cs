@@ -18,7 +18,7 @@ namespace Humans.Teams.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -405,106 +405,6 @@ namespace Humans.Teams.Data.Migrations
                     b.ToTable("team_members", (string)null);
                 });
 
-            modelBuilder.Entity("Humans.Teams.Domain.TeamRoleAssignment", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Instant>("AssignedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("AssignedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("SlotIndex")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid>("TeamMemberId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("TeamRoleDefinitionId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TeamMemberId");
-
-                    b.HasIndex("TeamRoleDefinitionId", "SlotIndex")
-                        .IsUnique()
-                        .HasDatabaseName("IX_team_role_assignments_definition_slot_unique");
-
-                    b.HasIndex("TeamRoleDefinitionId", "TeamMemberId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_team_role_assignments_definition_member_unique");
-
-                    b.ToTable("team_role_assignments", (string)null);
-                });
-
-            modelBuilder.Entity("Humans.Teams.Domain.TeamRoleDefinition", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Instant>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
-
-                    b.Property<int?>("EstimatedHours")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("IsManagement")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("IsPublic")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true);
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("Period")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<string>("Priorities")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasDefaultValueSql("''");
-
-                    b.Property<int>("SlotCount")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid>("TeamId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Instant>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TeamId");
-
-                    b.HasIndex("TeamId", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("IX_team_role_definitions_team_name_unique");
-
-                    b.ToTable("team_role_definitions", (string)null);
-                });
-
             modelBuilder.Entity("Humans.Teams.Domain.Team", b =>
                 {
                     b.HasOne("Humans.Teams.Domain.Team", "ParentTeam")
@@ -559,36 +459,6 @@ namespace Humans.Teams.Data.Migrations
                     b.Navigation("Team");
                 });
 
-            modelBuilder.Entity("Humans.Teams.Domain.TeamRoleAssignment", b =>
-                {
-                    b.HasOne("Humans.Teams.Domain.TeamMember", "TeamMember")
-                        .WithMany("RoleAssignments")
-                        .HasForeignKey("TeamMemberId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Humans.Teams.Domain.TeamRoleDefinition", "TeamRoleDefinition")
-                        .WithMany("Assignments")
-                        .HasForeignKey("TeamRoleDefinitionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("TeamMember");
-
-                    b.Navigation("TeamRoleDefinition");
-                });
-
-            modelBuilder.Entity("Humans.Teams.Domain.TeamRoleDefinition", b =>
-                {
-                    b.HasOne("Humans.Teams.Domain.Team", "Team")
-                        .WithMany("RoleDefinitions")
-                        .HasForeignKey("TeamId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Team");
-                });
-
             modelBuilder.Entity("Humans.Teams.Domain.Team", b =>
                 {
                     b.Navigation("ChildTeams");
@@ -598,23 +468,11 @@ namespace Humans.Teams.Data.Migrations
                     b.Navigation("JoinRequests");
 
                     b.Navigation("Members");
-
-                    b.Navigation("RoleDefinitions");
                 });
 
             modelBuilder.Entity("Humans.Teams.Domain.TeamJoinRequest", b =>
                 {
                     b.Navigation("StateHistory");
-                });
-
-            modelBuilder.Entity("Humans.Teams.Domain.TeamMember", b =>
-                {
-                    b.Navigation("RoleAssignments");
-                });
-
-            modelBuilder.Entity("Humans.Teams.Domain.TeamRoleDefinition", b =>
-                {
-                    b.Navigation("Assignments");
                 });
 #pragma warning restore 612, 618
         }

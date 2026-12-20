@@ -77,7 +77,7 @@ internal static class GovernanceBodyHandovers
                     DELETE FROM team_role_assignments a USING picked p WHERE a."Id" = p."Id"
                     RETURNING p.definition_id, p.role, p.team, p.user_id)
                 SELECT DISTINCT '{TeamsAuditActions.TeamRoleUnassigned.Name}' AS action,
-                    '{nameof(TeamRoleDefinition)}' AS subject_type, definition_id AS subject_id,
+                    'TeamRoleDefinition' AS subject_type, definition_id AS subject_id,
                     'Unassigned from role ''' || role || ''' in ' || team || ' before the team was deleted' AS description,
                     '{AuditSubjectTypes.User}' AS target_type, user_id AS target_id
                 FROM gone
@@ -86,7 +86,7 @@ internal static class GovernanceBodyHandovers
                 DELETE FROM team_role_definitions d USING teams t
                 WHERE t."Id" = d."TeamId" AND d."TeamId" IN ({Ids})
                 RETURNING '{TeamsAuditActions.TeamRoleDefinitionDeleted.Name}' AS action,
-                    '{nameof(TeamRoleDefinition)}' AS subject_type, d."Id" AS subject_id,
+                    'TeamRoleDefinition' AS subject_type, d."Id" AS subject_id,
                     'Role definition ''' || d."Name" || ''' deleted from team ' || t."Name" || ' before the team was deleted' AS description,
                     '{nameof(Team)}' AS target_type, t."Id" AS target_id
                 """,
@@ -94,6 +94,7 @@ internal static class GovernanceBodyHandovers
             [TeamsAuditActions.TeamRoleUnassigned, TeamsAuditActions.TeamRoleDefinitionDeleted],
             [Baseline])
         {
+            Before = new MigrationStep("Teams", "20261220210655_DropLegacyTeamRoles"),
             Retired = true,
         },
     ];

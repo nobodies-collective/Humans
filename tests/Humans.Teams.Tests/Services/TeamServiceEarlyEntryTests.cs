@@ -526,7 +526,7 @@ public sealed class TeamServiceEarlyEntryTests
             .Returns(call =>
             {
                 source.LeftAt = call.Arg<Instant>();
-                return [];
+                return Task.CompletedTask;
             });
         _systemTeamSync.SyncMembershipForUserAsync(sourceId, SystemTeamType.Coordinators, Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("sync unavailable")), Task.CompletedTask);

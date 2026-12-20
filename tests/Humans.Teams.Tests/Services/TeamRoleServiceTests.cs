@@ -21,7 +21,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using SlotPriority = Humans.Teams.Contracts.SlotPriority;
 using SystemRoleService = Humans.Auth.Services.SystemRoleService;
 using TeamService = Humans.Teams.Services.TeamService;
 
@@ -85,27 +84,19 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task LeaveTeamAsync_CleansUpRoleAssignments()
+    public async Task LeaveTeamAsync_Member_RemovesTheirRoles()
     {
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
         var user = SeedUser("User");
-        var role = SeedRoleDefinition(team);
         var member = SeedMember(team, user);
-        SeedSystemRole(role, member, slotIndex: 0);
         await SaveAllAsync();
 
         await _service.As(_caller, user.Id).LeaveTeamAsync(team.Id);
 
         // The service persists through its own context; clear the tracker to re-read from the store.
         ClearAllTrackers();
-
-        var assignments = await TeamsDb.Set<TeamRoleAssignment>()
-            .AsNoTracking()
-            .Where(a => a.TeamMemberId == member.Id)
-            .ToListAsync();
-        assignments.Should().BeEmpty();
 
         var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id);
         memberInDb!.LeftAt.Should().NotBeNull();
@@ -142,23 +133,6 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         return member;
     }
 
-    private TeamRoleDefinition SeedRoleDefinition(Team team)
-    {
-        var definition = new TeamRoleDefinition
-        {
-            Id = Guid.NewGuid(),
-            TeamId = team.Id,
-            Name = "Designer",
-            SlotCount = 2,
-            Priorities = [SlotPriority.Critical, SlotPriority.Important],
-            SortOrder = 1,
-            CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant(),
-        };
-        TeamsDb.Set<TeamRoleDefinition>().Add(definition);
-        return definition;
-    }
-
     private void SeedAdminRole(User user)
     {
         AuthDb.SystemRoles.Add(new SystemRole
@@ -171,18 +145,5 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             CreatedByUserId = user.Id,
         });
         AuthDb.SaveChanges();
-    }
-
-    private void SeedSystemRole(TeamRoleDefinition definition, TeamMember member, int slotIndex)
-    {
-        TeamsDb.Set<TeamRoleAssignment>().Add(new TeamRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            TeamRoleDefinitionId = definition.Id,
-            TeamMemberId = member.Id,
-            SlotIndex = slotIndex,
-            AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = member.UserId,
-        });
     }
 }

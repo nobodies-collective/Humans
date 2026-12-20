@@ -48,7 +48,7 @@ internal interface ITeamRepository : IRepository
     Task<IReadOnlyList<Guid>> DeactivateTeamAsync(Guid teamId, Instant now, CancellationToken ct = default);
 
     /// <summary>
-    /// Deletes the team's membership rows (with their role slots), join requests and early-entry grants in one save.
+    /// Deletes the team's membership rows, join requests and early-entry grants in one save.
     /// Returns how many people the deleted rows named.
     /// </summary>
     Task<int> EraseMembersAsync(Guid teamId, CancellationToken ct = default);
@@ -84,11 +84,10 @@ internal interface ITeamRepository : IRepository
         CancellationToken ct = default);
 
     /// <summary>
-    /// Removes the member's role assignments and sets <c>LeftAt</c>; returns the removed assignments. A merge may pass
-    /// the survivor's same-team membership: assignments move there with slot and provenance, duplicates keep the
-    /// survivor's, Coordinator status is kept, and the fold commits with the source's LeftAt.
+    /// Sets <c>LeftAt</c>. A merge may pass the survivor's same-team membership: Coordinator status moves there and
+    /// commits with the source's LeftAt.
     /// </summary>
-    Task<IReadOnlyList<TeamRoleAssignment>> MarkMemberLeftAsync(
+    Task MarkMemberLeftAsync(
         Guid teamMemberId, Instant leftAt, Guid? mergeIntoMemberId = null, CancellationToken ct = default);
 
     /// <summary>No-op, returning null, when the user isn't an active member.</summary>
@@ -133,7 +132,7 @@ internal interface ITeamRepository : IRepository
     Task<IReadOnlyList<Guid>> GetCoordinatorUserIdsAsync(
         Guid teamId, CancellationToken ct = default);
 
-    /// <summary>Also removes their role assignments. Returns the number of memberships closed.</summary>
+    /// <summary>Returns the number of memberships closed.</summary>
     Task<int> RevokeAllMembershipsAsync(Guid userId, Instant now, CancellationToken ct = default);
 
     Task<IReadOnlyList<(Guid TeamMemberId, Guid TeamId)>> GetActiveMembershipsForGoogleResyncAsync(

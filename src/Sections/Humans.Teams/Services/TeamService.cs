@@ -432,11 +432,6 @@ internal sealed class TeamService(
             tm.Role,
             JoinedAt = tm.JoinedAt.ToIso8601(),
             LeftAt = tm.LeftAt.ToIso8601(),
-            TeamRoles = tm.RoleAssignments.Select(tra => new
-            {
-                RoleName = tra.TeamRoleDefinition.Name,
-                AssignedAt = tra.AssignedAt.ToIso8601(),
-            }),
         }).ToList());
 
         var joinRequestSlice = new UserDataSlice(TeamJoinRequests, joinRequests.Select(tjr => new
@@ -1282,7 +1277,7 @@ internal sealed class TeamService(
         // A merge leaves Roles alone: Roles' own merge step moves the person's roles to the survivor.
         if (mergeTarget is null)
             await RoleWrite.RemoveAsync(TeamOwner.Of(teamId), userId, actorUserId, cancellationToken);
-        var removedAssignments = await MarkMemberLeftWithOutboxAsync(member, mergeTarget?.Id, cancellationToken);
+        await MarkMemberLeftWithOutboxAsync(member, mergeTarget?.Id, cancellationToken);
 
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamMemberRemoved, nameof(Team), teamId,
@@ -1290,11 +1285,11 @@ internal sealed class TeamService(
             actorUserId,
             targetId: userId, targetType: AuditSubjectTypes.User);
 
-        if (mergeTarget is not null && (wasCoordinator || removedAssignments.Count > 0))
+        if (mergeTarget is not null && wasCoordinator)
         {
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamMemberRoleChanged, nameof(Team), teamId,
-                $"Folded {removedAssignments.Count} role assignment(s) from merged account {userId}; source coordinator: {wasCoordinator}",
+                $"Folded coordinator status from merged account {userId}",
                 actorUserId, mergeTarget.UserId, AuditSubjectTypes.User);
         }
 
@@ -1744,7 +1739,7 @@ internal sealed class TeamService(
         return true;
     }
 
-    private async Task<IReadOnlyList<TeamRoleAssignment>> MarkMemberLeftWithOutboxAsync(
+    private async Task MarkMemberLeftWithOutboxAsync(
         TeamMember member,
         Guid? mergeIntoMemberId,
         CancellationToken ct)
@@ -1754,10 +1749,9 @@ internal sealed class TeamService(
         var leftAt = clock.GetCurrentInstant();
 
         using var scope = CreateTransactionScope();
-        var removedAssignments = await repo.MarkMemberLeftAsync(member.Id, leftAt, mergeIntoMemberId, ct);
+        await repo.MarkMemberLeftAsync(member.Id, leftAt, mergeIntoMemberId, ct);
         await GoogleSyncOutboxService.AddAsync(outboxEvent, ct);
         scope.Complete();
-        return removedAssignments;
     }
 
     private static TransactionScope CreateTransactionScope() =>

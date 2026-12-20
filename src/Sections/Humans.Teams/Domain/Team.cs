@@ -80,8 +80,6 @@ internal sealed class Team
 
     public ICollection<TeamJoinRequest> JoinRequests { get; } = new List<TeamJoinRequest>();
 
-    public ICollection<TeamRoleDefinition> RoleDefinitions { get; } = new List<TeamRoleDefinition>();
-
     /// <summary>Only meaningful for subteams; top-level teams always appear.</summary>
     public bool IsPromotedToDirectory { get; set; }
 

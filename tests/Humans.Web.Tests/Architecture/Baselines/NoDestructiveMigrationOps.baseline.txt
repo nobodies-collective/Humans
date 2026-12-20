@@ -999,3 +999,19 @@ src/Sections/Humans.Store/Data/Migrations/20261211151321_DropStorePaymentMethod.
 # memory/architecture/destructive-drops-need-approval.md. For discarding the uncopied rows: Peter,
 # 2026-12-19, "Drop it, text is wrong".
 src/Sections/Humans.Budget/Data/Migrations/20261219204022_DropBudgetAuditLogs.cs:DropTable(name=budget_audit_logs)#1
+
+# Teams: the team_role_definitions and team_role_assignments tables (entities TeamRoleDefinition,
+# TeamRoleAssignment), Teams' old per-team role slots (name, description, slot count and priorities,
+# period, management flag) and who filled each slot (member, slot index, assigned at/by).
+# Evidence: Roles owns team roles now. The last writers that created rows, the old role pages' create
+# and assign path, went in nobodies-collective/Humans#1386 (243fd08de, 2026-12-20; pickaxe for
+# 'new TeamRoleAssignment' and 'new TeamRoleDefinition' ends there). nobodies-collective/Humans#1404
+# (71ac82071) retired the teams.move-roles backfill and every read fallback; both shipped in v0.9.0.
+# This PR removes what was left: GDPR export and erasure, account-merge re-pointing and member-leave
+# clean-up. The only handover that reads the tables, teams.remove-governance-body-roles, names this
+# migration as its Before. Rows the move skipped (system and inactive teams) are deleted with the
+# tables. Down() recreates both tables empty.
+# Approval: production GET /api/backfills, read 2026-12-19: teams.move-roles pending 0, done true;
+# "Standing approval: a backfill reporting done" in memory/architecture/destructive-drops-need-approval.md.
+src/Sections/Humans.Teams/Data/Migrations/20261220210655_DropLegacyTeamRoles.cs:DropTable(name=team_role_assignments)#1
+src/Sections/Humans.Teams/Data/Migrations/20261220210655_DropLegacyTeamRoles.cs:DropTable(name=team_role_definitions)#1

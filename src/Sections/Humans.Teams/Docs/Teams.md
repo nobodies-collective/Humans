@@ -9,13 +9,13 @@
 
 # Teams — Section Invariants
 
-Departments and sub-teams, their members, join requests, named role slots, team pages, early-entry grants, and the system teams computed from other sections' facts.
+Departments and sub-teams, their members, join requests, team pages, early-entry grants, and the system teams computed from other sections' facts.
 
 Internal membership results report success or a refusal key; join requests and memberships remain repository-owned. Page summaries carry the display name and slug consumed by their controllers.
 
 ## Purpose
 
-- **Purpose.** Teams is how the collective organises people around shared work. It holds who belongs to which department or project, who coordinates it, which named roles exist and who fills them, and it keeps the computed system teams (Volunteers, Coordinators, Barrio Leads) in step with the facts other sections hold.
+- **Purpose.** Teams is how the collective organises people around shared work. It holds who belongs to which department or project, who coordinates it, and it keeps the computed system teams (Volunteers, Coordinators, Barrio Leads) in step with the facts other sections hold.
 - **What good looks like.** Any section can ask "which teams exist, who is in them, who coordinates them" from one cached read, without knowing how Teams stores it. Every membership change a person or the sync makes is audited and reaches Google. A coordinator runs their own team without an admin; an admin never has to fix a system team by hand.
 - **Deliberate choices.** One level of nesting only. System teams are computed, never edited. Hidden teams exist for privacy-sensitive groups and are invisible to everyone but Admin, Board and TeamsAdmin, in search too. Google resources belong to Google; Teams only says who should have access.
 - **Out of scope.** Shift rotas (Shifts), Google resource administration (Google), the early-entry roster itself (EarlyEntry), tier applications and the governance bodies (Governance).
@@ -23,8 +23,8 @@ Internal membership results report success or a refusal key; join requests and m
 ## Concepts
 
 - A **Department** is a team with no parent. A **Sub-Team** sits under exactly one department; only one level of nesting is allowed.
-- **System teams** (Volunteers, Coordinators, Barrio Leads) are computed by the system-team sync; nobody adds or removes their members by hand. The Board, Asociados and Colaboradors teams now belong to Governance's bodies: Teams no longer syncs them or claims their Google group and files (`TeamService.GovernanceBodyTeamIds`), and the retired `teams.retire-governance-bodies` handover, which start-up runs where it has not run, deactivates them, ending their memberships with an audit entry per member. The `teams.remove-governance-body-roles` handover, retired the same way, deletes any role slots left on them, with an audit entry per holder, because a filled slot blocks deleting the team row. Both are in `Data/GovernanceBodyHandovers.cs`.
-- **Old roles** (`team_role_definitions`, `team_role_assignments`) moved to Roles through the `teams.move-roles` backfill, retired once production reported it done (peterdrier/Humans#3155). Nothing reads them any more; rows left on system and inactive teams keep their export, erasure, merge and member-leave clean-up until the drop.
+- **System teams** (Volunteers, Coordinators, Barrio Leads) are computed by the system-team sync; nobody adds or removes their members by hand. The Board, Asociados and Colaboradors teams now belong to Governance's bodies: Teams no longer syncs them or claims their Google group and files (`TeamService.GovernanceBodyTeamIds`), and the retired `teams.retire-governance-bodies` handover, which start-up runs where it has not run, deactivates them, ending their memberships with an audit entry per member. The `teams.remove-governance-body-roles` handover, retired the same way, deletes any old role slots left on them, with an audit entry per holder, before the old role tables are dropped (its `Before` is `DropLegacyTeamRoles`); once that drop is applied it never runs again. Both are in `Data/GovernanceBodyHandovers.cs`.
+- **Old roles** (`team_role_definitions`, `team_role_assignments`) moved to Roles through the `teams.move-roles` backfill, retired once production reported it done (peterdrier/Humans#3155), and the tables were dropped by `DropLegacyTeamRoles` (nobodies-collective/Humans#1407). Rows the move skipped, on system and inactive teams, went with them. Their audit action names stay so older entries keep their labels.
 - A **Coordinator** holds the coordinator role on a department: full authority over the department and its sub-teams, including Google resources. Coordinators are members of the Coordinators system team.
 - A **Sub-team Manager** holds the coordinator role on a sub-team: members, join requests, roles, shifts and the page of that sub-team only. Managers have no authority over Google resources, the parent department or sibling sub-teams, and are not added to the Coordinators system team.
 - A **Team Page** is the Markdown page of a department, public or member-facing, with up to three calls to action.
@@ -37,7 +37,7 @@ Internal membership results report success or a refusal key; join requests and m
 
 **Table:** `teams`
 
-Name, slug and optional custom slug, description, approval mode, parent, system-team type, Google Group prefix, and the flags `IsActive`, `IsHidden`, `IsSensitive`, `IsPromotedToDirectory`, `HasBudget`, `EarlyEntryEnabled`, `IsPublicPage`, `ShowCoordinatorsOnPublicPage`. Page content lives on the row (`PageContent`, `PageContentUpdatedAt`, `PageContentUpdatedByUserId`, `CallsToAction` as JSONB). Aggregate-local navs: `ParentTeam`, `ChildTeams`, `Members`, `EarlyEntryGrants`, `JoinRequests`, `RoleDefinitions`.
+Name, slug and optional custom slug, description, approval mode, parent, system-team type, Google Group prefix, and the flags `IsActive`, `IsHidden`, `IsSensitive`, `IsPromotedToDirectory`, `HasBudget`, `EarlyEntryEnabled`, `IsPublicPage`, `ShowCoordinatorsOnPublicPage`. Page content lives on the row (`PageContent`, `PageContentUpdatedAt`, `PageContentUpdatedByUserId`, `CallsToAction` as JSONB). Aggregate-local navs: `ParentTeam`, `ChildTeams`, `Members`, `EarlyEntryGrants`, `JoinRequests`.
 
 ### TeamMember
 
@@ -51,12 +51,6 @@ One membership of a human in a team, with `TeamMemberRole` and `JoinedAt`/`LeftA
 
 A request to join an approval-required team (`Pending → Approved / Rejected / Withdrawn`), with the requester's message and the reviewer's notes, both at most 2,000 characters. The state history is append-only per design-rules.md, *Append-only entities*. `TeamJoinRequestStatus` is internal in `Domain/`; only Teams uses it in production. Requests and history store the unchanged names `Pending`, `Approved`, `Rejected` and `Withdrawn` as required strings of at most 50 characters; their enum values remain 0–3. `TeamService` owns review and withdrawal workflows; repository writes persist their transitions, and approval saves the request, new membership and any Google outbox event together.
 
-### TeamRoleDefinition / TeamRoleAssignment
-
-**Tables:** `team_role_definitions`, `team_role_assignments`
-
-Named role slots on a team: name, description, slot count, a `SlotPriority` per slot, sort order, `IsManagement`, `IsPublic`, a period, and nullable `EstimatedHours`. An assignment puts a team member in one slot of one definition. Kept only until the drop: no page, write or read uses them beyond the clean-up paths above.
-
 ### TeamEarlyEntryGrant
 
 **Table:** `team_early_entry_grants`
@@ -66,7 +60,6 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 ### Enums
 
 - `SystemTeamType`: `None`, `Volunteers`, `Coordinators`, `Board`, `Asociados`, `Colaboradors`, `BarrioLeads`.
-- An old role's period is stored as a string with the names of Roles' `RolePeriod`: `YearRound`, `Build`, `Event`, `Strike`.
 - `SlotPriority`: `None`, `Critical`, `Important`, `NiceToHave`. Its badge colours are registered in `Section.Register` through `EnumBadgeMap`.
 
 ### SystemTeamIds (constants)
@@ -148,7 +141,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 
 - Team edits require explicit active and early-entry flags (a system team's form posts its stored active flag hidden, which the service ignores); page edits require both publication flags. Missing required values or malformed fields refuse the mutation and log a Warning. Explicit false flags and YearRound remain valid. Conditional settings retain their omission semantics.
 
-- Teams has no page or write that creates, edits or fills an old role (`TeamRoleDefinition`); roles are managed in Roles. The team page's Manage Roles link goes to `/Roles/Team/{slug}`, shown to the team's managers on non-system teams (Roles takes no system team). Old rows still in the tables keep their export, erasure and member-leave clean-up until the drop.
+- Teams owns no team roles; roles are managed in Roles. The team page's Manage Roles link goes to `/Roles/Team/{slug}`, shown to the team's managers on non-system teams (Roles takes no system team).
 - Members of a sub-team count as members of its department for the roster, legal requirements and Google access.
 - System-team membership is written only by the system-team sync and its bulk-apply members; manual add, remove, join and leave on a system team are refused.
 - A human joins an approval-required team only through an approved request; an open team adds them at once. A coordinator may add someone directly, which approves any pending request they hold. One pending request per human per team; concurrent submissions resolve to one Pending row.
@@ -194,10 +187,10 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 - When a member is added, the Google outbox event grants their Drive and Group access, including the parent's resources for a sub-team add. Removals wait for Google's daily reconciliation.
 - When a department's management-role assignment changes, or a team moves into or out of being an active department, the affected humans' Coordinators system-team membership is recalculated. Sub-team manager changes do not touch the Coordinators system team.
 - The system-team sync runs hourly (Cron `teams-system-sync`) and on demand from the sections whose facts it reads. It recomputes Volunteers (approved, unsuspended, consents signed, not rejected by the Consent Admin), Coordinators and Barrio Leads (active camp leads), reconciles `TeamMember.Role` against the team's coordinator role in Roles (read through `IRoleService`), audits every committed change before Google provisioning, and ends with a Google Group reconciliation pass when Workspace credentials are configured. It sends no "added to team" email for hidden teams or missing/tombstoned recipients. Skipping an unavailable recipient does not undo committed membership changes or audits and does not skip later live recipients.
-- When an account merge is accepted, Teams ends the source's non-system memberships, adds the survivor where needed, moves role assignments, join requests and early-entry grants to the survivor (a source Pending request colliding with a survivor Pending request for the same team is dropped), and reconciles both humans' Coordinators membership.
+- When an account merge is accepted, Teams ends the source's non-system memberships, adds the survivor where needed (carrying the source's coordinator status), moves join requests and early-entry grants to the survivor (a source Pending request colliding with a survivor Pending request for the same team is dropped), and reconciles both humans' Coordinators membership.
 - Before a person leaves or is removed from a team, when account deletion revokes all their memberships, and for each member when a team is deactivated, Teams calls Roles' `IRoleWrite.RemoveAsync` so they hold no role there. A merge doesn't: Roles moves its own slots.
 - **Retire** (the Summary page's Deactivate) sets the team inactive and ends its memberships; retired teams leave the directory, profiles and pickers. A retired team keeps claiming its Google group with nobody in it, so Google's sync empties the group and keeps it empty; the group stays in Google.
-- **Erase members** (Admin, retired teams only) deletes the team's membership rows, role slots, join requests and early-entry grants; the team row stays so ids held by other sections still resolve. One audit entry records the count, never the names. Earlier permanent audit entries naming members stay (append-only).
+- **Erase members** (Admin, retired teams only) deletes the team's membership rows, join requests and early-entry grants; the team row stays so ids held by other sections still resolve. One audit entry records the count, never the names. Earlier permanent audit entries naming members stay (append-only).
 - On erasure, Teams ends live memberships, hard-deletes the human's join requests and early-entry grants, and keeps ended membership rows. The GDPR export carries the `TeamMemberships`, `TeamJoinRequests` (own requests, notes and status history) and `TeamEarlyEntry` slices, following the merge chain.
 
 ## Cross-Section Dependencies
@@ -235,7 +228,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 ## Architecture
 
 **Owning services:** `TeamService` behind `CachingTeamService`, and `TeamPageService`.
-**Owned tables:** `teams`, `team_members`, `team_join_requests`, `team_join_request_state_history`, `team_role_definitions`, `team_role_assignments`, `team_early_entry_grants`.
+**Owned tables:** `teams`, `team_members`, `team_join_requests`, `team_join_request_state_history`, `team_early_entry_grants`.
 **Status:** (A) Migrated.
 
 ### Public contract
