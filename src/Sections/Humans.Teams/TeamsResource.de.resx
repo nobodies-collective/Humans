@@ -391,9 +391,6 @@
     <value>Humans über Unterteams ({0})</value>
     <comment>{0} = count</comment>
   </data>
-  <data name="Teams_TeamDetail_ManageRoles" xml:space="preserve">
-    <value>Rollen verwalten</value>
-  </data>
   <data name="Teams_TeamDetail_SubTeams" xml:space="preserve">
     <value>Unterteams</value>
   </data>

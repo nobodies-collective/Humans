@@ -391,9 +391,6 @@
     <value>Humans tramite sottoteam ({0})</value>
     <comment>{0} = count</comment>
   </data>
-  <data name="Teams_TeamDetail_ManageRoles" xml:space="preserve">
-    <value>Gestisci ruoli</value>
-  </data>
   <data name="Teams_TeamDetail_SubTeams" xml:space="preserve">
     <value>Sottogruppi</value>
   </data>
