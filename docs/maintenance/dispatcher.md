@@ -42,6 +42,8 @@ At the first tick at or after 03:00, start **Issue drain** (`issue-drain.md`) un
 
 At the first tick at or after 07:00 on Monday, start **Flaky tests** (`flaky-tests.md`) unless it was started today or a PR whose branch starts `flaky/` is open. It sits outside the rotation, so it may add a second maintenance PR that day.
 
+At the first tick at or after 07:00 on Sunday, start **Section docs trim** (`section-docs.md`) unless it was started today or a PR whose branch starts `section-docs/` is open. It sits outside the rotation too.
+
 ## 3b. Every 6 hours
 
 At the first tick at or after 01:00, 07:00, 13:00 and 19:00, start **Prod triage** (`prod-triage.md`), titled `Prod triage YYYY-MM-DD HH:00` with that slot's hour, unless a thread with that title exists.
