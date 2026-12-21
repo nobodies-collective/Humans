@@ -482,7 +482,7 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (gedempt waardeachtervoegsel), Subline, Severity (kleur van Subline), Extra (inhoud onder Subline)</value>
   </data>
   <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
-    <value>Een raster van rechtenvakjes: één rij per recht, gegroepeerd per zelfstandig naamwoord, kolommen Bekijken, Beheren en Beheerder, een vakje alleen waar de sleutel is gedeclareerd. Beheren aanvinken vinkt Bekijken aan; Bekijken uitvinken vinkt Beheren uit. Elk vakje wordt verstuurd onder de veldnaam van het model, met zijn sleutel als waarde.</value>
+    <value>Een raster van rechtenvakjes: één rij per zelfstandig naamwoord, kolommen Bekijken, Beheren en Beheerder, een vakje alleen waar de sleutel is gedeclareerd. Een naamwoord met één sleutel toont de tekst van dat recht; met meer sleutels toont het zijn naam boven een regel per sleutel. Beheren aanvinken vinkt Bekijken aan; Bekijken uitvinken vinkt Beheren uit. Elk vakje wordt verstuurd onder de veldnaam van het model, met zijn sleutel als waarde.</value>
   </data>
   <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (het verstuurde veld), IdPrefix (houdt de id's uniek), Rows (uit &lt;code&gt;{1}&lt;/code&gt;), de drie kolomkoppen</value>

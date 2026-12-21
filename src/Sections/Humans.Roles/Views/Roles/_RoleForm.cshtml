@@ -8,7 +8,7 @@
     var permissionGrid = new PermissionGridViewModel(
         "PermissionKeys", $"perm-{id}",
         PermissionGridViewModel.Group(Model.Permissions.Select(p =>
-            new PermissionGridCell(p.Key, p.Title, p.Blurb, form.PermissionKeys.Contains(p.Key, StringComparer.Ordinal)))),
+            new PermissionGridCell(p.Key, p.Title, p.Blurb, form.PermissionKeys.Contains(p.Key, StringComparer.Ordinal), p.Noun))),
         SharedLocalizer["Common_View"].Value, Localizer["Roles_Grid_Manage"].Value,
         SharedLocalizer["Common_Admin"].Value);
 }

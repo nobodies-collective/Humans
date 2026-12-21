@@ -127,7 +127,12 @@ internal sealed class RoleService(
         return [.. sectionPermissions
             .SelectMany(s => s.Permissions)
             .Where(p => p.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal) && (topLevel || !p.TopLevelOnly))
-            .Select(p => p with { Title = Title(p), Blurb = localizers.Create(p.Resource)[p.Blurb].Value })];
+            .Select(p => p with
+            {
+                Title = Title(p),
+                Blurb = localizers.Create(p.Resource)[p.Blurb].Value,
+                Noun = p.Noun is { } noun ? localizers.Create(p.Resource)[noun].Value : null,
+            })];
     }
 
     private static HashSet<Guid> CoordinatorOf(IEnumerable<Role> roles, string kind, Guid userId) =>
