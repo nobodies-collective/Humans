@@ -16,23 +16,13 @@ public abstract class HumansCampControllerBase(
         return campService.GetCampBySlugAsync(slug);
     }
 
-    protected async Task<(bool IsLead, bool IsCampAdmin)> ResolveCampViewerStateAsync(CampInfo camp, Guid? userId)
+    protected async Task<(bool IsLead, bool CanManage)> ResolveCampViewerStateAsync(CampInfo camp, Guid? userId)
     {
         // Authorize against the loaded camp, not its id: the id path re-resolves the camp
         // through the active event's projection, which cannot see a camp whose only season is
         // for a later event — locking its own lead out.
         var canManage = (await authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.Manage)).Succeeded;
-        if (!canManage)
-        {
-            return (false, false);
-        }
-
-        if (userId is not { } viewerId)
-        {
-            return (false, false);
-        }
-
-        return (camp.IsLead(viewerId), CampsRoles.IsCampsAdmin(User));
+        return (canManage && userId is { } viewerId && camp.IsLead(viewerId), canManage);
     }
 
     protected Task<(IActionResult? ErrorResult, Guid UserId, CampInfo Camp)> ResolveCampManagementAsync(string slug) =>

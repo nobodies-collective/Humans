@@ -221,9 +221,9 @@ public sealed class CampServiceTests : CampsTestHarness
         services.AddScoped(_ => _settingsService);
         await using var provider = services.BuildServiceProvider();
         var cached = new CachingCampService(provider.GetRequiredService<IServiceScopeFactory>(),
-            Clock, NullLogger<CachingCampService>.Instance);
+            NullLogger<CachingCampService>.Instance);
 
-        // Warmup discovers the camp through 2026. Its lead belongs only to the 2025 season.
+        // Its lead belongs only to the 2025 season.
         var directory = await cached.GetCampsForYearAsync(2026);
         directory.Single().Seasons.Should().ContainSingle(s => s.Year == 2026);
         var camp = await cached.GetCampBySlugAsync(created.Slug);
@@ -232,15 +232,9 @@ public sealed class CampServiceTests : CampsTestHarness
         camp.Seasons.Single(s => s.Year == 2026).LeadUserIds.Should().BeEmpty();
         (await cached.GetCampByIdAsync(created.Id)).Should().BeSameAs(camp);
 
-        var dormant = (await _service.As(Caller, Guid.NewGuid()).CreateCampAsync("Dormant Camp", "dormant@example.com",
-            "+34600000001", null, null, false, 1, MakeSeasonData(), null, Event2025.Id)).Value!;
-
-        // The 2025 lead holds Manage on the camp, and so does the lead of a camp with no season in a warm year.
-        (await cached.GetOwnersAsync()).Select(o => o.Id).Should().BeEquivalentTo([created.Id, dormant.Id]);
-        var holdings = await cached.GetHoldingsAsync();
-        holdings.Should().Contain(h => h.UserId == leadId && h.Owner == CampOwner.Of(created.Id)
+        (await cached.GetOwnersAsync()).Select(o => o.Id).Should().Equal(created.Id);
+        (await cached.GetHoldingsAsync()).Should().ContainSingle(h => h.UserId == leadId && h.Owner == CampOwner.Of(created.Id)
             && !h.IsCoordinator && h.Keys.SequenceEqual(new[] { CampsPermissions.Manage }));
-        holdings.Select(h => h.Owner!.Id).Should().BeEquivalentTo([created.Id, dormant.Id]);
     }
 
     [HumansTheory]

@@ -75,18 +75,18 @@ internal sealed class CampController(
             return NotFound();
 
         var currentUserId = GetCurrentUserId();
-        var (isLead, isCampAdmin) = await ResolveCampViewerStateAsync(camp, currentUserId);
+        var (isLead, canManage) = await ResolveCampViewerStateAsync(camp, currentUserId);
 
         // A season outside Active/Full is non-public everywhere else, so the page refuses it too: 404, not 403, so
         // the slug leaks nothing. Leads and CampAdmin keep access to their own non-public camp.
-        if (season.Status is not (CampSeasonStatus.Active or CampSeasonStatus.Full) && !isLead && !isCampAdmin)
+        if (season.Status is not (CampSeasonStatus.Active or CampSeasonStatus.Full) && !canManage)
             return NotFound();
 
         var membership = ResolveCurrentUserMembershipState(camp, currentUserId, settings.ActiveEventSettingsId);
 
         var vm = MapCampDetailViewModel(
-            camp, season, isLead, isCampAdmin, membership, settings.ActiveEventSettingsId);
-        await PopulateDetailCardsAsync(vm, season, currentUserId, isCampAdmin);
+            camp, season, isLead, canManage, membership, settings.ActiveEventSettingsId);
+        await PopulateDetailCardsAsync(vm, season, currentUserId, canManage);
         return View(vm);
     }
 
@@ -108,16 +108,16 @@ internal sealed class CampController(
         // season starts with no lead assignments — the camp's leads are only visible
         // on its earlier seasons.
         var fullCamp = await GetCampBySlugAsync(slug) ?? camp;
-        var (isLead, isCampAdmin) = await ResolveCampViewerStateAsync(fullCamp, currentUserId);
+        var (isLead, canManage) = await ResolveCampViewerStateAsync(fullCamp, currentUserId);
 
         // Same non-public-season gate as Details, for any event's season.
-        if (season.Status is not (CampSeasonStatus.Active or CampSeasonStatus.Full) && !isLead && !isCampAdmin)
+        if (season.Status is not (CampSeasonStatus.Active or CampSeasonStatus.Full) && !canManage)
             return NotFound();
         var membership = ResolveCurrentUserMembershipState(camp, currentUserId, settings.ActiveEventSettingsId);
 
         var vm = MapCampDetailViewModel(
-            camp, season, isLead, isCampAdmin, membership, settings.ActiveEventSettingsId);
-        await PopulateDetailCardsAsync(vm, season, currentUserId, isCampAdmin);
+            camp, season, isLead, canManage, membership, settings.ActiveEventSettingsId);
+        await PopulateDetailCardsAsync(vm, season, currentUserId, canManage);
         return View(nameof(Details), vm);
     }
 
@@ -229,8 +229,8 @@ internal sealed class CampController(
         var season = ResolveDisplaySeason(camp, settings.ActiveEventSettingsId);
         if (season is null || season.IsPublic) return season;
 
-        var (isLead, isCampAdmin) = await ResolveCampViewerStateAsync(camp, userId);
-        return isLead || isCampAdmin ? season : null;
+        var (_, canManage) = await ResolveCampViewerStateAsync(camp, userId);
+        return canManage ? season : null;
     }
 
     [Authorize]
@@ -1080,7 +1080,7 @@ internal sealed class CampController(
         CampInfo camp,
         CampSeasonInfo season,
         bool isLead,
-        bool isCampAdmin,
+        bool canManage,
         CampMembershipStateViewModel membership,
         Guid? activeEventSettingsId) => new()
         {
@@ -1120,7 +1120,7 @@ internal sealed class CampController(
             },
             ActiveEventSettingsId = activeEventSettingsId,
             IsCurrentUserLead = isLead,
-            IsCurrentUserCampAdmin = isCampAdmin,
+            CanManage = canManage,
             Membership = membership,
         };
 
@@ -1129,7 +1129,7 @@ internal sealed class CampController(
     /// roles panel.
     /// </summary>
     private async Task PopulateDetailCardsAsync(
-        CampDetailViewModel vm, CampSeasonInfo season, Guid? currentUserId, bool isCampAdmin)
+        CampDetailViewModel vm, CampSeasonInfo season, Guid? currentUserId, bool canManage)
     {
         if (currentUserId is not { } userId)
         {
@@ -1140,13 +1140,12 @@ internal sealed class CampController(
         // open-season membership VM — that VM is NoOpenSeason for Pending/closed seasons,
         // which would wrongly hide the roster from real members (e.g. the camp creator).
         var activeMembers = season.ActiveMembers;
-        vm.CanSeeFullCamp = isCampAdmin || activeMembers.Any(m => m.UserId == userId);
+        vm.CanSeeFullCamp = canManage || activeMembers.Any(m => m.UserId == userId);
 
-        var manages = isCampAdmin || season.IsLead(userId);
-        var visible = !manages && season.EventSettingsId is { } eventId
+        var visible = !canManage && season.EventSettingsId is { } eventId
             ? await _campService.GetVisibleCampingAsync(eventId)
             : null;
-        bool CanSee(Guid id) => manages || id == userId || visible?.GetValueOrDefault(id)?.CampId == season.CampId;
+        bool CanSee(Guid id) => canManage || id == userId || visible?.GetValueOrDefault(id)?.CampId == season.CampId;
         vm.Roster = [.. activeMembers.Where(m => CanSee(m.UserId))
             .OrderBy(m => m.RequestedAt)
             .Select(MapCampMemberRow)];

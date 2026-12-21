@@ -280,20 +280,16 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
                 && a.Definition.SpecialRole == CampSpecialRole.Lead
                 && a.Definition.DeactivatedAt == null, ct), ct);
 
-    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> GetLeadUserIdsByCampAsync(
-        CancellationToken ct = default)
+    public async Task<IReadOnlyList<Camp>> GetAllAsync(CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        var campIds = await ctx.Camps.AsNoTracking().Select(c => c.Id).ToListAsync(ct);
-        var leads = (await ctx.CampRoleAssignments.AsNoTracking()
-                .Where(a => a.Definition.SpecialRole == CampSpecialRole.Lead
-                    && a.Definition.DeactivatedAt == null
-                    && a.CampMember.Status == CampMemberStatus.Active)
-                .Select(a => new { a.CampSeason.CampId, a.CampMember.UserId })
-                .Distinct()
-                .ToListAsync(ct))
-            .ToLookup(a => a.CampId, a => a.UserId);
-        return campIds.ToDictionary(id => id, id => (IReadOnlyList<Guid>)[.. leads[id]]);
+        return await ctx.Camps
+            .AsNoTracking()
+            .Include(b => b.Seasons)
+                .ThenInclude(s => s.Members.Where(m => m.Status != CampMemberStatus.Removed))
+            .Include(b => b.HistoricalNames)
+            .Include(b => b.Images)
+            .ToListAsync(ct);
     }
 
     public Task AddHistoricalNameAsync(

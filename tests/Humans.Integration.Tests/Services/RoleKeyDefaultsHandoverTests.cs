@@ -21,10 +21,10 @@ public class RoleKeyDefaultsHandoverTests(HumansTestDatabase database) : Integra
         await ExecuteAsync("""
             DELETE FROM auth_role_permissions;
             INSERT INTO auth_role_permissions ("Id", "RoleName", "PermissionKey") VALUES
-                (gen_random_uuid(), 'TeamsAdmin', 'Team.Manage'),
+                (gen_random_uuid(), 'TeamsAdmin', 'Teams.Manage'),
                 (gen_random_uuid(), 'TeamsAdmin', 'Tasks.Manage');
             """);
-        var missing = RoleKeyDefaultsHandover.Defaults.Where(d => d != ("TeamsAdmin", "Team.Manage")).ToList();
+        var missing = RoleKeyDefaultsHandover.Defaults.Where(d => d != ("TeamsAdmin", "Teams.Manage")).ToList();
 
         (await PendingAsync()).Should().BeEquivalentTo(missing);
         (await ApplyAsync()).Should().Be(missing.Count);

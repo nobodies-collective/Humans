@@ -15,11 +15,10 @@ internal static class RoleKeyDefaultsHandover
 
     /// <summary>
     /// The code defaults as they stood on 2026-12-19, written out: this list has to outlive the parameter it was read
-    /// from. While <c>AdminRoles</c> exists, <c>RoleKeyDefaultsTests</c> keeps the two equal.
+    /// from. Shipped, so frozen: <c>RoleKeyDefaultsTests</c> lists what the code defaults gained or renamed since.
     /// </summary>
     internal static readonly IReadOnlyList<(string Role, string PermissionKey)> Defaults =
     [
-        ("CampsAdmin", "Camp.Manage"),
         ("EarlyEntryAdmin", "EarlyEntry.Manage"),
         ("EarlyEntryAdmin", "EarlyEntry.View"),
         ("FinanceAdmin", "Budget.Manage"),
@@ -32,7 +31,7 @@ internal static class RoleKeyDefaultsHandover
         ("TeamsAdmin", "EarlyEntry.Manage"),
         ("TeamsAdmin", "Google.Manage"),
         ("TeamsAdmin", "Store.Manage"),
-        ("TeamsAdmin", "Team.Manage"),
+        ("TeamsAdmin", "Teams.Manage"),
     ];
 
     private static readonly string Missing = $"""

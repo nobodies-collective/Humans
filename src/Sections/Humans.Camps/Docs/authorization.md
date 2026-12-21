@@ -28,7 +28,7 @@ The system-wide `FreeCamping.Manage` permission covers Free Camping resources an
 
 ## Camp.Manage
 
-`Camp.Manage` is held on one camp: a camp's active leads (any season) hold it on their camp, and Camps Admin and Admin hold it on every camp. `CampOperationRequirement.Manage` asks `IPermissionService` for it, so a Camps Admin claim alone no longer decides; the permission engine does. A stale cookie of a merged account holds nothing. `SubmitEvent` is not a permission and stays a check on the camp's lead and workshop-lead fields.
+`Camp.Manage` is held on one camp: a camp's active leads (any season) hold it on their camp, and Camps Admin and Admin hold it on every camp. `CampOperationRequirement.Manage`, the service write guards (`CampCaller.RequireCampManagerAsync`) and the detail page's manage controls ask `IPermissionService` for it, so a Camps Admin claim alone no longer decides; the permission engine does. A stale cookie of a merged account holds nothing. `SubmitEvent` is not a permission and stays a check on the camp's lead and workshop-lead fields.
 
 ## Resource-Based Authorization Handler
 
