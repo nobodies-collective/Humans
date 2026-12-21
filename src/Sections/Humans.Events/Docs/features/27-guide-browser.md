@@ -7,7 +7,7 @@
 
 # In-App Guide Browser
 
-Active members discover published activities inside Humans without switching to an external guide client. [Events.md](../Events.md) owns access, filtering, recurrence, favourites and category-preference rules; [Event Guide Management](Events-feature.md) covers authoring and moderation.
+Active members discover published activities inside Humans without switching to an external guide client. The rules are in [Events.md](../Events.md); [Event Guide Management](Events-feature.md) covers authoring and moderation.
 
 ## User Stories
 

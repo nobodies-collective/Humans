@@ -4,14 +4,10 @@
   tests/Humans.HiEvents.Tests/**
 -->
 <!-- freshness:flag-on-change
-  The wire mapping and status table in HiEventsPlatform.cs, and the signature check in the webhook controller.
+  How Hi.Events states map to ours, refunds, erasure, the hidden products, and the webhook signature.
 -->
 
-# HiEvents — Section Invariants
-
-The Hi.Events ticketing platform for 2027 ticket sales: one implementation of Tickets' `ITicketingPlatform` port (key
-`hievents`), plus the webhook that tells Tickets an order changed. Hi.Events only takes the payment; Humans owns the
-price, the named ticket and the QR code.
+# HiEvents
 
 ## Purpose
 
@@ -23,129 +19,72 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
 
 **Out of scope.** Hi.Events Cloud (it lacks the fork's endpoint), Hi.Events' own catalogue, promo codes, seating, box office, admission and buyer mail; any per-event setting in Humans beyond the event id.
 
+## Invariants
 
-**Admin.** The section's only page is its admin sidebar row, "Hi.Events" (`TicketsPlatformAdminNav`, `TicketsPolicies.Read`), which opens Tickets' status page for key `hievents` at `/Tickets/Admin/Platforms/hievents`: settings, connection test, orders, stuck orders, unsettled refunds and a link to reconciliation. The data is Tickets'; this section contributes only the row.
-
-## Concepts
-
-- The **port** is `Humans.Tickets.Contracts.ITicketingPlatform`. Tickets owns it; this section implements it and
-  publishes nothing.
-- The **fork**: `peterdrier/Hi.Events` adds `POST /api/events/{event_id}/orders/checkout`, which creates a reserved
-  order at the prices given, with buyer and holder names filled in, and returns `payment_link_url`. It also accepts
-  `idempotency_key` on `POST .../orders/{order_id}/refund`. Stock Hi.Events has neither.
-- A **platform order id** is `{eventId}:{orderId}`: every Hi.Events order route is scoped to its event.
-- **Settings**, all owned here: `HiEvents:ApiUrl` (ends in `/api`); `HiEvents:AppUrl` (the web app, for the order's
-  admin link; defaults to `ApiUrl` without `/api`; a blank `ApiUrl` or API key reads the platform as unconfigured and
-  Tickets takes no orders on it); and the environment variables `HIEVENTS_API_KEY` (a Hi.Events API key whose owner can
-  edit the event, see financials and issue refunds), `HIEVENTS_WEBHOOK_SECRET`. The Stripe account behind the fork's
-  `STRIPE_SECRET_KEY` is the Stripe section's `Stripe:MirrorAccounts` entry named `Tickets` (its `acct_` id, and a
-  read-only key: its own through `KeyVariable`, or the org read key), with Balance, Balance transactions, Payouts, PaymentIntents, Charges, Refunds and Disputes read; it moves no money. Only infrastructure lives in
-  configuration: there is no per-event mapping to keep, because each event's carrier products are found in Hi.Events.
-- **Carrier products**: Humans owns the catalogue and prices every line, so each Hi.Events event needs exactly one
-  product of type `TICKET` (ticket lines) and one of type `GENERAL` (donation lines), neither with taxes or fees, and
-  both hidden. The event must be live for the pay page to work, and a visible carrier would sell on the event's public
-  page at its base price, outside Humans; checkout refuses a visible carrier. The fork's checkout ignores the flag.
-
-## Data Model
-
-None — the section owns no tables.
+- **HiEvents-1.** Hi.Events charges exactly the lines and currency Humans asked for; otherwise the order is refused.
+- **HiEvents-2.** Creating the same order twice gives the same Hi.Events order, never a second one.
+- **HiEvents-3.** The same refund asked for twice sends the money once, and the answer is always that refund's own outcome.
+- **HiEvents-4.** A payment that lands after the order expired or was cancelled is kept and reaches Humans as paid.
+- **HiEvents-5.** An order that is paid, or whose payment is on its way, cannot be cancelled.
+- **HiEvents-6.** Nothing sells on Hi.Events' public event page: Humans refuses to sell while a product there is visible.
+- **HiEvents-7.** Buyers and holders get their mail from Humans, never from Hi.Events.
+- **HiEvents-8.** Erasing one person anonymizes the whole Hi.Events order, because everybody on it carries the buyer's email there; amounts, states and dates stay.
+- **HiEvents-9.** A list of orders that could not be read completely is an error, never a shorter list.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Tickets | Resolves the platform by key and calls the port; an event's ticketing settings at `/Tickets/Admin/Sales` name platform key `hievents` and the Hi.Events event id |
-| Hi.Events | Posts signed webhooks to `/HiEvents/Webhook` |
-| Any human | None — the section has no views; the webhook is anonymous and signature-checked |
-
-## Invariants
-
-- Reporting-category classification uses `PaymentLedgerEntry.KindOf`, shared by all three ticketing adapters.
-
-- `IsConfigured` requires a nonblank API address and API key.
-- Create order: `PlatformEventRef` must be the numeric Hi.Events event id, else `TicketingPlatformException`. The Humans order id
-  (`N` format) is the `external_reference`, so a retried create returns the same Hi.Events order. The event's products are read
-  first: ticket lines go to its one `TICKET` product with the line's holder name, donation lines to its one `GENERAL`
-  product, and none or several of the kind a line needs throws `TicketingPlatformException` before any order is made. A 409 or 422 from Hi.Events, a currency other than the request's, or a total
-  other than the sum of the lines throws `TicketingPlatformException`.
-- Create order returns `AdminUrl`, the order in Hi.Events' event order list, so the ticketing team can jump to it.
-- Status: `COMPLETED` with `PAYMENT_RECEIVED` is Paid; other `COMPLETED` is Failed; `CANCELLED` is Cancelled;
-  Processing as below; otherwise `ABANDONED`, or `RESERVED` past `reserved_until`, is Expired; other `RESERVED` is Pending (a failed card attempt can
-  be retried on the same link). `RefundedMinor` is `total_refunded`. Paid time is not exposed by Hi.Events and stays
-  null. A paid order's fee is what Stripe kept on its payment, found through `IStripeService` by the `event_id` and
-  `order_id` Hi.Events puts on every PaymentIntent: Stripe's search, and while the order is under two hours old (search
-  trails a payment by up to a minute) the PaymentIntents listed since it was created. Null while the account is not configured, the
-  payment is not found or Stripe cannot be read: the fee never holds up a paid order.
-- Refund: the Humans refund id is the idempotency key. Hi.Events answers with the Stripe refund made under it
-  (`PlatformRefundId`) and its state: `succeeded` is `Succeeded`, `pending` or `requires_action` is `Pending`, `failed`
-  or `canceled` is `Failed`. A repeat of the id never refunds again, whatever that refund's state, so Tickets repeats it
-  to read a refund's own state. Every 422 is a refund that did not happen and answers `Failed` with Hi.Events' message.
-  No answer, or an accepted refund Hi.Events does not name, throws. `RefundFailed` is Hi.Events' `REFUND_FAILED`, set
-  when Stripe fails a refund it had accepted.
-- Late payment: a payment that lands after Humans cancelled the order, or after it expired, is kept by the fork (it
-  never auto-refunds orders created here) and reads as `Paid`.
-- `Processing`: a `RESERVED` or `ABANDONED` order with `payment_processing_at` set, whatever `reserved_until` says. The
-  fork sets it when Stripe reports a payment that settles later (`payment_intent.processing`, a SEPA debit), or when the
-  pay page's return check finds one, and sends the buyer on to `ReturnUrl`; it clears it when the payment fails (the
-  order reads Pending or Expired again) or succeeds (Paid). Tickets never cancels a Processing order at its hold.
-- `ChargedBackMinor` is the fork's `total_disputed`: what Stripe chargebacks on the order's payments hold back (a dispute
-  counts until won; an inquiry, `warning_*`, and a `prevented` one, which Stripe settles as a refund, take nothing), in
-  `GetStatusAsync` and `ListOrdersAsync` alike. On every `charge.dispute.*` event the fork re-lists all disputes on the
-  order's payments from Stripe and sends `order.updated`, which nudges Tickets.
-- The fork's Stripe webhook must carry `payment_intent.processing` and the `charge.dispute.*` events, or neither state
-  reaches Humans.
-- Cancel: a no-op on a cancelled order, `TicketingPlatformException` on a paid or Processing one, otherwise Hi.Events' cancel without
-  refund.
-- Webhook: 503 without a secret, 401 on a bad signature, 200 and no call for anything but `order.*`.
-- The pay page opens in the buyer's language where Hi.Events has it; Catalan, which it lacks, opens in Spanish, and
-  any other missing language in English.
-- After paying, Hi.Events' payment return page sends the buyer to `PlatformOrderRequest.ReturnUrl`.
-- Hi.Events sends the buyer and holders no email for these orders (`send_buyer_emails: false`, refunds with
-  `notify_buyer: false`); Humans owns the ticket, receipt and refund emails. Organizer and team notices in Hi.Events
-  still go out.
-- Offline payment must be off on every Hi.Events event Humans sells through; an order moved to
-  `AWAITING_OFFLINE_PAYMENT` reads as `Pending` and Hi.Events never expires it, so Tickets cancels it at Hi.Events
-  when its hold lapses, like any unpaid order.
-- A reserved order whose `reserved_until` does not parse is an error, not `Pending`.
-- A missing API address or key leaves this platform unconfigured. HTTP configuration is deferred until first use, so malformed admin settings fail at the operation that uses them rather than during platform resolution. Order operations refuse missing configuration before any request; ledger reads retain their null result while unconfigured. The setup check reports missing settings without exposing the key.
-- Buyer names go in 50 Unicode scalar characters of first name and 50 of last name, split at a space without cutting
-  surrogate pairs; each ticket line carries the holder's full legal name (Hi.Events allows 255 on this endpoint).
-- `Setup` shows the URLs and only set or missing for the key and secret; an API host on `hi.events` reads as Hi.Events Cloud, unsupported because it lacks the fork's checkout endpoint, and never passes the check. `CheckAsync` reads `users/me` (a body without a user, such as the web app's HTML, fails), the event's status and products, then posts an empty body to the checkout endpoint: the fork answers 422 before creating anything, stock Hi.Events 404 or 405.
-- Platform setup checks propagate caller cancellation instead of reporting a vendor failure; independent transport timeouts remain diagnostic findings.
-- `ListOrdersAsync` pages through an event's orders by `created_at` (100 a page, to `meta.last_page`), reading the Humans order id from `external_reference` and counting each Hi.Events attendee record as a ticket without reading its fields. It throws when the distinct orders read differ from `meta.total`, since ties in a second can move across pages. The list leaves out `RESERVED` and `ABANDONED` orders. It needs the key's user to see financials, as refunds already do. `EventRefOf` reads the event id from the order id. `GetPaymentLedgerAsync` reads the shared `Tickets` Stripe account through `IStripeService` (null while not configured; a Stripe refusal is a `TicketingPlatformException`): its balance transactions and payouts created in the period, each movement tied to the `external_reference` of the Hi.Events order its PaymentIntent's `event_id`/`order_id` names. An order the API key's user cannot see (403/404), or one Humans did not open, names no Humans order. A payout's contents are listed as for Box Office.
-
-- Checkout creation and setup checks read every product page before validating carrier counts and visibility. Product pages require data and valid paging metadata. Product and order traversals stop at 500 pages and fail instead of returning a partial result.
-
-## Personal data and erasure
-
-Hi.Events holds each buyer's name and email and each holder's legal name for orders created here.
-`ErasePersonalDataAsync` calls the fork's `POST .../orders/{order_id}/anonymize`, which scrubs the buyer and every
-holder on the order (soft-deleted rows too, using Hi.Events' own account-deletion anonymiser), the buyer's saved
-Stripe customer row and the webhook delivery logs that carried the order, and keeps amounts, statuses and dates. The
-customer record inside Stripe itself stays: Stripe holds it as payment processor. The whole order goes, not just the named person, because
-Hi.Events copies the buyer's email onto every holder's attendee row, so the person cannot be told apart from the others; Humans
-keeps the names it needs. A failure throws, so Tickets retries before tombstoning its own copy.
-`EraseEventPersonalDataAsync`, Tickets' per-event erasure after the post-event hold, is a no-op here: anonymizing each
-order already scrubs what Hi.Events keeps.
+| Buyer | Pays on Hi.Events' page |
+| Tickets Admin, Board, Admin | See the platform's status page, orders and unsettled refunds, under Tickets |
+| Tickets Admin, Admin | Additionally: test the connection |
+| Hi.Events | Says that an order changed |
 
 ## Negative Access Rules
 
-- Code outside this project **cannot** name `HiEventsPlatform` or `HiEventsSettings`.
-- The webhook **cannot** change any state itself; it only tells Tickets an order changed, and Tickets re-reads it.
-- A buyer **cannot** buy through Hi.Events' public event page: checkout refuses a visible carrier product.
+- A webhook without a valid signature **cannot** make Humans look at an order.
+- A webhook **cannot** change an order: Tickets asks Hi.Events for the truth.
+- An Admin **cannot** read the key or the secret in Humans; they are only shown as set or missing.
+
+## Concepts
+
+- **The fork**: Nobodies' version of Hi.Events, which takes a price from Humans and makes a repeated refund safe. The standard one does neither.
+- **Carrier products**: the two hidden products each event needs, one `TICKET` and one `GENERAL` for donations. They carry Humans' prices and nothing else.
+- **Event id**: the event's number in Hi.Events, entered in the ticketing settings.
 
 ## Triggers
 
-- A signed `order.*` webhook calls `ITicketingPlatformEvents.PlatformOrderChangedAsync("hievents", "{eventId}:{orderId}")`.
-
-## Cross-Section Dependencies
-
-- **Tickets**: implements `ITicketingPlatform`, calls `ITicketingPlatformEvents`, both from the `Humans.Tickets.Contracts` leaf.
-- **Stripe**: `IStripeService`'s account reads of the `Tickets` mirror account (ledger, fee, key check).
-- **Base**: configuration registry.
+- A message from Hi.Events makes Tickets read that order again.
 
 ## Architecture
 
 **Owning services:** `HiEventsPlatform`
-**Owned tables:** None, adapter over Tickets' port.
-**Status:** (A) Migrated, the adapter shape: no tables, an empty `Contracts/`, one webhook controller.
+**Owned tables:** none; Hi.Events holds its order and Tickets the Humans order
+**Caching:** none, because Hi.Events is the truth for the payment
+
+It has no public interface. It implements Tickets' `ITicketingPlatform` with key `hievents`. Its own route is `/HiEvents/Webhook`; its admin row leads to Tickets' `/Tickets/Admin/Platforms/hievents`.
+
+### Setting up
+
+Each event must be live, with exactly one `TICKET` and one `GENERAL` product, both hidden and without taxes or fees, and offline payment off. The webhook goes on the order events.
+
+Settings: `HiEvents:ApiUrl` (ends in `/api`), `HiEvents:AppUrl` (optional, for links), `HIEVENTS_API_KEY` (a user who can edit the event, see financials and refund), `HIEVENTS_WEBHOOK_SECRET`. Fees and payouts come from the Stripe account named `Tickets` in `Stripe:MirrorAccounts`, which must be the account the fork charges into.
+
+What the code does on purpose, and a change could easily break:
+
+- **Only the fork works.** Hi.Events Cloud and the standard version fail the connection test.
+- **The fork's own Stripe webhook must carry `payment_intent.processing` and the `charge.dispute.*` events.** Without them slow bank payments are cancelled when the hold ends, and chargebacks never arrive.
+- **The order list leaves out unpaid orders**, so reconciliation shows an open order as missing there.
+- **A refund answer of 422 always means it did not happen.** Any unclear answer leaves the refund pending.
+- **An inquiry, or a dispute Stripe settles as a refund, is not a chargeback**; any other dispute counts until won.
+- **Hi.Events does not give the payment's id**, so the fee is found by searching Stripe, which can lag a minute. An unknown fee never holds up a paid order.
+- **Erasing leaves the customer record at Stripe**, which keeps it as payment processor.
+- **Catalan buyers get the pay page in Spanish**, because Hi.Events has no Catalan.
+- **Without a configured secret the webhook answers 503**; a bad signature gets 401.
+
+## Reference
+
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which other sections it uses
+- [Ticket checkout](../../Humans.Tickets/Docs/features/checkout.md): what every platform must do, and reconciliation
+- [Stripe](../../Humans.Stripe/Docs/Stripe.md): the exception that lets a platform refund

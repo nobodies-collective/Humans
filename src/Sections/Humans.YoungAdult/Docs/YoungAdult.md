@@ -3,79 +3,70 @@
   tests/Humans.YoungAdult.Tests/**
 -->
 <!-- freshness:flag-on-change
-  The age rule, who gets the grant and the source key it passes to Grants, and that no birth date or ID name is kept.
+  The age rule, who gets the grant, and that no birth date or ID name is kept.
 -->
 
-# YoungAdult — Section Invariants
+# YoungAdult
 
-The young-adult ticket price. A member proves their age through Didit's ID check from `/Tickets/Buy`; a pass gives them the young-adult grant, which Tickets prices through a `ClassPrice` rule. The grant, its audit and the member's notice live in Grants; the ID check is Didit's. Feature spec: [features/young-adult-price.md](features/young-adult-price.md).
+## Purpose
 
-## Concepts
+YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and a selfie to Didit, an outside checking service, and when the age fits they get a grant that makes the lower price appear when they buy.
 
-- A **young-adult grant** is a grant under the one open Grants program whose source key is `young-adult` (`Section.SourceKey`). Grants Admin or Admin creates the program under Grants → Programs, for the event it prices.
-- **The rule:** the member qualifies when they are at least 18 on the event's first day (the program's event's gate-opening date) and under 26 today in Europe/Madrid. Turning 18 on the first day passes, the day after fails; turning 26 today fails, tomorrow passes. A 29 February birthday has its birthdays on 28 February in other years.
-- **The name:** Didit compares the document's name with the account's legal name (`UserInfo.FirstName` / `LastName`) and flags a mismatch; Humans never sees the document's name.
+**What good looks like.** A member knows within minutes whether they qualify, and if not, why. Nobody sees their ID or birth date in Humans. Only the right person gets the price.
 
-## Routing
+**Deliberate choices.** The check is automatic, so no volunteer judges anybody's papers. Humans keeps the outcome and nothing that was read from the ID. A failed check can be repeated as often as the member likes. The upper age limit counts on the day of the check, so somebody who turns 26 later still has the grant.
 
-| Route | Method | Purpose |
-|---|---|---|
-| `/YoungAdult/Start` | POST | Starts a Didit session for the signed-in member and redirects to Didit; back to `/Tickets/Buy` when the check is not on offer to them |
-| `/YoungAdult/Result` | GET | Didit's return. Reads `verificationSessionId` only, fetches the decision from Didit and shows the answer; a pass issues the grant. Reloadable while Didit is still reviewing |
+**Out of scope.** Reading the ID (Didit). Keeping the grant, its audit entry and the notice to the member (Grants). What the price is (Tickets).
 
-The banner on `/Tickets/Buy` comes through Tickets' `ITicketsBuyBanner` slot (`YoungAdultBannerViewComponent`). It shows while an open young-adult program with an event exists and the member holds no live grant under it.
+## Invariants
+
+- **YoungAdult-1.** A member qualifies when they are at least 18 on the event's first day and under 26 on the day of the check, by Madrid time.
+- **YoungAdult-2.** The birth date and the name on the ID are never stored, logged or passed on.
+- **YoungAdult-3.** A member qualifies only when the name on the ID matches their legal name in Humans.
+- **YoungAdult-4.** A check counts only for the member who started it.
+- **YoungAdult-5.** The outcome comes from Didit itself, never from what the member's browser says.
+- **YoungAdult-6.** The check is offered only while the young adult program is open for an event, and only to a member who does not have its grant yet.
+- **YoungAdult-7.** A fault in this section never stops anybody from buying a ticket.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Active member | Checks their own age through Didit, as often as they like; on a pass gets the grant |
-
-## Invariants
-
-- The section owns no tables, migrations or public contract.
-- The birth date lives in memory for the one request: never stored, logged or passed on. Logs carry the user id, Didit session id and outcome only.
-- The decision is always fetched from Didit server to server; the return URL's `status` is ignored.
-- A session whose `vendor_data` is not the signed-in member is refused ("not yours") and grants nothing.
-- Outcomes, each with its own message: qualified, too young by the event, 26 or older, name doesn't match, still being reviewed, check failed (declined, abandoned, expired, no birth date, unknown session), not yours, not on offer (no open program with an event, or Grants refused the issue).
-- A pass issues through `IGrantWrite.IssueAsync("young-adult", member, didit session id, actor = member)`; Grants writes the row, the audit entry and the notice. Issuing to a holder is a no-op in Grants.
-- A failure in Grants, Settings or Didit propagates; the banner alone swallows and logs it so the buy page still renders.
+| Active member | Checks their own age, as often as they like |
+| Grants Admin, Admin | Open and close the young adult program, in Grants |
 
 ## Negative Access Rules
 
-- A member **cannot** use someone else's Didit session to get a grant.
-- A member who holds the grant, or any member while no open young-adult program exists, **cannot** start a check (the POST returns to `/Tickets/Buy`, and no Didit session is created).
-- Signed-out visitors and not-yet-active accounts **cannot** reach either route.
+- A member **cannot** use somebody else's check to get the price.
+- Signed-out visitors and accounts that are not active yet **cannot** start a check.
+- An Admin **cannot** see a member's ID or birth date in Humans, because neither is here.
+
+## Concepts
+
+- **Young adult grant**: the grant that unlocks the price. It belongs to the one open Grants program with source key `young-adult`.
+- **Check**: one visit to Didit with an ID and a selfie.
 
 ## Triggers
 
-- On a pass: Grants' issue (audit `GrantIssued` with the session id as reference, email and in-app notice).
-
-## Cross-Section Dependencies
-
-- **Didit**: `IDiditService.StartAsync` / `GetDecisionAsync`.
-- **Grants**: `IGrantService.GetProgramSummariesAsync` (the open `young-adult` program and its event) and `GetActiveGrantsAsync` (already holds it); `IGrantWrite.IssueAsync`, `RevokeAsync` (demo reset only).
-- **Settings**: `ISettingsService.GetEventSettingsByIdAsync` (the event's gate-opening date).
-- **Users**: `IUserService.GetUserInfoAsync` (legal name sent to Didit).
-- **Tickets**: implements `ITicketsBuyBanner`.
-
-## Demo
-
-`YoungAdultDemoStory`: cast human 001 passes a made-up Didit decision and holds the grant; cast human 002 has not checked, so `/Tickets/Buy` offers them the check. Needs an open `young-adult` program with an event; without one it reports that and makes nothing. Retiring revokes the demo grant. On test hosts the whole flow also runs end to end against Didit's fake page.
-
-## GDPR
-
-Nothing of its own to export or delete. The grant (with the Didit session id as its source reference) follows Grants' export and erasure. Didit is a processor: its retention is set in the Didit console.
+- A passed check gives the member the grant. Grants audits it and tells them by email and in Humans.
 
 ## Architecture
 
-**Owning services:** `YoungAdultService` (`internal`)
-**Owned tables:** none
-**Status:** (A) Migrated: born in its own project, 2026-12-11 (peterdrier/Humans#2899).
+**Owning services:** `YoungAdultService`
+**Owned tables:** none; the grant, with Didit's session id, is Grants', which also exports and erases it
+**Caching:** none
 
-### Public contract
+It has no public interface. It fills Tickets' banner on `/Tickets/Buy`. Its routes are `/YoungAdult/Start` (goes to Didit) and `/YoungAdult/Result` (Didit's return, which can be reloaded while Didit is still looking).
 
-| Public interface | Methods | Notes |
-|---|---:|---|
-| `IYoungAdultService` | — | Nothing reads YoungAdult |
-| `IYoungAdultWrite` | — | Nothing writes YoungAdult |
+What the code does on purpose, and a change could easily break:
+
+- **The return address carries a status, and it is ignored.** Anybody can type one.
+- **Somebody born on 29 February** has their birthday on 28 February in other years.
+- **A mismatch in name is told by Didit.** The name on the ID never reaches Humans.
+
+## Reference
+
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which other sections it uses
+- [The young adult price](features/young-adult-price.md): the member's steps and what Didit keeps
+- [Didit](../../Humans.Didit/Docs/Didit.md) and [Grants](../../Humans.Grants/Docs/Grants.md)

@@ -25,7 +25,13 @@ Restrict this report to Admin, Board and ShiftsAdmin. Regular volunteers and dep
 
 ## Functional Contract
 
-[Shifts invariants](../Shifts.md#invariants) owns included shifts and statuses, outcome-rate arithmetic, period assignment, department grouping and presentation. [Routing and policies](../Shifts.md#routing) define access.
+- The report counts every shift in the active event except admin-only shifts and those on hidden rotas, even shifts nobody signed up for.
+- The no-show rate is no-shows divided by confirmed plus no-show signups, rounded to the nearest whole percent, halves up. Completion is 100 minus that. Other signup states do not count.
+- With no confirmed or no-show signups, the page shows a dash instead of a rate.
+- A shift's own day decides its phase, not its rota's period.
+- A sub-team's shifts, promoted or not, count under its parent department.
+
+[Authorization](../authorization.md) says who may open it.
 
 ## Related Features
 

@@ -60,7 +60,74 @@ Use `/Shifts/Dashboard` to compare staffing across departments and phases, inspe
 
 ## Functional Contract
 
-[Shifts invariants](../Shifts.md#invariants) owns signup transitions, enrollment and overlap rules, visibility, early-entry restrictions, urgency scoring, dashboard metrics and filters. The same document's [data model](../Shifts.md#data-model), [routing](../Shifts.md#routing) and [access rules](../Shifts.md#negative-access-rules) are authoritative; this spec does not maintain parallel inventories.
+[Shifts invariants](../Shifts.md#invariants) owns the access, visibility, capacity, overlap and early-entry rules. The same document owns the [access rules](../Shifts.md#negative-access-rules); the pages are listed under [routes](../routing.md). The details below belong to this spec.
+
+### Signup states
+
+| From | Can become |
+|---|---|
+| Pending | Confirmed (approved), Refused, Bailed, or Cancelled by the system |
+| Confirmed | Bailed, NoShow, or Cancelled (removed by a coordinator, or by the system) |
+
+The other states are final. The system cancels signups when an account is deleted. A reason given with a refusal, bail or removal is at most 1000 characters; a longer one is refused and nothing changes.
+
+### Days in each period
+
+Day 0 is gate opening. Both ends are included.
+
+| Rota period | Days a shift may fall on |
+|---|---|
+| Build | First build day to day -1 |
+| Event | Day 0 to the last event day |
+| Strike | The day after the event ends to the last strike day |
+| All | First build day to the last strike day |
+
+### Bulk generation
+
+- On Build, Strike and All rotas the staffing grid creates all-day shifts and skips days that already have one. If a day appears twice, the last entry wins.
+- On Event rotas the generator creates every time slot on every chosen day. It does not skip days that already have shifts.
+
+### Copying an earlier event
+
+- A copied rota keeps its name, text, priority, policy, period and tags. A copied shift keeps its day, times, staffing, admin-only flag and description.
+- A shift whose day falls outside its rota's period in the active event is left out and reported.
+- If Shifts has no settings for the active event yet, the source's build sub-periods are copied. Whether browsing is open is never copied.
+- The copy is refused when there is no active event, the source is unknown, or the source does not open before the active event.
+
+### Tags
+
+- Creating a tag whose name already exists, ignoring case, reuses the existing tag.
+
+### Urgency
+
+Urgency = open places × priority weight × shift hours × 2 if below the minimum × closeness.
+
+- Priority weights are 1 for Normal, 3 for Important and 6 for Essential.
+- Closeness is 1 + 10 / (1 + days until the shift starts), never counting fewer than zero days.
+- A full shift scores zero.
+- A short list of recommendations keeps a place for the best Event shift and the best Strike shift, then fills up by score.
+
+### Dashboard figures
+
+- The overview, department tables, coverage heatmap and shift-length breakdown leave out hidden rotas and admin-only shifts. The urgent-shift list, daily staffing and staffing-hours charts, coordinator activity and signup trends include them.
+- A pending request is stale after three days.
+- Coordinator activity lists teams with pending requests on their own or their sub-teams' shifts.
+- The login trend knows only each human's latest login, so earlier days are undercounted.
+- Daily staffing hours count only the part of a shift that falls within that day, in event time, times its maximum number of humans. A shift that ends exactly at midnight does not count on the next day.
+- A chosen phase overrides any dates sent with it. A single date leaves the other end open, and dates in the wrong order are swapped. A sub-period applies only to Build.
+- Board and Admins also see new signups per day on the Community dashboard: every signup made for the active event, whatever became of it, over the last 28 full UTC days.
+- The department filter follows the [coverage pies](department-coverage-pies.md#functional-contract).
+
+## Planning with an agent (MCP)
+
+A connected agent has two tools. They follow the same rules, and leave the same audit entries, as the web pages.
+
+- `shifts` reads. It gives the active event's dates and rotas and what they still need, for everything the caller can browse or for one team; with a rota or shift, the staffing in event time. `managed=true` lists the teams whose shifts the caller manages, also those with no rotas yet.
+- What is still needed is added up per shift, so extra people on one shift never hide a shortage on another.
+- Hidden and empty rotas, admin-only shifts and practical information of a team show to whoever may open that team's shift page. Somebody holding the shifts permission elsewhere sees hidden and admin-only work too, but not the practical information. The tool never says who signed up.
+- `shift_manage` adds or changes one rota or shift at a time, and only for a team where the caller holds the shifts permission. New rotas start hidden; `hidden=false` publishes them. What is left out stays as it is; an empty text clears it.
+- `preview` and `generate` do the same checks for one shift a day from `date` through `end`. A preview saves nothing and is not audited. The [bulk generation](#bulk-generation) rules apply.
+- The tools cannot sign up, assign or review anyone, move a rota, or delete anything.
 
 ## Related Features
 

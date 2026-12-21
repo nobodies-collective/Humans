@@ -21,7 +21,13 @@ Survey authors explain why a survey matters using an optional localized subject 
 
 ## Functional Contract
 
-[Surveys invariants](../Surveys.md#invariants) owns field limits, normalization, culture fallback, sanitized content, fixed template elements and preview distinctions. Its [data model](../Surveys.md#data-model) owns the two localized fields. [Email's composition contract](../../../Humans.Email/Docs/Email.md#concepts) owns the canonical branded wrapper and shared composer.
+- The subject is a single line of at most 200 characters per language; the message is at most 4,000.
+- Copy is sent in the recipient's preferred language, falling back to the survey's default language. A blank field uses the standard wording.
+- The message is sanitized Markdown. Links and `https://` images survive; scripts and other image sources do not.
+- The greeting, survey title, answer button, sign-off and the notice that the link is personal are fixed. When the survey has a public link, the notice offers it for sharing.
+- The builder's preview shows the unsaved message only. Preview email shows the whole saved invitation.
+
+The [data model](../data-model.md) owns the two localized fields. [Email's composition contract](../../../Humans.Email/Docs/Email.md#concepts) owns the canonical branded wrapper and shared composer.
 
 ## Related Features
 

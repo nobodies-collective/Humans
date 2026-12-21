@@ -5,54 +5,53 @@
   Who may give or remove a Low Income grant, and the source key it passes to Grants.
 -->
 
-# LowIncome — Section Invariants
+# LowIncome
 
-A stub for the future Low Income process. Today it is one Admin-only page that gives or removes a person's Low Income grant; the grant itself, its audit and the person's notice live in Grants.
+## Purpose
 
-## Concepts
+LowIncome is where somebody with little money gets a cheaper ticket. For the moment it is one page: an Admin gives a person the Low Income grant, or takes it away, and the grant decides their price when they buy.
 
-- A **Low Income grant** is a grant under the one open Grants program whose issuer is a source with key `low-income` (`Section.SourceKey`). Grants Admin or Admin creates that program under Grants → Programs.
+**What good looks like.** The person gets the right price, hears about it at once, and the Board can see who gave the grant.
 
-## Routing
+**Deliberate choices.** The page is a stand-in until the association has a real process for asking and deciding. Only an Admin may use it, because it says something private about a person and is worth money. It records no reason for giving the grant; a reason for removing it is optional, and the person sees it.
 
-`/LowIncome/Admin` (`LowIncomeAdminController`): Index (GET), Grant and Remove (POST). In the Admin sidebar as Low Income → Grants.
+**Out of scope.** Keeping the grant, its audit entry and the notice to the person (Grants). What the price is (Tickets). Collecting proof of income.
+
+## Invariants
+
+- **LowIncome-1.** Only an Admin gives or removes a Low Income grant.
+- **LowIncome-2.** A grant can be given or removed only while the Low Income program is open.
+- **LowIncome-3.** When the page says a grant was given or removed, the person really holds it, or no longer does.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Admin | Gives or removes a person's Low Income grant, with an optional reason the person sees on removal |
-
-## Invariants
-
-- The section owns no tables and no migrations; its one service, `LowIncomeService`, refuses any caller who is not an Admin.
-- Every action goes through `IGrantWrite` with source key `low-income` and the Admin as actor; Grants writes the row, the audit entry and the notice.
-- A refusal from Grants (no open Low Income program, an unavailable recipient, a reason that is too long) is shown on the page as an error and logged as a Warning without a stack trace; it is never thrown.
-- Any other failure in Grants propagates as an exception; the page never reports it as a refusal.
+| Admin | Gives or removes a person's Low Income grant |
+| Grants Admin, Admin | Open and close the Low Income program, in Grants |
 
 ## Negative Access Rules
 
-- Board, UsersAdmin, program managers and every other role **cannot** reach the page or post its actions (`PolicyNames.AdminOnly` on the class and on each POST), and `LowIncomeService` refuses them too (Admin from Auth's role cache).
+- Board, Users Admin, Grants Admin and program managers **cannot** open the page or give a grant from it.
+
+## Concepts
+
+- **Low Income grant**: a grant of the one open Grants program with source key `low-income`.
 
 ## Triggers
 
-- None of its own. Grants audits and notifies on every issue and revoke.
-
-## Cross-Section Dependencies
-
-- **Grants**: `IGrantWrite.IssueAsync` / `RevokeAsync`.
-- **Auth**: `ISystemRoleService.IsUserAdminAsync` in `LowIncomeService`.
-- **Users**: `IUserService` (the caller's surviving account); the person picker is Base's human-search view component.
+- Giving or removing a grant is audited by Grants, with the Admin's name, and the person is told.
 
 ## Architecture
 
-**Owning services:** `LowIncomeService` (internal)
-**Owned tables:** none
-**Status:** (A) Migrated: born in its own project, 2026-10-21.
+**Owning services:** `LowIncomeService`
+**Owned tables:** none; the grant is Grants'
+**Caching:** none
 
-### Public contract
+It has no public interface. Its one page is `/LowIncome/Admin`, in the admin menu as Low Income, Grants. The service checks for Admin itself, besides the page.
 
-| Public interface | Methods | Notes |
-|---|---:|---|
-| `ILowIncomeService` | — | Nothing reads LowIncome |
-| `ILowIncomeWrite` | — | Nothing writes LowIncome |
+## Reference
+
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which other sections it uses
+- [Grants](../../Humans.Grants/Docs/features/grants.md)

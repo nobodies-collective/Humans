@@ -6,63 +6,67 @@
   The Didit API version and fields read, what is never stored or logged, and when the fake replaces the real client.
 -->
 
-# Didit — Section Invariants
+# Didit
 
-Vendor connector to [Didit](https://didit.me), a hosted ID check (document and selfie). It starts a session for a person and reads the session's decision server to server. It owns no tables and stores nothing it reads. Consumer: [YoungAdult](../../Humans.YoungAdult/Docs/YoungAdult.md).
+## Purpose
 
-## Concepts
+Didit connects Humans to [Didit](https://didit.me), an outside company that checks somebody's identity from a photo of their document and a selfie. Humans starts a check, sends the member to Didit's page, and reads the answer.
 
-- A **session** is one person's check: Humans creates it with the person's user id (`vendor_data`), their legal name as `expected_details`, our return URL (`callback`) and their language, then sends them to the session's `url`.
-- A **decision** is Didit's answer for a session, mapped to `DiditDecision`: status (`Pending` = not started, in progress or in review; `Approved`; `Declined` = declined, abandoned or expired), the user id the session was started for, the document's birth date, and whether Didit flagged the name (`FULL_NAME_MISMATCH_WITH_PROVIDED`). The document's name is never read.
+**What good looks like.** A member proves their age in a few minutes, on their phone, in their own language. Humans learns only what it needs, and nothing from their document stays behind here.
 
-## API
+**Deliberate choices.** Humans never sees the document itself. Didit compares the name on it with the member's legal name, and we only learn whether they match. The answer always comes from Didit directly, never from the member's browser. A test host without a Didit account gets a stand-in page, so the whole path can be tried without a real document.
 
-Didit v3 (`https://verification.didit.me/v3/`), header `x-api-key`:
+**Out of scope.** Deciding what an answer means and who gets something for it (YoungAdult).
 
-- `POST /v3/session/` — `workflow_id`, `vendor_data`, `callback`, `language`, `expected_details.first_name` / `last_name`; reads `session_id`, `url`.
-- `GET /v3/session/{id}/decision/` — reads `status`, `vendor_data`, `id_verifications[0].date_of_birth`, `id_verifications[].warnings[].risk`. 404 is "no such session". A session id that is not a GUID is never sent.
+## Invariants
 
-## Configuration
-
-`Didit:ApiKey` (sensitive) and `Didit:WorkflowId`, optional `Didit:BaseUrl`; declared on `/Debug/Configuration`. Both set: the real client. Otherwise a non-production host gets `FakeDiditService`, and Production keeps the real client, whose calls throw naming the missing key.
-
-## Routing
-
-`/Didit/Fake/{sessionId}` (`DiditFakeController`, GET + POST): the fake's stand-in for Didit's hosted page, where a tester sets the document's birth date, whether the name matches, and the decision, then returns to the caller's URL with `verificationSessionId` and `status`. 404 where the real client runs and for a session started by someone else. English only: it never serves a real member.
+- **Didit-1.** This section stores and logs nothing about a check: no birth date, name or document.
+- **Didit-2.** The name on the document is never read, only whether Didit found that it differs from the member's legal name.
+- **Didit-3.** Whether a check passed is always asked of Didit itself, never taken from the address the member comes back with.
+- **Didit-4.** Every answer says which member the check was started for, so one member's check cannot count for another.
+- **Didit-5.** The stand-in never runs in production; there, a missing Didit key makes a check fail and never pass.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Signed-in member (test hosts only) | Plays their own fake session on `/Didit/Fake/{sessionId}` |
+| Any signed-in member, on a test host without Didit keys | Play their own stand-in check at `/Didit/Fake/{sessionId}`: choose the birth date, whether the name matches, and the answer |
 
-## Invariants
-
-- Nothing read from Didit is stored or logged here; response bodies are parsed once into `DiditDecision` and dropped. A failed call throws `HttpRequestException` without the body.
-- The fake keeps sessions in memory only, per process.
-- The client never trusts the return URL: callers read the decision with `GetDecisionAsync`.
+Real checks are started by another section, which decides who may do so.
 
 ## Negative Access Rules
 
-- A member **cannot** open or complete another person's fake session (404).
-- Nobody can reach `/Didit/Fake` where the real client is configured (404).
+- A member **cannot** open or complete somebody else's stand-in check.
+- Nobody **can** reach the stand-in page where the real Didit is connected.
+
+## Concepts
+
+- **Session**: one check of one person, on Didit's page.
+- **Decision**: Didit's answer: pending (also while Didit reviews by hand), approved, or declined (also when abandoned or expired). It comes with the birth date and whether the name differs.
+- **Stand-in** (fake): the test page that plays Didit's part. It is in English only, because no real member sees it.
 
 ## Triggers
 
-- None.
-
-## Cross-Section Dependencies
-
-- None outbound beyond Base. **YoungAdult** calls `IDiditService`.
+- **Starting a check** sends Didit the member's account id, legal first and last name, language and return address.
 
 ## Architecture
 
-**Owning services:** `DiditClient` (typed `HttpClient`) or `FakeDiditService`, both `internal`
+**Owning services:** `DiditClient` (the real connection), `FakeDiditService` (the stand-in, in memory only)
 **Owned tables:** none
-**Status:** (A) Migrated: born in its own project, 2026-12-11 (peterdrier/Humans#2899).
+**Caching:** none, on purpose: an answer holds personal data.
 
-### Public contract
+| Public interface | For |
+|---|---|
+| `IDiditService` | YoungAdult: start a check and read its decision |
 
-| Public interface | Methods | Notes |
-|---|---:|---|
-| `IDiditService` | 2 | `StartAsync(request)` / `GetDecisionAsync(sessionId)`; boundary types `DiditSessionRequest`, `DiditSession`, `DiditDecision`, `DiditStatus`, never Didit's wire JSON |
+What the code does on purpose, and a change could easily break:
+
+- **The session id comes from the browser**, so only a GUID is ever put in a request to Didit.
+- **Didit writes its statuses in different capitals**, such as "Approved" and "APPROVED". One we do not know counts as pending, never as approved.
+- **An error never includes Didit's response**, because the response holds the birth date and name.
+- **Didit decides when names differ**, by a threshold set in its own console.
+
+## Reference
+
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): what each service uses

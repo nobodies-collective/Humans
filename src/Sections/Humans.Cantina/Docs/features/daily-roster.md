@@ -9,7 +9,7 @@
 
 The kitchen plans shopping and batch preparation across a week, then needs a person-by-person view when preparing a particular day's food. These are different views of the same on-site cohort.
 
-[Cantina.md](../Cantina.md) owns roster eligibility, dates and arrival-day rules, aggregation, disclosure and export authorization, audit, data sources and CSV formats. [Dietary information use cases](dietary-nudge.md) describe how humans supply the answers.
+[Cantina.md](../Cantina.md) owns who counts as on site, who may see and download what, and the audit. [Dietary information use cases](dietary-nudge.md) describe how humans supply the answers.
 
 ## US-36.1 — Plan the week's meals
 
@@ -22,6 +22,8 @@ As an authorized roster viewer, I want to navigate between weeks so I can plan b
 ## US-36.3 — Work offline
 
 As a Cantina Admin or Admin, I want weekly and daily CSV downloads so I can plan and prepare food without relying on a live browser session.
+
+The weekly file `cantina-roster-week-of-<date>.csv` has one row per human: Name, ArrivesOn, NoShift, Dietary, Allergies, AllergyOther, Intolerances, IntoleranceOther. `NoShift` lists the days of that week on which the human has no confirmed shift, leaving out their arrival day. The daily file `cantina-day-<date>-matrix.csv` has a column per allergy and intolerance.
 
 ## US-36.4 — Protect dietary information
 

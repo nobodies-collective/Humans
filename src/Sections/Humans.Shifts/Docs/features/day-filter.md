@@ -21,7 +21,11 @@ See the rotas with the most openings first. Fully booked rotas remain available 
 
 ## Functional Contract
 
-[Shifts invariants — browse-page day filter](../Shifts.md#invariants) owns query precedence, dropdown population, labels and ordering. The control inherits the browse page's authorization and rota visibility rules.
+- A chosen day overrides the phase and date-range filters, and combines with department and tag choices.
+- Rotas are ranked by open places instead of urgency, in one list without department grouping.
+- The dropdown lists every day that has a shift the viewer may browse. Other filters do not shorten it.
+
+The page's access and visibility rules are in [Shifts invariants](../Shifts.md#invariants).
 
 ## Related Features
 

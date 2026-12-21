@@ -7,19 +7,19 @@
   src/Sections/Humans.Gate/Services/GateService.cs
 -->
 <!-- freshness:flag-on-change
-  Checkout, reconciliation, resale, ticket-rule contracts or remaining-work status changed. The dated design record remains historical.
+  Checkout, reconciliation, resale or ticket rules changed. The dated design record remains historical.
 -->
 
-# Ticket checkout (2027)
+# Ticket checkout
 
 Design record: [November 2026](../2026-11-20-checkout-design.md). Humans decides who may buy which ticket at what price and owns the order and
 the named ticket; the ticketing platform only takes the payment and refunds it.
 
 ## The port
 
-[ITicketingPlatform](../../../Humans.Tickets.Contracts/ITicketingPlatform.cs) owns the exact adapter contract, including price/idempotency, status, refunds, cancellation, erasure, setup/checks and reconciliation reads. Tickets routes per event to Box Office, pretix or Hi.Events; [Tickets' architecture](../Tickets.md#architecture) owns the section boundary. Adapters notify `ITicketingPlatformEvents.PlatformOrderChangedAsync`; Tickets re-reads platform status rather than trusting a webhook as payment truth.
+[ITicketingPlatform](../../../Humans.Tickets.Contracts/ITicketingPlatform.cs) owns the exact adapter contract, including price/idempotency, status, refunds, cancellation, erasure, setup/checks and reconciliation reads. Tickets routes per event to Box Office, pretix or Hi.Events; Adapters notify `ITicketingPlatformEvents.PlatformOrderChangedAsync`; Tickets re-reads platform status rather than trusting a webhook as payment truth.
 
-Rules every platform follows (request/write boundaries, order GETs and receipt recovery are canonical in [Tickets](../Tickets.md)):
+Rules every platform follows:
 
 - **Late payments.** Tickets owns the hold. When `ExpiresAt` passes unpaid, webhooks and background recovery call `CancelAsync` (also when the
   platform reports Expired or Failed, and the order stays open until that cancel succeeds) so the platform stops taking
@@ -36,12 +36,11 @@ Rules every platform follows (request/write boundaries, order GETs and receipt r
   still on its way 14 days after it was created goes to the audit log as needing attention, once.
 - **Chargebacks.** `ChargedBackMinor` is what the buyer's bank has taken back and the event has not won. Each change goes on
   the timeline and to the audit log as needing attention; tickets stay valid until the ticketing team decides. It comes
-  off what can still be refunded, and the order's tickets cannot be offered for resale while it stands. When it opens
+  off what can still be refunded, and the order's tickets cannot be offered for resale while it stands (one already offered stays in the queue). When it opens
   or grows, the ticketing team's mailbox (`tickets@`) gets one email with the order reference, event, buyer, amount,
   the order's tickets and a link to `/Tickets/Admin/Sales/Order/{id}`; reading the same amount again sends nothing.
   `TicketReconJob` re-reads every paid order with a chargeback each night and mails one reminder listing those still
   open whose order holds a live ticket; a won dispute (back to 0) or voided tickets end it.
-- **Refund cancellation.** Cancellation is checked before each attempt. A started platform refund and its local completion finish independently of request abort or job shutdown. The initial read-only status fetch stays cancellable; settlement replays finish their saved outcome and timeline before cancellation stops the next refund.
 - **Refund outcome.** `RefundedMinor` moves only once money went back. Webhooks and background recovery settle Tickets'
   `Pending` and `ManualRequired` refunds, oldest first. A pending refund the platform knows by id is repeated under that
   id and takes the state the platform answers (`RefundFailed` may follow only the newest refund); one whose call got no
@@ -61,7 +60,7 @@ Rules every platform follows (request/write boundaries, order GETs and receipt r
 
 ## Reconciliation
 
-A standing rule (Peter, 2026-11-21): anything financial is checked against the other side. For one platform and a
+Anything financial is checked against the other side. For one platform and a
 period, Humans' orders on it are matched with the platform's own list (`ListOrdersAsync`) by the Humans order id the
 platform stores (Stripe session metadata, pretix `api_meta`, Hi.Events `external_reference`). Each side's totals count
 paid orders only: orders, tickets, charged, refunded, chargebacks and net. Humans also counts the tickets it issued for
@@ -83,7 +82,7 @@ the first event's ticketing settings to the start of today), so a late refund on
 check out of balance or unreadable, an information line per balanced one, and goes on to the next platform when one
 fails. When any check is out of balance or could not run, it queues one email to the ticketing team's mailbox
 (`tickets@`) listing each finding, with a link to the page for that range; the mail repeats every night until the
-reconciliation balances. A platform stays in use while it holds orders, whatever any ticketing settings point at now.
+reconciliation balances. A platform stays in use while it holds orders, whatever any ticketing settings point at.
 
 Outside production, QA, previews and dev share the platforms' test accounts, so each sees the others' orders and
 payments. There, a platform order or a payment movement that names a Humans order this database never held (on any
@@ -114,9 +113,9 @@ count from the session's `humans_ticket_count` metadata, since free lines never 
 counts as Humans' number. pretix lists each event's orders and counts positions on the `humans-ticket` item; a paid
 order is charged what pretix received, and refunds made outside pretix (`external`) count as refunded, or as a
 chargeback when they carry a Stripe dispute, exactly as the order's status reads them. Hi.Events lists
-each event's orders and counts attendees; it reports no chargebacks, and its order list leaves out unpaid orders, so an
+each event's orders and counts attendees; its order list leaves out unpaid orders, so an
 open order reads missing (no money moved) and a lost create shows only once paid. Every event a platform's orders were
-sold under is read (`EventRefOf`), beside the events their ticketing settings sell through now.
+sold under is read (`EventRefOf`), beside the events their ticketing settings sell through.
 
 ## Flow
 
@@ -125,7 +124,6 @@ sold under is read (`EventRefOf`), beside the events their ticketing settings se
    (a path in the legal GitHub repo, see "Ticket rules" below) and the ticketing switches (below). The form edits waves,
    price rules and VIP totals as rows, the VAT as a percentage and sales close in the organisation's time zone.
    Prices, VAT and refund/void amounts use invariant HTML-number syntax: dot decimals or exponent notation, never grouping separators.
-   Missing mandatory settings or malformed typed fields return 400 before saving; explicit zero/false values remain valid. Optional text, blank spare rows and disabled wave-pin amounts retain their form semantics.
    **Early sales** (and test purchases): mode `InvitedOnly` sells only to members holding an active grant in a program
    with an `EarlyAccess` rule (e.g. asociados and colaboradores in a wave zero, or a few testers), with the rule's
    amount off while the mode lasts (none when left empty; someone in several early access programs gets the largest
@@ -152,13 +150,13 @@ sold under is read (`EventRefOf`), beside the events their ticketing settings se
    have gone, with no platform id; that is how reconcile knows to resend it, so an adapter must always name a refund it
    accepted. A refund never voids a ticket; voiding is the admin's separate step. Refunds outside resale are kept for
   rare cases such as a death or serious illness just before the event; there is no self-service refund request, and
-  resale is the answer for everyone else (Peter, 2026-11-22).
+  resale is the answer for everyone else.
 
 Each order carries a short `Reference` (the first 8 hex digits of its id) shown to the buyer and the team.
 
 ## Ticket types per event
 
-What an event sells is its own configuration (A29), so another organisation sets up its scheme without code changes:
+What an event sells is its own configuration, so another organisation sets up its scheme without code changes:
 waves, VIP totals (the VIP ticket buttons), grant price rules (class prices, discounts, wave pins, early access), and:
 
 - **Child ticket types.** Any number, each a name, an age (under it on the event's first day) and a price; none means
@@ -196,7 +194,7 @@ For example, a buyer follows the email link after a price wave changes. Check th
 
 ## Buying for other people
 
-A buyer adds up to 10 other people by the email address each has verified in Humans (B9). Knowing that address is the
+A buyer adds up to 10 other people by the email address each has verified in Humans. Knowing that address is the
 light check that it is them; nobody gets an account made for them, so someone not yet in Humans must join first. Each
 gets an adult ticket in their own legal name, at the public price (resale queue first when it is selling), and their
 own ticket email; the buyer pays once. Before anything is saved the checkout refuses, naming the address: one verified on
@@ -219,10 +217,10 @@ addresses were typed. Directed resale links buy only the buyer's own ticket.
   a class price or a pinned wave is served from fresh stock while the event is `Open`, and pays the resale price for a
   queue ticket in `ResaleOnly` mode or through an invitation.
 - Only adult tickets can be offered. Child and companion tickets go with their adult ticket: voided and refunded with it,
-  never resold alone (Peter, 2026-11-22).
+  never resold alone.
 - When the buyer's order is paid, the offer is sold, the old ticket becomes `Resold`, the old adult's children are
   voided, the buyer gets a new ticket, and the holder is told it sold (`ticket_resale_sold`).
-- **Evening refund batch** (`TicketResaleRefundJob`, daily 19:00 UTC, H11): after the buyer's order has held
+- **Evening refund batch** (`TicketResaleRefundJob`, daily 19:00 UTC): after the buyer's order has held
   for at least 12 hours the batch can request the eligible amount for the adult and children through the
   original order's platform. The refund follows the original payment, even if the holder differs from the payer.
   The offer id lets a repeat find the same refund and a call that threw be retried. Both orders are read from their
@@ -237,14 +235,14 @@ addresses were typed. Directed resale links buy only the buyer's own ticket.
   the batch refunds are reconciled with the platform like every other refund. The resale queue page shows a sold offer
   without its refund as waiting for the batch.
 
-  For example, a sale at noon UTC is too recent for that evening's batch. In a later eligible batch an unreadable payment waits. A successful request can still be pending at the provider. Check the recorded outcome before saying the money was returned. A held-back refund is flagged for the ticketing team. An operator checks the original payment and any previous refund before resolving it. For a manual refund, verify the returned funds against the order. Record the settled outcome only once. Voiding a ticket remains a separate action.
-- **Did not sell** (H12): once sales close (mode `Closed` or `SalesCloseAt` passed) on an event that is not cancelled, the reconcile job tells each
+  A refund that was asked for can still be pending at the platform: check its outcome before telling anyone the money was returned.
+- **Did not sell**: once sales close (mode `Closed` or `SalesCloseAt` passed) on an event that is not cancelled, the reconcile job tells each
   holder whose offer is still open, once (`UnsoldNotifiedAt`, `ResaleUnsold` on the timeline, `ticket_resale_unsold`):
   no refund, and the ticket admits them. It is marked only once the mail is queued, so a failed hand-off is retried
   by the next sweep. The offer stays open in case sales reopen.
 - While fresh stock is sold out, a class-price buyer in `Open` mode takes a queue ticket at the resale price.
 - An order that fails, expires or is cancelled releases its offers to their original place.
-- **Directed resale** (H10): a holder whose offer is open emails one or more people each their own link
+- **Directed resale**: a holder whose offer is open emails one or more people each their own link
   (`/Tickets/Buy/Resale/{token}`, one token per address, only its SHA-256 is stored in the offer's `directed_invites`).
   Only a signed-in buyer with that address can use a link, for themselves, and only while resale is open. The links
   have no expiry and the offer stays in the public queue meanwhile, so whoever buys first gets it; a later invitee's
@@ -287,10 +285,10 @@ chargebacks + refunded + in flight + still refundable; the platform side is on t
 Every step lands in the order's append-only timeline (`ticket_checkout_order_events`) with who did it, shown on the
 admin order page beside a link to the order in the platform's own admin (`PlatformOrderSession.AdminUrl`).
 
-## Chargebacks (team procedure, draft for Peter)
+## Chargebacks: what the team does (draft)
 
 Chargebacks are rare (one or two a year at 3,000 tickets), so they are handled by hand; nothing in Humans acts on the
-tickets by itself (Peter, 2026-11-22).
+tickets by itself.
 
 1. Open the order from the alert and read its timeline: who paid, which tickets, whether any was admitted or resold.
 2. Contact the buyer. Most chargebacks are a misunderstanding or a stolen card.
@@ -299,23 +297,25 @@ tickets by itself (Peter, 2026-11-22).
    refund) and answer the dispute in Stripe with the order's timeline as evidence.
 5. If the dispute is won after a void, an Admin restores the tickets with an override, giving the reason.
 
-
+## At the gate
 
 Gate looks codes up through `ITicketGateLookup.FindIssuedTicketAsync` (exact code, any event; Gate keeps only the
-active event's). `Valid` scans valid; `Offered` scans valid only once sales are closed, so a ticket can never admit its holder and then sell. A ticket the gate admitted (or whose valid child or companion ticket it admitted, including one on a separate order) cannot be offered or receive new resale invitations, and an admitted offer is never sold (`IGateAdmissions`, Gate's read). A child or companion ticket without an account carries the adult's A companion without an account or email is mailed to its live adult holder under the companion ticket’s delivery identity. Parent initial/resend and renamed-ticket mail include valid unaddressed dependents even on separate orders, and the private profile card lists those attached tickets too. Receipts and follow-up invitations remain scoped to their own order.
-user as `EntryUserId`, whose Early Entry applies. Nobody signs the ticket rules at the gate: the buyer's acceptance
-covers every ticket on the order (Peter, 2026-11-21). The gate's scan row is the only admission record; no platform is told.
-`GetIssuedTicketsForEventAsync` lists every ticket of one event in any state, for the gate's name search and
-arrivals report. The holder sees the date their Early Entry starts on My tickets.
+active event's). A `Valid` ticket scans valid. An `Offered` one scans valid only once sales are closed, so a ticket can
+never admit its holder and then sell; a child or companion ticket follows its adult's. A ticket the gate admitted, or
+whose child or companion ticket it admitted (also one from a separate order), cannot be offered or get new invitations,
+and an admitted offer is never sold.
 
-People bought for do not sign the ticket rules: the buyer accepts for the whole order (decided by Peter, 2026-11-21).
+A child or companion ticket without an account carries the adult's user as `EntryUserId`, whose Early Entry applies.
+Nobody signs the ticket rules at the gate: the buyer's acceptance covers every ticket on the order. Gate's scan is the
+only admission record; no platform is told. `GetIssuedTicketsForEventAsync` lists every ticket of one event in any
+state, for the gate's name search and arrivals report.
 
 ## Ticket rules
 
 The rules are markdown in the legal GitHub repo (`GitHubSettings`, the repo the legal pages read), in the folder the
 ticketing settings name: `name.md` is Spanish, `name-en.md` English, more languages optional (`name-de.md`). Spanish and
 English are required: saving the settings refuses a new folder without both, or with a second markdown file lacking a language
-suffix (a README beside the rules), since that one would read as Spanish. Display only (Peter, 2026-11-21): nothing is signed
+suffix (a README beside the rules), since that one would read as Spanish. Display only: nothing is signed
 and nothing goes to Consent.
 
 - The version is the last commit changing the folder; the text is read at that commit, so the text shown and the version
@@ -330,18 +330,18 @@ and nothing goes to Consent.
 
 ## Participation
 
-A live ticket (valid or offered) marks its holder Ticketed for the event, so 2027 buyers count wherever participation is
-read (shift planning, mailing cohorts, the admin ticket-holder tile). Every change of who holds a ticket or whether it is held (issue, companion, rename,
+A live ticket (valid or offered) marks its holder Ticketed for the event, so buyers count wherever participation is
+read (shift planning, mailing cohorts). Every change of who holds a ticket or whether it is held (issue, companion, rename,
 void, restore, resale, cancellation) reconciles the people it touched: losing the last live ticket clears only the
 Ticketed row with source `TicketSync` for someone checkout touched, never Attended, a self-declaration or an admin backfill.
 Historical vendor tickets cannot retain that row; vendor-only historical participation remains unchanged. Erasure voids tickets but keeps the
-participation, which is retained. The reconcile job sweeps every event each run, so a missed reconcile heals. Rules:
-[Tickets triggers](../Tickets.md#triggers).
+participation, which is retained. The reconcile job sweeps every event each run, so a missed reconcile heals.
+Rules: [Tickets invariants](../Tickets.md#invariants).
 
 ## Reports and other sections
 
 Checkout's orders reach every `ITicketService.GetTicketOrdersAsync` reader (Budget actuals, Finance cash flow and
-overview, MailerLite and survey cohorts, Users segmentation) and Tickets' own dashboard, sales aggregates,
+overview, mailing list and survey cohorts, Users segmentation) and Tickets' own dashboard, sales aggregates,
 accountant recap and Who Hasn't Bought, alongside historical Ticket Tailor orders:
 
 - An order counts once it took money or is taking it: Paid, or Processing (read as Pending). Open, failed, expired and
@@ -363,23 +363,3 @@ accountant recap and Who Hasn't Bought, alongside historical Ticket Tailor order
   `ITicketGateLookup`, which knows resale and entry holders.
 - They are read live on every read; the Ticket Tailor slice alone is cached.
 - `GetUserTicketHoldingsAsync` returns historical holdings and a deletion hold derived from Humans-issued tickets. Holder views read their current tickets from checkout.
-
-## Integrated ticket views and Gate
-
-Humans-issued tickets already appear in private holder views and Gate's name search/admission flow. [Ticket delivery](ticket-delivery.md) owns the member-facing card/QR journey; [Gate](../../../Humans.Gate/Docs/Gate.md) owns its arrivals report and admission/undo rules. `IGateAdmissions` gives Tickets the live admitted-code read used to refuse resale of used tickets. These are shipped integrations, distinct from Scanner's inspection page.
-
-## Not yet
-
-- Fee transparency: one price for every payment method, but the buy page shows what each method costs the association
-  for this order (a range for cards, iDEAL, Klarna; rates per method in the ticketing settings) and asks buyers to pick the
-  cheapest that works for them, on every platform. Once Stripe reports the fee, the order page shows what it really
-  cost, with a thank-you for a cheap method (Peter, 2026-11-22).
-- Telling the holder who bought their resold ticket: only if the buyer opts in at checkout (off by default), and then by
-  burner name, never legal name (Peter, 2026-11-22).
-- Moving a paid child ticket to another adult: refund and reissue for now; a reattach action only if a real case needs it.
-- Payment-method-dependent prices: not planned. One price for every method until the lawyer says a surcharge is allowed.
-- Renaming a ticket to another person moves its order line, so the order is no longer the previous holder's and erasing them
-  never asks the platform to erase its copy of that order (pretix, Hi.Events; Box Office keeps none).
-- Matching a payout to the bank statement.
-- Reconciliation follow-ups: signing off a difference (an unresolved one is mailed every night); a platform admin link on extra rows; currency on platform rows (all are summed as EUR cents); comparing
-  refunds with Humans' own refund records rather than the platform's copy.
