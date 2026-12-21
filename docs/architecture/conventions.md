@@ -190,35 +190,9 @@ Client-side JavaScript with `fetch()` is appropriate for:
 
 These patterns use `fetch()` to enhance an already server-rendered page, not to replace server rendering entirely.
 
-### Current exceptions list
+### Finding the current exceptions
 
-All pages are server-rendered with Razor. The following use `fetch()` for the specific justified purposes listed above:
-
-| File | Purpose | Exception type |
-|------|---------|----------------|
-| `Humans.Base/Views/Shared/Components/HumanSearch/Default.cshtml` (`<vc:human-search>`) | Person picker (inline autocomplete) — canonical inline pattern, see `memory/architecture/person-search.md` | Search input |
-| `Humans.Base/Views/Shared/_EmailPreviewModal.cshtml` | Shared email composer: preview and "Send to me" POSTs without leaving the form | Progressive enhancement |
-| `Humans.Base/Views/Shared/_VolunteerSearchScript.cshtml` | Volunteer search autocomplete (shift-volunteer, exempt from person-search consolidation) | Search input |
-| `Humans.Teams/Views/Shared/_TeamGoogleAndParentFields.cshtml` | Google resource dropdown on team change | Dynamic form field |
-| `Humans.Shifts/Views/ShiftAdmin/Index.cshtml` | Shift volunteer search + tag creation | Search input + inline action |
-| `Humans.Shifts/wwwroot/js/shifts.js` | Day-signup toggle without reload | Progressive enhancement |
-| `Humans.Issues/Views/Issues/Index.cshtml` | Master-detail panel loaded via Razor partial (`?partial=true`) | Partial-via-AJAX |
-| `Humans.Google/Views/Google/Sync.cshtml` | Tab content loaded via Razor partial (slow Google API) | Partial-via-AJAX |
-| `Humans.Scanner/wwwroot/js/scanner/tickets.js` (`Views/Scanner/Tickets.cshtml`) | Ticket card loaded via Razor partial (`_TicketCard`) on barcode hit | Partial-via-AJAX |
-| `Humans.Gate/wwwroot/js/gate/gate.js` (`Views/Gate/Index.cshtml`) | Verdict card loaded via Razor partial (`_VerdictCard`) on barcode scan; decision POST returns the final card | Partial-via-AJAX |
-| `Humans.Users/Views/Profile/Edit.cshtml` | Burner-name collision count on keystroke | Search input |
-| `Humans.Email/Views/CommunicationPreferences/Index.cshtml` | Per-preference toggle POST without reload | Progressive enhancement |
-| `Humans.Email/Views/GuestAccount/CommunicationPreferences.cshtml` | Same toggles on the tokenless guest page | Progressive enhancement |
-| `Humans.Agent/Views/Shared/Components/HelpWidget/Default.cshtml` (`<vc:help-widget>`) | In-place issue submit without leaving the page | Progressive enhancement |
-| `Humans.Calendar/Views/Calendar/_CalendarTimeZonePicker.cshtml` | Saves the picked display time zone (POST `/api/timezone`), then reloads | Utility behavior |
-| `Humans.Agent/wwwroot/js/agent/widget.js` | Streamed answer from `/Agent/Ask` (SSE) | Progressive enhancement |
-| `Humans.CityPlanning/wwwroot/js/city-planning/**` | Barrio, container and overview maps read and write `/api/city-planning/*` | Interactive map |
-| `Humans.Rideshare/wwwroot/js/rideshare/board.js` (`Views/Rideshare/Index.cshtml`) | Rideshare board map reads its GeoJSON feed from `RideshareApi` | Interactive map |
-| `Humans.Web/wwwroot/js/site.js` | Timezone, notification popup, profile popover | Utility |
-
-Paths are relative to `src/` (`src/Sections/` for the section projects).
-
-When adding a new page that needs client-side data loading, add it to this list with justification. If a page has no entry here, it must be server-rendered.
+The code is the inventory; a hand-kept list drifted. Client-side data loading goes through `fetch()` or the `Humans.postForm` / `Humans.postJson` helpers in `Humans.Web/wwwroot/js/site.js`, so search for those under `src/` to see which pages load data client-side. A new call must fit a category above; otherwise render on the server.
 
 <!-- wheat: docs/superpowers/specs/2026-06-09-team-early-entry-ticket-lookup-design.md §1 Shared picker -->
 Extra result sources are wired into `<vc:human-search>` as **opt-in URL attributes** (`ticket-lookup-url` on the Teams Early Entry page), never by widening the shared `/api/profiles/search` endpoint — that endpoint is Users-owned and shared by ~8 pickers. When such an attribute is set the picker fires a second fetch in parallel and concatenates rows of the same `{ userId, displayName, detail, profilePictureUrl }` shape; each fetch resolves to `[]` on error so a partial failure still renders the other source. With the attribute unset (the default) behaviour is byte-for-byte unchanged, and a query that resolves to nothing stays silent — no non-selectable "not found" row.

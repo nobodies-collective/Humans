@@ -691,8 +691,9 @@ else
 fi
 
 # A changed Reforge snapshot schema must never be appended below an old CSV
-# header, or mixed with earlier snapshots in a full rebuild. Git/Reforge are
-# stubbed: the fixture creates ordinary temporary folders, never worktrees.
+# header, or mixed with earlier snapshots in a full rebuild. Git, dotnet and
+# Reforge are stubbed: the fixture creates ordinary temporary folders, never
+# worktrees, and Reforge refuses a day that was not restored first.
 # Incremental snapshots must also exclude older author dates from later merges.
 if python3 - <<'PYTEST'
 import os, pathlib, subprocess, tempfile
@@ -731,8 +732,13 @@ worktree)
 *) exit 42;;
 esac
 """)
+        dotnet = tools / 'dotnet'
+        dotnet.write_text("""#!/bin/bash
+[ "$1" = restore ] && cp selected restored
+""")
         reforge = tools / 'reforge'
         reforge.write_text("""#!/bin/bash
+cmp -s selected restored || exit 3
 commit=$(cat selected)
 header=metric
 if [ "$SCHEMA_MODE" = changed ] || { [ "$SCHEMA_MODE" = mixed ] && [ "$commit" = second ]; }; then header=other_metric; fi
@@ -744,6 +750,7 @@ if [ "$SCHEMA_MODE" = backdated-only ]; then day=2025-12-31; fi
 printf 'commit_date,commit,%s\n%s,%s,2\n' "$header" "$day" "$commit" > "$5"
 """)
         git.chmod(0o755)
+        dotnet.chmod(0o755)
         reforge.chmod(0o755)
         env = {**os.environ, 'PATH': f'{tools}:{os.environ["PATH"]}', 'SCHEMA_MODE': mode}
         result = subprocess.run(['bash', str(script), *(['--full'] if full else [])],
