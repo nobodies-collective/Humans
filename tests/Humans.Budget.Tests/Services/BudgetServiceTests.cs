@@ -1,3 +1,4 @@
+using Humans.Camps.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Budget.Authorization;
@@ -80,6 +81,74 @@ public sealed class BudgetServiceTests
             Caller, _systemRoles, _permissions,
             _clock,
             NullLogger<BudgetServiceImpl>.Instance);
+    }
+
+    [HumansFact]
+    public async Task SeedAsync_RenamedTeams_PreservesFixtureOwnership()
+    {
+        var names = new[] { "Demo Kitchen", "Demo Site Ops", "Demo Welfare", "Demo Build Crew" };
+        var teams = names.Select(name => new TeamInfo(
+            Guid.NewGuid(), name, null, name.ToLowerInvariant().Replace(' ', '-'),
+            IsActive: true, IsSystemTeam: false, SystemTeamType.None, RequiresApproval: true,
+            IsPublicPage: false, IsHidden: false, IsPromotedToDirectory: false,
+            CreatedAt: _clock.GetCurrentInstant(), Members: []))
+            .ToDictionary(t => t.Id);
+        var unrelated = teams.Values.ToArray();
+        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(_ => teams);
+        _teamService.GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => teams.GetValueOrDefault(call.Arg<Guid>()));
+        _teamService.GetTeamBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => teams.Values.FirstOrDefault(t => string.Equals(t.Slug, call.Arg<string>(), StringComparison.Ordinal)));
+        var teamSeeding = Substitute.For<ITeamSeeding>();
+        teamSeeding.CreateTeamAsync(default!, default, default).ReturnsForAnyArgs(call =>
+        {
+            var team = unrelated[0] with
+            {
+                Id = call.ArgAt<Guid?>(7) ?? Guid.NewGuid(),
+                Name = call.ArgAt<string>(0),
+                Slug = "fixture-" + teams.Count.ToString(CultureInfo.InvariantCulture),
+            };
+            teams.Add(team.Id, team);
+            return team;
+        });
+        teamSeeding.WhenForAnyArgs(x => x.UpdateTeamAsync(default, default!, default, default, default))
+            .Do(call =>
+            {
+                var id = call.ArgAt<Guid>(0);
+                teams[id] = teams[id] with
+                {
+                    Name = call.ArgAt<string>(1),
+                    HasBudget = call.ArgAt<bool?>(8) ?? teams[id].HasBudget,
+                };
+            });
+        var camps = Substitute.For<ICampService>();
+        camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, []));
+        var seeder = new DevelopmentBudgetSeeder(_service, _teamService, teamSeeding, camps,
+            _clock, NullLogger<DevelopmentBudgetSeeder>.Instance);
+
+        await seeder.SeedAsync();
+
+        teams.Should().HaveCount(8);
+        foreach (var original in unrelated)
+            teams[original.Id].Should().Be(original);
+        var fixtures = teams.Values.Except(unrelated).ToArray();
+        fixtures.Should().OnlyContain(t => t.HasBudget);
+        var year = (await _service.GetActiveYearAsync())!;
+        var categories = year.Groups.Single(g => g.IsDepartmentGroup).Categories;
+        categories.Select(c => c.TeamId).Should().BeEquivalentTo(fixtures.Select(t => (Guid?)t.Id));
+        categories.Should().OnlyContain(c => c.AllocatedAmount < 0 && c.LineItems.Count == 4);
+        var lineItemIds = categories.SelectMany(c => c.LineItems).Select(li => li.Id).ToArray();
+        foreach (var fixture in fixtures)
+            teams[fixture.Id] = fixture with { Name = "Renamed " + fixture.Name, Slug = "renamed-" + fixture.Id };
+
+        await seeder.SeedAsync();
+
+        teams.Should().HaveCount(8);
+        foreach (var original in unrelated)
+            teams[original.Id].Should().Be(original);
+        var reseeded = (await _service.GetYearByIdAsync(year.Id))!;
+        reseeded.Groups.Single(g => g.IsDepartmentGroup).Categories.SelectMany(c => c.LineItems)
+            .Select(li => li.Id).Should().BeEquivalentTo(lineItemIds);
     }
 
     [HumansFact]
