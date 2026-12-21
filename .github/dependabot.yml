@@ -24,7 +24,7 @@ updates:
       npgsql-ef:
         patterns: ["Npgsql.EntityFrameworkCore.PostgreSQL*"]
       microsoft-platform:
-        patterns: ["Microsoft.AspNetCore.*", "Microsoft.EntityFrameworkCore*", "Microsoft.Extensions.*"]
+        patterns: ["Microsoft.AspNetCore.*", "Microsoft.EntityFrameworkCore*", "Microsoft.Extensions.*", "System.Security.Cryptography.*", "Microsoft.Bcl.Cryptography"]
     ignore:
       # Held on purpose: Humans.Analyzers must load in the oldest supported compiler (CS9057).
       # See the comment in Directory.Packages.props.
