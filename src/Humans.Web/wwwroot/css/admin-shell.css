@@ -244,9 +244,13 @@ body.admin-shell .admin-page input.form-control:is([type="text"], [type="email"]
     width: 20rem;
 }
 
+body.admin-shell .admin-page input.form-control[type="number"] {
+    width: 9rem;
+}
+
 /* A lone percent column (col-lg-8 around a form) would take its share of the content's own width
    and squeeze it, so it fills the row instead. */
-body.admin-shell .admin-page .row > [class*="col-"]:only-child {
+body.admin-shell .admin-page .row > [class*="col-"]:only-child:not([class*="-auto"]) {
     flex: 1 0 0%;
     width: auto;
 }
