@@ -35,6 +35,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [`[ExpiresOn]` — Hard removal deadlines](features/global/expires-on-deadline.md) | Analyzer-enforced removal deadlines that escalate deprecation warnings to errors on a fixed date |
 | [Expense Reimbursement Process](../src/Sections/Humans.Finance/Docs/expense-reimbursement-process.md) | End-to-end business process for an expense: submission, coordinator endorsement, Finance approval, Holded booking and SEPA payout |
 | [Financial statements](../src/Sections/Humans.Finance/Docs/features/financial-statements.md) | Review the four statements, trace balances to the ledger and compare standard and Spanish reporting formats |
+| [Overview and reconciliation](../src/Sections/Humans.Finance/Docs/features/reconciliation.md) | How the Finance overview, year-end to-do list and reconciliation pages compare Holded with the bank, Stripe and Pleo |
 | [Spanish tax comparisons](../src/Sections/Humans.Finance/Docs/features/tax-forms.md) | Compare a period with the accountant's figures and check the sources and limits of each worksheet |
 | [SEPA Payout of Creditor Balances](../src/Sections/Humans.Finance/Docs/features/sepa-payout.md) | `/Finance/Creditors` and `/Finance/Sepa`: generate a pain.001.001.09 SEPA Credit Transfer file for member creditor balances and book settled transfers back into Holded |
 | [Administration](features/global/administration.md) | Admin dashboards and management screens for members, applications, teams, and organizational compliance |
@@ -105,7 +106,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Young Adult Price](../src/Sections/Humans.YoungAdult/Docs/features/young-adult-price.md) | Age check through Didit that unlocks the young-adult ticket price via a grant; nothing about the ID is kept |
 | [User Search Overhaul](../src/Sections/Humans.Users/Docs/features/user-search-overhaul.md) | Rework of human-name matching so search hits resolved burner names and legal names with accent folding and token splitting, while excluding board/private profiles |
 
-## Section Invariants
+## Section docs
 
 Terse, authoritative invariant docs for each major section: concepts, data model, actors and roles, hard rules, negative-access rules, triggers, cross-section dependencies, and architecture/migration status.
 

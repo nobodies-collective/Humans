@@ -390,8 +390,7 @@ checked.
 greps the exact string repo-wide — abbreviations too — and fixes or enumerates every hit, and
 updates the freshness trigger in the same pass. A delete greps each removed name across `*.cs` and
 `*.md` before it commits, then re-reads the header comment of every file it cut from. A section
-doc opened at all is read end to end against the code; its Cross-Section Dependencies come from the
-`.csproj`, and every line `docs/sections/SECTION-TEMPLATE.md` requires stays. **One home per fact:**
+doc opened at all is read end to end against the code, and every line `docs/sections/SECTION-TEMPLATE.md` requires stays. **One home per fact:**
 when a section doc or `data-access.md` drifts on a duplicated inventory or owner list that the code
 already states, delete the duplicate copy (or keep only the rule and a pointer) instead of refreshing
 prose that will drift again; mechanical trigger-driven doc refreshes belong to `freshness-sweep`.
