@@ -143,6 +143,16 @@ follow docs/maintenance/freshness-sweep/README.md with --full
 /cleanup-memory report-only
 ```
 
+## Docs: section docs trim
+
+**When:** Run by the [maintenance dispatcher](docs/maintenance/dispatcher.md) on Sundays, or on demand.
+
+**What it does:** Cuts history, repeats and run-on text from the section docs that changed since the last pass, names the PRs that grew them, and opens one PR. Procedure: [`docs/maintenance/section-docs.md`](docs/maintenance/section-docs.md).
+
+```
+follow docs/maintenance/section-docs.md
+```
+
 ## Tests: `/trim-tests`
 
 **When:** A test file or section carries LLM-generated test bloat.
