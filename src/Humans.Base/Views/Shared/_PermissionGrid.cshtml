@@ -1,0 +1,73 @@
+@model Humans.Base.Models.PermissionGridViewModel
+@{
+    // A verb no noun declares gets no column: nothing is declared before something needs it.
+    var showView = Model.Rows.Any(r => r.View is not null);
+    var showManage = Model.Rows.Any(r => r.Manage is not null);
+    var showAdmin = Model.Rows.Any(r => r.Admin is not null);
+}
+
+<div class="table-responsive">
+    @* screen-rules: hand-written table (a page script marks View as included when Manage is ticked) *@
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th scope="col">@Model.NounHeader</th>
+                @if (showView) { <th scope="col" class="text-center">@Model.ViewHeader</th> }
+                @if (showManage) { <th scope="col" class="text-center">@Model.ManageHeader</th> }
+                @if (showAdmin) { <th scope="col" class="text-center">@Model.AdminHeader</th> }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                string CellId(Humans.Base.Models.PermissionGridCell cell) => $"{Model.IdPrefix}-{cell.Key.Replace('.', '-')}";
+
+                <tr>
+                    <td>
+                        <span class="fw-semibold">@row.NounLabel</span>
+                        @foreach (var cell in row.Cells)
+                        {
+                            <span class="d-block small text-muted">@cell.Title: @cell.Blurb</span>
+                        }
+                    </td>
+                    @if (showView && row.View is { } view)
+                    {
+                        <td class="text-center">
+                            <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(view)" name="@Model.FieldName" value="@view.Key"
+                                   aria-label="@view.Title" data-was="@(view.Checked ? "true" : "false")"
+                                   checked="@(view.Checked || row.ViewIncluded)" disabled="@row.ViewIncluded" /></label>
+                            <span class="d-block small text-muted @(row.ViewIncluded ? null : "d-none")" data-included>@Model.Included</span>
+                        </td>
+                    }
+                    else if (showView)
+                    {
+                        <td></td>
+                    }
+                    @if (showManage && row.Manage is { } manage)
+                    {
+                        <td class="text-center">
+                            <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(manage)" name="@Model.FieldName" value="@manage.Key"
+                                   aria-label="@manage.Title" checked="@manage.Checked"
+                                   data-includes="@(row.View is { } included ? CellId(included) : null)" /></label>
+                        </td>
+                    }
+                    else if (showManage)
+                    {
+                        <td></td>
+                    }
+                    @if (showAdmin && row.Admin is { } admin)
+                    {
+                        <td class="text-center">
+                            <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(admin)" name="@Model.FieldName" value="@admin.Key"
+                                   aria-label="@admin.Title" checked="@admin.Checked" /></label>
+                        </td>
+                    }
+                    else if (showAdmin)
+                    {
+                        <td></td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -57,6 +57,9 @@
   <data name="Roles_Form_Hours" xml:space="preserve"><value>Uren per jaar</value></data>
   <data name="Roles_Form_Name" xml:space="preserve"><value>Naam</value></data>
   <data name="Roles_Form_Permissions" xml:space="preserve"><value>Wat houders mogen</value></data>
+  <data name="Roles_Grid_Area" xml:space="preserve"><value>Onderdeel</value></data>
+  <data name="Roles_Grid_Manage" xml:space="preserve"><value>Beheren</value></data>
+  <data name="Roles_Grid_Included" xml:space="preserve"><value>Inbegrepen</value></data>
   <data name="Roles_Form_Priorities" xml:space="preserve"><value>Prioriteit per plek</value></data>
   <data name="Roles_Form_PrioritiesHelp" xml:space="preserve"><value>Nieuwe plekken hebben eerst geen prioriteit. Sla op en stel ze dan in.</value></data>
   <data name="Roles_Form_Public" xml:space="preserve"><value>Zichtbaar voor leden</value></data>

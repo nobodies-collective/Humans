@@ -172,6 +172,18 @@ document.addEventListener('change', function (e) {
     }
 });
 
+// Permission grid: ticking Manage shows View as included (checked, locked, not posted); unticking restores it.
+document.addEventListener('change', function (e) {
+    var manage = e.target.closest('input[data-includes]');
+    if (!manage) return;
+    var view = document.getElementById(manage.dataset.includes);
+    if (!view) return;
+    var note = view.parentElement.querySelector('[data-included]');
+    view.checked = manage.checked || view.dataset.was === 'true';
+    view.disabled = manage.checked;
+    if (note) note.classList.toggle('d-none', !manage.checked);
+});
+
 // Clickable table rows via [data-href]
 document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

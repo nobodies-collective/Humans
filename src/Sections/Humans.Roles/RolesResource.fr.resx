@@ -57,6 +57,9 @@
   <data name="Roles_Form_Hours" xml:space="preserve"><value>Heures par an</value></data>
   <data name="Roles_Form_Name" xml:space="preserve"><value>Nom</value></data>
   <data name="Roles_Form_Permissions" xml:space="preserve"><value>Ce que les titulaires peuvent faire</value></data>
+  <data name="Roles_Grid_Area" xml:space="preserve"><value>Domaine</value></data>
+  <data name="Roles_Grid_Manage" xml:space="preserve"><value>Gérer</value></data>
+  <data name="Roles_Grid_Included" xml:space="preserve"><value>Inclus</value></data>
   <data name="Roles_Form_Priorities" xml:space="preserve"><value>Priorité de chaque place</value></data>
   <data name="Roles_Form_PrioritiesHelp" xml:space="preserve"><value>Les nouvelles places n'ont pas de priorité. Enregistrez, puis réglez-la.</value></data>
   <data name="Roles_Form_Public" xml:space="preserve"><value>Visible par les membres</value></data>

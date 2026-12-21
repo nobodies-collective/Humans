@@ -57,6 +57,9 @@
   <data name="Roles_Form_Hours" xml:space="preserve"><value>Horas al año</value></data>
   <data name="Roles_Form_Name" xml:space="preserve"><value>Nombre</value></data>
   <data name="Roles_Form_Permissions" xml:space="preserve"><value>Qué pueden hacer quienes lo tienen</value></data>
+  <data name="Roles_Grid_Area" xml:space="preserve"><value>Área</value></data>
+  <data name="Roles_Grid_Manage" xml:space="preserve"><value>Gestionar</value></data>
+  <data name="Roles_Grid_Included" xml:space="preserve"><value>Incluido</value></data>
   <data name="Roles_Form_Priorities" xml:space="preserve"><value>Prioridad de cada plaza</value></data>
   <data name="Roles_Form_PrioritiesHelp" xml:space="preserve"><value>Las plazas nuevas empiezan sin prioridad. Guarda y luego asígnala.</value></data>
   <data name="Roles_Form_Public" xml:space="preserve"><value>Visible para los miembros</value></data>

@@ -481,6 +481,16 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (gedempt waardeachtervoegsel), Subline, Severity (kleur van Subline), Extra (inhoud onder Subline)</value>
   </data>
+  <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
+    <value>Een raster van rechtenvakjes: één rij per zelfstandig naamwoord, kolommen Bekijken, Beheren en Beheerder, een vakje alleen waar de sleutel is gedeclareerd. Beheren aanvinken toont Bekijken als inbegrepen. Elk vakje wordt verstuurd onder de veldnaam van het model, met zijn sleutel als waarde.</value>
+  </data>
+  <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (het verstuurde veld), IdPrefix (houdt de id's uniek), Rows (uit &lt;code&gt;{1}&lt;/code&gt;), de vier kolomkoppen en de melding “inbegrepen”</value>
+  </data>
+  <data name="Development_Demo_PermGrid_Area" xml:space="preserve"><value>Onderdeel</value></data>
+  <data name="Development_Demo_PermGrid_Manage" xml:space="preserve"><value>Beheren</value></data>
+  <data name="Development_Demo_PermGrid_Included" xml:space="preserve"><value>Inbegrepen</value></data>
+  <data name="Development_Demo_PermGrid_Blurb" xml:space="preserve"><value>Wat degene die het heeft ermee mag doen.</value></data>
   <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — verplicht; moet overeenkomen met geregistreerd beleid uit &lt;code&gt;{1}&lt;/code&gt;</value>
   </data>
