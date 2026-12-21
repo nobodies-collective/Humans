@@ -151,7 +151,7 @@ Known area labels in the member submission form, issue list and detail view use 
 - Retention captures screenshot references before row removal and verifies each issue is absent before best-effort file cleanup, including after a lost save acknowledgement. Existing or unverifiable rows retain their files; one verification/storage failure does not stop the remaining cleanup. Verification and cleanup ignore caller cancellation and preserve the deletion result or original exception. GDPR erasure instead deletes owned screenshots before removing their rows; storage errors propagate with the keys intact for retry. Once erasure deletion begins, screenshot and row removal ignore caller cancellation.
 - A screenshot is served only by `GET /Issues/{id}/Screenshot` (cookie) or `GET /api/backdoor/issues/{id}/screenshot` (API key, same reach check) to a viewer who may see the issue (a handler of its section, or its reporter; everyone else gets 404, same as Detail). The Shell blocks the static `/uploads/issues/` path, so a known URL grants nothing. Screenshot responses use `Cache-Control: private, no-store`; the file key comes from the authorized issue record, never a caller-supplied path.
 - All issue mutations are audit-logged via `IAuditLogService.LogAsync` (`IssuesAuditActions.IssueStatusChanged`, `IssuesAuditActions.IssueAssigneeChanged`, `IssuesAuditActions.IssueSectionChanged`, `IssuesAuditActions.IssueGitHubLinked`). Audit writes happen **after** the business save, never before — see `coding-rules.md` "audit-after-save".
-- Creation is audited only on the machine path (`CreateIssueAsync`, `IssuesAuditActions.IssueCreated`), where the filer and the reporter can differ and the entry is the filer's only durable record. The in-app reporter is their own filer, so `Issue.ReporterUserId` says it all and `SubmitIssueAsync` writes no creation audit.
+- Actor-attributed creation (`CreateIssueAsync`, `IssuesAuditActions.IssueCreated`), used by the machine API and demo runner, is audited because filer and reporter can differ and the entry is the filer's only durable record. The in-app reporter is their own filer, so `Issue.ReporterUserId` says it all and `SubmitIssueAsync` writes no creation audit.
 - API-initiated changes are audit-logged with the key's owner as actor — the key resolves to a human before any handler runs, so nothing on this path writes as nobody.
 
 - Browser and machine field mutations use the same result-returning contract: missing/inaccessible, rule-rejected, successful, or a logged dependency failure with a safe message. Cancellation before persistence propagates. After saving, notifications, email and alert resolution finish independently of request cancellation. Actionable counts read current rows on each request. Neither controller classifies failures from exception types or diagnostic text; the machine path returns 404/422/500 respectively.
@@ -223,3 +223,21 @@ Known area labels in the member submission form, issue list and detail view use 
 - New tables that logically belong to Issues must be added to this doc's Architecture block; do not silently grow the section's footprint.
 
 Section-change refusals return a resource key and optional character limit; the member controller localizes terminal-state and length feedback in all supported cultures. Unexpected failures use the generic localized error. Existing safe English API reasons, refusal HTTP status, authorization, unchanged-data and audit/badge behavior remain.
+
+## Demo world
+
+The non-production story files two clearly labelled reports for fake cast members:
+a bug and a feature request, both in the Admin queue. It reuses actor-attributed
+creation, with the initiating admin recorded in `IssueCreated`. Internal overloads
+carry the captured actor and planned ID while ordinary public methods retain
+caller authorization. Saved planned IDs resume interrupted ledger updates without
+duplicate reports or creation audits. Top-ups preserve tester edits. The story
+checks the initiating actor's current Admin role before reading or resolving the
+reports; a revoked role skips creation and leaves reset rows behind.
+
+Reset resolves only recorded, nonterminal demo reports through the existing
+status workflow. Terminal rows stay terminal and missing rows are retired from
+the ledger. Decision notices go to the fake cast reporters; creation sends no
+notifications. Removal stays with the existing six-month retention purge and
+reporter GDPR erasure; a full demo reset's later cast purge removes these reports
+through the normal contributor.

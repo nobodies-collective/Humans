@@ -1,3 +1,5 @@
+using System.Globalization;
+using Humans.Base.Extensions;
 using Humans.Governance.Contracts;
 using Humans.Base.Demo;
 using Humans.Base.Interfaces;
@@ -19,7 +21,7 @@ namespace Humans.Governance.Services.Demo;
 /// the Board's votes.
 /// </summary>
 internal sealed class GovernanceDemoStory(
-    IAssemblyVoteService votes, ApplicationDecisionService applications, IOrgTimeZone orgTimeZone, IClock clock)
+    AssemblyVoteService votes, ApplicationDecisionService applications, IOrgTimeZone orgTimeZone, IClock clock)
     : IDemoStory
 {
     private const string AssemblyKey = "governance:assembly";
@@ -41,13 +43,13 @@ internal sealed class GovernanceDemoStory(
         var assemblyId = await world.EnsureAsync(
             AssemblyKey,
             async (id, token) => await votes.GetAssemblyDraftAsync(id, token) is not null,
-            async (_, token) => await votes.CreateAssemblyAsync(
+            async (planned, token) => await votes.CreateAssemblyAsync(
                 new GeneralAssemblyDraft(startsAt, "https://meet.example.org/nobodies-general-assembly", new Dictionary<string, string>(StringComparer.Ordinal)
                 {
                     ["en"] = "The call opens at 17:45. First call at 18:00, second call at 18:30.",
                     ["es"] = "La llamada se abre a las 17:45. Primera convocatoria a las 18:00, segunda a las 18:30.",
                 }),
-                world.ActorUserId, token)
+                world.ActorUserId, planned, token)
                 ?? throw new InvalidOperationException("Could not make the demo General Assembly."),
             ct);
 
@@ -65,12 +67,12 @@ internal sealed class GovernanceDemoStory(
             await world.EnsureAsync(
                 ItemKeyPrefix + item.Slug,
                 async (id, token) => await votes.GetDraftAsync(id, token) is not null,
-                async (_, token) => (await votes.CreateDraftAsync(
+                async (planned, token) => (await votes.CreateDraftAsync(
                     new AssemblyVoteDraft(
                         item.Title, item.Text, "en", null, item.Kind, item.Majority,
                         IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
                         startsAt.Plus(Duration.FromHours(3)), item.Options, assemblyId, order, item.Seats),
-                    world.ActorUserId, token)).VoteId
+                    world.ActorUserId, planned, token)).VoteId
                     ?? throw new InvalidOperationException($"Could not make the demo agenda item '{item.Slug}'."),
                 ct);
         }
@@ -81,12 +83,12 @@ internal sealed class GovernanceDemoStory(
             await world.EnsureAsync(
                 ApplicationKey,
                 async (id, token) => await applications.GetApplicationDetailAsync(id, token) is not null,
-                async (_, token) => (await applications.SubmitAsync(
+                async (planned, token) => (await applications.SubmitAsync(
                     applicantId, MembershipTier.Asociado,
                     "I have led our barrio's build for three seasons and want a say in how the association grows.",
                     null, "Rebuilt the barrio's shade structure and trained its build crew.",
                     "Asociados vote at the General Assembly and elect the Board; I want to carry that responsibility.",
-                    AsociadoCriteria.EventLead | AsociadoCriteria.SustainedRole, "en", token)).ApplicationId
+                    AsociadoCriteria.EventLead | AsociadoCriteria.SustainedRole, "en", planned, token)).ApplicationId
                     ?? throw new InvalidOperationException("Could not submit the demo Asociado application."),
                 ct);
         }
@@ -129,12 +131,12 @@ internal sealed class GovernanceDemoStory(
     private static IEnumerable<AgendaItemSpec> Items(IReadOnlyDictionary<string, Guid> people) =>
     [
         new("secretary", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
-            Localized("Election of the Secretary", "Elección de la Secretaría"),
+            RoleTitle("Secretary"),
             Localized("The Asociados elect the Secretary of the Board. Rank the candidates you support.",
                 "Los Asociados eligen la Secretaría de la Junta. Ordena las candidaturas que apoyas."),
             Candidates(people, "ana", "ben", "carla"), Seats: 1),
         new("vocales", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
-            Localized("Election of two Vocales", "Elección de dos Vocales"),
+            RoleTitle("Vocal"),
             Localized("The Asociados elect two Vocales. Whoever is elected Secretary cannot also take a Vocal seat.",
                 "Los Asociados eligen dos Vocales. Quien salga elegido Secretaría no puede ocupar también una vocalía."),
             Candidates(people, "ben", "carla", "dani", "eli"), Seats: 2),
@@ -147,6 +149,13 @@ internal sealed class GovernanceDemoStory(
             Localized("Amend article 12 so that assemblies may be held online. The full wording is in the linked pull request.",
                 "Modificar el artículo 12 para que las asambleas puedan celebrarse en línea. El texto completo está en la propuesta enlazada.")),
     ];
+
+    private static readonly System.Resources.ResourceManager Resources = new(typeof(GovernanceResource));
+
+    private static Dictionary<string, string> RoleTitle(string role) =>
+        CultureCatalog.SupportedCultureCodes.ToDictionary(culture => culture,
+            culture => Resources.GetString($"Governance_Position_{role}", CultureInfo.GetCultureInfo(culture))!,
+            StringComparer.OrdinalIgnoreCase);
 
     private static Dictionary<string, string> Localized(string en, string es) =>
         new(StringComparer.OrdinalIgnoreCase) { ["en"] = en, ["es"] = es };

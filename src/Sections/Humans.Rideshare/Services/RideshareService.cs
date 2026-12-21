@@ -105,10 +105,16 @@ internal sealed class RideshareService(
             interests);
     }
 
-    public async Task<RideshareMutationResult> CreateOfferAsync(
-        Guid? eventSettingsId, TripSave save, CancellationToken ct = default)
+    public Task<RideshareMutationResult> CreateOfferAsync(
+        Guid? eventSettingsId, TripSave save, CancellationToken ct = default) =>
+        CreateOfferAsync(eventSettingsId, save, null, null, ct);
+
+    internal async Task<RideshareMutationResult> CreateOfferAsync(
+        Guid? eventSettingsId, TripSave save, Guid? actorUserId, Guid? plannedId, CancellationToken ct)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = await RequireUserIdAsync(actorUserId ?? caller.UserId, ct);
+        if (plannedId is { } id && await repository.GetTripAsync(id, ct) is not null)
+            return new();
         if (ValidateTrip(save) is { } tripRefusal) return new(Refusal: tripRefusal);
         var evt = await FindEventAsync(eventSettingsId, ct);
         if (evt is null) return new(Refusal: NotSetUp());
@@ -127,7 +133,7 @@ internal sealed class RideshareService(
         var destination = new GeoPoint(settings.DestinationLatitude, settings.DestinationLongitude);
         var now = clock.GetCurrentInstant();
 
-        var original = NewTrip(userId, evt, save.Direction, save.DepartureDate, now);
+        var original = NewTrip(userId, evt, save.Direction, save.DepartureDate, now, plannedId);
         Apply(original, save, member, waypoints);
 
         // The inverse leg: same car, same people, opposite way, first day of the other window.
@@ -193,13 +199,16 @@ internal sealed class RideshareService(
         return new();
     }
 
-    public async Task<RideshareMutationResult> CancelOfferAsync(Guid tripId, CancellationToken ct = default)
+    public Task<RideshareMutationResult> CancelOfferAsync(Guid tripId, CancellationToken ct = default) =>
+        CancelOfferAsync(tripId, null, ct);
+
+    internal async Task<RideshareMutationResult> CancelOfferAsync(Guid tripId, Guid? actorUserId, CancellationToken ct)
     {
-        var actorUserId = await RequireUserIdAsync(ct);
+        var userId = await RequireUserIdAsync(actorUserId ?? caller.UserId, ct);
         using var mutation = await InterestMutationLock.AcquireAsync(logger, ct);
         var trip = await repository.GetTripAsync(tripId, ct);
         if (trip is null) return new(AccessFailure: RideshareAccessFailure.NotFound);
-        if (trip.UserId != actorUserId)
+        if (trip.UserId != userId)
             return new(AccessFailure: RideshareAccessFailure.Forbidden);
         if (trip.Status == TripStatus.Cancelled)
             return new();
@@ -208,14 +217,20 @@ internal sealed class RideshareService(
         trip.UpdatedAt = clock.GetCurrentInstant();
         await repository.UpdateTripAsync(trip, ct);
         foreach (var interest in trip.Interests.Where(i => i.Status == InterestStatus.Pending))
-            await ResolveInterestAsync(interest.Id, actorUserId);
+            await ResolveInterestAsync(interest.Id, userId);
         return new();
     }
 
-    public async Task<RideshareMutationResult> CreateRequestAsync(
-        Guid? eventSettingsId, RequestSave save, CancellationToken ct = default)
+    public Task<RideshareMutationResult> CreateRequestAsync(
+        Guid? eventSettingsId, RequestSave save, CancellationToken ct = default) =>
+        CreateRequestAsync(eventSettingsId, save, null, null, ct);
+
+    internal async Task<RideshareMutationResult> CreateRequestAsync(
+        Guid? eventSettingsId, RequestSave save, Guid? actorUserId, Guid? plannedId, CancellationToken ct)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = await RequireUserIdAsync(actorUserId ?? caller.UserId, ct);
+        if (plannedId is { } id && await repository.GetRequestAsync(id, ct) is not null)
+            return new();
         if (ValidateRequest(save) is { } requestRefusal) return new(Refusal: requestRefusal);
         var evt = await FindEventAsync(eventSettingsId, ct);
         if (evt is null) return new(Refusal: NotSetUp());
@@ -225,7 +240,7 @@ internal sealed class RideshareService(
 
         var request = new RideshareRequest
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             UserId = userId,
             Year = evt.Year,
             EventSettingsId = evt.Id,
@@ -260,13 +275,16 @@ internal sealed class RideshareService(
         return new();
     }
 
-    public async Task<RideshareMutationResult> CancelRequestAsync(Guid requestId, CancellationToken ct = default)
+    public Task<RideshareMutationResult> CancelRequestAsync(Guid requestId, CancellationToken ct = default) =>
+        CancelRequestAsync(requestId, null, ct);
+
+    internal async Task<RideshareMutationResult> CancelRequestAsync(Guid requestId, Guid? actorUserId, CancellationToken ct)
     {
-        var actorUserId = await RequireUserIdAsync(ct);
+        var userId = await RequireUserIdAsync(actorUserId ?? caller.UserId, ct);
         using var mutation = await InterestMutationLock.AcquireAsync(logger, ct);
         var request = await repository.GetRequestAsync(requestId, ct);
         if (request is null) return new(AccessFailure: RideshareAccessFailure.NotFound);
-        if (request.UserId != actorUserId)
+        if (request.UserId != userId)
             return new(AccessFailure: RideshareAccessFailure.Forbidden);
         if (request.Status == RequestStatus.Cancelled)
             return new();
@@ -279,7 +297,7 @@ internal sealed class RideshareService(
             var graph = await repository.GetEventGraphAsync(eventId, CancellationToken.None);
             foreach (var interest in graph.Trips.SelectMany(t => t.Interests)
                 .Where(i => i.RequestId == request.Id && i.Status == InterestStatus.Pending))
-                await ResolveInterestAsync(interest.Id, actorUserId);
+                await ResolveInterestAsync(interest.Id, userId);
         }
         return new();
     }
@@ -411,8 +429,10 @@ internal sealed class RideshareService(
 
     /// <summary>Must stay idempotent.</summary>
     /// <summary>The caller's account, the survivor for a merged-away cookie; nobody and system callers are refused.</summary>
-    private async Task<Guid> RequireUserIdAsync(CancellationToken ct) =>
-        (caller.UserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null)
+    private Task<Guid> RequireUserIdAsync(CancellationToken ct) => RequireUserIdAsync(caller.UserId, ct);
+
+    private async Task<Guid> RequireUserIdAsync(Guid? actorUserId, CancellationToken ct) =>
+        (actorUserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null)
         ?? throw new AccessDeniedException("Only a signed-in member does this.");
 
     public Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>
@@ -438,10 +458,10 @@ internal sealed class RideshareService(
     }
 
     private static RideshareTrip NewTrip(
-        Guid userId, EventSettingsInfo evt, RideshareDirection direction, LocalDate departureDate, Instant now) =>
+        Guid userId, EventSettingsInfo evt, RideshareDirection direction, LocalDate departureDate, Instant now, Guid? plannedId = null) =>
         new()
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             UserId = userId,
             Year = evt.Year,
             EventSettingsId = evt.Id,
@@ -512,15 +532,21 @@ internal sealed class RideshareService(
             && trip.Direction == r.Direction && RideshareTrip.CoversDate(trip.DepartureDate, trip.ExpectedDurationDays, r.DesiredDate)),
         r.CreatedAt);
 
-    public async Task<RideshareMutationResult> ExpressInterestAsync(
-        Guid tripId, Guid? requestId, int seats, string? message, CancellationToken ct = default)
+    public Task<RideshareMutationResult> ExpressInterestAsync(
+        Guid tripId, Guid? requestId, int seats, string? message, CancellationToken ct = default) =>
+        ExpressInterestAsync(tripId, requestId, seats, message, null, null, ct);
+
+    internal async Task<RideshareMutationResult> ExpressInterestAsync(
+        Guid tripId, Guid? requestId, int seats, string? message, Guid? actorUserId, Guid? plannedId, CancellationToken ct)
     {
-        var fromUserId = await RequireUserIdAsync(ct);
+        var fromUserId = await RequireUserIdAsync(actorUserId ?? caller.UserId, ct);
         RideshareTrip? trip;
         RideshareRequest? request = null;
         RideshareInterest interest;
         using (await InterestMutationLock.AcquireAsync(logger, ct))
         {
+            if (plannedId is { } id && await repository.GetInterestAsync(id, ct) is not null)
+                return new();
             trip = await repository.GetTripAsync(tripId, ct);
             if (trip is null) return new(AccessFailure: RideshareAccessFailure.NotFound);
             if (trip.Status != TripStatus.Active)
@@ -557,7 +583,7 @@ internal sealed class RideshareService(
 
             interest = new RideshareInterest
             {
-                Id = Guid.NewGuid(),
+                Id = plannedId ?? Guid.NewGuid(),
                 FromUserId = fromUserId,
                 TripId = trip.Id,
                 RequestId = request?.Id,
@@ -573,9 +599,12 @@ internal sealed class RideshareService(
         return new();
     }
 
-    public async Task<RideshareMutationResult> AcceptInterestAsync(Guid interestId, CancellationToken ct = default)
+    public Task<RideshareMutationResult> AcceptInterestAsync(Guid interestId, CancellationToken ct = default) =>
+        AcceptInterestAsync(interestId, null, ct);
+
+    internal async Task<RideshareMutationResult> AcceptInterestAsync(Guid interestId, Guid? seededActorUserId, CancellationToken ct)
     {
-        var actorUserId = await RequireUserIdAsync(ct);
+        var actorUserId = await RequireUserIdAsync(seededActorUserId ?? caller.UserId, ct);
         RideshareInterest? interest;
         using (await InterestMutationLock.AcquireAsync(logger, ct))
         {
@@ -600,9 +629,12 @@ internal sealed class RideshareService(
         return new();
     }
 
-    public async Task<RideshareMutationResult> DeclineInterestAsync(Guid interestId, CancellationToken ct = default)
+    public Task<RideshareMutationResult> DeclineInterestAsync(Guid interestId, CancellationToken ct = default) =>
+        DeclineInterestAsync(interestId, null, ct);
+
+    internal async Task<RideshareMutationResult> DeclineInterestAsync(Guid interestId, Guid? seededActorUserId, CancellationToken ct)
     {
-        var actorUserId = await RequireUserIdAsync(ct);
+        var actorUserId = await RequireUserIdAsync(seededActorUserId ?? caller.UserId, ct);
         RideshareInterest? interest;
         using (await InterestMutationLock.AcquireAsync(logger, ct))
         {
@@ -621,9 +653,12 @@ internal sealed class RideshareService(
         return new();
     }
 
-    public async Task<RideshareMutationResult> WithdrawInterestAsync(Guid interestId, CancellationToken ct = default)
+    public Task<RideshareMutationResult> WithdrawInterestAsync(Guid interestId, CancellationToken ct = default) =>
+        WithdrawInterestAsync(interestId, null, ct);
+
+    internal async Task<RideshareMutationResult> WithdrawInterestAsync(Guid interestId, Guid? seededActorUserId, CancellationToken ct)
     {
-        var actorUserId = await RequireUserIdAsync(ct);
+        var actorUserId = await RequireUserIdAsync(seededActorUserId ?? caller.UserId, ct);
         using var mutation = await InterestMutationLock.AcquireAsync(logger, ct);
         var interest = await repository.GetInterestAsync(interestId, ct);
         if (interest is null) return new(AccessFailure: RideshareAccessFailure.NotFound);

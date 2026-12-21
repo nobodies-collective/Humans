@@ -1,3 +1,5 @@
+using Humans.Base.Demo;
+using Humans.CityPlanning.Services.Demo;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
@@ -21,8 +23,6 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
 using Humans.CityPlanning.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.CityPlanning;
 
@@ -66,6 +66,7 @@ public sealed class Section :
         services.AddSingleton<ICityPlanningRepository, CityPlanningRepository>();
         services.AddScoped<CityPlanningCaller>();
         services.AddScoped<CityPlanningService>();
+        services.AddDemoStory<CityPlanningDemoStory>(configuration);
         services.AddScoped<ICampDeletionListener>(sp => sp.GetRequiredService<CityPlanningService>());
         services.AddScoped<ICityPlanningService>(sp => sp.GetRequiredService<CityPlanningService>());
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<CityPlanningService>());

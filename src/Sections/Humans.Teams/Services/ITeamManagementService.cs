@@ -85,7 +85,7 @@ internal interface ITeamManagementService : ITeamManagement
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         bool isHidden = false,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default, Guid? plannedId = null);
 
     /// <summary>Returns expected validation and unique-constraint refusals.</summary>
     Task<TeamUpdateResult> UpdateTeamAsync(

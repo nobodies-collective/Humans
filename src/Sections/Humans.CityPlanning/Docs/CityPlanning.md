@@ -284,3 +284,7 @@ CityPlanning owns the `CityPlanning` issue queue: it implements `IIssueQueueOwne
 issues filed against it — `CampsAdmin`, plus `Admin`, which handles every queue. Issues
 discovers the declaration through DI and holds no list of sections; dropping the seam
 sends this section's stored issues to the Admin-only queue.
+
+## Demo story
+
+Outside Production, `CityPlanningDemoStory` adds synthetic rectangular placements for the recorded demo barrios visible through Camps’ active-event directory and their unchanged fake leads. They sit within the existing default map bounds. Creation requires the initiating actor to pass the normal map-admin check and reuses geometry/season validation and placement history. Map settings, windows, limit zones and team authorization configuration are unchanged. Planned IDs distinguish interrupted creation from an unrelated placement for the same season: the former is reused without replacing tester edits or adding history; the latter is refused. Reset marks placements left behind because there is no standalone removal action; normal camp-season deletion owns removal.

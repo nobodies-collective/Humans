@@ -177,6 +177,8 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 - Every `PATCH /api/backdoor/issues/{id}/*` answers the same way whichever field moved: `{success:true}`, 404 for a missing item, 422 carrying the service's reason for a rejected change.
 - Issues mutations map owner-section results to 404 for missing/inaccessible issues, 422 for rule refusals, and 500 for dependency failures. Comment posting uses an explicit missing result. Exceptions and their diagnostic text never select 404/422 or enter the response body.
 
+- **Demo key states.** Outside Production, `BackdoorDemoStory` creates active, expired and revoked sample rows for the eligible person who initiated the run. The same owner/manager check, eligibility, generation, hashing and audit path applies. The active sample is capped at twelve hours; the cap can only shorten the role's normal lifetime. Other samples expire at creation, with one also revoked through the normal action. Plaintext stays inside the key service and is never returned by the demo helper. Planned IDs preserve rows after an interrupted ledger update; top-up retains tester changes and naturally aged samples. Reset revokes only the recorded keys and retains their history. Ineligible initiators are reported without creating keys.
+
 ## Negative Access Rules
 
 - A browser opening `/mcp` **cannot** reach the MCP endpoint or any data: it gets the public instructions page only, and an MCP client (any request not asking for HTML) never gets that page.

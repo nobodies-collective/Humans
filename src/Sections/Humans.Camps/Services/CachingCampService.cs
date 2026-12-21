@@ -757,12 +757,12 @@ internal sealed class CachingCampService(
     Task<Guid> ICampSeeding.CreateCampForSeedAsync(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         bool isSwissCamp, int timesAtNowhere, CampSeasonData seasonData, Guid eventSettingsId,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken, Guid? plannedId) =>
         MutateAsync(async () =>
         {
             var campId = await WithInnerAsync(inner => ((ICampSeeding)inner).CreateCampForSeedAsync(
                 createdByUserId, name, contactEmail, contactPhone, isSwissCamp, timesAtNowhere, seasonData,
-                eventSettingsId, cancellationToken));
+                eventSettingsId, cancellationToken, plannedId));
             InvalidateCamp(campId);
             return campId;
         });

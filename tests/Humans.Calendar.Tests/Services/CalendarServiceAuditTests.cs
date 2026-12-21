@@ -46,6 +46,9 @@ public class CalendarServiceAuditTests
         _caller.AsSystem("job");
         var sut = CreateSut();
 
+        await FluentActions.Awaiting(() => sut.CreateEventWithResultAsync(new CreateCalendarEventDto(
+            "Planning", null, null, null, Guid.NewGuid(), Now, Now + Duration.FromHours(1), false, null, null)))
+            .Should().ThrowAsync<AccessDeniedException>();
         await FluentActions.Awaiting(() => sut.DeleteEventAsync(Guid.NewGuid())).Should().ThrowAsync<AccessDeniedException>();
         await FluentActions.Awaiting(() => sut.CancelOccurrenceAsync(Guid.NewGuid(), Now)).Should().ThrowAsync<AccessDeniedException>();
         _caller.AsNobody();

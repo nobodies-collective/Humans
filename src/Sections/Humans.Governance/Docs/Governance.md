@@ -621,3 +621,7 @@ Governance resource keys use `Governance_` in all supported cultures; reflective
 Tier-application form labels and feedback live in `GovernanceResource` as `Governance_Application_*` in en, es, de, it, fr, ca and nl. `ApplicationStatus_*` retains its existing keys in `SharedResource`; common profile labels also remain shared.
 
 Governance contributes only its own Governance guide and glossary through `ISectionHelp`. The Shell owns the Admin and Board frame help, embedded in `Humans.Web` and contributed by its existing `ShellChrome` provider.
+
+Demo Secretary and Vocal election titles use the same seven-culture office labels as the agenda form, so editing a seeded election selects its role.
+
+The Governance demo story passes ledger-planned IDs into assembly, agenda-draft and tier-application creation. Retrying an interrupted ledger update reuses that exact row without replacing its content or repeating creation side effects. Application recovery checks its planned ID inside the existing submission lock before the pending-application refusal; normal submissions still reject an unrelated pending application. Public service signatures, validation, announcement delivery and draft immutability are unchanged.
