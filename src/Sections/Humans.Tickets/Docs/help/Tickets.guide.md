@@ -5,7 +5,7 @@ The Tickets section sells event tickets through each event's ticketing platform 
 ### Key Functions
 
 - **Buy tickets** — buy a ticket for yourself, your partners and your children, at your own price
-- **Under 26?** — when the event has a young-adult price, the buy page offers a one-time ID check with Didit; if you qualify, your own ticket is priced at the young-adult price
+- **Under 26?** — when the event has an under-26 price, the buy page offers an ID check with Didit. If you qualify (at least 18 on the event's first day), your own ticket gets that price
 - **My tickets** — see your tickets with their codes, put one up for resale, or ask for a companion ticket
 - **Ticketing settings** — set each event's ticketing platform, sales mode, waves, prices and switches
 - **Orders** — find any order, see its timeline, refund it, rename or void a ticket

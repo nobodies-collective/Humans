@@ -21,8 +21,9 @@ Nobodies Collective has a tiered membership structure defined in the estatutos (
 
 1. On the **Governance** page, each upcoming or open General Assembly has a card with its agenda
 2. If you are on an open item's voter list, click **Vote now** to vote item by item; each item shows whether you have voted
-3. You can change your ballot until voting closes. Nobody sees the tally before then
-4. When voting closes, a **Results are in** card shows each item's outcome. **See results** shows the totals, and **Your votes** shows how you voted. Nobody else's ballot is ever shown
+3. You can change your ballot until voting closes. The tally stays hidden until then; if an Admin peeks at it early, the results page says so
+4. After voting closes, a **Results are in** card shows each item's outcome for two weeks. **See results** shows the totals
+5. **Your votes** shows how you voted, and only you can see it. From 41 days after voting closes the Board can shred the ballots; after that it shows only that you voted
 
 ### What Happens Automatically
 
