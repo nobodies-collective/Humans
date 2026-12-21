@@ -1,0 +1,72 @@
+@model Humans.Base.Models.PermissionGridViewModel
+@{
+    // A verb no noun declares gets no column: nothing is declared before something needs it.
+    var showView = Model.Rows.Any(r => r.View is not null);
+    var showManage = Model.Rows.Any(r => r.Manage is not null);
+    var showAdmin = Model.Rows.Any(r => r.Admin is not null);
+}
+
+<div class="table-responsive">
+    @* screen-rules: hand-written table (a page script keeps View and Manage in step) *@
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <td></td>
+                @if (showView) { <th scope="col" class="text-center">@Model.ViewHeader</th> }
+                @if (showManage) { <th scope="col" class="text-center">@Model.ManageHeader</th> }
+                @if (showAdmin) { <th scope="col" class="text-center">@Model.AdminHeader</th> }
+            </tr>
+        </thead>
+        @* A noun is one body, a row per permission: each box sits beside its own sentence, in its verb's column. *@
+        @foreach (var row in Model.Rows)
+        {
+            string CellId(Humans.Base.Models.PermissionGridCell cell) => $"{Model.IdPrefix}-{cell.Key.Replace('.', '-')}";
+            string? viewId = row.View is null ? null : CellId(row.View);
+            string? manageId = row.Manage is null ? null : CellId(row.Manage);
+
+            <tbody class="table-group-divider">
+                @foreach (var cell in row.Cells)
+                {
+                    <tr>
+                        <td>
+                            <span class="fw-semibold">@cell.Title</span>
+                            <span class="d-block small text-muted">@cell.Blurb</span>
+                        </td>
+                        @if (showView)
+                        {
+                            <td class="text-center">
+                                @if (cell == row.View)
+                                {
+                                    <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(cell)" name="@Model.FieldName" value="@cell.Key"
+                                           aria-label="@cell.Title" checked="@cell.Checked"
+                                           data-manage="@manageId" /></label>
+                                }
+                            </td>
+                        }
+                        @if (showManage)
+                        {
+                            <td class="text-center">
+                                @if (cell == row.Manage)
+                                {
+                                    <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(cell)" name="@Model.FieldName" value="@cell.Key"
+                                           aria-label="@cell.Title" checked="@cell.Checked"
+                                           data-view="@viewId" /></label>
+                                }
+                            </td>
+                        }
+                        @if (showAdmin)
+                        {
+                            <td class="text-center">
+                                @if (cell == row.Admin)
+                                {
+                                    <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(cell)" name="@Model.FieldName" value="@cell.Key"
+                                           aria-label="@cell.Title" checked="@cell.Checked" /></label>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        }
+    </table>
+</div>

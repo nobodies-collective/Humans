@@ -1,4 +1,5 @@
 @using Humans.Base.Interfaces
+@using Humans.Base.Models
 @model SystemRolePermissionsViewModel
 @* Admin-only page: English per memory/code/localization-admin-exempt.md. *@
 @{
@@ -38,6 +39,8 @@ else
 {
     <page-header title="@($"{selected.Title} permissions")" />
 
+    <p class="text-muted">Everyone holding this role holds the permissions ticked here. Manage includes View.</p>
+
     <div class="row">
         <div class="col-lg-8">
             <div class="card"><div class="card-body">
@@ -52,19 +55,14 @@ else
                     {
                         <p class="text-muted">No section declares a permission.</p>
                     }
-
-                    @foreach (var permission in Model.Permissions)
+                    else
                     {
-                        var id = $"key-{permission.Key.Replace('.', '-')}";
-                        <div class="form-check mb-3">
-                            <input class="form-check-input" type="checkbox" name="keys" value="@permission.Key" id="@id"
-                                   checked="@Model.Carries(selected.Name, permission.Key)" />
-                            <label class="form-check-label" for="@id">
-                                <span class="fw-semibold">@permission.Title</span>
-                                <span class="d-block small text-muted">@permission.Blurb</span>
-                                <span class="d-block small text-muted">@permission.Key · @permission.AppliesTo</span>
-                            </label>
-                        </div>
+                        var grid = new PermissionGridViewModel(
+                            "keys", "key",
+                            PermissionGridViewModel.Group(Model.Permissions.Select(p => new PermissionGridCell(
+                                p.Key, p.Title, $"{p.Blurb} ({p.AppliesTo})", Model.Carries(selected.Name, p.Key)))),
+                            "View", "Manage", "Admin");
+                        <partial name="_PermissionGrid" model="grid" />
                     }
                 </fieldset>
 

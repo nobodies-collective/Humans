@@ -780,6 +780,29 @@
                 <div class="wg-card">
                     <div class="wg-card-header">
                         <div>
+                            <span class="wg-card-name">_PermissionGrid.cshtml</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Views/Shared/_PermissionGrid.cshtml</span>
+                    </div>
+                    <div class="wg-card-note">@ReferenceLocalizer["Development_Reference_Note_PermissionGrid"]</div>
+                    @ParamsBlock(
+                        ("@@model", ReferenceLocalizer["Development_Reference_Param_PermissionGrid_Model", "PermissionGridViewModel", "PermissionGridViewModel.Group"])
+                    )
+                    <div class="wg-card-example">
+                        <partial name="_PermissionGrid" model='new PermissionGridViewModel("keys", "demo-grid",
+                            PermissionGridViewModel.Group([
+                                new PermissionGridCell("Shifts.Manage", "Shifts.Manage", Localizer["Development_Demo_PermGrid_Blurb"].Value, true),
+                                new PermissionGridCell("Surveys.View", "Surveys.View", Localizer["Development_Demo_PermGrid_Blurb"].Value, false),
+                                new PermissionGridCell("Surveys.Manage", "Surveys.Manage", Localizer["Development_Demo_PermGrid_Blurb"].Value, false)]),
+                            SharedLocalizer["Common_View"].Value,
+                            Localizer["Development_Demo_PermGrid_Manage"].Value, SharedLocalizer["Common_Admin"].Value)' />
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
                             <span class="wg-card-name">authorize-policy="…"</span>
                             <span class="wg-card-kind kind-th">TagHelper</span>
                         </div>

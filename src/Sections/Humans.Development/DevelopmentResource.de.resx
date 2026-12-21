@@ -481,6 +481,14 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (dezenter Wertzusatz), Subline, Severity (Farbe von Subline), Extra (Inhalt unter Subline)</value>
   </data>
+  <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
+    <value>Ein Raster aus Berechtigungs-Kontrollkästchen: eine Zeile pro Berechtigung, nach Substantiv gruppiert, Spalten Ansehen, Verwalten und Admin, ein Kontrollkästchen nur dort, wo der Schlüssel deklariert ist. Wer Verwalten ankreuzt, kreuzt Ansehen mit an; wer Ansehen abwählt, wählt Verwalten ab. Jedes Kontrollkästchen wird unter dem Feldnamen des Modells mit seinem Schlüssel als Wert gesendet.</value>
+  </data>
+  <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (das gesendete Feld), IdPrefix (hält die IDs eindeutig), Rows (aus &lt;code&gt;{1}&lt;/code&gt;), die drei Spaltenüberschriften</value>
+  </data>
+  <data name="Development_Demo_PermGrid_Manage" xml:space="preserve"><value>Verwalten</value></data>
+  <data name="Development_Demo_PermGrid_Blurb" xml:space="preserve"><value>Was die Inhaber damit tun dürfen.</value></data>
   <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — erforderlich; muss einer registrierten Richtlinie aus &lt;code&gt;{1}&lt;/code&gt; entsprechen</value>
   </data>

@@ -481,6 +481,14 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (cua tènue del valor), Subline, Severity (color de Subline), Extra (contingut sota Subline)</value>
   </data>
+  <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
+    <value>Una graella de caselles de permisos: una fila per permís agrupada per substantiu, columnes Veure, Gestionar i Admin, amb casella només on la clau està declarada. Marcar Gestionar marca Veure; desmarcar Veure desmarca Gestionar. Cada casella s'envia amb el nom de camp del model i la seva clau com a valor.</value>
+  </data>
+  <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (el camp enviat), IdPrefix (manté els ids únics), Rows (de &lt;code&gt;{1}&lt;/code&gt;), els tres encapçalaments de columna</value>
+  </data>
+  <data name="Development_Demo_PermGrid_Manage" xml:space="preserve"><value>Gestionar</value></data>
+  <data name="Development_Demo_PermGrid_Blurb" xml:space="preserve"><value>Allò que permet fer a qui el té.</value></data>
   <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obligatori; ha de coincidir amb una política registrada de &lt;code&gt;{1}&lt;/code&gt;</value>
   </data>
