@@ -107,14 +107,14 @@ internal sealed class IssuesService(
         IFormFile? screenshot,
         LocalDate? dueDate,
         IReadOnlyList<string>? reporterRoles,
-        CancellationToken ct)
+        CancellationToken ct, Guid? plannedId = null)
     {
         if (!Enum.IsDefined(category))
             throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown issue category.");
         section = NormalizeSection(section);
 
         var now = clock.GetCurrentInstant();
-        var issueId = Guid.NewGuid();
+        var issueId = plannedId ?? Guid.NewGuid();
         var storedAdditionalContext = BuildAdditionalContext(additionalContext, reporterRoles);
 
         var issue = new Issue
@@ -294,13 +294,23 @@ internal sealed class IssuesService(
         CancellationToken ct = default)
     {
         var actorUserId = (await caller.RequireAsync(ct)).UserId;
+        return await CreateIssueAsync(reporterUserId, category, title, description, section, actorUserId, null, dueDate, ct);
+    }
+
+    // The non-production demo runner supplies its authenticated admin actor and planned row ID.
+    internal async Task<Guid?> CreateIssueAsync(
+        Guid reporterUserId, IssueCategory category, string title, string description, string? section,
+        Guid actorUserId, Guid? plannedId, LocalDate? dueDate, CancellationToken ct)
+    {
         if (reporterUserId == Guid.Empty || await users.GetUserInfoAsync(reporterUserId, ct) is null)
             return null;
 
+        if (plannedId is { } id && await repo.GetByIdAsync(id, ct) is not null)
+            return id;
         var submission = await SubmitAsync(
             reporterUserId, category, title, description, section,
             pageUrl: null, userAgent: null, additionalContext: null, screenshot: null,
-            dueDate: dueDate, reporterRoles: null, ct: ct);
+            dueDate: dueDate, reporterRoles: null, ct: ct, plannedId: plannedId);
         var issue = submission.Issue!;
 
         // In-app the reporter is their own actor, so creation goes unaudited. Here the two can differ, and the audit
@@ -335,6 +345,12 @@ internal sealed class IssuesService(
         Guid issueId, IssueStatus newStatus, CancellationToken ct = default)
     {
         var viewer = await caller.RequireAsync(ct);
+        return await UpdateStatusAsync(issueId, newStatus, viewer, ct);
+    }
+
+    internal async Task<IssueMutationResult> UpdateStatusAsync(
+        Guid issueId, IssueStatus newStatus, IssueViewer viewer, CancellationToken ct)
+    {
         var actorUserId = viewer.UserId;
         return await MutateAsync(issueId, viewer, "UpdateStatus", "Failed to update status.", async issue =>
         {
@@ -842,10 +858,15 @@ internal sealed class IssuesService(
         }
     }
 
-    public async Task<IssueDetail?> GetIssueByIdAsync(Guid id, CancellationToken ct = default)
+    public Task<IssueDetail?> GetIssueByIdAsync(Guid id, CancellationToken ct = default) =>
+        GetIssueByIdAsync(id, null, ct);
+
+    internal async Task<IssueDetail?> GetIssueByIdAsync(Guid id, IssueViewer? viewer, CancellationToken ct)
     {
         var issue = await repo.GetByIdAsync(id, ct);
-        return issue is null || await caller.GetAsync(ct) is not { } viewer || !CanSee(issue, viewer) ? null : new IssueDetail(
+        if (issue is null) return null;
+        viewer ??= await caller.GetAsync(ct);
+        return viewer is null || !CanSee(issue, viewer) ? null : new IssueDetail(
             issue.Id,
             issue.Status,
             issue.Category,
@@ -959,8 +980,7 @@ internal sealed class IssuesService(
         if (issue is null || await caller.GetAsync(ct) is not { } viewer || !CanSee(issue, viewer))
             throw new InvalidOperationException($"Issue {issueId} not found");
 
-        // IssueCreated is written only by the machine path, where filer and reporter can differ, so it is the one
-        // place the thread can say who actually filed it.
+        // Actor-attributed creation is the one place the thread can say who filed on another person's behalf.
         var auditEntries = await auditViewer.GetFilteredAsync(
             subjectType: IssuesAuditSubjectTypes.Issue,
             subjectId: issueId,

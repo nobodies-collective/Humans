@@ -17,15 +17,20 @@ internal sealed class CityPlanningCaller(
     IOptions<CityPlanningOptions> options)
 {
     /// <summary>The caller's account, the survivor for a merged-away cookie; null for nobody and system callers.</summary>
-    public async Task<Guid?> GetUserIdAsync(CancellationToken ct = default) =>
-        caller.UserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
+    public Task<Guid?> GetUserIdAsync(CancellationToken ct = default) => GetUserIdAsync(caller.UserId, ct);
+
+    private async Task<Guid?> GetUserIdAsync(Guid? actorUserId, CancellationToken ct) =>
+        actorUserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
 
     public async Task<bool> IsMapAdminAsync(CancellationToken ct = default) =>
         await GetUserIdAsync(ct) is { } userId && await IsMapAdminAsync(userId, ct);
 
-    public async Task<Guid> RequireMapAdminAsync(CancellationToken ct = default)
+    public Task<Guid> RequireMapAdminAsync(CancellationToken ct = default) =>
+        RequireMapAdminAsync(caller.UserId, ct);
+
+    internal async Task<Guid> RequireMapAdminAsync(Guid? actorUserId, CancellationToken ct)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = await GetUserIdAsync(actorUserId, ct) ?? throw new AccessDeniedException("Only a signed-in member does this.");
         if (!await IsMapAdminAsync(userId, ct))
             throw new AccessDeniedException("Only a map admin does this.");
         return userId;

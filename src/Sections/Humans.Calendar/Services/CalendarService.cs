@@ -58,7 +58,7 @@ internal sealed class CalendarService(
             "Calendar_OwningTeamUnavailable");
     }
 
-    private CalendarEventMutationResult PrepareEvent(CreateCalendarEventDto dto, Guid createdByUserId)
+    private CalendarEventMutationResult PrepareEvent(CreateCalendarEventDto dto, Guid createdByUserId, Guid? plannedId = null)
     {
         if (CalendarRecurrenceRules.RecurrenceRuleRefusal(dto.RecurrenceRule) is { } recurrenceRefusal)
         {
@@ -83,7 +83,7 @@ internal sealed class CalendarService(
 
         var ev = new CalendarEvent
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             Title = dto.Title,
             Description = dto.Description,
             Location = dto.Location,
@@ -114,14 +114,20 @@ internal sealed class CalendarService(
         return CalendarEventMutationResult.Success(ev);
     }
 
+    public Task<CalendarEventMutationResult> CreateEventWithResultAsync(
+        CreateCalendarEventDto dto, CancellationToken ct = default) =>
+        CreateEventWithResultAsync(dto, null, null, ct);
+
     public async Task<CalendarEventMutationResult> CreateEventWithResultAsync(
-        CreateCalendarEventDto dto,
-        CancellationToken ct = default)
+        CreateCalendarEventDto dto, Guid? actorUserId, Guid? plannedId, CancellationToken ct)
     {
-        var createdByUserId = caller.RequireUserId();
+        var createdByUserId = actorUserId ?? caller.RequireUserId();
         try
         {
-            var prepared = PrepareEvent(dto, createdByUserId);
+            // A saved series can outlive an interrupted cache refresh or demo-ledger update.
+            if (plannedId is { } id && await repo.GetEventByIdAsync(id, ct) is { } existing)
+                return CalendarEventMutationResult.Success(existing);
+            var prepared = PrepareEvent(dto, createdByUserId, plannedId);
             if (!prepared.Succeeded) return prepared;
             if (await RejectOwningTeamAsync(dto.OwningTeamId, ct) is { } teamRejection) return teamRejection;
             var ev = prepared.Event!;
@@ -230,9 +236,12 @@ internal sealed class CalendarService(
         }
     }
 
-    public async Task DeleteEventAsync(Guid id, CancellationToken ct = default)
+    public Task DeleteEventAsync(Guid id, CancellationToken ct = default) =>
+        DeleteEventAsync(id, null, ct);
+
+    public async Task DeleteEventAsync(Guid id, Guid? actorUserId, CancellationToken ct)
     {
-        var deletedByUserId = caller.RequireUserId();
+        var deletedByUserId = actorUserId ?? caller.RequireUserId();
         var now = clock.GetCurrentInstant();
         var result = await repo.SoftDeleteAsync(id, now, ct);
         if (result is null) return;

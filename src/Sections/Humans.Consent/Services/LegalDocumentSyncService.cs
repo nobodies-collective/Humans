@@ -123,11 +123,11 @@ internal sealed partial class LegalDocumentSyncService(
 
     private async Task<LegalDocument> CreateLegalDocumentAsync(
         AdminLegalDocumentUpsertRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, Guid? plannedId = null)
     {
         var document = new LegalDocument
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             Name = request.Name,
             TeamId = request.TeamId,
             IsRequired = request.IsRequired,
@@ -148,11 +148,16 @@ internal sealed partial class LegalDocumentSyncService(
         }
     }
 
-    public async Task<AdminLegalDocumentCreateResult?> CreateLegalDocumentWithInitialSyncAsync(
-        AdminLegalDocumentUpsertRequest request,
-        CancellationToken cancellationToken = default)
+    public Task<AdminLegalDocumentCreateResult?> CreateLegalDocumentWithInitialSyncAsync(
+        AdminLegalDocumentUpsertRequest request, CancellationToken cancellationToken = default) =>
+        CreateLegalDocumentWithInitialSyncAsync(request, null, null, cancellationToken);
+
+    internal async Task<AdminLegalDocumentCreateResult?> CreateLegalDocumentWithInitialSyncAsync(
+        AdminLegalDocumentUpsertRequest request, Guid? seededActorUserId, Guid? plannedId, CancellationToken cancellationToken)
     {
-        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
+        var actorUserId = seededActorUserId is { } actor
+            ? await consentCaller.RequireBoardOrAdminAsync(actor, cancellationToken)
+            : await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         if (await teamService.GetTeamAsync(request.TeamId, cancellationToken) is null)
         {
             logger.LogWarning("Rejected legal-document creation for missing team {TeamId} by user {ActorUserId}",
@@ -160,7 +165,7 @@ internal sealed partial class LegalDocumentSyncService(
             return null;
         }
 
-        var document = await CreateLegalDocumentAsync(request, cancellationToken);
+        var document = await CreateLegalDocumentAsync(request, cancellationToken, plannedId);
         await audit.LogAsync(ConsentAuditActions.LegalDocumentCreated, "LegalDocument", document.Id,
             $"Created '{document.Name}': team {document.TeamId}, required {document.IsRequired}, " +
             $"active {document.IsActive}, grace period {document.GracePeriodDays} days, folder '{document.GitHubFolderPath}'.",
@@ -235,11 +240,14 @@ internal sealed partial class LegalDocumentSyncService(
         return await repository.GetByIdAsync(documentId, cancellationToken);
     }
 
-    public async Task<LegalDocument?> ArchiveLegalDocumentAsync(
-        Guid documentId,
-        CancellationToken cancellationToken = default)
+    public Task<LegalDocument?> ArchiveLegalDocumentAsync(Guid documentId, CancellationToken cancellationToken = default) =>
+        ArchiveLegalDocumentAsync(documentId, null, cancellationToken);
+
+    internal async Task<LegalDocument?> ArchiveLegalDocumentAsync(Guid documentId, Guid? seededActorUserId, CancellationToken cancellationToken)
     {
-        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
+        var actorUserId = seededActorUserId is { } actor
+            ? await consentCaller.RequireBoardOrAdminAsync(actor, cancellationToken)
+            : await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         LegalDocument? archived;
         bool? changed = null;
         try
