@@ -310,6 +310,7 @@ internal sealed class DevPersonaSeeder(
     public async Task EnsureBarrioCampAsync(string personaSlug, Guid leadUserId)
     {
         var campSlug = personaSlug[..^"-lead".Length];
+        var campId = PersonaGuid($"camp:{campSlug}");
         var campName = campSlug.Replace('-', ' ');
         campName = string.Concat(campName[..1].ToUpperInvariant(), campName.AsSpan(1));
 
@@ -320,7 +321,7 @@ internal sealed class DevPersonaSeeder(
             return;
         }
 
-        var camp = await campService.GetCampBySlugAsync(campSlug);
+        var camp = await campService.GetCampByIdAsync(campId);
         var created = false;
 
         if (camp is null)
@@ -350,11 +351,12 @@ internal sealed class DevPersonaSeeder(
                 isSwissCamp: false,
                 timesAtNowhere: 0,
                 seasonData,
-                eventSettingsId);
+                eventSettingsId,
+                plannedId: campId);
 
             logger.LogInformation("DEV: seeded camp {Slug}", campSlug);
             created = true;
-            camp = await campService.GetCampBySlugAsync(campSlug);
+            camp = await campService.GetCampByIdAsync(campId);
         }
 
         if (camp is null)
@@ -377,7 +379,7 @@ internal sealed class DevPersonaSeeder(
                     campSlug, eventSettingsId, ex.Message);
             }
 
-            camp = await campService.GetCampBySlugAsync(campSlug);
+            camp = await campService.GetCampByIdAsync(campId);
             if (camp is null)
             {
                 logger.LogError("DEV: failed to resolve barrio camp {Slug} after season creation", campSlug);
