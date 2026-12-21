@@ -37,7 +37,7 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
 
     /// <summary>
     /// Whether the claim button shows: an active account, a task the person can see, not done or cancelled, with a free
-    /// slot, that they are not already on or waiting on. The service enforces the same state rules; seeing the task is only checked here.
+    /// slot, that they are not already on or waiting on. The service enforces the same rules.
     /// </summary>
     public bool CanClaim(TaskInfo task) =>
         IsActive && CanSee(task) && !task.IsFinished && task.OpenSlots > 0 && task.Assignments.All(a => a.UserId != UserId);
