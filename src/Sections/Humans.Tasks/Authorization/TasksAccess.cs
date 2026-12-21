@@ -63,9 +63,7 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
             .Where(t => t.IsWaiting)
             .ToDictionary(
                 t => t.Id,
-                t => t.WaitingOn
-                    .Where(l => l.Status is not (TaskItemStatus.Done or TaskItemStatus.Cancelled))
-                    .FirstOrDefault(l => visible.Contains(l.Id))?.Title);
+                t => t.HeldUpBy.FirstOrDefault(l => visible.Contains(l.Id))?.Title);
     }
 
     /// <summary>
