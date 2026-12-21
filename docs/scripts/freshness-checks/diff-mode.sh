@@ -779,6 +779,53 @@ else
   FAIL=$((FAIL+1))
 fi
 
+# Reforge adds CSV columns between versions, so the statistics generator must
+# find its counts by header name and stop when one is missing.
+if python3 - "$SCRIPT_DIR/../generate-stats.sh" <<'PYTEST'
+import os, pathlib, subprocess, sys, tempfile
+script = pathlib.Path(sys.argv[1]).resolve()
+for header, values, succeeds in (
+    ('commit_date,commit,classes,interfaces,rest', '41,7,9', True),
+    ('commit_date,commit,load_failures,clean,interfaces,classes', '0,true,7,41', True),
+    ('commit_date,commit,classes,rest', '41,9', False),
+):
+    with tempfile.TemporaryDirectory() as directory:
+        root = pathlib.Path(directory)
+        (root / 'docs').mkdir()
+        (root / 'src').mkdir()
+        (root / 'src/Example.cs').write_text('class Example {}\n')
+        doc = root / 'docs/development-stats.md'
+        doc.write_text('## Codebase Growth\n\n| Date |\n|------|\n')
+        original = doc.read_text()
+        (root / 'docs/reforge-history.csv').write_text(f'{header}\n2026-01-01T12:00:00+00:00,abc,{values}\n')
+        cloc = root / 'cloc'
+        cloc.write_text('#!/bin/bash\necho "1,C#,0,0,1"\n')
+        cloc.chmod(0o755)
+        env = os.environ | {
+            'CLOC': str(cloc), 'GIT_CONFIG_GLOBAL': os.devnull,
+            'GIT_AUTHOR_NAME': 'Test', 'GIT_AUTHOR_EMAIL': 'test@example.com',
+            'GIT_COMMITTER_NAME': 'Test', 'GIT_COMMITTER_EMAIL': 'test@example.com',
+            'GIT_AUTHOR_DATE': '2026-01-01T12:00:00+00:00', 'GIT_COMMITTER_DATE': '2026-01-01T12:00:00+00:00',
+        }
+        for command in (['init', '-q'], ['add', '.'], ['commit', '-qm', 'first']):
+            subprocess.run(['git', *command], cwd=root, env=env, check=True)
+        result = subprocess.run(['bash', str(script), '--full'], cwd=root, env=env, capture_output=True, text=True)
+        if succeeds:
+            assert result.returncode == 0, result
+            row = [cell.strip() for cell in doc.read_text().splitlines()[-1].split('|')]
+            assert row[1] == '2026-01-01' and row[16:18] == ['41', '7'], row
+        else:
+            assert result.returncode != 0 and "'interfaces'" in result.stderr, result
+            assert doc.read_text() == original, doc.read_text()
+PYTEST
+then
+  echo "PASS [test 18]: statistics generator reads reforge counts by column name"
+  PASS=$((PASS+1))
+else
+  echo "FAIL [test 18]: statistics generator reforge column lookup"
+  FAIL=$((FAIL+1))
+fi
+
 echo ""
 echo "═══ Summary ═══"
 echo "Passed: $PASS"
