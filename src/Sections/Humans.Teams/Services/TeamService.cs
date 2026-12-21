@@ -913,6 +913,7 @@ internal sealed class TeamService(
     }
 
     private const int MaxTeamSlugLength = 256;
+    private const int ReadableSlugAttempts = 10;
     private static readonly HashSet<string> ReservedTeamSlugs = new(StringComparer.Ordinal)
     {
         "roster", "birthdays", "map", "my", "sync", "summary", "create", "search", "tree",
@@ -965,12 +966,15 @@ internal sealed class TeamService(
                 return new(ErrorMessage: parentError);
         }
 
-        for (var attempt = 0; attempt < 10; attempt++)
+        var teamId = plannedId ?? Guid.NewGuid();
+        for (var attempt = 0; attempt <= ReadableSlugAttempts; attempt++)
         {
             var slug = baseSlug;
             if (attempt > 0)
             {
-                var suffix = "-" + (attempt + 1).ToString(CultureInfo.InvariantCulture);
+                var suffix = attempt == ReadableSlugAttempts
+                    ? "-" + teamId.ToString("N")
+                    : "-" + (attempt + 1).ToString(CultureInfo.InvariantCulture);
                 var prefixLength = Math.Min(baseSlug.Length, MaxTeamSlugLength - suffix.Length);
                 slug = baseSlug[..prefixLength].TrimEnd('-') + suffix;
             }
@@ -981,7 +985,7 @@ internal sealed class TeamService(
 
             var team = new Team
             {
-                Id = plannedId ?? Guid.NewGuid(),
+                Id = teamId,
                 Name = name,
                 Description = description,
                 Slug = slug,
@@ -1011,7 +1015,7 @@ internal sealed class TeamService(
                 slug, attempt + 1);
         }
 
-        return new(ErrorMessage: $"Could not generate unique slug for team '{name}' after 10 attempts");
+        return new(ErrorMessage: $"Could not generate unique slug for team '{name}'");
     }
 
     private async Task<string?> ValidateParentAsync(Guid parentTeamId, CancellationToken ct)

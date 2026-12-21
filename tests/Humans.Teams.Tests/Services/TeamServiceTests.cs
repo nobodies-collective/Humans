@@ -477,6 +477,46 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CreateTeam_RetiredSlugsExhausted_UsesIdSuffix(bool longName)
+    {
+        var maxLength = TeamsDb.Model.FindEntityType(typeof(Team))!.FindProperty(nameof(Team.Slug))!.GetMaxLength()!.Value;
+        var name = longName ? new string('a', maxLength) : "Gate (demo)";
+        var history = new List<Team>();
+        for (var generation = 0; generation < 10; generation++)
+        {
+            var previous = await _service.CreateTeamAsync(name, null, false);
+            (await _service.RetireTeamAsync(previous.Id, Guid.NewGuid())).Succeeded.Should().BeTrue();
+            history.Add(previous);
+        }
+        history[^1].Slug.Should().EndWith("-10");
+
+        var created = await _service.CreateTeamWithGoogleGroupAsync(name, null, false);
+
+        created.Succeeded.Should().BeTrue(created.ErrorMessage);
+        var team = created.Team!;
+        team.Name.Should().Be(name);
+        team.Slug.Should().EndWith("-" + team.Id.ToString("N"));
+        SlugHelper.IsValidKebabSlug(team.Slug, maxLength).Should().BeTrue();
+        var services = new ServiceCollection();
+        services.AddKeyedScoped<ITeamManagementService>(CachingTeamService.InnerServiceKey, (_, _) => _service);
+        await using var provider = services.BuildServiceProvider();
+        var cached = new CachingTeamService(provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<CachingTeamService>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting());
+        var plannedId = Guid.NewGuid();
+        var seeded = await cached.CreateTeamAsync(name, null, false, plannedId: plannedId);
+        seeded.Id.Should().Be(plannedId);
+        seeded.Slug.Should().EndWith("-" + plannedId.ToString("N"));
+        SlugHelper.IsValidKebabSlug(seeded.Slug, maxLength).Should().BeTrue();
+        (await cached.GetTeamBySlugAsync(seeded.Slug))!.Id.Should().Be(plannedId);
+        (await cached.CreateTeamAsync(name, null, false, plannedId: plannedId)).Id.Should().Be(plannedId);
+        (await cached.GetTeamsAsync()).Should().HaveCount(12);
+        foreach (var previous in history)
+            (await cached.GetTeamAsync(previous.Id))!.IsActive.Should().BeFalse();
+    }
+
+    [HumansTheory]
     [InlineData("🔥🔥")]
     [InlineData("日本のチーム")]
     public async Task UpdateTeamAsync_NonAsciiRenamePreservesTheUsableSlug(string name)
