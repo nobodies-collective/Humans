@@ -63,7 +63,8 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 
 ### Tickets and the gate
 
-- **Tickets-26.** The gate admits only valid tickets Humans issued. A ticket in resale, and any attached to it, is refused while it can still sell.
+- **Tickets-26.** The gate admits only valid tickets issued by Humans.
+- **Tickets-43.** A ticket in resale cannot be used until it is taken off the market.
 - **Tickets-27.** A holder never renames a ticket. The ticketing team can correct the holder's legal name, or move a full price ticket with nothing attached to it to another person who holds none.
 - **Tickets-28.** A companion ticket is free, one per adult ticket, within capacity, approved by the ticketing team, never resold alone, and voided with the adult's.
 - **Tickets-29.** Only an Admin override restores a voided ticket, moves a reduced price ticket, or issues a companion ticket past capacity; each needs a reason and is audited.

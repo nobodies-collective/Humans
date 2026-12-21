@@ -37,7 +37,7 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 ### The copy
 
-- **Pleo-10.** The copy is replaced completely or not at all: if Pleo cannot be read completely, the last good copy stays and the error is shown.
+- **Pleo-10.** If a Pleo sync fails, keep the previous data and show the error.
 - **Pleo-11.** Humans never changes anything in Pleo.
 - **Pleo-12.** Cardholders are copied by name and code only, never email or phone, and are linked to no member.
 - **Pleo-13.** Receipts are shown from Pleo and never stored, and only for entries we have copied.

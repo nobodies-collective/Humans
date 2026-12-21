@@ -30,7 +30,7 @@ Google keeps the association's Google Workspace in step with who is in which tea
 - **Google-2.** Managed Drive resources live on Shared Drives, never in someone's My Drive.
 - **Google-3.** Only this section changes access in Google; the sections that own the rosters only say who should have it.
 - **Google-4.** Access to a managed Drive item or group that no roster claims is extra, and sync removes it when the sync mode allows removal.
-- **Google-5.** The sync mode decides what every sync may do to people's access, whether scheduled or started by an Admin: None changes nothing, AddOnly never removes or lowers access, AddAndRemove does both.
+- **Google-5.** None leaves access alone. AddOnly can grant access. AddAndRemove can grant or revoke access. The same rules apply to scheduled and manual syncs.
 - **Google-6.** Previewing a sync never changes anything in Google.
 - **Google-7.** Someone whose signup was rejected, who is suspended, or whose account is pending deletion is owed no Google access, even while still on a roster; a join queued earlier does not restore it.
 - **Google-8.** When several teams or sections claim the same Drive item, everyone they claim has access, each at the highest level claimed for them.
@@ -38,7 +38,7 @@ Google keeps the association's Google Workspace in step with who is in which tea
 - **Google-10.** If a section cannot say who should have Drive access, sync may still add people but removes and lowers nobody.
 - **Google-11.** A Drive role raised by hand is extra access: AddAndRemove lowers it to the claimed level.
 - **Google-12.** Access inherited from a parent folder is never removed or lowered at the child folder, unless that folder is restricted (Google-13).
-- **Google-13.** A linked folder marked as restricted stays closed to access inherited from its parent; the daily job closes it again and audits the repair.
+- **Google-13.** Restricted folders do not inherit access from their parent. The daily job flags any drift and repairs it when the sync mode allows removals.
 
 **Google identity**
 

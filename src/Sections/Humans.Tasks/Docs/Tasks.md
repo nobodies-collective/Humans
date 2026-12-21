@@ -53,7 +53,7 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 - **Tasks-13.** A person is on a task at most once, either confirmed or asking to join.
 - **Tasks-14.** Only confirmed people fill places; a request takes none.
 - **Tasks-15.** Taking a place on a task that needs approval makes a request, which a manager approves or declines.
-- **Tasks-16.** Nobody can take a place on a task that is full, done or cancelled, but a manager may assign or approve more people than there are places.
+- **Tasks-16.** Members can claim a place while the task is open and has room. Managers can assign or approve people beyond capacity.
 - **Tasks-17.** Approving or declining touches only a request, and taking someone off touches only a confirmed place.
 - **Tasks-18.** Being on a task never makes anyone a member of its team.
 

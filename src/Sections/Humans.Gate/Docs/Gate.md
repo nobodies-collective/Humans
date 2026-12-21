@@ -33,7 +33,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 **What good looks like.** An agent scans, sees a red, amber or green card, confirms the photo ID with Yes or No, and moves on. Nobody is silently admitted when settings are missing. Every admit and override can be traced afterwards.
 
-**Deliberate choices.** Humans never writes check-ins back to Ticket Tailor; scans are purged after the retention window. The terminal scans as one shared gate account, so scans name no individual staffer.
+**Deliberate choices.** Scans are purged after the retention window. The terminal scans as one shared gate account, so scans name no individual staffer.
 
 **Out of scope.** Any signing or consent step at the gate, an alert for no-show build shifts, personal staff logins or PINs, a staff leaderboard, and writing check-ins to the ticket vendor.
 
@@ -50,13 +50,13 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 ### Deciding entry
 
 - **Gate-4.** Humans checks the ticket again when the agent confirms, using the server's clock; what the tablet showed never admits anyone.
-- **Gate-5.** A ticket that is unknown, void, withdrawn or resold, or that already came in here or in Ticket Tailor's own scanner, is stopped, and no override can let it in.
+- **Gate-5.** A ticket must be a valid ticket issued by Humans. A ticket that already came in is refused, even with an override.
 - **Gate-6.** While no general entry time is set, every otherwise valid ticket shows amber and nobody can be admitted, not even with the PIN.
 - **Gate-7.** Before general entry, a guest comes in only if their early entry has started or a supervisor overrides.
 - **Gate-8.** When Humans cannot tell whether a guest has early entry, because their ticket matches no account, the card is amber, not red.
 - **Gate-9.** Nobody is admitted without a photo ID that matches the ticket name, except a child or an early guest whom a supervisor passes with the PIN. Answering No records a refusal.
 - **Gate-10.** A ticket admits once. Going out and back in is handled by the wristband, not a second scan.
-- **Gate-11.** A ticket waiting in the resale queue is stopped until its holder withdraws it, or until sales close; a child or companion ticket is stopped while its adult's ticket waits.
+- **Gate-11.** A ticket in resale cannot be used until it is taken off the market.
 - **Gate-12.** A child or companion ticket without its own account uses the early entry of the adult it belongs to.
 
 ### Supervisor PIN
@@ -69,7 +69,6 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 - **Gate-15.** Searching by name shows only the ticket's own name and type. Email never matches, and picking a result runs the normal scan.
 - **Gate-16.** A verdict card never shows why a guest has early entry or who scanned the ticket before.
 - **Gate-17.** Undoing an entry needs the PIN at the door or a written reason on the report, makes the ticket scannable again, and keeps the original record.
-- **Gate-18.** An entry cannot be undone when Ticket Tailor itself shows the ticket as checked in.
 
 ### Records
 
@@ -124,8 +123,6 @@ What the code does on purpose, and a change could easily break:
 
 - **A unique database index stops double entry**, not the check before it. Two lanes can scan the same ticket at the same moment. An undo empties the indexed field so the ticket can be scanned again.
 - **Order of checks matters:** unknown or void, already in, no entry time set, general entry open, unmatched ticket, early entry, too early.
-- **Ticket Tailor tickets are only as fresh as the last sync.** One bought, transferred or refunded at the door scans correctly only after the next sync. Tickets sold by Humans itself are read live.
-- **Ticket Tailor has no undo.** If an entry were undone while its own scanner shows a check-in, the next sync would mark the guest as attended again.
 - **The arrivals report counts a scan only if its ticket belongs to the active event**, by day in the event's timezone.
 - **The kiosk refuses redirects when asking for a card.** After a sign-out the answer would be the login page, which must never pass for a verdict.
 - **The kiosk is English only**, and typing "logout" is the only way off it.

@@ -73,7 +73,7 @@ Expenses gets members their money back. A member who paid for something, or who 
 - **Expenses-29.** Once submitted, a report that belongs to a budget year can never move to a different one, neither by an edit nor by an account change at approval.
 - **Expenses-30.** Each accepted line is booked in Holded as one purchase document with its own file; declined lines, proof rows and lines wholly beyond the cap are not booked.
 - **Expenses-31.** The cap is spent in line order: each line books in full until the money runs out, and the line it runs out on is booked at its receipt amount with a negative adjustment line.
-- **Expenses-32.** A failed booking stays visible to finance admins until it goes through, and a retry resumes from what Holded already confirmed, so no line is booked and no file uploaded twice.
+- **Expenses-32.** Duplicate expense bookings in Holded are corrected when found.
 
 ### Pre-approvals
 

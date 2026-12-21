@@ -38,7 +38,7 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 
 - **Audit-9.** A history shows both sides together and marks temporary entries.
 - **Audit-10.** A person's history includes entries under every account merged into theirs; the entries themselves keep the account they were written for.
-- **Audit-11.** A history on a page is seen by exactly the people who may see that page.
+- **Audit-11.** Anyone who can see the original data can see its audit history.
 
 ### Personal data
 
