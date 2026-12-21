@@ -186,6 +186,7 @@ graph LR
     Finance --> Holded
     Finance --> Pleo
     Finance --> Settings
+    Finance --> Store
     Finance --> Stripe
     Finance -.-> Tickets
     Gate --> Auth

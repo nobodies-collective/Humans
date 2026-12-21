@@ -193,3 +193,20 @@ Both components are internal and inject existing management. The host discovers 
 
 - Do not add new cross-domain navs to `Campaign`, `CampaignCode`, or `CampaignGrant`. When adding fields, keep them scalar or aggregate-local only.
 - New cross-section reads must go through the owning service interface; never `_dbContext`.
+
+## Demo world
+
+The non-production story creates one active, clearly labelled demo campaign with
+20 placeholder codes through normal validation, local code import and activation.
+The codes use the planned campaign ID and are never registered with the ticket
+vendor. Detail and wave preparation can use the campaign immediately; operators
+can select a demo team in the existing wave form. The story never sends a wave,
+creates grants, queues email or sends notifications.
+
+Internal overloads carry the captured admin actor and planned ID while public
+request authorization stays unchanged. Current Admin membership gates the story.
+Interrupted ledger updates resume the same campaign without duplicate creation,
+import or activation audits. Top-ups preserve completed campaign state and tester
+edits. Reset completes only recorded campaigns through the existing audited
+lifecycle; lost Admin permission and completion refusals leave rows behind.
+Completed campaigns and codes remain as normal history. No host settings change.

@@ -92,7 +92,7 @@ A vote is either a straight **yes / no / abstain**, or a **ranked choice** (an e
 
 While voting is open, you can see participation and your own ballot. The ordinary results page withholds the tally. An Admin can use **Peek** in an emergency. Each early look is recorded and disclosed with the results.
 
-A vote with an announced closing time closes then unless stopped early. An Admin stops agenda voting during the assembly. If you were told voting is open and have not voted on every open item, you get one reminder in the 24 hours before the assembly starts.
+An Admin stops voting during the assembly. If you were told voting is open and have not voted on every open item, you get one reminder in the 24 hours before the assembly starts.
 
 ### See a result
 
@@ -113,7 +113,7 @@ For a General Assembly, Board and Admin build the agenda at `/Governance/Assembl
 
 An Admin who genuinely needs the tally before the close can **peek** from the item's row on the assembly page. Every peek is recorded and shown on the results page afterwards, so the association can see who looked early.
 
-If nobody stops a vote, an hourly job closes it at its announced deadline and audits that it did so, and a reminder goes out 24 hours before closing to everyone who has not voted yet. Agenda items have no deadline reminder; their reminder goes out 24 hours before the assembly starts. No page lists who voted what, for Board or Admin; ballot events are audited by who and when, never what.
+If nobody stops voting, it closes automatically seven days after the assembly starts, and the close is audited. One reminder goes out in the 24 hours before the assembly starts, to everyone who was told voting is open and has not voted on every open item. No page lists who voted what, for Board or Admin; ballot events are audited by who and when, never what.
 
 ### Vote on tier applications
 

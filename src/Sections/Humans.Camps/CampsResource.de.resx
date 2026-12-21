@@ -343,6 +343,8 @@
   <data name="Camps_Meter_AudienceCampLeads" xml:space="preserve"><value>Barrio-Leitung</value></data>
   <data name="Camps_FreeCampingPermission_Title" xml:space="preserve"><value>Freies Campen verwalten</value></data>
   <data name="Camps_FreeCampingPermission_Blurb" xml:space="preserve"><value>Bearbeite die Infos und Links zur Veranstaltung und sieh private Angaben zum freien Campen ein.</value></data>
+  <data name="Camps_Permission_Manage_Title" xml:space="preserve"><value>Barrio verwalten</value></data>
+  <data name="Camps_Permission_Manage_Blurb" xml:space="preserve"><value>Angaben, Saisons und Mitglieder des Barrios bearbeiten.</value></data>
   <data name="Camps_Plans_Title" xml:space="preserve"><value>Wo campst du?</value></data>
   <data name="Camps_Plans_Named" xml:space="preserve"><value>In einem Camp</value></data>
   <data name="Camps_Plans_Free" xml:space="preserve"><value>Freies Campen</value></data>

@@ -481,6 +481,14 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (cola tenue del valor), Subline, Severity (color de Subline), Extra (contenido bajo Subline)</value>
   </data>
+  <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
+    <value>Una cuadrícula de casillas de permisos: una fila por sustantivo, columnas Ver, Gestionar y Admin, con casilla solo donde la clave está declarada. Un sustantivo con una sola clave muestra el texto de su permiso; con varias, muestra su nombre sobre una línea por clave. Marcar Gestionar marca Ver; desmarcar Ver desmarca Gestionar. Cada casilla se envía con el nombre de campo del modelo y su clave como valor.</value>
+  </data>
+  <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (el campo enviado), IdPrefix (mantiene los ids únicos), Rows (de &lt;code&gt;{1}&lt;/code&gt;), los tres encabezados de columna</value>
+  </data>
+  <data name="Development_Demo_PermGrid_Manage" xml:space="preserve"><value>Gestionar</value></data>
+  <data name="Development_Demo_PermGrid_Blurb" xml:space="preserve"><value>Lo que permite hacer a quien lo tiene.</value></data>
   <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obligatorio; debe coincidir con una política registrada de &lt;code&gt;{1}&lt;/code&gt;</value>
   </data>

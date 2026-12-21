@@ -1,3 +1,5 @@
+using Humans.Base.Demo;
+using Humans.Governance.Services.Demo;
 using Humans.Base.Extensions;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -43,6 +45,59 @@ namespace Humans.Governance.Tests.Services;
 
 public sealed class ApplicationDecisionServiceTests : IDisposable
 {
+
+    [HumansTheory]
+    [InlineData("governance:assembly")]
+    [InlineData("governance:item:secretary")]
+    [InlineData("governance:application")]
+    public async Task DemoWorld_InterruptedLedger_ReusesGovernanceRows(string boundary)
+    {
+        using var votes = new AssemblyVoteServiceFixture();
+        votes.Clock.Reset(_clock.GetCurrentInstant());
+        var applicant = Guid.NewGuid();
+        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var world = Substitute.For<IDemoWorld>();
+        world.ActorUserId.Returns(Guid.NewGuid());
+        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
+                ? new Dictionary<string, Guid>(StringComparer.Ordinal) { [DemoCast.HumanKey(40)] = applicant }
+                : made.Where(pair => pair.Key.StartsWith(call.Arg<string>(), StringComparison.Ordinal))
+                    .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal)));
+        var interrupt = true;
+        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
+            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            var key = call.Arg<string>();
+            var ct = call.Arg<CancellationToken>();
+            if (made.TryGetValue(key, out var existing)
+                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct)) return existing;
+            if (!planned.TryGetValue(key, out var id)) planned[key] = id = Guid.NewGuid();
+            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
+            if (interrupt && string.Equals(key, boundary, StringComparison.Ordinal))
+            {
+                interrupt = false;
+                throw new IOException("Ledger update interrupted");
+            }
+            made[key] = created;
+            return created;
+        });
+        var story = new GovernanceDemoStory(votes.Service, _service, FixedOrgTimeZone.Madrid, _clock);
+
+        await FluentActions.Awaiting(() => story.TellAsync(world, CancellationToken.None)).Should().ThrowAsync<IOException>();
+        await story.TellAsync(world, CancellationToken.None);
+        await story.TellAsync(world, CancellationToken.None);
+
+        (await votes.Service.GetAssembliesAsync()).Should().ContainSingle();
+        (await votes.Service.GetAllForAdminAsync()).Should().HaveCount(4);
+        var application = (await _governanceDb.Applications.AsNoTracking().ToListAsync()).Should().ContainSingle().Which;
+        application.UserId.Should().Be(applicant);
+        application.Status.Should().Be(ApplicationStatus.Submitted);
+        made.Should().HaveCount(6);
+        foreach (var (key, id) in made) id.Should().Be(planned[key]);
+        votes.Email.ReceivedCalls().Should().BeEmpty();
+        votes.Notifications.ReceivedCalls().Should().BeEmpty();
+    }
 
     [HumansTheory]
     [InlineData(ApplicationMutation.Approve)]

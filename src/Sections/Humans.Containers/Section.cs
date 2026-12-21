@@ -1,4 +1,6 @@
 using Humans.Base.Authorization;
+using Humans.Base.Demo;
+using Humans.Containers.Services.Demo;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
 using Humans.Containers.Models;
@@ -13,8 +15,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 
-[assembly: Humans.Base.Demo.NoDemoStory("The demo runs as a system job, and inventory writes require a signed-in user.")]
-
 namespace Humans.Containers;
 
 public sealed class Section : SectionBase, ISectionAdminNav, ISectionHandovers
@@ -26,6 +26,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionHandovers
 
         services.AddSingleton<IContainerRepository, Repository>();
         services.AddScoped<ContainersCaller>();
+        services.AddDemoStory<ContainersDemoStory>(configuration);
         services.AddScoped<Service>();
         services.AddScoped<IContainerService>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IAuthorizationHandler, ContainerAuthorizationHandler>();

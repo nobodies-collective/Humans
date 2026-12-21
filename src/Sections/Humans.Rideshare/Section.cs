@@ -1,3 +1,5 @@
+using Humans.Base.Demo;
+using Humans.Rideshare.Services.Demo;
 using Humans.Base.Configuration;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
@@ -19,8 +21,6 @@ using Humans.Notifications.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Rideshare.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Rideshare;
 
@@ -61,6 +61,7 @@ public sealed class Section :
         services.AddScoped<INotificationMeterContributor>(sp =>
             (RideshareService)sp.GetRequiredKeyedService<IRideshareService>(CachingRideshareService.InnerServiceKey));
         services.AddSingleton<CachingRideshareService>();
+        services.AddDemoStory<RideshareDemoStory>(configuration);
         services.AddSingleton<IRideshareService>(sp => sp.GetRequiredService<CachingRideshareService>());
 
         // GDPR and account-merge fan-outs bind to the decorator, not the inner: erasure and

@@ -35,7 +35,7 @@ internal interface ICityPlanningRepository : IRepository
         Guid modifiedByUserId,
         string note,
         Instant now,
-        CancellationToken ct = default);
+        CancellationToken ct = default, Guid? plannedId = null);
 
     /// <summary>
     /// One unit of work; returns rows removed across both tables. No FK ties these rows to a season, so nothing in

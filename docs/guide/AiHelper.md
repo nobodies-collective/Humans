@@ -15,9 +15,8 @@
 
 See the round **help button** in the bottom-right corner of the app (it's got a
 question mark on it)? Tap it and you'll get a short menu: **Talk with the
-Assistant** — a friendly chat assistant (the AI helper) that can answer questions
-about the app and your account — plus **Create issue** for when something's
-broken or you have an idea.
+Assistant**, which can answer questions about the app and your account, and
+**Create issue** for when something's broken or you have an idea.
 
 Think of it as someone who has read this whole guide and knows your account, who
 you can ask things in plain words like *"how do I sign up for a shift?"* or

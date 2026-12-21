@@ -11,12 +11,17 @@ namespace Humans.Backdoor.Services;
 internal sealed class BackdoorCaller(ICurrentUserContext caller, IUserService users, ISystemRoleService roles)
 {
     /// <summary>The caller's account, the survivor for a merged-away cookie; null for nobody and system callers.</summary>
-    public async Task<Guid?> GetUserIdAsync(CancellationToken ct = default) =>
-        caller.UserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
+    public Task<Guid?> GetUserIdAsync(CancellationToken ct = default) => GetUserIdAsync(caller.UserId, ct);
+
+    private async Task<Guid?> GetUserIdAsync(Guid? userId, CancellationToken ct) =>
+        userId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
 
     /// <summary>The caller when they own <paramref name="ownerUserId"/>'s row or are an Admin; null otherwise.</summary>
-    public async Task<Guid?> GetManagerOfAsync(Guid ownerUserId, CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) is { } userId && (userId == ownerUserId || await roles.IsUserAdminAsync(userId, ct))
+    public Task<Guid?> GetManagerOfAsync(Guid ownerUserId, CancellationToken ct = default) =>
+        GetManagerOfAsync(ownerUserId, caller.UserId, ct);
+
+    internal async Task<Guid?> GetManagerOfAsync(Guid ownerUserId, Guid? actorUserId, CancellationToken ct) =>
+        await GetUserIdAsync(actorUserId, ct) is { } userId && (userId == ownerUserId || await roles.IsUserAdminAsync(userId, ct))
             ? userId
             : null;
 

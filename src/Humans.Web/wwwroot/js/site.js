@@ -172,6 +172,14 @@ document.addEventListener('change', function (e) {
     }
 });
 
+// Permission grid: ticking Manage ticks View; unticking View unticks Manage.
+document.addEventListener('change', function (e) {
+    var box = e.target.closest('input[data-view], input[data-manage]');
+    if (!box) return;
+    var other = document.getElementById(box.dataset.view || box.dataset.manage);
+    if (other && box.checked === Boolean(box.dataset.view)) other.checked = box.checked;
+});
+
 // Clickable table rows via [data-href]
 document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

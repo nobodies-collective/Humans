@@ -1,4 +1,6 @@
 using Humans.Events.Domain;
+using Humans.Base.Demo;
+using Humans.Events.Services.Demo;
 using Humans.Base.Models.Tables;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
@@ -23,8 +25,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Humans.Audit.Contracts;
 using Humans.Events.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Events;
 
@@ -93,6 +93,7 @@ public sealed class Section :
         services.AddScoped<ICalendarFeedContributor>(sp => sp.GetRequiredService<EventService>());
 
         services.AddSingleton<CachingEventService>();
+        services.AddDemoStory<EventsDemoStory>(configuration);
         services.AddSingleton<IEventManagement>(sp => sp.GetRequiredService<CachingEventService>());
 
         services.AddSingleton<IEventService>(sp => sp.GetRequiredService<CachingEventService>());

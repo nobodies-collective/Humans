@@ -3,6 +3,7 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
+using Humans.Permissions.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using NSubstitute;
 using Xunit;
@@ -13,6 +14,7 @@ public sealed class CampAuthorizationHandlerTests
 {
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly ICampService _campService = Substitute.For<ICampService>();
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly CampAuthorizationHandler _handler;
 
     private static readonly Guid LeadCampId = Guid.NewGuid();
@@ -27,7 +29,7 @@ public sealed class CampAuthorizationHandlerTests
     {
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new CampAuthorizationHandler(_campService, _users);
+        _handler = new CampAuthorizationHandler(_campService, _users, _permissions);
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new CampSettingsInfo(2026, []) { ActiveEventSettingsId = ActiveEventId });
         _campService.GetCampsForEventAsync(ActiveEventId, Arg.Any<CancellationToken>())
@@ -40,60 +42,51 @@ public sealed class CampAuthorizationHandlerTests
     }
 
     [HumansTheory]
-    [InlineData(false, true, true)]
-    [InlineData(false, true, false)]
-    [InlineData(false, false, false)]
-    [InlineData(true, true, true)]
-    [InlineData(true, true, false)]
-    [InlineData(true, false, false)]
-    public async Task MembershipAccess_MissingAccount_IsDenied(
-        bool eventManager, bool accountExists, bool survivorAuthorized)
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task SubmitEvent_MissingAccount_IsDenied(bool accountExists, bool survivorAuthorized)
     {
-        var roleHolderId = eventManager ? WorkshopUserId : UserId;
-        var cookieId = survivorAuthorized ? Guid.NewGuid() : roleHolderId;
-        var survivorId = survivorAuthorized ? roleHolderId : Guid.NewGuid();
+        var cookieId = survivorAuthorized ? Guid.NewGuid() : WorkshopUserId;
+        var survivorId = survivorAuthorized ? WorkshopUserId : Guid.NewGuid();
         _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(accountExists
             ? UserInfo.Create(new User { Id = survivorId }, [], [], null)
             : null);
 
         var allowed = await EvaluateAsync(CreateUserWithId(cookieId), CreateCampInfo("lead"),
-            eventManager ? CampOperationRequirement.SubmitEvent : CampOperationRequirement.Manage);
+            CampOperationRequirement.SubmitEvent);
 
         allowed.Should().Be(accountExists && survivorAuthorized);
     }
 
-    public static TheoryData<string, string, bool> CampAuthorizationCases => new()
-    {
-        { "admin", "other", true },
-        { "camp-admin", "other", true },
-        { "lead", "lead", true },
-        { "lead", "other", false },
-        { "regular", "lead", false },
-        { "anonymous", "lead", false },
-        { "invalid-id", "lead", false },
-    };
-
     [HumansTheory]
-    [MemberData(nameof(CampAuthorizationCases))]
-    public async Task CampAuthorization_Scenarios_MatchExpected(
-        string userKind,
-        string campKind,
-        bool expected)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Manage_CampManageKey_DecidesOnEveryResourceShape(bool holdsKey)
     {
-        var regularUserId = Guid.NewGuid();
-        var user = CreateUser(userKind, regularUserId);
-        var camp = CreateCamp(campKind);
-        var campInfo = CreateCampInfo(campKind);
-        var campId = camp.Id;
+        _permissions.HasAsync(CampsPermissions.Manage, CampOwner.Of(LeadCampId), Arg.Any<CancellationToken>())
+            .Returns(holdsKey);
+        var user = CreateUserWithId(Guid.NewGuid());
 
-        var result = await EvaluateAsync(user, camp, CampOperationRequirement.Manage);
-        var infoResult = await EvaluateAsync(user, campInfo, CampOperationRequirement.Manage);
-        var idResult = await EvaluateAsync(user, campId, CampOperationRequirement.Manage);
-
-        result.Should().Be(expected);
-        infoResult.Should().Be(expected);
-        idResult.Should().Be(expected);
+        (await EvaluateAsync(user, CreateCamp("lead"), CampOperationRequirement.Manage)).Should().Be(holdsKey);
+        (await EvaluateAsync(user, CreateCampInfo("lead"), CampOperationRequirement.Manage)).Should().Be(holdsKey);
+        (await EvaluateAsync(user, LeadCampId, CampOperationRequirement.Manage)).Should().Be(holdsKey);
     }
+
+    [HumansFact]
+    public async Task Manage_KeyHeldOnAnotherCamp_IsDenied()
+    {
+        _permissions.HasAsync(CampsPermissions.Manage, CampOwner.Of(OtherCampId), Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        (await EvaluateAsync(CreateUserWithId(UserId), CreateCampInfo("lead"), CampOperationRequirement.Manage))
+            .Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task Manage_CampsAdminClaimWithoutKey_IsDenied() =>
+        (await EvaluateAsync(CreateUser("camp-admin", Guid.NewGuid()), CreateCampInfo("lead"),
+            CampOperationRequirement.Manage)).Should().BeFalse();
 
     public static TheoryData<string, string, bool> SubmitEventCases => new()
     {

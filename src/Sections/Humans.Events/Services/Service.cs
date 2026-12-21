@@ -270,9 +270,13 @@ internal sealed class EventService(
         await repo.SaveEventAsync(guideEvent, ct);
     }
 
-    public async Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default)
+    public Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default) =>
+        ModeratorWithdrawAsync(eventId, null, ct);
+
+    internal async Task<bool> ModeratorWithdrawAsync(Guid eventId, Guid? seededActorUserId, CancellationToken ct)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
+        var actorUserId = seededActorUserId is { } actor
+            ? await caller.RequireManagerAsync(actor, ct) : await caller.RequireManagerAsync(ct);
         var guideEvent = await LoadEventAsync(eventId, ct);
         // A moderator may withdraw whatever the submitter could.
         if (!guideEvent.CanBeWithdrawnBySubmitter)
@@ -377,11 +381,17 @@ internal sealed class EventService(
             campId, submitterUserId, settings.EventSettingsId, rows, gateOpeningDate, eventEndOffset, timeZone, ct);
     }
 
-    public async Task<ModerationOutcome> ApplyModerationAsync(
+    public Task<ModerationOutcome> ApplyModerationAsync(
         Guid eventId, EventModerationActionType actionType, string? reason,
-        string? submitterEditUrl = null, CancellationToken ct = default)
+        string? submitterEditUrl = null, CancellationToken ct = default) =>
+        ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, null, ct);
+
+    internal async Task<ModerationOutcome> ApplyModerationAsync(
+        Guid eventId, EventModerationActionType actionType, string? reason,
+        string? submitterEditUrl, Guid? seededActorUserId, CancellationToken ct)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
+        var actorUserId = seededActorUserId is { } actor
+            ? await caller.RequireManagerAsync(actor, ct) : await caller.RequireManagerAsync(ct);
         if (actionType is EventModerationActionType.Rejected or EventModerationActionType.ResubmitRequested
             && string.IsNullOrWhiteSpace(reason))
             return ModerationOutcome.ReasonRequired;

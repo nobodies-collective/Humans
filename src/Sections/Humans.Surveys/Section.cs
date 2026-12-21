@@ -1,3 +1,5 @@
+using Humans.Base.Demo;
+using Humans.Surveys.Services.Demo;
 using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
@@ -22,8 +24,6 @@ using Microsoft.Extensions.Localization;
 using Humans.Audit.Contracts;
 using Humans.Surveys.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Surveys;
 
 public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, ISectionJobs,
@@ -40,10 +40,10 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     [
         new(SurveysPermissions.Manage, "Surveys_Permission_Manage_Title", "Surveys_Permission_Manage_Blurb",
             [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
-            typeof(SurveysResource)),
+            typeof(SurveysResource), Noun: "Surveys_Admin_Index_Title"),
         new(SurveysPermissions.View, "Surveys_Permission_View_Title", "Surveys_Permission_View_Blurb",
             [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
-            typeof(SurveysResource)),
+            typeof(SurveysResource), Noun: "Surveys_Admin_Index_Title"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -61,6 +61,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddSectionDbContext<SurveysDbContext>(sentinelTable: "surveys");
 
         services.AddSingleton<ISurveyRepository, SurveyRepository>();   // IDbContextFactory ⇒ Singleton-safe
+        services.AddDemoStory<SurveysDemoStory>(configuration);
         services.AddScoped<SurveyService>();
         services.AddScoped<ISurveyService>(sp => sp.GetRequiredService<SurveyService>());
         services.AddScoped<SurveyAudience>();

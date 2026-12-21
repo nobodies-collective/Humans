@@ -1,5 +1,4 @@
 using Humans.Notifications.Contracts;
-using Humans.Base.Authorization;
 using Humans.Audit.Contracts;
 using Humans.Base.Demo;
 using Humans.Base.Hosting;
@@ -107,19 +106,12 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
         IServiceProvider services, CancellationToken ct)
     {
-        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
+        var tasks = services.GetRequiredService<ITaskService>();
+        if (await tasks.GetAccessAsync(ct) is not { ManagedTeamIds.Count: > 0 } access)
             return [];
 
-        var managed = (await services.GetRequiredService<IPermissionService>()
-                .GetOwnersAsync(TasksPermissions.Manage, ct))
-            .Where(o => string.Equals(o.Kind, TeamOwner.Kind, StringComparison.Ordinal))
-            .Select(o => o.Id)
-            .ToHashSet();
-        if (managed.Count == 0)
-            return [];
-
-        var waiting = (await services.GetRequiredService<ITaskService>().GetTasksAsync(ct))
-            .Where(t => managed.Contains(t.Owner.Id))
+        var waiting = (await tasks.GetTasksAsync(ct))
+            .Where(access.Manages)
             .GroupBy(t => t.Owner.Id)
             .Select(g => (TeamId: g.Key, g.First().TeamName, g.First().TeamSlug, Count: g.Sum(t => t.WaitingRequests.Count())))
             .Where(t => t.Count > 0)
