@@ -505,12 +505,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var cached = new CachingTeamService(provider.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<CachingTeamService>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting());
         var plannedId = Guid.NewGuid();
-        var seeded = await cached.CreateTeamAsync(name, null, false, plannedId: plannedId);
+        var seeded = await ((ITeamSeeding)cached).CreateTeamAsync(name, null, false, plannedId: plannedId);
         seeded.Id.Should().Be(plannedId);
         seeded.Slug.Should().EndWith("-" + plannedId.ToString("N"));
         SlugHelper.IsValidKebabSlug(seeded.Slug, maxLength).Should().BeTrue();
         (await cached.GetTeamBySlugAsync(seeded.Slug))!.Id.Should().Be(plannedId);
-        (await cached.CreateTeamAsync(name, null, false, plannedId: plannedId)).Id.Should().Be(plannedId);
+        (await ((ITeamSeeding)cached).CreateTeamAsync(name, null, false, plannedId: plannedId)).Id.Should().Be(plannedId);
         (await cached.GetTeamsAsync()).Should().HaveCount(12);
         foreach (var previous in history)
             (await cached.GetTeamAsync(previous.Id))!.IsActive.Should().BeFalse();

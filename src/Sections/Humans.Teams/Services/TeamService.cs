@@ -253,11 +253,12 @@ internal sealed class TeamService(
         Guid? parentTeamId,
         string? googleGroupPrefix,
         bool isHidden,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? plannedId)
     {
         var team = await CreateTeamAsync(
             name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden,
-            cancellationToken);
+            cancellationToken, plannedId);
         return await GetTeamAsync(team.Id, cancellationToken)
             ?? throw new InvalidOperationException($"Team {team.Id} missing from the read model after creation");
     }

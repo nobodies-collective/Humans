@@ -37,6 +37,8 @@ internal sealed class DevPersonaSeeder(
     RoleCatalog catalog,
     ILogger<DevPersonaSeeder> logger)
 {
+    private static readonly Guid CoordinatorDepartmentId = PersonaGuid("team:coordinator-department");
+    private static readonly Guid CoordinatorSubteamId = PersonaGuid("team:coordinator-subteam");
     private const string PersonaFakeReason = "Dev persona, auto-seeded";
 
     /// <summary>Returns the resolved user id: legacy personas keep their old hardcoded GUIDs.</summary>
@@ -448,18 +450,19 @@ internal sealed class DevPersonaSeeder(
         var now = clock.GetCurrentInstant();
         var changed = false;
 
-        var department = await teamService.GetTeamBySlugAsync("dev-test-department");
+        var department = await teamService.GetTeamAsync(CoordinatorDepartmentId);
         if (department is null)
         {
             department = await teamSeeding.CreateTeamAsync(
                 "Dev Test Department",
                 "Test department for coordinator e2e tests",
                 requiresApproval: true,
-                cancellationToken: default);
+                cancellationToken: default,
+                plannedId: CoordinatorDepartmentId);
             changed = true;
         }
 
-        var subTeam = await teamService.GetTeamBySlugAsync("dev-test-subteam");
+        var subTeam = await teamService.GetTeamAsync(CoordinatorSubteamId);
         if (subTeam is null)
         {
             subTeam = await teamSeeding.CreateTeamAsync(
@@ -467,7 +470,8 @@ internal sealed class DevPersonaSeeder(
                 "Test sub-team for coordinator e2e tests",
                 requiresApproval: true,
                 parentTeamId: department.Id,
-                cancellationToken: default);
+                cancellationToken: default,
+                plannedId: CoordinatorSubteamId);
             changed = true;
         }
 

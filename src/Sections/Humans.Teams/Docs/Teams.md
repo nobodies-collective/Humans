@@ -174,6 +174,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 - Expected refusals (missing record, no permission, validation) return a result before anything is written or audited, and log at Warning without a stack. Unexpected failures propagate.
 - Mutations of the cached team graph invalidate the whole cache, even when the inner call throws after writing. Pending join-request reads bypass the cache.
 - Resource keys use the `Teams_` prefix; shared vocabulary stays in `SharedResource`.
+- `ITeamSeeding.CreateTeamAsync` accepts an optional planned ID for fixed dev fixtures. Retrying that ID returns its existing team without renaming it; names and slugs never identify a fixture.
 - `TeamsDemoStory` (outside Production only) makes the demo departments and subteams listed in `TeamsDemo`, named "… (demo)", staffs each from the demo cast and gives it two coordinators, seated in its coordinator role in Roles through `IRoleSeeding`. Creation uses the demo ledger's planned IDs, including on an interrupted retry; names and slugs never establish demo ownership. An unrelated team named "… (demo)" stays untouched while normal slug collision handling gives the new demo team a separate slug. Retire deactivates recorded teams, subteams first; teams are never hard-deleted.
 
 ## Negative Access Rules

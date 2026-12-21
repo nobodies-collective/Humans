@@ -261,11 +261,14 @@ public class DevPersonaSeederTests
     }
 
     [HumansFact]
-    public async Task EnsureCoordinatorTeamsAsync_Department_SeedsRolesCoordinator()
+    public async Task EnsureCoordinatorTeamsAsync_RenamedFixtures_PreservesOwnership()
     {
         var coordinator = Guid.NewGuid();
-        var department = Team("dev-test-department");
-        _teams.GetTeamBySlugAsync("dev-test-department", Arg.Any<CancellationToken>()).Returns(department);
+        var department = Team("renamed-department") with { Id = DevPersonaSeeder.PersonaGuid("team:coordinator-department") };
+        var subTeam = Team("renamed-subteam") with { Id = DevPersonaSeeder.PersonaGuid("team:coordinator-subteam") };
+        _teams.GetTeamAsync(department.Id, Arg.Any<CancellationToken>()).Returns(department);
+        _teams.GetTeamAsync(subTeam.Id, Arg.Any<CancellationToken>()).Returns(subTeam);
+        _teams.GetTeamBySlugAsync("dev-test-department", Arg.Any<CancellationToken>()).Returns(Team("dev-test-department"));
         _teams.GetTeamBySlugAsync("dev-test-subteam", Arg.Any<CancellationToken>()).Returns(Team("dev-test-subteam"));
 
         await BuildSut().EnsureCoordinatorTeamsAsync(coordinator);
@@ -273,6 +276,10 @@ public class DevPersonaSeederTests
         await _roleSeeding.Received(1).SeedCoordinatorsAsync(
             TeamOwner.Of(department.Id), Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { coordinator })),
             Arg.Any<CancellationToken>());
+        await _teamSeeding.Received(1).AddSeededMemberAsync(department.Id, coordinator,
+            TeamMemberRole.Coordinator, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
+        await _teamSeeding.Received(1).AddSeededMemberAsync(subTeam.Id, coordinator,
+            TeamMemberRole.Member, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
     }
 
     private static TeamInfo Team(string slug) => new(
