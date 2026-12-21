@@ -13,6 +13,7 @@
   src/Sections/Humans.Holded/Contracts/IHoldedService.cs
   src/Sections/Humans.Budget/Contracts/IBudgetService.cs
   src/Humans.Base/Permissions/IPermissionService.cs
+  src/Humans.Base/Permissions/IPermissionLookup.cs
   src/Sections/Humans.Teams.Contracts/ITeamService.cs
   src/Sections/Humans.Store/Contracts/StoreRoles.cs
 -->
@@ -226,7 +227,7 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 - **Budget**: `IBudgetService.GetYearByIdAsync` for the budget-year label (e.g. "2026") an expense report is booked to, for the year filter/field.
 - **Tasks**: loads a set of tasks via `ITaskWrite` (`Humans.Tasks/Contracts`, a section reference). Before calling it the controller checks `Tasks.Manage` on every team in the payload through `IPermissionService` (Base), finding each team by slug or id through `ITeamService` (`Humans.Teams.Contracts`) and passing Tasks the id it checked; Tasks holds every other rule. A refusal is logged at Warning.
 - **Notifications**: reads the key owner's unread inbox and meters via `INotificationInboxRead`. Rows are the owner's own; meters follow the owner's roles.
-- **Permissions**: `IPermissionService.GetOwnersAsync` admits the Tasks scope in `BackdoorApiKeyService.AdmitsAsync`, besides the controller's `HasAsync` check named under Tasks.
+- **Permissions**: `IPermissionLookup.GetOwnersOfAsync` (Base) admits the Tasks scope in `BackdoorApiKeyService.AdmitsAsync`, besides the controller's `IPermissionService.HasAsync` check named under Tasks.
 - **Auth**: `ISystemRoleService.GetActiveForUserAsync` supplies the roles for the Admin and Board scope check (`ResolveOwnerAsync` at sign-in, `AdmitsAsync` per route or tool). The principal's role claims come separately from the Shell's claims transformation, so a call reads roles more than once; scope decisions use only the service's own lookups, never the claims. `BackdoorApiKeyService.GetOwnerCandidatesAsync` starts from the active Admin and Board role sets and applies the same owner eligibility and scope checks as key creation. The controller resolves their names and sorts them for the dropdown. Each listed key's usable/refused badge reads `BackdoorKeyRow.IsOwnerEligible`, which `ListAsync` computes with the same eligibility test as authentication.
 - **Audit**: `IAuditLogService.LogAsync` for the key and connection lifecycle.
 - **Notifications (send)**: `INotificationEmitter.SendAsync` tells a person a connection was approved, through the `BackdoorConnectionApproved` source.

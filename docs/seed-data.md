@@ -38,10 +38,11 @@
 |---|---|---|---|
 | `/Development/Seed/budget` | `FinancePolicies.Manage` | `IBudgetDemoSeeder` | Demo budget year with teams, categories, and line items |
 | `/Development/Seed/camp-roles` | `CampsPolicies.Manage` | `DevelopmentCampRoleSeeder` | The five system camp-role definitions |
+| `/Development/Seed/scrub-contacts` | `AdminOnly` | `ContactScrubber` | Blanks the contact fields and emergency contact of every account that is not a persona or demo cast member |
 
 `DevPersonaSeeder` (Development) is the other runtime seeder: `GET /dev/login/{persona}` (behind the same `DevAuth:Enabled` + non-production gate) calls it to ensure the persona's User, Profile, emails, roles, and dev fixtures (system-team memberships, test department, barrio camp/lead, city-planning team) through the owning sections' services before signing in.
 
-The budget and camp-role buttons are on the `GET /Development/Seed` page.
+The budget, camp-role and contact-blanking buttons are on the `GET /Development/Seed` page.
 
 Admins reach the page from **Development** in the admin sidebar. **Seed data** appears after the reference tabs only outside Production with `DevAuth:Enabled`.
 

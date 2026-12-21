@@ -48,7 +48,7 @@ Do not make the controller the coordinator of:
 
 That is service work.
 
-Cross-repository orchestrations that must commit atomically wrap the calls in an ambient `TransactionScope` (`TransactionScopeAsyncFlowOption.Enabled`, `ReadCommitted`) — e.g. `AccountMergeService.RejectAsync`'s paired pending-email delete + request-status update. Each repository still creates its own short-lived `DbContext` via `IDbContextFactory`; Npgsql auto-enlists those connections in the ambient scope, so the writes commit or roll back together without sharing a `DbContext` across repositories.
+Cross-repository orchestrations that must commit atomically wrap the calls in an ambient `TransactionScope` (`TransactionScopeAsyncFlowOption.Enabled`, `ReadCommitted`) — e.g. `AccountDeletionService.RequestDeletionAsync`'s pending-deletion state + membership and role revocation. Each repository still creates its own short-lived `DbContext` via `IDbContextFactory`; Npgsql auto-enlists those connections in the ambient scope, so the writes commit or roll back together without sharing a `DbContext` across repositories.
 
 <!-- wheat: docs/superpowers/plans/2026-06-06-account-merge-consolidation.md §Deviations from spec -->
 Not every multi-step cross-repository orchestration needs one, though. `AccountMergeService.MergeAsync` (the account-merge fold) deliberately runs its steps — the `IUserMerge` fan-out, then the pending-email settle, then the tombstone write — with no wrapping scope: each step commits independently and is safely retryable (re-applying a done step is a no-op), and the tombstone write is the single observable commit point. Reach for this ordered-no-transaction shape when every step is idempotent and a clear final commit point exists; reach for `TransactionScope` when the steps are not independently safe to retry.
@@ -94,7 +94,7 @@ These are heuristics, not laws — a clearer name that violates one of them beat
 
 ## Integration
 
-External systems stay behind an interface in the owning section's `Contracts` (project or folder) with the implementation in that section's `Services/` — Holded's `IHoldedService` and `IHoldedWrite` in `Humans.Holded.Contracts`, the raw `IHoldedClient` internal in `Humans.Holded/Services/`; same shape for Google, Stripe, TicketTailor, MailerLite and Email.
+External systems stay behind an interface in the owning section's `Contracts` (project or folder) with the implementation in that section's `Services/` — Holded's `IHoldedService` and `IHoldedWrite` in `Humans.Holded/Contracts`, the raw `IHoldedClient` internal in `Humans.Holded/Services/`; same shape for Google, Stripe, TicketTailor, MailerLite and Email.
 
 Do not leak raw provider concerns through multiple layers.
 
@@ -200,10 +200,8 @@ All pages are server-rendered with Razor. The following use `fetch()` for the sp
 | `Humans.Base/Views/Shared/_EmailPreviewModal.cshtml` | Shared email composer: preview and "Send to me" POSTs without leaving the form | Progressive enhancement |
 | `Humans.Base/Views/Shared/_VolunteerSearchScript.cshtml` | Volunteer search autocomplete (shift-volunteer, exempt from person-search consolidation) | Search input |
 | `Humans.Teams/Views/Shared/_TeamGoogleAndParentFields.cshtml` | Google resource dropdown on team change | Dynamic form field |
-| `Humans.Teams/Views/TeamAdmin/Roles.cshtml` | Role-grid save without reload | Progressive enhancement |
 | `Humans.Shifts/Views/ShiftAdmin/Index.cshtml` | Shift volunteer search + tag creation | Search input + inline action |
 | `Humans.Shifts/wwwroot/js/shifts.js` | Day-signup toggle without reload | Progressive enhancement |
-| `Humans.Notifications/Views/Notifications/Index.cshtml` | Dismiss/mark-read without reload | Progressive enhancement |
 | `Humans.Issues/Views/Issues/Index.cshtml` | Master-detail panel loaded via Razor partial (`?partial=true`) | Partial-via-AJAX |
 | `Humans.Google/Views/Google/Sync.cshtml` | Tab content loaded via Razor partial (slow Google API) | Partial-via-AJAX |
 | `Humans.Scanner/wwwroot/js/scanner/tickets.js` (`Views/Scanner/Tickets.cshtml`) | Ticket card loaded via Razor partial (`_TicketCard`) on barcode hit | Partial-via-AJAX |

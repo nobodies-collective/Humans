@@ -120,15 +120,15 @@ Malformed `MailerLite:ApiKey` or `MailerLite:ApiVersion` headers also fail at th
 ## Triggers
 
 - Manual audience sync uses `CancellationToken.None`; an HTTP timeout produces the timeout banner.
-- Import Commit resolves the actor through Users before building the plan. A merged session uses the surviving account ID; a missing account returns 401.
-- When an admin commits an import → one `MailerLiteReconciliationCompleted` audit entry attributed to that resolved admin, with counts (no PII), after the section’s sync state is saved.
+- Import apply reads the signed-in Admin from `MailerLiteCaller` (a merged-away account acts as its survivor); a non-Admin gets `AccessDeniedException`.
+- When an admin commits an import → one `MailerLiteReconciliationCompleted` audit entry attributed to that admin, with counts (no PII), after the section’s sync state is saved.
 - When `ApplyAsync` flips `Marketing.OptedOut` → existing `CommunicationPreferenceChanged` audit fires through `CommunicationPreferenceService`.
 - When `ApplyAsync` creates a contact → existing `ContactCreated` audit through `AccountProvisioningService`.
 - When `MailerLiteAudienceSyncService.SyncAsync` runs (via the opt-in Cron job — `MailerLite:AudienceSyncCron`, unset by default — or the on-demand admin button) → one `MailerLiteAudienceSyncCompleted` audit entry with counts (no PII). Per-row ML mutations are not separately audited.
 
 ## Cross-Section Dependencies
 
-The section references `Humans.Email`, `Humans.MailingList` (its public `Contracts/` types) and the contracts leaf
+The section references `Humans.Auth`, `Humans.Email`, `Humans.MailingList` (their public `Contracts/` types) and the contracts leaf
 `Humans.Users.Contracts`, plus `Humans.Base` (which carries the
 audit append path and the GDPR contributor seam). The
 communication-preference interfaces live in `Humans.Email.Contracts` (Users decomposition commit 14).
@@ -147,6 +147,7 @@ communication-preference interfaces live in `Humans.Email.Contracts` (Users deco
   the import apply).
 - **Users — provisioning**: `IAccountProvisioningService.FindOrCreateUserByEmailAsync` for creation and
   `ReplaceUnverifiedEmailAsync` for atomic replacement.
+- **Auth**: `ISystemRoleService.IsUserAdminAsync` and Base's `ICurrentUserContext`, through `MailerLiteCaller`.
 - **Audit**: writes via `IAuditLogService.LogAsync` (job overload).
 - **GDPR**: `MailerLiteGdprContributor` implements `IUserDataContributor` — Article 15 export contributes nothing (the subscriber list mirrors state already exported by the sections that generate it); Article 17 erasure reads the exact raw account and requests permanent forgetting of subscribers under its owned verified addresses, including both Gmail/Googlemail domain spellings recognized by import matching, via `IMailerLiteService.DeleteSubscriberAsync`. An archived id never resolves forward to the survivor. Verified rows still owned by the archived id remain erasable.
 

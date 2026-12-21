@@ -35,7 +35,7 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
   `idempotency_key` on `POST .../orders/{order_id}/refund`. Stock Hi.Events has neither.
 - A **platform order id** is `{eventId}:{orderId}`: every Hi.Events order route is scoped to its event.
 - **Settings**, all owned here: `HiEvents:ApiUrl` (ends in `/api`); `HiEvents:AppUrl` (the web app, for the order's
-  admin link; defaults to `ApiUrl` without `/api`; both must be absolute http(s), or the platform reads as unconfigured and
+  admin link; defaults to `ApiUrl` without `/api`; a blank `ApiUrl` or API key reads the platform as unconfigured and
   Tickets takes no orders on it); and the environment variables `HIEVENTS_API_KEY` (a Hi.Events API key whose owner can
   edit the event, see financials and issue refunds), `HIEVENTS_WEBHOOK_SECRET`. The Stripe account behind the fork's
   `STRIPE_SECRET_KEY` is the Stripe section's `Stripe:MirrorAccounts` entry named `Tickets` (its `acct_` id, and a
@@ -62,7 +62,7 @@ None — the section owns no tables.
 
 - Reporting-category classification uses `PaymentLedgerEntry.KindOf`, shared by all three ticketing adapters.
 
-- `IsConfigured` requires absolute HTTP(S) API/app URLs and a nonblank API key that can form an HTTP authorization header.
+- `IsConfigured` requires a nonblank API address and API key.
 - Create order: `PlatformEventRef` must be the numeric Hi.Events event id, else `TicketingPlatformException`. The Humans order id
   (`N` format) is the `external_reference`, so a retried create returns the same Hi.Events order. The event's products are read
   first: ticket lines go to its one `TICKET` product with the line's holder name, donation lines to its one `GENERAL`

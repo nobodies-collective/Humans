@@ -77,9 +77,7 @@ Weekly files are named `cantina-roster-week-of-<date>.csv`; daily matrices use `
 
 - Once started, either mutation finishes independently of the browser request; mutation failures retain the form's existing error handling. Both writes resolve archived IDs to the survivor and refuse missing or tombstoned accounts before storing answers or an opt-out. Refusals report save failure without recreating erased data or claiming success.
 
-- Roster exports and health reveals resolve the signed-in account before loading
-  personal rows and audit the surviving account ID after a merge. Missing accounts
-  receive 401; cancellation during account lookup stops before roster work.
+- Roster exports and health reveals audit the signed-in user's id, read from the principal (`CurrentUserId`); there is no separate account lookup.
 
 - The section’s things-to-do contribution forwards caller cancellation through all data reads. Aborted reads propagate instead of being logged or converted into missing prompts.
 

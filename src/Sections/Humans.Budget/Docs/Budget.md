@@ -179,7 +179,7 @@ Stored as string via `HasConversion<string>()`.
 - Decimal number inputs render dot-decimal values and carry MVC invariant-field metadata in every supported culture: member/admin line amounts, category allocations, and ticketing projection rates, prices and fees. Display amounts remain localized; signed amounts, service precision/range checks and permission gates are unchanged.
 
 - `BudgetService` reads the caller itself (`ICurrentUserContext`); no write takes an actor id. Years, groups, categories, department sync, the ticketing group and projection need Finance Admin or Admin. Line items need the category edit rule below, checked in the service on every write. Ticketing actuals sync takes Finance Admin, or the nightly job running as the system, audited under the job name. Anyone else, including nobody, gets `AccessDeniedException`. `BudgetAuthorizationHandler` only adapts the service's `CanViewCategoryAsync` / `CanEditCategoryAsync`.
-- Category authorization resolves the cookie identity through `IUserService` and checks `Budget.Manage` for the surviving account. Missing accounts and holdings only on a stale alias grant no Edit budget access. FinanceAdmin/Admin bypasses and deleted-year, restricted-group and ticketing-group exclusions are unchanged.
+- Category authorization resolves Finance Admin/Admin status through `IUserService` to the surviving account and asks `IPermissionService` about `Budget.Manage` for the caller. A missing account grants no Edit budget access. FinanceAdmin/Admin bypasses and deleted-year, restricted-group and ticketing-group exclusions are unchanged.
 
 - Financial writes, ticketing projection refreshes and ticketing sync retain their existing non-cancellable mutation boundaries.
 
@@ -259,7 +259,8 @@ None: the nightly `TicketingBudgetSyncJob` is the only automated writer (see Arc
 
 ## Cross-Section Dependencies
 
-- **Teams:** `ITeamService.GetTeamsAsync` — team lookups for the department picker and `HasBudget`-filtered budgetable-team lists; - **Permissions:** `IPermissionService` — `HasAsync` and `GetOwnersAsync` for `Budget.Manage`, from Budget pages and category authorization; Budget declares it through `ISectionPermissions`.
+- **Teams:** `ITeamService.GetTeamsAsync` — team lookups for the department picker and `HasBudget`-filtered budgetable-team lists.
+- **Permissions:** `IPermissionService` — `HasAsync` and `GetOwnersAsync` for `Budget.Manage`, from Budget pages and category authorization; Budget declares it through `ISectionPermissions`.
 - **Tickets:** none inbound. The Tickets→Budget bridge (`TicketingBudgetService`) is Budget's own service — it reads paid orders via `ITicketService` and calls the section's internal `IBudgetManagement` (`SyncTicketingActualsAsync` / `UpdateTicketingProjectionAsync`). Budget has no code path that reads Tickets tables directly. The internal `ITicketingBudgetService` (`Humans.Budget.Services`) is the nightly `TicketingBudgetSyncJob`'s test seam and carries only `SyncActualsAsync`; `BudgetAdminController` deliberately injects the concrete `TicketingBudgetService` for its sync/projection actions.
 - **Users/Identity:** `IUserService.GetUserInfosAsync`, actor display names for audit log.
 - **Finance:** `IFinanceService.GetActualsForYearAsync` — the year page's per-category Holded figure (`BudgetAdminController`).

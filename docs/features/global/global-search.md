@@ -61,18 +61,18 @@ Members find a person, team, camp, rota or event without first choosing the righ
 **So that** results reflect the thing I remember
 
 **Acceptance Criteria:**
-- Human names and public profile text can find a person; private notes and emergency information cannot.
+- Human names and public profile text can find a person; Users Admin, Board and Admin viewers also match emails, legal names and private contact fields. Private notes and emergency information never match.
 - Team, camp-season and rota names find those entities; approved event titles and descriptions find events.
 - Results link to their owning section's normal surface.
 
 ### US-GS.4: A text query surfaces the public-visibility set, never more
 **As an** authenticated viewer of any role
 **I want** text search to use the ordinary public discovery surface
-**So that** privileged fields and hidden entities do not unexpectedly appear
+**So that** hidden entities do not unexpectedly appear
 
 **Acceptance Criteria:**
-- Public text-query filters apply equally to admins and ordinary viewers.
-- Privileged searches remain on section-specific admin pages.
+- Team, camp, rota and event text-query filters apply equally to admins and ordinary viewers.
+- Only person search widens for Users Admin, Board and Admin, and only to the fields named above; other privileged searches remain on section-specific admin pages.
 
 ### US-GS.5: A GUID query resolves straight to the entity
 **As** someone holding an entity ID
