@@ -40,7 +40,7 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
     /// slot, that they are not already on or waiting on. The service enforces the same rules.
     /// </summary>
     public bool CanClaim(TaskInfo task) =>
-        IsActive && CanSee(task) && !task.IsFinished && task.OpenSlots > 0 && task.Assignments.All(a => a.UserId != UserId);
+        IsActive && CanSee(task) && task.IsOpen && task.Assignments.All(a => a.UserId != UserId);
 
     /// <summary>The person's own part in a task, for the buttons a page shows. Null when they have none and cannot claim.</summary>
     public MyPlace? PlaceOn(TaskInfo task) =>
