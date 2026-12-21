@@ -42,6 +42,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "System.Security.Cryptography.*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.Cryptography"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Serilog.AspNetCore"
