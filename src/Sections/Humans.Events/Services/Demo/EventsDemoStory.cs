@@ -61,11 +61,16 @@ internal sealed class EventsDemoStory(
                     {
                         var result = await events.SubmitEventAsync(new Event
                         {
-                            Id = id, SubmitterUserId = author, CampId = barrio,
-                            GuideSharedVenueId = barrio is null ? venue.Id : null, CategoryId = category.Id,
+                            Id = id,
+                            SubmitterUserId = author,
+                            CampId = barrio,
+                            GuideSharedVenueId = barrio is null ? venue.Id : null,
+                            CategoryId = category.Id,
                             Title = barrio is null ? "Demo welcome workshop" : "Demo barrio tea gathering",
                             Description = "An invented gathering for local screen reviews.",
-                            StartAt = start, DurationMinutes = 60, Status = EventStatus.Draft,
+                            StartAt = start,
+                            DurationMinutes = 60,
+                            Status = EventStatus.Draft,
                         }, ct: token);
                         if (result.ErrorKey is not null)
                             throw new InvalidOperationException($"Could not submit demo event: {result.ErrorKey}");

@@ -57,7 +57,8 @@ internal sealed class StoreDemoStory(
             {
                 var result = await catalog.CreateProductAsync(new ProductDto(id, evt.Year, "Demo shade cloth",
                     "An invented catalog item for local screen reviews.", 12.50m, 21m, 5m,
-                    clock.TodayIn(evt.TimeZone).PlusDays(30), true) { EventSettingsId = evt.Id }, world.ActorUserId, id, token);
+                    clock.TodayIn(evt.TimeZone).PlusDays(30), true)
+                { EventSettingsId = evt.Id }, world.ActorUserId, id, token);
                 if (!result.Succeeded) throw new InvalidOperationException($"Could not seed Store product: {result.ErrorMessage}");
                 return id;
             }, ct);

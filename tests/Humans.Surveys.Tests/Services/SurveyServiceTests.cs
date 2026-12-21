@@ -226,8 +226,11 @@ public class SurveyServiceTests
         await responses.StartPublicAsync(open.Id, null, ResponseAnonymity.Anonymous, "es");
         var state = new SurveyWizardState
         {
-            SurveyId = open.Id, InputMethod = SurveyInputMethod.Slug,
-            Anonymity = ResponseAnonymity.Anonymous, Culture = "es", CurrentPage = 1,
+            SurveyId = open.Id,
+            InputMethod = SurveyInputMethod.Slug,
+            Anonymity = ResponseAnonymity.Anonymous,
+            Culture = "es",
+            CurrentPage = 1,
         };
         var ranked = open.Editable.Questions.Single(question => question.Type == SurveyQuestionType.RankedChoice);
         var next = await responses.AdvanceWizardAsync(state, 1, false,

@@ -100,8 +100,16 @@ public sealed class DemoStoryTests : IDisposable
         _email.ReceivedCalls().Should().BeEmpty();
 
         var unrelatedId = Guid.NewGuid();
-        db.Events.Add(new Event { Id = unrelatedId, SubmitterUserId = _person, CategoryId = _category.Id,
-            GuideSharedVenueId = _venue.Id, EventSettingsId = _event.Id, Title = "Unrelated", Status = EventStatus.Pending, });
+        db.Events.Add(new Event
+        {
+            Id = unrelatedId,
+            SubmitterUserId = _person,
+            CategoryId = _category.Id,
+            GuideSharedVenueId = _venue.Id,
+            EventSettingsId = _event.Id,
+            Title = "Unrelated",
+            Status = EventStatus.Pending,
+        });
         await db.SaveChangesAsync();
         await story.RetireAsync(world, CancellationToken.None);
         await story.RetireAsync(world, CancellationToken.None);
@@ -154,9 +162,14 @@ public sealed class DemoStoryTests : IDisposable
         await using var db = await _factory.CreateDbContextAsync();
         db.EventCategories.Add(_category);
         db.EventVenues.Add(_venue);
-        db.EventGuideSettings.Add(new EventGuideSettings { Id = Guid.NewGuid(), EventSettingsId = _event.Id,
+        db.EventGuideSettings.Add(new EventGuideSettings
+        {
+            Id = Guid.NewGuid(),
+            EventSettingsId = _event.Id,
             SubmissionOpenAt = _clock.GetCurrentInstant() - Duration.FromDays(1),
-            SubmissionCloseAt = _clock.GetCurrentInstant() + Duration.FromDays(1), MaxPrintSlots = 20, });
+            SubmissionCloseAt = _clock.GetCurrentInstant() + Duration.FromDays(1),
+            MaxPrintSlots = 20,
+        });
         await db.SaveChangesAsync();
     }
 

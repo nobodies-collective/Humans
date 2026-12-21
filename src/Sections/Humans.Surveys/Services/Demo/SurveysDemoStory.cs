@@ -106,6 +106,12 @@ internal sealed class SurveysDemoStory(SurveyService surveys, SurveysCaller call
     private static LocalizedText Localize(string en, string es, string de, string it, string fr, string ca, string nl) =>
         new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["en"] = en, ["es"] = es, ["de"] = de, ["it"] = it, ["fr"] = fr, ["ca"] = ca, ["nl"] = nl,
+            ["en"] = en,
+            ["es"] = es,
+            ["de"] = de,
+            ["it"] = it,
+            ["fr"] = fr,
+            ["ca"] = ca,
+            ["nl"] = nl,
         });
 }
