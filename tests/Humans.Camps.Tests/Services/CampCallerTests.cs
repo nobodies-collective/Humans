@@ -80,6 +80,16 @@ public sealed class CampCallerTests : CampsTestHarness
         (await CampCaller.RequireCampManagerAsync(_camp.Id, CancellationToken.None)).Should().Be(_lead);
     }
 
+    [HumansFact]
+    public async Task RequireCampManagerAsync_KeyHolder_ReturnsCaller()
+    {
+        var holder = Guid.NewGuid();
+        Caller.AsUser(holder);
+        Permissions.HasAsync(CampsPermissions.Manage, CampOwner.Of(_camp.Id), Arg.Any<CancellationToken>()).Returns(true);
+
+        (await CampCaller.RequireCampManagerAsync(_camp.Id, CancellationToken.None)).Should().Be(holder);
+    }
+
     private void SetCaller(string caller)
     {
         _ = caller switch

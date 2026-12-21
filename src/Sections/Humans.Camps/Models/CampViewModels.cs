@@ -72,7 +72,7 @@ internal sealed class CampDetailViewModel
     public CampRolesPanelViewModel? RolesPanel { get; set; }
     /// <summary>Active members of the displayed season. Populated only when CanSeeFullCamp is true.</summary>
     public List<CampMemberRowViewModel> Roster { get; set; } = [];
-    /// <summary>True when the viewer may see all roles + the roster: CampAdmin (any camp) or an Active member of this camp.</summary>
+    /// <summary>True when the viewer may see all roles + the roster: holds Camp.Manage on it, or an Active member of this camp.</summary>
     public bool CanSeeFullCamp { get; set; }
     public CampSeasonDetailViewModel? CurrentSeason { get; set; }
     /// <summary>The event membership requests are accepted for (Settings' active event).</summary>
@@ -82,7 +82,8 @@ internal sealed class CampDetailViewModel
     public bool IsActiveEventSeason =>
         CurrentSeason?.EventSettingsId is { } eventSettingsId && eventSettingsId == ActiveEventSettingsId;
     public bool IsCurrentUserLead { get; set; }
-    public bool IsCurrentUserCampAdmin { get; set; }
+    /// <summary>The viewer holds <c>Camp.Manage</c> on this camp.</summary>
+    public bool CanManage { get; set; }
     public CampMembershipStateViewModel Membership { get; set; } = new();
 }
 

@@ -14,7 +14,7 @@ Permissions is the one place that decides whether a person may act on a team, a 
 
 ## Concepts
 
-- An **owner** (`Owner(Kind, Id)`, in Base) is what a role, task or permission belongs to: a `Team` or a `Workgroup`, later a `Camp`. The owner's section registers its kind.
+- An **owner** (`Owner(Kind, Id)`, in Base) is what a role, task or permission belongs to: a `Team`, a `Workgroup` or a `Camp`. The owner's section registers its kind.
 - A **permission** (`Permission`) is something a person may do on an owner, such as `Shifts.Manage`. Its key is `<Noun>.<Verb>`: the noun is usually the section, the verb is one of `View`, `Manage` and `Admin` (analyzer HUM0075). The section that checks it declares it through `ISectionPermissions`.
 - The **verb ladder**: on one noun, `Manage` includes `View`. Whoever holds `Surveys.Manage` somewhere holds `Surveys.View` there too, with nothing stored for it. No key uses `Admin` yet; its place on the ladder comes with the first one that does. Keys are few on purpose, one row per section: no key is declared before something needs it (peterdrier/Humans#3084). Its title and blurb are keys in the declaring section's resource set (`Resource`), so they show in every culture.
 - A **system-wide permission** is a `Permission` with no owner kinds, such as `EarlyEntry.View`. It is checked without an owner (`IPermissionService.HasAsync(userId, key)`), and its `PermissionRequirement` works as a plain named policy on a controller.
@@ -37,9 +37,9 @@ None. Nothing is stored in the database. `PermissionHolders` (singleton) keeps, 
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any section | Declares permissions; asks `IPermissionService` or authorizes with `PermissionRequirement`. EarlyEntry declares the system-wide `EarlyEntry.View` and gates its roster with it; Shifts declares and checks `Shifts.Manage`; Budget declares and checks `Budget.Manage`; Expenses declares and checks `Expenses.Manage`; Google declares and checks `Google.Manage`; Store declares and checks `Store.Manage`; Surveys declares and checks `Surveys.Manage` and `Surveys.View` on work groups; Tasks declares and checks `Tasks.Manage`; Teams declares and checks `Teams.Manage` and, for a team's early-entry grants, `EarlyEntry.Manage`; Camps declares and checks the system-wide `FreeCamping.Manage` |
-| Owner sections (Teams, Workgroups) | Register an owner kind |
-| Roles, later Tasks; Workgroups (members hold `Surveys.View`, coordinators every key); Auth (system-wide holdings for system roles carrying keys) | Register a permission source |
+| Any section | Declares permissions; asks `IPermissionService` or authorizes with `PermissionRequirement`. EarlyEntry declares the system-wide `EarlyEntry.View` and gates its roster with it; Shifts declares and checks `Shifts.Manage`; Budget declares and checks `Budget.Manage`; Expenses declares and checks `Expenses.Manage`; Google declares and checks `Google.Manage`; Store declares and checks `Store.Manage`; Surveys declares and checks `Surveys.Manage` and `Surveys.View` on work groups; Tasks declares and checks `Tasks.Manage`; Teams declares and checks `Team.Manage` and, for a team's early-entry grants, `EarlyEntry.Manage`; Camps declares and checks `Camp.Manage` on camps and the system-wide `FreeCamping.Manage` |
+| Owner sections (Teams, Workgroups, Camps) | Register an owner kind |
+| Roles, later Tasks; Workgroups (members hold `Surveys.View`, coordinators every key); Camps (a camp's leads hold `Camp.Manage` on it); Auth (system-wide holdings for system roles carrying keys) | Register a permission source |
 
 ## Invariants
 
