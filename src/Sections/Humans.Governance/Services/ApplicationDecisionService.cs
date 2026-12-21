@@ -197,10 +197,16 @@ internal sealed class ApplicationDecisionService(
         return new ApplicationDecisionResult(true);
     }
 
-    public async Task<ApplicationDecisionResult> SubmitAsync(
+    public Task<ApplicationDecisionResult> SubmitAsync(
         Guid userId, MembershipTier tier, string motivation,
         string? additionalInfo, string? significantContribution, string? roleUnderstanding,
-        AsociadoCriteria criteria, string language, CancellationToken ct = default)
+        AsociadoCriteria criteria, string language, CancellationToken ct = default) =>
+        SubmitAsync(userId, tier, motivation, additionalInfo, significantContribution, roleUnderstanding, criteria, language, null, ct);
+
+    internal async Task<ApplicationDecisionResult> SubmitAsync(
+        Guid userId, MembershipTier tier, string motivation,
+        string? additionalInfo, string? significantContribution, string? roleUnderstanding,
+        AsociadoCriteria criteria, string language, Guid? plannedId, CancellationToken ct)
     {
         var fieldRules = ValidateSubmission(tier, motivation, significantContribution, roleUnderstanding, criteria,
             additionalInfo);
@@ -211,6 +217,8 @@ internal sealed class ApplicationDecisionService(
         }
 
         using var submission = await SubmissionLock.AcquireAsync(logger, ct);
+        if (plannedId is { } id && await repository.GetByIdAsync(id, ct) is not null)
+            return new ApplicationDecisionResult(true, ApplicationId: id);
         var hasPending = await repository.AnySubmittedForUserAsync(userId, ct);
         if (hasPending)
             return new ApplicationDecisionResult(false, "AlreadyPending");
@@ -218,7 +226,7 @@ internal sealed class ApplicationDecisionService(
         var now = clock.GetCurrentInstant();
         var application = new MemberApplication
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             UserId = userId,
             MembershipTier = tier,
             Motivation = motivation,

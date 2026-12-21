@@ -21,7 +21,7 @@ namespace Humans.Governance.Services.Demo;
 /// the Board's votes.
 /// </summary>
 internal sealed class GovernanceDemoStory(
-    IAssemblyVoteService votes, ApplicationDecisionService applications, IOrgTimeZone orgTimeZone, IClock clock)
+    AssemblyVoteService votes, ApplicationDecisionService applications, IOrgTimeZone orgTimeZone, IClock clock)
     : IDemoStory
 {
     private const string AssemblyKey = "governance:assembly";
@@ -43,13 +43,13 @@ internal sealed class GovernanceDemoStory(
         var assemblyId = await world.EnsureAsync(
             AssemblyKey,
             async (id, token) => await votes.GetAssemblyDraftAsync(id, token) is not null,
-            async (_, token) => await votes.CreateAssemblyAsync(
+            async (planned, token) => await votes.CreateAssemblyAsync(
                 new GeneralAssemblyDraft(startsAt, "https://meet.example.org/nobodies-general-assembly", new Dictionary<string, string>(StringComparer.Ordinal)
                 {
                     ["en"] = "The call opens at 17:45. First call at 18:00, second call at 18:30.",
                     ["es"] = "La llamada se abre a las 17:45. Primera convocatoria a las 18:00, segunda a las 18:30.",
                 }),
-                world.ActorUserId, token)
+                world.ActorUserId, planned, token)
                 ?? throw new InvalidOperationException("Could not make the demo General Assembly."),
             ct);
 
@@ -67,12 +67,12 @@ internal sealed class GovernanceDemoStory(
             var voteId = await world.EnsureAsync(
                 ItemKeyPrefix + item.Slug,
                 async (id, token) => await votes.GetDraftAsync(id, token) is not null,
-                async (_, token) => (await votes.CreateDraftAsync(
+                async (planned, token) => (await votes.CreateDraftAsync(
                     new AssemblyVoteDraft(
                         item.Title, item.Text, "en", null, item.Kind, item.Majority,
                         IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
                         startsAt.Plus(Duration.FromHours(3)), item.Options, assemblyId, order, item.Seats),
-                    world.ActorUserId, token)).VoteId
+                    world.ActorUserId, planned, token)).VoteId
                     ?? throw new InvalidOperationException($"Could not make the demo agenda item '{item.Slug}'."),
                 ct);
             if (item.PreviousTitle is { } previous && await votes.GetDraftAsync(voteId, ct) is { } draft
@@ -91,12 +91,12 @@ internal sealed class GovernanceDemoStory(
             await world.EnsureAsync(
                 ApplicationKey,
                 async (id, token) => await applications.GetApplicationDetailAsync(id, token) is not null,
-                async (_, token) => (await applications.SubmitAsync(
+                async (planned, token) => (await applications.SubmitAsync(
                     applicantId, MembershipTier.Asociado,
                     "I have led our barrio's build for three seasons and want a say in how the association grows.",
                     null, "Rebuilt the barrio's shade structure and trained its build crew.",
                     "Asociados vote at the General Assembly and elect the Board; I want to carry that responsibility.",
-                    AsociadoCriteria.EventLead | AsociadoCriteria.SustainedRole, "en", token)).ApplicationId
+                    AsociadoCriteria.EventLead | AsociadoCriteria.SustainedRole, "en", planned, token)).ApplicationId
                     ?? throw new InvalidOperationException("Could not submit the demo Asociado application."),
                 ct);
         }

@@ -589,9 +589,15 @@ internal sealed class AssemblyVoteService(
             vote.Seats);
     }
 
-    public async Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
-        AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default)
+    public Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
+        AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default) =>
+        CreateDraftAsync(draft, actorUserId, null, ct);
+
+    internal async Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
+        AssemblyVoteDraft draft, Guid actorUserId, Guid? plannedId, CancellationToken ct)
     {
+        if (plannedId is { } id && await repository.GetByIdAsync(id, ct) is not null)
+            return (id, AssemblyVoteActionResult.Ok);
         var (assemblyFound, resolved) = await ResolveAssemblyAsync(await CompleteCandidatesAsync(draft, ct), ct);
         if (!assemblyFound || !IsDraftValid(resolved)) return (null, AssemblyVoteActionResult.Invalid);
         if (await VotingOpenedAsync(resolved.GeneralAssemblyId, ct)) return (null, AssemblyVoteActionResult.WrongState);
@@ -599,7 +605,7 @@ internal sealed class AssemblyVoteService(
         var now = clock.GetCurrentInstant();
         var vote = new AssemblyVote
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             CreatedByUserId = actorUserId,
             CreatedAt = now,
         };
@@ -2140,13 +2146,18 @@ internal sealed class AssemblyVoteService(
                 new Dictionary<string, string>(assembly.Intro.Values, StringComparer.OrdinalIgnoreCase));
     }
 
-    public async Task<Guid?> CreateAssemblyAsync(
-        GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default)
+    public Task<Guid?> CreateAssemblyAsync(
+        GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default) =>
+        CreateAssemblyAsync(draft, actorUserId, null, ct);
+
+    internal async Task<Guid?> CreateAssemblyAsync(
+        GeneralAssemblyDraft draft, Guid actorUserId, Guid? plannedId, CancellationToken ct)
     {
+        if (plannedId is { } id && await FindAssemblyAsync(id, ct) is not null) return id;
         if (!IsAssemblyDraftValid(draft)) return null;
 
         var now = clock.GetCurrentInstant();
-        var assembly = new GeneralAssembly { Id = Guid.NewGuid(), CreatedAt = now };
+        var assembly = new GeneralAssembly { Id = plannedId ?? Guid.NewGuid(), CreatedAt = now };
         ApplyAssemblyDraft(assembly, draft, now);
 
         await repository.AddAssemblyAsync(assembly, ct);
