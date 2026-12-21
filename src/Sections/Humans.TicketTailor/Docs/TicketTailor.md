@@ -13,70 +13,63 @@
   src/Humans.Base/Http/ApiClientBase.cs
 -->
 <!-- freshness:flag-on-change
-  The environment switch in Section.cs, the wire mapping and error contract in TicketTailorService.cs, and the stub behavior.
+  The environment switch, the calls to Ticket Tailor and how they fail.
 -->
 
-# TicketTailor — Section Invariants
+# TicketTailor
 
-The adapter behind Tickets' `ITicketVendorService` port: the application's connection to the Ticket Tailor v1 API for health probes and campaign discount-code generation.
+## Purpose
 
-## Concepts
+TicketTailor is the connection to Ticket Tailor, the outside ticket shop the association used before Humans sold tickets itself. Humans still needs it for two things: making the discount codes that Campaigns hands out, and checking that Ticket Tailor answers.
 
-- The **port** is `Humans.Tickets.Contracts.ITicketVendorService`, its DTOs and `TicketVendorSettings`. Tickets owns it; this section implements it and publishes nothing.
-- **`TicketTailorService`** is the live client: one method per port method over an injected `HttpClient`, bound in Production only.
-- **`StubTicketVendorService`** is the in-memory stand-in for health and code generation, bound in every other environment.
-- A **wire record** (`TtEvent` or `TtDiscountCode`) is the vendor's JSON shape, nested inside the client and named by its `snake_case` policy.
+**What good looks like.** A campaign gets exactly the codes it asked for, with the right discount and end date. When Ticket Tailor is slow or down, Humans says so instead of handing out codes that do not exist.
 
-## Data Model
+**Deliberate choices.** Only production talks to the real Ticket Tailor; every other environment uses a stand-in that invents its answers, because a test must never write to the live shop. A failed request for codes is never repeated by itself, since the first attempt may already have made them. The connection lives in its own section, so it can be replaced or removed without touching Tickets.
 
-None — the section owns no tables. Tickets owns the historical records imported from the vendor.
-
-## Actors & Roles
-
-| Actor | Capabilities |
-|-------|--------------|
-| Tickets (`TicketVendorGateway`, `TicketVendorHealthCheck`, `CachingTicketVendorService`) | The only injectors of the port (`tests/Humans.Web.Tests/Architecture/TicketVendorPortArchitectureTests.cs`) |
-| Any human | None — the section has no controllers, views or routes |
+**Out of scope.** The old orders and attendees, and the reports about them (Tickets). Who gets a code (Campaigns). Selling tickets (Tickets, through Box Office, pretix or Hi.Events).
 
 ## Invariants
 
-- The environment name decides the binding, never the presence of a key: only an exactly-`Production` host environment binds `TicketTailorService`; every other value, or none, binds `StubTicketVendorService` (`Section.cs`; `tests/Humans.TicketTailor.Tests/SectionRegistrationTests.cs`).
-- Outside Production, empty event and key settings receive fixture placeholders. The stub has no network dependency.
-- The Basic auth header is set only when `ApiKey` is non-empty.
-- Each vendor response is disposed after its body is read or its failure is classified, to release its response stream.
-- `HttpClient.Timeout` is 90s (`Section.cs`).
-- The health probe reads `GET /events/{id}`. A missing or unreadable event body, blank name or missing issued-ticket count throws `HttpRequestException`. An explicit count of zero is valid. Tickets owns [summary caching](../../Humans.Tickets/Docs/Tickets.md#architecture).
-- Every method throws `HttpRequestException`, carrying the response's status code where there was one; a transport failure or timeout is one too. Unreadable JSON in a successful response keeps its cause and never retries the request.
-- Discount generation posts form-encoded requests to `/discounts`, with the generated `NOBO-` code also used as the required name. Percentage discounts use `type=percentage` and `price_percent`; fixed discounts use `type=fixed_amount` and `price` in cents. Numeric fields use invariant formatting, and a supplied expiry is sent as Unix seconds; an absent expiry is omitted. Missing or blank response codes throw `HttpRequestException` without retrying the creation. Wire fields follow [TicketTailor’s discount API](https://developers.tickettailor.com/docs/api/create-discount-code/).
-- The stub returns a sample event summary and generates local discount codes.
+- **TicketTailor-1.** Only production reaches the live Ticket Tailor account, whatever key is configured elsewhere.
+- **TicketTailor-2.** A code counts as made only when Ticket Tailor returns it; a missing or unreadable answer is an error.
+- **TicketTailor-3.** A failed request for codes is never repeated by itself.
+
+## Actors & Roles
+
+No human uses this section directly: it has no pages. Tickets asks it for codes and for the health check.
 
 ## Negative Access Rules
 
-- Sections other than Tickets **cannot** inject `ITicketVendorService`; they ask Tickets through `Humans.Tickets.Contracts`.
-- Code outside this project **cannot** name `TicketTailorService` or `StubTicketVendorService`.
-- A non-Production environment **cannot** reach the live vendor, whatever `TICKET_VENDOR_API_KEY` holds.
+- Sections other than Tickets **cannot** use the connection; they ask Tickets.
+- A test, preview or development environment **cannot** reach the live shop.
+
+## Concepts
+
+- **Discount code**: a code starting with `NOBO-`, for a percentage or a fixed amount off, with an optional end date.
+- **Stand-in**: the version used outside production, with a made-up event and codes.
 
 ## Triggers
 
-Tickets calls the adapter when health probes or campaign discount-code requests reach the vendor port.
-
-## Cross-Section Dependencies
-
-- **Tickets**: implements `Humans.Tickets.Contracts.ITicketVendorService`; reads `TicketVendorSettings` through `IOptions<>`, which Tickets' `Section.Register` binds so that deleting this project cannot take the port's configuration with it. The `.csproj` references `Humans.Tickets` (the owner, not a leaf) directly and `Humans.Tickets.Contracts`.
-- **Base**: `TimeOperation`; `ApiClientBase` (`Humans.Base.Http`), which `TicketTailorService` derives from for its HTTP send path.
+None.
 
 ## Architecture
 
-**Owning services:** `TicketTailorService`, `StubTicketVendorService`
-**Owned tables:** None — adapter over Tickets' port.
-**Status:** (A) Migrated — the G5 adapter shape (`docs/sections/G5-SECTION-TEMPLATE.md`): plain `Microsoft.NET.Sdk`, no tables, an empty `Contracts/`.
+**Owning services:** `TicketTailorService` (live), `StubTicketVendorService` (stand-in)
+**Owned tables:** none; the old orders are Tickets'
+**Caching:** none here; Tickets caches the health answer, so that survives a change of vendor
 
-### Cross-section read interface
+It has no public interface. It implements Tickets' `ITicketVendorService`. Its settings are Tickets' `TicketVendor` section and `TICKET_VENDOR_API_KEY`, so removing this section does not take them along.
 
-| Read interface | Methods | Notes |
-|---|---:|---|
-| — | — | Not cross-section-consumed; the port is Tickets' |
+What the code does on purpose, and a change could easily break:
 
-- **Decorator decision** — no caching decorator here: `CachingTicketVendorService` lives beside the port in Tickets so it survives a vendor swap, and Tickets' own `Section.cs` registers it. This section's `Section.cs` registers only its keyed live/stub inner, under the shared `TicketVendorServiceKeys.InnerServiceKey` from the Tickets Contracts leaf — it names none of Tickets' internals. Nothing in this section caches.
-- **Cross-section calls** — none beyond the port.
-- **Architecture tests** — `tests/Humans.Web.Tests/Architecture/TicketVendorPortArchitectureTests.cs` pins the injection sites and the port's implementations (this section's live/stub pair plus Tickets' caching decorator); `tests/Humans.TicketTailor.Tests/Architecture/TicketVendorArchitectureTests.cs` pins that the port's signatures expose no vendor or HTTP types.
+- **The environment name decides, never the key.** Anything but exactly `Production` gets the stand-in.
+- **Calls may take 90 seconds.** Ticket Tailor regularly needs 20 to 30 in production.
+- **Every failure is an `HttpRequestException`** with the vendor's status when there was one; Tickets decides on that.
+- **A fixed discount is sent in cents, a percentage as it is.**
+- **Capacity is added up per ticket group.** Ticket types share one pool, so adding those up counts too many.
+
+## Reference
+
+- [Data access](data-access.md): which other sections it uses
+- [Tickets](../../Humans.Tickets/Docs/Tickets.md)
+- [Ticket Tailor's discount API](https://developers.tickettailor.com/docs/api/create-discount-code/)

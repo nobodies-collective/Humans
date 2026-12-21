@@ -22,7 +22,7 @@ Some programs, such as low-income ticket-code distribution, need a team for targ
 
 ## Functional Contract
 
-[Teams invariants](../Teams.md#invariants) owns hidden-team filtering, including parent/child metadata, pending requests and the self-profile exception. [Actors and roles](../Teams.md#actors--roles) owns privileged visibility; [Users](../../../Humans.Users/Docs/Users.md#part-2--profiles) owns profile rendering. The flag is not an alternative to those authorization rules.
+[Teams invariants](../Teams.md#invariants) owns hidden-team filtering, including parent/child metadata, pending requests and the self-profile exception. [Actors and roles](../Teams.md#actors--roles) owns privileged visibility; [Users](../../../Humans.Users/Docs/features/profiles.md) owns profile rendering. The flag is not an alternative to those authorization rules.
 
 ## Related Features
 

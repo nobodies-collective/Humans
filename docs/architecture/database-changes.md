@@ -20,7 +20,7 @@ It is slower than it needs to be for a careful human. That is the point. Do not 
 **2. The rows (moving or fixing data).**
 
 - Never by hand, in any environment: [`no-manual-db-writes`](../../memory/process/no-manual-db-writes.md).
-- Never by a script that runs unseen, with one exception described under [Other deployments](#other-deployments). The section registers a backfill, and `/Debug/Backfills` shows every row it would change before an admin presses Apply. Each run is written to the audit log. Details: [Debug.md](../../src/Sections/Humans.Debug/Docs/Debug.md#backfills).
+- Never by a script that runs unseen, with one exception described under [Other deployments](#other-deployments). The section registers a backfill, and `/Debug/Backfills` shows every row it would change before an admin presses Apply. Each run is written to the audit log. Details: [Backfills](../../src/Sections/Humans.Debug/Docs/features/backfills.md).
 
 **3. Removing something (a column, a table, rows, stored files).**
 

@@ -12,7 +12,7 @@
 
 Emailed sign-in links let humans join and return without Google. They also let imported contacts claim their existing accounts rather than losing their preferences and history to a duplicate account.
 
-[Auth.md](../Auth.md) owns token lifetimes, single-use redemption, scanner-safe landing pages, failure recovery, email matching, provider linking, rate limits and routes. [Users.md](../../../Humans.Users/Docs/Users.md) owns account provisioning and imported contacts. The sending section's resources own the email copy.
+[Auth.md](../Auth.md) owns how long a link works, single use, email matching, provider linking and waiting times. [Users.md](../../../Humans.Users/Docs/Users.md) owns account provisioning and imported contacts. The sending section's resources own the email copy.
 
 ## US-1 — Sign in to an existing account
 

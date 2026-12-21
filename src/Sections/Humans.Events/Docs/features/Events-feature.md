@@ -8,7 +8,7 @@
 
 # Event Guide Management
 
-Camp organisers and individuals submit activities through Humans; moderators review them before publication. [Events.md](../Events.md) owns the current entities, permissions, submission window, state transitions, notifications, CSV contract and public API. The [in-app browser](27-guide-browser.md) describes the separate member discovery journey.
+Camp organisers and individuals submit activities through Humans; moderators review them before publication. The rules are in [Events.md](../Events.md), the pages and API in [routing.md](../routing.md). The [in-app browser](27-guide-browser.md) describes the separate member discovery journey.
 
 ## User Stories
 
@@ -50,8 +50,30 @@ As a signed-in attendee, I save activities or recurring occurrences as favourite
 
 ### US-26.10: Manage a barrio programme by CSV
 
-As a Camp Lead or Workshop Lead, I download the barrio's current programme from My Submissions, edit existing rows or add new ones, then upload it. Row feedback lets me correct the file before any changes are saved. Unchanged rows retain their status, and omitted rows remain untouched. The format is documented once in [Events.md](../Events.md#barrio-csv-format).
+As a Camp Lead or Workshop Lead, I download the barrio's current programme from My Submissions, edit existing rows or add new ones, then upload it. Row feedback lets me correct the file before any changes are saved. Unchanged rows retain their status, and omitted rows remain untouched. The format is [below](#barrio-csv-format).
 
 ### US-26.9: Prepare the print guide
 
 As a moderator, I open the printable guide to prepare the programme for the layout team. A managing operator can also download the approved-guide CSV; the printable page is HTML, not a generated PDF.
+
+## Barrio CSV format
+
+The template holds the camp's events that are not withdrawn. The file must be UTF-8, up to 1 MB, with commas or semicolons between columns. Lines that start with `#`, extra columns and the order of the columns do not matter. `Title`, `Description`, `Category`, `Date`, `StartTime`, `DurationMinutes`, `IsRecurring` and `PriorityRank` must be there as columns.
+
+A changed row goes back for review; an unchanged row keeps its status. A withdrawn event cannot be changed.
+
+| Column | Rules |
+| --- | --- |
+| `Id` | Keep it to change that event. Leave it empty for a new one. Each id may appear once and must belong to this camp. |
+| `Barrio`, `Status` | For your information; ignored on upload. |
+| `Title` | Required, up to 80 characters. |
+| `Description` | Required, up to 450 characters. |
+| `Category` | Required. The name of a category in use. |
+| `Date` | Required, `yyyy-MM-dd`. |
+| `StartTime` | Required, `HH:mm`. |
+| `DurationMinutes` | Required, 15 to 480 in steps of 15. |
+| `LocationNote` | Up to 120 characters. |
+| `Host` | Up to 40 characters. |
+| `IsRecurring` | `true` or `false`; empty means `false`. |
+| `RecurrenceDays` | Only for a repeating event: `Mon Tue Wed Thu Fri Sat Sun`, with spaces. At least one must fall within the event. |
+| `PriorityRank` | 1 to 100, where 1 goes first; empty means unranked. |

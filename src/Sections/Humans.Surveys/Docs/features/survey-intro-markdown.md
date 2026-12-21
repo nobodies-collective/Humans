@@ -20,7 +20,9 @@ Authors use paragraphs, emphasis, links and lists to make introductory copy read
 
 ## Functional Contract
 
-[Surveys invariants](../Surveys.md#invariants) owns raw-Markdown storage, rendering and translation behavior. Titles, prompts, answer labels and thank-you copy do not acquire Markdown formatting through this feature; ordinary question help text has its separately documented Markdown contract.
+The intro is stored as raw Markdown and sanitized when shown. Question help text works the same way. Titles, prompts, answer labels and thank-you copy are plain text.
+
+Machine translation fills only blank languages and may damage Markdown punctuation, so the author reviews it. What happens to translations when the original text changes is in [Surveys invariants](../Surveys.md#invariants).
 
 ## Related Features
 
