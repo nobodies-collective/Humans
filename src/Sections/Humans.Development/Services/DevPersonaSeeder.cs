@@ -37,8 +37,6 @@ internal sealed class DevPersonaSeeder(
     RoleCatalog catalog,
     ILogger<DevPersonaSeeder> logger)
 {
-    private static readonly Guid CoordinatorDepartmentId = PersonaGuid("team:coordinator-department");
-    private static readonly Guid CoordinatorSubteamId = PersonaGuid("team:coordinator-subteam");
     private const string PersonaFakeReason = "Dev persona, auto-seeded";
 
     /// <summary>Returns the resolved user id: legacy personas keep their old hardcoded GUIDs.</summary>
@@ -310,7 +308,6 @@ internal sealed class DevPersonaSeeder(
     public async Task EnsureBarrioCampAsync(string personaSlug, Guid leadUserId)
     {
         var campSlug = personaSlug[..^"-lead".Length];
-        var campId = PersonaGuid($"camp:{campSlug}");
         var campName = campSlug.Replace('-', ' ');
         campName = string.Concat(campName[..1].ToUpperInvariant(), campName.AsSpan(1));
 
@@ -321,7 +318,7 @@ internal sealed class DevPersonaSeeder(
             return;
         }
 
-        var camp = await campService.GetCampByIdAsync(campId);
+        var camp = await campService.GetCampBySlugAsync(campSlug);
         var created = false;
 
         if (camp is null)
@@ -351,12 +348,11 @@ internal sealed class DevPersonaSeeder(
                 isSwissCamp: false,
                 timesAtNowhere: 0,
                 seasonData,
-                eventSettingsId,
-                plannedId: campId);
+                eventSettingsId);
 
             logger.LogInformation("DEV: seeded camp {Slug}", campSlug);
             created = true;
-            camp = await campService.GetCampByIdAsync(campId);
+            camp = await campService.GetCampBySlugAsync(campSlug);
         }
 
         if (camp is null)
@@ -379,7 +375,7 @@ internal sealed class DevPersonaSeeder(
                     campSlug, eventSettingsId, ex.Message);
             }
 
-            camp = await campService.GetCampByIdAsync(campId);
+            camp = await campService.GetCampBySlugAsync(campSlug);
             if (camp is null)
             {
                 logger.LogError("DEV: failed to resolve barrio camp {Slug} after season creation", campSlug);
@@ -452,19 +448,18 @@ internal sealed class DevPersonaSeeder(
         var now = clock.GetCurrentInstant();
         var changed = false;
 
-        var department = await teamService.GetTeamAsync(CoordinatorDepartmentId);
+        var department = await teamService.GetTeamBySlugAsync("dev-test-department");
         if (department is null)
         {
             department = await teamSeeding.CreateTeamAsync(
                 "Dev Test Department",
                 "Test department for coordinator e2e tests",
                 requiresApproval: true,
-                cancellationToken: default,
-                plannedId: CoordinatorDepartmentId);
+                cancellationToken: default);
             changed = true;
         }
 
-        var subTeam = await teamService.GetTeamAsync(CoordinatorSubteamId);
+        var subTeam = await teamService.GetTeamBySlugAsync("dev-test-subteam");
         if (subTeam is null)
         {
             subTeam = await teamSeeding.CreateTeamAsync(
@@ -472,8 +467,7 @@ internal sealed class DevPersonaSeeder(
                 "Test sub-team for coordinator e2e tests",
                 requiresApproval: true,
                 parentTeamId: department.Id,
-                cancellationToken: default,
-                plannedId: CoordinatorSubteamId);
+                cancellationToken: default);
             changed = true;
         }
 

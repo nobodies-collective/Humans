@@ -261,90 +261,11 @@ public class DevPersonaSeederTests
     }
 
     [HumansFact]
-    public async Task EnsureBarrioCampAsync_RenamedFixture_PreservesOwnership()
-    {
-        var lead = Guid.NewGuid();
-        var eventId = Guid.NewGuid();
-        var unrelatedId = Guid.NewGuid();
-        var unrelated = new CampInfo(unrelatedId, "barrio-1", "other@localhost", "+34 600 000 000", false, 0,
-            [MakePersonaSeason(unrelatedId, eventId)]);
-        var camps = new Dictionary<Guid, CampInfo> { [unrelated.Id] = unrelated };
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => new CampSettingsInfo(2026, []) { ActiveEventSettingsId = eventId });
-        _camps.GetCampByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => camps.GetValueOrDefault(call.Arg<Guid>()));
-        _camps.GetCampBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(call => camps.Values.FirstOrDefault(c => string.Equals(c.Slug, call.Arg<string>(), StringComparison.Ordinal)));
-        _campSeeding.CreateCampForSeedAsync(default, default!, default!, default!, default, default, default!, default)
-            .ReturnsForAnyArgs(call =>
-            {
-                var id = call.ArgAt<Guid?>(9) ?? Guid.NewGuid();
-                camps[id] = new CampInfo(id, "barrio-1-2", "fixture@localhost", "+34 600 000 000", false, 0,
-                    [MakePersonaSeason(id, call.ArgAt<Guid>(7))]);
-                return id;
-            });
-        _campSeeding.WhenForAnyArgs(x => x.OptInToSeasonAsync(default, default))
-            .Do(call =>
-            {
-                var camp = camps[call.ArgAt<Guid>(0)];
-                camps[camp.Id] = camp with { Seasons = [.. camp.Seasons, MakePersonaSeason(camp.Id, call.ArgAt<Guid>(1))] };
-            });
-        _campSeeding.WhenForAnyArgs(x => x.ApproveSeasonAsync(default, default, default))
-            .Do(call =>
-            {
-                var seasonId = call.ArgAt<Guid>(0);
-                var camp = camps.Values.Single(c => c.Seasons.Any(s => s.Id == seasonId));
-                camps[camp.Id] = camp with
-                {
-                    Seasons = [.. camp.Seasons.Select(s => s.Id == seasonId ? s with { Status = CampSeasonStatus.Active } : s)],
-                };
-            });
-        _campRoles.GetDefinitionIdBySlugAsync(CampSeedRoles.CampLeadSlug, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
-        _campSeeding.WhenForAnyArgs(x => x.AddMemberWithRoleAsync(default, default, default, default))
-            .Do(call =>
-            {
-                var camp = camps[call.ArgAt<Guid>(0)];
-                camps[camp.Id] = camp with
-                {
-                    Seasons = [.. camp.Seasons.Select(s => s.EventSettingsId == eventId
-                        ? s with { LeadUserIds = [call.ArgAt<Guid>(2)] } : s)],
-                };
-            });
-        var sut = BuildSut();
-
-        await sut.EnsureBarrioCampAsync("barrio-1-lead", lead);
-
-        camps[unrelatedId].Should().Be(unrelated);
-        var fixture = camps.Values.Single(c => c.Id != unrelatedId);
-        fixture.GetSeasonForEvent(eventId)!.Status.Should().Be(CampSeasonStatus.Active);
-        fixture.IsLead(lead).Should().BeTrue();
-        camps[fixture.Id] = fixture with { Slug = "renamed-fixture" };
-        eventId = Guid.NewGuid();
-
-        await sut.EnsureBarrioCampAsync("barrio-1-lead", lead);
-
-        camps.Should().HaveCount(2);
-        camps[unrelatedId].Should().Be(unrelated);
-        var reseeded = camps[fixture.Id];
-        reseeded.Slug.Should().Be("renamed-fixture");
-        reseeded.GetSeasonForEvent(eventId)!.Status.Should().Be(CampSeasonStatus.Active);
-        reseeded.Seasons.Should().HaveCount(2);
-    }
-
-    private static CampSeasonInfo MakePersonaSeason(Guid campId, Guid eventId) => new(
-        Guid.NewGuid(), campId, 2026, null, "Barrio", "Demo", "en", [], CampSeasonStatus.Pending,
-        YesNoMaybe.Yes, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
-        { EventSettingsId = eventId };
-
-    [HumansFact]
-    public async Task EnsureCoordinatorTeamsAsync_RenamedFixtures_PreservesOwnership()
+    public async Task EnsureCoordinatorTeamsAsync_Department_SeedsRolesCoordinator()
     {
         var coordinator = Guid.NewGuid();
-        var department = Team("renamed-department") with { Id = DevPersonaSeeder.PersonaGuid("team:coordinator-department") };
-        var subTeam = Team("renamed-subteam") with { Id = DevPersonaSeeder.PersonaGuid("team:coordinator-subteam") };
-        _teams.GetTeamAsync(department.Id, Arg.Any<CancellationToken>()).Returns(department);
-        _teams.GetTeamAsync(subTeam.Id, Arg.Any<CancellationToken>()).Returns(subTeam);
-        _teams.GetTeamBySlugAsync("dev-test-department", Arg.Any<CancellationToken>()).Returns(Team("dev-test-department"));
+        var department = Team("dev-test-department");
+        _teams.GetTeamBySlugAsync("dev-test-department", Arg.Any<CancellationToken>()).Returns(department);
         _teams.GetTeamBySlugAsync("dev-test-subteam", Arg.Any<CancellationToken>()).Returns(Team("dev-test-subteam"));
 
         await BuildSut().EnsureCoordinatorTeamsAsync(coordinator);
@@ -352,10 +273,6 @@ public class DevPersonaSeederTests
         await _roleSeeding.Received(1).SeedCoordinatorsAsync(
             TeamOwner.Of(department.Id), Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { coordinator })),
             Arg.Any<CancellationToken>());
-        await _teamSeeding.Received(1).AddSeededMemberAsync(department.Id, coordinator,
-            TeamMemberRole.Coordinator, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-        await _teamSeeding.Received(1).AddSeededMemberAsync(subTeam.Id, coordinator,
-            TeamMemberRole.Member, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
     }
 
     private static TeamInfo Team(string slug) => new(

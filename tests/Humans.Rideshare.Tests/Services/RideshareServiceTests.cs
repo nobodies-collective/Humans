@@ -86,8 +86,6 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         trips[0].LinkedTripId.Should().Be(trips[1].Id);
         trips[1].LinkedTripId.Should().Be(trips[0].Id);
         snapshot.Requests.Count(r => made.ContainsValue(r.Id)).Should().Be(2);
-        await AuditLog.Received(1).LogAsync(RideshareAuditActions.RideshareOfferCreated, nameof(RideshareTrip),
-            Arg.Any<Guid>(), Arg.Any<string>(), crowd[DemoCast.HumanKey(11)]);
         await RouteProvider.Received(2).GetRouteGeoJsonAsync(Arg.Any<IReadOnlyList<GeoPoint>>(), Arg.Any<CancellationToken>());
         Notifications.ReceivedCalls().Should().BeEmpty();
 
@@ -100,8 +98,6 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         retired.Trips.Single(t => t.Id == unrelatedTrip.Id).Status.Should().Be(TripStatus.Active);
         retired.Requests.Single(r => r.Id == unrelatedRequest.Id).Status.Should().Be(RequestStatus.Active);
         retired.Settings.Should().Be(originalSettings);
-        await AuditLog.Received(2).LogAsync(RideshareAuditActions.RideshareOfferCancelled, nameof(RideshareTrip),
-            Arg.Any<Guid>(), Arg.Any<string>(), crowd[DemoCast.HumanKey(11)]);
         await using var stored = OpenContext();
         (await stored.Trips.CountAsync()).Should().Be(3);
         (await stored.Requests.CountAsync()).Should().Be(3);
@@ -168,10 +164,6 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         foreach (var notice in notices)
             notice.GetArguments()[4].Should().BeAssignableTo<IReadOnlyList<Guid>>().Which
                 .Should().OnlyContain(id => crowd.Values.Contains(id));
-        await AuditLog.Received(5).LogAsync(RideshareAuditActions.RideshareInterestCreated, nameof(RideshareInterest),
-            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>());
-        await AuditLog.Received(1).LogAsync(RideshareAuditActions.RideshareInterestAccepted, nameof(RideshareInterest),
-            Arg.Any<Guid>(), Arg.Any<string>(), crowd[DemoCast.HumanKey(11)]);
 
         await story.RetireAsync(world, CancellationToken.None);
         await story.RetireAsync(world, CancellationToken.None);

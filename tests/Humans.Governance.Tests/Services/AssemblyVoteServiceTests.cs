@@ -104,29 +104,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         model.Title.Keys.Should().BeEquivalentTo(CultureCatalog.SupportedCultureCodes);
         _fx.Email.ReceivedCalls().Should().BeEmpty();
         _fx.Notifications.ReceivedCalls().Should().BeEmpty();
-        var saved = (await _fx.Service.GetDraftAsync(id))!;
-        var previousTitle = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["en"] = seats == 1 ? "Election of the Secretary" : "Election of two Vocales",
-            ["es"] = seats == 1 ? "Elección de la Secretaría" : "Elección de dos Vocales",
-        };
-        var legacy = saved with { Title = previousTitle, InfoUrl = "https://example.org/tester-notes" };
-        (await _fx.Service.UpdateDraftAsync(id, legacy, world.ActorUserId)).Should().Be(AssemblyVoteActionResult.Ok);
-
-        await story.TellAsync(world, CancellationToken.None);
-        var repaired = (await _fx.Service.GetDraftAsync(id))!;
-        repaired.Title.Should().BeEquivalentTo(saved.Title);
-        repaired.InfoUrl.Should().Be(legacy.InfoUrl);
-        repaired.Options.Should().BeEquivalentTo(saved.Options);
-        ((AssemblyVoteDraftFormViewModel)((ViewResult)await controller.Edit(id)).Model!).Role.Should().Be(role);
-        var editedTitle = new Dictionary<string, string>(repaired.Title, StringComparer.OrdinalIgnoreCase) { ["en"] = "Tester election" };
-        (await _fx.Service.UpdateDraftAsync(id, repaired with { Title = editedTitle }, world.ActorUserId))
-            .Should().Be(AssemblyVoteActionResult.Ok);
-
-        await story.TellAsync(world, CancellationToken.None);
-        (await _fx.Service.GetDraftAsync(id))!.Title.Should().BeEquivalentTo(editedTitle);
-        (await _fx.Service.GetAllForAdminAsync()).Should().HaveCount(4);
-        _fx.Email.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

@@ -35,6 +35,8 @@ internal static class PersonSearchMatcher
         if (fields == PersonSearchFields.None || !user.IsSearchable)
             return null;
 
+        var p = user.Profile!;
+
         var q = query.Trim();
         if (q.Length == 0)
             return null;
@@ -63,66 +65,59 @@ internal static class PersonSearchMatcher
             return new PersonSearchMatch(
                 Label("Users_Profile_LegalName"), null, null, ScoreNameTier(Fold(user.FullName), foldedQuery));
 
-        if (includeBio && MatchBio(user, q, foldedQuery) is { } bioMatch)
-            return bioMatch;
-
-        return includeAdmin ? MatchAdmin(user, foldedQuery) : null;
-    }
-
-    // Bio bucket: public long-form + CV + AllActiveProfiles ContactFields + publicly-exposed emails.
-    private static PersonSearchMatch? MatchBio(UserInfo user, string query, string foldedQuery)
-    {
-        var p = user.Profile!;
-        if (FoldedContains(p.City, foldedQuery))
-            return new PersonSearchMatch(Label("Users_ProfileEdit_City"), p.City, null, ScoreOtherField);
-
-        if (FoldedContains(p.ContributionInterests, foldedQuery))
-            return new PersonSearchMatch(Label("Users_Search_Interests"), Snippet(p.ContributionInterests, query), null, ScoreOtherField);
-
-        if (FoldedContains(p.Bio, foldedQuery))
-            return new PersonSearchMatch(Label("Users_Profile_Bio"), Snippet(p.Bio, query), null, ScoreOtherField);
-
-        if (FoldedContains(p.Pronouns, foldedQuery))
-            return new PersonSearchMatch(Label("Users_Search_Pronouns"), p.Pronouns, null, ScoreOtherField);
-
-        var historyMatch = p.VolunteerHistory
-            .Where(v => FoldedContains(v.EventName, foldedQuery) || FoldedContains(v.Description, foldedQuery))
-            .MaxBy(v => v.Date);
-        if (historyMatch is not null)
-            return new PersonSearchMatch(Label("Users_Profile_BurnerCV"), historyMatch.EventName, null, ScoreOtherField);
-
-        var publicContactMatch = p.ContactFields
-            .Where(cf => cf.Visibility == ContactFieldVisibility.AllActiveProfiles && FoldedContains(cf.Value, foldedQuery))
-            .MinBy(cf => cf.DisplayOrder);
-        if (publicContactMatch is not null)
-            return new PersonSearchMatch(DisplayLabel(publicContactMatch), publicContactMatch.Value, null, ScoreOtherField);
-
-        foreach (var email in user.UserEmails)
+        // Bio bucket: public long-form + CV + AllActiveProfiles ContactFields + publicly-exposed emails.
+        if (includeBio)
         {
-            if (email.IsVerified &&
-                email.Visibility == ContactFieldVisibility.AllActiveProfiles &&
-                FoldedContains(email.Email, foldedQuery))
-                return new PersonSearchMatch(Label("Enum_ContactFieldType_Email"), null, email.Email, ScoreOtherField);
-        }
-        return null;
-    }
+            if (FoldedContains(p.City, foldedQuery))
+                return new PersonSearchMatch(Label("Users_ProfileEdit_City"), p.City, null, ScoreOtherField);
 
-    // Admin bucket: all verified emails + non-public ContactFields. Admin/board only.
-    private static PersonSearchMatch? MatchAdmin(UserInfo user, string foldedQuery)
-    {
-        var p = user.Profile!;
-        foreach (var email in user.AllVerifiedEmails)
-        {
-            if (FoldedContains(email, foldedQuery))
-                return new PersonSearchMatch(Label("Enum_ContactFieldType_Email"), null, email, ScoreOtherField);
+            if (FoldedContains(p.ContributionInterests, foldedQuery))
+                return new PersonSearchMatch(Label("Users_Search_Interests"), Snippet(p.ContributionInterests, q), null, ScoreOtherField);
+
+            if (FoldedContains(p.Bio, foldedQuery))
+                return new PersonSearchMatch(Label("Users_Profile_Bio"), Snippet(p.Bio, q), null, ScoreOtherField);
+
+            if (FoldedContains(p.Pronouns, foldedQuery))
+                return new PersonSearchMatch(Label("Users_Search_Pronouns"), p.Pronouns, null, ScoreOtherField);
+
+            var historyMatch = p.VolunteerHistory
+                .Where(v => FoldedContains(v.EventName, foldedQuery) || FoldedContains(v.Description, foldedQuery))
+                .MaxBy(v => v.Date);
+            if (historyMatch is not null)
+                return new PersonSearchMatch(Label("Users_Profile_BurnerCV"), historyMatch.EventName, null, ScoreOtherField);
+
+            var publicContactMatch = p.ContactFields
+                .Where(cf => cf.Visibility == ContactFieldVisibility.AllActiveProfiles && FoldedContains(cf.Value, foldedQuery))
+                .MinBy(cf => cf.DisplayOrder);
+            if (publicContactMatch is not null)
+                return new PersonSearchMatch(DisplayLabel(publicContactMatch), publicContactMatch.Value, null, ScoreOtherField);
+
+            foreach (var email in user.UserEmails)
+            {
+                if (email.IsVerified &&
+                    email.Visibility == ContactFieldVisibility.AllActiveProfiles &&
+                    FoldedContains(email.Email, foldedQuery))
+                    return new PersonSearchMatch(Label("Enum_ContactFieldType_Email"), null, email.Email, ScoreOtherField);
+            }
         }
 
-        // Public ContactFields are handled in the Bio bucket; Admin covers the remainder.
-        var privateContactMatch = p.ContactFields
-            .Where(cf => cf.Visibility != ContactFieldVisibility.AllActiveProfiles && FoldedContains(cf.Value, foldedQuery))
-            .MinBy(cf => cf.DisplayOrder);
-        if (privateContactMatch is not null)
-            return new PersonSearchMatch(DisplayLabel(privateContactMatch), privateContactMatch.Value, privateContactMatch.Value, ScoreOtherField);
+        // Admin bucket: all verified emails + non-public ContactFields. Admin/board only.
+        if (includeAdmin)
+        {
+            foreach (var email in user.AllVerifiedEmails)
+            {
+                if (FoldedContains(email, foldedQuery))
+                    return new PersonSearchMatch(Label("Enum_ContactFieldType_Email"), null, email, ScoreOtherField);
+            }
+
+            // Public ContactFields are handled in the Bio bucket; Admin covers the remainder.
+            var privateContactMatch = p.ContactFields
+                .Where(cf => cf.Visibility != ContactFieldVisibility.AllActiveProfiles && FoldedContains(cf.Value, foldedQuery))
+                .MinBy(cf => cf.DisplayOrder);
+            if (privateContactMatch is not null)
+                return new PersonSearchMatch(DisplayLabel(privateContactMatch), privateContactMatch.Value, privateContactMatch.Value, ScoreOtherField);
+        }
+
         return null;
     }
 

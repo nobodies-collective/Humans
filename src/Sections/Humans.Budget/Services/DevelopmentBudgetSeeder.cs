@@ -16,7 +16,7 @@ internal sealed class DevelopmentBudgetSeeder(
     private static readonly BudgetTeamSeed[] TeamSeeds =
     [
         new(
-            Id: new Guid("32c12dae-6299-49eb-8473-58d85d9d0845"),
+            Slug: "demo-kitchen",
             Name: "Demo Kitchen",
             Description: "Food, water, and volunteer hydration operations.",
             AllocatedAmount: -55199.22m,
@@ -29,7 +29,7 @@ internal sealed class DevelopmentBudgetSeeder(
                 new("Water station consumables", -4932.96m, "Cups, filtration cartridges, and cleaning supplies.", new LocalDate(2026, 7, 6), 21),
             ]),
         new(
-            Id: new Guid("ce7fcbd7-5364-4ce1-9c38-9d17146f9815"),
+            Slug: "demo-site-ops",
             Name: "Demo Site Ops",
             Description: "Core site readiness, lighting, fencing, and directional systems.",
             AllocatedAmount: -82111.96m,
@@ -42,7 +42,7 @@ internal sealed class DevelopmentBudgetSeeder(
                 new("Tooling and repairs", -7805.32m, "Consumables and small repairs during build week.", new LocalDate(2026, 7, 2), 21),
             ]),
         new(
-            Id: new Guid("23672054-6f2b-4fab-86cb-12337663b464"),
+            Slug: "demo-welfare",
             Name: "Demo Welfare",
             Description: "Shade, wellbeing, first aid, and volunteer care.",
             AllocatedAmount: -37215.76m,
@@ -55,7 +55,7 @@ internal sealed class DevelopmentBudgetSeeder(
                 new("Volunteer wellbeing budget", -5682.27m, "Hot-weather extras and crew decompression supplies.", new LocalDate(2026, 7, 9), 21),
             ]),
         new(
-            Id: new Guid("a327d076-ff1b-4966-8c9b-1a851db44eeb"),
+            Slug: "demo-build-crew",
             Name: "Demo Build Crew",
             Description: "Build and strike materials, fixings, and shared fabrication support.",
             AllocatedAmount: -64471.94m,
@@ -225,8 +225,8 @@ internal sealed class DevelopmentBudgetSeeder(
 
         foreach (var teamSeed in TeamSeeds)
         {
-            var team = await teamService.GetTeamAsync(teamSeed.Id, cancellationToken)
-                ?? throw new InvalidOperationException($"Budget demo team {teamSeed.Id} not found after seeding");
+            var team = await teamService.GetTeamBySlugAsync(teamSeed.Slug, cancellationToken)
+                ?? throw new InvalidOperationException($"Team with slug '{teamSeed.Slug}' not found after seeding");
 
             var category = departmentGroup.Categories.FirstOrDefault(c => c.TeamId == team.Id);
             if (category is null)
@@ -299,12 +299,12 @@ internal sealed class DevelopmentBudgetSeeder(
         Action onCreated,
         Action onUpdated)
     {
-        var existing = await teamService.GetTeamAsync(seed.Id, cancellationToken);
+        var existing = await teamService.GetTeamBySlugAsync(seed.Slug, cancellationToken);
 
         if (existing is null)
         {
             var team = await teamSeeding.CreateTeamAsync(
-                seed.Name, seed.Description, requiresApproval: true, cancellationToken: cancellationToken, plannedId: seed.Id);
+                seed.Name, seed.Description, requiresApproval: true, cancellationToken: cancellationToken);
 
             await teamSeeding.UpdateTeamAsync(
                 team.Id, team.Name, team.Description, team.RequiresApproval, isActive: true,
@@ -370,7 +370,7 @@ internal sealed class DevelopmentBudgetSeeder(
     }
 
     private sealed record BudgetTeamSeed(
-        Guid Id,
+        string Slug,
         string Name,
         string Description,
         decimal AllocatedAmount,

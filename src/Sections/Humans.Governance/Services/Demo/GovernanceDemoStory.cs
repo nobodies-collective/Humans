@@ -64,7 +64,7 @@ internal sealed class GovernanceDemoStory(
         foreach (var item in Items(people))
         {
             order++;
-            var voteId = await world.EnsureAsync(
+            await world.EnsureAsync(
                 ItemKeyPrefix + item.Slug,
                 async (id, token) => await votes.GetDraftAsync(id, token) is not null,
                 async (planned, token) => (await votes.CreateDraftAsync(
@@ -75,14 +75,6 @@ internal sealed class GovernanceDemoStory(
                     world.ActorUserId, planned, token)).VoteId
                     ?? throw new InvalidOperationException($"Could not make the demo agenda item '{item.Slug}'."),
                 ct);
-            if (item.PreviousTitle is { } previous && await votes.GetDraftAsync(voteId, ct) is { } draft
-                && draft.Title.Count == previous.Count && previous.All(pair =>
-                    draft.Title.TryGetValue(pair.Key, out var value) && string.Equals(value, pair.Value, StringComparison.Ordinal)))
-            {
-                var result = await votes.UpdateDraftAsync(voteId, draft with { Title = item.Title }, world.ActorUserId, ct);
-                if (result != AssemblyVoteActionResult.Ok)
-                    world.Report($"governance: demo election '{item.Slug}' kept its previous title: {result}.");
-            }
         }
 
         var applicantId = crowd.GetValueOrDefault(DemoCast.HumanKey(ApplicantCastNumber));
@@ -142,14 +134,12 @@ internal sealed class GovernanceDemoStory(
             RoleTitle("Secretary"),
             Localized("The Asociados elect the Secretary of the Board. Rank the candidates you support.",
                 "Los Asociados eligen la Secretaría de la Junta. Ordena las candidaturas que apoyas."),
-            Candidates(people, "ana", "ben", "carla"), Seats: 1,
-            PreviousTitle: Localized("Election of the Secretary", "Elección de la Secretaría")),
+            Candidates(people, "ana", "ben", "carla"), Seats: 1),
         new("vocales", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
             RoleTitle("Vocal"),
             Localized("The Asociados elect two Vocales. Whoever is elected Secretary cannot also take a Vocal seat.",
                 "Los Asociados eligen dos Vocales. Quien salga elegido Secretaría no puede ocupar también una vocalía."),
-            Candidates(people, "ben", "carla", "dani", "eli"), Seats: 2,
-            PreviousTitle: Localized("Election of two Vocales", "Elección de dos Vocales")),
+            Candidates(people, "ben", "carla", "dani", "eli"), Seats: 2),
         new("budget", AssemblyVoteKind.YesNo, RequiredMajority.Simple,
             Localized("Approval of the budget", "Aprobación del presupuesto"),
             Localized("The Board proposes the budget for the coming year. See the linked spreadsheet.",
@@ -193,8 +183,7 @@ internal sealed class GovernanceDemoStory(
         Dictionary<string, string> Title,
         Dictionary<string, string> Text,
         IReadOnlyList<AssemblyVoteDraftOption>? Options = null,
-        int? Seats = null,
-        IReadOnlyDictionary<string, string>? PreviousTitle = null)
+        int? Seats = null)
     {
         public IReadOnlyList<AssemblyVoteDraftOption> Options { get; } = Options ?? [];
     }

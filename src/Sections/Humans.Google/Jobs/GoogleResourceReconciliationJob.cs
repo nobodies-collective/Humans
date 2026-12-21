@@ -123,8 +123,29 @@ internal sealed class GoogleResourceReconciliationJob(
 
                     foreach (var report in settingsResult.Reports.Where(r => r.HasDrift))
                     {
-                        groupSettingsCorrected += await RemediateSettingsAsync(
-                            report.GroupEmail, phaseFailures, cancellationToken);
+                        try
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+                            var remediation = await googleSyncService.RemediateGroupSettingsAsync(report.GroupEmail, cancellationToken);
+                            if (remediation.Succeeded)
+                            {
+                                groupSettingsCorrected++;
+                                logger.LogInformation("Auto-remediated settings drift for group '{GroupEmail}'", report.GroupEmail);
+                            }
+                            else
+                            {
+                                if (!phaseFailures.Contains(GroupSettingsPhase))
+                                    phaseFailures.Add(GroupSettingsPhase);
+                                logger.LogError("Failed to auto-remediate settings for group '{GroupEmail}': {ErrorMessage}",
+                                    report.GroupEmail, remediation.ErrorMessage);
+                            }
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                        {
+                            if (!phaseFailures.Contains(GroupSettingsPhase))
+                                phaseFailures.Add(GroupSettingsPhase);
+                            logger.LogError(ex, "Failed to auto-remediate settings for group '{GroupEmail}'", report.GroupEmail);
+                        }
                     }
                 }
             }
@@ -143,36 +164,6 @@ internal sealed class GoogleResourceReconciliationJob(
         }
 
         Report(phaseFailures, inheritanceCorrected, groupSettingsCorrected, completed: true);
-    }
-
-    private async Task<int> RemediateSettingsAsync(
-        string groupEmail, List<string> phaseFailures, CancellationToken cancellationToken)
-    {
-        var corrected = 0;
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var remediation = await googleSyncService.RemediateGroupSettingsAsync(groupEmail, cancellationToken);
-            if (remediation.Succeeded)
-            {
-                corrected++;
-                logger.LogInformation("Auto-remediated settings drift for group '{GroupEmail}'", groupEmail);
-            }
-            else
-            {
-                if (!phaseFailures.Contains(GroupSettingsPhase))
-                    phaseFailures.Add(GroupSettingsPhase);
-                logger.LogError("Failed to auto-remediate settings for group '{GroupEmail}': {ErrorMessage}",
-                    groupEmail, remediation.ErrorMessage);
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-        {
-            if (!phaseFailures.Contains(GroupSettingsPhase))
-                phaseFailures.Add(GroupSettingsPhase);
-            logger.LogError(ex, "Failed to auto-remediate settings for group '{GroupEmail}'", groupEmail);
-        }
-        return corrected;
     }
 
     private void Report(IReadOnlyCollection<string> phaseFailures, int inheritanceCorrected, int groupSettingsCorrected, bool completed)

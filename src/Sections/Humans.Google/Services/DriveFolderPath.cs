@@ -26,20 +26,65 @@ internal static class DriveFolderPath
 
         for (var depth = 0; depth < maxDepth; depth++)
         {
-            var segment = await ReadSegmentAsync(
-                drivePermissions, currentId, knownDriveId, logger, ct, depth == 0 ? initialFile : null);
-            if (segment is null)
-                return null;
+            var isDriveRoot = knownDriveId is not null && string.Equals(currentId, knownDriveId, StringComparison.Ordinal);
+            SharedDriveMetadataResult? driveResult = null;
+            DriveFileMetadata? file = null;
+            var hasParent = false;
+            if (!isDriveRoot)
+            {
+                var fileResult = depth == 0 && initialFile is not null
+                    ? new DriveFileMetadataResult(initialFile, null)
+                    : await drivePermissions.GetFileAsync(currentId, ct);
+                if (fileResult.File is null)
+                {
+                    if (fileResult.Error?.StatusCode == 404)
+                        logger.LogWarning("Drive folder {GoogleId} not found", currentId);
+                    return null;
+                }
 
-            knownDriveId = segment.Value.DriveId;
-            segments.Add(segment.Value.Name);
-            if (segment.Value.ParentId is null)
+                file = fileResult.File;
+                // Items under a drive all report it; the root may not, so carry it up from the leaf.
+                knownDriveId = !string.IsNullOrEmpty(file.DriveId) ? file.DriveId : knownDriveId;
+                hasParent = file.Parents is { Count: > 0 };
+                isDriveRoot = knownDriveId is not null && string.Equals(currentId, knownDriveId, StringComparison.Ordinal);
+                if (!isDriveRoot && !hasParent && knownDriveId is null)
+                {
+                    // Parentless and unlabelled: only drives.get distinguishes a drive root from an orphan.
+                    // A 403 may be a rate limit; only "not a drive" (400/404) keeps the folder's own name.
+                    driveResult = await drivePermissions.GetSharedDriveAsync(currentId, ct);
+                    isDriveRoot = driveResult.Drive is not null;
+                    if (!isDriveRoot && driveResult.Error is { StatusCode: not (400 or 404) })
+                        return null;
+                }
+            }
+
+            if (isDriveRoot)
+            {
+                driveResult ??= await drivePermissions.GetSharedDriveAsync(currentId, ct);
+                if (driveResult.Drive?.Name is not { Length: > 0 } driveName)
+                {
+                    logger.LogWarning(
+                        "Shared Drive {DriveId} name unavailable (HTTP {StatusCode}); not resolving the path",
+                        currentId, driveResult.Error?.StatusCode);
+                    return null;
+                }
+
+                segments.Add(driveName);
+                reachedRoot = true;
+                break;
+            }
+
+            if (file?.Name is null)
+                return null;
+            segments.Add(file.Name);
+
+            if (!hasParent)
             {
                 reachedRoot = true;
                 break;
             }
 
-            currentId = segment.Value.ParentId;
+            currentId = file.Parents![0];
         }
 
         // A failed read or bounded walk must not overwrite a known full path with a suffix.
@@ -48,60 +93,5 @@ internal static class DriveFolderPath
 
         segments.Reverse();
         return string.Join(Separator, segments);
-    }
-
-    private static async Task<(string Name, string? ParentId, string? DriveId)?> ReadSegmentAsync(
-        IGoogleDrivePermissionsClient drivePermissions, string currentId, string? knownDriveId, ILogger logger,
-        CancellationToken ct, DriveFileMetadata? leaf)
-    {
-        var isDriveRoot = knownDriveId is not null && string.Equals(currentId, knownDriveId, StringComparison.Ordinal);
-        SharedDriveMetadataResult? driveResult = null;
-        DriveFileMetadata? file = null;
-        var hasParent = false;
-        if (!isDriveRoot)
-        {
-            var fileResult = leaf is not null
-                ? new DriveFileMetadataResult(leaf, null)
-                : await drivePermissions.GetFileAsync(currentId, ct);
-            if (fileResult.File is null)
-            {
-                if (fileResult.Error?.StatusCode == 404)
-                    logger.LogWarning("Drive folder {GoogleId} not found", currentId);
-                return null;
-            }
-
-            file = fileResult.File;
-            // Items under a drive all report it; the root may not, so carry it up from the leaf.
-            knownDriveId = !string.IsNullOrEmpty(file.DriveId) ? file.DriveId : knownDriveId;
-            hasParent = file.Parents is { Count: > 0 };
-            isDriveRoot = knownDriveId is not null && string.Equals(currentId, knownDriveId, StringComparison.Ordinal);
-            if (!isDriveRoot && !hasParent && knownDriveId is null)
-            {
-                // Parentless and unlabelled: only drives.get distinguishes a drive root from an orphan.
-                // A 403 may be a rate limit; only "not a drive" (400/404) keeps the folder's own name.
-                driveResult = await drivePermissions.GetSharedDriveAsync(currentId, ct);
-                isDriveRoot = driveResult.Drive is not null;
-                if (!isDriveRoot && driveResult.Error is { StatusCode: not (400 or 404) })
-                    return null;
-            }
-        }
-
-        if (isDriveRoot)
-        {
-            driveResult ??= await drivePermissions.GetSharedDriveAsync(currentId, ct);
-            if (driveResult.Drive?.Name is not { Length: > 0 } driveName)
-            {
-                logger.LogWarning(
-                    "Shared Drive {DriveId} name unavailable (HTTP {StatusCode}); not resolving the path",
-                    currentId, driveResult.Error?.StatusCode);
-                return null;
-            }
-
-            return (driveName, null, knownDriveId);
-        }
-
-        if (file?.Name is null)
-            return null;
-        return (file.Name, hasParent ? file.Parents![0] : null, knownDriveId);
     }
 }

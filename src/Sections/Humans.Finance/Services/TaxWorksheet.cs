@@ -41,7 +41,15 @@ internal static class TaxWorksheet
             int quarter = Quarter(day);
             active.Add(quarter);
             var entry = group.ToList();
-            TrackSalesVat(day, entry, grossSales, salesVat);
+            if (day.Year == SplitYear)
+            {
+                foreach (var line in entry.Where(l => l.AccountNum is 72100001 or 75900001))
+                {
+                    if (line.Credit > line.Debit) grossSales.Add((day.Month, line.AccountNum));
+                    if (entry.Any(l => l.AccountNum / 100000 == 477 && l.Debit != l.Credit))
+                        salesVat.Add((day.Month, line.AccountNum));
+                }
+            }
             if (entry.Sum(l => l.Debit - l.Credit) != 0m)
             {
                 // A missing line may be the only VAT or withholding posting in the entry.
@@ -93,35 +101,7 @@ internal static class TaxWorksheet
                 Sum(Part.Withholding, hasWithheld && !invalidWithholding.Contains(q))));
         }
 
-        var detail = BuildBreakdown(rows);
-        if (rows.All(r => r.Part == Part.Excluded))
-            warnings.Add("No tax activity identified. Check the registers, including zero-rated operations and payments without retention.");
-        decimal? Total(Func<TaxQuarter, decimal?> select) => quarters.All(q => select(q).HasValue) ? quarters.Sum(select) : null;
-        return period with
-        {
-            Warnings = warnings,
-            Boxes = Boxes(Total(q => q.Output), Total(q => q.Input), Total(q => q.Retained)),
-            Breakdown = detail,
-            Quarters = quarters,
-        };
-    }
-
-    private static void TrackSalesVat(LocalDate day, List<HoldedLedgerLineInfo> entry,
-        HashSet<(int Month, int Account)> grossSales, HashSet<(int Month, int Account)> salesVat)
-    {
-        if (day.Year == SplitYear)
-        {
-            foreach (var line in entry.Where(l => l.AccountNum is 72100001 or 75900001))
-            {
-                if (line.Credit > line.Debit) grossSales.Add((day.Month, line.AccountNum));
-                if (entry.Any(l => l.AccountNum / 100000 == 477 && l.Debit != l.Credit))
-                    salesVat.Add((day.Month, line.AccountNum));
-            }
-        }
-    }
-
-    private static List<TaxBreakdown> BuildBreakdown(List<Line> rows) =>
-        [.. rows.GroupBy(r => (r.Part, r.Boxes, r.Label))
+        var detail = rows.GroupBy(r => (r.Part, r.Boxes, r.Label))
             .OrderBy(g => g.Key.Part).ThenBy(g => g.Key.Boxes, StringComparer.Ordinal)
             .Select(g =>
             {
@@ -138,7 +118,18 @@ internal static class TaxWorksheet
                 return new TaxBreakdown(heading, g.Key.Boxes, g.Key.Label,
                     postings.All(p => p.Basis.HasValue) ? postings.Sum(p => p.Basis) : null,
                     postings.Sum(p => p.Tax), postings);
-            })];
+            }).ToList();
+        if (rows.All(r => r.Part == Part.Excluded))
+            warnings.Add("No tax activity identified. Check the registers, including zero-rated operations and payments without retention.");
+        decimal? Total(Func<TaxQuarter, decimal?> select) => quarters.All(q => select(q).HasValue) ? quarters.Sum(select) : null;
+        return period with
+        {
+            Warnings = warnings,
+            Boxes = Boxes(Total(q => q.Output), Total(q => q.Input), Total(q => q.Retained)),
+            Breakdown = detail,
+            Quarters = quarters,
+        };
+    }
 
     private static int Quarter(LocalDate day) => (day.Month - 1) / 3 + 1;
 

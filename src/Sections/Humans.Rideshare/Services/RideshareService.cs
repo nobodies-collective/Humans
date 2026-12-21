@@ -147,8 +147,6 @@ internal sealed class RideshareService(
         inverse.RouteGeoJson = await RouteAsync(inverse.Direction, member, reversedWaypoints, destination, ct);
 
         await repository.AddTripsAsync([original, inverse], ct);
-        await auditLog.LogAsync(RideshareAuditActions.RideshareOfferCreated, nameof(RideshareTrip), original.Id,
-            $"LinkedTripId={inverse.Id}", userId);
         return new();
     }
 
@@ -218,8 +216,6 @@ internal sealed class RideshareService(
         trip.Status = TripStatus.Cancelled;
         trip.UpdatedAt = clock.GetCurrentInstant();
         await repository.UpdateTripAsync(trip, ct);
-        await auditLog.LogAsync(RideshareAuditActions.RideshareOfferCancelled, nameof(RideshareTrip), trip.Id,
-            "Status=Cancelled", userId);
         foreach (var interest in trip.Interests.Where(i => i.Status == InterestStatus.Pending))
             await ResolveInterestAsync(interest.Id, userId);
         return new();
@@ -255,8 +251,6 @@ internal sealed class RideshareService(
         Apply(request, save, pickup);
 
         await repository.AddRequestAsync(request, ct);
-        await auditLog.LogAsync(RideshareAuditActions.RideshareRequestCreated, nameof(RideshareRequest), request.Id,
-            $"EventSettingsId={evt.Id}", userId);
         return new();
     }
 
@@ -298,8 +292,6 @@ internal sealed class RideshareService(
         request.Status = RequestStatus.Cancelled;
         request.UpdatedAt = clock.GetCurrentInstant();
         await repository.UpdateRequestAsync(request, ct);
-        await auditLog.LogAsync(RideshareAuditActions.RideshareRequestCancelled, nameof(RideshareRequest), request.Id,
-            "Status=Cancelled", userId);
         if (request.EventSettingsId is { } eventId)
         {
             var graph = await repository.GetEventGraphAsync(eventId, CancellationToken.None);
@@ -604,8 +596,6 @@ internal sealed class RideshareService(
         }
 
         await InterestReceivedAsync(interest, trip, request);
-        await auditLog.LogAsync(RideshareAuditActions.RideshareInterestCreated, nameof(RideshareInterest), interest.Id,
-            $"TripId={trip.Id}; RequestId={request?.Id}", fromUserId);
         return new();
     }
 
@@ -636,8 +626,6 @@ internal sealed class RideshareService(
 
         await ResolveInterestAsync(interest.Id, actorUserId);
         await InterestAcceptedAsync(interest, actorUserId);
-        await auditLog.LogAsync(RideshareAuditActions.RideshareInterestAccepted, nameof(RideshareInterest), interest.Id,
-            "Status=Accepted", actorUserId);
         return new();
     }
 
@@ -662,8 +650,6 @@ internal sealed class RideshareService(
 
         await ResolveInterestAsync(interest.Id, actorUserId);
         await InterestDeclinedAsync(interest, actorUserId);
-        await auditLog.LogAsync(RideshareAuditActions.RideshareInterestDeclined, nameof(RideshareInterest), interest.Id,
-            "Status=Declined", actorUserId);
         return new();
     }
 
@@ -684,8 +670,6 @@ internal sealed class RideshareService(
         interest.Status = InterestStatus.Withdrawn;
         await repository.UpdateInterestAsync(interest, ct);
         await ResolveInterestAsync(interest.Id, actorUserId);
-        await auditLog.LogAsync(RideshareAuditActions.RideshareInterestWithdrawn, nameof(RideshareInterest), interest.Id,
-            "Status=Withdrawn", actorUserId);
         return new();
     }
 
