@@ -415,3 +415,7 @@ The internal `CampDirectoryPageBuilder` reads through `ICampService` and compose
 `CampService` owns combined camp/season details updates and manual historical-name addition/removal. Season/camp preflight, camp-field/audit/season/rename order, UTC name-lock checks, historical-name scoping, audit attribution and cancellation are unchanged.
 
 `CampService` owns permanent camp deletion as one workflow: listener cleanup through `ICampDeletionListener`, the ambient transaction, post-commit audit and verified image cleanup. Required/read-committed async transaction scope, disposal before verification, detached verification/file cleanup, failure logging and uncertain-completion behavior are unchanged.
+
+## Demo world
+
+Outside Production, `CampsDemoStory` creates pending and approved barrio seasons on the active event, led by demo cast members. Creation uses the existing seed path and its planned ID so retries reuse the registration. It changes no event or registration settings. Reset marks registrations left behind because deletion requires a signed-in Camps admin. Personal camping declarations remain unseeded: they need ticketed attendees.

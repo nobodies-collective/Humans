@@ -58,12 +58,19 @@ internal sealed class CampService(
     async Task<Guid> ICampSeeding.CreateCampForSeedAsync(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         bool isSwissCamp, int timesAtNowhere, CampSeasonData seasonData, Guid eventSettingsId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Guid? plannedId)
     {
+        if (plannedId is { } id && await _repo.GetByIdAsync(id, cancellationToken) is { } existing)
+        {
+            await _systemTeamSync.SyncMembershipForUserAsync(
+                existing.CreatedByUserId, SystemTeamType.BarrioLeads, cancellationToken);
+            return id;
+        }
+
         var camp = await CreateCampCoreAsync(
             createdByUserId, name, contactEmail, contactPhone,
             webOrSocialUrl: null, links: [], isSwissCamp, timesAtNowhere,
-            seasonData, historicalNames: [], eventSettingsId, cancellationToken);
+            seasonData, historicalNames: [], eventSettingsId, cancellationToken, plannedId);
         return camp.Value?.Id ?? throw new InvalidOperationException("Camp seed registration was refused.");
     }
 
@@ -1261,7 +1268,7 @@ internal sealed class CampService(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         string? webOrSocialUrl, List<CampLink>? links, bool isSwissCamp, int timesAtNowhere,
         CampSeasonData seasonData, List<string>? historicalNames, Guid eventSettingsId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, Guid? plannedId = null)
     {
         var targetEvent = (await GetRegistrationByEventAsync(cancellationToken))
             .FirstOrDefault(r => r.EventSettingsId == eventSettingsId);
@@ -1293,7 +1300,7 @@ internal sealed class CampService(
         var now = _clock.GetCurrentInstant();
         var camp = new Camp
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             Slug = slug,
             ContactEmail = contactEmail,
             ContactPhone = contactPhone,

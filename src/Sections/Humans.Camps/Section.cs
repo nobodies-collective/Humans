@@ -1,4 +1,6 @@
 using Humans.Camps.Mcp;
+using Humans.Camps.Services.Demo;
+using Humans.Base.Demo;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces.Caching;
@@ -22,8 +24,6 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
 using Humans.Camps.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("Camping declarations require a ticketed event and an authenticated attendee. The demo cast has no vendor tickets.")]
 
 namespace Humans.Camps;
 
@@ -68,6 +68,7 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddDemoStory<CampsDemoStory>(configuration);
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {
             [CampSeasonStatus.Pending] = "bg-warning text-dark",
