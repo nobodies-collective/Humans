@@ -74,9 +74,9 @@ internal sealed class CachingTeamService(
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         bool isHidden = false,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default, Guid? plannedId = null) =>
         MutateAsync(inner => inner.CreateTeamAsync(
-            name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden, cancellationToken));
+            name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden, cancellationToken, plannedId));
 
     public async Task<TeamInfo?> GetTeamAsync(
         Guid teamId,

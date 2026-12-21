@@ -35,7 +35,7 @@ internal sealed class TeamsDemoStory(
             ids[team.Key] = await world.EnsureAsync(
                 team.Key,
                 async (id, token) => await teamReads.GetTeamAsync(id, token) is { IsActive: true },
-                (_, token) => CreateAsync(team, parentId, token),
+                (planned, token) => CreateAsync(planned, team, parentId, token),
                 ct);
 
             // Every team draws a different slice of the crowd; parents get more people than subteams.
@@ -63,20 +63,10 @@ internal sealed class TeamsDemoStory(
         }
     }
 
-    // Teams mints its own ids, so a run cut off after the create finds its team by slug. Staffing comes after the
-    // ledger records the team, so the demo's half-made team has no members; one with members is someone else's.
-    private async Task<Guid> CreateAsync(DemoTeam team, Guid? parentId, CancellationToken ct)
+    private async Task<Guid> CreateAsync(Guid plannedId, DemoTeam team, Guid? parentId, CancellationToken ct)
     {
-        var name = team.Name + NameSuffix;
-        var existing = await teamReads.GetTeamBySlugAsync(Base.Helpers.SlugHelper.GenerateSlug(name), ct);
-        if (existing is { IsActive: true })
-        {
-            return existing.Members.Count == 0
-                ? existing.Id
-                : throw new InvalidOperationException($"A team named '{name}' already exists and the demo did not make it. Rename it, then top up.");
-        }
-
-        var created = await teams.CreateTeamAsync(name, description: null, requiresApproval: true, parentId, cancellationToken: ct);
+        var created = await teams.CreateTeamAsync(team.Name + NameSuffix, description: null, requiresApproval: true,
+            parentId, cancellationToken: ct, plannedId: plannedId);
         return created.Id;
     }
 

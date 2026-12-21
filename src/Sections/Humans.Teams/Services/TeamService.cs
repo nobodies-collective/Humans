@@ -932,10 +932,10 @@ internal sealed class TeamService(
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         bool isHidden = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, Guid? plannedId = null)
     {
         var result = await CreateTeamCoreAsync(name, description, requiresApproval, parentTeamId,
-            googleGroupPrefix, isHidden, cancellationToken);
+            googleGroupPrefix, isHidden, cancellationToken, plannedId);
         result.RequireSuccess();
         return result.Team!;
     }
@@ -947,8 +947,10 @@ internal sealed class TeamService(
         Guid? parentTeamId,
         string? googleGroupPrefix,
         bool isHidden,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, Guid? plannedId = null)
     {
+        if (plannedId is { } id && await repo.GetByIdAsync(id, cancellationToken) is { } existing)
+            return new(Team: existing);
         var baseSlug = SlugHelper.GenerateSlug(name);
         if (baseSlug.Length == 0)
             baseSlug = "team";
@@ -979,7 +981,7 @@ internal sealed class TeamService(
 
             var team = new Team
             {
-                Id = Guid.NewGuid(),
+                Id = plannedId ?? Guid.NewGuid(),
                 Name = name,
                 Description = description,
                 Slug = slug,
