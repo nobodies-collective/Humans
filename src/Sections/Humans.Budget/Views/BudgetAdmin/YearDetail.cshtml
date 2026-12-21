@@ -461,23 +461,23 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="budgetGroupId" value="@group.Id" />
                             <input type="hidden" name="budgetYearId" value="@year.Id" />
-                            <div class="col-md-4">
+                            <div class="col-auto">
                                 <label for="budgetyear-name-newcat-@group.Id.ToString("N")" class="form-label form-label-sm">Category Name</label>
                                 <input id="budgetyear-name-newcat-@group.Id.ToString("N")" type="text" name="name" class="form-control form-control-sm" required />
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-auto">
                                 <label for="budgetyear-allocated-amount-newcat-@group.Id.ToString("N")" class="form-label form-label-sm">Allocated Amount (&euro;, incl. VAT/IVA)</label>
                                 <input type="hidden" name="__Invariant" value="allocatedAmount" />
                                 <input id="budgetyear-allocated-amount-newcat-@group.Id.ToString("N")" type="number" name="allocatedAmount" class="form-control form-control-sm" step="0.01" value="0" required />
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-auto">
                                 <label for="budgetyear-expenditure-type-newcat-@group.Id.ToString("N")" class="form-label form-label-sm">Type</label>
                                 <select id="budgetyear-expenditure-type-newcat-@group.Id.ToString("N")" name="expenditureType" class="form-select form-select-sm">
                                     <option value="@ExpenditureType.OpEx">OpEx</option>
                                     <option value="@ExpenditureType.CapEx">CapEx</option>
                                 </select>
                             </div>
-                            <div class="col-md-2">
+                            <div class="col-auto">
                                 <button type="submit" class="btn btn-primary btn-sm w-100">
                                     <i class="fa-solid fa-plus me-1"></i>Add
                                 </button>

@@ -22,7 +22,8 @@
 <div class="card mb-3">
     <div class="card-header">System state</div>
     <div class="card-body">
-        <dl class="row mb-0">
+        <dl class="mb-0">
+            <div class="row">
             <dt class="col-sm-3">Enabled</dt>
             <dd class="col-sm-9">
                 @if (Model.Settings.Enabled)
@@ -34,18 +35,32 @@
                     <status-badge value="@AgentSwitch.Disabled" text="Disabled" />
                 }
             </dd>
+            </div>
+            <div class="row">
             <dt class="col-sm-3">Model</dt>
             <dd class="col-sm-9"><a href="/LLMs">LLMs default</a></dd>
+            </div>
+            <div class="row">
             <dt class="col-sm-3">Daily message cap</dt>
             <dd class="col-sm-9">@Model.Settings.DailyMessageCap</dd>
+            </div>
+            <div class="row">
             <dt class="col-sm-3">Hourly message cap</dt>
             <dd class="col-sm-9">@Model.Settings.HourlyMessageCap</dd>
+            </div>
+            <div class="row">
             <dt class="col-sm-3">Daily token cap</dt>
             <dd class="col-sm-9">@Tokens(Model.Settings.DailyTokenCap)</dd>
+            </div>
+            <div class="row">
             <dt class="col-sm-3">Retention</dt>
             <dd class="col-sm-9">@Model.Settings.RetentionDays days</dd>
+            </div>
+            <div class="row">
             <dt class="col-sm-3">Settings last updated</dt>
             <dd class="col-sm-9">@Model.Settings.UpdatedAt.ToInvariantTimestamp()</dd>
+            </div>
+            <div class="row">
             <dt class="col-sm-3">Settings store warm</dt>
             <dd class="col-sm-9">
                 @if (report.SettingsStoreWarm)
@@ -57,6 +72,7 @@
                     <status-badge value="@AgentStoreWarmth.Cold" text="Not yet warmed" />
                 }
             </dd>
+            </div>
         </dl>
     </div>
 </div>
