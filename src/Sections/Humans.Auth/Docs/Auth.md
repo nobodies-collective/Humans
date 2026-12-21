@@ -79,7 +79,7 @@ Reached from the Roles item of the Users admin sidebar group and the System Role
 | Route | Purpose |
 |---|---|
 | `GET /Auth/Admin/Roles/Permissions` | Every system role but Admin and Board, with the permission keys it carries |
-| `GET /Auth/Admin/Roles/Permissions?role={name}` | One role's grid of every declared permission: a row per permission grouped by noun, View / Manage / Admin columns, a checkbox where a key is declared, ticking Manage ticks View and unticking View unticks Manage (title, blurb, "System-wide" or the owner kinds it applies to); 404 for Admin, Board or an unknown role |
+| `GET /Auth/Admin/Roles/Permissions?role={name}` | One role's grid of every declared permission: a row per noun, View / Manage / Admin columns (only for verbs some row declares), a checkbox where a key is declared; a noun with one key shows that permission's title and blurb, one with several shows the noun's name over a "View — …" line per key, ticking Manage ticks View and unticking View unticks Manage (title, blurb, "System-wide" or the owner kinds it applies to); 404 for Admin, Board or an unknown role |
 | `POST /Auth/Admin/Roles/Permissions` | Saves the ticked keys as exactly the keys the role carries, then back to the grid; 404 for a role that carries none, or when a ticked key is one no section declares |
 
 Reached from the "Role permissions" item beside Roles in the Users admin group, shown to Admin only.
