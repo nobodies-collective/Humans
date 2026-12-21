@@ -1,3 +1,9 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Tasks/Services/**
+  src/Sections/Humans.Tasks/Data/**
+  src/Sections/Humans.Tasks/Section.cs
+-->
+
 # Tasks — Data Access
 
 ## Tasks
@@ -29,4 +35,4 @@ No repository. Reads `ITaskService.GetTasksAsync` and `IPermissionService.GetOwn
 
 ### TasksDemoStory (Scoped, non-production only)
 
-No repository. Writes through `ITaskService` as the admin who started the run; the waiting requests are made as the demo people themselves.
+No repository. Writes through `ITaskSeeding`, which takes the actor and checks nothing; the waiting requests are made as the demo people themselves.
