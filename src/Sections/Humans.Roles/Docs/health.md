@@ -105,7 +105,7 @@ Section.cs                 DI, the RolesAdmin system role, nav, policies, badge 
 
 ## 5. Seams
 
-- **Camps as an owner kind.** `Roles.md` names camps as the next owner; only Teams registers an
+- **Camps as an owner kind.** Only Teams registers an
   `IRoleOwner`. Not built.
 - **Demo story.** `Section.cs` carries `NoDemoStory`; Teams' demo story seeds coordinator roles
   through `IRoleSeeding`. No Roles story of its own.

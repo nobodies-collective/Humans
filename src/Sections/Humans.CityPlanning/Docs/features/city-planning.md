@@ -10,7 +10,7 @@
 
 City Planning gives humans a view of the event layout and lets camp leads and map admins coordinate placements. Container records and their photos belong to the Containers section; the map composes that data with camp placements and official zones.
 
-[CityPlanning.md](../CityPlanning.md) owns map routes, placement phases, geometry and collaboration rules, authorization and history. [Containers.md](../../../Humans.Containers/Docs/Containers.md) owns container records, images and placement storage. [Camps.md](../../../Humans.Camps/Docs/Camps.md) owns camp identity and season participation.
+The rules for placement phases, history and who may change the map are in [CityPlanning.md](../CityPlanning.md), the pages and API in [routing.md](../routing.md). Container records and photos are in [Containers.md](../../../Humans.Containers/Docs/Containers.md), camps and their seasons in [Camps.md](../../../Humans.Camps/Docs/Camps.md).
 
 ## Overview
 

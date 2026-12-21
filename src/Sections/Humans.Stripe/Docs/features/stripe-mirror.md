@@ -25,6 +25,12 @@ For example, a Finance administrator starts a refresh for two accounts. One fetc
 
 ## Functional Contract
 
-[Stripe's mirror invariants](../Stripe.md#invariants) own account replacement, failure handling, financial-field validation, attribution, currency treatment and screen behavior. [Configuration](../Stripe.md#configuration) owns the account list and keys; account IDs are not duplicated here. [Actors and roles](../Stripe.md#actors--roles) and [negative access rules](../Stripe.md#negative-access-rules) own read/sync permissions and the absence of an operator bulk export.
+The rules, roles, keys and export of personal data are in [Stripe.md](../Stripe.md).
 
-The mirror performs reads only: it neither books into Holded nor binds buyers to Humans members. Other Stripe connector operations, such as Store checkout creation, are outside this mirror feature. [GDPR](../Stripe.md#gdpr) defines the financial-record export and retention behavior.
+- **Accounts** compares each account's balance (available plus pending) with the sum of the copied movements, in euros, and highlights a difference.
+- **Transactions** shows the newest 1,000 matches and the full count. Search covers ids, description, buyer name and email, and metadata.
+- **Payouts** flags a paid automatic payout whose movements do not add up to it. A manual payout has nothing to compare.
+- **Reserves** shows the risk reserve over time. The payout minimum balance is one amount, on Accounts.
+- One refresh runs at a time; a second one is skipped.
+
+The mirror neither books into Holded nor links buyers to members.

@@ -187,7 +187,7 @@ Goal: every sweep shrinks the historical-doc pile by ~5% (soft target, ~7% soft 
    - **Genuinely can't tell whether it's still a live intention worth keeping** → **ASK Peter inline now** (plain prose, one question; never the `AskUserQuestion` tool per project rule). Do **not** queue it in a "Proposed for review" list for a future pass. Queuing an uncertain item for later is the anti-pattern this step exists to kill — the whole point of the sweep is to resolve, not to generate a human to-do backlog.
 4. **De-duplicate against target.** If the wheat is already in the target doc, drop it.
 5. **Genre-check against EXISTING destinations only.** Allowed:
-   - `docs/sections/*.md` — section invariants only, no rationale narrative (per `SECTION-TEMPLATE.md`)
+   - `docs/sections/*.md` — section docs only, no rationale narrative (per `SECTION-TEMPLATE.md`)
    - `docs/architecture/design-rules.md` — only a rule that stays true for every section (its header states the test). A fact about one section goes to that section's `Docs/<Section>.md`; Base and Shell facts go to `src/Humans.Base/Docs/Base.md` and `src/Humans.Web/Docs/Shell.md`
    - `docs/architecture/conventions.md` — pattern definitions (when to use X, naming, etc.)
    - **Never** create new design docs, ADR files, or `memory/` atoms during a sweep. `memory/` is the last resort for cross-cutting, task-triggered rules, not for narrative-history-of-decisions, and design docs carry weight that needs Peter's review. If verified-true wheat genuinely fits none of the three allowed destinations, **ASK Peter inline** where it should live (don't invent a destination, and don't silently drop durable signal). Asking is fine; queuing for "next pass" is not.

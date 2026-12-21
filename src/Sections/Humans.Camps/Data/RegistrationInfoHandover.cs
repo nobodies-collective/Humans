@@ -3,7 +3,8 @@ namespace Humans.Camps.Data;
 
 /// <summary>
 /// Copies each event's Register page text from City Planning's settings onto Camps' event row, where Camps has never
-/// set one. A handover, so every deployment gets it at start-up, before City Planning's column is dropped.
+/// set one. A handover, so every deployment gets it at start-up, before City Planning's column is dropped by its
+/// <see cref="Handover.Before"/>.
 /// </summary>
 internal static class RegistrationInfoHandover
 {
@@ -62,6 +63,7 @@ internal static class RegistrationInfoHandover
             new MigrationStep("Settings", "20261112195820_RenameTablesToSectionPrefix"),
         ])
     {
+        Before = new MigrationStep("CityPlanning", "20261220205045_DropCityPlanningRegistrationInfo"),
         Retired = true,
     };
 }

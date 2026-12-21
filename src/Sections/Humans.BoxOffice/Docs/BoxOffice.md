@@ -7,17 +7,10 @@
   tests/Humans.BoxOffice.Tests/**
 -->
 <!-- freshness:flag-on-change
-  The session status mapping, refund idempotency and cap, and the webhook's event list and trust model.
+  How Stripe states map to ours, refunds and their limit, and how far the webhook is trusted.
 -->
 
-# BoxOffice — Section Invariants
-
-Vocabulary: [`CONTEXT.md`](CONTEXT.md).
-
-Humans' own ticketing platform: one implementation of Tickets' `ITicketingPlatform` port, key `boxoffice`, that
-takes payment through Stripe hosted Checkout and refunds through the Stripe API. It owns no tables and no Tickets data:
-Tickets owns the order, the price and the named ticket; this section only turns them into a Stripe Checkout Session
-and reads it back. Spec: `src/Sections/Humans.Tickets/Docs/features/checkout.md`.
+# BoxOffice
 
 ## Purpose
 
@@ -31,112 +24,77 @@ and paid out to the bank reconciles against Humans' orders per period, with a dr
 
 **Deliberate choices.** The shared `STRIPE_TICKETS_KEY` and its own webhook on the ticket
 Stripe account, apart from the Store's Stripe integration. API refunds are allowed here as the one money-out exception.
-This section stores nothing: every order, refund, ticket and timeline entry lives in Tickets' tables
-(`ticket_checkout_orders`, `ticket_checkout_refunds`, `ticket_checkout_tickets`, `ticket_checkout_order_events`), the
-same for all three platforms.
+This section stores nothing: every order, refund, ticket and timeline entry lives in Tickets, the same for all three platforms.
 
 **Out of scope.** Stripe products, prices, coupons and invoices; erasing data inside
 Stripe, which keeps it as the payment processor.
 
-**Admin.** The section's only page is its admin sidebar row, "Box Office" (`TicketsPlatformAdminNav`, `TicketsPolicies.Read`), which opens Tickets' status page for key `boxoffice` at `/Tickets/Admin/Platforms/boxoffice`: settings, connection test, orders, stuck orders, unsettled refunds and a link to reconciliation. The data is Tickets'; this section contributes only the row.
+## Invariants
 
-## Concepts
-
-- The platform order id is the Checkout Session id. Each order line becomes one Stripe line at exactly its amount
-  (zero lines are left out); the order id keys the Stripe idempotency key (`humans_ticket_checkout_<order id>`) and is the
-  `client_reference_id` and the `humans_ticket_order_id` metadata on the session and its PaymentIntent.
-- Payment methods are whatever the Stripe account enables for Checkout (card, Klarna, iDEAL). The locale follows the
-  buyer's culture where Stripe has it; Catalan falls back to Stripe's choice.
-- Status is read from the session with its PaymentIntent and latest charge: `complete` + `paid` (or
-  `no_payment_required`, a session made outside Humans) is Paid, `expired` is Expired, a completed session whose PaymentIntent is `canceled` or back at `requires_payment_method`
-  (an async debit that failed) is Failed, any other completed session is Processing (a SEPA debit or bank transfer
-  still settling, which Stripe no longer lets anyone expire), and an open session is Pending. 3-D Secure and other
-  buyer actions happen on Stripe's page while the session is open. A charge with Stripe disputes reports the amount of
-  those that hold money (not `won`, not a `warning_*` inquiry) as `ChargedBackMinor`.
-  Fee is the balance transaction's total fee, read through `IStripeService.GetAccountPaymentFeeAsync` on the `Tickets` mirror account (unknown is null); refunded total is the sum of the PaymentIntent's `succeeded` refunds (Stripe's `amount_refunded` also counts pending ones), so dashboard refunds are
-  seen too. `RefundFailed` is set when one of Humans' refunds on it failed or was cancelled; Tickets then repeats each pending refund by id, and a repeat answers that refund's own state.
-- A refund request first looks for a refund carrying its Humans refund id and answers with that one's state, so a
-  repeat after a lost answer is never refused by the cap.
-
-## Data Model
-
-None. The section owns no tables. The Checkout Session is the record of the payment; Tickets owns the Humans order.
+- **BoxOffice-1.** Stripe charges exactly the order's lines, in euro only.
+- **BoxOffice-2.** Asking twice for the same order or the same refund never charges or refunds twice.
+- **BoxOffice-3.** A refund goes only against the order's own payment, and never above what that payment has left.
+- **BoxOffice-4.** A refund counts as failed only when Stripe clearly turned it down; anything unclear stays pending.
+- **BoxOffice-5.** Only money that really went back counts as refunded, also when somebody refunded it in Stripe's dashboard.
+- **BoxOffice-6.** An order is cancelled only once Stripe confirms nobody can pay it anymore.
+- **BoxOffice-7.** An open dispute counts as charged back until it is won; an inquiry takes no money and does not count.
+- **BoxOffice-8.** Humans keeps no card or bank details; Stripe holds them.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Tickets | Resolves the port by key `boxoffice` and calls it |
-| Stripe | Posts signed events to `/BoxOffice/StripeWebhook` |
-| Any human | None; the buyer only follows the Checkout link to Stripe |
-
-## Invariants
-
-- A blank checkout API key makes the platform unconfigured; order operations refuse through `TicketingPlatformException` before SDK construction, reporting returns null, and connection checks report missing configuration without Stripe calls. Malformed admin keys fail when an operation constructs the Stripe.net client; platform resolution constructs none. Webhook signing secrets retain their separate validation.
-
-- Charges EUR only; a non-EUR request, a negative line or a non-positive total throws `TicketingPlatformException` before
-  any Stripe call. The adapter never changes an amount.
-- Session expiry is clamped to 31 minutes .. 23 hours from now, inside Stripe's 30 minutes .. 24 hours.
-- A refund error is final only for a recognized request, authentication, permission or card rejection with HTTP 400–404. Server, rate-limit, idempotency and unknown errors throw, leaving Tickets' refund pending and its amount reserved until reconciliation resolves the original refund ID.
-- A refund goes only against the session's own PaymentIntent, never above what the charge still holds (amount minus
-  `amount_refunded`), with the idempotency key `humans_ticket_refund_<refund id>`. Tickets' own cap (ticket lines net of earlier
-  refunds) sits in front. This is the one money-out exception in `src/Sections/Humans.Stripe/Docs/Stripe.md`, *Invariants*.
-- The webhook (`POST /BoxOffice/StripeWebhook`, anonymous, Stripe-signature verified, 503 while the Tickets key or webhook secret is
-  unset) only names sessions to `ITicketingPlatformEvents`, by the event's object: a Checkout Session names itself; a
-  charge, refund or dispute names the sessions of its PaymentIntent; anything else names none. An invalid signature
-  answers 400, so a wrong secret shows as failed deliveries in Stripe.
-- Cancelling expires the session. If the expiry request fails, cancellation succeeds only when a follow-up read confirms the session is expired or complete with a failed payment. An open, paid or processing checkout remains a cancellation failure, so Tickets retains its order reservation. The original Stripe error is retained for diagnosis.
-- `Setup` shows the shared Tickets key and webhook secret only as set or missing, and test or live mode from the key prefix. `CheckAsync` delegates to `IStripeService.CheckAccountAsync`: one Checkout Session with the Tickets key, and balance transaction, payout and PaymentIntent probes with the `Tickets` mirror account read key. It also reports a missing webhook secret; it cannot test the refund permission without refunding.
-- Backend setup checks propagate caller cancellation instead of reporting a vendor failure; independent transport timeouts remain diagnostic findings.
-- `ListOrdersAsync` lists every Checkout Session created in the period, whatever made it, since the account sells tickets only. Each session carries `humans_ticket_count` (ticket lines, free ones included) for reconciliation; one without it has no count. Refunds are read only for a charge that shows some. `EventRefOf` is always null.
-- `GetPaymentLedgerAsync` reads the `Tickets` account through `IStripeService`, returning null while checkout or reporting is unconfigured and wrapping a Stripe refusal in `TicketingPlatformException`. A movement's order is the `humans_ticket_order_id` in the connector's payment metadata (movement metadata overrides intent metadata). Reporting categories map through `PaymentLedgerEntry.KindOf`, shared with pretix and Hi.Events. The connector owns period selection, older PaymentIntent reads and automatic payout contents.
-
-## Settings
-
-| Variable | Purpose |
-|---|---|
-| `STRIPE_TICKETS_KEY` | Shared restricted key on the Tickets Stripe account: Checkout Sessions write, PaymentIntents, Charges and Disputes read, Refunds write. Reporting reads use the `Tickets` entry in `Stripe:MirrorAccounts`. Blank means `IsConfigured` is false and Tickets takes no orders on this platform |
-| `STRIPE_BOXOFFICE_WEBHOOK_SECRET` | Signing secret of the endpoint `https://<host>/BoxOffice/StripeWebhook` subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.closed`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`. Without it, Tickets still learns outcomes from the return page and its 5-minute poll |
-
-Tickets' `/Tickets/Admin/Sales` shows whether the platform is configured.
+| Buyer | Pays on Stripe's page |
+| Tickets Admin, Board, Admin | See the platform's status page, orders and unsettled refunds, under Tickets |
+| Tickets Admin, Admin | Additionally: test the connection |
+| Stripe | Says that a payment changed |
 
 ## Negative Access Rules
 
-- The webhook never trusts its payload for state: Tickets re-reads the session from Stripe.
-- No page here; buyers and admins act only through Tickets' pages and policies.
-- No other section **can** name `BoxOfficePlatform` or `BoxOfficeSettings`: both are internal.
-- `ErasePersonalDataAsync` **cannot** remove anything: Stripe offers no way to strip a session, and this section holds
-  nothing.
+- A webhook without Stripe's signature **cannot** make Humans look at an order.
+- A webhook **cannot** change an order: Tickets asks Stripe for the truth.
+- An Admin **cannot** read the key or the secret in Humans; they are only shown as set or missing.
+- Humans **cannot** erase a buyer from Stripe's records, which Stripe keeps as payment processor.
+
+## Concepts
+
+The words are in the [glossary](CONTEXT.md).
 
 ## Triggers
 
-- A verified webhook event calls `ITicketingPlatformEvents.PlatformOrderChangedAsync("boxoffice", sessionId)` for each session
-  it names.
-
-## Cross-Section Dependencies
-
-- **Tickets**: implements `ITicketingPlatform`, calls `ITicketingPlatformEvents`, both from the `Humans.Tickets.Contracts` leaf.
-- **Base**: configuration registry.
-- **Stripe**: `IStripeService` reads the `Tickets` account ledger and fees and runs connection checks. Checkout sessions, refunds, disputes and webhook verification remain in this adapter, using the shared Tickets key.
+- A message from Stripe makes Tickets read that order again.
 
 ## Architecture
 
 **Owning services:** `BoxOfficePlatform`
-**Owned tables:** None, adapter over Tickets' port.
-**Status:** (A) Migrated, the adapter shape: no tables, no public contract, one webhook controller (built 2026-11-21).
+**Owned tables:** none; Stripe holds the payment and Tickets the order
+**Caching:** none, because every call exists to see Stripe's current state
 
-### Public contract
+It has no public interface. It implements Tickets' `ITicketingPlatform` with key `boxoffice`. Its own route is `/BoxOffice/StripeWebhook`; its admin row leads to Tickets' `/Tickets/Admin/Platforms/boxoffice`.
 
-| Public interface | Methods | Notes |
-|---|---:|---|
-| Read contract | — | None: Tickets resolves `ITicketingPlatform` by key `boxoffice` |
-| Write contract | — | None |
+### Setting up
 
-### For (A) Migrated sections
+| Setting | For |
+|---|---|
+| `STRIPE_TICKETS_KEY` | Restricted key on the ticket account: write Checkout Sessions and Refunds, read PaymentIntents, Charges and Disputes. Without it nothing sells here |
+| `STRIPE_BOXOFFICE_WEBHOOK_SECRET` | Signing secret of the webhook. Without it Humans learns outcomes only when the buyer returns or at the next check |
 
-- No repository and no DbContext: the service reads and writes Stripe through Stripe.NET only.
-- No caching decorator: every call exists to see Stripe's current state.
-- Cross-section calls: `ITicketingPlatformEvents` from the webhook.
-- Architecture enforcement: the anonymous webhook is allow-listed in
-  `tests/Humans.Web.Tests/Authorization/EndpointAuthorizationTests.cs`; the project references Base, Stripe and
-  `Humans.Tickets.Contracts`.
+The webhook needs `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.closed`, `charge.dispute.funds_withdrawn` and `charge.dispute.funds_reinstated`. Fees and payouts are read through the `Tickets` entry in `Stripe:MirrorAccounts`. Payment methods are switched on in Stripe's dashboard.
+
+What the code does on purpose, and a change could easily break:
+
+- **The Stripe account sells tickets only.** Reconciliation lists every payment page on it, so anything else sold there shows as a difference.
+- **A repeated refund looks for the earlier one first.** Otherwise the limit would refuse a refund whose answer was lost.
+- **Stripe's own refunded total counts refunds that are still pending**, so the refunds are added up one by one.
+- **Free ticket lines never reach Stripe.** The number of tickets travels in the payment page's metadata, for reconciliation.
+- **A finished page that is not paid cannot be closed**: the money may still arrive, so it reads as a payment on its way.
+- **A payment page lives between 31 minutes and 23 hours**, inside Stripe's own limits.
+- **The connection test cannot check the refund permission** without refunding.
+- **A bad signature gets 400**, so a wrong secret shows as failed deliveries in Stripe; without a key or secret the webhook answers 503.
+
+## Reference
+
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which other sections it uses
+- [Ticket checkout](../../Humans.Tickets/Docs/features/checkout.md): what every platform must do, and reconciliation
+- [Stripe](../../Humans.Stripe/Docs/Stripe.md): the exception that lets a platform refund

@@ -30,11 +30,14 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [City Planning](../src/Sections/Humans.CityPlanning/Docs/features/city-planning.md) | Real-time collaborative aerial-map polygon tool for camp leads to stake out their barrio before the event |
 | [Client Stats (Debug)](../src/Sections/Humans.Debug/Docs/features/client-stats.md) | `/Debug/ClientStats` screen showing, since process start, the OS / browser / device-type mix of visitors, their screen-resolution distribution, and HTTP response status-code tallies — all in-memory, no DB |
 | [HTTP Errors (Debug)](../src/Sections/Humans.Debug/Docs/features/http-errors.md) | `/Debug/HttpErrors` screen showing the last 1000 error responses (status > 399) with per-request detail: when, code, method, URL, IP, authenticated user, and classified User-Agent — all in-memory, no DB |
+| [Backfills (Debug)](../src/Sections/Humans.Debug/Docs/features/backfills.md) | `/Debug/Backfills` screen where an Admin reviews and applies a section's move of old data to its new place, with public counts only |
+| [Community figures (Debug)](../src/Sections/Humans.Debug/Docs/features/debug-community.md) | The Community card on `/Admin`: who is counted in each figure, and when figures are hidden |
 | [Email Flag Violations — Admin & Self Remediation](../src/Sections/Humans.Users/Docs/features/email-flag-violations-remediation.md) | Recovery surface for stuck `UserEmail` IsGoogle/IsPrimary duplicates with admin scan page and self-service clear actions |
 | [Feature 21: Email Outbox](../src/Sections/Humans.Email/Docs/features/email-outbox.md) | Outbox pattern for reliable transactional email delivery with retry and crash recovery |
 | [`[ExpiresOn]` — Hard removal deadlines](features/global/expires-on-deadline.md) | Analyzer-enforced removal deadlines that escalate deprecation warnings to errors on a fixed date |
 | [Expense Reimbursement Process](../src/Sections/Humans.Finance/Docs/expense-reimbursement-process.md) | End-to-end business process for an expense: submission, coordinator endorsement, Finance approval, Holded booking and SEPA payout |
 | [Financial statements](../src/Sections/Humans.Finance/Docs/features/financial-statements.md) | Review the four statements, trace balances to the ledger and compare standard and Spanish reporting formats |
+| [Overview and reconciliation](../src/Sections/Humans.Finance/Docs/features/reconciliation.md) | How the Finance overview, year-end to-do list and reconciliation pages compare Holded with the bank, Stripe and Pleo |
 | [Spanish tax comparisons](../src/Sections/Humans.Finance/Docs/features/tax-forms.md) | Compare a period with the accountant's figures and check the sources and limits of each worksheet |
 | [SEPA Payout of Creditor Balances](../src/Sections/Humans.Finance/Docs/features/sepa-payout.md) | `/Finance/Creditors` and `/Finance/Sepa`: generate a pain.001.001.09 SEPA Credit Transfer file for member creditor balances and book settled transfers back into Holded |
 | [Administration](features/global/administration.md) | Admin dashboards and management screens for members, applications, teams, and organizational compliance |
@@ -51,7 +54,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Tier Applications](../src/Sections/Humans.Governance/Docs/features/asociado-applications.md) | Application entity for Colaborador and Asociado tier-based membership applications with Board voting workflow |
 | [Board Voting](../src/Sections/Humans.Governance/Docs/features/board-voting.md) | Structured Board vote on Colaborador/Asociado tier applications with individual votes, meeting date, and collective decision |
 | [Membership Tiers](../src/Sections/Humans.Governance/Docs/features/membership-tiers.md) | Four-tier membership model (Volunteer / Colaborador / Asociado / Board) with three tiers managed in-system |
-| [Assembly Votes](../src/Sections/Humans.Governance/Docs/features/assembly-votes.md) | Binding recorded votes of the Asociados on Assembly motions — frozen roster at open, embargoed tally, append-only ballot history, IRV counting |
+| [Assembly Votes](../src/Sections/Humans.Governance/Docs/features/assembly-votes.md) | Binding recorded votes of the Asociados on Assembly motions — frozen roster at open, embargoed tally, ballots shredded after the challenge window, ranked-pairs counting |
 | [General Assembly Agenda](../src/Sections/Humans.Governance/Docs/features/general-assembly.md) | Board-built General Assembly agenda shown on `/Governance` and emailed to the association in each member's language |
 | [Grants](../src/Sections/Humans.Grants/Docs/features/grants.md) | Program-based entitlements (cheaper ticket, early entry, staying late) issued by hand or by a source section such as Low Income, with revoke, resend and holder notices |
 | [In-App Guide](../src/Sections/Humans.Guide/Docs/features/in-app-guide.md) | Embedded `/Guide` rendering of the `docs/guide/` markdown with role-aware filtering and in-app navigation |
@@ -64,6 +67,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Onboarding Pipeline](../src/Sections/Humans.Onboarding/Docs/features/onboarding-pipeline.md) | End-to-end signup-to-active-membership journey with parallel legal-consent and Consent Admin review tracks |
 | [Volunteer Status](../src/Sections/Humans.Onboarding/Docs/features/volunteer-status.md) | App access is the stored `UserState` (set by entering a legal name); the system-managed Volunteers team is reconciled separately on name + consents, with the consent check an audit annotation, not an access gate |
 | [Rideshare Board](../src/Sections/Humans.Rideshare/Docs/features/rideshare-board.md) | Members-only map board of real road-route ride offers and requests to and from the burn — no booking, no payment, no auto-matching |
+| [Account Lifecycle, Deletion and Merging](../src/Sections/Humans.Users/Docs/features/account-lifecycle.md) | How an account's state changes, what happens when someone leaves, and how two accounts become one |
 | [Burner-Name Collision Warning](../src/Sections/Humans.Users/Docs/features/burner-name-collision-warning.md) | Live edit-profile warning telling a user how many other humans already use the burner name they are typing, so they can pick a more distinguishable one |
 | [Communication Preferences](../src/Sections/Humans.Email/Docs/features/communication-preferences.md) | GDPR/CAN-SPAM-compliant per-category email and in-app alert opt-in/opt-out controls |
 | [Feature 29: Contact Accounts](../src/Sections/Humans.Users/Docs/features/contact-accounts.md) | Pre-provisioned Identity users for external mailing-list, ticket-purchase, and admin-entered contacts |
@@ -105,7 +109,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Young Adult Price](../src/Sections/Humans.YoungAdult/Docs/features/young-adult-price.md) | Age check through Didit that unlocks the young-adult ticket price via a grant; nothing about the ID is kept |
 | [User Search Overhaul](../src/Sections/Humans.Users/Docs/features/user-search-overhaul.md) | Rework of human-name matching so search hits resolved burner names and legal names with accent folding and token splitting, while excluding board/private profiles |
 
-## Section Invariants
+## Section docs
 
 Terse, authoritative invariant docs for each major section: concepts, data model, actors and roles, hard rules, negative-access rules, triggers, cross-section dependencies, and architecture/migration status.
 
@@ -114,14 +118,14 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Admin Shell](sections/admin-shell.md) | Frame-only section providing the shared admin sidebar, breadcrumb, and dashboard skeleton — owns no tables |
 | [Agent](../src/Sections/Humans.Agent/Docs/Agent.md) | Conversational helper backed by Anthropic Claude, available to authenticated consented users when `AgentSettings.Enabled = true` |
 | [Audit Log](../src/Sections/Humans.Audit/Docs/Audit.md) | Append-only system audit trail capturing actor, action, entity, and timestamp; enforced append-only per design-rules.md, *Append-only entities* |
-| [Auth](../src/Sections/Humans.Auth/Docs/Auth.md) | Temporal role assignments, sign-in-link login/signup, and claims transformation |
+| [Auth](../src/Sections/Humans.Auth/Docs/Auth.md) | Signing in with a link or a provider, system roles and the permissions they carry |
 | [Backdoor](../src/Sections/Humans.Backdoor/Docs/Backdoor.md) | The Backdoor API — every key-authed API an agent talks to, under `/api/backdoor/*`, gated by one personal key per human |
 | [Box Office](../src/Sections/Humans.BoxOffice/Docs/BoxOffice.md) | Humans' own ticketing platform behind Tickets' `ITicketingPlatform` port: payment through Stripe hosted Checkout, refunds through the Stripe API; owns no tables |
 | [Budget](../src/Sections/Humans.Budget/Docs/Budget.md) | Fiscal-year budgets (Draft/Active/Closed) with groups, categories, line items, and an append-only audit log |
 | [Calendar](../src/Sections/Humans.Calendar/Docs/Calendar.md) | Per-team community calendar with one-off and recurring events plus per-occurrence overrides and cancellations |
 | [Campaigns](../src/Sections/Humans.Campaigns/Docs/Campaigns.md) | Bulk code-distribution campaigns: codes imported or generated, assigned to humans, delivered via email waves |
 | [Camps](../src/Sections/Humans.Camps/Docs/Camps.md) | Themed community camps (Barrios) with per-year season registrations, leads, images, and renaming history |
-| [Cantina](../src/Sections/Humans.Cantina/Docs/Cantina.md) | Read-only weekly roster surface for the food-service team — who is on site each day and what they can/cannot eat; composes over Shifts, owns no tables |
+| [Cantina](../src/Sections/Humans.Cantina/Docs/Cantina.md) | Who is on site each day and what they can and cannot eat, for the food team; keeps what members say they eat |
 | [City Planning](../src/Sections/Humans.CityPlanning/Docs/CityPlanning.md) | Interactive map surface with three screens: read-only overview, barrio polygon editing, and container placement |
 | [Containers](../src/Sections/Humans.Containers/Docs/Containers.md) | Physical shipping containers managed per-barrio or at org level, placed on the City Planning map |
 | [Debug](../src/Sections/Humans.Debug/Docs/Debug.md) | Developer/diagnostics section: Board-readable pages with Admin-only actions exposing operational insight (client demographics, request health) that no domain section owns — owns no tables |
@@ -132,13 +136,13 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Expenses](../src/Sections/Humans.Expenses/Docs/Expenses.md) | Expense reports submitted by members and approved by Finance Admin; approval books into Holded async, and paid/unpaid status is read back from the member's Holded creditor ledger rather than stamped on the report — payment itself happens externally, with no SEPA-file generation in the app |
 | [Finance](../src/Sections/Humans.Finance/Docs/Finance.md) | Treasurer's reality side of money — actuals, reconciliation, and treasurer-facing operational data sharing keys with Budget |
 | [Gate](../src/Sections/Humans.Gate/Docs/Gate.md) | Gate ticket scanning that decides entry at the event door and writes the durable admission record — distinct from the read-only Scanner section, which must never check anyone in |
-| [Gdpr](../src/Sections/Humans.Gdpr/Docs/Gdpr.md) | GDPR Article 15 export orchestrator — fans out to every section that holds personal data and merges the slices into the JSON the human downloads; owns no tables and no pages |
-| [Google](../src/Sections/Humans.Google/Docs/Google.md) | Shared-Drive-only sync for Drive folders, Groups, and Workspace accounts with reconciliation and Drive-activity monitoring |
-| [Governance](../src/Sections/Humans.Governance/Docs/Governance.md) | Colaborador and Asociado tier applications, Board voting workflow, and term lifecycle (not volunteer onboarding) |
+| [Gdpr](../src/Sections/Humans.Gdpr/Docs/Gdpr.md) | GDPR export and erasure: asks every section that holds personal data for its part; owns no tables |
+| [Google](../src/Sections/Humans.Google/Docs/Google.md) | Shared-Drive-only sync for Drive folders, Groups, and Workspace accounts with reconciliation |
+| [Governance](../src/Sections/Humans.Governance/Docs/Governance.md) | Colaborador and Asociado tier applications, Board votes, terms, and the association's assembly votes (not volunteer onboarding) |
 | [Grants](../src/Sections/Humans.Grants/Docs/Grants.md) | Entitlements to a person (cheaper ticket, early entry, staying late): issuer rules, one live grant per person, expiry, source write contract, and notices |
 | [Guide](../src/Sections/Humans.Guide/Docs/Guide.md) | The in-app `/Guide` renderer for `docs/guide/` markdown with role-scoped block filtering |
 | [HiEvents](../src/Sections/Humans.HiEvents/Docs/HiEvents.md) | The Hi.Events ticketing platform behind Tickets' `ITicketingPlatform` port, plus its order-changed webhook; Hi.Events only takes the payment |
-| [Holded Connector](../src/Sections/Humans.Holded/Docs/Holded-connector.md) | Thin typed-`HttpClient` surface to the Holded accounting API, shared by Expenses (purchase documents), Finance (provisioning, document sync, SEPA booking), Store (sales documents) and Workgroups (expense accounts). Owned by the Holded section; owns no tables |
+| [Holded Connector](../src/Sections/Humans.Holded/Docs/Holded-connector.md) | How the Holded API behaves and what our client does about it |
 | [Holded](../src/Sections/Humans.Holded/Docs/Holded.md) | The ledger mirror: a local, re-derivable copy of Holded's daybook and chart of accounts, plus the sync that maintains it and the `/Holded` admin screen |
 | [Issues](../src/Sections/Humans.Issues/Docs/Issues.md) | In-app issue tracker (bugs, features, questions) with screenshots, role-routed triage, and a reporter↔handler conversation thread |
 | [Consent](../src/Sections/Humans.Consent/Docs/Consent.md) | GitHub-synced legal documents, per-version append-only consent records, and the Consent Admin audit/review queue |
@@ -151,8 +155,8 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Monitor](../src/Sections/Humans.Monitor/Docs/Monitor.md) | Operator-facing monitoring of the Google Workspace estate: detect unrequested permission changes, and show the Google-sync audit trail for one resource or one human |
 | [Notifications](../src/Sections/Humans.Notifications/Docs/Notifications.md) | In-app notification fan-out (stored events plus per-user inbox) and live meter counts (computed) |
 | [Onboarding](../src/Sections/Humans.Onboarding/Docs/Onboarding.md) | Pure orchestrator over Profiles, Consent, Teams, and Governance — owns no tables |
-| [Permissions](../src/Sections/Humans.Permissions/Docs/Permissions.md) | May this person do this on this owner: permissions declared by sections, granted by roles (later tasks) and system roles; stores nothing |
-| [Roles](../src/Sections/Humans.Roles/Docs/Roles.md) | Standing responsibilities on an owner (a team today, camps next): slots, holders, and the permission keys they carry |
+| [Permissions](../src/Sections/Humans.Permissions/Docs/Permissions.md) | May this person do this on this owner: permissions declared by sections, held through roles, work groups, camps and system roles; stores nothing |
+| [Roles](../src/Sections/Humans.Roles/Docs/Roles.md) | Standing responsibilities on an owner (so far a team): slots, holders, and the permission keys they carry |
 | [Tasks](../src/Sections/Humans.Tasks/Docs/Tasks.md) | Pieces of work with an end, hanging on a team: slots, people, dependencies, an optional event |
 | [Pleo](../src/Sections/Humans.Pleo/Docs/Pleo.md) | Read-only mirror of the Pleo card wallet (entries, chart, cardholders, balance), the category → Holded account mapping, and the `/Pleo` admin pages with the wallet reconciliation |
 | [Pretix](../src/Sections/Humans.Pretix/Docs/Pretix.md) | The pretix ticketing platform behind Tickets' `ITicketingPlatform` port: Humans sets the price, pretix takes the payment |
@@ -165,12 +169,12 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Store](../src/Sections/Humans.Store/Docs/Store.md) | Per-camp catalog ordering, multi-method payments, and consolidated Holded factura issuance for Camp Lead purchases |
 | [Stripe](../src/Sections/Humans.Stripe/Docs/Stripe.md) | The payments connector — Checkout Session creation, webhook signature verification, fee lookups, boot-time key probes — plus the read-only Stripe mirror (ledger, payouts, balance, reserves) and the `/Stripe` pages |
 | [Survey](../src/Sections/Humans.Surveys/Docs/Surveys.md) | First-party, GDPR-compliant surveys: author typed/branching multi-language surveys, send tokenised email invitations to a resolved audience, collect responses across three anonymity tiers (invite link or public slug), and read results in-app, via CSV/JSON export, or a key-authed analysis API |
-| [Teams](../src/Sections/Humans.Teams/Docs/Teams.md) | Departments and sub-teams, join requests, role definitions, team pages, and linked Google resources |
-| [Tickets](../src/Sections/Humans.Tickets/Docs/Tickets.md) | External ticket vendor sync (orders + attendees), Stripe-fee enrichment, auto-matching by email, event-participation derivation, and 2027 ticketing where Humans sells tickets itself |
+| [Teams](../src/Sections/Humans.Teams/Docs/Teams.md) | Departments and sub-teams, join requests, team pages, system teams and early-entry grants |
+| [Tickets](../src/Sections/Humans.Tickets/Docs/Tickets.md) | Selling tickets: price, orders, named tickets, resale, refunds and reconciliation; plus event participation and the archive of Ticket Tailor sales |
 | [Ticket Tailor](../src/Sections/Humans.TicketTailor/Docs/TicketTailor.md) | The Ticket Tailor adapter behind Tickets' vendor port: live client in Production, deterministic stub everywhere else; owns no tables and no UI |
 | [Tour](../src/Sections/Humans.Tour/Docs/Tour.md) | Public marketing page — what Humans is, in plain language, for visitors evaluating the platform |
 | [Young Adult](../src/Sections/Humans.YoungAdult/Docs/YoungAdult.md) | The young-adult ticket price: an ID check through Didit from `/Tickets/Buy` that, on a pass, issues the young-adult grant through Grants; stores nothing |
-| [Users](../src/Sections/Humans.Users/Docs/Users.md) | Merges the old Users and Profiles docs: the User/Identity aggregate (provisioning, unsubscribe, event participation) plus per-human personal data (profile, contact fields, emails, communication preferences) |
+| [Users](../src/Sections/Humans.Users/Docs/Users.md) | The register of people: accounts and their state, sign-in addresses, profiles, contact fields, deletion and merging |
 | [Workgroups](../src/Sections/Humans.Workgroups/Docs/Workgroups.md) | Register of association-level working groups the Board resolution obliges the Secretary to keep — administrative recognition, not a workflow engine |
 | [Preapprovals](../src/Sections/Humans.Preapprovals/Docs/Preapprovals.md) | Programs of pre-authorized reimbursements (creativity grants, travel): grants per person, applications, the claim deadline, and the transitions Expenses drives |
 

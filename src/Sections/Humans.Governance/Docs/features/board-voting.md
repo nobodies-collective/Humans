@@ -26,3 +26,8 @@ As an Admin, I finalize the Board's approval or rejection with its meeting date 
 ### US-18.4: Read the application before voting
 
 As a Board member, I inspect the motivation, tier-specific answers, profile, team memberships and colleagues' working votes before recording my own position.
+
+## Detailed rules
+
+- A vote is Yay, Maybe, No or Abstain, with an optional note of up to 4,000 characters.
+- The votes inform the Admin who records the decision. Humans does not count them towards an outcome.

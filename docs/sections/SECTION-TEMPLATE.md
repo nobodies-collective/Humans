@@ -1,6 +1,10 @@
-# SECTION-TEMPLATE — How to write a section invariants doc
+# SECTION-TEMPLATE — How to write a section doc
 
-Every `src/Sections/Humans.<Section>/Docs/<Section>.md` describes one section of the app. Each doc serves **two readers**: a human (or AI) trying to understand the section's contract before changing it, and a reviewer checking a PR against that contract. Keep it terse, concrete, and authoritative — this is not a narrative, it is a set of invariants.
+Every `src/Sections/Humans.<Section>/Docs/<Section>.md` describes one section of the app. Each doc serves **two readers**: a human (or AI) trying to understand the section's contract before changing it, and a reviewer checking a PR against that contract. Keep it terse, concrete and authoritative.
+
+**A section doc is not a historical log.** It says what is true now. The git log is the history, and nothing else is. Anyone who needs to know what changed, why, or what was there before looks on GitHub.
+
+**The order is by importance.** A reader who stops early should have read what matters most: what the section is for, the rules it keeps, who may do what. How it is built comes last.
 
 > **This file is a template, not a section.** When adding a new section: copy the canonical shape below into a new `SectionName.md`, fill in each required heading, and delete any optional headings you do not need. Keep the order of the required headings exactly as shown — reviewers rely on it.
 
@@ -36,63 +40,35 @@ Copy everything between the two horizontal rules below into the new section file
   <One line: which invariants of this section are worth re-reading when its code changes.>
 -->
 
-# <Section Name> — Section Invariants
+# <Section Name>
 
-<!-- One-sentence purpose of the section. Optional but helpful. -->
+## Purpose
 
-## Concepts
+<What the section is for, in two or three sentences a new member would understand.>
 
-- A **<Primary Entity>** is ...
-- ...
+**What good looks like.** ...
+
+**Deliberate choices.** ...
+
+**Out of scope.** ... (and which section does it instead)
 
 <!--
-Required. Define the domain vocabulary this section owns. Entities, enums,
-singletons, lifecycle terms ("Draft then Active then Closed"). Keep each bullet
-to one or two sentences. Field-level detail belongs under `## Data Model` below.
+Required, and always first: everything below serves it. No services, tables or
+other plumbing. Peter approves the wording. Until he has, mark it as a draft on
+the branch; a draft never merges.
 -->
 
-## Data Model
+## Invariants
 
-### <Primary Entity>
-
-**Table:** `<table_name>`
-
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| ... | ... | ... |
-
-**Indexes / constraints:** ...
-
-**Cross-section FKs:** `<Field>` → `<OtherSection.Entity>` (Other Section).
-
-### <Enum owned by this section>
-
-| Value | Int | Description |
-|-------|-----|-------------|
-| ... | ... | ... |
+- **<Section>-1.** <one plain-English sentence that must always be true>
+- **<Section>-2.** ...
 
 <!--
-Required if the section owns any tables. One subsection per entity / enum /
-value object this section OWNS. Field-level detail (types, defaults, indexes,
-constraints, serialization rules) lives here.
-
-Rules:
-1. One section owns each entity. If another section needs to read it, it calls
-   the owning section's public service interface — never joins the table.
-2. Enums owned by this section live here too; a cross-section enum is
-   documented by the section that hosts it (e.g. Audit for AuditAction).
-3. If the entity is append-only per design-rules.md, *Append-only entities*, say so and name the
-   enforcement (DB trigger, repository shape).
--->
-
-## Routing
-
-<!--
-Optional. Include ONLY when the URL-to-controller mapping is non-obvious
-(Profiles: /Profile/Me vs /Profile/{id}, Google: /Google vs /Google/Teams/{slug}/Resources)
-or when multiple controllers serve one section. If the section has a single
-conventional controller, skip this heading entirely.
+Required. The domain rules a reviewer checks a PR against. Every bullet clears
+the bar in "The invariant bar" below: one plain sentence, true even if the code
+were rewritten, broken only by a bug a member would feel, and not a repo-wide rule.
+Every bullet has an ID: see "Invariant IDs" below.
+Algorithms and workflows go in `Docs/features/`.
 -->
 
 ## Actors & Roles
@@ -110,19 +86,6 @@ capabilities for a more-privileged row — use "All <lower role> capabilities.
 Additionally ..." so the inheritance is visible.
 -->
 
-## Invariants
-
-- **<Section>-1.** <one plain-English sentence that must always be true>
-- **<Section>-2.** ...
-
-<!--
-Required. The domain rules a reviewer checks a PR against. Every bullet clears
-the bar in "The invariant bar" below: one plain sentence, true even if the code
-were rewritten, broken only by a bug a member would feel, and not a repo-wide rule.
-Every bullet has an ID: see "Invariant IDs" below.
-Algorithms and workflows go in `Docs/features/`.
--->
-
 ## Negative Access Rules
 
 - <actor> **cannot** <action> ...
@@ -134,63 +97,91 @@ Invariants: an affirmative list omits privileges silently, this one makes each
 refusal explicit and greppable. One refusal per bullet. Always bold **cannot**.
 -->
 
+## Concepts
+
+- **<Term>**: ...
+
+<!--
+Required. The words this section uses, one or two sentences each. Definitions
+only: no rules (those are Invariants) and no implementation.
+-->
+
 ## Triggers
 
 - When <event>, <side effect> ...
 - ...
 
 <!--
-Required. Side effects and cascades — "when X happens, Y must happen." Covers
-audit writes, notification fan-out, cross-section reconciliation, background
-jobs, email sends. If this section owns zero triggers, write "None — this
-section is a pure read/write surface with no side effects." (rare).
--->
-
-## Cross-Section Dependencies
-
-- **<Other Section>**: <what this section reads or calls via which interface>
-- ...
-
-<!--
-Required. One bullet per other section this one talks to, naming the
-dependency direction and the interface used. Concrete is better than abstract:
-"calls `IUserService.GetUserInfosAsync`" beats "integrates with Users." Required
-whether the dependency is strong (shared writes) or weak (display labels only).
+Required. Side effects somebody notices: audit entries, notifications, emails,
+background jobs, export and erasure. Not how they are made to happen. If there
+are none, write "None."
 -->
 
 ## Architecture
 
-**Owning services:** `<ServiceA>`, `<ServiceB>`
+**Owning services:** `<ServiceA>` (<what it does>), `<ServiceB>` (<what it does>)
 **Owned tables:** `<table_a>`, `<table_b>`
+**Caching:** <what is held in memory, or "none" and why>
 
-### Public contract
+| Public interface | For |
+|---|---|
+| `I<Section>Service` | <who reads what through it> |
+| `I<Section>Write` | <optional: which section writes, and why it must> |
 
-A section's `Contracts/` (or `.Contracts` leaf) is its whole public face. If other sections consume this section, define `I<Section>Service` containing only the methods external sections call, returning section-owned projections (DTOs / `*Info` types), never EF entities. Add `I<Section>Write` only where another section genuinely must write (prefer the owning section's own view components, so the write stays internal). Everything else is the internal `I<Section>Management`. Same impl class; DI registers each face. See [`design-rules.md`, *Layers and projects*](../architecture/design-rules.md#layers-and-projects).
+What the code does on purpose, and a change could easily break:
 
-| Public interface | Methods | Notes |
-|---|---:|---|
-| `I<Section>Service` | N | Read contract; "—" if section is not cross-section-consumed |
-| `I<Section>Write` | N | Optional; "—" unless a cross-section write is unavoidable (state why) |
-
-<!--
-Required. The ownership footer. This doc is the record of which services and tables
-the section owns (`docs/architecture/design-rules.md`, *Service ownership*). If the section owns no
-tables, write "None — orchestrator over <list of services>." If this section
-gains or loses a table, update this footer in the same commit.
--->
-
-### How it is built
-
-- `I<Section>Repository` (impl in `src/Sections/Humans.<Section>/Data/`) is the only code that touches this section's tables.
-- **Decorator decision** — one of:
-  - `Caching<Section>Service`, per `design-rules.md`, *Section caching pattern*.
-  - No caching decorator. Rationale: <low-traffic, admin-only, sequential queue drain, etc.>
+- **<The surprise.>** <Why it is so.>
 
 <!--
-Implementation facts belong here, not under Invariants. Add
-`### Repository surface` only when the shape is non-obvious (e.g. CityPlanning's
-atomic "polygon + history" write).
+Required. This doc is the record of which services and tables the section owns
+(`docs/architecture/design-rules.md`, *Service ownership*; the interfaces follow its *Layers and projects*).
+Owns no tables: write "None: orchestrator over <services>."
+The list is for traps a reader of the code would not see. Which class does what,
+DI, cancellation, cache plumbing and what the tests pin are not traps: the code says them.
+Leave the list out when there are none.
 -->
+
+## Reference
+
+- [Data model](data-model.md): tables and fields
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which service uses which table and which other sections
+
+<!--
+Required. Links only, to files nobody needs for understanding the section.
+Add `routing.md` and the feature specs where they exist.
+-->
+```
+
+---
+
+## Files beside the section doc
+
+The section doc is read whole, so it holds only what everyone needs. Look-up material gets its own file and a link under `## Reference`.
+
+- **`data-model.md`**, when the section owns tables: the shape below, one part per entity and enum the section owns. A note says what the name does not; a rule about a field is an Invariant.
+- **`routing.md`**, only when the section has too many pages to guess from the controller: one line per route, saying what it shows or does.
+- **`authorization.md` and `data-access.md`** are generated. Which other sections this one calls is in `data-access.md`; never list it again.
+
+```markdown
+## <Primary Entity>
+
+**Table:** `<table_name>`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | PK |
+| ... | ... | ... |
+
+**Indexes / constraints:** ...
+
+**Cross-section FKs:** `<Field>` → `<OtherSection.Entity>` (Other Section).
+
+## <Enum owned by this section>
+
+| Value | Int | Description |
+|-------|-----|-------------|
+| ... | ... | ... |
 ```
 
 ---
@@ -228,9 +219,9 @@ Edit `Docs/<Section>.md` only when a change made an existing statement in it fal
 
 Rules that apply when writing or updating any section doc:
 
-1. **Invariants are present tense, not aspirational.** "A department can have at most one management role" — not "a department should have..." or "we plan to enforce...". If it's aspirational, it belongs under Architecture, not Invariants.
+1. **Invariants are present tense, not aspirational.** "A department can have at most one management role" — not "a department should have..." or "we plan to enforce...". What the section aims for goes under Purpose, *What good looks like*.
 2. **Ownership is stated here.** The Architecture footer in this doc is the record of the section's owned tables; `service-data-access-map.md` carries the context-to-table rollup. If you add a new table to a section, update the footer in the same commit.
-3. **Cross-section dependencies name the interface.** "Calls `IProfileService.GetByUserIdsAsync`" — not "reads profiles" or "integrates with Profiles." The interface name is the contract; the word "integrates" is a code smell.
+3. **Nothing the code or a generated file already says.** Method lists, dependencies and who-calls-what go stale and nobody reads them.
 4. **No violations list.** Debt goes in the section's `debt.yml`, not in this doc.
 5. **Terse wins.** Every bullet that could be shortened without losing meaning should be.
 6. **Current state only.** No emojis, narrative, commentary, dates, PR numbers, or "used to" / "no longer". A date or reference is allowed only for a live pending item.
@@ -246,10 +237,11 @@ Explicit out-of-scope list, to keep docs from drifting into other files' territo
 - **No workflow diagrams.** State machines live under `src/Sections/Humans.<Section>/Docs/features/<feature>.md`. The section doc states "Status follows: Submitted → Approved/Rejected" and stops.
 - **No implementation walk-throughs.** If a PR needs one, it goes in the PR description, not the section doc.
 - **No open questions, TODOs, "thinking about..." notes.** Those are issues on GitHub.
+- **No demo data.** What the demo story creates is in its code.
+- **No repo-wide mechanics.** Localization, cancellation, save recovery, cache plumbing and DI work the same everywhere.
 - **No deploy / infra notes.** [`build.md`](../architecture/build.md) owns deployment; section docs describe the section as it runs, not how it ships.
 - **No "before" state.** Section docs describe the current architecture only. The history is in git.
-
-Note: **entity field tables DO belong here** (under `## Data Model`). A section that owns a table owns the field list for that table.
+- **No field tables, route tables or dependency lists.** See *Files beside the section doc*.
 
 ---
 

@@ -92,7 +92,9 @@ Repositories: `IShiftManagementRepository`, `IVolunteerTrackingRepository`.
 | GeneralAvailability | R/W (via `IVolunteerTrackingRepository`; R for GDPR export, W for GDPR erasure) |
 | VolunteerBuildStatuses | R/W (via `IVolunteerTrackingRepository`; R for GDPR export, W for GDPR erasure) |
 
-Cross-section calls: see Outbound in [`Shifts.md`](Shifts.md).
+Cross-section calls via `IUserService`, `IAuditLogService`, `INotificationEmitter`,
+`INotificationAutoResolve`, `ISystemRoleService` (Shifts Admins for the weekly digest), `IPermissionLookup`,
+`IPermissionService` (through `ShiftsCaller`), `ITeamService` (lazy) and `ISettingsService` (through `EventCalendarResolver`).
 Holds the GDPR export and erasure that `CachingShiftService` exposes as `IUserDataContributor`. Implements `IUserMerge`, `ICalendarFeedContributor`
 (personal iCal feed contributor — the user's Confirmed and Pending shift
 signups; Cancelled/Bailed/NoShow history excluded). `EraseForUserAsync`

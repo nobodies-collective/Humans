@@ -6,74 +6,63 @@
   Caller authorization, failure isolation, local links and the AdminProblems slot.
 -->
 
-# Problems - Section Invariants
+# Problems
 
-Live exceptions an authorized operator can investigate from the Admin dashboard.
-The approved behavior is in the [notification board design](../../Humans.Notifications/Docs/features/notification-board.md).
+## Purpose
 
-## Concepts
+Problems is the panel at the top of the admin dashboard that says what is wrong right now and where to fix it. Each section checks its own affairs and reports what it finds.
 
-- A **Problem** exists only while its owning section returns it. Its stable key contains
-  a section prefix; text names the condition and owner, with one local repair link.
-- An **incomplete result** retains healthy rows and says checks are unavailable. It never
-  claims all clear. Failure details stay in logs.
+**What good looks like.** An admin opens the dashboard and sees at once whether something needs them. Each line says what is wrong in one sentence and links to the page that solves it. When it is solved, the line is gone.
 
-## Data Model
+**Deliberate choices.** A problem cannot be ticked off or hidden; it disappears when it is fixed. When a check itself fails, the panel says so, because an empty panel must mean that all is well. People see only problems they can do something about.
 
-Tableless orchestrator: no stored rows, personal data, acknowledgement or dismissal.
+**Out of scope.** Work waiting for one person (Notifications), reports by members (Issues), and logs (Debug).
 
-## Actors & Roles
-
-Operators enter through the existing Admin Shell; each owner narrows eligibility.
+The behaviour was agreed in the [notification board design](../../Humans.Notifications/Docs/features/notification-board.md).
 
 ## Invariants
 
-- Read contributors sequentially on dashboard reads, without polling or persistence.
-- Deduplicate by ordinal key, log duplicates, sort severity descending then key.
-- Omit invalid keys and nonlocal destinations; mark the result incomplete.
-- The dashboard supplies no request token. Pass service tokens through to contributors and isolate unrelated failures.
-- Render encoded text. Hide the panel only when all checks succeed with no rows.
+- **Problems-1.** A problem is shown exactly as long as the section that owns it still finds it.
+- **Problems-2.** The panel is hidden only when every check worked and none found a problem.
+- **Problems-3.** One failing check never hides the problems other sections found.
+- **Problems-4.** People see only the problems their own roles let them handle, and a check they may not see never shows them a warning.
+- **Problems-5.** A problem's text never names a person who left or says why they left.
+
+## Actors & Roles
+
+| Actor | Capabilities |
+|-------|--------------|
+| Anyone who may open the admin dashboard | See the problems each section allows them to see |
 
 ## Negative Access Rules
 
-The Shell keeps `AnyAdminRole` on `/Admin`. Each contributor authorizes the current
-caller before loading its data, returning empty for ordinary denial, nobody or a
-system caller. The repair destination independently authorizes its operation.
-A denied check cannot create an incomplete warning. A failed eligible check can.
+- A link in the panel **cannot** give access; the page it opens checks again.
+- Nobody **can** dismiss or postpone a problem.
+
+## Concepts
+
+- **Problem**: something wrong at this moment, with the section it belongs to, how urgent it is, one sentence and one link.
+- **Incomplete result**: at least one check failed, so the panel says that not everything could be checked.
 
 ## Triggers
 
-Dashboard reads collect current problems. No mutation, job or delivery is triggered.
-
-## Cross-Section Dependencies
-
-Only Base. `ProblemsProvider` is a scoped `IOrchestrator` over `IProblemsFanout`;
-participating sections reference this section's Contracts. There is no contributor
-list and no Notifications dependency. `Section` contributes the internal view component
-to `ChromeSlots.AdminProblems`; the Shell renders that slot before its existing content.
-
-## GDPR
-
-No persistence or user identifiers. Owners must return safe display copy and must not
-include departed people's identity or departure reasons.
-
-## Caching
-
-No cache. Each dashboard read sees current contributions; section data caches stay
-with the owner and must remain independent of the viewer.
-
-## Tests
-
-`Humans.Problems.Tests`: failure isolation, deduplication, severity order, local links
-and empty results. Owning sections test their authorization and conditions.
+None: the checks run when somebody opens the dashboard.
 
 ## Architecture
 
-Tableless section. `ProblemsProvider` is the scoped orchestrator; the view component
-formats its results. No owned tables, repository or cache.
+**Owning services:** `ProblemsProvider` (asks every contributing section)
+**Owned tables:** None: orchestrator over `IProblemsFanout`.
+**Caching:** none.
 
-### Public contract
+| Public interface | For |
+|---|---|
+| `IProblemsFanout` | Sections that report problems |
 
-`Contracts/IProblemsFanout.GetProblemsAsync(CancellationToken)` returns the caller's
-visible problems. `Problem` carries key, section label, `TileSeverity`, description,
-action label and local destination. Contributors own their keys and registrations.
+What the code does on purpose, and a change could easily break:
+
+- **The contributing section checks the caller before it reads anything**, and returns nothing to someone who may not see it.
+- **A problem whose key has no `/`, or whose link goes outside Humans, is dropped** and makes the result incomplete. Keys start with the section's name, so two sections never use the same one.
+
+## Reference
+
+- [Data access](data-access.md): how the checks are collected

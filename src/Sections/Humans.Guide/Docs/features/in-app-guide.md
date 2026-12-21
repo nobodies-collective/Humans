@@ -10,7 +10,7 @@
 
 # 39 — In-App Guide
 
-Humans read the handbook inside the app and follow its links to the relevant pages. Authors maintain the handbook through GitHub review. [Guide.md](../Guide.md) owns content sources, caching, role filtering, rendering, localization and access rules.
+Humans read the handbook inside the app and follow its links to the relevant pages. Authors maintain the handbook through GitHub review. The rules are in [Guide.md](../Guide.md).
 
 ## User Stories
 
@@ -23,4 +23,4 @@ Humans read the handbook inside the app and follow its links to the relevant pag
 
 ## Authoring
 
-Guide pages are authored under `docs/guide/` through pull requests. There is no in-app editor. The current content-source and refresh contracts are documented once in [Guide.md](../Guide.md).
+Guide pages are authored under `docs/guide/` through pull requests. There is no in-app editor. A link to another guide page stays in the app, a link to any other Markdown file goes to GitHub, and links to other websites open in a new tab. An app address written as inline code becomes a link.

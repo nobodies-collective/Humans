@@ -43,7 +43,7 @@ No cross-section service calls — `IHoldedClient` (this section's own connector
 are its only outbound
 dependencies, plus `IOptions<HoldedSectionOptions>` for the monthly
 call-budget display. Implements `IHoldedService` (the mirror reads and syncs other
-sections call; [`Holded.md`](Holded.md) lists who calls what) and `IHoldedAdminService` (the
+sections call; who does is in [`Holded.md`, *Architecture*](Holded.md#architecture)) and `IHoldedAdminService` (the
 `/Holded` pages — summary, accounts, calls by month, account statements, entries). No
 `IMemoryCache`. Syncs run in `Service`, where one in-process
 `SemaphoreSlim` gate per sync kind (ledger, purchase documents, contacts, bank movements)

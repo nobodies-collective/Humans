@@ -8,7 +8,7 @@
 
 # Google resource integration
 
-Teams collaborate through linked Shared Drive resources and Google Groups. [Google.md](../Google.md) owns resource models, permissions, authorization, sync modes, retries, configuration and audit rules. [Workspace provisioning](workspace-account-provisioning.md) covers managed accounts; [group reconciliation](43-google-group-membership-sync.md) and [removal notices](google-removal-notifications.md) describe their separate journeys.
+Teams collaborate through linked Shared Drive resources and Google Groups. [Google.md](../Google.md) owns access rules, roles and what is recorded; [the data model](../data-model.md) lists the tables. Linking, refused addresses, retries and group settings are below. [Workspace provisioning](workspace-account-provisioning.md) covers managed accounts; [group reconciliation](43-google-group-membership-sync.md) and [removal notices](google-removal-notifications.md) describe their separate journeys.
 
 ## User Stories
 
@@ -47,3 +47,32 @@ As a resource manager, I remove the team's link when the resource no longer belo
 ### US-7.8: Delegate resource management
 
 As an Admin, I enable department resource management when coordinators should maintain their department's and sub-teams' links. Board readers can inspect those pages without changing resources.
+
+## Rules
+
+### Linking
+
+- The Drive form accepts folder URLs, `open?id=` links, file URLs and Docs, Sheets, Slides or Forms URLs. A bare ID or an `open?id=` link is read as a folder, so a file needs its file URL.
+- Linking checks that the service account can reach the item and that its type matches the link. Missing access is fixed by sharing the item with the service account.
+- A team cannot link the same Drive item or group twice. Linking one it unlinked earlier restores the old record. When that happens because someone sets the team's group address, they confirm it first.
+
+### What the sync mode does not cover
+
+The mode governs people's access. In mode None, a sync run still creates a claimed group that Google does not have, and restricted folders are still closed again. The daily group-settings check does skip mode None, but an Admin can still repair a group's settings by hand. Creating a Drive subfolder for a workgroup fails in Drive mode None.
+
+### Failed and missing items
+
+- Drive reconciliation retries a permission listing, a grant or a role change twice in the same pass (after 1 second, then 3) when Google reports a transient error. Monitor's Drive activity reads do the same.
+- When Google answers 404 for an item's permissions, scheduled sync pauses that item. The first failure fails the run; later runs skip the item. A sync started by hand tries it again and lifts the pause if the read succeeds, even in mode None. Relinking under a new Google ID starts unpaused.
+- A queued join is retried up to 10 times. A permanent refusal (400, 403 or 404) stops at once, and an Admin can requeue it. If any grant in the event could still succeed, the event is retried.
+
+### Refused addresses
+
+- Drive marks an address Rejected when Google says the address itself cannot be used, such as one without a Google account. Outages, rate limits and missing service-account permission never mark it.
+- One Drive internal error proves nothing. The address is marked only when that member's previous grant on the same item, in an earlier pass, failed the same way.
+- When Drive refuses a plus address outside Gmail, sync tries the address without its tag. If Drive accepts that, later Drive syncs use it and the sync log names both. Groups keep the full address. If the base address fails too, the first refusal stands.
+- An address is marked Valid only after Google accepts a Drive grant for it. That never overrides Rejected.
+
+### Group settings
+
+New groups get one configured set of settings: who may join, view, post and moderate, plus conversation history and the collaborative inbox. The daily job restores any that changed and audits each repair. One group's failure does not stop the others.
