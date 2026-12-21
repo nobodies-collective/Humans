@@ -18,7 +18,7 @@ namespace Humans.CityPlanning.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -129,9 +129,6 @@ namespace Humans.CityPlanning.Data.Migrations
                     b.Property<bool?>("PlacementOverride")
                         .HasColumnType("boolean")
                         .HasColumnName("IsPlacementOpen");
-
-                    b.Property<string>("RegistrationInfo")
-                        .HasColumnType("text");
 
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
