@@ -30,8 +30,6 @@ internal sealed record ProgramInfo(
 
     public int OpenApplications => Grants.Count(g => g.Status == GrantStatus.Applied);
 
-    public bool IsManager(Guid userId) => ManagerUserIds.Contains(userId);
-
     public bool DeadlinePassed(LocalDate today) => today > ClaimBy;
 
     /// <summary>The rule <c>UpdateProgramAsync</c> enforces.</summary>
