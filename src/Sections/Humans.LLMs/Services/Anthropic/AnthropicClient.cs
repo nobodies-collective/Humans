@@ -70,16 +70,7 @@ internal sealed class AnthropicClient : IAnthropicClient
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
-                    if (ex is AnthropicServiceException or AnthropicIOException or HttpRequestException
-                        or IOException or TimeoutException or OperationCanceledException)
-                    {
-                        var reason = ex is AnthropicIOException && ex.InnerException is { } transportFailure
-                            ? transportFailure.Message : ex.Message;
-                        _logger.LogWarning("Anthropic streaming call failed; emitting synthetic error finalizer: {Reason}", reason);
-                    }
-                    else
-                        _logger.LogError(ex, "Anthropic streaming call failed; emitting synthetic error finalizer.");
-                    failure = Classify(ex);
+                    failure = ReportFailure(ex);
                     break;
                 }
 
@@ -278,8 +269,18 @@ internal sealed class AnthropicClient : IAnthropicClient
     }
 
     /// <summary>A short code, never the message: provider messages can quote the prompt.</summary>
-    private static LLMFailure Classify(Exception ex)
+    private LLMFailure ReportFailure(Exception ex)
     {
+        if (ex is AnthropicServiceException or AnthropicIOException or HttpRequestException
+            or IOException or TimeoutException or OperationCanceledException)
+        {
+            var reason = ex is AnthropicIOException && ex.InnerException is { } transportFailure
+                ? transportFailure.Message : ex.Message;
+            _logger.LogWarning("Anthropic streaming call failed; emitting synthetic error finalizer: {Reason}", reason);
+        }
+        else
+            _logger.LogError(ex, "Anthropic streaming call failed; emitting synthetic error finalizer.");
+
         if (ex is AnthropicApiException { StatusCode: HttpStatusCode.PaymentRequired })
             return new LLMFailure(OutOfCredit: true, BillingError);
         // Anthropic also reports an empty balance as a 400 invalid_request_error; only its message tells them apart.
