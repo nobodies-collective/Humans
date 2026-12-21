@@ -1,5 +1,9 @@
 <!-- freshness:triggers
   src/Sections/Humans.Tasks/**
+  src/Sections/Humans.Backdoor/Controllers/BackdoorTasksController.cs
+  src/Sections/Humans.Backdoor/Mcp/McpToolScopeGate.cs
+  src/Sections/Humans.Teams.Contracts/ITeamTasksPart.cs
+  tests/Humans.Web.Tests/Architecture/McpToolBudgetTests.cs
 -->
 <!-- freshness:flag-on-change
   Who sees hidden tasks, who manages (Tasks.Manage on the team, inherited down; TasksAdmin/Admin everywhere; Board read-only), who may set status, and that the service checks every write against the caller.
@@ -40,7 +44,7 @@ The team page (`/Teams/{slug}`, Teams) carries a **Tasks card** through Teams' `
 
 ### Task rows
 
-Every list (`/Tasks`, a team's page, the board, the team-page card) shows one row per task (`_TaskRows`), ordered by priority (critical first, none last), then due date (undated last), then title (`TaskRowOrder`). A row has the title (link), tags (priority, status, understaffed for a critical task with open slots, blocked-by-wait "Waiting on <title>" or "a hidden task" when the viewer cannot see the blocker, needs approval with its reason, hidden), a line of slot dots with "n of m · needs k", the due date and, on lists spanning teams, the team, and on the right the claim control. The status shows always on `/Tasks` and team pages, and on the board and the card only when it is not to do. The row's left edge is coloured by priority. Badge colours come from `EnumBadgeMap` rows (`TaskItemStatus`, `TaskTag`), never from the view. Lists are card rows, not `_Table` tables, so there are no sortable columns: the order is fixed and the filters are query parameters (`Event`, `Team`, `Priority`, `Status`, `Finished`, `Undated`) of a GET form, applied server-side. A filter value the form has no option for (a team not among the choices, no priority) is dropped, and a done or cancelled status brings finished tasks into the list. The rows have a widget-gallery card. a claim's `returnUrl` carries the whole query string back.
+Every list (`/Tasks`, a team's page, the board, the team-page card) shows one row per task (`_TaskRows`), ordered by priority (critical first, none last), then due date (undated last), then title (`TaskRowOrder`). A row has the title (link), tags (priority, status, understaffed for a critical task with open slots, blocked-by-wait "Waiting on <title>" or "a hidden task" when the viewer cannot see the blocker, needs approval with its reason, hidden), a line of slot dots with "n of m · needs k", the due date and, on lists spanning teams, the team, and on the right the claim control. The status shows always on `/Tasks` and team pages, and on the board and the card only when it is not to do. The row's left edge is coloured by priority. Badge colours come from `EnumBadgeMap` rows (`TaskItemStatus`, `TaskTag`), never from the view. Lists are card rows, not `_Table` tables, so there are no sortable columns: the order is fixed and the filters are query parameters (`Event`, `Team`, `Priority`, `Status`, `Finished`, `Undated`) of a GET form, applied server-side. A filter value the form has no option for (a team not among the choices, no priority) is dropped, and a done or cancelled status brings finished tasks into the list. The rows have a widget-gallery card. A claim's `returnUrl` carries the whole query string back.
 
 ## Timeline
 
@@ -55,7 +59,7 @@ Every list (`/Tasks`, a team's page, the board, the team-page card) shows one ro
 
 ## MCP tools
 
-Agents reach Tasks through the Humans MCP server (`Mcp/`, internal, no new public surface). Each person's tool list holds only the tools they may use. A tool does exactly what the page does: the same `ITaskService` reads and writes as the signed-in caller, so it sees what the page sees and the audit row names the caller. A task the caller cannot see is "No such task."; one they see but may not change is "You may not do that."; the service's own refusal is passed on as the tool error. Results are typed records (burner names, ids, ISO dates, enum names), never emails.
+Agents reach Tasks through the Humans MCP server (`Mcp/`, internal, no new public surface). Each person's tool list holds only the tools they may use. A tool does exactly what the page does: the same `ITaskService` reads and writes as the signed-in caller, so it sees what the page sees and the audit row names the caller. A task the caller cannot see is "No such task."; one they see but may not change is refused by `TaskService` and reaches the caller as an access-denied protocol error; the service's own refusal is passed on as the tool error. Results are typed records (burner names, ids, ISO dates, enum names), never emails.
 
 Three tools, one per audience; each takes an `action` and answers only for what that action needs (`Missing: ...` names what it lacks).
 
@@ -111,7 +115,7 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 
 ### Home
 
-`Section` implements `ISectionThingsToDo`: one entry per team with waiting requests (`TaskInfo.WaitingRequests`), for people who hold `Tasks.Manage` on that team (`IPermissionService.GetOwnersAsync`; that already includes every team for TasksAdmin and Admin, and a team's coordinators). Key `tasks-requests-{teamId}`, linking to `/Tasks/Team/{slug}`. Requests on done, cancelled and hidden tasks are counted: they still owe an answer, and the viewer manages them.
+`Section` implements `ISectionThingsToDo`: one entry per team with waiting requests (`TaskInfo.WaitingRequests`), for people who hold `Tasks.Manage` on that team (`TasksAccess.Manages`, from `ITaskService.GetAccessAsync`; that already includes every team for TasksAdmin and Admin, and a team's coordinators). Key `tasks-requests-{teamId}`, linking to `/Tasks/Team/{slug}`. Requests on done, cancelled and hidden tasks are counted: they still owe an answer, and the viewer manages them.
 
 ## Data Model
 
@@ -170,7 +174,7 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 - Board, plain members, people confirmed on a task and requesters themselves **cannot** see who has asked to join: the requests card is for the team's managers only, and lists and the board show counts of confirmed people.
 - A member **cannot** see a hidden task, or any task of a hidden team, on the timeline or in the graph: bars never carry them, and a link to one is "a hidden task" with no title, status or link.
 - Board **cannot** change any task.
-- A member **cannot** see, list or call the manager MCP tool (`task_manage`) without `Tasks.Manage` on some team, and a manager **cannot** use them on a team they do not manage: each call re-checks the task's team and answers "You may not do that."; a hidden task the caller cannot see answers "No such task." to every MCP action, as the page answers 404.
+- A member **cannot** see, list or call the manager MCP tool (`task_manage`) without `Tasks.Manage` on some team, and a manager **cannot** use them on a team they do not manage: `TaskService` checks the task's team on each call and the refusal is an access-denied protocol error; a hidden task the caller cannot see answers "No such task." to every MCP action, as the page answers 404.
 - Only TasksAdmin, Board and Admin **can** open `/Tasks/Admin`; managers cannot. It is read-only.
 
 ## Triggers

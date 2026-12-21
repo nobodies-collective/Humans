@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// Teams.Manage and EarlyEntry.Manage, granted by the department's coordinator role in Roles, reach exactly the teams
+/// Team.Manage and EarlyEntry.Manage, granted by the department's coordinator role in Roles, reach exactly the teams
 /// Teams' coordinator check names, for the seeded coordinator and a plain volunteer on every active team.
 /// </summary>
 public class TeamsPermissionSwitchTests(HumansTestDatabase database) : IntegrationTestBase(database)
@@ -35,7 +35,7 @@ public class TeamsPermissionSwitchTests(HumansTestDatabase database) : Integrati
                 var coordinates = await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId);
                 checkedHolding |= coordinates;
                 (await permissions.HoldsAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(team.Id)))
-                    .Should().Be(coordinates, $"Teams.Manage on {team.Name}");
+                    .Should().Be(coordinates, $"Team.Manage on {team.Name}");
                 (await permissions.HoldsAsync(userId, TeamsPermissions.EarlyEntry, TeamOwner.Of(team.Id)))
                     .Should().Be(coordinates, $"EarlyEntry.Manage on {team.Name}");
             }

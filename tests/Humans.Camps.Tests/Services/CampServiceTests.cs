@@ -18,9 +18,7 @@ using NodaTime;
 using NSubstitute;
 using Humans.Users.Contracts;
 using Humans.Audit.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
-using System.Security.Claims;
 
 namespace Humans.Camps.Tests.Services;
 
@@ -209,7 +207,7 @@ public sealed class CampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task CachedCamp_PriorSeasonLead_CanManagePendingRenewal()
+    public async Task CachedCamp_PriorSeasonLead_HoldsManage()
     {
         await SeedSettingsAsync();
         await SeedSpecialDefinitionAsync(CampSpecialRole.Lead);
@@ -223,9 +221,9 @@ public sealed class CampServiceTests : CampsTestHarness
         services.AddScoped(_ => _settingsService);
         await using var provider = services.BuildServiceProvider();
         var cached = new CachingCampService(provider.GetRequiredService<IServiceScopeFactory>(),
-            Clock, NullLogger<CachingCampService>.Instance);
+            NullLogger<CachingCampService>.Instance);
 
-        // Warmup discovers the camp through 2026. Its lead belongs only to the 2025 season.
+        // Its lead belongs only to the 2025 season.
         var directory = await cached.GetCampsForYearAsync(2026);
         directory.Single().Seasons.Should().ContainSingle(s => s.Year == 2026);
         var camp = await cached.GetCampBySlugAsync(created.Slug);
@@ -234,17 +232,9 @@ public sealed class CampServiceTests : CampsTestHarness
         camp.Seasons.Single(s => s.Year == 2026).LeadUserIds.Should().BeEmpty();
         (await cached.GetCampByIdAsync(created.Id)).Should().BeSameAs(camp);
 
-        _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        var handler = new CampAuthorizationHandler(cached, _userService);
-        foreach (var (viewerId, allowed) in new[] { (leadId, true), (Guid.NewGuid(), false) })
-        {
-            var viewer = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "test"));
-            var context = new AuthorizationHandlerContext([CampOperationRequirement.Manage], viewer, camp);
-            await handler.HandleAsync(context);
-            context.HasSucceeded.Should().Be(allowed);
-        }
+        (await cached.GetOwnersAsync()).Select(o => o.Id).Should().Equal(created.Id);
+        (await cached.GetHoldingsAsync()).Should().ContainSingle(h => h.UserId == leadId && h.Owner == CampOwner.Of(created.Id)
+            && !h.IsCoordinator && h.Keys.SequenceEqual(new[] { CampsPermissions.Manage }));
     }
 
     [HumansTheory]

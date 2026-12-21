@@ -40,10 +40,10 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     [
         new(SurveysPermissions.Manage, "Surveys_Permission_Manage_Title", "Surveys_Permission_Manage_Blurb",
             [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
-            typeof(SurveysResource)),
+            typeof(SurveysResource), Noun: "Surveys_Admin_Index_Title"),
         new(SurveysPermissions.View, "Surveys_Permission_View_Title", "Surveys_Permission_View_Blurb",
             [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
-            typeof(SurveysResource)),
+            typeof(SurveysResource), Noun: "Surveys_Admin_Index_Title"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)

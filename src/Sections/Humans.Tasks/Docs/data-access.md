@@ -1,3 +1,9 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Tasks/Services/**
+  src/Sections/Humans.Tasks/Data/**
+  src/Sections/Humans.Tasks/Section.cs
+-->
+
 # Tasks — Data Access
 
 ## Tasks
@@ -25,8 +31,8 @@ Cross-section calls via `ITeamService` (team names, slugs, flags), `ISettingsSer
 
 ### Section (ISectionThingsToDo)
 
-No repository. Reads `ITaskService.GetTasksAsync` and `IPermissionService.GetOwnersAsync` to build the Home entries for waiting requests.
+No repository. Reads `ITaskService.GetAccessAsync` and `GetTasksAsync` to build the Home entries for waiting requests.
 
 ### TasksDemoStory (Scoped, non-production only)
 
-No repository. Writes through `ITaskService` as the admin who started the run; the waiting requests are made as the demo people themselves.
+No repository. Writes through `ITaskSeeding`, which takes the actor and checks nothing; the waiting requests are made as the demo people themselves.

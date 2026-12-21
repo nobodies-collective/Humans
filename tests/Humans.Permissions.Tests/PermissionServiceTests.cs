@@ -19,7 +19,7 @@ public sealed class PermissionServiceTests
         "Shifts.Manage", "Manage shifts", "Create and edit rotas", [Team], TopLevelOnly: false, AdminRoles: ["ShiftsAdmin"], typeof(PermissionServiceTests));
 
     private static readonly Permission TeamsManage = new(
-        "Teams.Manage", "Manage the team", "Manage members and settings", [Team], TopLevelOnly: false, AdminRoles: ["TeamsAdmin"], typeof(PermissionServiceTests));
+        "Team.Manage", "Manage the team", "Manage members and settings", [Team], TopLevelOnly: false, AdminRoles: ["TeamsAdmin"], typeof(PermissionServiceTests));
 
     private static readonly Permission BudgetEdit = new(
         "Budget.Manage", "Edit the budget", "Edit department budgets", [Team], TopLevelOnly: true, AdminRoles: ["FinanceAdmin"], typeof(PermissionServiceTests));
@@ -79,14 +79,14 @@ public sealed class PermissionServiceTests
         { "coordinator:Cantina", "Shifts.Manage", "Production", false },
         { "coordinator:Cantina", "Shifts.Manage", "Power", false },
         { "Shifts.Manage:Cantina", "Shifts.Manage", "Cantina", true },
-        { "Shifts.Manage:Cantina", "Teams.Manage", "Cantina", false },
+        { "Shifts.Manage:Cantina", "Team.Manage", "Cantina", false },
         { "coordinator:Production", "Budget.Manage", "Cantina", true },
         { "coordinator:Cantina", "Budget.Manage", "Cantina", false },
         { "coordinator:Closed", "Shifts.Manage", "Closed", false },
         { "coordinator:SystemTeam", "Shifts.Manage", "SystemTeam", false },
         { "none", "Shifts.Manage", "Cantina", false },
         { "role:ShiftsAdmin", "Shifts.Manage", "Art", true },
-        { "role:ShiftsAdmin", "Teams.Manage", "Art", false },
+        { "role:ShiftsAdmin", "Team.Manage", "Art", false },
         { "role:TeamsAdmin", "Budget.Manage", "Production", false },
         { "role:Admin", "Budget.Manage", "Cantina", true },
         { "role:Admin", "Shifts.Manage", "Closed", true },
@@ -95,7 +95,7 @@ public sealed class PermissionServiceTests
         { "Budget.Manage:Cantina", "Budget.Manage", "Cantina", false },
         { "everywhere:Shifts.Manage", "Shifts.Manage", "Art", true },
         { "everywhere:Shifts.Manage", "Shifts.Manage", "Closed", true },
-        { "everywhere:Shifts.Manage", "Teams.Manage", "Art", false },
+        { "everywhere:Shifts.Manage", "Team.Manage", "Art", false },
         { "everywhere:Budget.Manage", "Budget.Manage", "Cantina", true },
         { "everywhere:Shifts.Manage", "Shifts.Manage", "Unknown", false },
         { "role:Board", "EarlyEntry.View", "Cantina", false },
@@ -105,7 +105,7 @@ public sealed class PermissionServiceTests
         { "Shifts.Manage:Cantina", "Shifts.View", "Power", false },
         { "Shifts.View:Cantina", "Shifts.View", "Cantina", true },
         { "Shifts.View:Cantina", "Shifts.Manage", "Cantina", false },
-        { "Teams.Manage:Cantina", "Shifts.View", "Cantina", false },
+        { "Team.Manage:Cantina", "Shifts.View", "Cantina", false },
         { "everywhere:Shifts.Manage", "Shifts.View", "Art", true },
         { "everywhere:Shifts.View", "Shifts.Manage", "Art", false },
         { "role:ShiftsAdmin", "Shifts.View", "Art", true },
@@ -321,14 +321,14 @@ public sealed class PermissionServiceTests
 
         var prodGrant = overview.Grants.Single(g => g.UserId == prodLead);
         prodGrant.OwnerName.Should().Be("Production");
-        prodGrant.PermissionKeys.Should().BeEquivalentTo(["Budget.Manage", "Shifts.Manage", "Teams.Manage"]);
+        prodGrant.PermissionKeys.Should().BeEquivalentTo(["Budget.Manage", "Shifts.Manage", "Team.Manage"]);
         prodGrant.InheritedOwners.Select(o => o.Id).Should().BeEquivalentTo([Cantina, Power]);
 
         // Child-owner coordinator cannot hold TopLevelOnly Budget.Manage.
         var cantinaCoordGrant = overview.Grants.Single(g => g.UserId == cantinaCoord);
         cantinaCoordGrant.OwnerName.Should().Be("Production › Cantina");
         cantinaCoordGrant.Source.Should().Be("Old team role");
-        cantinaCoordGrant.PermissionKeys.Should().BeEquivalentTo(["Shifts.Manage", "Teams.Manage"]);
+        cantinaCoordGrant.PermissionKeys.Should().BeEquivalentTo(["Shifts.Manage", "Team.Manage"]);
 
         // Explicit TopLevelOnly key on a child owner is ignored; zero-permission, closed and system holdings are dropped.
         overview.Grants.Single(g => g.UserId == cantinaPlanner).PermissionKeys.Should().Equal("Shifts.Manage");

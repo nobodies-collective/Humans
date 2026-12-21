@@ -178,6 +178,15 @@ internal sealed class CampService(
     public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
         _repo.GetActiveLeadUserIdsAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default)
+    {
+        var camps = await _repo.GetAllAsync(cancellationToken);
+        var roles = await GetRoleProjectionForYearsAsync(
+            [.. camps.SelectMany(camp => camp.Seasons).Select(season => season.Year).Distinct()],
+            cancellationToken);
+        return [.. camps.Select(camp => CreateCampInfo(camp, roles: roles))];
+    }
+
     /// <inheritdoc />
     public Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken cancellationToken = default) =>
         _repo.IsLeadAnywhereAsync(userId, cancellationToken);

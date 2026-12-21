@@ -31,7 +31,7 @@ internal sealed record SystemRolePermissionsViewModel(
         KeysByRole.TryGetValue(roleName, out var keys) && keys.Contains(key);
 }
 
-internal sealed record PermissionChoice(string Key, string Title, string Blurb, string AppliesTo);
+internal sealed record PermissionChoice(string Key, string Title, string Blurb, string AppliesTo, string? Noun);
 
 /// <summary>Whether a role assignment is running, shown as a badge.</summary>
 internal enum RoleTerm

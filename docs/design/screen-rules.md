@@ -64,8 +64,11 @@ up this table as checks get built.
   spreadsheet, no comparison in cards. `look`
 - R4. One level of container: page, then a card, then content. A card is one topic under one heading; one card is
   primary and the rest recede. No card in a card: inside one, separate with space or a rule line. `look`
-- R5. Width is deliberate: forms and prose are capped at a reading width (`col-lg-8`, `col-lg-6` for a short
-  form), tables and dashboards use the full width, and empty space looks intended. `look`
+- R5. Width is deliberate. A member page caps forms and prose at a reading width (`col-lg-8`, `col-lg-6` for a
+  short form), and tables and dashboards use the full width. An admin-shell page is as wide as its content:
+  nothing stretches to fill the screen, a row's columns are `col-auto` unless equal columns are the point, a
+  field is as wide as what goes in it (`size` on a long one), and a page that needs the whole width opts in
+  with `ViewData["BodyClass"] = "page-wide"`. Empty space looks intended. `look`
 - R6. At most two heading levels show under the title. Secondary text is `text-muted`; bold is not a heading;
   hierarchy comes from weight and colour before size. `look`
 - R7. It looks finished: edges align, gaps are even, nothing touches a container's edge or sticks out of its card,

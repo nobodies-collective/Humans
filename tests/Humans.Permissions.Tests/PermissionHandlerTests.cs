@@ -12,7 +12,7 @@ namespace Humans.Permissions.Tests;
 public sealed class PermissionHandlerTests
 {
     private static readonly Permission TeamsManage = new(
-        "Teams.Manage", "Manage the team", "", ["Team"], TopLevelOnly: false, AdminRoles: [], typeof(PermissionHandlerTests));
+        "Team.Manage", "Manage the team", "", ["Team"], TopLevelOnly: false, AdminRoles: [], typeof(PermissionHandlerTests));
 
     private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly IPermissionService _callerPermissions = Substitute.For<IPermissionService>();

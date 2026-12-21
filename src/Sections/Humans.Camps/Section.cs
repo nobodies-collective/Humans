@@ -54,6 +54,10 @@ public sealed class Section :
         "Camps_FreeCampingPermission_Title", "Camps_FreeCampingPermission_Blurb",
         OwnerKinds: [], TopLevelOnly: false, AdminRoles: [], typeof(CampsResource));
 
+    internal static readonly Permission ManagePermission = new(CampsPermissions.Manage,
+        "Camps_Permission_Manage_Title", "Camps_Permission_Manage_Blurb",
+        [CampOwner.Kind], TopLevelOnly: false, AdminRoles: [CampsRoles.CampsAdmin], typeof(CampsResource));
+
     public override string DisplayName => "Barrios";
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -116,6 +120,10 @@ public sealed class Section :
         // decorator carries them and drops the projection itself after the inner write.
         services.AddSingleton<IUserMerge>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingCampService>());
+
+        services.AddSingleton<IOwnerKind>(sp => sp.GetRequiredService<CachingCampService>());
+        services.AddSingleton<IPermissionSource>(sp => sp.GetRequiredService<CachingCampService>());
+        services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingCampService>());
 
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingCampService>());
 
@@ -203,7 +211,7 @@ public sealed class Section :
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
         [new("Camp_Plural", Controller: "Camp", Action: "Index", Weight: 10)];
 
-    IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } = [FreeCampingPermission];
+    IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } = [FreeCampingPermission, ManagePermission];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
