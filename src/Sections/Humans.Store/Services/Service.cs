@@ -57,10 +57,16 @@ internal sealed class Service(
             stripeService.IsStoreCheckoutConfigured);
     }
 
-    public async Task<MutationResult> CreateOrderAsync(Guid campSeasonId, CancellationToken ct = default)
+    public Task<MutationResult> CreateOrderAsync(Guid campSeasonId, CancellationToken ct = default) =>
+        CreateOrderAsync(campSeasonId, null, null, ct);
+
+    internal async Task<MutationResult> CreateOrderAsync(Guid campSeasonId, Guid? seededActorUserId, Guid? plannedId, CancellationToken ct)
     {
-        var actorUserId = await storeCaller.RequireAsync(
-            new OrderAccess(campSeasonId, TeamId: null, State: null), OrderOperationRequirement.Create, ct);
+        var access = new OrderAccess(campSeasonId, TeamId: null, State: null);
+        var actorUserId = seededActorUserId is { } actor
+            ? await storeCaller.RequireAsync(access, OrderOperationRequirement.Create, actor, ct)
+            : await storeCaller.RequireAsync(access, OrderOperationRequirement.Create, ct);
+        if (plannedId is { } id && await repo.GetOrderByIdAsync(id, ct) is not null) return new(true, null, id);
         var season = await campService.GetCampSeasonByIdAsync(campSeasonId, ct);
         if (season is null)
             return RefuseCreation("Store_CampSeasonMissing", "camp season", campSeasonId, actorUserId);
@@ -81,7 +87,7 @@ internal sealed class Service(
             EventSettingsId = season.EventSettingsId,
         };
         return await SaveNewOrderAsync(order, actorUserId,
-            "Created store order", ct);
+            "Created store order", ct, plannedId);
     }
 
     public async Task<MutationResult> CreateTeamOrderAsync(Guid teamId, CancellationToken ct = default)
@@ -114,10 +120,10 @@ internal sealed class Service(
     }
 
     private async Task<MutationResult> SaveNewOrderAsync(
-        Order order, Guid actorUserId, string description, CancellationToken ct)
+        Order order, Guid actorUserId, string description, CancellationToken ct, Guid? plannedId = null)
     {
         var now = clock.GetCurrentInstant();
-        order.Id = Guid.NewGuid();
+        order.Id = plannedId ?? Guid.NewGuid();
         order.State = OrderState.Open;
         order.StateName = OrderState.Open;
         order.CreatedAt = now;
@@ -136,9 +142,14 @@ internal sealed class Service(
         return MutationResult.Failure(errorKey);
     }
 
-    public async Task<MutationResult> AddLineAsync(Guid orderId, Guid productId, int qty, CancellationToken ct = default)
+    public Task<MutationResult> AddLineAsync(Guid orderId, Guid productId, int qty, CancellationToken ct = default) =>
+        AddLineAsync(orderId, productId, qty, null, null, ct);
+
+    internal async Task<MutationResult> AddLineAsync(
+        Guid orderId, Guid productId, int qty, Guid? seededActorUserId, Guid? plannedId, CancellationToken ct)
     {
-        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = seededActorUserId is { } actor
+            ? await storeCaller.RequireUserIdAsync(actor, ct) : await storeCaller.RequireUserIdAsync(ct);
         if (qty <= 0)
             return RefuseMutation("Store_QuantityPositive", orderId, actorUserId);
 
@@ -150,7 +161,11 @@ internal sealed class Service(
 
         var product = await repo.GetProductByIdAsync(productId, ct);
         if (product is null) return RefuseMutation("Store_ProductMissing", orderId, actorUserId);
-        await storeCaller.RequireAsync(OrderAccess.Of(order, product.OrderableUntil), OrderOperationRequirement.AddLine, ct);
+        if (seededActorUserId is { } writer)
+            await storeCaller.RequireAsync(OrderAccess.Of(order, product.OrderableUntil), OrderOperationRequirement.AddLine, writer, ct);
+        else
+            await storeCaller.RequireAsync(OrderAccess.Of(order, product.OrderableUntil), OrderOperationRequirement.AddLine, ct);
+        if (plannedId is { } id && await repo.GetLineAsync(id, ct) is not null) return MutationResult.Success;
 
         await ResolveLegacyOrderYearAsync(order, actorUserId, nameof(AddLineAsync), ct);
         if (order.Year == 0)
@@ -168,7 +183,7 @@ internal sealed class Service(
 
         var line = new OrderLine
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             OrderId = order.Id,
             ProductId = product.Id,
             Qty = qty,
@@ -321,14 +336,21 @@ internal sealed class Service(
         return true;
     }
 
-    public async Task<AdminMutationResult> DeleteOrderAsync(Guid orderId, CancellationToken ct = default)
+    public Task<AdminMutationResult> DeleteOrderAsync(Guid orderId, CancellationToken ct = default) =>
+        DeleteOrderAsync(orderId, null, ct);
+
+    internal async Task<AdminMutationResult> DeleteOrderAsync(Guid orderId, Guid? seededActorUserId, CancellationToken ct)
     {
-        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = seededActorUserId is { } actor
+            ? await storeCaller.RequireUserIdAsync(actor, ct) : await storeCaller.RequireUserIdAsync(ct);
         // Checkout creation and webhook recording must finish before deletion checks their retained state.
         using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null) return RefuseAdminMutation(orderId, actorUserId, "Order not found.");
-        await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.Delete, ct);
+        if (seededActorUserId is { } writer)
+            await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.Delete, writer, ct);
+        else
+            await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.Delete, ct);
 
         // An issued order is held by a restrictive FK from store_invoices, and a paid one reads zero-balance; without
         // this the delete blows up in EF.
