@@ -57,9 +57,7 @@
   <data name="Roles_Form_Hours" xml:space="preserve"><value>Hores l'any</value></data>
   <data name="Roles_Form_Name" xml:space="preserve"><value>Nom</value></data>
   <data name="Roles_Form_Permissions" xml:space="preserve"><value>Què poden fer qui el té</value></data>
-  <data name="Roles_Grid_Area" xml:space="preserve"><value>Àmbit</value></data>
   <data name="Roles_Grid_Manage" xml:space="preserve"><value>Gestionar</value></data>
-  <data name="Roles_Grid_Included" xml:space="preserve"><value>Inclòs</value></data>
   <data name="Roles_Form_Priorities" xml:space="preserve"><value>Prioritat de cada plaça</value></data>
   <data name="Roles_Form_PrioritiesHelp" xml:space="preserve"><value>Les places noves comencen sense prioritat. Desa i després assigna-la.</value></data>
   <data name="Roles_Form_Public" xml:space="preserve"><value>Visible per als membres</value></data>

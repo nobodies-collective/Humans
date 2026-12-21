@@ -482,14 +482,12 @@ Line two (pre-wrap keeps this break)</value>
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (de-emphasised tail of the value), Subline, Severity (colours the subline), Extra (markup under the subline)</value>
   </data>
   <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
-    <value>A grid of permission checkboxes: one row per noun, columns View, Manage and Admin, a checkbox only where the key is declared. Ticking Manage shows View as included. Every checkbox posts under the model's field name with its key as the value.</value>
+    <value>A grid of permission checkboxes: one row per permission grouped by noun, columns View, Manage and Admin, a checkbox only where the key is declared. Ticking Manage ticks View; unticking View unticks Manage. Every checkbox posts under the model's field name with its key as the value.</value>
   </data>
   <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
-    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (the posted field), IdPrefix (keeps ids unique), Rows (from &lt;code&gt;{1}&lt;/code&gt;), the four column headings and the “included” note</value>
+    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (the posted field), IdPrefix (keeps ids unique), Rows (from &lt;code&gt;{1}&lt;/code&gt;), the three column headings</value>
   </data>
-  <data name="Development_Demo_PermGrid_Area" xml:space="preserve"><value>Area</value></data>
   <data name="Development_Demo_PermGrid_Manage" xml:space="preserve"><value>Manage</value></data>
-  <data name="Development_Demo_PermGrid_Included" xml:space="preserve"><value>Included</value></data>
   <data name="Development_Demo_PermGrid_Blurb" xml:space="preserve"><value>What holding it lets a person do.</value></data>
   <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — required; must match a registered policy name from &lt;code&gt;{1}&lt;/code&gt;</value>

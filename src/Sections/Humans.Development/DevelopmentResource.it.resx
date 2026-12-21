@@ -482,14 +482,12 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (coda attenuata del valore), Subline, Severity (colore di Subline), Extra (contenuto sotto Subline)</value>
   </data>
   <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
-    <value>Una griglia di caselle dei permessi: una riga per sostantivo, colonne Visualizza, Gestisci e Admin, con casella solo dove la chiave è dichiarata. Spuntare Gestisci mostra Visualizza come incluso. Ogni casella viene inviata con il nome del campo del modello e la sua chiave come valore.</value>
+    <value>Una griglia di caselle dei permessi: una riga per permesso, raggruppata per sostantivo, colonne Visualizza, Gestisci e Admin, con casella solo dove la chiave è dichiarata. Spuntare Gestisci spunta Visualizza; togliere la spunta a Visualizza la toglie a Gestisci. Ogni casella viene inviata con il nome del campo del modello e la sua chiave come valore.</value>
   </data>
   <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
-    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (il campo inviato), IdPrefix (mantiene univoci gli id), Rows (da &lt;code&gt;{1}&lt;/code&gt;), le quattro intestazioni di colonna e la nota «incluso»</value>
+    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (il campo inviato), IdPrefix (mantiene univoci gli id), Rows (da &lt;code&gt;{1}&lt;/code&gt;), le tre intestazioni di colonna</value>
   </data>
-  <data name="Development_Demo_PermGrid_Area" xml:space="preserve"><value>Area</value></data>
   <data name="Development_Demo_PermGrid_Manage" xml:space="preserve"><value>Gestisci</value></data>
-  <data name="Development_Demo_PermGrid_Included" xml:space="preserve"><value>Incluso</value></data>
   <data name="Development_Demo_PermGrid_Blurb" xml:space="preserve"><value>Cosa permette di fare a chi lo ha.</value></data>
   <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obbligatorio; deve corrispondere a una politica registrata di &lt;code&gt;{1}&lt;/code&gt;</value>

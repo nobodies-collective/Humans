@@ -27,20 +27,4 @@ public class PermissionGridViewModelTests
 
         act.Should().Throw<ArgumentException>().WithParameterName("key");
     }
-
-    [HumansFact]
-    public void ViewIncluded_ManageHeld_True()
-    {
-        var rows = PermissionGridViewModel.Group([Cell("Budget.View"), Cell("Budget.Manage", held: true)]);
-
-        rows[0].ViewIncluded.Should().BeTrue();
-    }
-
-    [HumansFact]
-    public void NounLabel_PascalCaseNoun_ReadsAsWords()
-    {
-        var rows = PermissionGridViewModel.Group([Cell("EarlyEntry.Manage")]);
-
-        rows[0].NounLabel.Should().Be("Early entry");
-    }
 }

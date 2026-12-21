@@ -7,67 +7,66 @@
 }
 
 <div class="table-responsive">
-    @* screen-rules: hand-written table (a page script marks View as included when Manage is ticked) *@
+    @* screen-rules: hand-written table (a page script keeps View and Manage in step) *@
     <table class="table table-hover align-middle">
         <thead>
             <tr>
-                <th scope="col">@Model.NounHeader</th>
+                <td></td>
                 @if (showView) { <th scope="col" class="text-center">@Model.ViewHeader</th> }
                 @if (showManage) { <th scope="col" class="text-center">@Model.ManageHeader</th> }
                 @if (showAdmin) { <th scope="col" class="text-center">@Model.AdminHeader</th> }
             </tr>
         </thead>
-        <tbody>
-            @foreach (var row in Model.Rows)
-            {
-                string CellId(Humans.Base.Models.PermissionGridCell cell) => $"{Model.IdPrefix}-{cell.Key.Replace('.', '-')}";
+        @* A noun is one body, a row per permission: each box sits beside its own sentence, in its verb's column. *@
+        @foreach (var row in Model.Rows)
+        {
+            string CellId(Humans.Base.Models.PermissionGridCell cell) => $"{Model.IdPrefix}-{cell.Key.Replace('.', '-')}";
+            string? viewId = row.View is null ? null : CellId(row.View);
+            string? manageId = row.Manage is null ? null : CellId(row.Manage);
 
-                <tr>
-                    <td>
-                        <span class="fw-semibold">@row.NounLabel</span>
-                        @foreach (var cell in row.Cells)
+            <tbody class="table-group-divider">
+                @foreach (var cell in row.Cells)
+                {
+                    <tr>
+                        <td>
+                            <span class="fw-semibold">@cell.Title</span>
+                            <span class="d-block small text-muted">@cell.Blurb</span>
+                        </td>
+                        @if (showView)
                         {
-                            <span class="d-block small text-muted">@cell.Title: @cell.Blurb</span>
+                            <td class="text-center">
+                                @if (cell == row.View)
+                                {
+                                    <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(cell)" name="@Model.FieldName" value="@cell.Key"
+                                           aria-label="@cell.Title" checked="@cell.Checked"
+                                           data-manage="@manageId" /></label>
+                                }
+                            </td>
                         }
-                    </td>
-                    @if (showView && row.View is { } view)
-                    {
-                        <td class="text-center">
-                            <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(view)" name="@Model.FieldName" value="@view.Key"
-                                   aria-label="@view.Title" data-was="@(view.Checked ? "true" : "false")"
-                                   checked="@(view.Checked || row.ViewIncluded)" disabled="@row.ViewIncluded" /></label>
-                            <span class="d-block small text-muted @(row.ViewIncluded ? null : "d-none")" data-included>@Model.Included</span>
-                        </td>
-                    }
-                    else if (showView)
-                    {
-                        <td></td>
-                    }
-                    @if (showManage && row.Manage is { } manage)
-                    {
-                        <td class="text-center">
-                            <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(manage)" name="@Model.FieldName" value="@manage.Key"
-                                   aria-label="@manage.Title" checked="@manage.Checked"
-                                   data-includes="@(row.View is { } included ? CellId(included) : null)" /></label>
-                        </td>
-                    }
-                    else if (showManage)
-                    {
-                        <td></td>
-                    }
-                    @if (showAdmin && row.Admin is { } admin)
-                    {
-                        <td class="text-center">
-                            <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(admin)" name="@Model.FieldName" value="@admin.Key"
-                                   aria-label="@admin.Title" checked="@admin.Checked" /></label>
-                        </td>
-                    }
-                    else if (showAdmin)
-                    {
-                        <td></td>
-                    }
-                </tr>
-            }
-        </tbody>
+                        @if (showManage)
+                        {
+                            <td class="text-center">
+                                @if (cell == row.Manage)
+                                {
+                                    <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(cell)" name="@Model.FieldName" value="@cell.Key"
+                                           aria-label="@cell.Title" checked="@cell.Checked"
+                                           data-view="@viewId" /></label>
+                                }
+                            </td>
+                        }
+                        @if (showAdmin)
+                        {
+                            <td class="text-center">
+                                @if (cell == row.Admin)
+                                {
+                                    <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(cell)" name="@Model.FieldName" value="@cell.Key"
+                                           aria-label="@cell.Title" checked="@cell.Checked" /></label>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        }
     </table>
 </div>
