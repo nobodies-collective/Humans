@@ -1148,6 +1148,7 @@ internal sealed class TeamService(
         }
         if (isPromotedToDirectory.HasValue)
             team.IsPromotedToDirectory = isPromotedToDirectory.Value;
+        var earlyEntryChanged = earlyEntryEnabled.HasValue && earlyEntryEnabled.Value != team.EarlyEntryEnabled;
         if (earlyEntryEnabled is { } eeFlag)
             team.EarlyEntryEnabled = eeFlag;
         if (team.IsSystemTeam || parentTeamId.HasValue)
@@ -1162,6 +1163,14 @@ internal sealed class TeamService(
         if (sensitivityActor is { } sensitivityActorId)
             await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId,
                 $"IsSensitive={team.IsSensitive}", sensitivityActorId);
+        if (earlyEntryChanged)
+        {
+            var flagDescription = $"EarlyEntryEnabled={team.EarlyEntryEnabled}";
+            if ((actorUserId ?? caller.UserId) is { } earlyEntryActor)
+                await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagDescription, earlyEntryActor);
+            else
+                await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagDescription);
+        }
         if (!isActive) await ResolveTeamPromptsAsync(teamId, actorUserId ?? caller.UserId);
 
         foreach (var userId in coordinatorUserIds)

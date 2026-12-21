@@ -252,6 +252,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
         resumed.Name.Should().Be("Renamed demo Gate");
         resumed.Description.Should().Be("Tester note");
         resumed.Members.Should().ContainSingle().Which.UserId.Should().Be(volunteer.Id);
+        resumed.EarlyEntryEnabled.Should().BeTrue();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team),
+            firstCreatedId, "EarlyEntryEnabled=True", world.ActorUserId);
         (await cached.GetTeamAsync(made[TeamsDemo.TeamKeyPrefix + "consent"]))!.IsSensitive.Should().BeTrue();
         await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team),
             made[TeamsDemo.TeamKeyPrefix + "consent"], "IsSensitive=True", world.ActorUserId);
