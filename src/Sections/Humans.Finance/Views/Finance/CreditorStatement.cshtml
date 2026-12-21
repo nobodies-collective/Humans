@@ -178,6 +178,7 @@
                     {
                         <dt class="col-sm-3">Mobile</dt><dd class="col-sm-9">@c.Mobile</dd>
                     }
+                    @* Unmasked on purpose: the treasurer needs it (Finance-3). *@
                     @if (!string.IsNullOrWhiteSpace(c.Iban))
                     {
                         <dt class="col-sm-3">IBAN</dt><dd class="col-sm-9"><code>@c.Iban</code></dd>
