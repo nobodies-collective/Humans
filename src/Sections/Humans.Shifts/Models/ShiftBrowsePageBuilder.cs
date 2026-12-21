@@ -111,7 +111,7 @@ internal sealed class ShiftBrowsePageBuilder(
         var (userSignupShiftIds, userSignupStatuses) = ResolveActiveStatuses(request.UserSignups.Select(s => (s.ShiftId, s.Status)));
 
         // Pies use the shift list's date window so the percentages match the filter. Each promoted sub-team renders
-        // right after its parent (memory/architecture/display-sort-in-controllers).
+        // right after its parent (docs/architecture/design-rules.md#controllers-services-and-urls).
         var coveragePies = OrderPiesGroupedByParent(
             await shiftManagement.GetDepartmentCoveragePiesAsync(
                 es.Id, filterFromDate, filterToDate, ct: ct));

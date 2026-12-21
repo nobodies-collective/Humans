@@ -59,7 +59,7 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 
 ## Invariants
 
-- Create, edit, delete, assign and unassign read the signed-in member themselves and refuse system and anonymous callers; only `IRoleWrite` remove and import take an actor, for Teams' cascades.
+- Create, edit, delete, assign and unassign read the signed-in member themselves and refuse system and anonymous callers; only `IRoleWrite.RemoveAsync` takes an actor, for Teams' cascades.
 - Add/edit forms require explicit slot count, sort order, period, public visibility and coordinator flags. Binding errors (including malformed optional hours or priorities) never reach create/update: after resolving the actor and route owner (plus the role for edits), owner managers receive HTTP 400 with a Warning and non-managers receive 403. Valid writes retain service-owned coordinator authorization. Zero sort order, false flags, blank optional hours, an empty permission selection and default None priorities for new slots retain their form semantics.
 
 - A role has one owner, of a kind a section registers.
@@ -69,7 +69,7 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 - Who manages an owner's roles: Admin, RolesAdmin, and holders of the coordinator role on that owner or an ancestor, counted only on active, non-system owners. Never a parent or a sibling. Holding a narrow role never lets anyone manage roles.
 - A permission key goes on a role only if a section declares it, it applies to the owner's kind, and, for a top-level-only permission, the owner is top level. A key the role already stores that no section declares any more (keys were renamed to `<Noun>.<Verb>` in 2026-12, with no aliases) grants nothing and is dropped by the role's next edit, whichever surface makes it; the audit entry shows it going. The shared add/edit form orders eligible permissions by title; the service returns them unordered.
 - Creates and edits refuse names and normalized custom links over 100 characters, descriptions over 2000 characters, and slot priorities whose comma-separated representation exceeds 500 characters. Names and descriptions count Unicode characters. These checks precede persistence and leave refused edits untouched. After authorization, the service checks the projected priorities length before allocating slots, pads missing priorities with None and drops priorities beyond the slot count. Oversized counts are refused without padding.
-- `RoleInfo.OpenCount` owns the open-slot count (slots minus holders), shared by browser totals, MCP filtering and Teams' import capacity check.
+- `RoleInfo.OpenCount` owns the open-slot count (slots minus holders), shared by browser totals and MCP filtering.
 - One slot per person per role; an assign takes the lowest open slot. Assignment refuses missing or tombstoned people after authorizing the actor and resolves archived IDs to the survivor before checking duplicates, asking the owner, storing the holder and linking the audit entry.
 - Owner lists and team cards select the most urgent open-slot priority directly by the shared priority rank; a fully filled role has no open-priority badge.
 - Roles are added and edited only on active, non-system owners, in the browser and MCP alike (`RoleService.CreateAsync`, `UpdateAsync`); an inactive owner's page shows no add form. Deleting a role and emptying its slots stay open.

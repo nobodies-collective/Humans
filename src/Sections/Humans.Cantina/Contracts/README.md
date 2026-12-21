@@ -9,7 +9,7 @@ No `ICantinaWrite`: only Cantina's own `/Cantina/Dietary` form writes.
 
 A folder rather than a `Humans.Cantina.Contracts` project: of Shifts and Users, Cantina
 references only their `.Contracts` leaves, never the projects, so the consumers' references
-close no cycle ([`section-project-cycle-fix`](../../../../memory/architecture/section-project-cycle-fix.md)).
+close no cycle ([`design-rules.md`, *Layers and projects*](../../../../docs/architecture/design-rules.md#layers-and-projects)).
 
 `ICantinaRosterService` had exactly one caller — the section's own controller — so it stays in
 `Services/`, `internal` (decide from the consumer list, never from the name).

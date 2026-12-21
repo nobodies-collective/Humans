@@ -29,6 +29,7 @@ Shifts are grouped by event phase:
 - Approve or refuse signups for your department
 - **Voluntell** — directly assign a human to a shift
 - View the **Staffing Dashboard** for an overview of coverage
+- Admins start a new event's rotas with **Copy last event's shifts** on the Staffing Dashboard; copied rotas stay hidden from volunteers until coordinators publish them
 
 ### What Happens Automatically
 

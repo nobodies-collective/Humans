@@ -174,7 +174,7 @@
                 </div>
             }
 
-            @if (Model.IsCurrentUserLead || Model.IsCurrentUserCampAdmin)
+            @if (Model.CanManage)
             {
                 <div class="card mb-4">
                     <div class="card-header">
@@ -194,7 +194,7 @@
                                         <dt>@Localizer["Camps_SpaceRequirementLabel"]</dt>
                                         <dd>@SharedLocalizer.EnumDisplay(season.SpaceRequirement.Value)</dd>
                                     }
-                                    @if (Model.IsCurrentUserLead || Model.IsCurrentUserCampAdmin)
+                                    @if (Model.CanManage)
                                     {
                                         <dt>@Localizer["Camps_Details_Containers"]</dt>
                                         <dd><a asp-controller="Container" asp-action="Index"
@@ -352,7 +352,7 @@
             </div>
         }
 
-        @if (Model.IsCurrentUserLead || Model.IsCurrentUserCampAdmin)
+        @if (Model.CanManage)
         {
             <div class="card mb-4">
                 <div class="card-header">
@@ -385,7 +385,7 @@
                                 </button>
                             </form>
                         }
-                        @if ((Model.IsCurrentUserLead || Model.IsCurrentUserCampAdmin) && s.Status == CampSeasonStatus.Active)
+                        @if (Model.CanManage && s.Status == CampSeasonStatus.Active)
                         {
                             <form asp-controller="Camp" asp-action="MarkFull" asp-route-slug="@Model.Slug" asp-route-seasonId="@s.Id" method="post">
                                 @Html.AntiForgeryToken()
@@ -394,9 +394,9 @@
                                 </button>
                             </form>
                         }
-                        @if (Model.IsCurrentUserCampAdmin && (s.Status == CampSeasonStatus.Withdrawn || s.Status == CampSeasonStatus.Full))
+                        @if (s.Status == CampSeasonStatus.Withdrawn || s.Status == CampSeasonStatus.Full)
                         {
-                            <form asp-controller="CampAdmin" asp-action="Reactivate" asp-route-seasonId="@s.Id" method="post">
+                            <form asp-controller="CampAdmin" asp-action="Reactivate" asp-route-seasonId="@s.Id" method="post" authorize-policy="@CampsPolicies.Manage">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="returnSlug" value="@Model.Slug" />
                                 <button type="submit" class="btn btn-outline-success w-100">

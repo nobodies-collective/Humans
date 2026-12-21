@@ -44,7 +44,7 @@ books the spend from what `IPleoService` serves (step two, `/Finance/Pleo`).
 
 The first five are a cache, rebuilt by every sweep. `pleo_categories` is not: a sweep only adds to it (see
 Invariants). Its 13 seed rows (`HasData`) are Pleo's "Holded Accounts" categories as of 3 Nov 2026, all unlinked. Its name is not unique-indexed
-(`unique-constraints-ids-only`); the service refuses a duplicate name. Sentinel table: `pleo_entries`.
+([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)); the service refuses a duplicate name. Sentinel table: `pleo_entries`.
 
 ## Routing
 
@@ -97,7 +97,7 @@ All under `FinancePolicies.Read`; English-only finance-admin pages like `/Holded
   cancellation, with a checkpoint before replacement. After replacement commits, category audit and the final
   success-state save finish independently of shutdown. Cancellation from that completion phase is a genuine
   failure, preserving the original exception as its cause. The nightly job propagates shutdown with a Warning
-  and no completion message; unrelated failures retain their existing retry policy.
+  and no completion message; any other failure fails the run.
 - A JSON response whose root is not an object fails as `PleoPermanentException`: a receipt read reports it on the
   entry page, a sweep fails before replacing anything.
 - The shared entries/accounts/employees/receipts pager requires an explicit boolean `pagination.hasNextPage`
@@ -107,7 +107,7 @@ All under `FinancePolicies.Read`; English-only finance-admin pages like `/Holded
 - The primary balance requires a nonblank currency and explicit current, available and pending-debit minor-unit values. Explicit zero and foreign currencies remain valid mirror data; an incomplete balance fails before mirror replacement.
 - Account, category, cardholder and receipt items require a nonblank string id. Malformed identities fail their read as `PleoPermanentException` before returning typed rows. Required mirror reads retain the previous snapshot; categories retain their optional-failure policy.
 - Entries with a missing, empty or whitespace-only id or family are skipped and counted on the sync row. A completed sweep with skipped rows logs Warning without an exception; a clean sweep logs Information. A provided `transactionValue` or `totalBillValue` must contain both a nonblank currency and a minor-unit value; incomplete money objects fail the sweep before mirror replacement and record a sync error. Optional money objects may be absent, and explicit zero amounts remain valid. List/detail views omit the original-currency figure when no currency was supplied.
-- Expected API failures in optional category and receipt reads, and permanent nightly failures, log Warning with the reason and no exception stack. Permanent failures carry their diagnostic in the message, without a duplicate status property. Unexpected optional-category failures log Error with the original exception. Receipt/category fallbacks and nightly retry policy are unchanged; requested cancellation still propagates.
+- Expected API failures in optional category and receipt reads log Warning with the reason and no exception stack. Permanent failures carry their diagnostic in the message, without a duplicate status property. Unexpected optional-category failures log Error with the original exception. Receipt/category fallbacks are unchanged; requested cancellation still propagates.
 - One sweep at a time: an in-process gate shared by the nightly job and Sync now; a second caller is skipped and
   told so. No key (`PLEO_API_KEY`, `PLEO_COMPANY_ID`): the job logs and skips, Sync now is disabled.
 - Employee sweeps request `includeDeleted=true` on every page, retaining former cardholders and their deleted

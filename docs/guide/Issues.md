@@ -65,15 +65,15 @@ If you hold a role that owns an area, that area's queue is yours. You see it at 
 | Area | Who handles it |
 |---|---|
 | Tickets | Tickets Admin |
-| Camps | Camps Admin |
+| Barrios | Camps Admin |
 | Teams | Teams Admin |
-| Shifts | Shifts Admin |
+| Shifts & volunteering | Shifts Admin |
 | Onboarding | Consent Admin, Users Admin |
-| Profiles | Users Admin |
+| Profile & onboarding | Users Admin |
 | Budget | Finance Admin |
-| Governance | Board |
-| Legal | Consent Admin |
-| City Planning | Camps Admin |
+| Voting & governance | Board |
+| Legal & consent | Consent Admin |
+| City planning | Camps Admin |
 | Scanner | Tickets Admin, Board |
 | *(no area set)* | Admin only |
 

@@ -21,11 +21,13 @@ public sealed class PermissionKeyHoldersTests
 {
     private const string Team = "Team";
     private const string Workgroup = "Workgroup";
+    private const string Camp = "Camp";
 
     /// <summary>Besides Admin, who holds everything. Includes what the verb ladder adds (Manage includes View).</summary>
     private static readonly Dictionary<string, string[]> Holders = new(StringComparer.Ordinal)
     {
         ["Budget.Manage"] = ["FinanceAdmin"],
+        ["Camp.Manage"] = ["CampsAdmin"],
         ["EarlyEntry.Manage"] = ["TeamsAdmin", "EarlyEntryAdmin"],
         ["EarlyEntry.View"] = [RoleNames.Board, "EarlyEntryAdmin", "TeamsAdmin"],
         ["Expenses.Manage"] = ["FinanceAdmin"],
@@ -36,7 +38,7 @@ public sealed class PermissionKeyHoldersTests
         ["Surveys.Manage"] = ["SurveysAdmin"],
         ["Surveys.View"] = ["SurveysAdmin"],
         ["Tasks.Manage"] = ["TasksAdmin"],
-        ["Teams.Manage"] = ["TeamsAdmin"],
+        ["Team.Manage"] = ["TeamsAdmin"],
     };
 
     private static readonly Guid UserId = Guid.NewGuid();
@@ -95,6 +97,7 @@ public sealed class PermissionKeyHoldersTests
             services.AddSingleton(section);
         services.AddSingleton<IOwnerKind>(new Owners(Team));
         services.AddSingleton<IOwnerKind>(new Owners(Workgroup));
+        services.AddSingleton<IOwnerKind>(new Owners(Camp));
         services.AddSingleton(roles);
         services.AddSingleton(caller);
         return services.BuildServiceProvider();

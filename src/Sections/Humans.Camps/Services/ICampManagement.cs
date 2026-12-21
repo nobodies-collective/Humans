@@ -34,6 +34,9 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
     /// </summary>
     (int Year, Guid? EventSettingsId) GetActiveEvent();
 
+    /// <summary>Every camp with its full history, as <see cref="ICampService.GetCampByIdAsync"/> returns it.</summary>
+    Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Season, user and status of one membership row; null when the row does not exist.</summary>
     Task<CampMemberLookup?> GetCampMemberStatusAsync(Guid campMemberId, CancellationToken cancellationToken = default);
 

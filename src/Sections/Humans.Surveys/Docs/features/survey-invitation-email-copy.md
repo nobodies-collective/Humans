@@ -15,7 +15,7 @@ Survey authors explain why a survey matters using an optional localized subject 
 
 ## Author and Recipient Journeys
 
-- Write initial-invitation copy in the builder's language tabs and translate missing versions without replacing authored translations.
+- Write initial-invitation copy in the survey's default language and fill the other languages on the Translate page without replacing authored translations.
 - Preview the typed draft through the builder's composer, or save and inspect the complete invitation using Preview email. Send a preview to yourself to inspect its delivered form.
 - A recipient receives localized copy with Humans' greeting, survey heading, secure answer button and branded frame. Reminder copy remains standard.
 

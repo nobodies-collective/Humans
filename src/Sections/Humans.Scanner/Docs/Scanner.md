@@ -18,7 +18,7 @@
 ## Concepts
 
 - **Scanner** is a section for in-browser tools that read the device camera and look up ticket information.
-- **`/Scanner/Barcode`**: client-only barcode decode tool. Decodes QR, CODE128 and the other common 1D/2D formats via the browser's `BarcodeDetector` API, falling back to `@zxing/browser` via CDN. No server round-trip — decoded values are displayed in-page only.
+- **`/Scanner/Barcode`**: client-only barcode decode tool. Decodes QR, CODE128 and the other common 1D/2D formats via the browser's `BarcodeDetector` API, falling back to the vendored `@zxing/browser` served from our own server. No server round-trip — decoded values are displayed in-page only.
 - **`/Scanner/Tickets`**: server-backed ticket lookup. Accepts a barcode via camera scan **or manual text entry**, calls `ITicketService.FindCurrentEventAttendeeByBarcodeAsync`, matches an attendee of a current-event order by barcode, and renders a ticket card via `<vc:ticket-stub>`. When the ticket is matched to a Human (`MatchedUserId` set), the card also shows door context: Early Entry date and sources, this event's check-in timestamp, pending consent documents in ordinal alphabetical order, sorted by the card controller (empty = all signed), and a time-sorted "provides" list (shift commitments + events this person is offering). Read-only — never marks check-in or mutates any state.
 - **Not a check-in tool.** The ticket card displays attendee information only; nothing writes to `EventParticipation`, ticket state, or any other server-side record.
 - **No owned tables.** Scanner owns no database tables, DTOs, or repositories.
@@ -46,7 +46,7 @@ The Operations shortcut and sidebar entry both use the Scanner index and `Scanne
 
 - All scanner routes require the `ScannerAccess` policy (`TicketsAdmin`, `Board`, or `Admin` role — or the gate-terminal account by well-known id). Enforced by `[Authorize(Policy = PolicyNames.ScannerAccess)]` on `ScannerController`; pinned by `EndpointAuthorizationTests` in `tests/Humans.Web.Tests`.
 - `/Scanner/Barcode` is client-only: no data from a decoded barcode is sent to the server; all decode logic runs in the browser. ZXing format badges use the SDK’s exported format names instead of numeric enum values; unmapped formats display `UNKNOWN`.
-- `/Scanner/Tickets/Card` searches only orders flagged `IsCurrentEvent`, Ticket Tailor's or checkout's (2027 tickets resolve by their barcode); a blank or unknown barcode renders the not-found card (blank: without echoing a code).
+- `/Scanner/Tickets/Card` searches only checkout orders flagged `IsCurrentEvent` (historical Ticket Tailor orders never match); a blank or unknown barcode renders the not-found card (blank: without echoing a code).
 - `/Scanner/Tickets` performs only the cross-section reads listed under Cross-Section Dependencies to render the ticket card plus door context. It is strictly read-only and must never write server-side state.
 - Door context is read only when the ticket has a matched Human; otherwise every per-person field is null. The check-in timestamp is read for the active event year only.
 - **The ticket card must never mark check-in, write `EventParticipation`, or mutate ticket state.** Scanner is not an attendance gateway.
@@ -72,7 +72,7 @@ Camera decoding uses native `BarcodeDetector` when available, falling back to th
 
 Project references (`Humans.Scanner.csproj`): `Humans.Base` (including `IIssueQueueOwner`), `Humans.Events`, `Humans.Consent`, `Humans.Settings` (active event settings), `Humans.Users.Contracts`, `Humans.Tickets.Contracts`, `Humans.Tickets` (section project as well — the `<vc:ticket-stub>` tag helper is generated from the component type, which lives there), `Humans.EarlyEntry`, and `Humans.Calendar`. A section whose contracts are a `Contracts/` folder is referenced as its section project.
 
-- **Tickets**: `ITicketService.FindCurrentEventAttendeeByBarcodeAsync` (read-only) and `<vc:ticket-stub>`. The barcode tool has no runtime Tickets coupling — it is gated behind `ScannerAccess` because its use case is reading TicketTailor ticket stubs.
+- **Tickets**: `ITicketService.FindCurrentEventAttendeeByBarcodeAsync` (read-only) and `<vc:ticket-stub>`. The barcode tool has no runtime Tickets coupling — it is gated behind `ScannerAccess` because its use case is reading ticket stubs.
 - **EarlyEntry**: `IEarlyEntryService.GetForUserAsync` — earliest entry date and grant-source list for the matched Human.
 - **Consent**: `IConsentService.GetPendingDocumentNamesAsync` — names of unsigned required consent documents for the matched Human.
 - **Tickets**: `ITicketService.GetParticipationsAsync` — the matched Human's check-in timestamp for the active event.

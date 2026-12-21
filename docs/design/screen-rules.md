@@ -64,8 +64,11 @@ up this table as checks get built.
   spreadsheet, no comparison in cards. `look`
 - R4. One level of container: page, then a card, then content. A card is one topic under one heading; one card is
   primary and the rest recede. No card in a card: inside one, separate with space or a rule line. `look`
-- R5. Width is deliberate: forms and prose are capped at a reading width (`col-lg-8`, `col-lg-6` for a short
-  form), tables and dashboards use the full width, and empty space looks intended. `look`
+- R5. Width is deliberate. A member page caps forms and prose at a reading width (`col-lg-8`, `col-lg-6` for a
+  short form), and tables and dashboards use the full width. An admin-shell page is as wide as its content:
+  nothing stretches to fill the screen, a row's columns are `col-auto` unless equal columns are the point, a
+  field is as wide as what goes in it (`size` on a long one), and a page that needs the whole width opts in
+  with `ViewData["BodyClass"] = "page-wide"`. Empty space looks intended. `look`
 - R6. At most two heading levels show under the title. Secondary text is `text-muted`; bold is not a heading;
   hierarchy comes from weight and colour before size. `look`
 - R7. It looks finished: edges align, gaps are even, nothing touches a container's edge or sticks out of its card,
@@ -75,6 +78,10 @@ up this table as checks get built.
 - R9. Density fits the reader: a member page is generous, one idea per card; an admin page is compact, each row
   scans left to right and a column with no data is hidden. Key numbers are a few `_StatTile`s in a `.stats` grid,
   never a sentence of figures joined by dots. `look`
+- R100. A kiosk page serves staff at a shared device that shows nothing else: today only the Gate terminal
+  (`/Gate`, on `_GateLayout`). Its state card is its heading and the device is locked to it, so it is exempt from
+  R11 and R19, and from R33 for a field with an `aria-label` whose placeholder is the instruction ("Scan a
+  ticket"). Every other rule applies. `read`
 
 ## Layout and reading order
 
@@ -94,6 +101,8 @@ up this table as checks get built.
   `<details>` or a menu. `look`
 - R16. A member page is one column on a phone and works at 390px wide: nothing scrolls sideways, nothing is
   clipped, wide content scrolls inside its own wrapper. Admin-shell pages are desktop only. `measured` `look`
+- R98. A floating control (the help button, a toast, the cookie bar) never covers content, a field, an action or a
+  map's attribution, at 1440px or 390px: the page leaves room for it, or it moves aside. `look`
 
 ## Flow
 
@@ -203,6 +212,8 @@ up this table as checks get built.
 - R94. A filter group works one way: every filter applies as it changes, or all wait for one button. One that
   applies as it changes waits for a complete value and keeps focus where the person is typing, and the page's
   links carry the filter that shows. `use`
+- R95. A search or filter that matches text inside a closed panel (a `<details>`, a collapsed row) opens the panel
+  or marks where it matched: the person sees why a row is shown. `use`
 
 ## Status
 
@@ -249,6 +260,8 @@ up this table as checks get built.
   `lint` `read`
 - R73. What the screen says is true: numbers, dates, counts and badges are the service's values, not worked out
   again in the view, and the copy promises only what the app does. `use` `read`
+- R97. One name, one notation. A thing written two ways on one page (`Section:Key` in a table, `Section__Key` in
+  the instructions) reads as two things: write it one way, or say in words that the two are the same. `read`
 
 ## Colour and type
 
@@ -263,6 +276,8 @@ up this table as checks get built.
 - R77. Text contrast is at least 4.5:1, large text and control boundaries at least 3:1, in normal and high
   contrast. `measured`
 - R78. Motion is short and stops under `prefers-reduced-motion`. No decorative animation. `read`
+- R99. Where a number is the content (a stat, a count, a total, a table cell) its figures are lining: the display
+  serif's old-style figures read 11 as "II" and 0 as "o". `look`
 
 ## Keyboard, touch and zoom
 
@@ -270,11 +285,14 @@ up this table as checks get built.
   hidden under a sticky bar. `use`
 - R80. On a member page, buttons and other standalone controls are at least 40px tall (the house `.btn` on a
   phone). Links inside a sentence are exempt; a row whose only purpose is one link or one checkbox is all target.
+  A map's own zoom, compass and attribution controls, drawn by the map library, are exempt.
   `measured` `look`
 - R81. No information or control that shows only on hover. A tooltip repeats, never replaces. `use`
 - R82. An image has `alt`, a decorative icon is `aria-hidden`, and a button that is only an icon has an accessible
   name. `lint` `measured`
 - R83. Text zooms to 200% without loss: no fixed height on a container of text. `use`
+- R96. Link text repeated on a page for different targets ("How to make it", "Edit") names its target in the
+  link's accessible name, as a visually hidden suffix, so a list of the page's links tells them apart. `read`
 
 ## Building blocks
 
@@ -342,16 +360,17 @@ Rules that are this app's own, with where each is written down:
 | Rules | From |
 |---|---|
 | R2, R5, R9, R15, R16, R41, R58, R74, R75, R84, R89 | [`DESIGN.md`](DESIGN.md) |
-| R66 | [`CONTEXT.md`](../../CONTEXT.md), [`humans-terminology`](../../memory/product/humans-terminology.md) |
+| R66 | [`CONTEXT.md`, *Words people see*](../../CONTEXT.md#words-people-see) |
 | R70 | [`localization-admin-exempt`](../../memory/code/localization-admin-exempt.md) |
 | R71 | [`burnername-is-the-display-name`](../../memory/architecture/burnername-is-the-display-name.md) |
-| R72 | [`datetime-format-single-home`](../../memory/architecture/datetime-format-single-home.md), [`machine-text-is-invariant`](../../memory/code/machine-text-is-invariant.md) |
-| R73 | [`no-recomputing-a-pure-function-in-a-view`](../../memory/code/no-recomputing-a-pure-function-in-a-view.md), [`no-hallucinated-content`](../../memory/code/no-hallucinated-content.md) |
-| R76 | [`no-one-off-styling-in-views`](../../memory/code/no-one-off-styling-in-views.md) |
+| R72 | [`conventions.md`, *Date/Time Formatting*](../architecture/conventions.md#datetime-formatting), [`machine-text-is-invariant`](../../memory/code/machine-text-is-invariant.md) |
+| R73 | [`design-rules.md`, *DTO and view model boundary*](../architecture/design-rules.md#dto-and-view-model-boundary), [`no-hallucinated-content`](../../memory/code/no-hallucinated-content.md) |
+| R76 | [`DESIGN.md`, *Layout*](DESIGN.md#layout) |
 | R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055) |
 | R88, R90 | How the rules are used: plan first, and feed findings back into this file |
 | R91 | Previews are cloned from QA and show real members |
 | R92 | [`admin-shell.md`](../sections/admin-shell.md), which picks the layout |
+| R95 to R100 | Screen reviews: R95 to R97 from nobodies-collective/Humans#1379, R98 to R100 from nobodies-collective/Humans#1384 (R90) |
 
 ## Where the sources disagree, and where this app differs
 

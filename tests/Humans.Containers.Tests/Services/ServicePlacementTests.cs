@@ -505,6 +505,7 @@ public sealed class ServicePlacementTests
         _caller.AsNobody();
         Func<Task>[] writes =
         [
+            () => _sut.CreateAsync(new ContainerData(CampId, "New container", null)),
             () => _sut.SavePlacementAsync(container.Id, TestEvents.Event.Id, GeoJson),
             () => _sut.ClearPlacementAsync(container.Id, TestEvents.Event.Id),
             () => _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "notes", null, false),

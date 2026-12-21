@@ -54,7 +54,7 @@ name: Claude Review
 # What a green check means: the review ran, nothing more. It passes whether
 # or not findings were posted, and "no issues found" can mean the reviewer
 # missed them. It gates nothing; findings are triaged per
-# memory/process/review-finding-triage.md.
+# REVIEW.md#triaging-findings.
 #
 # Model: pinned in `claude_args` so a change in the action's default never
 # silently changes review quality or cost. Opus-class matches what the

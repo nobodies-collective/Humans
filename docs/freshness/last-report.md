@@ -1,59 +1,48 @@
-# Freshness sweep: 2026-12-02
+# Freshness sweep: 2026-12-20
 
 **Mode:** diff (unattended)
-**Previous anchor:** `42e6082e`
-**New anchor:** `967fc7b6` (upstream/main)
-**Worktree base:** `origin/main` @ `f3d450e0` (frozen at start; contains upstream/main)
-**Diff window:** 669 files. Big themes: General Assembly agenda, elections and ranked ballots, announce preview and send to me; legacy Google-sync audit columns dropped; things-to-do shows pending items only; accessibility statement page.
+**Previous anchor:** `967fc7b6`
+**New anchor:** `50aaf855` (main)
+**Diff window:** 363 commits, 5275 files. Most of the churn is style sweeps (one C# syntax style, no cancel signal on web requests, unused usings, SLOP fixes) and the weekly dependency bump. The behavior changes the docs had to catch up with: caller context and permission checks moving into services, NodaTime-only dates, Hangfire removed in favor of Cron, Store/Containers/Tickets keyed by event, assembly votes as secret ballots, the notification inbox tabs and the Admin Problems panel, Free Camping, Ticket Tailor retired, single-repo CI.
 
-**Result:** 21 editorial docs and 5 mechanical entries updated. `diff-mode.sh` passes 17/17; `run-all.sh` passes 9/9.
+**Result:** 66 editorial docs and 6 mechanical entries updated; 2 husks pruned. `diff-mode.sh` passes 17/17; `run-all.sh` passes 7/9 (`dev-stats` and `reforge-history` skipped, see below).
 
 ## Updated automatically
 
-- `reforge-history`: new days appended.
-- `dev-stats`: 3 days appended (reforge class counts for all 3).
-- `dependency-graph`: regenerated, no change.
-- `docs-readme-index`: added the General Assembly agenda feature row.
-- `authorization-inventory`: Governance assembly admin actions (AnnouncePreview, AnnounceToMe, OpenVoting, StopVoting) and AboutController.Accessibility.
-- `service-data-access-map`: checked, no change.
-- `guid-reservations`: checked, no new seed GUIDs.
-- `about-page-packages`: checked, page already matches Directory.Packages.props.
+- `dependency-graph`: regenerated.
+- `authorization-inventory`: Governance, Store, Tasks, Consent and Workgroups maps corrected. Store and Tasks rows still described in-controller `Forbid()` checks that now live in services. The global inventory needed no change. Maps were spot-checked, not all read line by line.
+- `service-data-access-map`: rollup table/context and cache inventory brought up to date; Shifts, Governance, Users, Tickets, Issues and Expenses maps corrected.
+- `section-help-guides`: Shifts guide gains the copy-last-event's-shifts flow; City Planning help speaks of events, not years, and lists the Containers admin links.
+- `section-help-content`: FAQ covers the shift approval/refusal notice and the Notifications tabs.
+- `code-analysis-suppressions`: added the test-only `xUnit1051` and `xUnit1069` suppressions.
+- Checked, no change: `about-page-packages`, `guid-reservations`, `mcp-tool-descriptions`, `assistant-prompt-lists`, `docs-readme-index`.
 
 ## Editorial drift fixed
 
-- `src/Sections/Humans.Governance/Docs/features/general-assembly.md`: Announce Preview / Send to me; multi-seat counting and ranking screen no longer listed as not built.
-- `src/Sections/Humans.Governance/Docs/features/assembly-votes.md`: agenda items send no per-vote opened email; board elections and the Assembly link no longer out of scope; dropped the copied GovernanceEmails message list.
-- `src/Sections/Humans.Governance/Docs/Governance.md`: AssemblyVoteOpened never sent for agenda items; GeneralAssemblyVotingOpened goes once per assembly.
-- `docs/guide/Governance.md`: General Assembly agenda pages, the one email, ranked ballots, seat-by-seat results, admin announce/preview/open/stop; trigger added.
-- `src/Sections/Humans.Audit/Docs/Audit.md`, `features/audit-log.md`: legacy Google-sync columns are dropped (DropLegacyGoogleSyncColumns).
-- `docs/guide/Issues.md`, `docs/features/global/administration.md`: Onboarding queue is Consent Admin and Users Admin; ShiftsAdmin no longer claims it.
-- `docs/guide/Onboarding.md`: things-to-do screenshot caption, finished steps drop off.
-- `src/Sections/Humans.Calendar/Docs/features/community-calendar.md`, `docs/guide/Calendar.md`: announced General Assemblies in feeds; new-event time zone defaults to the picked zone.
-- `src/Sections/Humans.Cantina/Docs/Cantina.md`, `features/daily-roster.md`, `features/dietary-nudge.md`: dropped references to removed legacy food columns; gate opening date is Settings' `EventSettingsInfo`.
-- `src/Sections/Humans.Shifts/Docs/features/47-volunteer-tracking.md`: page gated by ShiftsPolicies.Read, writes by ManageVolunteers.
-- `src/Sections/Humans.Teams/Docs/Teams.md`, `src/Sections/Humans.Workgroups/Docs/Workgroups.md`: removed Teams/Governance contract references the csproj files dropped.
-- `docs/sections/admin-shell.md`: Board's Governance sidebar gains General Assemblies.
-- `src/Humans.Web/Docs/Shell.md`: /Accessibility statement frame.
-- `docs/features/global/gdpr-export.md`: AssemblyVoteCandidacies slice and its erasure rule.
-- `docs/architecture/conventions.md`: dropped removed TeamJoinRequest example; voting count cache example points at CachingGovernanceManagement; the navbar hash is the only version string in the UI.
+- Guide: `Admin` (inbox tabs, Problems panel, delete on a member's behalf), `AiHelper` (menu labels), `Budget` (sync time, labels, Finance nav), `Calendar`, `Campaigns`, `Camps` (Free Camping), `CityPlanning` (per-event containers, placement), `Expenses` (No receipt, Self-endorsed), `Google` (reconciliation time), `Governance` (secret ballots, voting flow, results, Asociado criteria), `Issues` (area labels), `Onboarding` (account language), `Shifts` (approval notices, Monday summary, copy last event, dropped settings), `SigningIn` (erased address), `Store` (event-keyed), `Tickets` (backfill per event).
+- Architecture: `conventions.md` (TransactionScope example, Holded contracts folder, two dead fetch-exception rows), `design-rules.md` (SystemDbContext location, repository example).
+- `docs/sections/admin-shell.md` (sidebar groups, role rows, dashboard tiles), `docs/seed-data.md` (scrub-contacts seeder), `docs/features/global/global-search.md` and `Search.md` (privileged people search for Users Admin, Board and Admin), `src/Humans.Base/Docs/Base.md` (`CurrentUserId`).
+- Sections: Audit, Auth, Backdoor, Budget, Calendar, Campaigns, Camps, Cantina, Debug, Development, EarlyEntry, Events, Expenses, Finance, Governance (+ assembly-votes), HiEvents, Holded-connector, Issues (+ issues-system), MailerLite, notification-board, Onboarding, Pleo, Rideshare, Roles, Scanner, Shifts (+ shift-management), Store (+ Store-feature), Stripe, Surveys (+ intro markdown, invitation copy), Teams, Tickets (+ accountant-donor-list, checkout, event-participation), Users (+ profile pictures), Workgroups. Mostly: caller/permission checks moved into services, Cron in place of Hangfire, `/api/backfills`, event-keyed pages, retired Ticket Tailor paths, derived audit-action lists replaced by pointers, issue refs qualified.
+- `Users.md` has about 100 narrative invariants; only those near changed code were checked.
 
 ## Dead trigger globs
 
 None (`verify-triggers.sh`: repaired 0, unresolved 0).
 
+## Verifier repaired
+
+- `authorization-inventory.sh` lost its handler-scan failure guard when the scan moved from `grep` to `find` + `awk`, and `diff-mode.sh` test 10 still probed `grep`, so it failed on `main`. The guard is restored and the test now fails the `awk` producer.
+
 ## Pruned
 
-Nothing. `docs/plans/2026-08-07-fk-cut-inventory.md` is still cited by the NoDestructiveMigrationOps baseline; `users-decomposition-plan.md` and `tasks-section-design.md` are under 60 days old.
+- `docs/plans/2026-08-07-fk-cut-inventory.md` (678 lines). Wheat migrated: `Users.md` gains "A `User` row is hard-deleted only when a signup rolls back", verified against `ExternalLoginService.TryDeleteOrphanUserAsync`, `AccountProvisioningService` and the `OAuthRenameCollisionBlocked` audit write. The rest is executed inventory, and its live rules already sit in `conventions.md`, Camps, CityPlanning, Email and Teams. `NoDestructiveMigrationOps.baseline.txt` still names the path next to its commit `deddd7b1f`, which stays followable.
+- `docs/superpowers/specs/2026-10-19-users-decomposition-plan.md` (247 lines). All chaff: an executed move plan whose decisions already live in Users, Cantina and Debug docs.
 
-## Unmarked editorial (add `freshness:triggers`)
+## Flagged for human review
 
-Unchanged from the last report: the Tickets checkout docs, Stripe mirror, Surveys feature docs, Tasks feature, Backdoor finance API and MCP, SEPA payout, notification API, and the section CONTEXT.md glossaries.
+- `reforge-history` still cannot run incrementally, even with the restore added in nobodies-collective/Humans#1440. The CSV header lacks the six columns Reforge 0.38 adds, and the script rejects a schema change. Checkouts from 2–10 December also fail: `docs.csproj` did not load cleanly until `10c54bb4e`. A `--full` rebuild gets past both, but leaves out every day that fails.
 
-## Questions (answered by Peter 2026-12-02)
-
-1. Hand-copied role tables: deleted from `authentication.md` and `Auth.md`; the role catalog in code is the source.
-2. Short-TTL caches: `conventions.md` and `design-rules.md` now say counts go through the owning section's caching decorator; the allowlisted short-TTL caches are debt being retired.
-3. `notification-board.md` is a living feature spec, not a finished plan: added the Survey, Workgroup and Task things-to-do rows, and dropped `Role:ShiftsAdmin` from the consent-review row.
+The sweep's thirteen were answered on nobodies-collective/Humans#1436 and applied in nobodies-collective/Humans#1440.
 
 ## Proposed for review
 
@@ -61,4 +50,6 @@ None. All candidates resolved this sweep.
 
 ## Skipped (errors)
 
-None.
+- `reforge-history`: Reforge 0.38 refuses an unrestored solution, and `generate-reforge-history.sh` snapshots an unrestored throwaway checkout, so every day failed. The CSV is unchanged.
+- `dev-stats`: held back. Running it without the history CSV would record the weaker regex counts for every missing day, permanently.
+- `dev-stats-json`: `pwsh` is not installed on this machine; the snapshot is unchanged.

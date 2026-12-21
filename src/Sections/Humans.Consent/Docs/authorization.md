@@ -20,4 +20,4 @@
 
 | Policy | Roles | Consumed by |
 |---|---|---|
-| `PolicyNames.ConsentAdminBoardOrAdmin` | `ConsentAdmin, Board, Admin` | Onboarding's review queue (`OnboardingReviewController`); registered in `Section.cs` because the role is Consent's |
+| `PolicyNames.ConsentAdminBoardOrAdmin` | `ConsentAdmin, Board, Admin` | the review queue's `Clear`, `BulkClear`, `Flag` and `Reject` actions (`ConsentReviewQueueController`); registered in `Section.cs` because the role is Consent's |

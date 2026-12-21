@@ -12,6 +12,7 @@
 #
 # Requirements:
 #   - reforge CLI on PATH (install via `dotnet tool install -g Reforge`)
+#   - dotnet SDK on PATH (each day's checkout is restored before its snapshot)
 #   - bash 4+
 #   - working tree may be dirty — historical per-day snapshots are computed
 #     in a throwaway `git worktree add --detach` checkout, so the caller's
@@ -160,7 +161,9 @@ for COMMIT in $COMMITS; do
   # running there, so invoking from the caller's cwd would relay `snapshot` to a
   # server holding the caller's checkout and silently record rows for the wrong
   # commit. The subshell keeps the caller's cwd unchanged for the merge below.
-  if ( cd "$SNAPSHOT_WORKTREE" && reforge snapshot --solution "$SNAPSHOT_WORKTREE/$SOLUTION" --append "$SNAP" >/dev/null 2>&1 ) && [ -s "$SNAP" ] && [ -n "$(tail -n +2 "$SNAP")" ]; then
+  # Reforge 0.38+ refuses an unrestored solution, and every checkout here is
+  # fresh, so restore each day's commit before snapshotting it.
+  if ( cd "$SNAPSHOT_WORKTREE" && dotnet restore "$SNAPSHOT_WORKTREE/$SOLUTION" -v quiet >/dev/null 2>&1 && reforge snapshot --solution "$SNAPSHOT_WORKTREE/$SOLUTION" --append "$SNAP" >/dev/null 2>&1 ) && [ -s "$SNAP" ] && [ -n "$(tail -n +2 "$SNAP")" ]; then
     CURRENT_HEADER=$(head -1 "$SNAP")
     if [ -z "$SNAPSHOT_HEADER" ]; then
       SNAPSHOT_HEADER="$CURRENT_HEADER"

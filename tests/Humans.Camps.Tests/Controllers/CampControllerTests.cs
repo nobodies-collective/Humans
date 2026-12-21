@@ -1416,6 +1416,32 @@ public class CampControllerTests
     }
 
     [HumansFact]
+    public async Task Details_NonPublicSeasonKeyHolder_RendersManageable()
+    {
+        // Camp.Manage granted through a role, with no lead seat and no Camps Admin claim.
+        var holderId = Guid.NewGuid();
+        var pending = MakeCamp("pending-camp", "Pending Camp", CampSeasonStatus.Pending, leadUserId: Guid.NewGuid());
+        StubCampReadModel([pending]);
+        _camps.GetCampBySlugAsync(pending.Slug, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<CampInfo?>(pending));
+        _users.GetUserInfoAsync(holderId, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<UserInfo?>(MakeUserInfo(holderId)));
+        _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(new CampRolesPanelData([])));
+        _authorization.AuthorizeAsync(
+                Arg.Any<ClaimsPrincipal>(),
+                Arg.Any<object?>(),
+                Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+            .Returns(AuthorizationResult.Success());
+
+        var result = await BuildController(holderId).Details(pending.Slug);
+
+        var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CampDetailViewModel>().Subject;
+        model.CanManage.Should().BeTrue();
+        model.IsCurrentUserLead.Should().BeFalse();
+    }
+
+    [HumansFact]
     public async Task Details_FutureSeasonLead_Renders()
     {
         // A camp registered for an open future year has no PublicYear season, so the

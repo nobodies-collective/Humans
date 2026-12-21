@@ -37,7 +37,7 @@ A community-calendar event belonging to a team. May be a single event or a recur
 | Description | string (4000) | Optional |
 | Location | string (500) | Optional |
 | LocationUrl | string (2000) | Optional |
-| OwningTeamId | Guid | Bare cross-section Guid column — no FK constraint, no nav (`memory/architecture/no-cross-section-ef-joins.md`). Team display names are stitched in memory via `ITeamService.GetTeamsAsync` (§6b). |
+| OwningTeamId | Guid | Bare cross-section Guid column — no FK constraint, no nav (`docs/architecture/design-rules.md`, *No cross-domain joins*). Team display names are stitched in memory via `ITeamService.GetTeamsAsync` (§6b). |
 | StartUtc | Instant? | Required for timed events; null on date-based all-day writes |
 | EndUtc | Instant? | Required for timed events; null on date-based all-day writes |
 | StartDate | LocalDate? | First all-day date, inclusive |
@@ -152,7 +152,7 @@ The calendar is intentionally open: no resource-based authorization gates edit/d
 - Create and edit forms reject missing or unknown destination teams with 404 before mutation. Edit checks the event exists before looking up its submitted team.
 - Only authenticated humans may create, edit, or delete events, or manage exceptions (enforced by `[Authorize]` on `CalendarController`). The event page renders its edit/delete and recurring-occurrence controls directly; its internal view model has no separate editability switch.
 - Unexpected create/edit failures return `Calendar_SaveFailed` for the controller to localize in all supported cultures; detailed exceptions remain in server logs.
-- Every mutating action (create / update / delete / cancel-occurrence / override-occurrence) resolves the account through Users before writing and records the surviving account ID in its `AuditLogEntry`. A missing account returns 404 without a mutation. All use the same post-commit audit handler: an audit exception logs Critical with the action, event, actor and description, without failing the committed mutation or preventing its cache refresh.
+- Every mutating action (create / update / delete / cancel-occurrence / override-occurrence) reads the signed-in caller in `CalendarService` before writing and records that account ID in its `AuditLogEntry`; a missing caller is refused without a mutation. All use the same post-commit audit handler: an audit exception logs Critical with the action, event, actor and description, without failing the committed mutation or preventing its cache refresh.
 - Update missing-row results come from the repository outcome, not diagnostic text. A dependency failure mentioning "not found" remains an ordinary failure.
 - Create and update result wrappers preserve caller cancellation before commit; they do not turn a canceled operation into an ordinary validation or persistence failure. After any successful event or occurrence mutation, the cache refresh runs without the browser token, so an abort cannot make a committed write fail during refresh. Deletion, occurrence cancellation and occurrence overrides share one refresh/failure guard; an uncertain completion clears the cached snapshot for a source reload. Malformed recurrence and unknown timezone rejections remain Warning logs with their reason, without exception stacks.
 - Title is required (non-null, non-empty).
@@ -223,11 +223,11 @@ The calendar is intentionally open: no resource-based authorization gates edit/d
 - **Users/Identity:** `CreatedByUserId` is persisted on the entity; every subsequent mutation logs the actor via the audit log (no `UpdatedByUserId` column).
 - **Audit Log:** `IAuditLogService` — every mutation writes an entry. The `Event` view embeds the `AuditLog` view component scoped to `subjectType = CalendarAuditSubjectTypes.CalendarEvent` (a literal, not `nameof` — the string is persisted), `subjectId = event.Id`.
 - **Users (iCal feed):** `IUserService.GetUserInfoAsync` — the unavailable/redirected-user guard on the feed and the availability check on its card and token actions. Read-only: the token is Calendar's own row. `IUserService`, `IUserDataContributor` and `IUserMerge` live in Base, so the feed adds no outbound section reference.
-- **Inbound (contributor fan-out):** Shifts (`ShiftSignupService`), Events (`EventService`), Workgroups (`WorkgroupCalendarContributor`) and Governance (`GeneralAssemblyCalendarContributor`) implement `ICalendarFeedContributor` — both `GetCalendarItemsForUserAsync` (personal feed) and `GetPublicItemsForWindowAsync` (community calendar; Shifts and Events return an empty list, Workgroups returns the public meetings of its active workgroups, Governance every announced General Assembly); Scanner reads `IICalFeedService` for the ticket card's shift commitments; Workgroups implements `ICalendarEventForm` and renders the shared `_CalendarEventForm` partial for its meeting create/edit page; Users' admin detail renders `UserCalendarViewComponent`. Calendar renders its gallery example from a sample feed. All but Users reference `Humans.Calendar` from their project file; Users renders it through the `IUserPart` seam (`IUserPart`), invoked by `Type`, and has no reference to resolve. The fan-out inverts the arrow either way, so Calendar names none of them.
+- **Inbound (contributor fan-out):** Shifts (`ShiftSignupService`), Events (`EventService`), Workgroups (`WorkgroupCalendarContributor`) and Governance (`GeneralAssemblyCalendarContributor`) implement `ICalendarFeedContributor` — both `GetCalendarItemsForUserAsync` (personal feed) and `GetPublicItemsForWindowAsync` (community calendar; Shifts and Events return an empty list, Workgroups returns the public meetings of its active workgroups, Governance every announced General Assembly); Scanner reads `IICalFeedService` for the ticket card's shift commitments; Workgroups implements `ICalendarEventForm` and renders the shared `_CalendarEventForm` partial for its meeting create/edit page; Calendar contributes `UserCalendarViewComponent` to Users' admin detail through `IUserPart` (`UserPartSlots.AdminDetail`). Calendar renders its gallery example from a sample feed. All reference `Humans.Calendar` from their project file except Users, which hosts the component by `Type` and has no reference to resolve. The fan-out inverts the arrow either way, so Calendar names none of them.
 
 ## Architecture
 
-`CalendarService` owns supplied-snapshot window composition: filtering, team-name lookup, expansion and scoped live contributor fan-out. Contributor scope lifetime, team-filter exclusion, recurrence mapping, failure isolation and cancellation are unchanged. No contract or DI registration is added.
+`CalendarService` owns supplied-snapshot window composition: filtering, team-name lookup, expansion and scoped live contributor fan-out. Contributor scope lifetime, team-filter exclusion, recurrence mapping, failure isolation and cancellation follow the same composition path for normal and demo events.
 
 A lazy per-key cache miss cannot republish its old result after an intervening cache eviction or refresh. Replacement reloads discard the affected event for source retry after an intervening cache mutation, including an older null result; the cache becomes cold so load-all reads recover the complete event set.
 
@@ -254,3 +254,16 @@ A lazy per-key cache miss cannot republish its old result after an intervening c
 - Occurrence cancellation/override returns false for a missing series, invalid identity, invalid override range/type or invalid exception entity, warning without an exception before persistence/audit. The editor and cancellation action use the existing localized occurrence refusal resource; dependency faults propagate without becoming validation feedback. New exception identities must be generated by the series; existing exceptions remain editable after recurrence-rule changes. Date/time validation precedes repository mutation; legacy all-day identity conversion and preserved cancellation override fields remain. Only a successful write refreshes the parent cache; a refusal or fault clears its snapshot.
 
 `CalendarService` owns occurrence cancellation/override, identity checks, legacy all-day exception handling and exception persistence. Series updates and occurrence writes share range/type validation in `CalendarRecurrenceRules`; every mutation reuses `CalendarService` for the existing post-commit audit-failure policy.
+
+## Demo world
+
+The non-production story creates two recurring series owned by the demo Gate
+team: a timed weekly meeting and a date-based monthly community day, starting
+tomorrow with no recurrence end, so later top-ups still have upcoming examples.
+Both use the normal validated, audited, cached creation path. Internal
+overloads carry the demo runner's captured admin actor and planned row
+ID; ordinary requests still require their signed-in caller. A retry of a saved
+planned ID refreshes the same row without another creation audit. Top-ups retain
+completed series, including tester edits. Reset soft-deletes only ledger-owned
+series through the normal audited, cached deletion path. It never changes team
+membership or host settings.

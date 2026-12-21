@@ -183,7 +183,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     public async Task ContributeForUserAsync_OAuthKey_ComesFromProviderColumn(
         bool hasDeletionHold)
     {
-        // The JSON key stays "IsOAuth" per memory/code/no-rename-serialized-fields.md
+        // The JSON key stays "IsOAuth" per memory/code/json-serialization.md
         // (exports are JSON files users download). The value sources from
         // (Provider != null), not IsGoogle.
         var userId = Guid.NewGuid();

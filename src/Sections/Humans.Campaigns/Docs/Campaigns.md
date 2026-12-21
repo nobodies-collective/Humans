@@ -147,7 +147,7 @@ email template is copied into audit. Refused mutations emit no success entry.
 
 - **Audit actions:** declared on `CampaignsAuditActions` (`src/Sections/Humans.Campaigns/CampaignsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `CampaignCreated`, `CampaignUpdated`, `CampaignActivated`, `CampaignCompleted`, `CampaignCodesImported`, `CampaignWaveSent`, `CampaignGrantResent`.
 - **Tickets:** `ITicketDiscountCodes` (`Humans.Tickets.Contracts`) — TicketsAdmin can generate discount codes via the ticket vendor integration; Campaigns asks Tickets for codes through this leaf rather than reaching past it into the Base vendor port. Generation is invoked from the Campaign Detail page, not from the Tickets section.
-- **Email:** transport only. Campaigns owns its one template — `CampaignsEmails` (internal) builds the `EmailMessage` from the campaign's own subject and markdown body (the builder reads no resx), and `CampaignsEmailPreviews` (`IEmailPreviewContributor`, registered in `Section.Register`) lists it at `/Email/EmailPreview` (`memory/architecture/email-templates-live-in-sender.md`). `IEmailService.SendAsync` queues the message through the outbox.
+- **Email:** transport only. Campaigns owns its one template — `CampaignsEmails` (internal) builds the `EmailMessage` from the campaign's own subject and markdown body (the builder reads no resx), and `CampaignsEmailPreviews` (`IEmailPreviewContributor`, registered in `Section.Register`) lists it at `/Email/EmailPreview` (`src/Sections/Humans.Email/Docs/Email.md`, *Concepts*). `IEmailService.SendAsync` queues the message through the outbox.
 - **Users:** `IUserService.GetUserInfoAsync` / `GetUserInfosAsync` — canonical recipient email, name and culture from one snapshot for wave and resend messages, plus code-tracking display; `IUnsubscribeService` (Email section, `Humans.Email.Services.UnsubscribeService`) processes the public `/Email/Unsubscribe/{token}` endpoint, validating legacy campaign-only tokens (mapped to `MessageCategory.Marketing`) before delegating opt-out to `ICommunicationPreferenceService.UpdatePreferenceAsync` — `CampaignService` itself does not call `ICommunicationPreferenceService`. Called by `IAccountMergeService` (Users section) — `IUserMerge.ReassignAsync` (implemented by `CampaignService`) re-FKs `CampaignGrant` from source to target during account merge fold.
 - **Gdpr:** `IUserDataContributor` (`src/Humans.Base/Gdpr/IUserDataContributor.cs`; grant export resolves archived account IDs to the survivor; erasure keeps its per-ID scope) and `IUserMerge` (`Humans.Users.Contracts`), both implemented by `CampaignService`.
 - **Audit:** `IAuditLogService.LogAsync` records persisted admin mutations.
@@ -167,7 +167,7 @@ email template is copied into audit. Refused mutations emit no success entry.
 | Public interface | Notes |
 |---|---|
 | `ICampaignService` | `GetCodeTrackingAsync` (Tickets). DTOs only. |
-| `ICampaignWrite` | `MarkGrantsRedeemedAsync` (Tickets sync marks redeemed codes). Unavoidable: it is driven by another section's job. |
+| `ICampaignWrite` | `MarkGrantsRedeemedAsync` (reconciles a redemption snapshot). No section calls it since the Ticket Tailor sync ended. |
 
 `CampaignService` implements the internal `ICampaignManagement` (`ICampaignService` + `ICampaignWrite`); DI registers each face to the same instance. The two grant-summary reads belong to management for its own cards. `CampaignGrantSummary` is internal under `Services/Dtos`, shared by this section's detail page and cards. Campaign/code CRUD, activation, wave sending and resend are not public: the section's controller injects the concrete service.
 
@@ -193,3 +193,20 @@ Both components are internal and inject existing management. The host discovers 
 
 - Do not add new cross-domain navs to `Campaign`, `CampaignCode`, or `CampaignGrant`. When adding fields, keep them scalar or aggregate-local only.
 - New cross-section reads must go through the owning service interface; never `_dbContext`.
+
+## Demo world
+
+The non-production story creates one active, clearly labelled demo campaign with
+20 placeholder codes through normal validation, local code import and activation.
+The codes use the planned campaign ID and are never registered with the ticket
+vendor. Detail and wave preparation can use the campaign immediately; operators
+can select a demo team in the existing wave form. The story never sends a wave,
+creates grants, queues email or sends notifications.
+
+Internal overloads carry the captured admin actor and planned ID while public
+request authorization stays unchanged. Current Admin membership gates the story.
+Interrupted ledger updates resume the same campaign without duplicate creation,
+import or activation audits. Top-ups preserve completed campaign state and tester
+edits. Reset completes only recorded campaigns through the existing audited
+lifecycle; lost Admin permission and completion refusals leave rows behind.
+Completed campaigns and codes remain as normal history. No host settings change.

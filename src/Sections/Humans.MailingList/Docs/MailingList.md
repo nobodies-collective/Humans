@@ -15,7 +15,7 @@ The vendor-neutral home for mailing-list audiences. `Humans.MailerLite` is the p
 - **Audience** — a code-defined list of humans (`AudienceBase` subclass) with a stable `Key`. Providers mirror each one into their own list; MailerLite maps keys to `"Humans - "` groups. The audiences: `ticket-no-shifts`, `has-shift` (plus `-setup`, `-event`, `-strike` by period), `has-ticket`, `marketing`, `marketing-no-ticket`.
 - **Current-event ticket holder** — a matched attendee, Valid or CheckedIn, on an order for the active vendor event (`CurrentEventTicketHolders`, the one definition every ticket audience reads).
 - **Audience segmentation** — every account counted by whether it has a profile and whether it holds a matched ticket, optionally for one ticket-purchase year: totals for with profile, with ticket, both and neither.
-- **Provider adapter** — a vendor section that pushes audiences to an outside mailing service. MailerLite is the only one; it stays its own project ([`vendor-connectors-own-sections`](../../../../memory/architecture/vendor-connectors-own-sections.md)).
+- **Provider adapter** — a vendor section that pushes audiences to an outside mailing service. MailerLite is the only one; it stays its own project ([`design-rules.md`, *Layers and projects*](../../../../docs/architecture/design-rules.md#layers-and-projects)).
 
 ## Routing
 

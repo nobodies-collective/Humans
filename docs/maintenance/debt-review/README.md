@@ -8,7 +8,7 @@ Peter merges. Never merge, never force-push, never rewrite the branch's history.
 
 Unattended runs also fix any build or
 formatting failure (the code-quality action) on the PR. They never stall on a permission prompt:
-[`unattended-runs-never-prompt`](../../../memory/process/unattended-runs-never-prompt.md).
+[`dispatcher.md`, *Unattended runs never prompt*](../dispatcher.md#unattended-runs-never-prompt).
 
 Budget: **3 review rounds total** for this PR (Peter, 2026-09-22), and this run's commit
 is round 1.
@@ -50,7 +50,7 @@ commit shas, their PR-body lines, and this brief:
 >   controller already refuses ([`no-invented-validation`](../../../memory/code/no-invented-validation.md));
 > - code that keeps something working despite a malformed admin setting;
 > - tests that only pin wiring, such as cancelling a read to prove the token reaches it
->   ([`cancellation-token-propagation`](../../../memory/architecture/cancellation-token-propagation.md));
+>   ([`design-rules.md`, *Cancellation*](../../architecture/design-rules.md#cancellation));
 > - a commit that closes no ledger row and answers no rung's Finds, unless it fixes a bug
 >   a member or admin could actually hit (say how);
 > - a rung-12 discovery fix whose `Scenario:` line is missing or isn't something a member
@@ -111,8 +111,7 @@ More than six `Score:` commits, or a `## Surface score` that says `Not measured`
 
 **Re-check Needs-Peter rows, then elevate.** Codex's **Needs Peter** list is a claim, not
 a verdict — something Codex couldn't fix may be fixable here. Take the list in order and
-verify each row against the code. Apply [`debt-sweep-standing-policy`](../../../memory/process/debt-sweep-standing-policy.md)
-(D1–D13) first: a rule-prescribed contract change is pre-approved (D1), `internal` types are
+verify each row against the code. Apply [`debt-sweep`, *Standing policy (D1–D14)*](../../../.claude/skills/debt-sweep/SKILL.md#standing-policy-d1d14) first: a rule-prescribed contract change is pre-approved (D1), `internal` types are
 never public surface (D2), and D5–D9/D13 rows close outright. Elevate a row only when it truly
 needs Peter's decision (a NEW interface, service or endpoint, or a policy no rule answers),
 never because the fix looked hard:
@@ -153,7 +152,7 @@ Gate: `dotnet build Humans.slnx -v quiet` with 0 errors, then
 can't go green, turn it into a revert. Never push red. Nothing to change → no commit.
 
 Push, then reply in every thread with its verdict and the sha, react, resolve (mechanics:
-[`pr-review-feedback-handling`](../../../memory/process/pr-review-feedback-handling.md)).
+[`REVIEW.md`, *Answering findings*](../../../REVIEW.md#answering-findings)).
 
 ## 5. Report on the PR
 

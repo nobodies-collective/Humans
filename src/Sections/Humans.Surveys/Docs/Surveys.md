@@ -389,7 +389,7 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 - **Tickets:** `ITicketService` — `TicketHolders`-audience recipient ids.
 - **Shifts:** `IShiftView` — `ShiftParticipants`-audience recipient ids.
 - **Users/Identity:** invitation, reminder and preview emails use `UserInfo.Email` from the same `IUserService` snapshot as the recipient name and culture; no second email-only resolution.
-- **Email:** Surveys owns its two templates — `SurveysEmails` (internal) builds each `EmailMessage` from Surveys' own `Surveys_Email_*` keys in `SurveysResource`, rendered in the recipient's culture via `CultureScope`; `SurveysEmailPreviews` (`IEmailPreviewContributor`, registered in `Section.Register`) lists them at `/Email/EmailPreview`. Email supplies transport only — `IEmailService.SendAsync` (queued through the email outbox in production), plus `IEmailPreviewService` for the preview-email-to-self page (`memory/architecture/email-templates-live-in-sender.md`, peterdrier/Humans#1651).
+- **Email:** Surveys owns its two templates — `SurveysEmails` (internal) builds each `EmailMessage` from Surveys' own `Surveys_Email_*` keys in `SurveysResource`, rendered in the recipient's culture via `CultureScope`; `SurveysEmailPreviews` (`IEmailPreviewContributor`, registered in `Section.Register`) lists them at `/Email/EmailPreview`. Email supplies transport only — `IEmailService.SendAsync` (queued through the email outbox in production), plus `IEmailPreviewService` for the preview-email-to-self page (`src/Sections/Humans.Email/Docs/Email.md`, *Concepts*, peterdrier/Humans#1651).
 - **Files:** `IFileStorage` — public objects under `uploads/surveys/` for Information-item images.
 - **Google:** `IGoogleTranslationService` — the Translate page's machine fill pre-fills blank cultures from the default culture (Cloud Translation; dev stub returns `[xx]`-prefixed text). Fills blanks only — authored text is never overwritten.
 - **Audit Log:** `IAuditLogService.LogAsync` — survey lifecycle + send/reminder events (never individual submissions).
@@ -408,8 +408,8 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 - `ISurveyRepository` (impl `src/Sections/Humans.Surveys/Data/SurveyRepository.cs`, `internal sealed`) is the only code path that touches the owned tables above via `DbContext`. Registered as Singleton; uses `IDbContextFactory<SurveysDbContext>` (per-section DbContext, nobodies-collective/Humans#858) for per-call scoped contexts.
 - **Aggregate-local navs kept:** `Survey.Questions ↔ SurveyQuestion.Survey`, `SurveyQuestion.Options ↔ SurveyQuestionOption.Question`, `SurveyResponse.Answers ↔ SurveyAnswer.Response`. All within Survey-owned tables, so these `.Include`s are legal inside the repository.
 - **Decorator decision — no caching decorator.** Admin-authored, low-traffic, per-invitee writes — not a hot bulk-read path (Issues rationale). Registered as a plain Scoped service.
-- **Cross-domain navs — none.** Survey references Users/Teams by **bare `Guid` FK columns only** (`memory/architecture/no-cross-section-ef-joins.md`), with **no `[Obsolete]` navs and no cross-section EF FK constraints**. The service resolves display data via the cross-section read interfaces and returns DTOs.
-- **Cross-section calls — the public interfaces this section consumes:** `IUserService`, `ITeamService`, `IGovernanceService`, `ITicketService`, `IShiftView`, `IEmailService`, `IEmailPreviewService`, `IAuditLogService`, `IGoogleTranslationService`, `IFileStorage`, `IDataProtectionProvider` (via `ISurveyInviteTokenProvider` and `SurveyPreviewTokenProvider`).
+- **Cross-domain navs — none.** Survey references Users/Teams by **bare `Guid` FK columns only** (`docs/architecture/design-rules.md`, *No cross-domain joins*), with **no `[Obsolete]` navs and no cross-section EF FK constraints**. The service resolves display data via the cross-section read interfaces and returns DTOs.
+- **Cross-section calls — the public interfaces this section consumes:** `IUserService`, `ITeamService`, `IGovernanceService`, `ITicketService`, `IShiftView`, `IPermissionService`, `ISystemRoleService`, `ILLMsService`, `IEmailService`, `IEmailPreviewService`, `IAuditLogService`, `IGoogleTranslationService`, `IFileStorage`, `IDataProtectionProvider` (via `ISurveyInviteTokenProvider` and `SurveyPreviewTokenProvider`).
 - **Architecture test** — `tests/Humans.Surveys.Tests/SurveysArchitectureTests.cs` pins the section shape. HUM0025 enforces single-owner table access; cross-section repository injection does not compile, `ISurveyRepository` being internal — a per-consumer allow-list test would only assert absence ([`no-tests-for-absences`](../../../../memory/architecture/no-tests-for-absences.md)).
 
 ### Cross-section read interface
@@ -439,3 +439,21 @@ Response exports (admin CSV/JSON and Backdoor analysis) record `SurveyResponsesE
 The builder delegates audience validation to `SurveyService` on create and update. The controller places the returned team or cutoff error beside its form field without repeating the audience predicates.
 
 `SurveyResponseService` supplies entry answerability, fixed anonymity and public refusal reasons on its context results. It also resolves the visible wizard page and page list without writing response data. Page rendering and wizard posts share the same service-owned answer-window and Asociado-eligibility gate; the controller only renders the result and saves any returned page change to the session. New and resumed sessions select their first visible page when the redirected page renders.
+
+## Demo world
+
+The non-production story creates a Draft and an Open public survey through the
+normal authoring and open workflows. Both contain a required ranked-choice item
+and an optional free-text item on a second page; title, intro, thank-you, prompts
+and options carry all seven supported cultures. These are ordinary anonymous
+preference surveys, never Asociado votes. No invitations, external translation or
+host-setting changes run. Public slugs use the planned survey IDs.
+
+Internal overloads carry the demo runner's captured admin actor and planned ID;
+public request authorization stays unchanged. The story checks the actor's current
+survey-management role. Interrupted creation resumes the same saved definition
+without duplicate creation audits and finishes opening only its unfinished Open
+example. Top-ups preserve completed definitions and tester edits. Reset closes
+only recorded surveys through the normal audited workflow; approval-gate refusals
+and lost management permission leave rows behind. Closed definitions remain as
+normal survey history; there is no demo deletion path.

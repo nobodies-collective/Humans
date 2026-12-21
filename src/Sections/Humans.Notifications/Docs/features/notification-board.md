@@ -109,7 +109,7 @@ closure removes the row on the next read.
 `Contracts/`. Every participating section can reference that contract without referencing
 the Shell. Problems depends only on Base. It has no dependency on Notifications.
 
-| Proposed type | Responsibility |
+| Type | Responsibility |
 | --- | --- |
 | `IProblemsFanout : IFanout` | One read, `Task<IReadOnlyList<Problem>> GetProblemsAsync(CancellationToken ct)`, for the current caller. Empty means no visible problems. |
 | `Problem` | A section-qualified stable key, owning section label, `TileSeverity`, concise description, action label and local destination. No entities, user IDs, raw exceptions or HTML. |
@@ -127,8 +127,8 @@ the Shell. Problems depends only on Base. It has no dependency on Notifications.
   cancellation. Isolate other failures and show a generic incomplete status without
   revealing restricted details. Never report all clear on error.
 - Add a dedicated `ChromeSlots.AdminProblems` constant in Base. Problems
-  contributes its panel through `ISectionChrome`. The Shell renders this slot first,
-  then the authorized queue links, then `AdminSummary` and the existing
+  contributes its panel through `ISectionChrome`. The Admin summary renders this slot
+  first, above the activity, section status and authorized queue links, then the existing
   `ChromeSlots.AdminDashboard` cards. Moving the existing slot would move every card.
   Keep `AnyAdminRole` on the page and the existing policies on each card.
 - The Shell holds no list of contributors and calls no individual section. Adding a
@@ -234,59 +234,3 @@ and every assignment write, including machine writes. Being active or the report
 does not confer handling rights. Recheck recipients on assignment, comments and transfer.
 When an assignee loses eligibility, give the current queue the work. Use neutral in-app
 copy without titles, descriptions, comments or screenshots.
-
-## Cutover and verification
-
-The public changes include `IProblemsFanout` and its `Problem`
-result, the `AdminProblems` slot and the optional prompt keys on `NotificationMeter`. The machine snapshot reports incomplete results. Grant data carries the holding report and prompt identity for corrections.
-Keep the dependent changes on this branch. Verify the following in order before
-switching the readers and removing their old paths.
-
-1. **Protect recipients.** Align Issues eligibility. Introduce neutral replacement
-   sources and retire `IssueSubmitted`, `IssueAssigned`, `IssueComment` and
-   `IssueStatusChanged` under their original names. Exclude old content immediately
-   from lists, counts, direct links, machine reads and GDPR export. Retain the
-   recipient's own delivery metadata in the export while those rows exist.
-2. **Fix acknowledgement.** Extend `MarkAllRead` to accept the rendered selection.
-   Treat a missing selection as an error. Verify last-row refresh and mobile recovery.
-3. **Introduce the Admin Problems panel.** Verify the Problems panel, Workgroups check
-   and repair links before disabling the old Board send in `WorkgroupService.EraseForUserAsync`.
-   Switch both in the same deployment. Preserve erasure and appointment audit behavior.
-4. **Move work to its owners.** Verify every prompt source and the Board's registration
-   and document queues before removing `SendToRoleAsync` and shared delivery.
-   Preserve `IUserMerge`, source-driven resolution and the existing schema, including
-   resolver attribution. Retire `WorkgroupRegistrationPending`, including the former
-   coordinator-loss broadcast, and other abandoned source names. For sources with
-   mixed uses, preserve safe individual outcomes and exclude old role broadcasts.
-5. **Switch readers together.** Bell, inbox, [Backdoor and MCP](notification-api.md)
-   share recipient scope and eligibility. Machine reads remain read-only. Preserve
-   separate unread and work projections. Apply MCP filters and limits after authorization.
-   Keep safe existing outcomes and read state. A legacy prompt requires an exact live
-   match. Never guess from copy or replay old alerts. Existing work comes from its owner.
-
-Retired unresolved rows follow the existing cleanup job. Resolved rows expire after
-seven days. Apply the 30-day news window to prompts too, on reads and in cleanup.
-After expiry, only a new business event can create a fresh prompt. Ordinary reminders
-never recreate one, even after purge. Work remains visible until it ends. Keep merge,
-export and erasure for stored personal data. No manual resets, backfills or schema drops.
-
-### Acceptance checks
-
-- A busy Admin can reach zero. Two coordinators acknowledge independently. New arrivals
-  survive an older bulk submission. A filtered read leaves nonmatches unread. After a
-  restart, the bell stays clear and the unfinished request is still in My work.
-- The last acknowledgement clears the list and badge immediately. A failed POST keeps
-  the row. Contributor failure cannot look like success in the browser, API or MCP.
-- For every prompt source, exercise real dispatch, visibility, acknowledgement, continued
-  work and removal. Cover expired grants, a refilled then understaffed shift, assignment
-  back to a prior owner, omitted keys, repeat reminders beyond retention and role loss.
-- An ineligible assignee is refused. No issue detail escapes through old notices,
-  stale links or an export. A non-recipient cannot read, follow or mutate an alert.
-- Losing the last coordinator produces one Admin problem and no alert. Test erasure
-  and an already empty group. Appointment or closure clears it. A Board-only viewer
-  and an unrelated operator see neither the row nor an incomplete warning for it.
-- A failing check leaves unrelated rows usable. A second test contributor requires
-  no Shell or Notifications edit. Check Problems → Queues → Overview with existing
-  cards present and the empty state with no eligible problems.
-- Exercise phone and desktop, keyboard access, every supported culture, account merge,
-  deletion, existing preferences, pre-active access and dashboard links.

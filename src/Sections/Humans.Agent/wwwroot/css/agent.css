@@ -24,6 +24,10 @@
 }
 
 /* Help widget — single FAB + popover menu (nobodies-collective/Humans#627). */
+/* The page keeps this much clear below its last row so the button covers nothing (R98): 24 + 56 + 24px. */
+body:has(> .help-widget) {
+    --h-floating-clearance: 104px;
+}
 .help-widget {
     bottom: 24px;
     right: 24px;

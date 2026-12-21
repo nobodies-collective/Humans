@@ -32,7 +32,7 @@ public class HumanSearchPickerViewModel
     /// verified-email match returning at most one person, instead of a name search.
     /// Exact-match-only means no enumeration leak, so it is safe on non-admin
     /// surfaces (e.g. ticket-transfer recipient lookup). See
-    /// <c>memory/architecture/person-search.md</c>.
+    /// <c>src/Sections/Humans.Users/Docs/Users.md#invariants</c>.
     /// </summary>
     public bool AllowEmail { get; set; }
 

@@ -40,12 +40,12 @@ Both tiers run on synchronized 2-year terms that expire on December 31 of the cu
 - `/Governance/Applications/Admin/{id}` — admin detail view of a single application (Board and Admin).
 - `/Governance/BoardVoting` — Board voting dashboard (Board and Admin).
 - `/Governance/BoardVoting/{id}` — application detail and vote form (Board and Admin); the Finalize form is rendered only for Admin.
-- `/Governance/Assembly/{id}` — a General Assembly's date, place and agenda, once the Board has announced it.
-- `/Governance/Votes` — every assembly vote that has been opened, open ones first.
+- `/Governance/Assembly/{id}` — a General Assembly's date, place and agenda, once the Board has announced it, with **Vote now** while items are open.
+- `/Governance/Assembly/{id}/Results` — the results of the whole assembly on one page, once its items have closed.
+- `/Governance/Votes` — every assembly vote that has been opened, grouped by General Assembly.
 - `/Governance/Votes/{id}` — the motion, the live participation numbers, and your ballot if you are on the roster.
-- `/Governance/Votes/{id}/Results` — the result, once the vote has closed. `Results.csv` is the same numbers as a download.
-- `/Governance/Votes/Admin` — every vote in every state, including drafts (Board and Admin).
-- `/Governance/Assembly/Admin` — General Assemblies and their agendas (Board and Admin).
+- `/Governance/Votes/{id}/Results` — one item's result, once it has closed. `Results.csv` is the same numbers as a download.
+- `/Governance/Assembly/Admin` — General Assemblies and their agendas, including every agenda item and its drafting, ballot counts and Peek, Stop and Cancel buttons (Board and Admin).
 - `/Auth/Admin/Roles` — paginated list of all role assignments, filterable by role (Users Admin, Board or Admin).
 - `/Auth/Admin/{id}/Roles/Add` and `/Auth/Admin/{id}/Roles/{roleId}/Revoke` — assign and end role assignments on a specific human (Users Admin and Admin).
 
@@ -55,7 +55,7 @@ Both tiers run on synchronized 2-year terms that expire on December 31 of the cu
 
 As an active Volunteer you can apply for **Colaborador** (active contributor with project and event responsibilities) or **Asociado** (voting member with governance rights). If you are already a Colaborador, you can apply to upgrade to Asociado. Both require a Board vote and grant a 2-year term on approval.
 
-Go to `/Governance/Applications/Create`, pick the tier, and fill in a **motivation** (required, 50 to 2000 characters) and any **additional info** for the Board (optional, up to 1000). An Asociado application also asks for your most significant contribution and your understanding of the asociado role (both required, up to 2000 characters each). Your current tier and access stay the same while the Board reviews. While one application is pending you cannot submit another, of any tier.
+Go to `/Governance/Applications/Create`, pick the tier, and fill in a **motivation** (required, 50 to 2000 characters) and any **additional info** for the Board (optional, up to 1000). An Asociado application also asks which membership criteria you meet (tick at least one; the Board sees what you ticked when it votes), your most significant contribution and your understanding of the asociado role (both required, up to 2000 characters each). Your current tier and access stay the same while the Board reviews. While one application is pending you cannot submit another, of any tier.
 
 `/Governance/Applications/Create` is the only way to apply. During initial signup, profile setup describes the tiers and links there.
 
@@ -82,39 +82,38 @@ About 90 days before your term expires, a renewal reminder email and in-app noti
 
 Assembly votes decide binding motions. Official and indicative ballots are counted separately.
 
-An Admin opens voting. You can vote on items where you’re on the roster, even if only the Board received the opening email. Check your dashboard for open votes. An agenda email covers the items you can vote on and the candidates for each election.
+An Admin opens voting. You can vote on items where you’re on the roster, even if only the Board received the opening email. Check your dashboard for open votes. An agenda email covers the items you can vote on and the candidates for each election. For a General Assembly, press **Vote now** on its card or agenda page and vote one item per screen in agenda order; skipped items come back at the end, and **Your votes** lists every item with your own vote and a way to change it until voting stops.
 
 Who is entitled is decided **at the moment the vote opens**, and never changes afterwards. Every current Asociado and every active Board member is on that roster with an **official** ballot — Board members count as Asociados here whatever their profile tier says. Depending on the motion, Colaboradores and sometimes all active Volunteers are invited too, with an **indicative** ballot that is labelled as such everywhere it appears and is never counted in the official result. If your tier changes while the vote is running, your place on the roster does not.
 
 The motion is written in all supported languages. One of them is marked as the **official** text — that is the binding wording, and the others are labelled as translations of it.
 
-A vote is either a straight **yes / no / abstain**, or a **ranked choice** (an election) where you put the candidates you would accept in your order of preference; anyone you leave out counts as a vote against them. Either way you can come back and change your ballot as many times as you like until the vote closes; the page shows you your own history of changes. Abstaining counts toward turnout but is neither for nor against.
+A vote is either a straight **yes / no / abstain**, or a **ranked choice** (an election) where you put the candidates you would accept in your order of preference; anyone you leave out counts as a vote against them. Either way you can come back and change your ballot as many times as you like until the vote closes; the page shows you your own history of changes. Assembly votes are secret ballots: no screen shows anyone's ballot to anyone, and you see only your own. Abstaining counts toward turnout but is neither for nor against.
 
 While voting is open, you can see participation and your own ballot. The ordinary results page withholds the tally. An Admin can use **Peek** in an emergency. Each early look is recorded and disclosed with the results.
 
-Timed votes close at the announced time unless stopped early. An Admin stops agenda voting during the assembly.
+An Admin stops voting during the assembly. If you were told voting is open and have not voted on every open item, you get one reminder in the 24 hours before the assembly starts.
 
 ### See a result
 
-Once the vote is closed, `/Governance/Votes/{id}/Results` shows the outcome: the tally, or for an election who is elected to each seat with a step-by-step explanation of the count, whether the motion passed under its required majority (simple, or two thirds), and an **acta block** the Secretary can paste straight into the minutes. `Results.csv` is the same figures as a download. The result is computed once when the vote closes and stored — the page shows you that stored result, it does not recount each time you open it.
+Once voting has closed, a **Results are in** card appears on Governance and the home page for two weeks, then the assembly sits in **Past General Assemblies**. Its results page, `/Governance/Assembly/{id}/Results`, covers the whole assembly; `/Governance/Votes/{id}/Results` shows one item's outcome: the tally, or for an election who is elected to each seat with a step-by-step explanation of the count, whether the motion passed under its required majority (simple, or two thirds), and an **acta block** the Secretary can paste straight into the minutes. `Results.csv` is the same figures as a download. The result is computed once when the vote closes and stored — the page shows you that stored result, it does not recount each time you open it.
 
 If a yes/no vote comes out level, the system says so and stops there: under the statutes the President's casting vote decides and the Secretary records it in the acta. Nothing in Humans breaks that tie for you.
 
-Whether individual names appear beside the ballots depends on what the Board chose for that motion when they drafted it.
 
 ## As a Board member / Admin
 
 ### Run an assembly vote
 
-Drafting is at `/Governance/Votes/Admin` — Board and Admin can create, edit and delete drafts. A draft carries the title and text in each supported language, which of them is official, an optional information link, whether it is yes/no or ranked choice, the options for a ranked vote, the majority it needs, who gets an indicative ballot, whether names are shown beside ballots, and the closing time.
+Every vote is an agenda item of a General Assembly, so drafting starts from the assembly's page at `/Governance/Assembly/Admin` — Board and Admin can add, edit and delete draft items. An item is an election, a motion (simple majority) or a bylaw amendment (two thirds). A draft carries the title and text in each supported language, which of them is official, an optional information link, its place in the agenda and, for an election, the office, seats and candidates.
 
-**Opening a vote is Admin-only, and it is not reversible.** Opening freezes the roster and writes an audit entry. From then on the motion text cannot be edited. Admin can **stop** a vote early or **cancel** it with a recorded reason — all audited, all Admin-only. Board members draft and read; they do not open, stop or cancel.
+**Opening a vote is Admin-only, and it is not reversible.** Opening freezes the roster and writes an audit entry. From then on the motion text cannot be edited. Admin can **stop** a vote early or **cancel** it with a recorded reason — all audited, all Admin-only. Voting opens and stops for the whole agenda from the assembly page. Board members draft and read; they do not open, stop or cancel.
 
-For a General Assembly, Board and Admin build the agenda at `/Governance/Assembly/Admin`: the date, place or meeting link, an introduction, and the items (elections, motions and bylaw amendments) in order. An Admin **announces** it, which shows the agenda to members and emails it to the chosen audience; **Preview** and **Send to me** show the same email to you alone first. An Admin uses **Open voting** to open agenda items in order. **Email Board only** limits the mailing. Voting is live for everyone on each opened roster. If an item fails, check which earlier items are already open before retrying. Use **Stop voting** to close voting.
+For a General Assembly, Board and Admin build the agenda at `/Governance/Assembly/Admin`: the date, place or meeting link, an introduction, and the items (elections, motions and bylaw amendments) in order. An Admin **announces** it, which shows the agenda to members and emails it to the chosen audience; **Preview** and **Send to me** show the same email to you alone first. An Admin uses **Open voting** to open agenda items in order; opening an assembly that was not announced announces it. **Email Board only** limits the first mailing, and the Admin can later email the rest of the electorate. Voting is live for everyone on each opened roster. If an item fails, check which earlier items are already open before retrying. Use **Stop voting** to close voting.
 
-An Admin who genuinely needs the tally before the close can **peek** at `/Governance/Votes/Admin/{id}/Peek`. Every peek is recorded and shown on the results page afterwards, so the association can see who looked early.
+An Admin who genuinely needs the tally before the close can **peek** from the item's row on the assembly page. Every peek is recorded and shown on the results page afterwards, so the association can see who looked early.
 
-If nobody stops a vote, an hourly job closes it at its announced deadline and audits that it did so, and a reminder goes out 24 hours before closing to everyone who has not voted yet (not for agenda items, which close at the assembly). After a vote closes, Board and Admin can see the per-member ballots at `/Governance/Votes/Admin/{id}/Ballots`; that page is audited too.
+If nobody stops voting, it closes automatically seven days after the assembly starts, and the close is audited. One reminder goes out in the 24 hours before the assembly starts, to everyone who was told voting is open and has not voted on every open item. No page lists who voted what, for Board or Admin; ballot events are audited by who and when, never what.
 
 ### Vote on tier applications
 

@@ -101,7 +101,7 @@ Dev login and all routes under `/Development/Seed` require the dev-auth gate. Th
 ## Triggers
 
 - `GET /dev/login/{persona}` seeds or repairs the persona, then signs in.
-- `POST /Development/Seed/demo` enqueues `DemoWorldJob`. The budget and camp-role actions seed on demand.
+- `POST /Development/Seed/demo` starts `DemoWorldJob` through Cron's `ICronRunNow`. The budget and camp-role actions seed on demand.
 - `POST /Development/Seed/scrub-contacts` blanks real accounts' contact details in the request.
 - Nothing here runs on a schedule and nothing subscribes to another section's events.
 
@@ -138,6 +138,7 @@ Nothing depends on Development in the other direction. Shell reaches it twice an
 **Owned tables:** `demo_ledger` (outside Production only).
 **Status:** Own project at `src/Sections/Humans.Development`, with `DevelopmentDbContext` registered outside Production only.
 
+- Every shared widget has a card in the component gallery, added or removed with the widget.
 - `DevelopmentController`, `DevLoginController` and `DevSeedController` are `internal sealed` in `Humans.Development.Controllers`, routed by Shell's `SectionControllerFeatureProvider`.
 - No `Humans.Infrastructure` reference (Scanner's and Cantina's shape, not Debug's): every write goes through another section's published contract.
 - `Contracts/` is an empty folder. Folder-vs-project is decided by where the consumer lives, and there is no compile-time consumer at all.

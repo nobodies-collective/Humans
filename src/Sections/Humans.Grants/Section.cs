@@ -1,4 +1,6 @@
 using Humans.Base.Constants;
+using Humans.Base.Demo;
+using Humans.Grants.Services.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -17,8 +19,6 @@ using Humans.Notifications.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Grants.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Grants;
 
@@ -48,6 +48,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
 
         services.AddScoped<GrantsCaller>();
         services.AddScoped<GrantService>();
+        services.AddDemoStory<GrantsDemoStory>(configuration);
         services.AddScoped<IGrantManagement>(sp => sp.GetRequiredService<GrantService>());
         services.AddScoped<IGrantWrite>(sp => sp.GetRequiredService<GrantService>());
         services.AddScoped<IGrantService>(sp => sp.GetRequiredService<GrantService>());

@@ -113,7 +113,7 @@ none
 
 ## Load-bearing weirdness
 
-- **API refunds here are the one money-out exception** to `memory/architecture/stripe-money-out.md`,
+- **API refunds here are the one money-out exception** to `src/Sections/Humans.Stripe/Docs/Stripe.md`, *Invariants*,
   doubly capped: Tickets' own cap in front, the charge's remainder behind.
 - **`ListOrdersAsync` lists every session on the account**, not only Humans' own: the ticket
   account sells tickets only, so a session Humans did not open is exactly what reconciliation
