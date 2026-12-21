@@ -43,7 +43,7 @@ In this repository, trace roles, policies and authorization handlers through con
 
 Each finding needs severity, a precise location, triggering conditions and impact. Exclude cosmetic preferences and speculative improvements. Fix or explicitly dismiss each finding with a reason; accepted risks require Peter's ownership.
 
-**Not findings here:** a missing guard on a cheap `[AllowAnonymous]` read with no data-leak risk; pagination or query tuning at this scale; concurrency tokens; users without an email; EF-InMemory tests.
+**Not findings here:** a missing guard on a cheap `[AllowAnonymous]` read with no data-leak risk; pagination or query tuning at this scale; a missing concurrency token or row version (adding one is itself a finding); users without an email; EF-InMemory tests.
 
 ## 6. Make review converge
 
