@@ -76,6 +76,7 @@ Two failed patches in a row are a signal that the search strategy is too shallow
 
 ## Hard Limits
 
+- Plan against `origin/main` only. Open PRs rebase around the refactor; never build a conflict map from them unasked.
 - Section-owned persistence and generated migrations are allowed when the refactor needs them. Follow [`no-hand-edited-migrations`](../../../memory/architecture/no-hand-edited-migrations.md); substantial architecture transitions get explicitly scoped tasks and dedicated PRs. Preserve JSON serialization contracts unless the task authorizes changing them.
 - Do not revert user changes or unrelated work.
 - Do not move debt across sections to win points. Regressions outside the target section count against the change.
@@ -150,7 +151,7 @@ Search at least these categories before declaring stasis:
 - full-service dependencies that should be read DTO/read-service dependencies
 - methods where callers only need one or two scalar values from a heavier service path
 - duplicate query/include/call sequences that can become one cohesive read shape
-- helper classes a service constructs and forwards to (`XReader`, `XMutations`, ...): move them back into the service ([`one-service-class-no-helpers`](../../../memory/architecture/one-service-class-no-helpers.md)); a big service splits only into separate DI-registered services along natural lines, with Peter's approval, never to lower `classSize`
+- helper classes a service constructs and forwards to (`XReader`, `XMutations`, ...): move them back into the service ([`design-rules.md`, *Controllers, services and URLs*](../../../docs/architecture/design-rules.md#controllers-services-and-urls)); a big service splits only into separate DI-registered services along natural lines, with Peter's approval, never to lower `classSize`
 - stale public methods, DTO fields, or wrappers no longer used by production code
 - cross-section reads, entity returns, or persistence joins that bypass canonical read models
 - long parameter lists only when the fix is a real domain command/query object, not a parameter bag

@@ -59,6 +59,7 @@ A few things to know about the link:
 | The link didn't arrive | Check your spam/junk folder. Make sure you typed the right address. Wait a minute, then ask for a new one |
 | "This link has expired", "This link was already used" or it won't work | Links last 15 minutes and work once — just request a fresh one |
 | I clicked the link but nothing happened | Make sure you click the **button** on the page the link opens — that's the step that signs you in |
+| "This address was deleted from our system" | The account behind that address was erased, so it can't sign in again. Contact the Board if you want to come back |
 | Google sign-in won't go through | Try the "Send me a sign-in link" option instead — it gets you to the same place |
 | I'm signed in but the app looks empty / locked | You're in, but your profile isn't finished yet. Fill it in (you'll be nudged to the name form at `/OnboardingWidget/Names`) and the rest opens up — see [Getting Started](GettingStarted.md) |
 | I think I have two accounts | Don't make a third one. Sign in to either and use the help button (bottom right) to file an issue so they can be merged |

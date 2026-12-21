@@ -70,7 +70,7 @@ opens no PR, and waits for a human.
   [`privilege-changes-need-explicit-approval`](../../memory/process/privilege-changes-need-explicit-approval.md).
   Skip, record which users would gain what.
 - **Spec change from `fb:` feedback** —
-  [`triage-protocol`](../../memory/process/triage-protocol.md). Skip, record the delta.
+  [`create-issue.md`, *From a member report*](../../.claude/create-issue.md#from-a-member-report). Skip, record the delta.
 
 A skipped item leaves its batch checkbox unticked and names the skip in the PR body. If a gate
 fires after the item already has a commit, its commits are reverted before the run continues.

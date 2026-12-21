@@ -31,7 +31,7 @@ public sealed class InvalidatorInterfaceRatchetAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description:
             "A standalone *Invalidator existing is itself the smell — same doctrine as " +
-            "crosscut-purity: the count must ratchet down. The IInvalidator marker makes " +
+            "the cache owner evicts: the count must ratchet down. The IInvalidator marker makes " +
             "the family countable. Interfaces extending IInvalidator are an Error.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];

@@ -6,7 +6,7 @@
   src/Humans.Web/Hosting/SectionViewComponentFeatureProvider.cs
 -->
 <!-- freshness:flag-on-change
-  What startup validates and which sections Shell itself pins — review whenever activation, discovery, or a Shell-to-section reference changes. Describe the pinned set qualitatively; never write its count (memory/process/no-derived-aggregates-in-docs.md).
+  What startup validates and which sections Shell itself pins — review whenever activation, discovery, or a Shell-to-section reference changes. Describe the pinned set qualitatively; never write its count (`memory/META.md`, *Writing any doc*).
 -->
 
 # Section Activation
@@ -88,4 +88,4 @@ Sections: {ActiveCount} active of {DiscoveredCount} discovered. Active: {Active}
 That line is the first thing to read when a section's page 404s — a deactivated section is
 indistinguishable from a missing one at the URL, where the old by-name registration would
 have been a compile error. See
-[`section-controllers-need-feature-provider`](../../../memory/architecture/section-controllers-need-feature-provider.md).
+[`design-rules.md`, *Controllers, services and URLs*](../../architecture/design-rules.md#controllers-services-and-urls).

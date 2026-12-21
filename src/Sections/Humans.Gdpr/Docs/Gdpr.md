@@ -22,7 +22,7 @@
   account-status landing pages — and compute nothing: the export is `IGdprService`,
   the deletion work is Users' `IAccountDeletionService`.
 - **`IUserDataContributor`** is the fan-out contract (an `IFanout`, per
-  `memory/architecture/orchestrator-marker.md`). It and `UserDataSlice` live in
+  `docs/architecture/design-rules.md`, *Crosscuts, orchestrators and fan-out*). It and `UserDataSlice` live in
   `src/Humans.Base/Gdpr/` (namespace still `Humans.Gdpr.Contracts`) so contributors
   need no reference to this section; Gdpr still owns them. Every service that owns
   user-scoped tables implements it and returns the personal data it — and only

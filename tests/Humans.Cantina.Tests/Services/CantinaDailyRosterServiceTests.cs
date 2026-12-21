@@ -315,7 +315,7 @@ public class CantinaDailyRosterServiceTests
     public async Task GetDailyRoster_PeopleNotSorted_ReturnsInRepoOrder()
     {
         // Service must NOT sort People — that's the controller's assembler's job
-        // (memory/architecture/display-sort-in-controllers.md). Hand the service a
+        // (docs/architecture/design-rules.md#controllers-services-and-urls). Hand the service a
         // reverse-alphabetical order; the result must preserve it.
         var es = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(es);

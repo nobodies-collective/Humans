@@ -63,6 +63,14 @@ cache of its own: Teams' singleton decorator answers it from RAM. Implements
 `IUserMerge`. Also exposes the Cantina-gating predicates
 (`HasQualifyingCantinaSignupAsync`, `GetOnSiteUserIdsAsync`).
 
+**Copy last event.** `CopyEventRotasAsync` (admin only, `/Shifts/Admin/Copy`) reads the source and active events
+through `EventCalendarResolver`, the cached rota rows (`IShiftRotaRows`) and `ITeamService` (active, non-system teams
+without target rotas only). It writes the copied rotas and shifts, with their tag links, in one
+`IShiftManagementRepository.AddRotasAsync` call into the active event, creates the build-period knobs row when absent,
+and writes one `ShiftsCopiedFromEvent` audit entry per copied team. `CachingShiftService` serialises copies with a
+`TrackedLock` and invalidates the rota rows it created. Shifts whose day offset falls outside the target rota's
+bounds are dropped and reported in the returned `RotaCopyResult`.
+
 **Shift Summary by Camp.** `BuildSummaryAsync` assembles the
 read-only by-camp shift summary: confirmed signup totals come from
 the cached rota rows (`IShiftRotaRows`), scoped by `EventSettings` id,
@@ -244,6 +252,14 @@ names from `IUserService`, team scoping from `ITeamService`, all lazy-resolved t
 `IServiceProvider` and stitched in memory. These read methods reuse the service’s dependencies and registration and add no cache.
 | Rotas | R |
 | EventSettings | R |
+
+### ShiftSignupService weekly digest
+
+`SendWeeklyDigestAsync` is run by `ShiftWeeklyDigestJob` (Cron job `shifts-weekly-digest`, Mondays 09:00). It reads the
+active event through `EventCalendarResolver`, the rota rows through `IShiftManagementRepository.GetRotaRowsAsync`, and
+`ITeamService` for the department, then sends each department's coordinators (and Shifts Admins) an informational
+notice via `INotificationEmitter` and writes a `ShiftWeeklyDigestSent` audit entry per department reached. No cache;
+a failure for one department is logged and does not stop the others.
 
 ### ShiftSignupService personal-data reads
 

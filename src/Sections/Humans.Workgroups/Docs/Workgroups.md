@@ -594,7 +594,6 @@ should end is the Board's decision, taken on the register in front of them.
   `INotificationEmitter`, `IEmailService`, `IAuditLogService`,
   `IClock`, `IFinanceWrite`, `IHoldedService`.
   `WorkgroupDriveAccessSource` reads the root's Board readers through `ISystemRoleService`.
-  `IGovernanceService` is used by `WorkgroupsController` only.
 - **Email** — Workgroups owns the working-group notice: `WorkgroupsEmails` (internal)
   builds the `EmailMessage` for each `WorkgroupNoticeKind` from Workgroups' own
   `Workgroups_Email_*` keys in `WorkgroupsResource`, rendered in the recipient's culture
@@ -602,7 +601,7 @@ should end is the Board's decision, taken on the register in front of them.
   one `workgroup_notice_<kind>` template name per kind and the Governance opt-out category; `WorkgroupsEmailPreviews` (`IEmailPreviewContributor`,
   registered in `Section.Register`) lists one sample per kind at `/Email/EmailPreview`.
   Email supplies transport only — `IEmailService.SendAsync`
-  (`memory/architecture/email-templates-live-in-sender.md`, peterdrier/Humans#1651).
+  (`src/Sections/Humans.Email/Docs/Email.md`, *Concepts*, peterdrier/Humans#1651).
   Email recipient lookup and queue failures are logged without failing a committed
   lifecycle change or preventing its subsequent Drive access sync. Individual sends
   remain independent; cancellation of recipient lookups still propagates.

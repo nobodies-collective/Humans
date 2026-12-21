@@ -70,7 +70,7 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 - `/Debug/Configuration` shows, under each section, how to make every credential it registers: where, every scope or permission, the steps, the exact environment variable (`Section__Key`, or the bare name of an env-only setting), which environments carry it and how to check it. Debug only renders: the text is the `CredentialSetup` the owning section registers with its setting, so no instructions live here. Facts not confirmed from the code or the vendor's public documentation are marked "Not verified". Every sensitive setting has one, pinned by `SectionConfigurationSeamTests`.
 - Debug owns no domain data; its in-memory telemetry is process-local and resets on restart/redeploy.
 - New developer/diagnostics pages are added here (`/Debug/*`), never under `/Admin/*`.
-- Debug pages do not mutate domain state themselves. The other POSTs reset in-memory statistics or toggle an in-memory table-demo approval. The one domain write reachable from here is `/Debug/Backfills/Apply`, and it runs the *owning* section's delegate — Debug never touches another section's data itself.
+- Debug pages do not mutate domain state themselves. The other POSTs reset in-memory statistics. The one domain write reachable from here is `/Debug/Backfills/Apply`, and it runs the *owning* section's delegate — Debug never touches another section's data itself.
 - Buffer reads (`/Debug/Logs`, `/Debug/HttpErrors`) clamp `count` to 1..1000.
 
 ## Negative Access Rules

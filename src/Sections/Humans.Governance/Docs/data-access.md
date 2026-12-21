@@ -7,7 +7,7 @@ repository under `Data/`. **DbContext:**
 `GovernanceDbContext`. `ApplicationRepository`
 and `AssemblyVoteRepository` inject
 `IDbContextFactory<GovernanceDbContext>` directly. Owns
-`Applications`, `MembershipTiers` (`governance_membership_tiers`), `ApplicationStateHistories`, `BoardVotes`,
+`Applications`, `MembershipTiers` (`governance_membership_tiers`), `BoardVotes`,
 `AssemblyVotes`, `AssemblyVoteOptions`, `AssemblyVoteRosterEntries`,
 `AssemblyBallots`, `AssemblyBallotHistories`, `AssemblyVotePeeks`, `GeneralAssemblies` (`governance_general_assemblies`), `GovernanceBodyLinks` (`governance_body_links`),
 `GovernanceBodyFiles` (`governance_body_files`), `GovernanceBoardPositions` (`governance_board_positions`).
@@ -33,7 +33,6 @@ Repository: `IApplicationRepository`.
 | Table | R/W |
 |-------|-----|
 | Applications | R/W |
-| ApplicationStateHistories | R (retired; erasure nulls notes) |
 | BoardVotes | R/W (removed for GDPR after decision) |
 
 Cached by `CachingGovernanceManagement` (Singleton `TrackedCache<Guid, int>`, `Governance.UnvotedApplicationCounts`):
@@ -46,8 +45,7 @@ Cross-section calls via `IUserService`,
 and the section's own `GovernanceEmails` builder. Implements `IGovernanceManagement`, `IUserDataContributor`, `IUserMerge`.
 `EraseForUserAsync` calls `IApplicationRepository.ScrubFreeTextForUserAsync`,
 which clears the applicant's own free text (motivation, additional info,
-contribution, role understanding) and reviewer prose on `Applications` and
-`ApplicationStateHistories`, plus notes on `BoardVotes` the user cast as a
+contribution, role understanding) and reviewer prose on `Applications`, plus notes on `BoardVotes` the user cast as a
 Board member — the tier/status/date skeleton stays (Ley Orgánica 1/2002
 Art. 14, GDPR Art. 17(3)(b)).
 

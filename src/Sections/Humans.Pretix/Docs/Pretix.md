@@ -19,7 +19,7 @@ pretix is an open-source ticketing system, self-hosted (`deploy/pretix/` for Coo
 
 **What good looks like.** A Humans order and its pretix order always agree on amount, payment and refund state. A retry never makes a second order or a second refund. Nothing in pretix sells on its own: waves, classes, capacity and buyer email stay in Humans.
 
-**Deliberate choices.** Stock pretix, no fork. Two free-price carrier items per event instead of mirroring Humans' catalogue. No names sent to pretix. The webhook is a nudge, never trusted for state. Refunds go through the API, the ticketing platform exception in `memory/architecture/stripe-money-out.md`, and an exact negative fee stops pretix asking the buyer for refunded money again.
+**Deliberate choices.** Stock pretix, no fork. Two free-price carrier items per event instead of mirroring Humans' catalogue. No names sent to pretix. The webhook is a nudge, never trusted for state. Refunds go through the API, the ticketing platform exception in `src/Sections/Humans.Stripe/Docs/Stripe.md`, *Invariants*, and an exact negative fee stops pretix asking the buyer for refunded money again.
 
 **Out of scope.** pretix's own shop, vouchers, seating, check-in app and mail to buyers; pretixSCAN at the gate (Gate's call); any per-event setting in Humans beyond the event slug.
 

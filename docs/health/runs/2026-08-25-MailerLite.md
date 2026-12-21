@@ -111,7 +111,7 @@ Value order. Effort is a column, never the sort key. Execution ran `cut → dele
 13. **"The two admin pages" — a count that had already drifted.** `Views/_ViewImports.cshtml`,
     `Docs/MailerLite.md` and `MailerLitePageRenderTests` all say two; `Index.cshtml`,
     `Import.cshtml` and `Debug.cshtml` say otherwise. Struck by dropping the count rather than
-    correcting it — `memory/process/no-derived-aggregates-in-docs.md` forbids restating a
+    correcting it — `no-derived-aggregates-in-docs` forbids restating a
     code-owned set's size, which is exactly why this one went stale. *(fix — struck)*
 14. **`HasTicketAudience`'s summary is a half-edited sentence.** "buyer-only excluded — see derived
     from the ticket order projection" — a leftover from an edit that replaced the cross-reference
@@ -127,7 +127,7 @@ Value order. Effort is a column, never the sort key. Execution ran `cut → dele
 17. **The section's only admin-only pin runs nowhere.** `MailerLitePageRenderTests` lives in
     `tests/Humans.Integration.Tests/`, which `build.yml` excludes with
     `--filter "FullyQualifiedName!~Humans.Integration.Tests"`. That exclusion is deliberate and
-    permanent (`memory/process/integration-tests-are-not-ci-tests.md`), so the section's stated
+    permanent (`integration-tests-are-not-ci-tests`), so the section's stated
     Negative Access Rule — "Non-admins **cannot** access any `/MailerLite/Admin/*` route" — has no
     effective CI coverage. A reflection check on the controller's `[Authorize(Policy = …)]` attribute
     in `MailerLiteArchitectureTests` would restore a real gate without touching the excluded suite.
@@ -197,7 +197,7 @@ items are none of them a scan result.
 - 5, 6, 7 — `6b918919` + `f8893406`: the suppressed-status set, the current-event ticket-holder
   pipeline and the shift-view audience pipeline each reduced to one definition. The reviewer
   rejected `6b918919` on shape — the ticket-holder helper was an extension method on
-  `ITicketServiceRead`, which `memory/code/no-extensions-for-owned-classes.md` forbids
+  `ITicketServiceRead`, which `no-extensions-for-owned-classes` forbids
   unconditionally — and approved the pair after `f8893406` made it a plain static.
 - 8–16 — `f8893406`: every false doc claim corrected and swept by literal string across the
   section, including a Cross-Section Dependencies list rebuilt from the `.csproj` after it was
@@ -376,7 +376,7 @@ ones.
 - `tests/Humans.Integration.Tests/Controllers/MailerLitePageRenderTests.cs` — changed (review round 1)
 - `src/Sections/Humans.Issues/Docs/debt.yml` — changed (sweep commit only; new file)
 - `src/Sections/Humans.Events/Docs/debt.yml` — changed (sweep commit only)
-- `memory/process/resx-value-edits.md` — changed (sweep commit only; new file)
+- `resx-value-edits` — changed (sweep commit only; new file)
 - `memory/INDEX.md` — changed (sweep commit only)
 
 No guide page exists for MailerLite (`docs/guide/` has none) — the section is admin-only.

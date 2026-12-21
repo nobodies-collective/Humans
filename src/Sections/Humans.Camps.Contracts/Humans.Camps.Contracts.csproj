@@ -5,7 +5,7 @@
     folder because Base consumes it: ShiftManagementService reads CampSeasonInfo,
     SystemTeamSyncJob takes the two camp-lead reads, and Users'
     ProfileSummaryViewModelBuilder binds CampingInfo (see
-    memory/architecture/section-project-cycle-fix.md).
+    docs/architecture/design-rules.md#layers-and-projects).
 
     It holds exactly what lives outside the section: the read surface other sections and
     Base inject, the two camp-lead reads SystemTeamSyncJob takes,

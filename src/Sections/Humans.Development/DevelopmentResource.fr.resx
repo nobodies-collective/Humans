@@ -481,6 +481,14 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (fin discrète de la valeur), Subline, Severity (couleur de Subline), Extra (contenu sous Subline)</value>
   </data>
+  <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
+    <value>Une grille de cases de permissions : une ligne par nom, colonnes Voir, Gérer et Admin, une case seulement là où la clé est déclarée. Un nom avec une seule clé affiche le texte de sa permission ; avec plusieurs, il affiche son nom au-dessus d'une ligne par clé. Cocher Gérer coche Voir ; décocher Voir décoche Gérer. Chaque case est envoyée sous le nom de champ du modèle, avec sa clé pour valeur.</value>
+  </data>
+  <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (le champ envoyé), IdPrefix (garde les ids uniques), Rows (de &lt;code&gt;{1}&lt;/code&gt;), les trois titres de colonne</value>
+  </data>
+  <data name="Development_Demo_PermGrid_Manage" xml:space="preserve"><value>Gérer</value></data>
+  <data name="Development_Demo_PermGrid_Blurb" xml:space="preserve"><value>Ce que cela permet de faire à qui le détient.</value></data>
   <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obligatoire ; doit correspondre à une stratégie enregistrée de &lt;code&gt;{1}&lt;/code&gt;</value>
   </data>

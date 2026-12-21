@@ -25,7 +25,7 @@ Holding a ticket bought through Humans establishes Ticketed participation; gate 
 Operators inspect Who Hasn't Bought without including declared non-attendees. Members see their own Onsite since chip inside ticket holdings; authorized ticket readers can inspect it on another human's profile.
 
 ### Import historical participation
-An Admin reviews a year's parsed CSV participation rows and explicitly confirms the backfill. Changed rows receive per-member audits.
+An Admin picks an event, reviews its parsed CSV participation rows and explicitly confirms the backfill. Changed rows receive per-member audits.
 
 ## Functional Contract
 

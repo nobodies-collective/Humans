@@ -1,4 +1,4 @@
-# Baseline: display sort belongs in controllers (memory/architecture/display-sort-in-controllers.md)
+# Baseline: display sort belongs in controllers (docs/architecture/design-rules.md#controllers-services-and-urls)
 # One locator per line: relative/path.cs:stable-key
 # Stable keys only — line numbers and other line-volatile diagnostics
 # are deliberately omitted so unrelated edits don't churn this file in git.

@@ -46,7 +46,7 @@ Go to `/Calendar/Event/Create`. Every event needs a title and a team it belongs 
 
 ### Edit or cancel
 
-Open an event and use edit or delete. Editing a repeating event changes the whole series. If you only want to change **one** occurrence of a repeating event — a different time or place that week — use **Edit this occurrence** next to it in the upcoming list. To drop a single occurrence without affecting the rest, use **Cancel this occurrence**. Deleted events disappear from the calendar but stay in the audit record.
+Open an event and use edit or delete. Editing a repeating event changes the whole series. If you only want to change **one** occurrence of a repeating event — a different time or place that week — use **Edit this occurrence** next to it in the upcoming list. To drop a single occurrence without affecting the rest, use **Cancel this** on that occurrence. Deleted events disappear from the calendar but stay in the audit record.
 
 Every event page ends with a change-history panel listing who created, edited, or cancelled what, so you can see the record without leaving the event.
 

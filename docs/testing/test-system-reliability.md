@@ -21,7 +21,7 @@ Rebuild the test setup so the suite is a reliable signal again — CI catches wh
 PRs keep landing with the sentence *"the agent reported N pre-existing failures on `origin/main` unrelated to this PR — doesn't block the merge."* That happens because:
 
 1. **CI does not run integration tests.** The unit-test workflow filters them out (`--filter "FullyQualifiedName!~Humans.Integration.Tests"` — qualified to the full assembly name after a bare `"Integration"` substring once silently skipped `Humans.GoogleIntegration.Tests`, and also matched test *method* names from unrelated assemblies — e.g. `Humans.Monitor.Tests.IGoogleDriveActivityClient_LivesOnGoogleIntegrationsLeaf`). Integration failures only surface when someone runs locally, then get attributed to "pre-existing" and merged around.
-2. **EF In-Memory** is used in 64 test files repo-wide (15 of them in `Humans.Application.Tests`; the rest sit in the per-section test projects), counting both direct `UseInMemoryDatabase` calls and use of the shared `TestDbContextFactory`. It doesn't enforce FKs, NOT NULL, unique constraints, doesn't translate Npgsql LINQ, doesn't fire triggers — so unit tests pass while real-Postgres behavior diverges. Accepted, not a phase: see P4 below and [`ef-inmemory-is-fine`](../../memory/process/ef-inmemory-is-fine.md).
+2. **EF In-Memory** is used in 64 test files repo-wide (15 of them in `Humans.Application.Tests`; the rest sit in the per-section test projects), counting both direct `UseInMemoryDatabase` calls and use of the shared `TestDbContextFactory`. It doesn't enforce FKs, NOT NULL, unique constraints, doesn't translate Npgsql LINQ, doesn't fire triggers — so unit tests pass while real-Postgres behavior diverges. Accepted, not a phase: see P4 below and [`code-analysis.md`](../architecture/code-analysis.md).
 3. **Per-class Testcontainers Postgres.** ~18 integration test classes × `IClassFixture<HumansWebApplicationFactory>` × no parallelization control = up to 18 concurrent Postgres containers booting, each running all 96 migrations. Resource contention causes intermittent failures.
 4. **Hangfire static state leakage** (gone: Hangfire was deleted in peterdrier/Humans#3007). `JobStorage.Current` was per-AppDomain. The codebase has four `if (!IsEnvironment("Testing"))` guards, all in `Program.cs`. Every new Hangfire-touching feature is one missed guard from breaking tests — this is the "Hangfire-init" failure cluster pattern.
 5. **Failures are tolerated.** A test that starts failing can sit on `main` indefinitely because "pre-existing, not my PR" is accepted.
@@ -31,7 +31,7 @@ This is a horizontal — it doesn't belong to one section. Parent issue is `sect
 
 ## Phases
 
-Each phase is one or more independent PRs off `main` (this is not `one-branch-for-phased-plans` — these are independently shippable; some span months). Order matters for P0–P3.
+Each phase is one or more independent PRs off `main` (this is not one phased plan on one branch — these are independently shippable; some span months). Order matters for P0–P3.
 
 ### P0 — Fix the 53 existing integration test failures
 **Value: high · Effort: medium · Risk: low. Tracking: nobodies-collective/Humans#762.**
@@ -44,7 +44,7 @@ Skipping a failure with a tracking issue attached is not an alternative to fixin
 
 ### P1 — Turn integration tests on in CI — **shipped**
 
-`Humans.Integration.Tests` stays opt-in (`HUMANS_INTEGRATION_TESTS=1`) for a local `dotnet test`, and CI runs it after each merge to main, nightly, and on request on a branch, split across parallel shards from a single prebuilt artifact ([`integration-tests-are-not-ci-tests`](../../memory/process/integration-tests-are-not-ci-tests.md)).
+`Humans.Integration.Tests` stays opt-in (`HUMANS_INTEGRATION_TESTS=1`) for a local `dotnet test`, and CI runs it after each merge to main, nightly, and on request on a branch, split across parallel shards from a single prebuilt artifact ([`build.md`, *Operations*](../architecture/build.md#operations)).
 
 ### P2 — Share one Postgres container across the assembly — **shipped**
 **Value: high · Effort: medium · Risk: medium. Depends on P0. Landed via nobodies-collective/Humans#764.**
@@ -137,7 +137,7 @@ Dropped 2026-12-08 (nobodies-collective/Humans#766): the per-section test harnes
 ### P5 — Failures get fixed
 **Value: medium · Effort: trivial · Risk: none. Can run alongside P0.**
 
-- Add `memory/process/no-pre-existing-failures.md` — a test failing in CI gets fixed. *"Pre-existing, not my PR"* stops being a valid sentence.
+- The rule is in `.claude/steward.md`, *CI and GitHub traps*: a test failing in CI gets fixed. *"Pre-existing, not my PR"* stops being a valid sentence.
 
 That is the whole phase. It is a written rule, not a mechanism.
 

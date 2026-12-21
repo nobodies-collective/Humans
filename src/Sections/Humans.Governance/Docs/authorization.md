@@ -15,7 +15,6 @@
 | `GovernanceBoardVotingController.Finalize` | Action | `Admin` | `PolicyNames.AdminOnly` (POST `/Governance/BoardVoting/Finalize`; action-level override on class-level `BoardOrAdmin` — finalizes a board vote round by recording the meeting date and triggering application decisions) |
 | `GovernanceVotesController` | Class | `[Authorize]` (authenticated) | — (every logged-in member sees every vote; only roster membership gates casting, and that is enforced in `IAssemblyVoteService`, not by a policy) |
 | `GovernanceVotesAdminController` | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin` (drafting, the admin list, and the post-close ballots list) |
-| `GovernanceVotesAdminController.Open` | Action | `Admin` | `PolicyNames.AdminOnly` (action-level override; Admin-only for the first votes per [`features/assembly-votes.md`](features/assembly-votes.md) decision 1, then moves to `BoardOrAdmin`) |
 | `GovernanceVotesAdminController.Stop` | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `GovernanceVotesAdminController.Cancel` | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `GovernanceVotesAdminController.Peek` | Action | `Admin` | `PolicyNames.AdminOnly` (reads the embargoed tally; every call writes an audit entry and a peek row published on the results page) |
@@ -24,7 +23,10 @@
 | `GovernanceAssemblyAdminController.Announce` | Action | `Admin` | `PolicyNames.AdminOnly` (it emails the association; after it, Board edits to the agenda are visible to members at once, by design, and audited) |
 | `GovernanceAssemblyAdminController.AnnouncePreview` | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `GovernanceAssemblyAdminController.AnnounceToMe` | Action | `Admin` | `PolicyNames.AdminOnly` |
+| `GovernanceAssemblyAdminController.VotingOpenedPreview` / `.VotingOpenedToMe` | Action | `Admin` | `PolicyNames.AdminOnly` (the voting-opened mail: preview, and a send to the caller only) |
 | `GovernanceAssemblyAdminController.OpenVoting` | Action | `Admin` | `PolicyNames.AdminOnly` |
+| `GovernanceAssemblyAdminController.MailVotingOpened` | Action | `Admin` | `PolicyNames.AdminOnly` (tells the electorate voting is open, after an opening that mailed the Board only) |
+| `GovernanceAssemblyAdminController.ChangeSeats` | Action | `Admin` | `PolicyNames.AdminOnly` (changes a vote's seat count) |
 | `GovernanceAssemblyAdminController.StopVoting` | Action | `Admin` | `PolicyNames.AdminOnly` |
 
 No standalone `BoardController` — board-only actions live under `GovernanceBoardVotingController` above.

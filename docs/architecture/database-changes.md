@@ -1,6 +1,6 @@
 # How we change the database
 
-For anyone, person or agent, about to change a table, a column or the rows in them. This page says what the steps are and why there are so many. The rules themselves live in the atoms it links; where this page and an atom disagree, the atom is right.
+For anyone, person or agent, about to change a table, a column or the rows in them. This page says what the steps are and why there are so many. The atoms it links are the short triggers; the detail is here.
 
 ## Why it is this convoluted
 
@@ -14,7 +14,7 @@ It is slower than it needs to be for a careful human. That is the point. Do not 
 
 - Change the model, then let `dotnet ef migrations add` write the migration, in the context of the section that owns the table. Every line is EF's and is committed as generated: [`no-hand-edited-migrations`](../../memory/architecture/no-hand-edited-migrations.md).
 - A migration never changes data: [`no-data-backfills`](../../memory/process/no-data-backfills.md). A hook (`.claude/block-data-sql-hook.sh`) blocks an agent that tries.
-- The database does not enforce business rules. Services do: [`db-enforcement-minimal`](../../memory/architecture/db-enforcement-minimal.md).
+- The database does not enforce business rules. Services do: [`design-rules.md`, *Storage rules*](design-rules.md#storage-rules).
 - Each section has its own migrations and its own history table. At start-up the app applies them section by section, and takes a snapshot of the database first when anything is pending (Production and Staging).
 
 **2. The rows (moving or fixing data).**
@@ -25,9 +25,66 @@ It is slower than it needs to be for a careful human. That is the point. Do not 
 **3. Removing something (a column, a table, rows, stored files).**
 
 - Its own PR, marked destructive, with a written case, evidence that nothing uses it, and Peter's yes for that one drop: [`destructive-drops-need-approval`](../../memory/architecture/destructive-drops-need-approval.md).
-- Taking code off a column does not mean dropping the column: [`no-column-drops-for-decoupling`](../../memory/architecture/no-column-drops-for-decoupling.md).
+- Taking code off a column does not mean dropping the column. The property override and the read sweep complete a decoupling; the drop is separate, optional and never in the same PR.
 - A check keeps a list of every destructive step in the migrations, so a new one cannot slip in unlisted (`NoDestructiveMigrationOps.baseline.txt`).
 - Not during the event: [`event-deploy-freeze`](../../memory/process/event-deploy-freeze.md).
+
+## Generating a migration
+
+Every `dotnet ef` command names its context. The context class is the snapshot's file name minus `ModelSnapshot`, which is not always the section name (Consent is `LegalDbContext`).
+
+| Context | `--project` | `--output-dir` |
+|---|---|---|
+| A section's (`StoreDbContext`, …) | `src/Sections/Humans.<Section>` | `Data/Migrations` |
+| Platform (`SystemDbContext`) | `src/Humans.Web` | `Migrations/System` |
+
+```bash
+dotnet build src/Humans.Web -v quiet
+dotnet ef migrations add <Name> --context <C> --output-dir <D> --project <P> --startup-project src/Humans.Web
+dotnet ef migrations has-pending-model-changes --context <C> --project <P> --startup-project src/Humans.Web
+```
+
+- **EF generated the wrong thing?** While yours is still the newest in its context: `dotnet ef migrations remove --context <C> --project <P> --startup-project src/Humans.Web`, fix the model, rebuild, add again.
+- **Diff the snapshot after every EF run.** It changes only what your model change explains, only in the context you named. An empty migration body does not prove a clean snapshot, and `migrations remove` does not undo a snapshot rewrite. If you can't explain the diff, stop.
+- **Merged main after generating?** `migrations remove` would walk back through main's migrations. Run [`/ef-regen`](../../.claude/skills/ef-regen/SKILL.md). Regenerating before merging main is cheaper.
+- **A new context** needs its design-time factory at `Data/<Context>Factory.cs`, or CI never checks it.
+- **A code-only change** (a navigation property goes, the column stays) needs no EF run.
+- **A required column Peter asked for** on an existing table declares its default in the model too, so model and database agree. `PhysicalDefaultParityTests` is the backstop.
+- **Before committing,** run the [`ef-migration-reviewer`](../../.claude/agents/ef-migration-reviewer.md) agent and resolve each CRITICAL finding by regenerating.
+- If the tools can't produce what you need, ask Peter.
+
+## Dropping something: the gate
+
+Covers columns, tables, indexes, constraints, foreign keys, persisted files and external one-way state. Code, views, resx and tests are exempt: `git revert` restores them. No production soak is required. Every drop needs:
+
+1. **A written description** of the object, its table and what it held.
+2. **Evidence it holds nothing in use.** A column dead in today's code can hold rows a past release wrote. Pickaxe the history for every assignment (`git log -S 'RawPayload =' --pickaxe-regex -- '<paths>'`), read each hit, and report it in the PR. If the object was replaced, the replacement has shipped and carries the traffic.
+3. **Peter's written approval for that drop.** An LLM never approves its own, infers approval from a general instruction, or stretches an earlier one.
+4. **Its own PR**, titled `⚠️ DESTRUCTIVE`, labelled `db:Destructive`, opening with a caution banner. Nothing auto-merges it.
+
+**Standing approval.** The only one: a legacy column or table replaced through a registered backfill. Production reports the backfill's key `done: true` (quote it, with the date read), the retirement PR is merged and deployed, and the drop is its own generated PR whose baseline entry cites both. Peter still merges it. That reading covers one database; [Other deployments](#other-deployments) is a separate check, and what a code migration read is dropped only once it is retired: replaced by a retired handover naming the drop as its `Before`, or on the [checkpoint list](#checkpoints). Hold when evidence is missing.
+
+**Check that `Down()` would run.** For a non-nullable string EF scaffolds `defaultValue: ""`, an error on `jsonb`. Don't hand-fix it: note the broken rollback in the approval.
+
+**The baseline is the approval ledger.** `NoDestructiveMigrationOpsRule` fails any `Drop*` in an `Up()` that is not in `NoDestructiveMigrationOps.baseline.txt`, and any entry without an `Approval:` + `Evidence:` pair (or `Pre-existing:`) naming every identifier in the locator.
+
+## Removing a whole section
+
+A deleted section takes its `DbContext` and all its migrations with it, once production's `/Debug/DbVersion` shows its last migration applied and nothing pending. No stub project stays. Ship the drop with the section's removal, then delete the project in a follow-up. First move the stored names that must keep resolving (audit actions, notification sources) to their retired lists, and remove the section's destructive-op baseline lines. A section that a registered handover still reads or writes stays until the next checkpoint.
+
+## During the event
+
+From build week to the end of strike, no deploy carries a pending migration, not even an `AddColumn`: a bad one crash-loops the only instance. Code-only deploys are fine. If a schema change cannot wait, Peter says go and all of these hold:
+
+- An admin who can reach the server is awake and knows the deploy is happening.
+- Before: `docker exec $APP ls -l /app/db-snapshots` shows earlier snapshots on a mounted volume.
+- After: a snapshot with this deploy's timestamp is there.
+- The person deploying has already read the [restore runbook](../database-restore-runbook.md).
+- It is not a peak hour (gate opening, scanning surge, shift changeover).
+
+## Checks a later run can read
+
+A repair or cleanup whose completion on production matters later must be readable by a run, through an MCP tool or an API, behind the same permission as its page. Prefer a registered backfill, which already reports itself. Never hand Peter SQL to run, read-only included, and never ask him to open a production page a run could read.
 
 ## Moving data from an old place to a new one
 

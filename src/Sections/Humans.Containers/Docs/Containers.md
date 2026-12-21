@@ -81,7 +81,7 @@ Physical shipping containers owned by camps or departments, placed on the City P
 
 **Indexes:** `IX_container_placements_Year`, `IX_container_placements_EventSettingsId`
 
-**Cross-section FKs:** none with EF navs. `Container.CampId` and `ContainerPlacement.ContainerId` are bare Guids per `memory/architecture/no-cross-section-ef-joins.md`. There is no DB FK on `ContainerPlacement.ContainerId` — `Service.DeleteAsync` cascades placement deletion explicitly via `Repository.DeleteAsync`. `container_images.ContainerId` is the exception: same-section owner, so it carries a real cascading FK (declared from the image side, no nav on either entity).
+**Cross-section FKs:** none with EF navs. `Container.CampId` and `ContainerPlacement.ContainerId` are bare Guids per `docs/architecture/design-rules.md`, *No cross-domain joins*. There is no DB FK on `ContainerPlacement.ContainerId` — `Service.DeleteAsync` cascades placement deletion explicitly via `Repository.DeleteAsync`. `container_images.ContainerId` is the exception: same-section owner, so it carries a real cascading FK (declared from the image side, no nav on either entity).
 
 ## Actors & Roles
 
@@ -150,7 +150,7 @@ Physical shipping containers owned by camps or departments, placed on the City P
 - `Service` (`Humans.Containers.Services`) never imports `Microsoft.EntityFrameworkCore`.
 - `IContainerRepository` / `Repository` (`Humans.Containers.Data`, `IDbContextFactory<ContainersDbContext>`) is the only code path that touches `containers`, `container_images` and `container_placements` via `DbContext`.
 - **DbContext** — `ContainersDbContext` (`Data/ContainersDbContext.cs`, `internal sealed`) is the section's own per-section EF model: maps only `containers`, `container_images` and `container_placements`, with its own `__EFMigrationsHistory_Containers` table and migrations under `Data/Migrations/`. Same database and connection as every other section context — the split partitions the EF model, not the database.
-- Images are written through the shared `IFileStorage` under the `uploads/containers/` key prefix (`memory/architecture/one-ifilestorage`). There is no container-specific storage interface.
+- Images are written through the shared `IFileStorage` under the `uploads/containers/` key prefix (`docs/architecture/design-rules.md`, *Controllers, services and URLs*). There is no container-specific storage interface.
 - **Decorator decision — no caching decorator.** Small dataset, admin/lead facing, low write frequency.
 - DI: `Section.Register` (project root, discovered by Shell) registers `IContainerRepository` (Singleton), `ContainersCaller` and `IContainerService` (Scoped) and `ContainerAuthorizationHandler`. Nothing is added to Shell.
 - **`Contracts/` is a folder, not a project.** Every consumer outside the section — `CityPlanningController` and `CityPlanningApiController` — sits in `Humans.CityPlanning`, which references this project directly, so no downward carve is needed. The reverse edge is the leaf only: this project references `Humans.CityPlanning.Contracts` (the authorization handler and the list page gate on the placement phase), and that leaf references `Humans.Base` alone, so the pair stays acyclic. The folder is unusually wide for the same reason: City Planning drives container CRUD from its own controllers and views, so the service interface, its DTOs, the authorization requirement/target, the form model and the card model are all cross-section surface. Narrowing it means moving the `/CityPlanning/BarrioMap/Admin/Containers` pages into this section, a URL change.
@@ -158,3 +158,16 @@ Physical shipping containers owned by camps or departments, placed on the City P
 - **Shared card partials live here.** `Views/Shared/_ContainerCardRow.cshtml`, `_ContainerCardModals.cshtml` and `_ContainerFormFields.cshtml` are rendered by both this section's `Container/Index` and City Planning's `CityPlanning/Containers`, over `ContainerCardModel` (the DTOs plus the host's form routing). They stay in the section rather than in Base precisely so they can localize from `ContainersResource`; a Base partial cannot see a section's resource set and would have to take every label in on its model.
 - **Resources.** The `Containers_*` keys, including `Containers_Map*`, are all in `ContainersResource` — the map page is City Planning's URL over Containers' data, so the vocabulary stays in this set. `Humans.CityPlanning`'s `_ViewImports` binds an `IStringLocalizer<ContainersResource>` alongside its own, so which set a key comes from is visible at the call site. `ContainerController` injects the same localizer for its flash messages. Writes return `ContainerMutationResult<T>` — a DTO or a refusal key and arguments — which host controllers localize; dependency faults propagate. Form annotations use the shared validation localizer.
 - **Audit discriminators are literals** (`Services/ContainersAuditSubjectTypes.cs`), not `nameof`. `Camp` in particular is not nameable from this assembly.
+
+## Demo world
+
+The non-production story runs after Camps and Teams. It creates one equipment
+container for each demo barrio registered in the active event, plus one owned by
+the demo Gate department. Each has a synthetic registration number and uses the
+normal inventory validation and creation audit. Internal overloads supply the
+demo runner's captured admin actor and planned row IDs; public request methods
+retain their signed-in authorization. Retrying an interrupted ledger update
+reuses the saved container without another creation audit. Top-ups preserve
+completed inventory and tester edits. Reset deletes only the story's recorded
+containers through the normal deletion and file-cleanup workflow, tolerating rows
+already deleted through the UI. No placement phase or host settings change.

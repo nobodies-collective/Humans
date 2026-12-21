@@ -92,7 +92,7 @@ The mirror sends the SDK's pinned `Stripe-Version` (`ApiVersion.Current` of the 
 package) on every call, which an org key requires.
 
 Production keys must be Restricted API Keys (`rk_*`) scoped to the minimum permission the
-integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../memory/code/stripe-restricted-keys.md).
+integration uses — see [Invariants](#invariants).
 
 ## Actors & Roles
 
@@ -181,6 +181,8 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   charge (gross EUR and `created`), which Store matches to Holded's Stripe gateway feed line by
   amount and that second; `ListStoreRefundsAsync` reads its refunds back. Both return null when
   the key, permission or charge is missing.
+- Humans never sends money out through Stripe, except a ticketing platform refunding one paid ticket order, for at most what its tickets cost.
+- Production holds only restricted Stripe keys, never a full secret key; a read-only organization key and test-mode keys are fine. Only the ticketing key may hold refund-write; no key holds payout or transfer scope.
 
 ## Negative Access Rules
 
@@ -192,7 +194,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 - The webhook registrar **cannot** run outside a `*.n.burn.camp` host, and **cannot** run
   at all without `STRIPE_STORE_WEBHOOK_REGISTRAR_KEY` (never set in QA or production).
 - Refunds, payouts and chargebacks **cannot** be issued from the app
-  ([`memory/architecture/stripe-money-out.md`](../../../../memory/architecture/stripe-money-out.md)).
+  ([Invariants](#invariants)).
 
 ## Triggers
 
@@ -231,11 +233,11 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 
 ### Public contract
 
-| Public interface | Methods | Notes |
-|---|---:|---|
-| `IStripeService` | 11 + 3 flags | The live connector. |
-| `IStripeMirrorService` | 2 | Mirror reads: each account's EUR balance as last swept (`GetEurBalancesAsync`), and its EUR ledger by UTC creation month (the Accounts page's buckets: charges, fees, refunds, risk reserve, payouts, other; `Net` is their sum) with its EUR payouts (id, amount, status, arrival date) and reserve held today (`GetAccountActivityAsync`). Never calls Stripe. |
-| `I<Section>Write` | — | The connector's one write is a call to Stripe, not to a table. |
+| Public interface | Notes |
+|---|---|
+| `IStripeService` | The live connector. |
+| `IStripeMirrorService` | Mirror reads: each account's EUR balance as last swept (`GetEurBalancesAsync`), and its EUR ledger by UTC creation month (the Accounts page's buckets: charges, fees, refunds, risk reserve, payouts, other; `Net` is their sum) with its EUR payouts (id, amount, status, arrival date) and reserve held today (`GetAccountActivityAsync`). Never calls Stripe. |
+| `I<Section>Write` | The connector's one write is a call to Stripe, not to a table. |
 
 - Services never import `Microsoft.EntityFrameworkCore`; `Data/Repository.cs` (`IStripeMirrorRepository`) is the only reader and writer of the mirror tables, and only `StripeMirrorService` calls it.
 - **Decorator decision** — no caching decorator: every call exists to see Stripe's current state.

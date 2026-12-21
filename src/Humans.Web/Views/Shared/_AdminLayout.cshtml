@@ -26,7 +26,7 @@
     @await RenderSectionAsync("Styles", required: false)
     <partial name="_HighContrast" />
 </head>
-<body class="admin-shell">
+<body class="admin-shell @(ViewData["BodyClass"])">
     <a class="visually-hidden-focusable skip-link" href="#main-content">@Localizer["Common_SkipToContent"]</a>
     <environment exclude="Production">
         <div class="env-banner">
@@ -72,11 +72,13 @@
                 {
                     IgnoreSection("Crumbs");
                 }
-                @if (ViewData["SuppressLayoutTempDataAlerts"] is not bool suppressLayoutTempDataAlerts || !suppressLayoutTempDataAlerts)
-                {
-                    <vc:temp-data-alerts />
-                }
-                @RenderBody()
+                <div class="admin-page">
+                    @if (ViewData["SuppressLayoutTempDataAlerts"] is not bool suppressLayoutTempDataAlerts || !suppressLayoutTempDataAlerts)
+                    {
+                        <vc:temp-data-alerts />
+                    }
+                    @RenderBody()
+                </div>
             </main>
         </div>
     </div>

@@ -161,7 +161,7 @@ The shapes imply:
   sign-in; the screen is read-only by design.
 - **No resx for the admin screens** (`localization-admin-exempt`); the section's resx keys
   carry the member-facing email and notification copy and the Accounts page's labels.
-- **No unique index on anything user-editable** (`unique-constraints-ids-only`): the
+- **No unique index on anything user-editable** ([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)): the
   outbox's `DeduplicationKey` and the settings row's `ServiceType` are the only non-Id
   unique indexes, both system keys; service guards and tests enforce the rest.
 - **No central membership registry.** Teams and Camps each register as an
@@ -178,7 +178,7 @@ The shapes imply:
   and Drive-access sources) to learn expected access. The source interfaces live here so the
   section never references Teams, Camps or Workgroups for that.
 - **Jobs carry their current signature only.** Legacy signature overloads are forbidden by
-  standing policy D13 (`memory/process/debt-sweep-standing-policy.md`); Cron stores nothing,
+  standing policy D13 (`.claude/skills/debt-sweep/SKILL.md`, *Standing policy (D1–D14)*); Cron stores nothing,
   so a run waiting across a restart is dropped.
 - **Sync verdicts stay in-section** — marking the person's Google identity valid/rejected
   writes Google's own `google_workspace_identities` (Users decomposition

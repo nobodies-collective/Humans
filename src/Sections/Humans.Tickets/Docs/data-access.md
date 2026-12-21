@@ -236,6 +236,23 @@ Gate's `IGateAdmissions` (a ticket already admitted, or with an admitted compani
 Evicts holder entries on `CachingTicketQueryService` via `InvalidateHoldings` after holder
 changes. No `IMemoryCache` of its own.
 
+### TicketDeliveryService (Scoped, `Services/Delivery/`)
+
+No repository, no cache; it reads and writes tickets only through `ITicketCheckoutService`
+(`TicketCheckoutTickets`: a ticket's join-invitation due time, set two days after delivery and cleared once sent).
+`TicketDeliveryHandOff` (the `ITicketDelivery` that checkout calls) starts a Cron run of `tickets-delivery` through
+`ICronRunNow`, so a failure while sending never fails the paid transition. The service sends one ticket email per named
+holder and a receipt to the buyer, resends for the ticketing team, resale and rename notices, and, from the daily
+`tickets-join-invitations` job, the invitation to volunteer. Cross-section calls via `IUserService`,
+`ISettingsService`, `IEmailService` (messages built by `TicketsEmails`) and `IAuditLogService`.
+
+### TicketHolderParticipation (Scoped, `Services/Checkout/`)
+
+Reads `ITicketCheckoutRepository` (`TicketCheckoutTickets`, `TicketingSettings`) and keeps `EventParticipations` in step
+through `IEventParticipationManagement` and `ITicketService`: a live checkout ticket makes its holder `Ticketed` for the
+event, holding none clears only a `TicketSync` `Ticketed` row, and `Attended` is never touched. A failure is logged and
+left to the reconcile job's sweep. No cache.
+
 ### TicketGateLookup (Scoped, `Services/Checkout/`)
 
 Repository: `ITicketCheckoutRepository`. Serves `ITicketGateLookup` to Gate, live with no cache.

@@ -7,7 +7,7 @@
 
 # Assembly Votes
 
-Asociados vote on the association's binding motions and elections, with a separate indicative audience when configured. [Governance.md](../Governance.md) owns the recorded-ballot model, frozen electorate, embargo, disclosure, lifecycle, counting and notification rules, including [Peter's recorded design decisions](../Governance.md#assembly-design-decisions-peter-2026-09-10). Surveys' secret ballots remain a separate feature.
+Asociados vote on the association's binding motions and elections, with a separate indicative audience when configured. [Governance.md](../Governance.md) owns the secret-ballot model, frozen electorate, embargo, lifecycle, counting and notification rules, including [Peter's recorded design decisions](../Governance.md#assembly-design-decisions-peter-2026-09-10). Surveys' ballots remain a separate feature.
 
 ## User Stories
 

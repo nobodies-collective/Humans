@@ -11,7 +11,7 @@ internal sealed class UserEmail
     /// <summary>
     /// Only <c>UserEmailService.ReconcileOAuthIdentityAsync</c>, matched on <see cref="Provider"/> and
     /// <see cref="ProviderKey"/> from the OAuth callback, rewrites an existing row's address. Everything else adds or
-    /// removes rows (<c>memory/architecture/email-mutation-paths.md</c>).
+    /// removes rows (<c>src/Sections/Humans.Users/Docs/Users.md#invariants</c>).
     /// </summary>
     public string Email { get; set; } = string.Empty;
 

@@ -261,6 +261,8 @@ it wrote.
   on every sync, and Finance's creditor statement and payout already read it through the binding.
   Finance's contributor exports each bound contact's row (its `HoldedCreditorContacts` slice, IBAN
   masked) and declares fiscal retention for it: the row mirrors Holded's counterparty record.
+- Nobodies Collective's books in Holded begin in 2026, so there is no earlier fiscal year to compare with, roll over from or collide with.
+- A Holded contact is never updated with only some of its fields, because Holded resets every field left out and gives the contact a new creditor account.
 
 ## Negative Access Rules
 
