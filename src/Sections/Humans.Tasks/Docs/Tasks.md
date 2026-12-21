@@ -115,7 +115,7 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 
 ### Home
 
-`Section` implements `ISectionThingsToDo`: one entry per team with waiting requests (`TaskInfo.WaitingRequests`), for people who hold `Tasks.Manage` on that team (`IPermissionService.GetOwnersAsync`; that already includes every team for TasksAdmin and Admin, and a team's coordinators). Key `tasks-requests-{teamId}`, linking to `/Tasks/Team/{slug}`. Requests on done, cancelled and hidden tasks are counted: they still owe an answer, and the viewer manages them.
+`Section` implements `ISectionThingsToDo`: one entry per team with waiting requests (`TaskInfo.WaitingRequests`), for people who hold `Tasks.Manage` on that team (`TasksAccess.Manages`, from `ITaskService.GetAccessAsync`; that already includes every team for TasksAdmin and Admin, and a team's coordinators). Key `tasks-requests-{teamId}`, linking to `/Tasks/Team/{slug}`. Requests on done, cancelled and hidden tasks are counted: they still owe an answer, and the viewer manages them.
 
 ## Data Model
 

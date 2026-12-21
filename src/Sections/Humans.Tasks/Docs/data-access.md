@@ -31,7 +31,7 @@ Cross-section calls via `ITeamService` (team names, slugs, flags), `ISettingsSer
 
 ### Section (ISectionThingsToDo)
 
-No repository. Reads `ITaskService.GetTasksAsync` and `IPermissionService.GetOwnersAsync` to build the Home entries for waiting requests.
+No repository. Reads `ITaskService.GetAccessAsync` and `GetTasksAsync` to build the Home entries for waiting requests.
 
 ### TasksDemoStory (Scoped, non-production only)
 
