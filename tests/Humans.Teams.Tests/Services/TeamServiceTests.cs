@@ -252,6 +252,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
         resumed.Name.Should().Be("Renamed demo Gate");
         resumed.Description.Should().Be("Tester note");
         resumed.Members.Should().ContainSingle().Which.UserId.Should().Be(volunteer.Id);
+        (await cached.GetTeamAsync(made[TeamsDemo.TeamKeyPrefix + "consent"]))!.IsSensitive.Should().BeTrue();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team),
+            made[TeamsDemo.TeamKeyPrefix + "consent"], "IsSensitive=True", world.ActorUserId);
         var preserved = (await cached.GetTeamAsync(unrelated.Id))!;
         preserved.Members.Select(member => member.UserId).Should().BeEquivalentTo<Guid>(occupied ? [originalMember.Id] : []);
         preserved.Description.Should().Be("Operator-created team");
@@ -1217,18 +1220,36 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
+    public async Task UpdateSeed_NonAdminActor_CannotBorrowCallerPermission()
+    {
+        var team = SeedTeam("Consent demo");
+        await SaveAllAsync();
+        _caller.AsUser(SeedAdminId());
+
+        var act = () => ((ITeamSeeding)_service).UpdateTeamAsync(team.Id, team.Name, null, false, true,
+            isSensitive: true, actorUserId: Guid.NewGuid());
+
+        await act.Should().ThrowAsync<AccessDeniedException>().WithMessage("Only an Admin does this.");
+        (await _service.GetTeamAsync(team.Id))!.IsSensitive.Should().BeFalse();
+        await AuditLog.DidNotReceive().LogAsync(TeamsAuditActions.TeamUpdated, Arg.Any<string>(),
+            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>());
+    }
+
+    [HumansFact]
     public async Task UpdateTeamAsync_IsSensitiveChangedByAdmin_Writes()
     {
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
 
-        await _service.As(_caller, SeedAdminId()).UpdateTeamAsync(
+        var adminId = SeedAdminId();
+        await _service.As(_caller, adminId).UpdateTeamAsync(
             team.Id, "Alpha", null, requiresApproval: false, isActive: true,
             isSensitive: true);
 
         ClearAllTrackers();
         var stored = await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id);
         stored.IsSensitive.Should().BeTrue();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), team.Id, "IsSensitive=True", adminId);
     }
 
     [HumansFact]

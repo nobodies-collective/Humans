@@ -9,10 +9,11 @@ namespace Humans.Teams.Services.Demo;
 /// coordinators. Membership is checked on every run, so a member a tester removed comes back.
 /// </summary>
 internal sealed class TeamsDemoStory(
-    ITeamManagementService teams, ITeamDemoWrites demoWrites, ITeamService teamReads, IRoleService roles, IRoleSeeding roleSeeding) : IDemoStory
+    ITeamSeeding teams, ITeamDemoWrites demoWrites, ITeamService teamReads, IRoleService roles, IRoleSeeding roleSeeding) : IDemoStory
 {
     private const string NameSuffix = " (demo)";
     private const int CoordinatorCount = 2;
+    private const string SensitiveTeamKey = TeamsDemo.TeamKeyPrefix + "consent";
 
     public DemoStoryKey Key => TeamsDemo.StoryKey;
 
@@ -37,6 +38,9 @@ internal sealed class TeamsDemoStory(
                 async (id, token) => await teamReads.GetTeamAsync(id, token) is { IsActive: true },
                 (planned, token) => CreateAsync(planned, team, parentId, token),
                 ct);
+
+            if (string.Equals(team.Key, SensitiveTeamKey, StringComparison.Ordinal))
+                await MarkSensitiveAsync(ids[team.Key], world.ActorUserId, ct);
 
             // Every team draws a different slice of the crowd; parents get more people than subteams.
             var size = team.ParentKey is null ? 10 : 4;
@@ -68,6 +72,17 @@ internal sealed class TeamsDemoStory(
         var created = await teams.CreateTeamAsync(team.Name + NameSuffix, description: null, requiresApproval: true,
             parentId, cancellationToken: ct, plannedId: plannedId);
         return created.Id;
+    }
+
+    private async Task MarkSensitiveAsync(Guid teamId, Guid actorUserId, CancellationToken ct)
+    {
+        var team = await teamReads.GetTeamAsync(teamId, ct)
+            ?? throw new InvalidOperationException($"Demo team {teamId} vanished before sensitivity was set.");
+        if (team.IsSensitive) return;
+
+        await teams.UpdateTeamAsync(teamId, team.Name, team.Description, team.RequiresApproval, team.IsActive,
+            team.ParentTeamId, team.GoogleGroupPrefix, team.CustomSlug, team.HasBudget, team.IsHidden,
+            isSensitive: true, team.IsPromotedToDirectory, team.EarlyEntryEnabled, ct, actorUserId);
     }
 
     private async Task StaffAsync(Guid teamId, IReadOnlyList<Guid> members, Guid actorUserId, CancellationToken ct)

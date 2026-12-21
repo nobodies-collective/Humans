@@ -129,7 +129,8 @@ public interface ITeamSeeding
         bool? isSensitive = null,
         bool? isPromotedToDirectory = null,
         bool? earlyEntryEnabled = null,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        Guid? actorUserId = null);
 
     /// <summary>
     /// Seed only: no audit entries, outbox events or email. Throws if the user is already an active member.

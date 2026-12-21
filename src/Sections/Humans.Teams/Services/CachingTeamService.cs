@@ -426,13 +426,13 @@ internal sealed class CachingTeamService(
         bool? isSensitive,
         bool? isPromotedToDirectory,
         bool? earlyEntryEnabled,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? actorUserId)
     {
-        var result = await UpdateTeamAsync(
+        await MutateAsync(inner => ((ITeamSeeding)inner).UpdateTeamAsync(
             teamId, name, description, requiresApproval, isActive, parentTeamId, googleGroupPrefix,
             customSlug, hasBudget, isHidden, isSensitive, isPromotedToDirectory, earlyEntryEnabled,
-            cancellationToken);
-        result.RequireSuccess();
+            cancellationToken, actorUserId));
     }
 
     Task ITeamSeeding.AddSeededMemberAsync(

@@ -277,12 +277,13 @@ internal sealed class TeamService(
         bool? isSensitive,
         bool? isPromotedToDirectory,
         bool? earlyEntryEnabled,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? actorUserId)
     {
-        var result = await UpdateTeamAsync(
+        var result = await UpdateTeamCoreAsync(
             teamId, name, description, requiresApproval, isActive, parentTeamId, googleGroupPrefix,
             customSlug, hasBudget, isHidden, isSensitive, isPromotedToDirectory, earlyEntryEnabled,
-            cancellationToken);
+            actorUserId, cancellationToken);
         result.RequireSuccess();
     }
 
@@ -1029,7 +1030,7 @@ internal sealed class TeamService(
             : null;
     }
 
-    public async Task<TeamUpdateResult> UpdateTeamAsync(
+    public Task<TeamUpdateResult> UpdateTeamAsync(
         Guid teamId,
         string name,
         string? description,
@@ -1043,7 +1044,27 @@ internal sealed class TeamService(
         bool? isSensitive = null,
         bool? isPromotedToDirectory = null,
         bool? earlyEntryEnabled = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        UpdateTeamCoreAsync(teamId, name, description, requiresApproval, isActive, parentTeamId,
+            googleGroupPrefix, customSlug, hasBudget, isHidden, isSensitive, isPromotedToDirectory,
+            earlyEntryEnabled, actorUserId: null, cancellationToken);
+
+    private async Task<TeamUpdateResult> UpdateTeamCoreAsync(
+        Guid teamId,
+        string name,
+        string? description,
+        bool requiresApproval,
+        bool isActive,
+        Guid? parentTeamId,
+        string? googleGroupPrefix,
+        string? customSlug,
+        bool? hasBudget,
+        bool? isHidden,
+        bool? isSensitive,
+        bool? isPromotedToDirectory,
+        bool? earlyEntryEnabled,
+        Guid? actorUserId,
+        CancellationToken cancellationToken)
     {
         var team = await repo.FindForMutationAsync(teamId, cancellationToken);
         if (team is null) return new(ErrorMessage: $"Team {teamId} not found");
@@ -1115,11 +1136,14 @@ internal sealed class TeamService(
             team.HasBudget = hasBudget.Value;
         if (isHidden.HasValue)
             team.IsHidden = isHidden.Value;
+        Guid? sensitivityActor = null;
         if (isSensitive.HasValue && isSensitive.Value != team.IsSensitive)
         {
             // Only a global Admin writes IsSensitive, enforced here so every caller is held to it. Gated on the change,
             // not the argument: a caller passing the current value (the seeders do) isn't writing.
-            await RequireAdminAsync(cancellationToken);
+            sensitivityActor = actorUserId is { } actor
+                ? await RequireAdminAsync(actor, cancellationToken)
+                : await RequireAdminAsync(cancellationToken);
             team.IsSensitive = isSensitive.Value;
         }
         if (isPromotedToDirectory.HasValue)
@@ -1135,7 +1159,10 @@ internal sealed class TeamService(
 
         var updateConflict = await repo.UpdateTeamAsync(team, cancellationToken);
         if (updateConflict != TeamUpdateConflict.None) return new(Conflict: updateConflict);
-        if (!isActive) await ResolveTeamPromptsAsync(teamId, caller.UserId);
+        if (sensitivityActor is { } sensitivityActorId)
+            await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId,
+                $"IsSensitive={team.IsSensitive}", sensitivityActorId);
+        if (!isActive) await ResolveTeamPromptsAsync(teamId, actorUserId ?? caller.UserId);
 
         foreach (var userId in coordinatorUserIds)
             await SystemTeamSync.SyncMembershipForUserAsync(userId, SystemTeamType.Coordinators, cancellationToken);
@@ -2008,9 +2035,11 @@ internal sealed class TeamService(
     }
 
     /// <summary>The signed-in person, once they are a full Admin.</summary>
-    private async Task<Guid> RequireAdminAsync(CancellationToken cancellationToken)
+    private Task<Guid> RequireAdminAsync(CancellationToken cancellationToken) =>
+        RequireAdminAsync(caller.RequireUserId(), cancellationToken);
+
+    private async Task<Guid> RequireAdminAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var userId = caller.RequireUserId();
         if (!await systemRoles.IsUserAdminAsync(userId, cancellationToken))
             throw new AccessDeniedException("Only an Admin does this.");
         return userId;
