@@ -40,7 +40,9 @@ None (`verify-triggers.sh`: repaired 0, unresolved 0).
 
 ## Flagged for human review
 
-See the PR's Needs Peter list; nothing here is decided.
+- `reforge-history` still cannot run incrementally, even with the restore added in nobodies-collective/Humans#1440. The CSV header lacks the six columns Reforge 0.38 adds, and the script rejects a schema change. Checkouts from 2–10 December also fail: `docs.csproj` did not load cleanly until `10c54bb4e`. A `--full` rebuild gets past both, but leaves out every day that fails. Before any rebuild, `generate-stats.sh` must read the CSV by column name: it reads by position, so the new columns would put wrong class and interface counts into `development-stats.md`.
+
+The sweep's thirteen were answered on nobodies-collective/Humans#1436 and applied in nobodies-collective/Humans#1440.
 
 ## Proposed for review
 
