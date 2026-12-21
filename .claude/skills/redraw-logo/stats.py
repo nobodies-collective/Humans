@@ -18,7 +18,6 @@ from datetime import datetime
 from pathlib import Path
 
 # USD per million tokens. Source: claude-api skill model reference (cached 2026-11-03).
-# 5.6 models: https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6 (2026-12-21).
 # Cache writes: 1.25x input (5 min TTL), 2x input (1 h TTL). Cache read per model as listed there,
 # 0.1x input where it lists none. Haiku 5.5 is dearer when one request's prompt exceeds 100K tokens.
 # Models absent here (e.g. claude-opus-4-5, all OpenAI models) have no documented price -> null.
