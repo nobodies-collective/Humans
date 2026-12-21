@@ -156,4 +156,4 @@ contracts live in `Contracts/`, the house shape (design-rules.md, *Layers and pr
 - **Cross-section calls** — `IUserService`.
 - **Architecture test** — `tests/Humans.EarlyEntry.Tests/EarlyEntryArchitectureTests.cs`; the
   rendered page is pinned by `tests/Humans.Integration.Tests/Controllers/EarlyEntryPageRenderTests.cs`
-  (a PR check).
+  (run after each merge to main and nightly, not on a PR).

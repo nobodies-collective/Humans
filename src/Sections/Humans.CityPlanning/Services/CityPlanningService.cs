@@ -84,9 +84,22 @@ internal sealed class CityPlanningService(
         return await SavePolygonAsync(campSeasonId, entry.GeoJson, entry.AreaSqm, userId, note, cancellationToken);
     }
 
+    internal async Task<bool> ContainsPolygonAsync(Guid id, Guid campSeasonId, CancellationToken ct) =>
+        (await repo.GetPolygonsByCampSeasonIdsAsync([campSeasonId], ct)).Any(p => p.Id == id);
+
+    internal async Task<CampPolygonSaveResult> CreateForDemoAsync(
+        Guid plannedId, Guid campSeasonId, string geoJson, double areaSqm, Guid actorUserId, CancellationToken ct)
+    {
+        var actor = await caller.RequireMapAdminAsync(actorUserId, ct);
+        var existing = (await repo.GetPolygonsByCampSeasonIdsAsync([campSeasonId], ct)).FirstOrDefault();
+        if (existing is not null)
+            return new(existing.GeoJson, existing.AreaSqm, existing.Id == plannedId ? null : "A placement already exists for this season.");
+        return await SavePolygonAsync(campSeasonId, geoJson, areaSqm, actor, "Demo placement", ct, plannedId);
+    }
+
     private async Task<CampPolygonSaveResult> SavePolygonAsync(
         Guid campSeasonId, string geoJson, double areaSqm, Guid modifiedByUserId, string note,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Guid? plannedId = null)
     {
         if (string.IsNullOrWhiteSpace(geoJson) || !CityPlanningGeoJsonValidation.IsValidCampGeometry(geoJson))
             return new(string.Empty, 0, Refusal: "Invalid GeoJSON.");
@@ -98,7 +111,7 @@ internal sealed class CityPlanningService(
 
         var now = clock.GetCurrentInstant();
         var polygon = await repo.SavePolygonAsync(
-            campSeasonId, geoJson, areaSqm, modifiedByUserId, note, now, cancellationToken);
+            campSeasonId, geoJson, areaSqm, modifiedByUserId, note, now, cancellationToken, plannedId);
         return new CampPolygonSaveResult(polygon.GeoJson, polygon.AreaSqm);
     }
 

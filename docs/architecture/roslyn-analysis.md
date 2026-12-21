@@ -133,7 +133,7 @@ assertion families that are plausible analyzer candidates:
   `.IsConcurrencyToken()` or `.IsRowVersion()`, and entity properties may not
   carry `[ConcurrencyCheck]` or `[Timestamp]`.
 - Source: [`design-rules.md`, *Storage rules*](design-rules.md#storage-rules)
-  ("HARD RULE … never add without explicit user permission").
+  ("Never add one without Peter's explicit approval.").
 - Call-site shape: invocation of a single, well-known method on
   `PropertyBuilder<T>`, or an attribute on a property. Identical to HUM0002 in
   shape — operation kind + symbol metadata match.

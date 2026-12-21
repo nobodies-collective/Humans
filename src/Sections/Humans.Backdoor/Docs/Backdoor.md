@@ -13,6 +13,7 @@
   src/Sections/Humans.Holded/Contracts/IHoldedService.cs
   src/Sections/Humans.Budget/Contracts/IBudgetService.cs
   src/Humans.Base/Permissions/IPermissionService.cs
+  src/Humans.Base/Permissions/IPermissionLookup.cs
   src/Sections/Humans.Teams.Contracts/ITeamService.cs
   src/Sections/Humans.Store/Contracts/StoreRoles.cs
 -->
@@ -176,10 +177,12 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 - `/api/backdoor/finance/expense-reports` lists exactly the key owner's `/Expenses/Review` queue, as Expenses scopes it, narrowed by `year`/`status`. A report or attachment outside the owner's view is a 403 (Expenses throws `AccessDeniedException`), not a 404 — unlike Issues, a machine caller here is told a resource exists but is denied, since the finance-wide routes already disclose that much.
 - Every `PATCH /api/backdoor/issues/{id}/*` answers the same way whichever field moved: `{success:true}`, 404 for a missing item, 422 carrying the service's reason for a rejected change.
 - Issues mutations map owner-section results to 404 for missing/inaccessible issues, 422 for rule refusals, and 500 for dependency failures. Comment posting uses an explicit missing result. Exceptions and their diagnostic text never select 404/422 or enter the response body.
-- What leaves about a person is the same for every caller, Admin included: burner name and id, public profile text, contact details they show to all active members, and their activity.
-- The one exception is the Holded account list, which gives account names as Holded holds them, even when an account is named after a contact.
+- What leaves about a person through MCP or the API is the same for every caller, Admin included: burner name and id, public profile text, contact details they show to all active members, and their activity. Never private contact fields or emails, legal name, birthday, health, emergency contact, or anything else not listed.
+- The one exception: `holded_accounts`, `sepa_transfers` and `creditor_ledger` return the legal name Holded holds. No email, phone, address or tax code, and no other tool, without Peter saying so.
 - Apart from personal data held back, the API and the MCP tools return what the same person sees in the browser.
 - A person's tool list holds only the tools they may use: a read for everyone who can see that data in the browser, a write only for people allowed to make it.
+
+- **Demo key states.** Outside Production, `BackdoorDemoStory` creates active, expired and revoked sample rows for the eligible person who initiated the run. The same owner/manager check, eligibility, generation, hashing and audit path applies. The active sample is capped at twelve hours; the cap can only shorten the role's normal lifetime. Other samples expire at creation, with one also revoked through the normal action. Plaintext stays inside the key service and is never returned by the demo helper. Planned IDs preserve rows after an interrupted ledger update; top-up retains tester changes and naturally aged samples. Reset revokes only the recorded keys and retains their history. Ineligible initiators are reported without creating keys.
 
 ## Negative Access Rules
 
@@ -228,7 +231,7 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 - **Budget**: `IBudgetService.GetYearByIdAsync` for the budget-year label (e.g. "2026") an expense report is booked to, for the year filter/field.
 - **Tasks**: loads a set of tasks via `ITaskWrite` (`Humans.Tasks/Contracts`, a section reference). Before calling it the controller checks `Tasks.Manage` on every team in the payload through `IPermissionService` (Base), finding each team by slug or id through `ITeamService` (`Humans.Teams.Contracts`) and passing Tasks the id it checked; Tasks holds every other rule. A refusal is logged at Warning.
 - **Notifications**: reads the key owner's unread inbox and meters via `INotificationInboxRead`. Rows are the owner's own; meters follow the owner's roles.
-- **Permissions**: `IPermissionService.GetOwnersAsync` admits the Tasks scope in `BackdoorApiKeyService.AdmitsAsync`, besides the controller's `HasAsync` check named under Tasks.
+- **Permissions**: `IPermissionLookup.GetOwnersOfAsync` (Base) admits the Tasks scope in `BackdoorApiKeyService.AdmitsAsync`, besides the controller's `IPermissionService.HasAsync` check named under Tasks.
 - **Auth**: `ISystemRoleService.GetActiveForUserAsync` supplies the roles for the Admin and Board scope check (`ResolveOwnerAsync` at sign-in, `AdmitsAsync` per route or tool). The principal's role claims come separately from the Shell's claims transformation, so a call reads roles more than once; scope decisions use only the service's own lookups, never the claims. `BackdoorApiKeyService.GetOwnerCandidatesAsync` starts from the active Admin and Board role sets and applies the same owner eligibility and scope checks as key creation. The controller resolves their names and sorts them for the dropdown. Each listed key's usable/refused badge reads `BackdoorKeyRow.IsOwnerEligible`, which `ListAsync` computes with the same eligibility test as authentication.
 - **Audit**: `IAuditLogService.LogAsync` for the key and connection lifecycle.
 - **Notifications (send)**: `INotificationEmitter.SendAsync` tells a person a connection was approved, through the `BackdoorConnectionApproved` source.

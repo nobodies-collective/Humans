@@ -31,7 +31,7 @@ This is a horizontal — it doesn't belong to one section. Parent issue is `sect
 
 ## Phases
 
-Each phase is one or more independent PRs off `main` (this is not [`always-open-a-pr`](../../memory/process/always-open-a-pr.md) — these are independently shippable; some span months). Order matters for P0–P3; P4 batches in parallel after P3.
+Each phase is one or more independent PRs off `main` (this is not one phased plan on one branch — these are independently shippable; some span months). Order matters for P0–P3; P4 batches in parallel after P3.
 
 ### P0 — Fix the 53 existing integration test failures
 **Value: high · Effort: medium · Risk: low. Tracking: nobodies-collective/Humans#762.**
@@ -145,7 +145,7 @@ Ship **in batches by section** — one PR per section (Camps, Shifts, Events, No
 ### P5 — Failures get fixed
 **Value: medium · Effort: trivial · Risk: none. Can run alongside P0.**
 
-- Add `.claude/steward.md`, *CI and GitHub traps* — a test failing in CI gets fixed. *"Pre-existing, not my PR"* stops being a valid sentence.
+- The rule is in `.claude/steward.md`, *CI and GitHub traps*: a test failing in CI gets fixed. *"Pre-existing, not my PR"* stops being a valid sentence.
 
 That is the whole phase. It is a written rule, not a mechanism.
 

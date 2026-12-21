@@ -41,16 +41,16 @@ The `/Admin` route is the shared dashboard. One rule picks the layout for every 
 
 ## Actors & Roles
 
-Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budget, Campaigns, Cantina, City Planning, Consent, Debug, Development (Admin only, with Seed data available outside Production when dev auth is enabled), Early Entry, Email, Events, Expenses, Finance, Gate, Google, Governance, Grants, Hi.Events, Holded, Issues, Low Income, MailerLite, Permissions, Pleo, Pre-Approvals, pretix, Rideshare, Roles, Scanner, Settings, Shifts, Store, Stripe, Surveys, Tasks, Tickets, Users, Workgroups. Each section contributes its groups via `ISectionAdminNav.Groups()` (`src/Sections/*/Section.cs`); `AdminNavComposition.Compose` merges same-label groups from different sections orders items by weight and groups by label. The per-role expected rows and tabs below are pinned by `tests/e2e/tests/admin-shell.spec.ts` (`sidebarMatrix`). Every role in the table also sees Issues (`AnyAdminRole`) and Surveys (Surveys, `AppAccess`).
+Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budget, Campaigns, Cantina, City Planning, Consent, Containers, Cron, Debug, Development (Admin only, with Seed data available outside Production when dev auth is enabled), Early Entry, Email, Events, Expenses, Finance, Gate, Google, Governance, Grants, Hi.Events, Holded, Issues, LLMs, Low Income, MailerLite, Mailing List, Permissions, Pleo, Pre-Approvals, pretix, Rideshare, Roles, Scanner, Settings, Shifts, Store, Stripe, Surveys, Tasks, Tickets, Users, Workgroups. Each section contributes its groups via `ISectionAdminNav.Groups()` (`src/Sections/*/Section.cs`); `AdminNavComposition.Compose` merges same-label groups from different sections orders items by weight and groups by label. The per-role expected rows and tabs below are pinned by `tests/e2e/tests/admin-shell.spec.ts` (`sidebarMatrix`). Every role in the table also sees Issues (`AnyAdminRole`) and Surveys (Surveys, `AppAccess`).
 
 | Actor | Capabilities |
 |-------|--------------|
 | Admin | Full access — every group and every item |
-| Board | Reads every section admin page: Agent (Status, History), Audit (Audit log), Backdoor (API keys), Barrios (Overview, Roles, Compliance), Box Office, Budget (Overview), Cantina (Roster), Consent (Review queue, Legal documents), Debug (every item), Early Entry, Events (Dashboard, Moderation, Categories, Venues, Export), Finance (Overview, Cash flow, Creditors, SEPA payouts, Pleo reconcile, Expense recon, Account map, Unmatched docs), Gate (Terminal, Arrivals), Google (Resource sync), Governance (Voting, Applications, Assembly Votes, General Assemblies), Grants (Programs), Hi.Events, Holded (Summary, Accounts, Purchases, API calls), Issues, Permissions, Pleo (Summary, Entries, Categories), Pre-Approvals (Programs), pretix, Rideshare (Settings & stats, Day roster), Roles, Scanner, Shifts (Dashboard, Summary by camp, Volunteer tracking, Workload, Post-event stats), Store (Catalog, Summary, Payments, Team transfers, Order years, Payment methods), Stripe (Accounts, Transactions, Payouts, Reserves), Surveys (Surveys, Approvals), Tasks, Tickets (Tickets, Onsite roster, Attendee contacts, Sales, Find an order), Users (Humans, Roles), Workgroups. Never Expenses (Review), City Planning, Campaigns, Email, Low Income, MailerLite, Settings, or an `AdminOnly` item inside a group. Writes are limited to its own decisions (Governance, Workgroups, legal documents, audited reveals); every other POST is `Manage`-gated |
+| Board | Reads every section admin page: Agent (Status, History), Audit (Audit log), Backdoor (API keys), Barrios (Overview, Roles, Compliance), Box Office, Budget (Overview), Cantina (Roster), Consent (Review queue, Legal documents), Cron, Debug (every item), Early Entry, Events (Dashboard, Moderation, Categories, Venues, Export), Finance (Overview, Statements, Cash forecast, Creditors, SEPA payouts, Pleo reconcile, Expense recon, Supplier recon, Stripe recon, Account map, Unmatched docs), Gate (Terminal, Arrivals), Google (Resource sync), Governance (Voting, Applications, General Assemblies), Grants (Programs), Hi.Events, Holded (Summary, Accounts, Purchases, API calls), Issues, LLMs, Permissions, Pleo (Summary, Entries, Categories), Pre-Approvals (Programs), pretix, Rideshare (Settings & stats, Day roster), Roles, Scanner, Shifts (Dashboard, Summary by camp, Volunteer tracking, Workload, Post-event stats), Store (Catalog, Summary, Payments, Team transfers, Order years), Stripe (Accounts, Transactions, Payouts, Reserves), Surveys (Surveys, Approvals), Tasks, Tickets (Tickets, Onsite roster, Attendee contacts, Sales, Find an order), Users (Humans, Roles), Workgroups. Never Expenses (Review), City Planning, Containers, Campaigns, Email, Low Income, MailerLite, Mailing List, Settings, or an `AdminOnly` item inside a group. Writes are limited to its own decisions (Governance, Workgroups, legal documents, audited reveals); every other POST is `Manage`-gated |
 | UsersAdmin | Users (Humans, Roles) |
 | TicketsAdmin | Tickets (Tickets, Attendee contacts, Onsite roster, Sales, Find an order), Box Office, Hi.Events, pretix, Scanner, Gate (Terminal, Arrivals) |
-| FinanceAdmin | Budget (Overview), Expenses (Review), Finance (Overview, Cash flow, Creditors, SEPA payouts, Pleo reconcile, Expense recon, Account map, Unmatched docs), Holded (Summary, Accounts, Purchases, API calls), Pleo (Summary, Entries, Categories), Pre-Approvals (Programs), Store (Catalog, Summary, Payments, Team transfers, Order years, Payment methods), Stripe (Accounts, Transactions, Payouts, Reserves) |
-| StoreAdmin | Store (Catalog, Summary, Payments, Team transfers, Order years, Payment methods) |
+| FinanceAdmin | Budget (Overview), Expenses (Review), Finance (Overview, Statements, Cash forecast, Creditors, SEPA payouts, Pleo reconcile, Expense recon, Supplier recon, Stripe recon, Account map, Unmatched docs), Holded (Summary, Accounts, Purchases, API calls), Pleo (Summary, Entries, Categories), Pre-Approvals (Programs), Store (Catalog, Summary, Payments, Team transfers, Order years), Stripe (Accounts, Transactions, Payouts, Reserves) |
+| StoreAdmin | Store (Catalog, Summary, Payments, Team transfers, Order years) |
 | EventsAdmin | Events (Dashboard, Moderation, Categories, Venues, Export) |
 | CantinaAdmin | Cantina (Roster) |
 | RideshareAdmin | Rideshare (Settings & stats, Day roster) |
@@ -60,7 +60,7 @@ Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budge
 | EarlyEntryAdmin | Early Entry |
 | ShiftsAdmin | Shifts (Dashboard, Summary by camp, Volunteer tracking, Workload, Post-event stats) |
 | TeamsAdmin | Google (Resource sync) |
-| CampsAdmin | Barrios (Overview, Roles, Compliance), City Planning (Barrio map) |
+| CampsAdmin | Barrios (Overview, Roles, Compliance), City Planning (Barrio map), Containers (Inventory) |
 | RolesAdmin | Permissions, Roles |
 | TasksAdmin | Tasks |
 
@@ -89,19 +89,15 @@ None — this section is a pure rendering surface with no DB writes and no side 
 
 None directly — since nobodies-collective/Humans#1091, the shell names no section. Nav groups (`ISectionAdminNav`), dashboard tiles (`ISectionAdminTiles`) and dashboard cards (`ISectionChrome`, `admin-dashboard` slot) are section-contributed and merged by Shell's composition/rendering code, which reaches no section service directly. The tiles and cards are owned by (and call the service interfaces of) their contributing sections:
 
-- **Users:** `users.total` and `users.profiles` (`IUserService`). Active profiles and accounts created in the last 24 hours require `UsersPolicies.Read`. Users also contributes the "Preferred language" and "High contrast" cards.
+- **Users:** `users.profiles` (`IUserService`). Active profiles and accounts created in the last 24 hours require `UsersPolicies.Read`.
 - **Scanner**, **Gate** and **Camps** contribute shortcuts to Scanner, Arrivals and Barrios under their respective destination policies.
 - **Tickets:** `tickets.holders` for the active event, gated by `TicketsPolicies.Read`.
 - **Gate:** `gate.arrivals` uses the event's arrivals report and its `TicketsPolicies.Read` policy.
 - **Shifts:** `shifts.coverage` uses `IShiftManagement` and `ShiftsPolicies.DepartmentRead`.
 - **Issues:** `issues.open` counts nonterminal issues visible to the current viewer.
-- **Teams:** `teams.total` tile (`ITeamService`).
 - **Workgroups:** `workgroups.queue` links Board and Admin to the register when registrations or dispositions are waiting.
-- **Audit:** `audit.total` tile (`AuditViewerService`, section-internal).
 - **Email:** `email.outbox` shows Admins sends in 24 hours and the current queue or pause state (`IEmailOutboxManagement`).
-- **Store:** `store.orders` tile, gated to `StorePolicies.Read` (Store's internal `Service`).
-- **Expenses:** `expenses.reports` tile, gated to `FinancePolicies.Read` (`IExpenseReportManagement`, section-internal).
-- **Governance:** the "Tier applications" card (`IGovernanceManagement`, section-internal); also contributes the Voting tab pill's unvoted-application count.
+- **Governance:** contributes the Voting tab pill's unvoted-application count.
 - **Debug:** the "User set membership" (Venn/UpSet) card.
 
 The Shell contributes Active users through `IUserActivityTracker` in `AdminSummaryViewComponent` and the sign-in method card through `SignInMethodCardViewComponent` in `ShellChrome`. Each section computes its own figures using its services and published contracts. The Shell holds no repository and writes nothing.

@@ -594,7 +594,6 @@ should end is the Board's decision, taken on the register in front of them.
   `INotificationEmitter`, `IEmailService`, `IAuditLogService`,
   `IClock`, `IFinanceWrite`, `IHoldedService`.
   `WorkgroupDriveAccessSource` reads the root's Board readers through `ISystemRoleService`.
-  `IGovernanceService` is used by `WorkgroupsController` only.
 - **Email** — Workgroups owns the working-group notice: `WorkgroupsEmails` (internal)
   builds the `EmailMessage` for each `WorkgroupNoticeKind` from Workgroups' own
   `Workgroups_Email_*` keys in `WorkgroupsResource`, rendered in the recipient's culture

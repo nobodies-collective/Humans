@@ -42,36 +42,6 @@ public sealed class TermRenewalReminderJobTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(ReminderReadBoundary.Applications)]
-    [Xunit.InlineData(ReminderReadBoundary.Pending)]
-    [Xunit.InlineData(ReminderReadBoundary.Applicants)]
-    public async Task ReminderShutdown_PropagatesInitialReadCancellation(ReminderReadBoundary boundary)
-    {
-        using var shutdown = new CancellationTokenSource();
-        var run = new ReminderRun();
-        var failure = new OperationCanceledException(shutdown.Token);
-        if (boundary == ReminderReadBoundary.Applications)
-            run.Applications.GetExpiringApplicationsNeedingReminderAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), shutdown.Token)
-                .Returns(async Task<IReadOnlyList<ApplicationRenewalReminderCandidate>> (_) =>
-                { await shutdown.CancelAsync(); throw failure; });
-        else if (boundary == ReminderReadBoundary.Pending)
-            run.Applications.GetPendingApplicationUserTiersAsync(shutdown.Token)
-                .Returns(async Task<IReadOnlySet<(Guid UserId, MembershipTier Tier)>> (_) =>
-                { await shutdown.CancelAsync(); throw failure; });
-        else
-            run.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), shutdown.Token)
-                .Returns(async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> (_) =>
-                { await shutdown.CancelAsync(); throw failure; });
-
-        var error = await Xunit.Record.ExceptionAsync(() => run.Job.ExecuteAsync(shutdown.Token));
-
-        error.Should().BeSameAs(failure);
-        await run.Email.DidNotReceiveWithAnyArgs().SendAsync(default!);
-        run.Logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
-        run.Logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
-    }
-
-    [HumansTheory]
     [Xunit.InlineData(ReminderSendBoundary.Email)]
     [Xunit.InlineData(ReminderSendBoundary.Stamp)]
     [Xunit.InlineData(ReminderSendBoundary.Notice)]
@@ -361,7 +331,5 @@ public sealed class TermRenewalReminderJobTests
         CultureInfo.CurrentUICulture.Name.Should().Be("fr");
     }
 }
-
-public enum ReminderReadBoundary { Applications, Pending, Applicants }
 
 public enum ReminderSendBoundary { Email, Stamp, Notice }

@@ -164,7 +164,7 @@ whether the dependency is strong (shared writes) or weak (display labels only).
 
 ### Public contract
 
-A section's `Contracts/` (or `.Contracts` leaf) is its whole public face. If other sections consume this section, define `I<Section>Service` containing only the methods external sections call, returning section-owned projections (DTOs / `*Info` types), never EF entities. Add `I<Section>Write` only where another section genuinely must write (prefer the owning section's own view components, so the write stays internal). Everything else is the internal `I<Section>Management`. Same impl class; DI registers each face. See [`design-rules.md`](../architecture/design-rules.md), *Section public contract*.
+A section's `Contracts/` (or `.Contracts` leaf) is its whole public face. If other sections consume this section, define `I<Section>Service` containing only the methods external sections call, returning section-owned projections (DTOs / `*Info` types), never EF entities. Add `I<Section>Write` only where another section genuinely must write (prefer the owning section's own view components, so the write stays internal). Everything else is the internal `I<Section>Management`. Same impl class; DI registers each face. See [`design-rules.md`, *Layers and projects*](../architecture/design-rules.md#layers-and-projects).
 
 | Public interface | Methods | Notes |
 |---|---:|---|

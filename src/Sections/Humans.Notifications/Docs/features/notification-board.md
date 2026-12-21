@@ -109,7 +109,7 @@ closure removes the row on the next read.
 `Contracts/`. Every participating section can reference that contract without referencing
 the Shell. Problems depends only on Base. It has no dependency on Notifications.
 
-| Proposed type | Responsibility |
+| Type | Responsibility |
 | --- | --- |
 | `IProblemsFanout : IFanout` | One read, `Task<IReadOnlyList<Problem>> GetProblemsAsync(CancellationToken ct)`, for the current caller. Empty means no visible problems. |
 | `Problem` | A section-qualified stable key, owning section label, `TileSeverity`, concise description, action label and local destination. No entities, user IDs, raw exceptions or HTML. |
@@ -127,8 +127,8 @@ the Shell. Problems depends only on Base. It has no dependency on Notifications.
   cancellation. Isolate other failures and show a generic incomplete status without
   revealing restricted details. Never report all clear on error.
 - Add a dedicated `ChromeSlots.AdminProblems` constant in Base. Problems
-  contributes its panel through `ISectionChrome`. The Shell renders this slot first,
-  then the authorized queue links, then `AdminSummary` and the existing
+  contributes its panel through `ISectionChrome`. The Admin summary renders this slot
+  first, above the activity, section status and authorized queue links, then the existing
   `ChromeSlots.AdminDashboard` cards. Moving the existing slot would move every card.
   Keep `AnyAdminRole` on the page and the existing policies on each card.
 - The Shell holds no list of contributors and calls no individual section. Adding a

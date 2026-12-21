@@ -400,14 +400,14 @@ fi
 if python3 - "$SCRIPT_DIR/authorization-inventory.sh" <<'PYTEST'
 import os, pathlib, shutil, subprocess, sys, tempfile
 script = pathlib.Path(sys.argv[1]).resolve()
-real_grep = shutil.which('grep')
+real_awk = shutil.which('awk')
 for partial in (False, True):
     with tempfile.TemporaryDirectory() as directory:
-        probe = pathlib.Path(directory) / 'grep'
+        probe = pathlib.Path(directory) / 'awk'
         probe.write_text(
-            '#!/bin/bash\nif [[ "$1" == -rlE ]]; then\n'
-            + (f'{real_grep} "$@"\n' if partial else '')
-            + 'exit 42\nfi\n' + f'exec {real_grep} "$@"\n')
+            '#!/bin/bash\nif [[ "$1" == *AuthorizationHandler* ]]; then\n'
+            + (f'{real_awk} "$@"\n' if partial else '')
+            + 'exit 42\nfi\n' + f'exec {real_awk} "$@"\n')
         probe.chmod(0o755)
         env = os.environ.copy()
         env['PATH'] = directory + ':' + env['PATH']

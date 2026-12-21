@@ -1,3 +1,5 @@
+using Humans.Base.Demo;
+using Humans.Backdoor.Services.Demo;
 using Humans.Backdoor.Authentication;
 using Humans.Backdoor.Data;
 using Humans.Backdoor.Domain;
@@ -28,8 +30,6 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 using Humans.Audit.Contracts;
 using Humans.Backdoor.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Backdoor;
 
 public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, ISectionJobs
@@ -49,6 +49,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
 
         services.AddSingleton<IBackdoorApiKeyRepository, BackdoorApiKeyRepository>();
         services.AddScoped<BackdoorApiKeyService>();
+        services.AddDemoStory<BackdoorDemoStory>(configuration);
         services.AddScoped<IBackdoorApiKeyService>(sp => sp.GetRequiredService<BackdoorApiKeyService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<BackdoorApiKeyService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<BackdoorApiKeyService>());

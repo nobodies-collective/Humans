@@ -158,3 +158,16 @@ Physical shipping containers owned by camps or departments, placed on the City P
 - **Shared card partials live here.** `Views/Shared/_ContainerCardRow.cshtml`, `_ContainerCardModals.cshtml` and `_ContainerFormFields.cshtml` are rendered by both this section's `Container/Index` and City Planning's `CityPlanning/Containers`, over `ContainerCardModel` (the DTOs plus the host's form routing). They stay in the section rather than in Base precisely so they can localize from `ContainersResource`; a Base partial cannot see a section's resource set and would have to take every label in on its model.
 - **Resources.** The `Containers_*` keys, including `Containers_Map*`, are all in `ContainersResource` — the map page is City Planning's URL over Containers' data, so the vocabulary stays in this set. `Humans.CityPlanning`'s `_ViewImports` binds an `IStringLocalizer<ContainersResource>` alongside its own, so which set a key comes from is visible at the call site. `ContainerController` injects the same localizer for its flash messages. Writes return `ContainerMutationResult<T>` — a DTO or a refusal key and arguments — which host controllers localize; dependency faults propagate. Form annotations use the shared validation localizer.
 - **Audit discriminators are literals** (`Services/ContainersAuditSubjectTypes.cs`), not `nameof`. `Camp` in particular is not nameable from this assembly.
+
+## Demo world
+
+The non-production story runs after Camps and Teams. It creates one equipment
+container for each demo barrio registered in the active event, plus one owned by
+the demo Gate department. Each has a synthetic registration number and uses the
+normal inventory validation and creation audit. Internal overloads supply the
+demo runner's captured admin actor and planned row IDs; public request methods
+retain their signed-in authorization. Retrying an interrupted ledger update
+reuses the saved container without another creation audit. Top-ups preserve
+completed inventory and tester edits. Reset deletes only the story's recorded
+containers through the normal deletion and file-cleanup workflow, tolerating rows
+already deleted through the UI. No placement phase or host settings change.

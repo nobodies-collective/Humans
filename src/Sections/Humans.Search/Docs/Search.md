@@ -46,7 +46,7 @@ Orchestrator behind the global `/Search` page. Fans out to every section's contr
 
 ## Concepts
 
-- The **Search** section is the global `/Search` page and its orchestrator, `SearchService`. It collects every enabled **search category** (Base's `SearchCategory`, contributed by a section's `ISearchContributor`) and returns one independently-scored, unsorted bucket per category — Humans, Teams, Camps, Shifts, Events today. Each category matches its own entity's public fields (name, plus a public bio bucket for humans). No cross-modal traversal (a person hit never pulls in their teams), no cross-type ranking.
+- The **Search** section is the global `/Search` page and its orchestrator, `SearchService`. It collects every enabled **search category** (Base's `SearchCategory`, contributed by a section's `ISearchContributor`) and returns one independently-scored, unsorted bucket per category — Humans, Teams, Camps, Shifts, Events today. Each category matches its own entity's public fields (name, plus a public bio bucket for humans); the Humans category also matches private fields for Users Admin, Board and Admin. No cross-modal traversal (a person hit never pulls in their teams), no cross-type ranking.
 - A **query** shorter than 2 characters after trim returns every category with an empty bucket — not an error, not the full dataset.
 - **`filter`** (a category key, case-insensitive) short-circuits the fan-out: `SearchService` searches only the matching category. Backs the per-type filter chips; an unknown key searches everything.
 - **Naming trap:** `/Search` (this section) is unrelated to `HumanSearchViewComponent` (`<vc:human-search>`, the inline person picker), which is Users-owned and calls `IUserService.SearchUsersAsync` directly from in-form pickers across several sections. See [`Users.md`, *Invariants*](../../Humans.Users/Docs/Users.md#invariants). Only the `/Search` page and `SearchService` belong here.
@@ -59,8 +59,8 @@ None — Search owns no tables. It is a read-only fan-out over the contributed c
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any authenticated human | Full `/Search`: a text query returns the public-visibility surface across every enabled category; a GUID query resolves a searchable entity past those filters (see Invariants). No active profile required — the nav item and the page gate on authentication only. |
-| Admin / any admin role | Same surface — Search has no privileged mode (nobodies-collective/Humans#693) |
+| Any authenticated human | Full `/Search`: a text query returns the public-visibility surface across every enabled category (people matched on public fields only); a GUID query resolves a searchable entity past those filters (see Invariants). No active profile required — the nav item and the page gate on authentication only. |
+| Users Admin, Board, Admin | The same surface, except that the Humans category also matches emails, legal names and private contact fields, decided in Users' contributor; every other category is unchanged (nobodies-collective/Humans#693) |
 | Anonymous | Cannot reach `/Search` — `[Authorize]` redirects to sign-in |
 | MCP caller (any signed-in key or connection) | The `search` tool (`Mcp/SearchTool.cs`): the same search, ordered as the page orders it, returned as category, name and id only |
 
@@ -87,7 +87,7 @@ None — Search owns no tables. It is a read-only fan-out over the contributed c
 ## Negative Access Rules
 
 - Anonymous visitors **cannot** reach `/Search` — `[Authorize]` redirects to sign-in.
-- No viewer, Admin included, **can** surface admin-only profile fields, a hidden team, a non-public camp season or an admin-only rota through a **text** query — the exclusion is a constant mask/filter, so there is no privileged variant to grant.
+- No viewer, Admin included, **can** surface a hidden team, a non-public camp season or an admin-only rota through a **text** query. Only a Users Admin, Board or Admin caller matches admin-only profile fields, and only in the Humans category.
 - `SearchService` **cannot** query any section's tables — every bucket comes from the owning section's contributed category, which calls its own public read interface. Search references only `Humans.Base`. Enforced by analyzers HUM0026/HUM0027 (see Architecture).
 - A hit for an entity the viewer is not entitled to open is **not** a Search-layer privacy bug — refusal belongs to the destination page.
 
@@ -99,7 +99,7 @@ None — this section is a pure read surface with no side effects: no writes, no
 
 Search names no section. Each category is an `ISearchContributor` on its owner's `Section.cs`:
 
-- **Users** (`Human`): `IUserService.SearchUsersAsync(query, PublicAll or AdminAll for the Users.Read roles, int.MaxValue)`; rows by `UserSearchResultViewComponent` with the match context.
+- **Users** (`Human`): `IUserService.SearchUsersAsync(query, PublicAll or, for Users Admin, Board and Admin, AdminAll, int.MaxValue)`; rows by `UserSearchResultViewComponent` with the match context.
 - **Teams** (`Team`): `ITeamService.SearchAsync` — `Team.Name` only, non-hidden teams.
 - **Camps** (`Camp`): `ICampService.SearchAsync` — public-year `CampSeason.Name` only, `Active`/`Full` seasons.
 - **Shifts** (`Shift`): `IShiftService.SearchAsync` — rota names, `IsVisibleToVolunteers` rotas of the active event. Hits link to `/Shifts?departmentId=<teamId>`.
@@ -118,7 +118,7 @@ Search names no section. Each category is an `ISearchContributor` on its owner's
 |---|---:|---|
 | — | — | Nothing outside the section names a Search type |
 
-- A single privileged SearchScope is deliberately absent: section-specific admin roles cannot safely widen every bucket, especially private human fields. Any future privileged search needs per-category authorization, not one global public/admin switch (nobodies-collective/Humans#693).
+- A single privileged SearchScope is deliberately absent: section-specific admin roles cannot safely widen every bucket. Widening is per category, decided by the owning section (today only Humans, for private fields), not one global public/admin switch (nobodies-collective/Humans#693).
 - **Public surface: none.** `Contracts/` is empty (see its `README.md`). `ISearchService`, `GlobalSearchResults`, `SearchBucket`, `GlobalSearchViewModel` and `SearchController` are `internal`; the assembly exports only `Section` and `SearchResource`. The member-nav item is `Section`'s own `ISectionNav` implementation, visible to any authenticated user (no `AppAccess` policy), so Shell references nothing here.
 - **No repository, no `DbContext`, no `Data/` folder.** The `IOrchestrator` marker makes that enforceable: HUM0026 (an orchestrator may not inject a repository or `DbContext`) and HUM0027 (`IOrchestrator` xor `IApplicationService`) fire as errors. `ISearchService` is `internal` and exists for the marker and for `SearchControllerTests` to substitute it.
 - **The seam.** `ISearchContributor` (Base) returns `SearchCategory` records: a stable `Key` (the `filter` value), a `Label` the contributor localizes from its own resources (`<Section>_Search_Category`), an icon, the row `ResultComponent` type, a `SearchAsync` delegate, a `Weight` and an optional `IsEnabled`. `[ViewComponentSlot(typeof(SearchHit))]` makes `ViewComponentSlotContractTests` check every row component binds from a `SearchHit` (`Guid key`, optional `matchField`/`matchSnippet`). `SearchService` takes `IServiceProvider` only to hand it to those delegates, as the things-to-do and admin-tile hosts do.
@@ -127,6 +127,6 @@ Search names no section. Each category is an `ISearchContributor` on its owner's
 - **Rendering is the owner's.** Every row is the owning section's own view component, invoked by the `ResultComponent` type its category declares with the `SearchHit` as arguments. `SearchHit` is `(Key, SortKey, Score, MatchField?, MatchSnippet?)` with a `Guid` key and no display fields; `SortKey` is sorted on and never rendered. `GlobalSearchSectionRenderTests` and `SearchPageRenderTests` (rendered) guard the rows.
 - **Cross-domain navs** — none; the section owns no entities.
 - **Cross-section calls** — none of its own; the contributed delegates call their sections' read interfaces.
-- **Test map.** Orchestration (`tests/Humans.Search.Tests/Services/SearchServiceTests.cs`): the length gate and its boundary, trimming, `filter` (case-insensitive, unknown, disabled), weight order, enablement, pass-through of each category's hits and label. Contributors (`tests/Humans.<Section>.Tests/Contributions/SearchContributorTests.cs` in Users, Teams, Camps, Shifts, Events): the field mask per caller (anonymous, member, Users.Read roles) on text and GUID queries, the unbounded cap, the key/sort-key/score/match-context mapping, the `Features:Events` gate. Controller (`tests/Humans.Search.Tests/Controllers/SearchControllerTests.cs`): the sort order, view-model assembly, the shell-not-500 path. Per-section filters and scoring are pinned where they live: `CachingUserServiceTests` and `PersonSearchMatcherTests` (`tests/Humans.Users.Tests`), `CachingTeamServiceTests`, `CachingCampServiceTests`, `CachingEventServiceTests`, and for Shifts `ShiftManagementServiceTests` plus `ShiftRepositoryRotaSearchTests` in `Humans.Integration.Tests`. Rendering (`Humans.Integration.Tests`, a PR check): `SearchPageRenderTests` and `GlobalSearchSectionRenderTests`.
+- **Test map.** Orchestration (`tests/Humans.Search.Tests/Services/SearchServiceTests.cs`): the length gate and its boundary, trimming, `filter` (case-insensitive, unknown, disabled), weight order, enablement, pass-through of each category's hits and label. Contributors (`tests/Humans.<Section>.Tests/Contributions/SearchContributorTests.cs` in Users, Teams, Camps, Shifts, Events): the field mask per caller (anonymous, member, Users Admin/Board/Admin) on text and GUID queries, the unbounded cap, the key/sort-key/score/match-context mapping, the `Features:Events` gate. Controller (`tests/Humans.Search.Tests/Controllers/SearchControllerTests.cs`): the sort order, view-model assembly, the shell-not-500 path. Per-section filters and scoring are pinned where they live: `CachingUserServiceTests` and `PersonSearchMatcherTests` (`tests/Humans.Users.Tests`), `CachingTeamServiceTests`, `CachingCampServiceTests`, `CachingEventServiceTests`, and for Shifts `ShiftManagementServiceTests` plus `ShiftRepositoryRotaSearchTests` in `Humans.Integration.Tests`. Rendering (`Humans.Integration.Tests`, run after each merge to main and nightly, not on a PR): `SearchPageRenderTests` and `GlobalSearchSectionRenderTests`.
 
 See [`docs/features/global/global-search.md`](../../../../docs/features/global/global-search.md) for the user-facing workflow; this doc states the invariants a PR is checked against.

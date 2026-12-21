@@ -369,7 +369,7 @@ Authorization per design-rules.md, *Authorization*: `WorkgroupAuthorizationHandl
 - A Workgroups link in the Governance admin sidebar group through `ISectionAdminNav`,
   visible to `BoardOrAdmin` even with an empty queue so initial setup stays reachable.
 
-The [`Governance.md`, *Invariants*](../../Humans.Governance/Docs/Governance.md#invariants) memory atom is updated in this PR: Governance is the layer that runs the association itself (statutes, tiers, Board voting, assemblies, working groups), above the event layer everything else serves. Board usage is still audience, not ownership; Workgroups stays its own section and reaches the Governance page only through the seam.
+The [`Governance.md`, *Invariants*](../../Humans.Governance/Docs/Governance.md#invariants) section doc is updated in this PR: Governance is the layer that runs the association itself (statutes, tiers, Board voting, assemblies, working groups), above the event layer everything else serves. Board usage is still audience, not ownership; Workgroups stays its own section and reaches the Governance page only through the seam.
 
 ## 17. Cross-section dependencies
 

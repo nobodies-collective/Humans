@@ -45,7 +45,7 @@ internal sealed class TasksController(
 
         var all = await tasks.GetTasksAsync();
         var open = tasks.Listed(all)
-            .Where(t => !t.IsFinished && t.OpenSlots > 0)
+            .Where(t => t.IsOpen)
             .ToList();
         var teamChoices = TeamsOf(open);
         var statuses = TaskRowFilter.StatusChoices(withFinished: false);

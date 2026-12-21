@@ -409,7 +409,7 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 - **Aggregate-local navs kept:** `Survey.Questions ↔ SurveyQuestion.Survey`, `SurveyQuestion.Options ↔ SurveyQuestionOption.Question`, `SurveyResponse.Answers ↔ SurveyAnswer.Response`. All within Survey-owned tables, so these `.Include`s are legal inside the repository.
 - **Decorator decision — no caching decorator.** Admin-authored, low-traffic, per-invitee writes — not a hot bulk-read path (Issues rationale). Registered as a plain Scoped service.
 - **Cross-domain navs — none.** Survey references Users/Teams by **bare `Guid` FK columns only** (`docs/architecture/design-rules.md`, *No cross-domain joins*), with **no `[Obsolete]` navs and no cross-section EF FK constraints**. The service resolves display data via the cross-section read interfaces and returns DTOs.
-- **Cross-section calls — the public interfaces this section consumes:** `IUserService`, `ITeamService`, `IGovernanceService`, `ITicketService`, `IShiftView`, `IEmailService`, `IEmailPreviewService`, `IAuditLogService`, `IGoogleTranslationService`, `IFileStorage`, `IDataProtectionProvider` (via `ISurveyInviteTokenProvider` and `SurveyPreviewTokenProvider`).
+- **Cross-section calls — the public interfaces this section consumes:** `IUserService`, `ITeamService`, `IGovernanceService`, `ITicketService`, `IShiftView`, `IPermissionService`, `ISystemRoleService`, `ILLMsService`, `IEmailService`, `IEmailPreviewService`, `IAuditLogService`, `IGoogleTranslationService`, `IFileStorage`, `IDataProtectionProvider` (via `ISurveyInviteTokenProvider` and `SurveyPreviewTokenProvider`).
 - **Architecture test** — `tests/Humans.Surveys.Tests/SurveysArchitectureTests.cs` pins the section shape. HUM0025 enforces single-owner table access; cross-section repository injection does not compile, `ISurveyRepository` being internal — a per-consumer allow-list test would only assert absence ([`no-tests-for-absences`](../../../../memory/architecture/no-tests-for-absences.md)).
 
 ### Cross-section read interface
@@ -439,3 +439,21 @@ Response exports (admin CSV/JSON and Backdoor analysis) record `SurveyResponsesE
 The builder delegates audience validation to `SurveyService` on create and update. The controller places the returned team or cutoff error beside its form field without repeating the audience predicates.
 
 `SurveyResponseService` supplies entry answerability, fixed anonymity and public refusal reasons on its context results. It also resolves the visible wizard page and page list without writing response data. Page rendering and wizard posts share the same service-owned answer-window and Asociado-eligibility gate; the controller only renders the result and saves any returned page change to the session. New and resumed sessions select their first visible page when the redirected page renders.
+
+## Demo world
+
+The non-production story creates a Draft and an Open public survey through the
+normal authoring and open workflows. Both contain a required ranked-choice item
+and an optional free-text item on a second page; title, intro, thank-you, prompts
+and options carry all seven supported cultures. These are ordinary anonymous
+preference surveys, never Asociado votes. No invitations, external translation or
+host-setting changes run. Public slugs use the planned survey IDs.
+
+Internal overloads carry the demo runner's captured admin actor and planned ID;
+public request authorization stays unchanged. The story checks the actor's current
+survey-management role. Interrupted creation resumes the same saved definition
+without duplicate creation audits and finishes opening only its unfinished Open
+example. Top-ups preserve completed definitions and tester edits. Reset closes
+only recorded surveys through the normal audited workflow; approval-gate refusals
+and lost management permission leave rows behind. Closed definitions remain as
+normal survey history; there is no demo deletion path.

@@ -70,6 +70,7 @@ Open `/Users/Admin`. Search by name or email, filter by `UserState` (`bare`, `ac
 
 - **Reject** a signup. The action is audited and the human is notified. See [Onboarding](Onboarding.md) for the separate app access and team sync steps.
 - **Suspend** or **Unsuspend**. Suspension requires a note; it revokes Google Workspace access on the next sync and ends current memberships. Unsuspension clears the flag and re-queues access.
+- **Delete on their behalf** (Admin only), for a person who asked by email. It starts the same request as their own Delete my account: the same grace period, they can still cancel, and the audit entry names you.
 - **Add role** or **End role** on the human’s detail page. Each assignment has a start date and an optional end date. Admin and UsersAdmin manage ordinary roles. Only Admin can grant or end Admin. Manage Board seats on `/Governance/Board`. Board alone can read the roster.
 
 Suspend, unsuspend, reject, and role changes are for UsersAdmin and Admin; Board sees the page without those buttons. Every human-admin action writes an audit entry with your user as the actor.
@@ -80,7 +81,15 @@ Suspend, unsuspend, reject, and role changes are for UsersAdmin and Admin; Board
 
 ### Triage the notification inbox
 
-`/Notifications` is your shared "what needs my attention" view. Actionable notifications targeted at you personally appear under **Needs your attention**; work-queue counts (consent reviews pending, applications awaiting your vote, failed Google sync events, and similar) appear as **Work queues** meters below. When a group notification targets all Admins or all Coordinators of a team, **any recipient can resolve it for all** — the resolver's name is shown so no one duplicates work. Informational notifications (team changes, workspace credentials ready, drift fixes) fall under **Informational** (**Recent** in the bell popup). Each row and meter says who it is for ("For the Board", "For Consent Admins"). Opening an item marks it read and takes it off the bell. The bell icon shows a red count for unread actionable items and a green dot for informational-only.
+`/Notifications` is your inbox, with three tabs:
+
+- **Unread** holds what you haven't read yet. Clear items with **Mark read** on a row or **Mark all as read** at the top (**Mark results read** while a search is active). Opening an item with **View →** also marks it read.
+- **My work** lists the work queues that need you, such as pending consent reviews, applications awaiting your vote and failed Google sync events. Each shows a count and who it is for ("For the Board", "For Consent Admins"), and opens the page where the work is done.
+- **History** keeps what you have read for the last 30 days.
+
+The bell shows a red count of unread items, or a red "!" when some items could not be checked. Its popup shows your unread items and a **My work** count. To turn off optional updates, use the link at the bottom of the page.
+
+Operational exceptions do not go to the bell. They appear in the **Problems** panel on `/Admin`, limited to what you can investigate, each with who owns it and one link to fix it. The panel is hidden when all is well, and says when some checks are unavailable.
 
 ### Configure Google sync
 

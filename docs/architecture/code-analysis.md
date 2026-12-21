@@ -18,6 +18,8 @@ Runs during `dotnet build`:
 - `MA0051` - Method is too long
 - `MA0004` - Use `ConfigureAwait(false)`: off repo-wide via `.editorconfig` (ASP.NET Core has no synchronization context to escape)
 - `VSTHRD200` - Use "Async" suffix for async methods: off only under `src/**/Controllers/` (action names are routes), via `.editorconfig`
+- `xUnit1051` - Calls to methods which accept `CancellationToken` should pass `TestContext.Current.CancellationToken`: off under `tests/**.cs` via `.editorconfig` (web requests carry no cancel signal, so tests pass no token)
+- `xUnit1069` - Test methods with a `Timeout` should reference `TestContext.Current.CancellationToken`: off under `tests/**.cs` via `.editorconfig`, with `xUnit1051`
 - `HUM_USER_DISPLAYNAME` - Legacy `User.DisplayName` seeded in test fixtures (account creation/merge/deletion, cached `UserInfo` fallback) — not render-path violations (test projects only, via `tests/Directory.Build.props`)
 
 <!-- /freshness:auto -->

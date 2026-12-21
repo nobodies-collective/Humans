@@ -28,7 +28,7 @@ Pictures help humans recognize one another; the birthday calendar shows upcoming
 **Acceptance Criteria:**
 - Can upload JPEG, PNG, WebP, HEIC/HEIF, or AVIF images (max 20MB; large images are auto-resized)
 - The custom picture is rendered everywhere a profile picture is shown
-- Can remove the custom picture; the shared Human component then uses its canonical fallback picture or initials
+- Can remove the custom picture; the shared Human component shows initials
 - Picture is shown on profile page, team detail pages, and birthday calendar
 - Picture served via dedicated endpoint: cached for a year (`immutable`) when the URL carries its version, otherwise for one hour
 

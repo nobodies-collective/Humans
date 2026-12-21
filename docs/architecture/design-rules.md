@@ -62,7 +62,7 @@ Each service is the exclusive gateway to its data. No component — controller, 
 
 **Services live in `Services/`, repositories in `Data/`.** Business services hold rules, workflow, validation and orchestration and never import EF types; they call their owning repository interface, and when they need cached data they go through their owning caching decorator. Repository implementations live in the section's `Data/`. Every application context is `internal sealed`. The repository interface lives in `Data/` beside its implementation, never under `Contracts/` (HUM0035), and no EF type or `IQueryable` appears under `Contracts/` or in a `.Contracts` leaf (HUM0037). Test projects reach contexts through `InternalsVisibleTo`.
 
-**There is one context per table-owning section, plus the platform context.** Each section's `<Section>DbContext` maps only that section's tables, with its own `__EFMigrationsHistory_<Section>` table and its own `Data/Migrations/` folder; `SystemDbContext` (`src/Humans.Web/Data/`) holds the framework-owned tables no section could plausibly own. Consequences:
+**There is one context per table-owning section, plus the platform context.** Each section's `<Section>DbContext` maps only that section's tables, with its own `__EFMigrationsHistory_<Section>` table and its own `Data/Migrations/` folder; `SystemDbContext` (`Humans.Base/Hosting/`) holds the framework-owned tables no section could plausibly own. Consequences:
 
 - **One design-time factory per context, beside it.** Every `dotnet ef` command therefore needs `--context` ([`no-hand-edited-migrations`](../../memory/architecture/no-hand-edited-migrations.md)).
 - **History-table names are derived, never typed.** `SectionMigrationsHistory.TableFor<TContext>()` (`Humans.Base/Data/`) is the single source for the runtime registration (`AddSectionDbContext`) and the design-time factories.
@@ -294,7 +294,7 @@ Some entities are append-only: new state = new row. **Never add UPDATE or DELETE
 
 - **Invariants live in service code.** No CHECK constraints. `NOT NULL` and unique indexes describe the data; they are not the enforcement.
 - **Uniqueness rests on id columns only.** Never a unique index on a name, slug or user-editable string; seed code finds rows by id. The one exception is the verified sign-in email address.
-- **No concurrency tokens, row versions or locks.** Two people overwriting each other is visible in the audit log, and that is enough here.
+- **No concurrency tokens, row versions or locks.** Two people overwriting each other is visible in the audit log, and that is enough here. Never add one without Peter's explicit approval.
 - **Enums are stored as strings**: `HasConversion<string>()` with a max length, never the int default.
 - **Repositories materialize at their boundary.** Hand-written methods, never an `IQueryable` composed across services.
 - **Judge a storage shape on data-model clarity.** Display concerns such as "slot 1, 2, 3" stay out of it.
@@ -373,8 +373,8 @@ Repositories are **Singleton** because they inject `IDbContextFactory<TContext>`
 A repository derives from `SectionRepository<TContext>` (`Humans.Base.Data`): `RunAsync` runs one query on a fresh context, `InsertAsync` adds and saves, and `CreateDbContextAsync` hands out a context for anything longer.
 
 ```csharp
-internal sealed class ProfileRepository(IDbContextFactory<UsersDbContext> factory)
-    : SectionRepository<UsersDbContext>(factory), IProfileRepository
+internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory)
+    : SectionRepository<UsersDbContext>(factory), IUserRepository
 {
     public async Task<Profile?> GetByUserIdReadOnlyAsync(Guid userId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.Profiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct), ct);

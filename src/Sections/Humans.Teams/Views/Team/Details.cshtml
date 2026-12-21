@@ -389,14 +389,6 @@
                                 <span class="badge bg-warning text-dark">@Model.PendingRequestCount</span>
                             }
                         </a>
-                        @* Roles takes no system team as an owner. *@
-                        @if (Model.CanCurrentUserManage && !Model.IsSystemTeam)
-                        {
-                            <a href="/Roles/@TeamOwner.Kind/@Model.Slug"
-                               class="list-group-item list-group-item-action">
-                                @Localizer["Teams_TeamDetail_ManageRoles"]
-                            </a>
-                        }
                         <a asp-controller="TeamAdmin" asp-action="Roster" asp-route-slug="@Model.Slug" class="list-group-item list-group-item-action"
                            authorize-policy="@PolicyNames.BoardOrAdmin">
                             Roster

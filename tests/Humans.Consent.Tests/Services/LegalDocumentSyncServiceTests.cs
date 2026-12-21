@@ -1,3 +1,7 @@
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
+using Humans.Base.Demo;
+using Humans.Consent.Services.Demo;
 using Humans.Consent.Jobs;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -91,6 +95,96 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
             }),
             Clock,
             NullLogger<LegalDocumentSyncService>.Instance);
+    }
+
+    [HumansFact]
+    public async Task DemoDocument_InterruptedLedger_PreservesInactiveHeader()
+    {
+        var unrelated = await SeedDocumentAsync("Real policy");
+        var id = Guid.NewGuid();
+        var world = DemoWorld(id, interrupt: true);
+        var story = DemoStory(TestConsentCaller.Create(new FakeCurrentUserContext()));
+
+        await FluentActions.Awaiting(() => story.TellAsync(world, CancellationToken.None)).Should().ThrowAsync<IOException>();
+        (await _service.UpdateLegalDocumentAsync(id,
+            new AdminLegalDocumentUpsertRequest("Tester title", _team.Id, false, false, 7, null))).Should().NotBeNull();
+        await story.TellAsync(world, CancellationToken.None);
+        await story.TellAsync(world, CancellationToken.None);
+
+        var row = (await _service.GetLegalDocumentsAsync(null)).Single(d => d.Id == id);
+        row.Name.Should().Be("Tester title");
+        row.IsActive.Should().BeFalse();
+        row.IsRequired.Should().BeFalse();
+        row.CurrentVersion.Should().BeNull();
+        row.LastSyncedAt.Should().BeNull();
+        (await _repository.GetDocumentsAsync(null)).Should().HaveCount(2);
+        (await _repository.GetActiveRequiredDocumentsAsync()).Select(d => d.Id).Should().Equal(unrelated.Id);
+        (await LegalDb.DocumentVersions.CountAsync()).Should().Be(0);
+        (await LegalDb.ConsentRecords.CountAsync()).Should().Be(0);
+        _gitHub.ReceivedCalls().Should().BeEmpty();
+        Notifier.ReceivedCalls().Should().BeEmpty();
+        await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentCreated, "LegalDocument", id,
+            Arg.Any<string>(), _actorUserId);
+
+        await _service.UpdateLegalDocumentAsync(id,
+            new AdminLegalDocumentUpsertRequest("Tester title", _team.Id, false, true, 7, null));
+        await story.RetireAsync(world, CancellationToken.None);
+        await story.RetireAsync(world, CancellationToken.None);
+
+        (await _repository.GetByIdAsync(id))!.IsActive.Should().BeFalse();
+        (await _repository.GetByIdAsync(unrelated.Id))!.IsActive.Should().BeTrue();
+        await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentArchived, "LegalDocument", id,
+            Arg.Any<string>(), _actorUserId);
+        (await _repository.GetDocumentsAsync(null)).Should().HaveCount(2);
+    }
+
+    [HumansFact]
+    public async Task DemoDocument_NamedNonAdmin_CannotBorrowAmbientAdmin()
+    {
+        var ambient = Guid.NewGuid();
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.IsUserAdminAsync(ambient, Arg.Any<CancellationToken>()).Returns(true);
+        _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
+        var caller = new ConsentCaller(new FakeCurrentUserContext().AsUser(ambient), _userService, roles);
+
+        await FluentActions.Awaiting(() => DemoStory(caller).TellAsync(DemoWorld(Guid.NewGuid(), interrupt: false), CancellationToken.None))
+            .Should().ThrowAsync<AccessDeniedException>();
+
+        (await _repository.GetDocumentsAsync(null)).Should().BeEmpty();
+        _gitHub.ReceivedCalls().Should().BeEmpty();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private ConsentDemoStory DemoStory(ConsentCaller caller) => new(new LegalDocumentSyncService(
+        _repository, _gitHub, Notifier, _teamService, _userService, caller, _cache, _audit,
+        Options.Create(new GitHubSettings()), Clock, NullLogger<LegalDocumentSyncService>.Instance));
+
+    private IDemoWorld DemoWorld(Guid plannedId, bool interrupt)
+    {
+        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var world = Substitute.For<IDemoWorld>();
+        world.ActorUserId.Returns(_actorUserId);
+        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), TeamsDemo.TeamKeyPrefix, StringComparison.Ordinal)
+                ? new Dictionary<string, Guid>(StringComparer.Ordinal) { [TeamsDemo.TeamKeyPrefix + "consent"] = _team.Id } : made));
+        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
+            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            var key = call.Arg<string>();
+            var ct = call.Arg<CancellationToken>();
+            if (made.TryGetValue(key, out var existing)
+                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct)) return existing;
+            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(plannedId, ct);
+            if (interrupt)
+            {
+                interrupt = false;
+                throw new IOException("Ledger update interrupted");
+            }
+            made[key] = created;
+            return created;
+        });
+        return world;
     }
 
     [HumansTheory]

@@ -78,7 +78,7 @@ be read gives an error, never a partial comparison.
 
 `/Tickets/Admin/Sales/Recon` shows it for any date range (default the last 30 days, Europe/Madrid days), differences
 only or every order, each row linking to the Humans order and the platform's admin. It is open to Read, Board included:
-checking the money is oversight, and it changes nothing. `TicketReconJob` runs daily at 04:30 over the whole sale (from
+checking the money is oversight, and it changes nothing. `TicketReconJob` runs daily at 04:45 UTC over the whole sale (from
 the first event's ticketing settings to the start of today), so a late refund on an old order is caught too. It logs an error per
 check out of balance or unreadable, an information line per balanced one, and goes on to the next platform when one
 fails. When any check is out of balance or could not run, it queues one email to the ticketing team's mailbox

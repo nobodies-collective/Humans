@@ -100,8 +100,7 @@ the PR introduces it; cite the atom or doc named.
 - **Another section's tables.** A repository, `DbContext`, `DbSet<>` or EF
   config in section A that reads or writes a table section B owns, or a
   nav property / `HasOne` / FK across sections. Cross-section data is an
-  in-memory join through the owning section's public `I<Section>Service`. ([`design-rules.md`, *No cross-domain joins*](../docs/architecture/design-rules.md#no-cross-domain-joins),
-  design-rules.md, *No cross-domain joins*)
+  in-memory join through the owning section's public `I<Section>Service`. ([`design-rules.md`, *No cross-domain joins*](../docs/architecture/design-rules.md#no-cross-domain-joins))
 - **EF entities crossing a boundary.** A public contract interface
   returning an entity, `IQueryable`, or an EF type. ([`design-rules.md`, *Cross-service communication*](../docs/architecture/design-rules.md#cross-service-communication))
 - **Logic in controllers.** Business rules, repository calls or cache calls
@@ -147,7 +146,7 @@ Product constraints, not code shape. A PR that works against one is a
 - **Small scale.** One server, dataset in RAM: no distributed locks or
   coordination, no pagination or query cleverness added for its own sake.
 - **`consent_records` and `audit_log_entries` are append-only.** No UPDATE or
-  DELETE path ([`Consent.md`, *Invariants*](../src/Sections/Humans.Consent/Docs/Consent.md#invariants)).
+  DELETE path ([`design-rules.md`, *Append-only entities*](../docs/architecture/design-rules.md#append-only-entities)).
 - **Google service account authenticates as itself** — no domain-wide
   delegation or impersonation ([`Google.md`, *Invariants*](../src/Sections/Humans.Google/Docs/Google.md#invariants)).
 - **Vendor connector sections stay separate** — Holded, MailerLite and

@@ -49,7 +49,7 @@ internal sealed class TasksTool(TasksMcpKit kit, ITaskService tasks)
 
         var shown = tasks.Listed(all, filter.ToScope())
             .Where(t => filter.Matches(t)
-                && (!openSlotsOnly || (!t.IsFinished && t.OpenSlots > 0))
+                && (!openSlotsOnly || t.IsOpen)
                 && (!mine || t.Assignments.Any(a => a.UserId == access.UserId)));
         return TaskRowOrder.Order(shown).Take(Math.Clamp(limit, 1, MaxItems)).Select(t => TasksMcpKit.Row(t, access)).ToList();
     }

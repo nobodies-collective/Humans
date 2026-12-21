@@ -99,7 +99,7 @@ Each finding: severity (BLOCK / IMPORTANT / NIT), location, what's wrong, propos
    - Conflicts → BLOCK
    - Strictly redundant (verbatim, no new "why"/"how to apply") → NIT, propose deletion or 1-line pointer
 7. **AGENTS.md bloat.** It is paid on every turn (`CLAUDE.md` only imports it). Flag anything that does not apply to every conversation, and any rule stated there in more than one sentence when an atom already carries it → IMPORTANT.
-8. **Stale stub.** `docs/architecture/coding-rules.md` should be a redirect-only stub to `memory/INDEX.md`. Any crept-in content → IMPORTANT.
+8. **Stale stub.** `docs/architecture/coding-rules.md` should only redirect to the docs that hold the rules (`design-rules.md`, `code-analysis.md`, `code-review-rules.md`, `conventions.md`, `database-changes.md`, `memory/INDEX.md`). Any crept-in content → IMPORTANT.
 9. **Stale cross-references.** Grep for `coding-rules.md` references pointing at it for substantive content → IMPORTANT.
 10. **Atom size and home.** An atom well over 100 words, or one a section doc or canonical doc should own, moves there; so do dated quotes and PR history → IMPORTANT.
 11. **Section invariants alignment.** Each `src/Sections/*/Docs/<Section>.md` — dead citations to atoms or design-rules sections → IMPORTANT.
