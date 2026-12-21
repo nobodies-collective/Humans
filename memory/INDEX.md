@@ -255,7 +255,6 @@ Atomic rules. Fetch the body when the description's trigger matches your task. T
 
 ## product/
 
-- [`camp-lead-is-camp-level`](product/camp-lead-is-camp-level.md) — Anything touching camp leads: a camp lead belongs to the camp, not a season. Never scope lead authority to a season or ask whether it should be.
 - [`birthday-not-dob`](product/birthday-not-dob.md) — The system stores birthday (month + day only), not date of birth (which implies year). Use "birthday" in all UI text.
 - [`coolify-build-constraint`](product/coolify-build-constraint.md) — Coolify production deploys strip the `.git` directory from the build context. Use the `SOURCE_COMMIT` build arg instead.
 - [`humans-at-is-third-level`](product/humans-at-is-third-level.md) — humans@nobodies.team is Peter personally, third-level support — never present it as a general contact. Ladder: help button → coordinator/Discord → humans@ last resort.
