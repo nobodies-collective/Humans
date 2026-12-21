@@ -294,8 +294,6 @@ earlier account failures still surface as an aggregate failure. Committed erasur
 confirmation delivery independently of shutdown. Cancellation from the detached cache refresh
 after successful erasure remains a fault with its original exception preserved; refresh after
 incomplete erasure retains the existing best-effort policy that preserves the erasure error.
-- Users, profiles and email addresses are one section: a person's account and profile are never owned apart.
-- Users calls no other section to answer a question about a person; only the shared tools (audit, email, notifications) are exempt.
 - Any signed-in person can see another's name, photo, city and teams, suspended and unapproved people included; notes, suspension reasons and consent status stay with admins.
 
 ## Negative Access Rules
@@ -363,6 +361,8 @@ A lazy per-key cache miss cannot republish its old result after an intervening c
 **Owning services:** `UserService`, `AccountProvisioningService`, `AccountDeletionService`, `AccountMergeService` + `DuplicateAccountService` (the one ordered merge engine and the stateless duplicate detector; `AccountMergeService` is backed by `IAccountMergeRepository` for `user_account_merge_requests` and contributes the `AccountMergeRequests` GDPR slice), `EmailConfirmationService` (the emailed confirmation link: confirms an address, or merges two accounts, for the signed-in account that asked), `ExternalLoginService` (the OAuth-callback decision ladder, kept out of `AccountController` per HUM0031; sole caller of `IUserEmailService.ReconcileOAuthIdentityAsync`) — all in `Humans.Users/Services/`.
 **Owned tables:** `users`, `user_claims`, `user_logins`, `user_tokens`, `roles` (legacy), `user_roles` (legacy), `role_claims` (legacy), `user_account_merge_requests`.
 
+- Users, profiles and email addresses are one section: a person's account and profile are never owned apart.
+- Users calls no other section to answer a question about a person; only the shared tools (audit, email, notifications) are exempt.
 - `UserService`, `AccountProvisioningService` live in `Humans.Users/Services/` and never import `Microsoft.EntityFrameworkCore`. `AccountProvisioningService` does inject `UserManager<User>` per the *Service ownership* exception (Identity owns the password hash / security stamp surface).
 - **Section-only contracts.** Profile-picture reads, duplicate-account scans, email diagnostics and account-merge workflows use internal interfaces and diagnostic/snapshot types under `Services/`. Their scoped registrations, picture erasure gate, merge ordering, audit entries, export shapes and admin authorization are unchanged. `IExternalLoginService` and its result types remain public for Shell; the persisted `AccountMergeRequestStatus` enum stays internal under `Domain/`. Its names and numeric values, required string column and conversion remain unchanged.
 - `IUserRepository` (impl `Humans.Users/Data/Repositories/UserRepository.cs`) owns the SQL surface for `users`. Its `IUserRepository.cs` partial is the surface for `UserEmail` (the Profiles half's table, read/written from the Users half for lookup + OAuth-email lock-step).

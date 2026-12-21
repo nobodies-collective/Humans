@@ -112,13 +112,14 @@ Additionally ..." so the inheritance is visible.
 
 ## Invariants
 
-- <one plain-English sentence that must always be true>
-- ...
+- **<Section>-1.** <one plain-English sentence that must always be true>
+- **<Section>-2.** ...
 
 <!--
 Required. The domain rules a reviewer checks a PR against. Every bullet clears
 the bar in "The invariant bar" below: one plain sentence, true even if the code
 were rewritten, broken only by a bug a member would feel, and not a repo-wide rule.
+Every bullet has an ID: see "Invariant IDs" below.
 Algorithms and workflows go in `Docs/features/`.
 -->
 
@@ -204,10 +205,18 @@ A bullet under `## Invariants` passes all of these, or it does not go in:
 4. **Not already a repo-wide rule.** Localization, cancellation tokens and repository access hold everywhere; don't repeat them per section.
 5. **Says what is true, not what a PR did.** "Remains unchanged", "retains existing behaviour" and "now also" are changelog, not invariants.
 
-Good: "A camp lead belongs to the camp, not to one season."
+Good: "**Camps-1.** A camp lead belongs to the camp, not to one season."
 Bad: "`CampService.SetLeadAsync` retains existing lead semantics and invalidates the season cache with `CancellationToken.None`."
 
 Detailed algorithms and workflows belong in `Docs/features/`, never here.
+
+### Invariant IDs
+
+Each invariant starts with a bold ID: the section's name, a hyphen and a number, as in `Camps-1`. Reviews, issues, tests and other docs cite it by that ID.
+
+- **An ID is permanent.** Never renumber, and never reuse a deleted invariant's number; gaps are fine. Rewording keeps the ID; a different rule gets a new one.
+- **A new invariant takes the next unused number**, wherever it sits in the list. If two branches take the same number, the one merging second changes its own.
+- **A doc without IDs gets them when its invariants are rewritten to the bar**, all at once. Never number only some of them.
 
 ### When to touch the doc
 

@@ -90,7 +90,6 @@ Dev login and all routes under `/Development/Seed` require the dev-auth gate. Th
 - **Every persona except `guest` is marked fake** (`IUserWrite.MarkFakeAsync`) on creation and every sign-in, which keeps them out of Consent's review queue. Guests stay unmarked so onboarding can be tested end to end.
 - **The `no-name` persona is re-blanked on every sign-in** so the onboarding name gate (#812) re-triggers each time.
 - **The `guest` persona is never reused** - each click mints a new profileless account, so parallel testers do not collide.
-- Every shared widget has a card in the component gallery, added or removed with the widget.
 
 ## Negative Access Rules
 
@@ -139,6 +138,7 @@ Nothing depends on Development in the other direction. Shell reaches it twice an
 **Owned tables:** `demo_ledger` (outside Production only).
 **Status:** Own project at `src/Sections/Humans.Development`, with `DevelopmentDbContext` registered outside Production only.
 
+- Every shared widget has a card in the component gallery, added or removed with the widget.
 - `DevelopmentController`, `DevLoginController` and `DevSeedController` are `internal sealed` in `Humans.Development.Controllers`, routed by Shell's `SectionControllerFeatureProvider`.
 - No `Humans.Infrastructure` reference (Scanner's and Cantina's shape, not Debug's): every write goes through another section's published contract.
 - `Contracts/` is an empty folder. Folder-vs-project is decided by where the consumer lives, and there is no compile-time consumer at all.

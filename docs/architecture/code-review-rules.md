@@ -117,6 +117,7 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 ## Section Invariant Bullets
 
 - **Reject a bullet under a section doc's `## Invariants` that describes the PR** ("remains unchanged", "retains existing…", "now also"), **restates a repo-wide rule** (localization, cancellation tokens, repository access), **or dumps implementation, cache or cancellation trivia.** An invariant is one plain-English sentence that would survive a rewrite of the code: [the invariant bar](../sections/SECTION-TEMPLATE.md#the-invariant-bar).
+- **In a doc whose invariants have IDs, reject a new one without an ID, and any renumbered or reused ID**: [invariant IDs](../sections/SECTION-TEMPLATE.md#invariant-ids).
 
 ## Tests Asserting an Absence
 
