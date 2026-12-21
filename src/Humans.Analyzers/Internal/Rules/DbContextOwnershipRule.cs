@@ -167,29 +167,37 @@ internal static class DbContextOwnershipRule
 
         foreach (var member in type.GetMembers())
         {
-            switch (member)
-            {
-                case IFieldSymbol field
-                    when SectionDbContexts.FindReferencedSectionDbContext(field.Type, efDbContext) is { } fieldContext:
-                    return PreferFirst(field.Locations) is { } floc ? (floc, fieldContext) : null;
-
-                case IPropertySymbol prop
-                    when SectionDbContexts.FindReferencedSectionDbContext(prop.Type, efDbContext) is { } propContext:
-                    return PreferFirst(prop.Locations) is { } ploc ? (ploc, propContext) : null;
-
-                case IMethodSymbol method:
-                    if (SectionDbContexts.FindReferencedSectionDbContext(method.ReturnType, efDbContext) is { } retContext)
-                        return PreferFirst(method.Locations) is { } rloc ? (rloc, retContext) : null;
-
-                    foreach (var parameter in method.Parameters)
-                    {
-                        if (SectionDbContexts.FindReferencedSectionDbContext(parameter.Type, efDbContext) is { } paramContext)
-                            return PreferFirst(parameter.Locations) is { } paramLoc ? (paramLoc, paramContext) : null;
-                    }
-                    break;
-            }
+            if (FindMemberReference(member, efDbContext) is { } reference)
+                return reference.Location is { } location ? (location, reference.ContextType) : null;
         }
 
+        return null;
+    }
+
+    private static (Location? Location, INamedTypeSymbol ContextType)? FindMemberReference(
+        ISymbol member, INamedTypeSymbol efDbContext)
+    {
+        switch (member)
+        {
+            case IFieldSymbol field
+                when SectionDbContexts.FindReferencedSectionDbContext(field.Type, efDbContext) is { } fieldContext:
+                return (PreferFirst(field.Locations), fieldContext);
+
+            case IPropertySymbol prop
+                when SectionDbContexts.FindReferencedSectionDbContext(prop.Type, efDbContext) is { } propContext:
+                return (PreferFirst(prop.Locations), propContext);
+
+            case IMethodSymbol method:
+                if (SectionDbContexts.FindReferencedSectionDbContext(method.ReturnType, efDbContext) is { } retContext)
+                    return (PreferFirst(method.Locations), retContext);
+
+                foreach (var parameter in method.Parameters)
+                {
+                    if (SectionDbContexts.FindReferencedSectionDbContext(parameter.Type, efDbContext) is { } paramContext)
+                        return (PreferFirst(parameter.Locations), paramContext);
+                }
+                break;
+        }
         return null;
     }
 
