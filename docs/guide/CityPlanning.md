@@ -28,7 +28,10 @@ These entities back this section: `CityPlanningSettings` (per-event singleton, c
 - **Overview map** (`/CityPlanning`) — authenticated humans view the live full-screen map, with layer toggles for containers and barrio zones and a measuring tool. Read-only.
 - **Barrio map** (`/CityPlanning/BarrioMap`) — where placements are actually drawn and edited. Linked from the overview map for camp leads while placement is Open or in its adjustments-only window, and for map admins at any time.
 - **Container map** (`/CityPlanning/ContainerMap/{eventId}`) — where containers are placed. Containers have their **own** placement phase, separate from barrio placement: unless you are a map admin, you can only open this page while container placement is open and you lead a camp.
-- **Admin panel** (`/CityPlanning/BarrioMap/Admin`) — map admins (Admins, Camps Admins or City Planning team members) upload overlays, export and import GeoJSON. Container admin lives under `/CityPlanning/BarrioMap/Admin/Containers/{eventId}` (**Event placement** on the Admin panel), and that is also where container placement is opened and closed and where **Print placement sheets** prints one A4 delivery sheet per placed container; **All containers** opens the inventory across events. Forcing barrio placement open or closed and setting the barrio placement schedule live on `/Settings#city-planning`; the barrio registration-page markdown is edited per event on the Barrios tab (`/Settings#barrios`).
+- **Admin panel** (`/CityPlanning/BarrioMap/Admin`) — map admins (Admins, Camps Admins or City Planning team members) upload overlays, export and import GeoJSON, and reach the two container pages:
+  - **All containers** opens the inventory across events.
+  - **Event placement** (`/CityPlanning/BarrioMap/Admin/Containers/{eventId}`) opens and closes container placement. **Print placement sheets** there prints one A4 delivery sheet per placed container.
+- **Settings** — the barrio placement schedule, and forcing placement open or closed, live on `/Settings#city-planning`. The barrio registration-page markdown is edited per event on the Barrios tab (`/Settings#barrios`).
 
 Each map is its own full-screen view. On the barrio map, editing, polygon history and the placement-phase card are surfaced through panels inside it. The separate Admin panel is where overlay zones are uploaded.
 

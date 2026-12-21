@@ -81,7 +81,13 @@ Suspend, unsuspend, reject, and role changes are for UsersAdmin and Admin; Board
 
 ### Triage the notification inbox
 
-`/Notifications` is your inbox, with three tabs. **Unread** holds what you haven't cleared yet, with **Mark read** on each row and **Mark all as read** at the top (**Mark results read** while a search is active). **My work** lists the work queues that need you, such as consent reviews pending, applications awaiting your vote and failed Google sync events; each shows who it is for ("For the Board", "For Consent Admins") and a count, and opens the page where the work is done. **History** keeps what you have read for the last 30 days. Opening an item with **View →** marks it read. The bell shows a red count for unread items, or a red "!" when some items could not be checked; the popup shows the same Unread tab and a **My work** count. Anyone signed in can clear their own bell. Optional updates can be turned off from the link at the bottom of the page.
+`/Notifications` is your inbox, with three tabs:
+
+- **Unread** holds what you haven't read yet. Clear items with **Mark read** on a row or **Mark all as read** at the top (**Mark results read** while a search is active). Opening an item with **View →** also marks it read.
+- **My work** lists the work queues that need you, such as pending consent reviews, applications awaiting your vote and failed Google sync events. Each shows a count and who it is for ("For the Board", "For Consent Admins"), and opens the page where the work is done.
+- **History** keeps what you have read for the last 30 days.
+
+The bell shows a red count of unread items, or a red "!" when some items could not be checked. Its popup shows your unread items and a **My work** count. To turn off optional updates, use the link at the bottom of the page.
 
 Operational exceptions do not go to the bell. They appear in the **Problems** panel on `/Admin`, limited to what you can investigate, each with who owns it and one link to fix it. The panel is hidden when all is well, and says when some checks are unavailable.
 
