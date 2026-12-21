@@ -40,7 +40,7 @@ None (`verify-triggers.sh`: repaired 0, unresolved 0).
 
 ## Flagged for human review
 
-See the PR's Needs Peter list; nothing here is decided.
+None open. The sweep's thirteen were answered on nobodies-collective/Humans#1436 and applied in a follow-up.
 
 ## Proposed for review
 

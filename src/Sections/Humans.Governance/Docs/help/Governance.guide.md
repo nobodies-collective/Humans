@@ -13,8 +13,16 @@ Nobodies Collective has a tiered membership structure defined in the estatutos (
 1. Go to the **Governance** page
 2. Review the estatutos to understand the responsibilities
 3. Click **Apply** and select the tier you want
-4. The Board reviews your application and votes
-5. You are notified of the outcome
+4. For **Asociado**, tick at least one of the membership-policy criteria you meet; the Board sees what you ticked
+5. The Board reviews your application and votes
+6. You are notified of the outcome
+
+### Voting in a General Assembly
+
+1. On the **Governance** page, each upcoming or open General Assembly has a card with its agenda
+2. If you are on an open item's voter list, click **Vote now** to vote item by item; each item shows whether you have voted
+3. You can change your ballot until voting closes. Nobody sees the tally before then
+4. When voting closes, a **Results are in** card shows each item's outcome. **See results** shows the totals, and **Your votes** shows how you voted. Nobody else's ballot is ever shown
 
 ### What Happens Automatically
 

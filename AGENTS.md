@@ -68,9 +68,9 @@ Terminology matters here — the full ubiquitous language lives in [`CONTEXT.md`
 - **Shell** means `src/Humans.Web`: chrome, page composition, platform context. Nothing references the Shell.
 - **Board** means the governance body that reviews and votes on tier applications, and that runs the
   association's assembly votes.
-- **Assembly vote** means a binding recorded vote of the Asociados on a motion — Governance's third lane
-  beside tier applications and Board voting: the electorate is frozen at open, the tally is embargoed
-  until close, and the result is stored once. Not the Surveys secret ballot.
+- **Assembly vote** means a binding secret-ballot vote of the Asociados on a motion — Governance's third
+  lane beside tier applications and Board voting: the electorate is frozen at open, the tally is embargoed
+  until close, only totals are ever shown, and the result is stored once. Not a Surveys Asociado vote.
 
 ## The ways to hurt yourself
 

@@ -4,7 +4,6 @@
   src/Sections/Humans.Containers/Authorization/ContainerAuthorizationHandler.cs
   src/Sections/Humans.Containers/Contracts/ContainerOperationRequirement.cs
   src/Sections/Humans.Containers/Controllers/ContainerController.cs
-  src/Sections/Humans.Camps/Humans.Camps.csproj
 -->
 <!-- freshness:flag-on-change
   Polygon edit authorization (lead vs city-planning team vs CampsAdmin), placement-open gating, and history retention rules — review when CityPlanning service/entities/controllers change.
