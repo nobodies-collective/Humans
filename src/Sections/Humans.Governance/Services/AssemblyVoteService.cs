@@ -755,9 +755,9 @@ internal sealed class AssemblyVoteService(
     /// <summary>The one reason a draft is refused, in words for the form; null when it is valid.</summary>
     private string? DraftProblem(AssemblyVoteDraft draft)
     {
+        if (draft.GeneralAssemblyId is null) return "A vote must be an agenda item of a General Assembly.";
         // An out-of-range numeric enum binds silently and falls through to the wrong default — an
         // undefined Kind opens with no options yet counts as ranked. Content locks at open.
-        if (draft.GeneralAssemblyId is null) return "A vote must be an agenda item of a General Assembly.";
         if (!Enum.IsDefined(draft.Kind)) return "The vote kind is not one of the choices.";
         if (!Enum.IsDefined(draft.RequiredMajority)) return "The required majority is not one of the choices.";
         if (!Enum.IsDefined(draft.IndicativeAudience)) return "The indicative audience is not one of the choices.";

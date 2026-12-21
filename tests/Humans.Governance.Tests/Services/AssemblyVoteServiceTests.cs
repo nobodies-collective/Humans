@@ -415,6 +415,16 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
+    public async Task FindDraftProblemAsync_NoAssembly_Refuses()
+    {
+        var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
+        var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []) with { GeneralAssemblyId = null };
+
+        (await _fx.Service.FindDraftProblemAsync(draft))
+            .Should().Be("A vote must be an agenda item of a General Assembly.");
+    }
+
+    [HumansFact]
     public async Task FindDraftProblemAsync_EmptyOfficialText_NamesTheText()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
