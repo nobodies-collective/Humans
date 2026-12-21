@@ -280,6 +280,22 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
                 && a.Definition.SpecialRole == CampSpecialRole.Lead
                 && a.Definition.DeactivatedAt == null, ct), ct);
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> GetLeadUserIdsByCampAsync(
+        CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var campIds = await ctx.Camps.AsNoTracking().Select(c => c.Id).ToListAsync(ct);
+        var leads = (await ctx.CampRoleAssignments.AsNoTracking()
+                .Where(a => a.Definition.SpecialRole == CampSpecialRole.Lead
+                    && a.Definition.DeactivatedAt == null
+                    && a.CampMember.Status == CampMemberStatus.Active)
+                .Select(a => new { a.CampSeason.CampId, a.CampMember.UserId })
+                .Distinct()
+                .ToListAsync(ct))
+            .ToLookup(a => a.CampId, a => a.UserId);
+        return campIds.ToDictionary(id => id, id => (IReadOnlyList<Guid>)[.. leads[id]]);
+    }
+
     public Task AddHistoricalNameAsync(
         CampHistoricalName historicalName, CancellationToken ct = default) =>
         InsertAsync(historicalName, ct);

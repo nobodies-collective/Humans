@@ -178,6 +178,10 @@ internal sealed class CampService(
     public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
         _repo.GetActiveLeadUserIdsAsync(cancellationToken);
 
+    public Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> GetLeadUserIdsByCampAsync(
+        CancellationToken cancellationToken = default) =>
+        _repo.GetLeadUserIdsByCampAsync(cancellationToken);
+
     /// <inheritdoc />
     public Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken cancellationToken = default) =>
         _repo.IsLeadAnywhereAsync(userId, cancellationToken);

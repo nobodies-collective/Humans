@@ -6,7 +6,7 @@ namespace Humans.Teams.Contracts;
 public static class TeamsPermissions
 {
     /// <summary>Manage the team: members, join requests, roles and the page. Teams Admin holds it everywhere.</summary>
-    public const string Manage = "Teams.Manage";
+    public const string Manage = "Team.Manage";
 
     /// <summary>
     /// Manage the team's early-entry grants. Teams Admin and Early Entry Admin hold it everywhere, and whoever holds

@@ -1,3 +1,5 @@
+using Humans.Camps.Authorization;
+using Humans.Permissions.Contracts;
 using Humans.Settings.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -16,7 +18,7 @@ internal sealed class CachingCampService(
     IClock clock,
     ILogger<CachingCampService> logger) : TrackedCache<Guid, CampInfo>("Camp.CampInfo", warmOnStartup: true, logger),
     ICampManagement, ICampLeadDirectory, ICampSeeding, ICampRoleCampAccess, IUserMerge, ICampRoleService, IUserDataContributor,
-    IEventSettingsChangeListener
+    IEventSettingsChangeListener, IOwnerKind, IPermissionSource, IEntityNameContributor
 {
     /// <summary>DI key for the undecorated inner <see cref="ICampManagement"/>.</summary>
     public const string InnerServiceKey = "camp-inner";
@@ -26,6 +28,43 @@ internal sealed class CachingCampService(
     private int _settingsVersion;
     // Years populated by warmup; cold-year reads fall back to the inner service.
     private volatile IReadOnlySet<int>? _warmYears;
+    // Every camp and its leads, stamped with the generation it was read at. Held apart from the projection because a
+    // camp with no season in a warm year is not in it, yet its leads still manage it.
+    private volatile LeadsSnapshot? _leads;
+
+    private sealed record LeadsSnapshot(long Generation, IReadOnlyDictionary<Guid, IReadOnlyList<Guid>> Leads);
+
+    string IOwnerKind.Kind => CampOwner.Kind;
+
+    public long Version => Generation;
+
+    public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
+        [.. (await GetLeadUserIdsByCampAsync(ct)).Keys.Select(id => new OwnerNode(id, ParentId: null, IsActive: true, IsSystem: false))];
+
+    /// <summary>A camp's leads manage it. Camps Admin and Admin hold it on every camp through the permission's admin roles.</summary>
+    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
+        [.. (await GetLeadUserIdsByCampAsync(ct)).SelectMany(camp => camp.Value.Select(userId => new Holding(
+            userId, CampOwner.Of(camp.Key), IsCoordinator: false, [CampsPermissions.Manage], "Camp lead")))];
+
+    public async Task<IReadOnlyDictionary<Guid, EntityName>> ResolveNamesAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        await EnsureWarmedAsync(ct);
+        return Values
+            .Where(camp => ids.Contains(camp.Id) && camp.Seasons.Count > 0)
+            .ToDictionary(camp => camp.Id, camp => new EntityName(
+                camp.Seasons.MaxBy(season => season.Year)!.Name, camp.Slug));
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> GetLeadUserIdsByCampAsync(
+        CancellationToken ct = default)
+    {
+        if (_leads is { } held && held.Generation == Generation) return held.Leads;
+        var generation = Generation;
+        var loaded = await WithInnerAsync(inner => inner.GetLeadUserIdsByCampAsync(ct));
+        _leads = new LeadsSnapshot(generation, loaded);
+        return loaded;
+    }
 
     public async Task<CampInfo?> GetCampBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {

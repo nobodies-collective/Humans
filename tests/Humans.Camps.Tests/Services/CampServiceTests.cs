@@ -18,9 +18,7 @@ using NodaTime;
 using NSubstitute;
 using Humans.Users.Contracts;
 using Humans.Audit.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
-using System.Security.Claims;
 
 namespace Humans.Camps.Tests.Services;
 
@@ -209,7 +207,7 @@ public sealed class CampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task CachedCamp_PriorSeasonLead_CanManagePendingRenewal()
+    public async Task CachedCamp_PriorSeasonLead_HoldsManage()
     {
         await SeedSettingsAsync();
         await SeedSpecialDefinitionAsync(CampSpecialRole.Lead);
@@ -234,17 +232,15 @@ public sealed class CampServiceTests : CampsTestHarness
         camp.Seasons.Single(s => s.Year == 2026).LeadUserIds.Should().BeEmpty();
         (await cached.GetCampByIdAsync(created.Id)).Should().BeSameAs(camp);
 
-        _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        var handler = new CampAuthorizationHandler(cached, _userService);
-        foreach (var (viewerId, allowed) in new[] { (leadId, true), (Guid.NewGuid(), false) })
-        {
-            var viewer = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "test"));
-            var context = new AuthorizationHandlerContext([CampOperationRequirement.Manage], viewer, camp);
-            await handler.HandleAsync(context);
-            context.HasSucceeded.Should().Be(allowed);
-        }
+        var dormant = (await _service.As(Caller, Guid.NewGuid()).CreateCampAsync("Dormant Camp", "dormant@example.com",
+            "+34600000001", null, null, false, 1, MakeSeasonData(), null, Event2025.Id)).Value!;
+
+        // The 2025 lead holds Manage on the camp, and so does the lead of a camp with no season in a warm year.
+        (await cached.GetOwnersAsync()).Select(o => o.Id).Should().BeEquivalentTo([created.Id, dormant.Id]);
+        var holdings = await cached.GetHoldingsAsync();
+        holdings.Should().Contain(h => h.UserId == leadId && h.Owner == CampOwner.Of(created.Id)
+            && !h.IsCoordinator && h.Keys.SequenceEqual(new[] { CampsPermissions.Manage }));
+        holdings.Select(h => h.Owner!.Id).Should().BeEquivalentTo([created.Id, dormant.Id]);
     }
 
     [HumansTheory]

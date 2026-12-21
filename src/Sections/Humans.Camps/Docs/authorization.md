@@ -26,10 +26,14 @@ Both POSTs require an anti-forgery token. A named camp lead sees pending declara
 
 The system-wide `FreeCamping.Manage` permission covers Free Camping resources and private free camper declarations. The permission has no default role assignments. System Admin inherits it from the permission engine. Named camp management remains separate.
 
+## Camp.Manage
+
+`Camp.Manage` is held on one camp: a camp's active leads (any season) hold it on their camp, and Camps Admin and Admin hold it on every camp. `CampOperationRequirement.Manage` asks `IPermissionService` for it, so a Camps Admin claim alone no longer decides; the permission engine does. A stale cookie of a merged account holds nothing. `SubmitEvent` is not a permission and stays a check on the camp's lead and workshop-lead fields.
+
 ## Resource-Based Authorization Handler
 
 | Handler | Requirement | Resource | Path |
 |---|---|---|---|
-| `CampAuthorizationHandler` | `CampOperationRequirement` (`Manage`, `SubmitEvent`) | `CampInfo` / `Camp` entity / camp id (`Guid`) | `Authorization/CampAuthorizationHandler.cs` (registered in `Section.cs`) |
+| `CampAuthorizationHandler` | `CampOperationRequirement` (`Manage` reads `Camp.Manage`, `SubmitEvent`) | `CampInfo` / `Camp` entity / camp id (`Guid`) | `Authorization/CampAuthorizationHandler.cs` (registered in `Section.cs`) |
 
 `CampsPolicies.Compliance` is a composite policy (`CampComplianceAccessHandler`, `Authorization/CampComplianceAccessHandler.cs`, registered in this section's `Section.cs` / `Section.cs`) — it short-circuits for CampsAdmin/Board/Admin and otherwise admits any team/sub-team coordinator via `IShiftService.GetCoordinatorTeamIdsAsync`, gating only the read-only Barrios compliance matrix.

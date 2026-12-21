@@ -19,6 +19,7 @@ internal static class RoleKeyDefaultsHandover
     /// </summary>
     internal static readonly IReadOnlyList<(string Role, string PermissionKey)> Defaults =
     [
+        ("CampsAdmin", "Camp.Manage"),
         ("EarlyEntryAdmin", "EarlyEntry.Manage"),
         ("EarlyEntryAdmin", "EarlyEntry.View"),
         ("FinanceAdmin", "Budget.Manage"),
@@ -31,7 +32,7 @@ internal static class RoleKeyDefaultsHandover
         ("TeamsAdmin", "EarlyEntry.Manage"),
         ("TeamsAdmin", "Google.Manage"),
         ("TeamsAdmin", "Store.Manage"),
-        ("TeamsAdmin", "Teams.Manage"),
+        ("TeamsAdmin", "Team.Manage"),
     ];
 
     private static readonly string Missing = $"""
