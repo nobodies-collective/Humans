@@ -1,3 +1,7 @@
+using Humans.Base.Demo;
+using Humans.Rideshare.Services.Demo;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Humans.Rideshare.Contracts;
 using Humans.Base.Authorization;
 using System.Collections;
@@ -26,6 +30,120 @@ namespace Humans.Rideshare.Tests.Services;
 /// </summary>
 public sealed class RideshareServiceTests : RideshareTestHarness
 {
+    [HumansFact]
+    public async Task DemoBoard_InterruptedTopUp_PreservesOwnedPostings()
+    {
+        await SeedSettingsAsync();
+        var unrelatedTrip = await SeedTripAsync(SeedUser("Other driver"));
+        var unrelatedRequest = await SeedRequestAsync(SeedUser("Other rider"));
+        var crowd = new Dictionary<string, Guid>(StringComparer.Ordinal)
+        {
+            [DemoCast.HumanKey(11)] = SeedUser("Demo driver"),
+            [DemoCast.HumanKey(12)] = SeedUser("Demo inbound rider"),
+            [DemoCast.HumanKey(13)] = SeedUser("Demo outbound rider"),
+        };
+        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var world = Substitute.For<IDemoWorld>();
+        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
+                ? crowd : made.Where(pair => pair.Key.StartsWith(call.Arg<string>(), StringComparison.Ordinal))
+                    .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal)));
+        var interrupt = true;
+        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
+            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            var key = call.Arg<string>();
+            var ct = call.Arg<CancellationToken>();
+            if (made.TryGetValue(key, out var existing)
+                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct))
+                return existing;
+            if (!planned.TryGetValue(key, out var id)) planned[key] = id = Guid.NewGuid();
+            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
+            if (interrupt)
+            {
+                interrupt = false;
+                throw new IOException("Ledger update interrupted");
+            }
+            made[key] = created;
+            return created;
+        });
+        var inner = NewService();
+        var services = new ServiceCollection();
+        services.AddKeyedScoped<IRideshareService>(CachingRideshareService.InnerServiceKey, (_, _) => inner);
+        await using var provider = services.BuildServiceProvider();
+        var cached = new CachingRideshareService(provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<CachingRideshareService>.Instance);
+        var originalSettings = (await cached.GetSnapshotAsync(EventId)).Settings;
+        RouteProvider.GetRouteGeoJsonAsync(Arg.Any<IReadOnlyList<GeoPoint>>(), Arg.Any<CancellationToken>())
+            .Returns((string?)null);
+        var story = new RideshareDemoStory(cached, BurnSettings);
+
+        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        interrupted.Should().BeOfType<IOException>();
+        var pendingId = planned.Values.Single();
+        await using (var edited = OpenContext())
+        {
+            var trip = await edited.Trips.SingleAsync(t => t.Id == pendingId);
+            trip.CapacityNote = "Tester note";
+            await edited.SaveChangesAsync();
+        }
+        cached.EventSettingsChanged(EventId);
+        await story.TellAsync(world, CancellationToken.None);
+        await story.TellAsync(world, CancellationToken.None);
+
+        made.Should().HaveCount(4);
+        var snapshot = await cached.GetSnapshotAsync(EventId);
+        snapshot.Settings.Should().Be(originalSettings);
+        var trips = snapshot.Trips.Where(t => made.ContainsValue(t.Id)).ToArray();
+        trips.Should().HaveCount(2);
+        trips.Single(t => t.Id == pendingId).CapacityNote.Should().Be("Tester note");
+        trips.Should().OnlyContain(t => t.UserId == crowd[DemoCast.HumanKey(11)] && t.IsJoinable && t.RouteGeoJson == null);
+        trips[0].LinkedTripId.Should().Be(trips[1].Id);
+        trips[1].LinkedTripId.Should().Be(trips[0].Id);
+        snapshot.Requests.Count(r => made.ContainsValue(r.Id)).Should().Be(2);
+        await AuditLog.Received(1).LogAsync(RideshareAuditActions.RideshareOfferCreated, nameof(RideshareTrip),
+            Arg.Any<Guid>(), Arg.Any<string>(), crowd[DemoCast.HumanKey(11)]);
+        await RouteProvider.Received(2).GetRouteGeoJsonAsync(Arg.Any<IReadOnlyList<GeoPoint>>(), Arg.Any<CancellationToken>());
+        Notifications.ReceivedCalls().Should().BeEmpty();
+
+        await story.RetireAsync(world, CancellationToken.None);
+        await story.RetireAsync(world, CancellationToken.None);
+
+        var retired = await cached.GetSnapshotAsync(EventId);
+        retired.Trips.Where(t => made.ContainsValue(t.Id)).Should().OnlyContain(t => t.Status == TripStatus.Cancelled);
+        retired.Requests.Where(r => made.ContainsValue(r.Id)).Should().OnlyContain(r => r.Status == RequestStatus.Cancelled);
+        retired.Trips.Single(t => t.Id == unrelatedTrip.Id).Status.Should().Be(TripStatus.Active);
+        retired.Requests.Single(r => r.Id == unrelatedRequest.Id).Status.Should().Be(RequestStatus.Active);
+        retired.Settings.Should().Be(originalSettings);
+        await AuditLog.Received(2).LogAsync(RideshareAuditActions.RideshareOfferCancelled, nameof(RideshareTrip),
+            Arg.Any<Guid>(), Arg.Any<string>(), crowd[DemoCast.HumanKey(11)]);
+        await using var stored = OpenContext();
+        (await stored.Trips.CountAsync()).Should().Be(3);
+        (await stored.Requests.CountAsync()).Should().Be(3);
+        (await stored.Settings.CountAsync()).Should().Be(1);
+    }
+
+    [HumansFact]
+    public async Task DemoBoard_UnconfiguredEvent_LeavesSettingsUntouched()
+    {
+        var services = new ServiceCollection();
+        services.AddKeyedScoped<IRideshareService>(CachingRideshareService.InnerServiceKey, (_, _) => NewService());
+        await using var provider = services.BuildServiceProvider();
+        var cached = new CachingRideshareService(provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<CachingRideshareService>.Instance);
+        var world = Substitute.For<IDemoWorld>();
+
+        await new RideshareDemoStory(cached, BurnSettings).TellAsync(world, CancellationToken.None);
+
+        await using var stored = OpenContext();
+        (await stored.Settings.CountAsync()).Should().Be(0);
+        (await stored.Trips.CountAsync()).Should().Be(0);
+        (await stored.Requests.CountAsync()).Should().Be(0);
+        world.Received(1).Report(Arg.Is<string>(line => line.Contains("configure", StringComparison.Ordinal)));
+        RouteProvider.ReceivedCalls().Should().BeEmpty();
+    }
+
     public enum MissingMutationTarget
     {
         UpdateOffer,
