@@ -110,7 +110,7 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
 | CreatedAt / UpdatedAt | Instant | Stamped by the repository upsert |
 
 **Indexes / constraints:** PKs only — every row rule below is service-enforced
-(`memory/architecture/db-enforcement-minimal.md`).
+(`docs/architecture/design-rules.md`, *Storage rules*).
 
 Own `SettingsDbContext`, migrations under `Data/Migrations/`, history table
 named by `SectionMigrationsHistory.TableFor`.

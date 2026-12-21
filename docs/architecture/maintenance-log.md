@@ -2,7 +2,7 @@
 
 Tracks when recurring maintenance jobs last ran.
 
-**The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log ([`maintenance-log-update`](../../memory/process/maintenance-log-update.md)).
+**The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log.
 
 **Notes are one line: current state + links.** Run narrative belongs in the run's PR body (or the
 job's own per-run file, e.g. `docs/health/runs/`) — never in this table. A job that opens no PR

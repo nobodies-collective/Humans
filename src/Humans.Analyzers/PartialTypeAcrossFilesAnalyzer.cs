@@ -9,7 +9,7 @@ namespace Humans.Analyzers;
 /// HUM0046: a hand-written type lives in one file. <c>partial</c> exists for generated code
 /// (<c>[GeneratedRegex]</c>, <c>[LoggerMessage]</c>, EF designers, Razor); slicing a hand-written
 /// class across files hides a god class instead of splitting it
-/// (memory/architecture/one-service-class-no-helpers.md).
+/// (docs/architecture/design-rules.md#controllers-services-and-urls).
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PartialTypeAcrossFilesAnalyzer : DiagnosticAnalyzer
@@ -20,7 +20,7 @@ public sealed class PartialTypeAcrossFilesAnalyzer : DiagnosticAnalyzer
         id: DiagnosticId,
         title: "Hand-written type declared across several files",
         messageFormat: "'{0}' is declared in {1} hand-written files; a type lives in one file — fold it back, or split " +
-                       "a real job out into its own service (memory/architecture/one-service-class-no-helpers.md)",
+                       "a real job out into its own service (docs/architecture/design-rules.md#controllers-services-and-urls)",
         category: AnalyzerCategories.Structure,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,

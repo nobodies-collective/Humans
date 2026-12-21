@@ -76,7 +76,15 @@ Then read production's logs through the Humans MCP: `hello` must name Production
 
 ### 8. Discord notes
 
-Draft the member-facing notes per [`discord-release-notes-format`](../../../memory/process/discord-release-notes-format.md), as one copy-paste block. Peter posts them.
+Draft the member-facing notes as one copy-paste Markdown block. Peter posts them. Use this format for any request for Discord release notes.
+
+- Header: `**🚀 Humans update — YYYY-MM-DD**`.
+- For regular members: lead with what they can see and use. Admin changes go lower and briefer.
+- Rewrite commit subjects as plain benefits ("You can now pay camp orders with SEPA…"). No SHAs, issue or PR numbers, or section names from the code.
+- Skip docs, refactors and tests. A closing "🔧 Under the hood" bullet or two may sum up invisible work.
+- Group under emoji headers by area (🛒 Store & payments, 📅 Shifts & events, 🎟️ Tickets & door, 🧭 Admin & navigation); never force an empty one.
+- 2,000 characters at most, Discord's cap. Cut admin and under-the-hood items first.
+- Event naming follows [`CONTEXT.md`](../../../CONTEXT.md#words-people-see).
 
 ## What this skill does not do
 

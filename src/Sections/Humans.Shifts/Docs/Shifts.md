@@ -134,7 +134,7 @@ The GDPR `VolunteerBuildStatuses` export includes camp-setup dates, notes, chang
 
 **Indices:** PK on `Id`; unique on `(UserId, EventSettingsId)` (one row per volunteer per event).
 
-**FK rules:** Bare `Guid UserId` (no nav property — cross-section, per `memory/architecture/no-cross-section-ef-joins.md`). `EventSettingsId` is a same-section FK with cascade delete; deleting an event removes its build statuses.
+**FK rules:** Bare `Guid UserId` (no nav property — cross-section, per `docs/architecture/design-rules.md`, *No cross-domain joins*). `EventSettingsId` is a same-section FK with cascade delete; deleting an event removes its build statuses.
 
 **Write paths:**
 

@@ -100,10 +100,9 @@ the PR introduces it; cite the atom or doc named.
 - **Another section's tables.** A repository, `DbContext`, `DbSet<>` or EF
   config in section A that reads or writes a table section B owns, or a
   nav property / `HasOne` / FK across sections. Cross-section data is an
-  in-memory join through the owning section's public `I<Section>Service`. (`no-cross-section-ef-joins`,
-  design-rules.md, *No cross-domain joins*)
+  in-memory join through the owning section's public `I<Section>Service`. ([`design-rules.md`, *No cross-domain joins*](../docs/architecture/design-rules.md#no-cross-domain-joins))
 - **EF entities crossing a boundary.** A public contract interface
-  returning an entity, `IQueryable`, or an EF type. (`service-read-no-ef`)
+  returning an entity, `IQueryable`, or an EF type. ([`design-rules.md`, *Cross-service communication*](../docs/architecture/design-rules.md#cross-service-communication))
 - **Logic in controllers.** Business rules, repository calls or cache calls
   in a controller; it should only parse, call a service, and format.
 - **Caching on the wrong layer.** A cache wrapping a repository instead of
@@ -116,7 +115,7 @@ the PR introduces it; cite the atom or doc named.
 - **Hardcoded user-facing strings** outside admin-only pages
   (`localization-admin-exempt`).
 - **Dates.** `DateTime`, `DateOnly` or `TimeOnly` in new code instead of
-  NodaTime `Instant`/`LocalDate` (`nodatime-for-dates`).
+  NodaTime `Instant`/`LocalDate` ([`conventions.md`, *Date/Time Formatting*](../docs/architecture/conventions.md#datetime-formatting)).
 - **Migrations.** A migration in the wrong section's context, a hand-edited
   or `migrationBuilder.Sql()` migration, or an edited/removed shipped one.
 - **Comments that add nothing.** A new or edited comment that restates the
@@ -124,7 +123,7 @@ the PR introduces it; cite the atom or doc named.
   stated elsewhere, or is wrong (`comments-earn-their-place`).
 - **Copying debt.** New code modelled on something carrying
   `[Grandfathered]`, `[Obsolete]` or a baseline entry — debt is never
-  precedent. A new `[DontFix]` from anyone but Peter (`no-analyzer-suppressions`).
+  precedent. A new `[DontFix]` from anyone but Peter ([`code-analysis.md`, *Guardrail policy*](../docs/architecture/code-analysis.md#guardrail-policy)).
 - **New or reshaped views.** A new or reshaped `.cshtml` that skips the shared
   components (`<page-header>`, `_Table` with `.Empty(...)`, `<status-badge>`,
   `<empty-state>`, `<vc:human>`) or breaks `read`-tagged rules in
@@ -143,16 +142,16 @@ Product constraints, not code shape. A PR that works against one is a
   Any path that routes volunteers through it, or gates volunteer access on
   it, is wrong.
 - **No concurrency tokens.** No `IsConcurrencyToken()`, `[ConcurrencyCheck]`
-  or row versioning (`no-concurrency-tokens`).
+  or row versioning ([`design-rules.md`, *Storage rules*](../docs/architecture/design-rules.md#storage-rules)).
 - **Small scale.** One server, dataset in RAM: no distributed locks or
   coordination, no pagination or query cleverness added for its own sake.
 - **`consent_records` and `audit_log_entries` are append-only.** No UPDATE or
-  DELETE path (`consent-record-immutable`).
+  DELETE path ([`design-rules.md`, *Append-only entities*](../docs/architecture/design-rules.md#append-only-entities)).
 - **Google service account authenticates as itself** — no domain-wide
-  delegation or impersonation (`google-service-account-bare-auth`).
+  delegation or impersonation ([`Google.md`, *Invariants*](../src/Sections/Humans.Google/Docs/Google.md#invariants)).
 - **Vendor connector sections stay separate** — Holded, MailerLite and
   Google are never merged into their consumers
-  (`vendor-connectors-own-sections`).
+  ([`design-rules.md`, *Layers and projects*](../docs/architecture/design-rules.md#layers-and-projects)).
 
 ## Budget
 

@@ -89,7 +89,7 @@ None.
   index-filtered; a cache buys nothing (the no-decorator shape).
 - **Predicate-pushed reads, not load-into-RAM**: `audit_log` is the one unbounded, ever-growing
   table; the repository keeps `Where`-at-the-database reads as a sanctioned exception to
-  `no-linq-at-db-layer`.
+  [`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules).
 - **No FK or nav on the id columns**: `ActorUserId`, `SubjectId`, `TargetId` are bare
   cross-section Guids; names come from the contributor fan-out, not a join.
 - **Admin pages stay English**: the `/Audit` page adds no resource keys.

@@ -177,6 +177,10 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 - `/api/backdoor/finance/expense-reports` lists exactly the key owner's `/Expenses/Review` queue, as Expenses scopes it, narrowed by `year`/`status`. A report or attachment outside the owner's view is a 403 (Expenses throws `AccessDeniedException`), not a 404 — unlike Issues, a machine caller here is told a resource exists but is denied, since the finance-wide routes already disclose that much.
 - Every `PATCH /api/backdoor/issues/{id}/*` answers the same way whichever field moved: `{success:true}`, 404 for a missing item, 422 carrying the service's reason for a rejected change.
 - Issues mutations map owner-section results to 404 for missing/inaccessible issues, 422 for rule refusals, and 500 for dependency failures. Comment posting uses an explicit missing result. Exceptions and their diagnostic text never select 404/422 or enter the response body.
+- What leaves about a person through MCP or the API is the same for every caller, Admin included: burner name and id, public profile text, contact details they show to all active members, and their activity. Never private contact fields or emails, legal name, birthday, health, emergency contact, or anything else not listed.
+- The one exception: `holded_accounts`, `sepa_transfers` and `creditor_ledger` return the legal name Holded holds. No email, phone, address or tax code, and no other tool, without Peter saying so.
+- Apart from personal data held back, the API and the MCP tools return what the same person sees in the browser.
+- A person's tool list holds only the tools they may use: a read for everyone who can see that data in the browser, a write only for people allowed to make it.
 
 - **Demo key states.** Outside Production, `BackdoorDemoStory` creates active, expired and revoked sample rows for the eligible person who initiated the run. The same owner/manager check, eligibility, generation, hashing and audit path applies. The active sample is capped at twelve hours; the cap can only shorten the role's normal lifetime. Other samples expire at creation, with one also revoked through the normal action. Plaintext stays inside the key service and is never returned by the demo helper. Planned IDs preserve rows after an interrupted ledger update; top-up retains tester changes and naturally aged samples. Reset revokes only the recorded keys and retains their history. Ineligible initiators are reported without creating keys.
 
@@ -257,3 +261,10 @@ None. No other section consumes Backdoor; its whole surface is HTTP, and its ser
 - Rotation changes the old row's revocation fields and inserts its replacement in one repository `SaveChangesAsync` call. A concurrent or already-revoked old key writes neither row, so a failed rotation never strands its owner without a credential.
 - **Decorator decision** — no caching decorator. Key lookups are one indexed hash probe per API request at a handful of requests per minute, and a cache would have to be invalidated on every revoke to stay correct about the thing that matters most.
 - **Display stitching** — `IUserService.GetUserInfosAsync`.
+
+### Adding an MCP tool
+
+- Works first, tokens second: one tool per audience per section, with an `action` parameter, never one per button.
+- Terse schemas, Markdown results, only the fields an agent needs. Give the schema tokens before and after in the PR. Raising a budget in `McpToolBudgetTests` is Peter's call.
+- Build the response from a type that names only allowed fields; never serialize `UserInfo` or a service DTO whole. Search results carry no match field or snippet, which could quote a private field. Test that a person with private data returns none of it.
+- Gate the tool class with the narrowest policy that admits exactly its audience. Derive the audience from the browser page; don't ask Peter.

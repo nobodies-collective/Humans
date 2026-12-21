@@ -360,12 +360,12 @@ Rules that are this app's own, with where each is written down:
 | Rules | From |
 |---|---|
 | R2, R5, R9, R15, R16, R41, R58, R74, R75, R84, R89 | [`DESIGN.md`](DESIGN.md) |
-| R66 | [`CONTEXT.md`](../../CONTEXT.md), [`humans-terminology`](../../memory/product/humans-terminology.md) |
+| R66 | [`CONTEXT.md`, *Words people see*](../../CONTEXT.md#words-people-see) |
 | R70 | [`localization-admin-exempt`](../../memory/code/localization-admin-exempt.md) |
 | R71 | [`burnername-is-the-display-name`](../../memory/architecture/burnername-is-the-display-name.md) |
-| R72 | [`datetime-format-single-home`](../../memory/architecture/datetime-format-single-home.md), [`machine-text-is-invariant`](../../memory/code/machine-text-is-invariant.md) |
-| R73 | [`no-recomputing-a-pure-function-in-a-view`](../../memory/code/no-recomputing-a-pure-function-in-a-view.md), [`no-hallucinated-content`](../../memory/code/no-hallucinated-content.md) |
-| R76 | [`no-one-off-styling-in-views`](../../memory/code/no-one-off-styling-in-views.md) |
+| R72 | [`conventions.md`, *Date/Time Formatting*](../architecture/conventions.md#datetime-formatting), [`machine-text-is-invariant`](../../memory/code/machine-text-is-invariant.md) |
+| R73 | [`design-rules.md`, *DTO and view model boundary*](../architecture/design-rules.md#dto-and-view-model-boundary), [`no-hallucinated-content`](../../memory/code/no-hallucinated-content.md) |
+| R76 | [`DESIGN.md`, *Layout*](DESIGN.md#layout) |
 | R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055) |
 | R88, R90 | How the rules are used: plan first, and feed findings back into this file |
 | R91 | Previews are cloned from QA and show real members |

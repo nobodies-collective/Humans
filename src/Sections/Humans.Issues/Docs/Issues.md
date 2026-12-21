@@ -32,7 +32,7 @@ In-app issue tracker (bugs, features, questions) with screenshots, role-routed t
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| ReporterUserId | Guid | No FK, no nav property — bare column (`memory/architecture/no-cross-section-ef-joins.md`). |
+| ReporterUserId | Guid | No FK, no nav property — bare column (`docs/architecture/design-rules.md`, *No cross-domain joins*). |
 | Section | string? | A declared queue key (`IssueSectionRouting.AllKnownSections`) or null. Max 64. Indexed. |
 | Category | IssueCategory | Bug, Feature, Question. Stored as string (max 32). |
 | Title | string | Issue title (max 200) |
@@ -54,7 +54,7 @@ In-app issue tracker (bugs, features, questions) with screenshots, role-routed t
 
 **Indexes:** `Status`, `CreatedAt`, `ReporterUserId`, `AssigneeUserId`, `Section`, `(Section, Status)`.
 
-**Cross-section FKs:** none. `ReporterUserId`, `AssigneeUserId`, `ResolvedByUserId` are bare `Guid`/`Guid?` columns — no `HasOne<User>()`, no delete behavior, nothing for EF to join across (`memory/architecture/no-cross-section-ef-joins.md`). Application code stitches display names via `IUserService.GetUserInfosAsync`.
+**Cross-section FKs:** none. `ReporterUserId`, `AssigneeUserId`, `ResolvedByUserId` are bare `Guid`/`Guid?` columns — no `HasOne<User>()`, no delete behavior, nothing for EF to join across (`docs/architecture/design-rules.md`, *No cross-domain joins*). Application code stitches display names via `IUserService.GetUserInfosAsync`.
 
 ### IssueComment
 
@@ -188,7 +188,7 @@ Known area labels in the member submission form, issue list and detail view use 
 - Handler-reply emails skip missing or tombstoned reporters even when an address remains readable. The committed comment and any requested resolution remain saved; live merged recipients still use the survivor’s email.
 - Reporter comment emails use the same `UserInfo` snapshot for canonical email, name and supported culture; no second email-only lookup.
 - **Auth:** `ISystemRoleService` — used by the section-routing logic to fan out notifications to the set of users who currently hold a role mapped to the issue's `Section`.
-- **Email:** transport only. Issues owns its one template — `IssuesEmails` (internal) builds the `EmailMessage` from Issues' own `Issues_Email_*` keys in `IssuesResource`, rendered in the recipient's culture via `CultureScope`, and `IssuesEmailPreviews` (`IEmailPreviewContributor`, registered in `Section.Register`) lists it at `/Email/EmailPreview` (`memory/architecture/email-templates-live-in-sender.md`, peterdrier/Humans#1651). `IEmailService.SendAsync` with `IssuesEmails.IssueComment` — comment-thread emails (queued through the outbox in production).
+- **Email:** transport only. Issues owns its one template — `IssuesEmails` (internal) builds the `EmailMessage` from Issues' own `Issues_Email_*` keys in `IssuesResource`, rendered in the recipient's culture via `CultureScope`, and `IssuesEmailPreviews` (`IEmailPreviewContributor`, registered in `Section.Register`) lists it at `/Email/EmailPreview` (`src/Sections/Humans.Email/Docs/Email.md`, *Concepts*, peterdrier/Humans#1651). `IEmailService.SendAsync` with `IssuesEmails.IssueComment` — comment-thread emails (queued through the outbox in production).
 - **Notifications:** `INotificationEmitter` and `INotificationAutoResolve`. Its sources are declared in `IssuesNotificationSources` (`src/Sections/Humans.Issues/IssuesNotificationSources.cs`), one `NotificationSourceDefinition` each: `IssueAssignmentPrompt` (actionable, to the assignee: an issue assigned to them; resolved when the assignment changes, moves or the issue goes terminal); `IssueDecisionNotice` (informational, to the reporter: a terminal decision). `IssueSubmitted`, `IssueComment`, `IssueStatusChanged` and `IssueAssigned` stay declared as retired.
 - **Audit Log:** `IAuditLogService.LogAsync` for writes and `IAuditViewerService.GetFilteredAsync` for the thread read — every mutation (`IssuesAuditActions.IssueCreated`, `IssuesAuditActions.IssueStatusChanged`, `IssuesAuditActions.IssueAssigneeChanged`, `IssuesAuditActions.IssueSectionChanged`, `IssuesAuditActions.IssueGitHubLinked`).
 - **GDPR:** implements `IUserDataContributor` to export the user's reported issues and their threads under `IssuesService.Issues`. Their own comments on other people's issues are exported separately under `IssuesService.IssueComments`, with only comment content, timestamp and issue reference; other authors' comments and issue submission context are excluded. Both slices recognize merged account IDs and include each issue/comment once. `EraseForUserAsync` deletes own issues and detaches authorship on comments retained in other people's threads; each slice declares that existing erasure behavior.

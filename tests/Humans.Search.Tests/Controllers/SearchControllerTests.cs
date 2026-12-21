@@ -18,7 +18,7 @@ namespace Humans.Search.Tests.Controllers;
 
 /// <summary>
 /// <see cref="SearchController"/> owns two things the service deliberately does not:
-/// display ordering (memory/architecture/display-sort-in-controllers.md) and view-model
+/// display ordering (docs/architecture/design-rules.md#controllers-services-and-urls) and view-model
 /// assembly. Everything else on this page is a pass-through, so that is what is pinned here.
 /// </summary>
 public sealed class SearchControllerTests

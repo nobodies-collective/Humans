@@ -121,7 +121,7 @@ too: no other section calls them. The SEPA methods,
 screens, so also not cross-section surface. `BookSepaTransferAsync` is marked
 `[ExternalWrite]` and takes no `CancellationToken`: it posts payments to Holded
 and has to finish once it has started
-([`cancellation-token-propagation`](../../../../memory/architecture/cancellation-token-propagation.md)).
+([`design-rules.md`, *Cancellation*](../../../../docs/architecture/design-rules.md#cancellation)).
 Reads go sync-then-mirror through `IHoldedService`:
 `SyncBankMovementsAsync` / `GetBankMovementsAsync` (find and match the bank line; `GET /Finance/Sepa`
 reads the mirror without syncing), `SyncAccountLedgerAsync` / `GetLedgerLinesAsync` (balance and what

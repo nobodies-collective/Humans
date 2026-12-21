@@ -137,14 +137,14 @@ All five answered by Peter on 2026-09-16 and applied on this branch, except wher
 5. ~~**Workgroups is absent from the repo-wide ledgers.**~~ **Answered: do not add.** "Sections are
    independent, we shouldn't have app wide listings of them. The skills need to be able to discover
    them dynamically." Captured in
-   [`section-list-from-di`](../../../memory/architecture/section-list-from-di.md).
+   `section-list-from-di`.
 
 **A sixth item was raised by the work above and answered the same day:**
 
 6. ~~**The `DormantSince` column on `workgroups` is now dead and the drop needs your
    approval.**~~ **Answered: "it's not in production yet, you can drop that column."** Nothing
    reads or writes the field after ruling 1. The drop is a destructive migration under
-   [`no-drops-until-prod-verified`](../../../memory/architecture/no-drops-until-prod-verified.md),
+   `no-drops-until-prod-verified`,
    so it ships with its locator and evidence in
    `tests/Humans.Web.Tests/Architecture/Baselines/NoDestructiveMigrationOps.baseline.txt`, where
    the ratchet's approval test can see it. `Down()` re-adds the column as nullable.

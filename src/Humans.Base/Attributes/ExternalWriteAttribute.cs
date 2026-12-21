@@ -11,7 +11,7 @@ namespace Humans.Base.Attributes;
 /// HUM0033 fails the build when a state-changing controller action passes a request-scoped cancellation token
 /// (<c>HttpContext.RequestAborted</c> or the action's own token) into a marked method: a closed tab must not tear a
 /// remote write in half, since a partial vendor mutation has no rollback
-/// (<c>memory/architecture/cancellation-token-propagation.md</c>).
+/// (<c>docs/architecture/design-rules.md#cancellation</c>).
 /// </para>
 /// <para>
 /// Mark every method that reaches a new outbound write, on the <i>interface</i>: an unmarked method is not checked,

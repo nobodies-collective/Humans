@@ -44,7 +44,7 @@ books the spend from what `IPleoService` serves (step two, `/Finance/Pleo`).
 
 The first five are a cache, rebuilt by every sweep. `pleo_categories` is not: a sweep only adds to it (see
 Invariants). Its 13 seed rows (`HasData`) are Pleo's "Holded Accounts" categories as of 3 Nov 2026, all unlinked. Its name is not unique-indexed
-(`unique-constraints-ids-only`); the service refuses a duplicate name. Sentinel table: `pleo_entries`.
+([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)); the service refuses a duplicate name. Sentinel table: `pleo_entries`.
 
 ## Routing
 

@@ -169,7 +169,7 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
 - **No read-time year repair.** `Service.GetOrderAsync` runs before its caller authorizes access.
 - **No localization of admin-only pages and messages** (`memory/code/localization-admin-exempt.md`).
 - **No money issued from Humans.** Refunds and payouts are made on the processor's dashboard
-  (`memory/architecture/stripe-money-out.md`).
+  (`src/Sections/Humans.Stripe/Docs/Stripe.md`, *Invariants*).
 
 ## Load-bearing weirdness
 

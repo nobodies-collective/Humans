@@ -53,7 +53,7 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 
 ## Joined Error Messages
 
-- **A log, exception or user-facing failure message that joins causes with "or" is a reject** ("invalid or expired token", "not found or not allowed"). Each cause gets its own message; if the code can't tell them apart, it must be made to (result enum, refusal key per cause, failed-step variable). Exceptions: deliberate non-disclosure, an upstream that can't tell, and requirement text listing valid options. See [`one-cause-messages`](../../memory/code/one-cause-messages.md).
+- **A log, exception or user-facing failure message that joins causes with "or" is a reject** ("invalid or expired token", "not found or not allowed"). Each cause gets its own message; if the code can't tell them apart, it must be made to (result enum, refusal key per cause, failed-step variable). Exceptions: deliberate non-disclosure, an upstream that can't tell, and requirement text listing valid options.
 
 ## Orphaned Pages *(5+ historical fixes)*
 
@@ -80,7 +80,7 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 ## Migration Integrity *(4+ historical fixes)*
 
 - **Generated schema changes only.** Reject hand edits, manual SQL and ad hoc data fixes. Follow [database changes](database-changes.md) for a reviewed copy.
-- Freeze on merge to `main`. Check the [whole-section exception](../../memory/architecture/removed-section-migrations.md) separately. For unmerged branch work remove only a branch tip. Use [`/ef-regen`](../../.claude/skills/ef-regen/SKILL.md) if main interleaved. Check the generated pair, snapshot and pre-commit migration review.
+- Freeze on merge to `main`. Check the [whole-section exception](database-changes.md#removing-a-whole-section) separately. For unmerged branch work remove only a branch tip. Use [`/ef-regen`](../../.claude/skills/ef-regen/SKILL.md) if main interleaved. Check the generated pair, snapshot and pre-commit migration review.
 
 ## EF Core Bool Sentinel *(3+ historical fixes)*
 
@@ -104,7 +104,7 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 
 ## One-Off Styling in Views
 
-- **No hand-picked styling in `.cshtml`, and no page-local class to hide it.** Reject `style=` that sets a real property (`style="--custom-prop: …"` is fine), `display-*` on a non-heading, `fa-2x`+/`fa-lg`, `fs-*`, `text-white`, `bg-white`/`bg-dark`/`bg-light`, `*-subtle`, `text-bg-*`. Also reject a new `site.css` class used by one view. The fix is a shared component or a standard utility — see `memory/code/no-one-off-styling-in-views.md`.
+- **No hand-picked styling in `.cshtml`, and no page-local class to hide it.** Reject `style=` that sets a real property (`style="--custom-prop: …"` is fine), `display-*` on a non-heading, `fa-2x`+/`fa-lg`, `fs-*`, `text-white`, `bg-white`/`bg-dark`/`bg-light`, `*-subtle`, `text-bg-*`. Also reject a new `site.css` class used by one view. The fix is a shared component or a standard utility — see [`DESIGN.md`](../design/DESIGN.md).
 
 ## Content Security Policy
 
@@ -113,6 +113,11 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 ## Dead Code
 
 - **No unused variables, unreachable code, or orphan imports** in committed code. If a reviewer spots `var x = ...; // never read`, it's a reject.
+
+## Section Invariant Bullets
+
+- **Reject a bullet under a section doc's `## Invariants` that describes the PR** ("remains unchanged", "retains existing…", "now also"), **restates a repo-wide rule** (localization, cancellation tokens, repository access), **or dumps implementation, cache or cancellation trivia.** An invariant is one plain-English sentence that would survive a rewrite of the code: [the invariant bar](../sections/SECTION-TEMPLATE.md#the-invariant-bar).
+- **In a doc whose invariants have IDs, reject a new one without an ID, and any renumbered or reused ID**: [invariant IDs](../sections/SECTION-TEMPLATE.md#invariant-ids).
 
 ## Tests Asserting an Absence
 

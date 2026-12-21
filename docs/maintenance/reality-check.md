@@ -6,7 +6,7 @@ The first Saturday of each month, the [maintenance dispatcher](dispatcher.md) ru
 
 - **Fix text, ask about the rest.** Wrong or dated wording gets fixed in one PR, `reality-check/YYYY-MM-DD`. Anything that needs Peter (a decision, a prod credential, a legal fact) becomes one issue labeled `question` ([`questions-for-peter`](../../memory/process/questions-for-peter.md)), written to stand alone.
 - **Never guess a fact.** If you can't verify a claim from the repo, a public source or the read access this run has, file it as a question.
-- **Unattended-safe** ([`unattended-runs-never-prompt`](../../memory/process/unattended-runs-never-prompt.md)): stay inside the checkout, never wait on a prompt. Never edit Peter's two rules files.
+- **Unattended-safe** ([`dispatcher.md`, *Unattended runs never prompt*](dispatcher.md#unattended-runs-never-prompt)): stay inside the checkout, never wait on a prompt. Never edit Peter's two rules files.
 - **Prod-only checks** use whatever read access the run has (e.g. the Humans MCP server's logs tool). With none, file the check as a question.
 
 ## Steps

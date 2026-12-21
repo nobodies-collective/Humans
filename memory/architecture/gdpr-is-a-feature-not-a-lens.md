@@ -1,17 +1,10 @@
 ---
-name: GDPR is a feature we implement, not a lens to audit our own code through
+name: "GDPR is a set of features, not a review lens"
 description: "HARD RULE. Our own in-process code reading personal data is never a GDPR finding. GDPR here means the consent gates, export, erasure, and anything leaving the system."
 ---
 
-We own 100% of this code and we trust ourselves with it. Personal data moving between our own services, caches and snapshots in one process is not a data-protection event.
+Personal data moving between our own services, caches and snapshots is not a data-protection event. Never raise "this caller gets more personal data than it needs" as a finding, a caveat or supporting evidence. Argue a boundary on width or ownership instead.
 
-**Why:** GDPR in Humans is a set of *features* — consent tracking and its gates, the data-export contributors, the right-to-deletion fan-out. Those are real, they are load-bearing, and keeping them whole is non-negotiable (see `AGENTS.md`, "GDPR is a feature, not a checkbox"). What it is not is a review lens to point at ordinary internal code. A metrics service that loads every `UserInfo` to count how many need consent review is doing arithmetic, not processing a subject's data unlawfully.
+**In scope:** consent gates, an export contributor and deletion path for new personal data, and anything that leaves the system: a download, an email, a third-party call, a log line.
 
-**How to apply:**
-
-- Never write, raise, or escalate a finding of the form "this caller receives more personal data than it needs, which is GDPR surface." Not as a finding, not as a caveat, not as one bullet in a list of otherwise-valid reasons. Peter's words: "DO NOT WORRY ABOUT METRICS DOING SOMETHING that's a gdpr violation. period. never bring that up. it's not a valid concern full stop."
-- In particular this covers: full-population reads (`GetAllUserInfosAsync`), in-memory snapshots and caches holding whole `UserInfo` records, a section reading a field it does not strictly need, and wide DTOs crossing a section boundary.
-- Where a boundary argument is genuinely worth making, make it on its own merits — Users' predicates drifting when reimplemented elsewhere, a caller wanting a count and being handed a population, width as a cost. Those stand alone. Do not reach for GDPR to add weight to them; doing so makes a sound argument dismissible.
-- **Still in scope, and unchanged:** the consent gates in front of what they gate, an export contributor for new personal data, a deletion path for new personal data, and anything that sends personal data *out* of the system — a downloaded file, an email, a third-party API call, a log line. Leaving the building is the line; moving between our own objects is not.
-
-Related: [`every-human-has-an-email`](every-human-has-an-email.md) — the same genre of rule, closing off a class of false-positive findings.
+**Why:** the features are load-bearing; the lens only produces noise.

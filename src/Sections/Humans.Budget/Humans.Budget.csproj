@@ -34,7 +34,7 @@
       Finance's contracts leaf, never from Humans.Finance itself — Humans.Finance
       references Humans.Budget for the active year, so the pair stays acyclic
       only while Budget reaches Finance through its leaf
-      (memory/architecture/section-project-cycle-fix.md).
+      (docs/architecture/design-rules.md#layers-and-projects).
     -->
     <ProjectReference Include="..\Humans.Finance.Contracts\Humans.Finance.Contracts.csproj" />
   </ItemGroup>

@@ -17,7 +17,7 @@
 
 Humans can find one another using the name they see on screen, even when its spelling includes accents or its words are typed in another order. Public discovery preserves the distinction between burner names and legal identities.
 
-The resolved-name, accent-folding and token-matching corrections are shipped. [Users: people discovery](../Users.md#people-discovery) owns matcher scopes and current endpoint behavior; [person search](../../../../../memory/architecture/person-search.md) owns the shared service/UI convention.
+The resolved-name, accent-folding and token-matching corrections are shipped. [Users: people discovery](../Users.md#people-discovery) owns matcher scopes and current endpoint behavior; [person search](../Users.md#invariants) owns the shared service/UI convention.
 
 ## Proposed coordinator legal-name expansion
 

@@ -132,8 +132,8 @@ assertion families that are plausible analyzer candidates:
 - Rule: an EF configuration `Property(...)` chain may not call
   `.IsConcurrencyToken()` or `.IsRowVersion()`, and entity properties may not
   carry `[ConcurrencyCheck]` or `[Timestamp]`.
-- Source: [`memory/architecture/no-concurrency-tokens.md`](../../memory/architecture/no-concurrency-tokens.md)
-  ("HARD RULE … never add without explicit user permission").
+- Source: [`design-rules.md`, *Storage rules*](design-rules.md#storage-rules)
+  ("Never add one without Peter's explicit approval.").
 - Call-site shape: invocation of a single, well-known method on
   `PropertyBuilder<T>`, or an attribute on a property. Identical to HUM0002 in
   shape — operation kind + symbol metadata match.
@@ -153,7 +153,7 @@ assertion families that are plausible analyzer candidates:
 
 - Rule: a class deriving from `ViewComponent` may not have a constructor
   parameter typed `Microsoft.Extensions.Caching.Memory.IMemoryCache`.
-- Source: [`memory/code/viewcomponent-no-cache.md`](../../memory/code/viewcomponent-no-cache.md)
+- Source: [`conventions.md`, *View Components vs Partials*](conventions.md#view-components-vs-partials)
   ("View components MUST NOT inject or use `IMemoryCache` directly").
 - Call-site shape: base type check + constructor parameter type. Same shape as
   HUM0008.
@@ -209,7 +209,7 @@ assertion families that are plausible analyzer candidates:
   (issue [nobodies-collective/Humans#700](https://github.com/nobodies-collective/Humans/issues/700)).
   Budgets live as a per-type attribute with the rationale in XML `<remarks>`
   on the type. Owner-applied only; agents never add it or suggest adding it — see
-  `memory/code/surface-budget-owner-applied.md`. **There are zero live
+  `docs/architecture/code-analysis.md`, *Guardrail policy*. **There are zero live
   applications right now** — the attribute was lifted off every type for the
   remainder of the 866 migration while surfaces are in flight, so both diagnostics
   currently match nothing. `SurfaceBudgetAttribute` itself still ships from
@@ -227,7 +227,7 @@ assertion families that are plausible analyzer candidates:
   `Cached` may not be declared anywhere except a section's `Services/` or `Data/`
   folder (where caching decorator implementation classes legitimately live) —
   `Internal/AssemblyScope.IsInSectionDataLayer` already answers half of that.
-- Source: [`memory/architecture/caching-transparent.md`](../../memory/architecture/caching-transparent.md)
+- Source: [`design-rules.md`, *Read-model naming*](design-rules.md#read-model-naming)
   ("Never introduce a type named `Cached*` for domain data").
 - Call-site shape: type declaration symbol. Pure name + scope check; same
   shape as HUM0009.
@@ -262,7 +262,7 @@ have the supporting machinery. Each notes the missing piece.
   writing the Include analyzer.
 
 - **`Display sort in repositories/services`** (HARD-ish rule, see
-  [`memory/architecture/display-sort-in-controllers.md`](../../memory/architecture/display-sort-in-controllers.md)).
+  [`design-rules.md`, *Controllers, services and URLs*](design-rules.md#controllers-services-and-urls)).
   Call-site is `OrderBy` / `OrderByDescending` inside a section's `Services/` or
   `Data/` folder, but the rule has an inline
   `// arch:db-sort-ok` opt-out comment. Comment-driven suppression is doable
@@ -344,7 +344,7 @@ analyzer.
 
 - `NoConcurrencyTokensRule` — replaced by semantic analyzer `HUM0007`.
 - `NoCrossSectionEfJoinsRule` — was replaced by analyzer `HUM0024`; both are gone, the analyzer retired in nobodies-collective/Humans#1278 (per-section `DbContext`s make the join structurally impossible). Do not resurrect either.
-- `NoLinqAtDbLayerRule` — retired. It scanned a hardcoded `src/Humans.Application/Services`, which the section split drained to 28 files while 360 service files moved to `src/Sections/*/Services`; its baseline reached zero through lost coverage, not through fixes. The `no-linq-at-db-layer` rule itself still stands (`memory/architecture/no-linq-at-db-layer.md`) — only the regex ratchet is gone. Do not resurrect it in this form.
+- `NoLinqAtDbLayerRule` — retired. It scanned a hardcoded `src/Humans.Application/Services`, which the section split drained to 28 files while 360 service files moved to `src/Sections/*/Services`; its baseline reached zero through lost coverage, not through fixes. The rule itself still stands ([`design-rules.md`, *Storage rules*](design-rules.md#storage-rules)) — only the regex ratchet is gone. Do not resurrect it in this form.
 - `NoBusinessLogicInControllersRule` — retired (the regex heuristic was noisy and only saw public action signatures; nobodies-collective/Humans#793). Replaced by semantic analyzer `HUM0031` (`ControllerBusinessLogicAnalyzer`): statements > 40 or cyclomatic complexity > 15 on any controller method, **thresholds fixed at 40/15** (Peter, 2026-10-21): a backstop that never ratchets. Statement and branch counts are a smell, not a measure of intent, so whether a controller carries business logic is judged by section-doctor's controller-intent check on every run (the line: a controller may change how a fact looks, never what the fact is). Do not propose moving the numbers. Intent-shaped analyzers that could take part of that judgment are listed under Tier 2.
 - `NoObsoleteNavReadsRule` — was replaced by semantic analyzer `HUM0021`; both are gone, the analyzer retired in nobodies-collective/Humans#1278 as a dead rule (zero live `[Obsolete("Cross-domain nav…")]` markers since nobodies-collective/Humans#996). Do not resurrect either.
 - `NoDestructiveMigrationOpsRule` (`tests/.../Rules/NoDestructiveMigrationOpsRule.cs`) — operates on EF-generated migration files which legitimately contain destructive ops in other contexts. Filesystem-aware. Stay as ratchet.
@@ -364,14 +364,14 @@ Cited reference for the policy: `docs/architecture/code-analysis.md`
 These atoms describe rules that can't be enforced mechanically by either an
 analyzer or a test. Listed once so the next sweep doesn't churn on them.
 
-- [`memory/product/humans-terminology.md`](../../memory/product/humans-terminology.md) — "UI says 'humans', never 'members'/'volunteers'/'users'". Localized strings + view text + comments; an analyzer would have a catastrophic false-positive rate on the C# side (variable names, technical comments).
-- [`memory/product/no-event-name-nowhere.md`](../../memory/product/no-event-name-nowhere.md) — "never 'Nowhere' in user-facing text". Distinguishing user-facing from technical strings is the unsolvable part.
+- [`CONTEXT.md`, *Words people see*](../../CONTEXT.md#words-people-see) — "UI says 'humans', never 'members'/'volunteers'/'users'". Localized strings + view text + comments; an analyzer would have a catastrophic false-positive rate on the C# side (variable names, technical comments).
+- [`CONTEXT.md`, *Words people see*](../../CONTEXT.md#words-people-see) — "never 'Nowhere' in user-facing text". Distinguishing user-facing from technical strings is the unsolvable part.
 - [`memory/code/no-hallucinated-content.md`](../../memory/code/no-hallucinated-content.md) — judgment call about whether copy is invented vs. admin-editable.
-- [`memory/code/no-magic-strings.md`](../../memory/code/no-magic-strings.md) — `nameof`-vs-literal preference, but distinguishing "code identifier" strings from legitimate string literals is judgment. Roslynator's `RCS1163`-family covers a fraction.
+- [`design-rules.md`, *Naming*](design-rules.md#naming) — `nameof`-vs-literal preference, but distinguishing "code identifier" strings from legitimate string literals is judgment. Roslynator's `RCS1163`-family covers a fraction.
 - [`memory/architecture/burnername-is-the-display-name.md`](../../memory/architecture/burnername-is-the-display-name.md) — "use `<vc:human>` or `FullProfile.DisplayName`, not `User.DisplayName`". The call-site shape is clean (`PropertyReference` on `User.DisplayName`), but the legitimate fallback paths are everywhere in legacy code; would need a baseline framework + per-section sweep before turning into an analyzer. Tracked as a future Tier-2 candidate, not in scope today.
 - All `memory/process/*` atoms — git workflow, PR rules, issue triage, release notes — none of these touch source code mechanically.
-- [`memory/code/no-extensions-for-owned-classes.md`](../../memory/code/no-extensions-for-owned-classes.md) — "no extensions on types we own". The "we own this type" predicate is doable (assembly + namespace check), but the rule is directional and legitimate carve-outs (BCL helpers re-exposed as project-local extensions) are common enough to need judgment.
-- The date/time-format-string half of [`memory/architecture/datetime-format-single-home.md`](../../memory/architecture/datetime-format-single-home.md) **shipped** as `HUM0030` (custom `.ToString` format, interpolation format clause, NodaTime `*Pattern.Create` literal — all forbidden outside the single home `Humans.Base.Extensions.DateFormattingExtensions`; catalogued in [`code-analysis.md`](code-analysis.md), backed by [`memory/architecture/datetime-format-single-home.md`](../../memory/architecture/datetime-format-single-home.md)). Still review-only (not analyzer-enforced): `csv-and-pagination-helpers` "use shared helpers", and the HUM0030 v1 gaps (`ParseExact` / composite `string.Format` strings and `.cshtml` Razor, which Roslyn analyzers don't see). Reconsider per-rule if any drift back into the codebase.
+- [`design-rules.md`, *Naming*](design-rules.md#naming) — "no extensions on types we own". The "we own this type" predicate is doable (assembly + namespace check), but the rule is directional and legitimate carve-outs (BCL helpers re-exposed as project-local extensions) are common enough to need judgment.
+- The date/time-format-string half of [`conventions.md`, *Date/Time Formatting*](conventions.md#datetime-formatting) **shipped** as `HUM0030` (custom `.ToString` format, interpolation format clause, NodaTime `*Pattern.Create` literal — all forbidden outside the single home `Humans.Base.Extensions.DateFormattingExtensions`; catalogued in [`code-analysis.md`](code-analysis.md), backed by [`conventions.md`, *Date/Time Formatting*](conventions.md#datetime-formatting)). Still review-only (not analyzer-enforced): `csv-and-pagination-helpers` "use shared helpers", and the HUM0030 v1 gaps (`ParseExact` / composite `string.Format` strings and `.cshtml` Razor, which Roslyn analyzers don't see). Reconsider per-rule if any drift back into the codebase.
 
 ---
 

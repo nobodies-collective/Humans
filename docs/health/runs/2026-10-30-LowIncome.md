@@ -20,7 +20,7 @@
 2. `LowIncome.md` said an Admin creates the Low Income program; `GrantsAdminController` lets Board or Admin create programs (`PolicyNames.BoardOrAdmin` on New).
 3. `LowIncome.md`'s third invariant packed three claims into internal jargon ("typed source-write refusals preserve the operator guidance").
 4. Giving the grant to someone who already holds it reports "Low Income grant given" though Grants changed nothing and told nobody: `IGrantWrite.IssueAsync` is idempotent and `GrantIssueResult` cannot say the grant already existed.
-5. `memory/code/authorization-conventions.md` places `PolicyNames.cs` under `src/Humans.Web/Authorization`; it lives in `src/Humans.Base/Authorization`.
+5. `authorization-conventions` places `PolicyNames.cs` under `src/Humans.Web/Authorization`; it lives in `src/Humans.Base/Authorization`.
 6. The section had no `health.md` target.
 7. reforge reports the two constructor dependencies (`IGrantWrite`, `IUserService`) as cross-section reads; both are the section's purpose or come with `HumansControllerBase`, so neither is debt.
 

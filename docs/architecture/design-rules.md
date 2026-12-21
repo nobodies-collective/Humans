@@ -14,7 +14,7 @@
 
 > **Subordinate to [`peters-hard-rules.md`](peters-hard-rules.md).** Those are the constitution — the final word; on any conflict, the hard rules win. This doc is the *regulations*: the constraints every section obeys, why each exists, and what enforces it. Open one rule on demand.
 
-**What belongs here.** A sentence belongs in this doc only if it stays true after any section is added, renamed or deleted. Which section owns which table, implements which handler or decorator, or plugs into which seam is that section's business and lives in its `Docs/<Section>.md`. A section's exception appears here only when other sections must know it to obey the rule. What the base and the Shell hold lives in [`Base.md`](../../src/Humans.Base/Docs/Base.md) and [`Shell.md`](../../src/Humans.Web/Docs/Shell.md). Architectural terms (Section / Crosscut / Orchestrator / Lane / Width) are defined in [`CONTEXT.md`](../../CONTEXT.md); task-triggered atoms live under [`memory/`](../../memory/INDEX.md).
+**What belongs here.** A sentence belongs in this doc only if it stays true after any section is added, renamed or deleted. Which section owns which table, implements which handler or decorator, or plugs into which seam is that section's business and lives in its `Docs/<Section>.md`. A section's exception appears here only when other sections must know it to obey the rule. What the base and the Shell hold lives in [`Base.md`](../../src/Humans.Base/Docs/Base.md) and [`Shell.md`](../../src/Humans.Web/Docs/Shell.md). Architectural terms (Section / Crosscut / Orchestrator / Lane / Width) are defined in [`CONTEXT.md`](../../CONTEXT.md); the few task-triggered atoms live under [`memory/`](../../memory/INDEX.md).
 
 Each rule states the constraint, why it exists, and what enforces it. Where enforcement is review only, it says so. Cite a rule by its heading, not by position.
 
@@ -40,9 +40,15 @@ Humans.Base  ←  Humans.<Section>.Contracts  ←  Humans.<Section>
 
 **The base has one invariant: no `Humans.*` project reference.** It may take any NuGet package or shared framework it needs (Peter's ruling, 2026-08-15). Anything every section needs lives in it; a type that needs another project's types does not belong in it. What it holds is inventoried in [`Base.md`](../../src/Humans.Base/Docs/Base.md).
 
-**A section is internal by default.** An assembly is a section because it declares `Section : ISection` at its root; its name is the assembly name minus `Humans.` and any `.Contracts` ([`section-identity-is-the-assembly`](../../memory/architecture/section-identity-is-the-assembly.md)). Its only public surface is the `ISection` entry point, its `<Section>Resource` localization marker, EF Core migrations, types the framework requires to be public, types under `Contracts/`, and jobs under `Jobs/` — everything else is `internal`. Within a section, `Contracts/` is the public folder and `Interfaces/` the internal one. A section publishes from its `Contracts/` folder; it uses a paired `Humans.<Section>.Contracts` leaf only where the folder would close a project cycle ([`section-project-cycle-fix`](../../memory/architecture/section-project-cycle-fix.md)). Contracts are the whole public face: `I<Section>Service` is the DTO-only read contract, `I<Section>Write` exists only where another section genuinely must write, and everything else is the internal `I<Section>Management` ([`section-public-contract`](../../memory/architecture/section-public-contract.md)). *Enforced by:* HUM0034 fails the build on any other public type in a section assembly.
+**A section is internal by default.** An assembly is a section because it declares `Section : ISection` at its root; its name is the assembly name minus `Humans.` and any `.Contracts`. Its only public surface is the `ISection` entry point, its `<Section>Resource` localization marker, EF Core migrations, types the framework requires to be public, types under `Contracts/`, and jobs under `Jobs/` — everything else is `internal`. Within a section, `Contracts/` is the public folder and `Interfaces/` the internal one. A section publishes from its `Contracts/` folder; it uses a paired `Humans.<Section>.Contracts` leaf only where the folder would close a project cycle. Contracts are the whole public face: `I<Section>Service` is the DTO-only read contract, `I<Section>Write` exists only where another section genuinely must write, and everything else is the internal `I<Section>Management`. *Enforced by:* HUM0034 fails the build on any other public type in a section assembly.
 
-**A vendor connector is its own section and the only holder of its SDK.** Vendor integrations are never folded into the section that consumes them ([`vendor-connectors-own-sections`](../../memory/architecture/vendor-connectors-own-sections.md)); the connector's csproj references the SDK, its contracts stay SDK-free, and consumers talk to its interface so the vendor can be swapped.
+**A project cycle is fixed by carving a leaf, never by promoting a type.** When MSBuild refuses a section reference as circular, split `Humans.<Section>.Contracts` out of the section more things read from; the leaf references the base only. Never move a DTO into `Humans.Base` to dodge a cycle, and never pre-split: a leaf appears only where the build demanded it. Moving any type into the base needs Peter's approval. Mechanics: [`G5-SECTION-TEMPLATE.md`](../sections/G5-SECTION-TEMPLATE.md).
+
+**A section is a logical unit, not a table owner.** Never propose merging or demoting one for being thin or table-less. An orchestrating section (search, a dashboard) referencing the sections it orchestrates is expected; the only hard limit is no cycles.
+
+**Prefer the narrowest way in.** To write into another section, first try the owner's own view component, so the write stays internal; add `I<Section>Write` only when that cannot work. New public members are debt.
+
+**A vendor connector is its own section and the only holder of its SDK.** Vendor integrations are never folded into the section that consumes them; the connector's csproj references the SDK, its contracts stay SDK-free, and consumers talk to its interface so the vendor can be swapped. Never re-export a vendor's wire DTO.
 
 **Those are two different kinds of exception.** `Contracts/`, `Jobs/`, the entry point and the resource marker are a *deliberate surface*: someone chose to let other assemblies depend on them. `Jobs/` is narrower than `Contracts/`: it admits only `IRecurringJob` implementors and `*Job`-named jobs, whose audience is Cron, not other sections. The framework carve-out is not a choice: the type is public because it stops working otherwise. **The membership test is whether making it `internal` fails loudly or silently renders nothing** — silent means it belongs in the exception. Compile-time Razor/MVC discovery filters on public accessibility and skips what it cannot see without any diagnostic; runtime resolution throws, so it does not qualify. **Current membership is view components and tag helpers, and that is the whole set.** Controllers look like a candidate and are not: `SectionControllerFeatureProvider` routes internal ones and a missing controller 404s loudly. The cost of getting this wrong is real: an `internal` view component once shipped its tag as inert literal markup and emptied a page, with a green build and every test passing.
 
@@ -71,7 +77,7 @@ Each service is the exclusive gateway to its data. No component — controller, 
 
 ## Repository layer
 
-Every table-owning section has a narrow, entity-shaped **repository interface** and an EF-backed **implementation**, both in its `Data/` folder. The repository is the single point of EF access for its tables. `IRepository` (`Humans.Base/Interfaces/Repositories/`) is the marker every one extends ([`repository-required-for-db-access`](../../memory/architecture/repository-required-for-db-access.md)).
+Every table-owning section has a narrow, entity-shaped **repository interface** and an EF-backed **implementation**, both in its `Data/` folder. The repository is the single point of EF access for its tables. `IRepository` (`Humans.Base/Interfaces/Repositories/`) is the marker every one extends.
 
 1. **Entities in, entities out.** Return types are the entity, `IReadOnlyList<T>`, `IReadOnlyDictionary<Guid, T>`, or scalar / id values. Never `IQueryable<T>`, never EF types, never DTOs.
 2. **No cross-domain method signatures.** A repository never takes or returns another section's entity, nor accepts a filter that requires joining another section's table. A compound shape is stitched at the service layer from several services.
@@ -99,7 +105,7 @@ internal interface IUserRepository
 
 ## No cross-domain joins
 
-**No EF query may `.Include()` or `.Join()` across a section boundary**, and no section's EF model carries a navigation property or FK constraint into another section's table ([`no-cross-section-ef-joins`](../../memory/architecture/no-cross-section-ef-joins.md)). Cross-section linkage is a bare `Guid` column.
+**No EF query may `.Include()` or `.Join()` across a section boundary**, and no section's EF model carries a navigation property or FK constraint into another section's table. Cross-section linkage is a bare `Guid` column.
 
 *Why:* cross-domain joins couple caching and invalidation to the database because no single service owns the joined shape. Nothing upstream can safely cache a Team+Profile join or invalidate it when either side changes, and the joining service ends up reading columns it does not own. *Enforced by:* each section's internal `DbContext` and internal entities make the join structurally impossible; review catches the rest.
 
@@ -147,8 +153,8 @@ var camp = await db.Camps.Include(c => c.Leads).ThenInclude(l => l.Profile).Firs
 ```
 
 - Cross-service calls are **by id or small parameter set** — `GetByUserIdAsync(Guid)`, `GetByIdsAsync(IReadOnlyCollection<Guid>)`. Never a predicate that pushes another section's schema knowledge into the caller.
-- Services return **DTOs or their own domain entities** — never `IQueryable`, never cross-domain entity graphs ([`service-read-no-ef`](../../memory/architecture/service-read-no-ef.md)).
-- Circular dependencies are resolved by extracting a shared interface or by an orchestrator, never by a leaf calling back up to a director ([`no-leaf-to-director-callbacks`](../../memory/architecture/no-leaf-to-director-callbacks.md)).
+- Services return **DTOs or their own domain entities** — never `IQueryable`, never cross-domain entity graphs.
+- Circular dependencies are resolved by extracting a shared interface or by an orchestrator, never by a leaf calling back up to a director.
 
 ## Decorators versus in-service crosscuts
 
@@ -164,7 +170,7 @@ Not every crosscut belongs in a decorator. The decorator pattern works only for 
 | **Authorization** | **In-service** (`Require…` / `Can…`), in front of the cache | Needs the caller + resource context |
 | **Transactions / unit of work** | **In-repository method** | One repository method = one `SaveChangesAsync` |
 
-**Audit is in-service and called after the business save.** A decorator wrapping `SuspendAsync(userId)` knows neither the actor nor the old state nor whether this was a name edit or a suspension, so the service calls `IAuditLogService.LogAsync(...)` itself. Audit commits separately from the business change and is best-effort: an audit failure never fails the business operation. Therefore call audit *after* the save (a business rollback never leaves a ghost audit row), never expect audit to roll back with a later business step, and never call `SaveChangesAsync` to flush it. How the audit crosscut persists its rows is Audit's business ([`Audit.md`](../../src/Sections/Humans.Audit/Docs/Audit.md)); which actions a section writes is declared by that section ([`section-owned-audit-actions`](../../memory/architecture/section-owned-audit-actions.md)).
+**Audit is in-service and called after the business save.** A decorator wrapping `SuspendAsync(userId)` knows neither the actor nor the old state nor whether this was a name edit or a suspension, so the service calls `IAuditLogService.LogAsync(...)` itself. Audit commits separately from the business change and is best-effort: an audit failure never fails the business operation. Therefore call audit *after* the save (a business rollback never leaves a ghost audit row), never expect audit to roll back with a later business step, and never call `SaveChangesAsync` to flush it. How the audit crosscut persists its rows is Audit's business ([`Audit.md`](../../src/Sections/Humans.Audit/Docs/Audit.md)); which actions a section writes is declared by that section.
 
 ```csharp
 public async Task SuspendAsync(Guid userId, Guid actorId, string reason, CancellationToken ct)
@@ -181,13 +187,13 @@ public async Task SuspendAsync(Guid userId, Guid actorId, string reason, Cancell
 
 ## Crosscuts, orchestrators and fan-out
 
-**A Crosscut owns its own tables, is injected everywhere, and must not call into any section.** When a crosscut operation needs cross-lane data, an Orchestrator gathers it and calls the crosscut *with* it ([`crosscut-purity`](../../memory/architecture/crosscut-purity.md)). Crosscuts follow the same repository + optional caching-decorator pattern as any other service. Which sections are crosscuts is stated in [`CONTEXT.md`](../../CONTEXT.md).
+**A Crosscut owns its own tables, is injected everywhere, and must not call into any section.** When a crosscut operation needs cross-lane data, an Orchestrator gathers it and calls the crosscut *with* it. Crosscuts follow the same repository + optional caching-decorator pattern as any other service. Which sections are crosscuts is stated in [`CONTEXT.md`](../../CONTEXT.md).
 
-**An Orchestrator owns no tables and injects no repository.** It coordinates two or more sections through their public interfaces only and carries `IOrchestrator`, a sibling of `IApplicationService`, never both ([`orchestrator-marker`](../../memory/architecture/orchestrator-marker.md)). *Enforced by:* HUM0026 (an orchestrator injects a repository, a context or a context factory), HUM0027 (a type carries both markers).
+**An Orchestrator owns no tables and injects no repository.** It coordinates two or more sections through their public interfaces only and carries `IOrchestrator`, a sibling of `IApplicationService`, never both. *Enforced by:* HUM0026 (an orchestrator injects a repository, a context or a context factory), HUM0027 (a type carries both markers).
 
 **Assembling per-user or per-aggregate rows from several sections is a fan-out, and it MUST follow the contributor pattern.** The orchestrator owns no tables, injects `IEnumerable<IContributor>`, calls only the contributor interface, and merges the returned slices. Sections opt in by implementing the interface; each contributor reads only its own tables, and cross-section names flow through the existing `I<Section>Service` contracts. Direct per-section calls from the orchestrator are banned: they couple it to every contributing section and bypass the opt-in registration that keeps the fan-out honest. Iteration is sequential by choice — contributors use their own section's context instances, and EF forbids concurrent operations on one instance.
 
-- **Spokes name themselves.** A contributor declares its own keys and names; there is no central registry of who contributes ([`fanout-spokes-name-themselves`](../../memory/architecture/fanout-spokes-name-themselves.md)).
+- **Spokes name themselves.** A contributor declares its own keys and names; there is no central registry of who contributes.
 - **A contributor interface lives in its consumer's contracts.** It lives in the base only when it has more than one consumer and those consumers must not reference each other — `IEntityNameContributor` (`Humans.Base.Interfaces`) is that case: it lets wide-fan-in sections print names without naming any section.
 - **One scoped instance serves both interfaces.** Register the service once and forward the contributor interface to it:
 
@@ -205,9 +211,33 @@ Which fan-outs exist is each hub's business: the hub's `Docs/<Section>.md` names
 
 A section that calls its vendor's HTTP API directly derives its typed client from `ApiClientBase` (`Humans.Base.Http`): it supplies the vendor name, its own transient/permanent exceptions and credentials, and inherits lazy base-address setup, transport-failure mapping and cursor paging with its safety cap. Credentials go on only for requests aimed under the base address, so a signed download URL never carries the key. Retry a write only where the vendor documents it as safe; the base never retries.
 
+## Controllers, services and URLs
+
+**A controller parses, authorizes, dispatches and formats.** Domain decisions go to the service. The limits of 40 statements and complexity 15 are fixed; an action over them moves logic out rather than raising the limit. *Enforced by:* `ControllerBusinessLogicAnalyzer`.
+
+**A service is one class in one file.** No `Reader`/`Mutations`/`Notices` helper it constructs and forwards to, no pass-through, and no hand-written `partial` (HUM0046; only generated code needs one). A section with a lot going on may have several services, each registered in DI and split along a natural line, with every write to a cached graph going through the one service behind that decorator. If no natural line exists, the big service stays big. Caching decorators, pure static calculators and view-model builders in the controller layer are allowed beside it.
+
+**Display order belongs above the service.** Controllers and views sort; repositories and services do not, and take no `sortBy` parameter. A repository `OrderBy` is allowed only as a paging tie-breaker, a top-N selector or an identity-ordered chronological stream, marked `// arch:db-sort-ok <reason>`. *Enforced by:* `DisplaySortInControllersRule` for `Data/`; review for services.
+
+**URLs live under the owning section.** `/<Section>/…`, with admin pages at `/<Section>/Admin/…`. Top-level `/Admin/*` is legacy and gains no routes. One canonical URL per page: no aliases and no redirects when something moves. The only alias is Barrios ↔ Camps.
+
+**Section controllers may be `internal`.** MVC finds them through the Shell's `SectionControllerFeatureProvider`; without it they 404 silently.
+
+**One file store.** Uploads go through the shared `IFileStorage`, key-namespaced under `uploads/`. Never add a per-section storage interface or a second filesystem root.
+
+## Cancellation
+
+A web request carries no cancel signal: controllers, view components, authorization handlers and middleware take no `CancellationToken` and pass `CancellationToken.None` implicitly. Middleware may read `RequestAborted` only to record that the client left.
+
+- Services, repositories and jobs keep their token parameters; jobs and hosted services pass a real one. A job checks its token between units of work.
+- **A started external write finishes.** Once the first step has committed at the vendor, the rest, including local bookkeeping, runs with `CancellationToken.None`. A paid query that changes nothing remote stays cancellable.
+- Tests pass no token, and never cancel a read to prove the token reaches it.
+
+*Enforced by:* HUM0033, which errors when a state-changing action passes a request token to a method marked `[ExternalWrite]`.
+
 ## Section contributions to the Shell
 
-**A section plugs into the Shell through a seam, never through a by-name edit.** The seams are the `ISectionContribution`-derived interfaces in `Humans.Base/Interfaces` (`ISectionNav`, `ISectionJobs`, `ISectionPolicies`, …); a section implements the ones it needs on its `Section` class as explicit interface implementations, keeps the class parameterless and its contributions stateless, and keeps file-local helpers in `Section.cs` beside it ([`section-contribution-seams`](../../memory/architecture/section-contribution-seams.md)). Discovery finds every implementation by the same dependency walk that finds `ISection` and registers it as a singleton against every seam it implements, so implementing an existing seam needs no Shell edit. *Why:* a composition class that names sections is a dependency from the Shell into every section, and a merge conflict on every feature. The catalog of seams and their composers is in [`Shell.md`](../../src/Humans.Web/Docs/Shell.md).
+**A section plugs into the Shell through a seam, never through a by-name edit.** The seams are the `ISectionContribution`-derived interfaces in `Humans.Base/Interfaces` (`ISectionNav`, `ISectionJobs`, `ISectionPolicies`, …); a section implements the ones it needs on its `Section` class as explicit interface implementations, keeps the class parameterless and its contributions stateless, and keeps file-local helpers in `Section.cs` beside it. Discovery finds every implementation by the same dependency walk that finds `ISection` and registers it as a singleton against every seam it implements, so implementing an existing seam needs no Shell edit. *Why:* a composition class that names sections is a dependency from the Shell into every section, and a merge conflict on every feature. The catalog of seams and their composers is in [`Shell.md`](../../src/Humans.Web/Docs/Shell.md).
 
 **Where a seam lives.** A universal seam lives in the base. A seam owned by one section lives in that section's `Contracts/` folder, and on its `.Contracts` leaf only when declaring it in the main assembly would create an assembly loop; either way it derives from the base's `ISectionContribution` so discovery keeps finding it. **Where a composer lives.** Navigational composition (nav, dashboard tiles, jobs, policies, health checks) is the Shell's job. A section that owns a page composes contributions into it itself.
 
@@ -215,15 +245,15 @@ A section that calls its vendor's HTTP API directly derives its typed client fro
 
 **A descriptor that carries a policy is filtered by the composer, not by the component.** The composer has to know which entries exist before it renders any of them, and the host page must never 404: a user who passes no policy still gets the page with an empty state.
 
-**View component slots are typed.** A contribution carries its view component as a `Type` (`typeof(XViewComponent)`), never a string name, so a renamed or deleted component is a compile error at the contributor rather than a silently blank slot. The seam or property that carries the `Type` declares `[ViewComponentSlot(typeof(TArgs))]`; the host passes an instance of `TArgs` and MVC binds its public properties to the component's `Invoke` parameters by name. **The host page declares and names the slot; the owner contributes the `typeof`.** Within a section, invoke by tag helper (`<vc:…>`), which is why such a component is `public`. *Enforced by:* `ViewComponentSlotContractTests` and `ViewComponentTagHelperBindingTests` (`tests/Humans.Web.Tests/Architecture/`), and HUM0036 on any string-named invocation in C# or `.cshtml` ([`view-component-slots`](../../memory/architecture/view-component-slots.md)).
+**View component slots are typed.** A contribution carries its view component as a `Type` (`typeof(XViewComponent)`), never a string name, so a renamed or deleted component is a compile error at the contributor rather than a silently blank slot. The seam or property that carries the `Type` declares `[ViewComponentSlot(typeof(TArgs))]`; the host passes an instance of `TArgs` and MVC binds its public properties to the component's `Invoke` parameters by name. **The host page declares and names the slot; the owner contributes the `typeof`.** Within a section, invoke by tag helper (`<vc:…>`), which is why such a component is `public`. *Enforced by:* `ViewComponentSlotContractTests` and `ViewComponentTagHelperBindingTests` (`tests/Humans.Web.Tests/Architecture/`), and HUM0036 on any string-named invocation in C# or `.cshtml`.
 
-**The section list is published from DI.** `ISectionCatalog` (`Humans.Base.Interfaces`) derives the set of sections and what each one has from the assemblies. Before hand-maintaining a list of section names, inject the catalog ([`section-list-from-di`](../../memory/architecture/section-list-from-di.md)). A consumer with a *deliberate subset* still owns its list and uses `ISectionAnnotations` to check it is honest: anything that matches no discovered section is logged at startup and shown at `/Debug/Sections` — a warning, never a startup failure, because a stale entry breaks nothing at runtime and failing startup on drift would make a rename un-shippable.
+**The section list is published from DI.** `ISectionCatalog` (`Humans.Base.Interfaces`) derives the set of sections and what each one has from the assemblies. Before hand-maintaining a list of section names, inject the catalog. A consumer with a *deliberate subset* still owns its list and uses `ISectionAnnotations` to check it is honest: anything that matches no discovered section is logged at startup and shown at `/Debug/Sections` — a warning, never a startup failure, because a stale entry breaks nothing at runtime and failing startup on drift would make a rename un-shippable.
 
 ## Personal data obligations
 
 **Every section whose owned tables hold per-user rows MUST implement `IUserDataContributor`** (`Humans.Base/Gdpr/`, namespace `Humans.Gdpr.Contracts`) so the GDPR Article 15 export and Article 17 erasure can be assembled without any cross-section read. A contributor declares its section-name constants on itself, reads only its own tables, always returns the shaped collection (empty when the user has none; `null` only for a single-object slice whose entity does not exist), and keys its `ErasureDeclaration` by every section name it returns. It registers with the forwarding pattern above. *Enforced by:* `GdprExportDependencyInjectionTests` derives the contributor roster by reflection and fails on any unregistered or mis-forwarded contributor. The uncaught case is a section whose service never implements the interface at all: reflection finds nothing and the suite passes vacuously, so review must reject any new user-scoped table whose owning service does not implement the interface in the same PR. The worked recipe is in [`gdpr-export.md`](../features/global/gdpr-export.md).
 
-**Provenance FKs are not user-scoped data.** A table can carry `AddedByUserId`-style columns recording *who acted* without being user-scoped. The test: if you delete the user, do their rows go with them, or do the rows belong to another aggregate and merely lose their actor reference? The latter is provenance, which flows out through the audit log, not a contributor ([`provenance-fks-not-user-scoped`](../../memory/architecture/provenance-fks-not-user-scoped.md)).
+**Provenance FKs are not user-scoped data.** A table can carry `AddedByUserId`-style columns recording *who acted* without being user-scoped. The test: if you delete the user, do their rows go with them, or do the rows belong to another aggregate and merely lose their actor reference? The latter is provenance, which flows out through the audit log, not a contributor.
 
 **Special-category (GDPR Art. 9) fields are guarded by convention, not by type.** Such a field rides on the cached read model as a plain value, so any code holding the read model has it in memory. Three parts keep it contained, and all three are load-bearing: outbound DTOs omit the field by construction and say why in their XML doc; each such surface pins the omission with a test that reflects over the DTO and serializes a loaded result; write paths document the caller's authorization obligation, and the owning section's doc carries the matching negative access rules. A wrapper type (`Sensitive<T>`, forcing a policy token to read) was considered and rejected as over-engineering at this scale — but it is the designated fallback: **if such data ever leaks through a serializer, the fix is the wrapper type, not another one-off test.** There is no analyzer for this today.
 
@@ -238,13 +268,15 @@ A section that calls its vendor's HTTP API directly derives its typed client fro
 
 **The permission rule lives once, in the service:** a throwing `Require…` for actions, a non-throwing `Can…` for views.
 
-- **Route-level `[Authorize(Policy = PolicyNames.X)]` stays** as a cheap gate. Never raw `[Authorize(Roles = "...")]` strings.
-- **Resource handlers are adapters.** A section's `*AuthorizationHandler` lives in its `Authorization/` folder (never the Shell), calls the service's `Can…`, and holds no rule of its own. Views use the `authorize-policy` tag helper; reusable views and components that need conditional logic inject `IAuthorizationService` ([`auth-in-views-self-resolving`](../../memory/code/auth-in-views-self-resolving.md)).
+- **Route-level `[Authorize(Policy = PolicyNames.X)]` stays** as a cheap gate: `<Section>Policies.Read` on the class, `.Manage` on each write. Never raw `[Authorize(Roles = "...")]` strings. Section policies are registered through `ISectionPolicies`; `PolicyNames` in the base holds only those no single section owns.
+- **Board reads everything and changes nothing.** On a page Board can read, put the `Manage` policy on each write form, create or edit link, and export link.
+- **Admin is always included.** A check that admits a section's admin role also admits Admin, and one that admits Admin for section work also admits that section's admin role.
+- **Resource handlers are adapters.** A section's `*AuthorizationHandler` lives in its `Authorization/` folder (never the Shell), calls the service's `Can…`, and holds no rule of its own. Views use the `authorize-policy` tag helper; reusable views and components that need conditional logic inject `IAuthorizationService` rather than taking `Can…` flags on the view model.
 - **Services never inject `IAuthorizationService`.** Handlers may call services; never the reverse.
 - **No `isPrivileged` booleans**, no `IHttpContextAccessor` in a service, no inline `IsInRole` chains in controllers.
 - **Nothing caller-aware in a caching decorator.** It is a singleton shared by every request. Caller-shaped reads live in a thin scoped service in front of it, so the check runs on every read, hit or miss. A cache load never calls `IPermissionService`: it would re-enter the cache under its lock.
 - **Whole-dataset reads keep returning everything.** The caller's view is a separate method, and edge code calls that one.
-- **Roles are section-owned.** A grantable role is declared by its section through `ISectionRoles`; the base holds only the cross-section names ([`roles-are-section-owned`](../../memory/architecture/roles-are-section-owned.md)).
+- **Roles are section-owned.** A grantable role is declared by its section through `ISectionRoles`; the base holds only the cross-section names. Renaming one ships an Auth handover ([`Auth.md`](../../src/Sections/Humans.Auth/Docs/Auth.md)).
 
 **History.** Two earlier attempts at service-layer authorization crashed DI validation on `Service → SystemRoleService → IAuthorizationService → Handler → Service`; lazy `IServiceProvider` resolution hid the cycle rather than removing it. What is different now: the caller comes from a context that injects no service, and services never inject `IAuthorizationService`, so the graph has no loop to hide. Never break a cycle with lazy resolution. The old premise, "one UI, no public API", is gone: the Backdoor API and MCP tools call services directly, so a check that lives only in a controller is skipped.
 
@@ -254,9 +286,20 @@ A section that calls its vendor's HTTP API directly derives its typed client fro
 
 Some entities are append-only: new state = new row. **Never add UPDATE or DELETE logic for an append-only entity.** Its repository interface exposes `AddAsync` and reads, never `UpdateAsync` or `DeleteAsync`.
 
-**Only two tables are enforced by database triggers, and that is doctrine:** `audit_log_entries` and `consent_records`, because an unforgeable history is the point of each ([`db-enforcement-minimal`](../../memory/architecture/db-enforcement-minimal.md), [`consent-record-immutable`](../../memory/architecture/consent-record-immutable.md)). Every other append-only table is append-only by convention, and which tables those are is each section's business, stated in its `Docs/<Section>.md`. A section peel must carry its triggers forward in its baseline — dropping them silently converts a DB-enforced invariant into a convention.
+**Only two tables are enforced by database triggers, and that is doctrine:** `audit_log_entries` and `consent_records`, because an unforgeable history is the point of each (see *Storage rules*). Every other append-only table is append-only by convention, and which tables those are is each section's business, stated in its `Docs/<Section>.md`. A section peel must carry its triggers forward in its baseline — dropping them silently converts a DB-enforced invariant into a convention.
 
 **After an account merge, callers pass the current id only.** A merged-away account is locked out, so a signed-in id is always the survivor. Merge moves every row that can change owner to the survivor (each section's `IUserMerge`), so a read by the current id finds it. Only sections that must keep rows on the old id own the merged-id lookup: audit log, signed consent records, and assembly-vote rosters. Given the current id, such a section asks Users which ids were merged into it and returns rows for all of them. No caller builds an "every id this person held" list (`UserInfo.AllUserIds`) to pass in or to compare against.
+
+## Storage rules
+
+- **Invariants live in service code.** No CHECK constraints. `NOT NULL` and unique indexes describe the data; they are not the enforcement.
+- **Uniqueness rests on id columns only.** Never a unique index on a name, slug or user-editable string; seed code finds rows by id. The one exception is the verified sign-in email address.
+- **No concurrency tokens, row versions or locks.** Two people overwriting each other is visible in the audit log, and that is enough here. Never add one without Peter's explicit approval.
+- **Enums are stored as strings**: `HasConversion<string>()` with a max length, never the int default.
+- **Repositories materialize at their boundary.** Hand-written methods, never an `IQueryable` composed across services.
+- **Judge a storage shape on data-model clarity.** Display concerns such as "slot 1, 2, 3" stay out of it.
+
+How a schema change is made and shipped: [`database-changes.md`](database-changes.md).
 
 ## DTO and view model boundary
 
@@ -265,6 +308,10 @@ Some entities are append-only: new state = new row. **Never add UPDATE or DELETE
 - **View models** live in a section's `Models/` folder or inline in controllers. Controllers map DTOs or entities to view models for Razor. The section-agnostic ones (the generic table models, `PagerViewModel`) live in the base.
 - **Domain entities should not leak into Razor views** when a DTO gives better separation. Simple 1:1 cases are acceptable; anything that would have required `.Include` for navigation is not.
 - **View components** are Web-role code: a section's `ViewComponents/`, or the base's for the section-agnostic ones. They call services, not repositories, and are one of the two framework carve-outs HUM0034 allows a section to declare `public`.
+- **Enrich the read model before adding a method.** A stable fact about an aggregate already on `UserInfo` or `TeamInfo` is a new scalar field there, not a new service call.
+- **No shape variants on a cached read.** The cache holds one shape; `WithEmails` or `IncludeFoo` is query thinking leaking in.
+- **A view never recomputes a decision.** If a service already derived a value, carry it through the DTO.
+- **Base registries are filled by sections.** When a shared component needs a section's enum (badges, labels), the section pushes its rows from `Section.Register`; the base never references a section. Registering the same row twice is a no-op, a conflicting one throws. Test the registry's behaviour, not a copy of its rows.
 
 ## Naming
 
@@ -279,6 +326,17 @@ A name is short and says one thing. A name that needs "And" is describing two th
 - The name does not carry who is calling (`ForFinanceCorrection`), what comes back (`WithResult`) or that it saves (`AndSave`).
 - No coined words. Use the word from [`CONTEXT.md`](../../CONTEXT.md) or the everyday one.
 - A method name has at most 6 words, not counting `Async`.
+
+- No new `DisplayName` / `*DisplayName` member. Say which name it is: `BurnerName`, `LegalName`, `GroupName`, `TeamName`, `Title`. Reading an existing one is fine; don't rename it in passing.
+- Never use an awkward name to discourage callers. Restrict access with visibility.
+
+**Small code rules**
+
+- A string that names a code identifier is `nameof()`, a constant or an enum.
+- A type this repo owns gets a method, not an extension method.
+- A concern shared by similar classes goes in a base class first; an interface only where that can't work.
+- Prefer heavier setup with trivial call sites over light setup with verbose ones: call sites multiply.
+- Before removing a member that looks unused, check reflection: serialization, EF change tracking, cloning, dynamic binding.
 
 **Test names**
 
@@ -339,7 +397,7 @@ The application service is `internal sealed` in its section's `Services` namespa
 
 A section's caching decorator is a **Singleton** that inherits or composes `TrackedCache<TKey, TValue>` (`Humans.Base/Caching/`): a primitive owning a private `ConcurrentDictionary` keyed by the aggregate's identity, with hit/miss/invalidation counters and startup-warmup machinery. There is no separate store interface, and no `IMemoryCache` for canonical domain data.
 
-- **A decorator talks only to its inner.** It must not reference repository types (HUM0020); misses, warmup and per-key refreshes resolve the keyed inner through `IServiceScopeFactory`, never captured in a field ([`decorators-talk-only-to-inner`](../../memory/architecture/decorators-talk-only-to-inner.md)).
+- **A decorator talks only to its inner.** It must not reference repository types (HUM0020); misses, warmup and per-key refreshes resolve the keyed inner through `IServiceScopeFactory`, never captured in a field.
 - **Reads:** a dict hit returns synchronously via `TryGet`; a miss falls through `GetAsync` → `LoadRowAsync` and populates the dict only if no cache mutation intervened. Load-all reads `await EnsureWarmedAsync(ct)`, which drives `WarmAllAsync` on demand when cold and is a no-op once warmed.
 - **Writes:** delegate to the inner, then replace the affected entry via `Replace(key, value)` or `ReplaceAsync(key, ct)`. If reloading fails, `ReplaceAsync` discards the old entry and marks a warmed cache cold; the next read retries from source. Bare `Invalidate(key)` is for lazy-per-key caches or for tombstoning a confirmed deletion — on a warmed cache, removing without replacing breaks the all-rows invariant.
 - **Warming:** `TrackedCache` implements `IHostedService`. Register the decorator as a hosted service (`services.AddHostedService(sp => sp.GetRequiredService<CachingFoo>())`); no separate warmup class. A startup-warmup failure is recovered by the next load-all read.
@@ -362,7 +420,7 @@ Only the section that owns a cache evicts it. There is no cross-section invalida
 | Read method | Matches the read model when returning one item (`GetUserInfoAsync`, `GetTeamAsync`); plural collections use the natural plural. Load-all methods used by decorators are normal read methods (`GetAllEventInfosAsync`), never cache-shaped `ForCache` helpers |
 | Sub-aggregate collections | Natural plural on the DTO (`VolunteerHistory`, `ContactFields`) |
 
-The `Info` projection is the boundary: no EF entity type leaves a section's read API, and no DTO is named `Cached*` ([`caching-transparent`](../../memory/architecture/caching-transparent.md)).
+The `Info` projection is the boundary: no EF entity type leaves a section's read API, and no DTO is named `Cached*`.
 
 ### Decorator-integrity hazards
 

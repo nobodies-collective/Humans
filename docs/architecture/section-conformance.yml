@@ -104,7 +104,7 @@ rules:
     title: >-
       A resource key in a section's <Section>Resource.resx is prefixed with the section
       name plus an underscore — Users_, Tickets_, CityPlanning_.
-    home: memory/code/resource-key-prefix-matches-section.md
+    home: memory/code/resx-edits.md
     added: 2026-08-20 (Peter)
     scope: all
     detect:
@@ -154,7 +154,7 @@ rules:
     title: >-
       An audit description carries personal data only of the entry's own subject;
       anyone else the entry is about goes in targetId, never in the text.
-    home: memory/code/audit-pii-subject-allowed.md
+    home: src/Sections/Humans.Audit/Docs/Audit.md
     added: 2026-12-09 (Peter's 2026-08-19 ruling on peterdrier/Humans#2868, no analyzer and section-doctor checks instead)
     scope: all
     detect:

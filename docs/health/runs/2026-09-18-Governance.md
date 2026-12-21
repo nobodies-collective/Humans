@@ -197,7 +197,7 @@ signature as the repository ones). Threads read a pre-fetched slice and cannot o
 so a claim about what a call site's *type* is deserves a main-thread grep before it becomes a
 strike. The blast rule already says this for symbols being removed; it does not say it for a claim
 being repaired, and finding 6 only came out right because the re-grep happened anyway. That is now
-[`thread-claims-about-types`](../../../memory/process/thread-claims-about-types.md).
+`thread-claims-about-types`.
 
 The full-solution gate caught what the section gate could not. A new `## As a member of the
 association` heading in the member guide is invisible to Governance's own tests and fails

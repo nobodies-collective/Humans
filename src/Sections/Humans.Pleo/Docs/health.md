@@ -97,7 +97,7 @@ and the controller see.
 - **No link into Pleo's app.** No stable URL pattern is verified.
 - **No localization.** `/Pleo` is an English-only finance-admin screen, like `/Holded`.
 - **No unique index on a category name.** The service refuses a duplicate
-  (`unique-constraints-ids-only`).
+  ([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)).
 - **No GDPR contributor.** Cardholders are bound to no member (see §5).
 
 ## Load-bearing weirdness
