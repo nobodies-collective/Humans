@@ -19,7 +19,7 @@ This is not a correctness review. It checks whether the change added durable sur
 1. Read:
    - `CLAUDE.md` reuse-first section
    - `memory/process/reuse-first-change-discipline.md`
-   - `memory/architecture/interface-method-additions-are-debt.md`
+   - `memory/process/reuse-first-change-discipline.md`
    - `docs/architecture/reuse-review-rules.md`
 2. Fetch the diff:
    - PR: `gh pr diff <number>`

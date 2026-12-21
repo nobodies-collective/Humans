@@ -1,6 +1,6 @@
 # Prod triage
 
-Unattended pass over production's warnings and errors, every 6 hours. The [maintenance dispatcher](dispatcher.md) starts it; anyone can run it by hand: "follow docs/maintenance/prod-triage.md". Read CLAUDE.md and AGENTS.md first and follow them. Never merge, never force-push, never stall on a prompt ([`unattended-runs-never-prompt`](../../memory/process/unattended-runs-never-prompt.md)).
+Unattended pass over production's warnings and errors, every 6 hours. The [maintenance dispatcher](dispatcher.md) starts it; anyone can run it by hand: "follow docs/maintenance/prod-triage.md". Read CLAUDE.md and AGENTS.md first and follow them. Never merge, never force-push, never stall on a prompt ([`dispatcher.md`, *Unattended runs never prompt*](dispatcher.md#unattended-runs-never-prompt)).
 
 ## Rules
 

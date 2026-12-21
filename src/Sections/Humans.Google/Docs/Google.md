@@ -279,7 +279,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 
 ### Account recovery
 
-Managed @nobodies.team accounts are granted on need: a role requires one or the person handles others' personal data. They are not a default benefit or self-service request. Provisioning copy must explain required 2FA, that this becomes the person's primary account for Humans and Google resource access, and the responsibility of running personal and organisational mailboxes side by side ([standing policy](../../../../memory/product/nobodies-email-need-based.md)).
+Managed @nobodies.team accounts are granted on need: a role requires one or the person handles others' personal data. They are not a default benefit or self-service request. Provisioning copy must explain required 2FA, that this becomes the person's primary account for Humans and Google resource access, and the responsibility of running personal and organisational mailboxes side by side.
 
 Human-linked provisioning captures the personal recovery address before linking the new verified email changes the notification target. Google receives that recovery address and requires a password change at next login. Credentials mail contains username, temporary password and the Google Mail sign-in link, reminds the recipient to enroll in 2FA, and is urgent. `PasswordGenerator.GenerateTemporary` uses a cryptographically secure source for a 16-character password. The workflow retains its existing UsersAdmin/Admin and scoped team-coordinator entry points; account-list linking and recovery actions are Admin-only.
 
@@ -298,6 +298,8 @@ Group loss-of-access copy identifies the group name and identifier; Drive copy i
 The shared Drive link form accepts folder URLs (`/drive/folders/`, `/drive/u/0/folders/`, or `open?id=`), generic `/file/d/` URLs and Docs/Sheets/Slides/Forms `/d/` URLs. Bare IDs and `open?id=` match the folder parser first; file links should use a file-specific URL. The service validates reachability and item type before saving. Credentials authenticate as the service account itself; missing access is repaired by sharing the resource with that account, never by impersonating an admin.
 
 `GroupSettingsPolicy.BuildExpected` is the single source for provisioned and enforced group settings, combining `GoogleWorkspace:Groups` with fixed conversation-history, posting, visibility, moderation and collaborative-inbox settings. The daily job checks and repairs drift, auditing each correction; group mode None skips that phase. Per-group failures remain visible without stopping unrelated checks.
+- Humans acts in Google as its own service account and never impersonates a person.
+- Only the person chooses which address is their Google identity; merges, syncs and clean-ups never write it.
 
 ## Negative Access Rules
 

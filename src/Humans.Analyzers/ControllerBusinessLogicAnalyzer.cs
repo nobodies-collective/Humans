@@ -35,7 +35,7 @@ public sealed class ControllerBusinessLogicAnalyzer : DiagnosticAnalyzer
         "Controller method '{0}' has {1} statements (max {2}) and cyclomatic complexity {3} (max {4}). " +
         "Move the decision logic into the section's application service — controllers parse the request, " +
         "call services, and format/sort/filter the response. " +
-        "See memory/architecture/no-business-logic-in-controllers.md.";
+        "See docs/architecture/design-rules.md#controllers-services-and-urls.";
 
     public static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,

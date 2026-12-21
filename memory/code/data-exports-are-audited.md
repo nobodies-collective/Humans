@@ -1,11 +1,10 @@
 ---
-name: data-exports-are-audited
+name: "Exports of personal data are audited"
 description: "HARD RULE. Every bulk export or download of personal data writes an audit entry (actor, what, row count) and carries the narrowest role; adding one is Peter's decision first."
-type: code
 ---
 
-Any endpoint that hands a person a file of other people's data — names, emails, purchases — writes an `IAuditLogService.LogAsync` entry with the actor, what was exported and the row count, and carries the tightest policy that serves the need (`AdminOnly` unless a role genuinely needs it). Columns are the minimum the recipient asked for.
+Put the audit call in the service that builds the rows, beside the filter, so every caller pays it. Export only the columns the recipient asked for. Before adding an export, get Peter's call on columns, role, and whether it should exist at all.
 
-**Why:** Peter, 2026-09-30, on a donor-list CSV added without a word: "we rarely do that now, and you just added a new way without question … data exports get audited." A download is a disclosure path leaving the system; the Board must be able to see it happened (AGENTS.md, "The Board can see what happened"), and the existing unaudited exports are debt, not precedent.
+**Why:** a download leaves the system, and the Board must be able to see it happened. Existing unaudited exports are debt, not precedent.
 
-**How to apply:** Put the audit call in the service that builds the rows (controllers hold no logic), next to the filter, so every caller pays it. Before adding any new export, say so and get Peter's call on columns, role, and whether an endpoint should exist at all versus a one-off pull. Live example: `TicketQueryService.GetDonationExportDataAsync`. Related: [`audit-pii-subject-allowed`](audit-pii-subject-allowed.md).
+Example: `TicketQueryService.GetDonationExportDataAsync`.

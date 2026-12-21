@@ -86,6 +86,6 @@ Members find a person, team, camp, rota or event without first choosing the righ
 
 ## Functional contract
 
-[Search section invariants](../../../src/Sections/Humans.Search/Docs/Search.md) own category registration, field masks, scoring, GUID exceptions, filtering, result DTOs, cache/database boundaries, ordering, localization and failure handling. [Person search](../../../memory/architecture/person-search.md) owns the shared human-search convention; inline person pickers are a different surface from `/Search`.
+[Search section invariants](../../../src/Sections/Humans.Search/Docs/Search.md) own category registration, field masks, scoring, GUID exceptions, filtering, result DTOs, cache/database boundaries, ordering, localization and failure handling. [Person search](../../../src/Sections/Humans.Users/Docs/Users.md#invariants) owns the shared human-search convention; inline person pickers are a different surface from `/Search`.
 
 Search does not traverse relationships to pull in related entities, and the navigation does not provide cross-section as-you-type autocomplete. A privileged per-category mode remains a separate proposal ([nobodies-collective/Humans#693](https://github.com/nobodies-collective/Humans/issues/693)).

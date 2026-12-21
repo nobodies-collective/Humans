@@ -13,7 +13,7 @@ The codebase is organised by **section**, not by layer. A section is a vertical 
 Sections are the primary mechanism for keeping the app out of spaghetti as it grows. The enforcement story has three parts:
 
 1. **`docs/architecture/design-rules.md`** defines the architectural laws that apply to every section (*Service ownership*, *No cross-domain joins*, *Authorization*, *Append-only entities*, *Section caching pattern*).
-2. **`src/Sections/Humans.<Section>/Docs/<Section>.md`** applies those laws to one section — who owns what, what invariants hold, which cross-section interfaces it uses, and where the section is in its migration to the caching pattern.
+2. **`src/Sections/Humans.<Section>/Docs/<Section>.md`** applies those laws to one section — who owns what, what invariants hold, and which cross-section interfaces it uses.
 3. **Architecture analyzers** (`src/Humans.Analyzers/`) enforce mechanical rules at compile time; shared architecture tests live in `tests/Humans.Web.Tests/Architecture/`.
 
 If a change conflicts with the section doc, **either the change is wrong or the doc is** — both are PR-blocking until one is updated.
@@ -24,7 +24,7 @@ If a change conflicts with the section doc, **either the change is wrong or the 
 
 Copy everything between the two horizontal rules below into the new section file. Delete any **optional** heading you do not need; keep every **required** heading even if its bullet list is short.
 
-**The two freshness markers at the top are required, and must come before the `# H1`.** Without them `/freshness-sweep` never sees the doc — and a doc it cannot see reads as *clean*, not as *unchecked*, so nobody finds out. Both `Humans.Holded` and `Humans.Tour` shipped unmarked and sat invisible until a manual scan caught them.
+**The two freshness markers at the top are required, and must come before the `# H1`.** Without them `/freshness-sweep` never sees the doc — and a doc it cannot see reads as *clean*, not as *unchecked*, so nobody finds out.
 
 ---
 
@@ -83,7 +83,7 @@ Rules:
 2. Enums owned by this section live here too; a cross-section enum is
    documented by the section that hosts it (e.g. Audit for AuditAction).
 3. If the entity is append-only per design-rules.md, *Append-only entities*, say so and name the
-   enforcement (DB trigger, repository shape, architecture test).
+   enforcement (DB trigger, repository shape).
 -->
 
 ## Routing
@@ -112,15 +112,14 @@ Additionally ..." so the inheritance is visible.
 
 ## Invariants
 
-- <hard rule that must always be true>
+- <one plain-English sentence that must always be true>
 - ...
 
 <!--
-Required. The rules the section ALWAYS enforces, at any layer. These are the
-statements a reviewer checks a PR against. State them as present-tense facts,
-not aspirations. If a rule has enforcement (DB trigger, architecture test,
-authorization handler), mention it parenthetically so reviewers know where the
-guardrail lives.
+Required. The domain rules a reviewer checks a PR against. Every bullet clears
+the bar in "The invariant bar" below: one plain sentence, true even if the code
+were rewritten, broken only by a bug a member would feel, and not a repo-wide rule.
+Algorithms and workflows go in `Docs/features/`.
 -->
 
 ## Negative Access Rules
@@ -129,9 +128,9 @@ guardrail lives.
 - ...
 
 <!--
-Required. The explicit "cannot" list. Redundant with Invariants in theory,
-but essential in practice: the affirmative list omits privileges silently; the
-negative list makes refusals explicit and greppable. Always bold **cannot**.
+Required. A short, explicit "cannot" list, kept apart from Actors & Roles and
+Invariants: an affirmative list omits privileges silently, this one makes each
+refusal explicit and greppable. One refusal per bullet. Always bold **cannot**.
 -->
 
 ## Triggers
@@ -162,11 +161,10 @@ whether the dependency is strong (shared writes) or weak (display labels only).
 
 **Owning services:** `<ServiceA>`, `<ServiceB>`
 **Owned tables:** `<table_a>`, `<table_b>`
-**Status:** <(A) Migrated | (B) Partially migrated | (C) Pre-migration>  —  <one-line summary with issue/PR + date>
 
 ### Public contract
 
-A section's `Contracts/` (or `.Contracts` leaf) is its whole public face. If other sections consume this section, define `I<Section>Service` containing only the methods external sections call, returning section-owned projections (DTOs / `*Info` types), never EF entities. Add `I<Section>Write` only where another section genuinely must write (prefer the owning section's own view components, so the write stays internal). Everything else is the internal `I<Section>Management`. Same impl class; DI registers each face. See [`memory/architecture/section-public-contract.md`](../../memory/architecture/section-public-contract.md).
+A section's `Contracts/` (or `.Contracts` leaf) is its whole public face. If other sections consume this section, define `I<Section>Service` containing only the methods external sections call, returning section-owned projections (DTOs / `*Info` types), never EF entities. Add `I<Section>Write` only where another section genuinely must write (prefer the owning section's own view components, so the write stays internal). Everything else is the internal `I<Section>Management`. Same impl class; DI registers each face. See [`design-rules.md`](../architecture/design-rules.md), *Section public contract*.
 
 | Public interface | Methods | Notes |
 |---|---:|---|
@@ -174,82 +172,46 @@ A section's `Contracts/` (or `.Contracts` leaf) is its whole public face. If oth
 | `I<Section>Write` | N | Optional; "—" unless a cross-section write is unavoidable (state why) |
 
 <!--
-Required. The three-line footer. This doc is the record of which services and tables
+Required. The ownership footer. This doc is the record of which services and tables
 the section owns (`docs/architecture/design-rules.md`, *Service ownership*). If the section owns no
 tables, write "None — orchestrator over <list of services>." If this section
 gains or loses a table, update this footer in the same commit.
-
-Status is one of A/B/C; the sub-sections below depend on which one you pick.
-Delete the two blocks that do not apply.
 -->
 
-### For (A) Migrated sections
+### How it is built
 
-Use this single block; delete the (B) and (C) blocks below.
-
-- Service(s) live in `src/Sections/Humans.<Section>/Services/` and never import `Microsoft.EntityFrameworkCore`.
-- `I<Section>Repository` (impl in `src/Sections/Humans.<Section>/Data/`) is the only code path that touches this section's tables via `DbContext`.
+- `I<Section>Repository` (impl in `src/Sections/Humans.<Section>/Data/`) is the only code that touches this section's tables.
 - **Decorator decision** — one of:
-  - Caching decorator (`Caching<Section>Service`, Singleton, dict-backed). Pattern per design-rules.md, *Section caching pattern*. Inherits `TrackedCache<TKey,TValue>` which itself implements `IHostedService`; register the decorator as a hosted service via `services.AddHostedService(sp => sp.GetRequiredService<Caching<Section>Service>())`. No separate `*WarmupHostedService` class.
+  - `Caching<Section>Service`, per `design-rules.md`, *Section caching pattern*.
   - No caching decorator. Rationale: <low-traffic, admin-only, sequential queue drain, etc.>
-- **Display stitching** — cross-section display data resolves through `<IUserService.GetUserInfosAsync, ITeamService.GetTeamsAsync, …>`.
-- **Cross-section calls** — the public interfaces this section consumes: `<IUserService, ITeamService, ...>`.
-- **Architecture enforcement** — cite the applicable analyzer or existing section test in `tests/Humans.<Section>.Tests/Architecture/`.
-
-Optional appendix blocks (add only when genuinely useful; omit otherwise):
-
-- `### Repository surface` — the narrow list of repo methods with one-line purpose each (use when the shape is non-obvious, e.g. CityPlanning's atomic "polygon + history" write).
-- `### Touch-and-clean guidance` — residual items a future PR should clean up (cross-cutting User-nav strip, stale `#pragma warning disable CS0618`, etc.). Keep to file:line references.
-
-### For (B) Partially migrated sections
-
-Use all three sub-blocks below; delete the (A) and (C) blocks.
-
-#### Target repositories
-
-- **`I<Section>Repository`** — owns <tables>
-  - Aggregate-local navs kept: <list>
-  - Append-only note (if the append-only rule applies): ...
-
-#### Current violations
 
 <!--
-Keep to actual, observed call sites with file:line references. Group by:
-- Cross-domain `.Include()` calls
-- Cross-section direct DbContext reads
-- Within-section cross-service direct DbContext reads (design-rules.md, *Service ownership*)
-- Inline `IMemoryCache` usage in service methods
-- Ownership gaps (tables this section touches but its Architecture footer does not list)
-
-Strike-through items (`~~...~~`) and inline-annotate when a PR resolves them;
-delete them only once ALL violations in the section are gone and the section
-flips to Status (A).
+Implementation facts belong here, not under Invariants. Add
+`### Repository surface` only when the shape is non-obvious (e.g. CityPlanning's
+atomic "polygon + history" write).
 -->
-
-- **Cross-domain `.Include()` calls:**
-  - `<file>.cs:<line>` — `<snippet>` (<other section>)
-- **Cross-section direct DbContext reads:**
-  - `<file>.cs:<line>` — `<snippet>` (<other section>)
-- **Inline `IMemoryCache` usage in service methods:**
-  - `<file>.cs:<line>` — `<snippet>`
-
-#### Touch-and-clean guidance
-
-- When touching <file:line>, do X instead of Y ...
-- ...
-
-<!--
-Each bullet is actionable advice a PR author can follow WITHOUT a full section
-migration. The goal: every PR that touches the section ends with slightly less
-debt than it started. Keep these grounded in file:line references.
--->
-
-### For (C) Pre-migration sections
-
-> **Status (pre-migration):** This section currently follows the "services in Infrastructure, direct DbContext" model. It will be migrated to the repository pattern per [`../architecture/design-rules.md`](../architecture/design-rules.md). **Delete this block once the migration lands and this section's services and repositories live in its own `Humans.<Section>` project.**
-
-Use the same three sub-blocks as (B): `#### Target repositories`, `#### Current violations`, `#### Touch-and-clean guidance`. Delete the (A) and (B) blocks.
 ```
+
+---
+
+## The invariant bar
+
+A bullet under `## Invariants` passes all of these, or it does not go in:
+
+1. **One sentence, in plain language.** No run-ons, no multi-paragraph essays.
+2. **Still true if the code were rewritten.** No C# methods, cache mechanics, cancellation or other plumbing; those go under Architecture, if anywhere.
+3. **Breaking it is a bug a member would feel**: wrong access, wrong money, lost or leaked data, a broken promise.
+4. **Not already a repo-wide rule.** Localization, cancellation tokens and repository access hold everywhere; don't repeat them per section.
+5. **Says what is true, not what a PR did.** "Remains unchanged", "retains existing behaviour" and "now also" are changelog, not invariants.
+
+Good: "A camp lead belongs to the camp, not to one season."
+Bad: "`CampService.SetLeadAsync` retains existing lead semantics and invalidates the season cache with `CancellationToken.None`."
+
+Detailed algorithms and workflows belong in `Docs/features/`, never here.
+
+### When to touch the doc
+
+Edit `Docs/<Section>.md` only when a change made an existing statement in it false, or introduced a new domain rule a member would notice. Never append a summary of what the PR changed. A fix with no such effect needs no doc edit. Check the feature spec the same way.
 
 ---
 
@@ -260,11 +222,11 @@ Rules that apply when writing or updating any section doc:
 1. **Invariants are present tense, not aspirational.** "A department can have at most one management role" — not "a department should have..." or "we plan to enforce...". If it's aspirational, it belongs under Architecture, not Invariants.
 2. **Ownership is stated here.** The Architecture footer in this doc is the record of the section's owned tables; `service-data-access-map.md` carries the context-to-table rollup. If you add a new table to a section, update the footer in the same commit.
 3. **Cross-section dependencies name the interface.** "Calls `IProfileService.GetByUserIdsAsync`" — not "reads profiles" or "integrates with Profiles." The interface name is the contract; the word "integrates" is a code smell.
-4. **Architecture tests are cited inline.** When a rule (caching, append-only, the join ban) is enforced by a test, name the file. Readers should be able to jump from the invariant to the guardrail without grep.
-5. **"Current violations" is the ONLY place to list violations.** Do not let them leak into Invariants (those are what IS true, not what IS broken). Status (A) sections have no "Current violations" block — full stop.
-6. **Terse wins.** Every bullet that could be shortened without losing meaning should be. Readers will stop reading a bloated doc; they will not stop reading at the point the bullet becomes terse.
-7. **No emojis, no narrative ("let's"), no commentary ("interestingly..."), no "as of today"** — anchor every date with a concrete reference ("2026-04-22", "PR #243").
-8. **Link to specs, do not duplicate.** Workflows belong in the section's own `src/Sections/Humans.<Section>/Docs/features/<feature>.md`; UI text choices belong in CLAUDE.md. Section docs point to those files, they do not copy from them.
+4. **No violations list.** Debt goes in the section's `debt.yml`, not in this doc.
+5. **Terse wins.** Every bullet that could be shortened without losing meaning should be.
+6. **Current state only.** No emojis, narrative, commentary, dates, PR numbers, or "used to" / "no longer". A date or reference is allowed only for a live pending item.
+7. **No derived numbers.** Never count a list, a table or a set the code owns.
+8. **Link to specs, do not duplicate.** Workflows belong in `Docs/features/<feature>.md`; product wording belongs in [`CONTEXT.md`](../../CONTEXT.md).
 
 ---
 
@@ -275,8 +237,8 @@ Explicit out-of-scope list, to keep docs from drifting into other files' territo
 - **No workflow diagrams.** State machines live under `src/Sections/Humans.<Section>/Docs/features/<feature>.md`. The section doc states "Status follows: Submitted → Approved/Rejected" and stops.
 - **No implementation walk-throughs.** If a PR needs one, it goes in the PR description, not the section doc.
 - **No open questions, TODOs, "thinking about..." notes.** Those are issues on GitHub.
-- **No deploy / infra notes.** CLAUDE.md owns deployment; section docs describe the section as it runs, not how it ships.
-- **No "before" state.** Section docs describe the current and target architectures only. The history is in git.
+- **No deploy / infra notes.** [`build.md`](../architecture/build.md) owns deployment; section docs describe the section as it runs, not how it ships.
+- **No "before" state.** Section docs describe the current architecture only. The history is in git.
 
 Note: **entity field tables DO belong here** (under `## Data Model`). A section that owns a table owns the field list for that table.
 
@@ -288,8 +250,8 @@ When a new major section is introduced:
 
 1. **State its owning services and owned tables** in the Architecture footer of its `Docs/<Section>.md` in the same PR that introduces it.
 2. **Copy the canonical shape** above into `src/Sections/Humans.<Section>/Docs/<Section>.md` and fill it in.
-3. **Pick a migration status.** New sections **must** be (A) from day one per `design-rules.md`, *Section caching pattern* — new code goes straight into its own `Humans.<Section>` project with a repository. Starting in (B) or (C) is a design-rules violation, not a shortcut.
-4. **Add a link in the project CLAUDE.md's "Extended Docs" table** if the section is significant enough to flag at the project level.
+3. **Give it its own `Humans.<Section>` project with a repository** from the first commit, per `design-rules.md`.
+4. **Write a feature spec** in `Docs/features/<feature>.md` for each non-trivial feature, in the same PR: business context, user stories with acceptance criteria (including a refusal or retry), workflows, related features. Cross-section specs go in `docs/features/global/`. Bug fixes and small refinements need none.
 5. **If the section owns user-scoped tables**, implement `IUserDataContributor` per `design-rules.md`, *Personal data obligations*. The architecture tests (`GdprExportDependencyInjectionTests`) will fail until it is wired up.
 6. **If the section needs resource-based authorization**, add a `<Section>AuthorizationHandler` + `<Section>OperationRequirement` pair per `design-rules.md`, *Authorization*. Do not invent a new auth pattern.
-7. **Every new page gets a nav link.** CLAUDE.md: "No orphan pages." This applies the moment the section introduces its first controller.
+7. **Every new page gets a nav link.** `AGENTS.md`, *Hit every surface*, *Navigation*. This applies the moment the section introduces its first controller.

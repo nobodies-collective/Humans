@@ -495,7 +495,7 @@ being tracked and would otherwise be re-derived.
    an unstripped live nav. It no longer exists: `LegalDocument.cs:25` carries only
    `public Guid TeamId`, and `LegalDocumentRepository.GetActiveRequiredDocumentsForTeamsAsync`
    (`LegalDocumentRepository.cs:87-93`) filters `teamIds.Contains(d.TeamId)` with a comment
-   pointing at `memory/architecture/no-cross-section-ef-joins.md`. As a by-product of this
+   pointing at `docs/architecture/design-rules.md`, *No cross-domain joins*. As a by-product of this
    inventory: **only 10 of the 55 relationships still carry a navigation property at all** —
    `FeedbackMessage.SenderUser`, `FeedbackReport.{User, ResolvedByUser, AssignedToUser,
    AssignedToTeam}`, `TeamJoinRequest.{User, ReviewedByUser}`,

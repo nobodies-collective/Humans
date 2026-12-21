@@ -67,14 +67,14 @@ and records each column in the debt ledger for an evidence-gated drop PR.
   a `UserPart` (`IUserPart` + `UserPartSlots.Profile` / `ProfileSidebar` / `AdminDetail` /
   `AdminDetailSidebar`; Tickets and Calendar already do this). A moved page takes the owner's own URL
   (`/<Section>/...`, admin pages `/<Section>/Admin/...`), with no redirect or alias from the old one
-  ([`moved-pages-take-owner-urls`](../../../memory/product/moved-pages-take-owner-urls.md)); only a URL
+  (`moved-pages-take-owner-urls`); only a URL
   baked into sent emails or an external system stays, pending Peter's call.
 - **Merge and GDPR:** the owner registers an `IUserMerge` (fold on account merge) and an
   `IUserDataContributor` (export + erase) for its new table; the slice leaves `UserService.ContributeForUserAsync`.
 - **Audit:** every write the owner performs on a member's behalf keeps its audit entry (same
   `AuditAction`, moved call site).
 - **Localization:** moved member-facing keys move resx-to-resx in all six cultures
-  ([`resx-structure-aware-edits`](../../../memory/code/resx-structure-aware-edits.md)); admin-only
+  (`resx-structure-aware-edits`); admin-only
   screens need none.
 - **Docs:** each commit updates `Docs/<Target>.md`, `Docs/data-access.md` and the matching
   rows in `Docs/Users.md` (data model, routing, actors, cross-section deps).
@@ -83,7 +83,7 @@ and records each column in the debt ledger for an evidence-gated drop PR.
   `dotnet test Humans.slnx -v quiet` before the PR leaves draft.
 - **Migrations:** one generated schema migration per target context per commit, reviewed by the
   `ef-migration-reviewer` agent before commit
-  ([`ef-migration-review-gate`](../../../memory/process/ef-migration-review-gate.md)); snapshot diffed
+  (`ef-migration-review-gate`); snapshot diffed
   after every EF tool run. No data SQL, no hand edits
   ([`no-data-backfills`](../../../memory/process/no-data-backfills.md),
   [`no-hand-edited-migrations`](../../../memory/architecture/no-hand-edited-migrations.md)).
@@ -95,9 +95,9 @@ Columns and whole tables take the same shape:
 1. Target gets its table (`finance_payment_details`, `cantina_dietary_profiles`,
    `governance_membership_tiers`, `consent_reviews`, `tickets_event_participations`,
    `email_communication_preferences`, `google_workspace_identities`), keyed by `UserId`, no FK to `users`
-   ([`no-cross-section-ef-joins`](../../../memory/architecture/no-cross-section-ef-joins.md)).
+   (`no-cross-section-ef-joins`).
 2. Writes go to the new table only. The legacy columns and tables stop being written
-   ([`no-column-drops-for-decoupling`](../../../memory/architecture/no-column-drops-for-decoupling.md)).
+   (`no-column-drops-for-decoupling`).
 3. The target registers a **data migration** (§3.3) that copies legacy → new. It reads the legacy values
    through `IUserService` from fields kept on `UserInfo`/`ProfileInfo` and marked `[Obsolete]` for exactly
    that caller.
@@ -107,7 +107,7 @@ Columns and whole tables take the same shape:
 5. When the status endpoint reports the migration done in production, a retirement PR deletes the
    migration, the fallback and the obsolete fields; a separate drop PR then removes the legacy columns
    or table. **The production `done` reading is the drop's approval** (Peter, 2026-10-19; recorded in
-   [`no-drops-until-prod-verified`](../../../memory/architecture/no-drops-until-prod-verified.md),
+   `no-drops-until-prod-verified`,
    "Standing approval"): the baseline entry cites the reading and the merged retirement PR, and no
    per-case sign-off is needed.
 
@@ -143,7 +143,7 @@ content is added, used and removed as migrations flow through.
 production; Development is dev-only and therefore not it).
 
 **Seam** (Base, the repo's contribution pattern,
-[`section-contribution-seams`](../../../memory/architecture/section-contribution-seams.md)):
+`section-contribution-seams`):
 
 ```csharp
 public interface ISectionDataMigrations : ISectionContribution
@@ -223,7 +223,7 @@ moves next (they establish the slots the data moves reuse), then the data moves 
   moves (1, 10–15) on opus-high; the ef-migration-reviewer runs inside every data commit before it is
   committed.
 - **Branch:** one feature branch off `origin/main`; draft PR opened after commit 0
-  ([`wip-prs-as-draft`](../../../memory/process/wip-prs-as-draft.md)), flipped to ready after commit 16 and
+  (`wip-prs-as-draft`), flipped to ready after commit 16 and
   the full suite. The preview deploy (`{pr_id}.n.burn.camp`) is where `/Debug/DataMigrations` is
   exercised once per migration and `/api/data-migrations` is checked.
 - **Per-commit definition of done:** build clean; gates in the table green; the owner's `Docs/*.md`

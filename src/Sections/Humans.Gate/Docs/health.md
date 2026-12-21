@@ -86,7 +86,7 @@ and the PIN throttle. No caching decorator, no resx.
   Humans.
 - No event column on scans: a scan belongs to the event its ticket belongs to.
 - No FK or navigation to other sections' tables.
-- No Postgres-backed race test for the dedupe index (`memory/process/ef-inmemory-is-fine.md`).
+- No Postgres-backed race test for the dedupe index (`docs/architecture/code-analysis.md`, *Test style*).
 
 ### Load-bearing weirdness
 

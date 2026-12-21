@@ -14,5 +14,5 @@ against main without routine confirmation. Use the available attribution in
 Opening, merging and releasing are separate actions.
 
 Use the skill branch convention over a default name when permitted. A branch
-name confers no authority. See memory/process/skill-branch-name-wins.md.
+name confers no authority. See docs/maintenance/section-doctor/README.md#unattended-runs.
 CONTEXT

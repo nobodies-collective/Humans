@@ -92,7 +92,7 @@ The mirror sends the SDK's pinned `Stripe-Version` (`ApiVersion.Current` of the 
 package) on every call, which an org key requires.
 
 Production keys must be Restricted API Keys (`rk_*`) scoped to the minimum permission the
-integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../memory/code/stripe-restricted-keys.md).
+integration uses — see [Invariants](#invariants).
 
 ## Actors & Roles
 
@@ -181,6 +181,8 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   charge (gross EUR and `created`), which Store matches to Holded's Stripe gateway feed line by
   amount and that second; `ListStoreRefundsAsync` reads its refunds back. Both return null when
   the key, permission or charge is missing.
+- Humans never sends money out through Stripe, except a ticketing platform refunding one paid ticket order, for at most what its tickets cost.
+- Production holds only restricted Stripe keys, never a full secret key; a read-only organization key and test-mode keys are fine.
 
 ## Negative Access Rules
 
@@ -192,7 +194,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 - The webhook registrar **cannot** run outside a `*.n.burn.camp` host, and **cannot** run
   at all without `STRIPE_STORE_WEBHOOK_REGISTRAR_KEY` (never set in QA or production).
 - Refunds, payouts and chargebacks **cannot** be issued from the app
-  ([`memory/architecture/stripe-money-out.md`](../../../../memory/architecture/stripe-money-out.md)).
+  ([Invariants](#invariants)).
 
 ## Triggers
 

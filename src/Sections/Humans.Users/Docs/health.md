@@ -112,7 +112,7 @@ The shapes imply one register with one cache and one write funnel:
 - `AccountMergeRequest` still carries `User` navs; strip when the nav-strip pattern is
   generalised.
 - The partial unique index on `user_emails.Email` (verified rows) is a unique index on an
-  editable string, which [`unique-constraints-ids-only`](../../../../memory/architecture/unique-constraints-ids-only.md)
+  editable string, which [`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)
   forbids; the service check above is the contract and the drop is schema work (`Docs/debt.yml`).
 - Analyzer enforcement of the read/write split is advisory today.
 
@@ -120,7 +120,7 @@ The shapes imply one register with one cache and one write funnel:
 
 - No `TransactionScope` around the merge — cross-section DB transactions are disallowed.
 - No DB unique index on `IsPrimary` — the service is the contract
-  (`memory/architecture/db-enforcement-minimal.md`).
+  (`docs/architecture/design-rules.md`, *Storage rules*).
 - No `SurfaceBudget` on `IUserService` while the Users+Profiles merge settles.
 - No custom repository over the Identity tables — `UserManager` owns them.
 - No tests asserting absences (stripped navs, banned method-name tokens).

@@ -51,6 +51,15 @@ attribution and no `NoCoverage` bucket (untested mutants report as `Survived`).
 how this setting slipped in briefly. Don't trust a lucky pair of runs; sample it
 and it breaks.)
 
+## Chunking a large file
+
+A 2,000-line service runs past the 10-minute foreground cap, so split it:
+
+1. The mutate span `{a..b}` counts **characters, not lines**. A wrong span reports `0 total mutants`.
+2. `wc -c` the file, split it into spans overlapping by about 1,000 bytes, one config and one `-O <outdir>` per span.
+3. Merge the `mutation-report.json` files by mutant id, skipping `Ignored`/`CompileError`. Score = killed / (killed + survived).
+4. Ids are stable only across runs of identical source. After an edit, compare on `(mutatorName, replacement, stripped source line)`.
+
 ## Setup
 
 ```powershell

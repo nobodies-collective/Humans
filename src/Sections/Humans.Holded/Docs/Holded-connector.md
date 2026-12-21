@@ -110,7 +110,7 @@ section** it belongs to (ledger mirror, sync, `/Holded` admin screen) has its ow
   issued document — the same reason there is no doc-update endpoint below.
 - `CreateContactAsync` POSTs and never PUTs. v2's contact PUT is a full replacement (every omitted
   field, `supplier_record` included, resets), so a partial update mints the contact a second creditor
-  account ([`holded-contact-put-is-full-replacement`](../../../../memory/code/holded-contact-put-is-full-replacement.md)).
+  account ([`Holded.md`, *Invariants*](Holded.md#invariants)).
   The one PUT is `UpdateContactIdentityAsync`'s read-merge-write: `GET /api/v2/contacts/{id}`, refuse
   (nothing written) when the body is not a JSON object or its `supplier_record.num` is not the caller's
   expected account, set `name` / `iban`, and `PUT` the object back with every other field verbatim,

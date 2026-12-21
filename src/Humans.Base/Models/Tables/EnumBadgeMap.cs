@@ -15,7 +15,7 @@ namespace Humans.Base.Models.Tables;
 /// <remarks>
 /// A section owns its enums' rows and pushes them in from <c>Section.Register</c> via <see cref="Register"/>: Base
 /// cannot name a section's enum, and referencing the contracts leaves would make Base reference every section
-/// (<c>memory/architecture/base-ui-registries-are-section-populated.md</c>). The literal rows are enums still in Base.
+/// (<c>docs/architecture/design-rules.md#dto-and-view-model-boundary</c>). The literal rows are enums still in Base.
 /// </remarks>
 public static class EnumBadgeMap
 {

@@ -37,7 +37,7 @@ A community-calendar event belonging to a team. May be a single event or a recur
 | Description | string (4000) | Optional |
 | Location | string (500) | Optional |
 | LocationUrl | string (2000) | Optional |
-| OwningTeamId | Guid | Bare cross-section Guid column — no FK constraint, no nav (`memory/architecture/no-cross-section-ef-joins.md`). Team display names are stitched in memory via `ITeamService.GetTeamsAsync` (§6b). |
+| OwningTeamId | Guid | Bare cross-section Guid column — no FK constraint, no nav (`docs/architecture/design-rules.md`, *No cross-domain joins*). Team display names are stitched in memory via `ITeamService.GetTeamsAsync` (§6b). |
 | StartUtc | Instant? | Required for timed events; null on date-based all-day writes |
 | EndUtc | Instant? | Required for timed events; null on date-based all-day writes |
 | StartDate | LocalDate? | First all-day date, inclusive |

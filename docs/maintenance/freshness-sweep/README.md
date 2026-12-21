@@ -9,7 +9,7 @@ remember.
 
 - **One home per fact.** A doc holds purpose, intent and business rules the code doesn't make
   clear. It never copies what the code already says, and never states a count or list a reader
-  could derive ([`no-derived-aggregates-in-docs`](../../../memory/process/no-derived-aggregates-in-docs.md)).
+  could derive ([`META.md`, *Writing any doc*](../../../memory/META.md#writing-any-doc)).
   Drift in a copied fact is fixed by deleting the copy, not refreshing it.
 - **The anchor is a commit on `origin/main`.** `main` is never rewritten, so a recorded sha stays
   valid, and each sweep starts where the last one ended.
@@ -34,7 +34,7 @@ The maintenance dispatcher starts the sweep as an unattended run. Never merge, n
 1. If there are 10 or more open PRs, don't sweep: say so in one line and stop. A skipped week is harmless; the next sweep diffs from the last anchor.
 2. Run every phase through opening the PR. If nothing needs sweeping, say so in one line and stop. Wherever a phase says to ask Peter and wait (Phase 5.5 steps 3a and 5, Phase 7.5), don't wait: list each item as a numbered one-line decision under `## Needs Peter` in the PR body, add the `question` label to the PR ([`questions-for-peter`](../../../memory/process/questions-for-peter.md)), and leave the affected content unchanged.
 3. Once the PR exists, run the `pd:spend` skill for this session and post its report as a PR comment whose first line is `**Freshness sweep cost** (pd:spend)`.
-4. Never stall on a permission prompt: [`unattended-runs-never-prompt`](../../../memory/process/unattended-runs-never-prompt.md). Subagent output is the Agent call's returned text, never a task `.output` file.
+4. Never stall on a permission prompt: [dispatcher.md](../dispatcher.md#unattended-runs-never-prompt). Subagent output is the Agent call's returned text, never a task `.output` file.
 5. Tend the PR yourself under `.claude/steward.md`. Stop 3 hours after PR creation or after 3 review rounds, whichever comes first, then unsubscribe. Report only the PR link, the Needs Peter list, and anything that blocks.
 
 ## Phase 0: Capture repo root
@@ -116,7 +116,7 @@ someone remembering to go look.
      `UNRESOLVED <doc> | <old>` and `FORCE-DIRTY <doc>`.
 2. The script already edited the doc files for every `REPAIRED` line — those
    are real content changes and ride in the sweep's own PR like any other
-   regen (memory/process/freshness-sweep-owns-its-verifier.md). Nothing
+   regen (`docs/maintenance/freshness-sweep/README.md`, *Constraints*). Nothing
    further to do for them.
 3. Carry the `UNRESOLVED` list and the `FORCE-DIRTY` doc list forward:
    - Into **Phase 4**: union the `FORCE-DIRTY` docs into the dirty list,
@@ -190,7 +190,7 @@ Goal: every sweep shrinks the historical-doc pile by ~5% (soft target, ~7% soft 
    - `docs/sections/*.md` — section invariants only, no rationale narrative (per `SECTION-TEMPLATE.md`)
    - `docs/architecture/design-rules.md` — only a rule that stays true for every section (its header states the test). A fact about one section goes to that section's `Docs/<Section>.md`; Base and Shell facts go to `src/Humans.Base/Docs/Base.md` and `src/Humans.Web/Docs/Shell.md`
    - `docs/architecture/conventions.md` — pattern definitions (when to use X, naming, etc.)
-   - **Never** create new design docs, ADR files, or `memory/` atoms during a sweep. `memory/` is for **atomic task-fires rules**, not for narrative-history-of-decisions, and design docs carry weight that needs Peter's review. If verified-true wheat genuinely fits none of the three allowed destinations, **ASK Peter inline** where it should live (don't invent a destination, and don't silently drop durable signal). Asking is fine; queuing for "next pass" is not.
+   - **Never** create new design docs, ADR files, or `memory/` atoms during a sweep. `memory/` is the last resort for cross-cutting, task-triggered rules, not for narrative-history-of-decisions, and design docs carry weight that needs Peter's review. If verified-true wheat genuinely fits none of the three allowed destinations, **ASK Peter inline** where it should live (don't invent a destination, and don't silently drop durable signal). Asking is fine; queuing for "next pass" is not.
 6. **Migrate** the wheat with a `<!-- wheat: <source path> §<section> -->` provenance comment. Preserve original prose voice.
 7. **Scan for inbound refs** to the historical doc across all `.md` files. For each ref:
    - If from a living doc (sections, features, guide, architecture): retarget to the destination of the migrated wheat.
@@ -361,7 +361,8 @@ Only after Phase 7.5 is resolved. `cd $REPO_ROOT && git worktree remove $WORKTRE
 
 ## Constraints
 
+- **The sweep owns its verifier.** A broken script under `docs/scripts/freshness-checks/**` or `docs/scripts/generate-*.sh` is repaired in the same PR without asking, because a verifier that under-reports makes a stale doc look clean. Re-run `diff-mode.sh` after, and check that the test prints a PASS or FAIL line. A new CI check still needs Peter.
 - Only touches files in the catalog, editorial trees, or the prune allowlist (Phase 5.5).
 - Main checkout dirty state is irrelevant — all work is in the worktree.
-- **Must** bump the `Freshness sweep (diff)` (or `(full)`) row in `docs/architecture/maintenance-log.md` — Last Run = today, Next Due = today + cadence, plus a one-line Notes entry — in the sweep's own commit, per [`maintenance-log-update`](../../../memory/process/maintenance-log-update.md). Everything *else* in that file stays hand-maintained; touch only the sweep's row.
+- **Must** bump the `Freshness sweep (diff)` (or `(full)`) row in `docs/architecture/maintenance-log.md` — Last Run = today, Next Due = today + cadence, plus a one-line Notes entry — in the sweep's own commit. Everything *else* in that file stays hand-maintained; touch only the sweep's row.
 - Prune phase (5.5) never touches living architectural docs (`design-rules.md`, `code-review-rules.md`, section invariants, feature specs). It only deletes shipped/historical plans and specs with cited evidence.

@@ -32,7 +32,7 @@ Automated actions leave audit trails. An automation that acts invisibly is a bug
 
 ### 4. Small scale, simple systems
 
-A small user base, one server. Load the dataset into RAM instead of optimizing queries. No distributed coordination, no concurrency tokens or row versioning ([`no-concurrency-tokens`](memory/architecture/no-concurrency-tokens.md)), no pagination for its own sake. Complexity has to buy something at *this* scale, not an imagined one.
+A small user base, one server. Load the dataset into RAM instead of optimizing queries. No distributed coordination, no concurrency tokens or row versioning ([`design-rules.md`, *Storage rules*](docs/architecture/design-rules.md#storage-rules)), no pagination for its own sake. Complexity has to buy something at *this* scale, not an imagined one.
 
 ## Peter's rules
 
@@ -45,9 +45,13 @@ Read both before your first change. LLMs never edit either file; changes to them
 
 ## When you need a rule
 
-Atomic, task-triggered rules (URL conventions, EF migration discipline, terminology restrictions, PR process, …) live one-per-file under [`memory/`](memory/). **Scan [`memory/INDEX.md`](memory/INDEX.md) whenever you wonder whether a rule applies** — the descriptions are written to match against the task in front of you; fetch an atom's body when its trigger matches.
+A rule lives where its subject does. Look there first, and put a new durable rule in the first home that fits:
 
-When a new durable rule surfaces, capture it as a `memory/<bucket>/<name>.md` atom **plus an INDEX line in the same commit** — never in per-machine agent memory, which doesn't sync. Format and bucket conventions: [`memory/META.md`](memory/META.md).
+1. **The owning section's `Docs/<Section>.md`**, if it is about one section.
+2. **The canonical doc or `.claude/` skill that owns the subject:** [`design-rules.md`](docs/architecture/design-rules.md), [`database-changes.md`](docs/architecture/database-changes.md), [`code-analysis.md`](docs/architecture/code-analysis.md), [`REVIEW.md`](REVIEW.md), [`build.md`](docs/architecture/build.md), [`CONTEXT.md`](CONTEXT.md), [`DESIGN.md`](docs/design/DESIGN.md).
+3. **A [`memory/`](memory/) atom, as the last resort:** a cross-cutting, task-triggered gotcha with no other home.
+
+**Scan [`memory/INDEX.md`](memory/INDEX.md) at the start of a task**; its lines are triggers, so open an atom when one matches. Never keep a project rule in per-machine agent memory, which doesn't sync. Format: [`memory/META.md`](memory/META.md).
 
 ## A small glossary
 
@@ -88,10 +92,10 @@ The most common defect here is a change that works on the path you tested and is
 - **Authorization, including the negative cases.** Each section's invariant doc lists who must *not* see or do a thing. New pages and endpoints need the deny paths verified, not just the happy path.
 - **Audit trail.** Actions taken by automation or admins on members' behalf need their audit entries.
 - **GDPR paths.** New personal data → export contributor, deletion path, consent where it applies.
-- **The section's invariant doc.** Behavior changes must keep `src/Sections/Humans.<Section>/Docs/<Section>.md` true — update it in the same PR or you've shipped documentation drift.
+- **The section's invariant doc.** Touch `src/Sections/Humans.<Section>/Docs/<Section>.md` only when the change made an existing statement false or introduced a new domain rule a member would notice; then update it in the same PR. Never append a summary of what the PR changed ([the bar](docs/sections/SECTION-TEMPLATE.md#the-invariant-bar)). A non-trivial new feature gets its spec in `Docs/features/`.
 - **Migrations.** Schema changes get an EF-generated migration in that section's own context ([`no-hand-edited-migrations`](memory/architecture/no-hand-edited-migrations.md)).
 - **Navigation.** A feature nobody can find is a dead end: the page needs a link that reaches it and a way back out.
-- **The look.** A new or reshaped page follows [`docs/design/DESIGN.md`](docs/design/DESIGN.md) and passes [`docs/design/screen-rules.md`](docs/design/screen-rules.md), checked with the `screen-review` skill at desktop and phone widths (desktop only for the actual admin shell, independent of audience) ([`design-direction-for-views`](memory/code/design-direction-for-views.md)).
+- **The look.** A new or reshaped page follows [`docs/design/DESIGN.md`](docs/design/DESIGN.md) and passes [`docs/design/screen-rules.md`](docs/design/screen-rules.md), checked with the `screen-review` skill at desktop and phone widths (desktop only for the actual admin shell, independent of audience) ([`DESIGN.md`, *Check your work by looking*](docs/design/DESIGN.md#check-your-work-by-looking)).
 - **Demo data.** New data or a new state the UI shows goes into the section's demo story ([`every-data-section-has-a-demo-story`](memory/architecture/every-data-section-has-a-demo-story.md)).
 - **Tests.** Under the section's own test project (`tests/Humans.<Section>.Tests`), covering the invariant you changed — not a screenshot of the happy path.
 
@@ -108,8 +112,8 @@ dotnet run --project src/Humans.Web
 ```
 
 - `-v quiet` is mandatory — default verbosity floods the context for no benefit ([`dotnet-verbosity-quiet`](memory/process/dotnet-verbosity-quiet.md)).
-- `Humans.Integration.Tests` is opt-in: `dotnet test Humans.slnx` never runs it unless `HUMANS_INTEGRATION_TESTS=1` is set. CI runs it after each merge to main, nightly, and on a branch on request, never on a PR push; a red run is yours to fix; set the variable only when working on those tests ([`integration-tests-are-not-ci-tests`](memory/process/integration-tests-are-not-ci-tests.md)).
-- Builds prune Magick.NET natives for other RIDs from `bin/`; `-p:KeepAllRuntimeAssets=true` restores them ([`dotnet-native-assets-host-rid-only`](memory/process/dotnet-native-assets-host-rid-only.md)).
+- `Humans.Integration.Tests` is opt-in: `dotnet test Humans.slnx` never runs it unless `HUMANS_INTEGRATION_TESTS=1` is set. CI runs it after each merge to main, nightly, and on a branch on request, never on a PR push; a red run is yours to fix; set the variable only when working on those tests ([`build.md`, *Operations*](docs/architecture/build.md#operations)).
+- Builds prune Magick.NET natives for other RIDs from `bin/`; `-p:KeepAllRuntimeAssets=true` restores them ([`build.md`, *Operations*](docs/architecture/build.md#operations)).
 - Scope testing to the change's blast radius ([`scoped-inner-loop-tests`](memory/process/scoped-inner-loop-tests.md)): pure prose needs link and claim checks, while embedded content, executable tools and prompts need their consumer checks; a single-section change is gated by that section's test project (`dotnet test tests/Humans.<Section>.Tests -v quiet`, seconds — CI runs the full suite anyway); cross-section surface or an unclear radius gets `tests/Humans.Web.Tests` (the architecture tests) plus the full `dotnet test Humans.slnx -v quiet` gate before the PR.
 - XML documentation is generated during builds, so malformed comments and unresolved `cref` links fail compilation; missing documentation remains exempt (`CS1591`).
 - Analyzers enforce the call-site rules (repository access, service boundaries). A red analyzer is the answer, not an obstacle — grandfathered and baselined violations are documented tech debt and never justify a new one.
@@ -123,8 +127,8 @@ dotnet run --project src/Humans.Web
 - One repository, one remote: feature branches PR to `origin/main` (squash), and merging deploys QA. Production ships by release (`/release`), the one step that needs Peter's explicit go-ahead. The path and its invariants: [`build.md`](docs/architecture/build.md).
 - Qualify issue references: `nobodies-collective/Humans#123`, never a bare `#123` ([`issue-refs-qualified`](memory/process/issue-refs-qualified.md)).
 - How review works, its tiers, and the review hard rules no one may waive: [`REVIEW.md`](REVIEW.md).
-- Reviewer findings — Codex, Claude bot, Gemini, humans — are hypotheses, not a work list. Verify each against the code before changing anything ([`review-finding-triage`](memory/process/review-finding-triage.md)); every finding ends with a disposition reply in its thread ([`pr-review-feedback-handling`](memory/process/pr-review-feedback-handling.md)).
-- The session that opened a PR tends it itself; never hand it off to a separate steward session (hand-offs fail too often in the cloud). Before acting on any CI or review event, read [`.claude/steward.md`](.claude/steward.md). Unattended review rounds are capped at five review-round commits — bot/CI response commits only, not the PR's own deliverable ([`review-round-budget`](memory/process/review-round-budget.md)); a skill may set a lower ceiling — past that, stop and surface it. Waiting on a PR means the session's event subscription and nothing else; never schedule periodic self check-ins ([`no-scheduled-pr-checkins`](memory/process/no-scheduled-pr-checkins.md)).
+- Reviewer findings — Codex, Claude bot, Gemini, humans — are hypotheses, not a work list. Verify each against the code before changing anything ([`REVIEW.md`, *Triaging findings*](REVIEW.md#triaging-findings)); every finding ends with a disposition reply in its thread ([`REVIEW.md`, *Answering findings*](REVIEW.md#answering-findings)).
+- The session that opened a PR tends it itself; never hand it off to a separate steward session (hand-offs fail too often in the cloud). Before acting on any CI or review event, read [`.claude/steward.md`](.claude/steward.md). Unattended review rounds are capped at five review-round commits — bot/CI response commits only, not the PR's own deliverable ([`steward.md`, *Review-round budget*](.claude/steward.md#review-round-budget)); a skill may set a lower ceiling — past that, stop and surface it. Waiting on a PR means the session's event subscription and nothing else; never schedule periodic self check-ins ([`steward.md`, *Who decides*](.claude/steward.md#who-decides)).
 - For a decision the morning process must see, follow [questions-for-peter](memory/process/questions-for-peter.md). A `needs-peter` label or NUC alert alone is invisible to the `question` query.
 
 ## How it works
@@ -140,7 +144,7 @@ Controllers parse the request, call services, and format the response — no log
 - `memory/` — the atomic project rules (see "When you need a rule" above).
 - `tests/` — one test project per section, plus `Humans.Testing` helpers.
 
-Recurring maintenance (doc-freshness sweeps, tech-debt burndown) is skill-driven; its ledgers live at [`docs/architecture/freshness-catalog.yml`](docs/architecture/freshness-catalog.yml), [`docs/architecture/debt-ledger.yml`](docs/architecture/debt-ledger.yml), and [`docs/architecture/maintenance-log.md`](docs/architecture/maintenance-log.md) — record newly-found debt in the ledger ([`debt-ledger-additions`](memory/process/debt-ledger-additions.md)); burndown works existing rows before hunting new debt, and the ledger must shrink over time ([`debt-ledger-must-shrink`](memory/process/debt-ledger-must-shrink.md)).
+Recurring maintenance (doc-freshness sweeps, tech-debt burndown) is skill-driven; its ledgers live at [`docs/architecture/freshness-catalog.yml`](docs/architecture/freshness-catalog.yml), [`docs/architecture/debt-ledger.yml`](docs/architecture/debt-ledger.yml), and [`docs/architecture/maintenance-log.md`](docs/architecture/maintenance-log.md) — record newly-found debt in the ledger ([`debt-ledger-additions`](memory/process/debt-ledger-additions.md)); burndown works existing rows before hunting new debt, and the ledger must shrink over time ([`debt-sweep`, *Standing policy (D1–D14)*](.claude/skills/debt-sweep/SKILL.md#standing-policy-d1d14)).
 
 ## Taste
 
@@ -151,7 +155,7 @@ Recurring maintenance (doc-freshness sweeps, tech-debt burndown) is skill-driven
 - Surgical changes. Every changed line traces to the request. Don't improve adjacent code; mention dead code, don't delete it.
 - Define success criteria, loop until verified. "Fix the bug" means "write a test that reproduces it, then make it pass" — strong criteria let you work independently; weak ones ("make it work") mean constant clarification.
 - Prefer in-memory data over clever queries. The whole dataset fits in RAM; act like it.
-- Names are short and say one thing: a method is a verb in at most 6 words with no "And"; a test is `Method_Condition_Result` naming the one rule it proves ([`names-short-no-and`](memory/code/names-short-no-and.md), [`test-names-one-rule`](memory/code/test-names-one-rule.md)).
+- Names are short and say one thing: a method is a verb in at most 6 words with no "And"; a test is `Method_Condition_Result` naming the one rule it proves ([`design-rules.md`, *Naming*](docs/architecture/design-rules.md#naming)).
 - A comment says what the code can't: why, a warning, or a contract. Never what the code does or how it got here ([`comments-earn-their-place`](memory/code/comments-earn-their-place.md)).
 - Brevity in everything you write — replies, commits, PR bodies, comments, docs. Never use 15 words where 5 will do. Lead with the answer, and write it short the first time.
 

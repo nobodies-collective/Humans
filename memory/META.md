@@ -1,66 +1,62 @@
 # How `memory/` Works
 
-A catalog of atomic project rules. Each rule is one file with frontmatter + a `Why:` / `How to apply:` body. `INDEX.md` lists every atom in one line and is read on demand — when a task might touch a rule — not on every turn. `AGENTS.md` (auto-loaded via `CLAUDE.md`) says when to scan it; the atom body is the second read when a line's trigger matches.
+A small set of project rules that cut across sections and have no better home. Each rule is one file with a trigger; `INDEX.md` lists them one line each. `AGENTS.md` says when to scan the index; an atom's body is the second read, when its trigger matches.
 
-## Design intent
+## Where a rule goes
 
-1. **Token efficiency.** Only `CLAUDE.md` → `AGENTS.md` and Peter's two rules files are paid every turn. `INDEX.md` is one read when a rule might apply; an atom is a second. An INDEX line is a *trigger*, not the rule — keep it to one sentence so the scan stays cheap.
-2. **Portability across machines.** Rules live in the repo and sync via git across Peter's machines and the cloud runners. Per-machine agent memory (`~/.claude/projects/<slug>/memory/`) does not sync; new durable rules go here, never there.
+When a new durable rule surfaces, take the first home that fits:
 
-## Where a rule belongs
+1. **The owning section's `Docs/<Section>.md`**, if the rule is about one section. A domain rule is one plain sentence under `## Invariants` that passes [the invariant bar](../docs/sections/SECTION-TEMPLATE.md#the-invariant-bar).
+2. **The existing doc or skill that owns the subject:**
 
-| Where | What goes there |
-|---|---|
-| **`memory/<bucket>/<rule>.md`** | Atomic, task-fired rules: "when doing X, do Y". One rule per file. |
-| **`docs/architecture/peters-hard-rules.md`**, **`peters-working-rules.md`** | Peter's constitution. Hand-written; LLMs never edit them. |
-| **`docs/architecture/design-rules.md`** | The regulations: implementing detail behind the hard rules, read one section at a time. Narrative, not atomized. |
-| **`docs/architecture/code-review-rules.md`** | Reviewer handoff, passed verbatim to review bots. Don't split. |
-| **`src/Sections/Humans.<Section>/Docs/<Section>.md`** | Per-section invariants. |
-| **`AGENTS.md`** | Orientation: purpose, glossary, layer overview, build commands, PR flow, pointers. Only what fires every turn in every conversation. |
-| **`.claude/hooks/session-start.sh`** | Rules a harness default actively contradicts, restated at session start. Keep it to those. |
+   | Subject | Home |
+   |---|---|
+   | Architecture, contracts, caching, storage, naming | [`design-rules.md`](../docs/architecture/design-rules.md) |
+   | Schema and data changes | [`database-changes.md`](../docs/architecture/database-changes.md) |
+   | Analyzers, architecture tests, test style | [`code-analysis.md`](../docs/architecture/code-analysis.md) |
+   | What a reviewer rejects | [`code-review-rules.md`](../docs/architecture/code-review-rules.md) |
+   | Review handling | [`REVIEW.md`](../REVIEW.md) |
+   | Tending a PR | [`.claude/steward.md`](../.claude/steward.md) |
+   | Build, CI and deploy | [`build.md`](../docs/architecture/build.md) |
+   | Terms and product wording | [`CONTEXT.md`](../CONTEXT.md) |
+   | Views and styling | [`DESIGN.md`](../docs/design/DESIGN.md), [`screen-rules.md`](../docs/design/screen-rules.md) |
+   | One workflow or runner | its `.claude/` skill or `docs/maintenance/` doc |
 
-**Mental model:** the hard rules are the constitution, `design-rules.md` the regulations, `memory/*.md` the case law, `AGENTS.md` the table of contents.
+3. **An atom here, as the last resort:** a cross-cutting, task-triggered gotcha that none of the above would hold.
 
-### What `memory/` is NOT for
+Never per-machine agent memory: it doesn't sync. Never a new topic doc. Peter's two rules files are his alone; LLMs never edit them. `AGENTS.md` holds only what every conversation needs.
 
-- **Not ADRs or design narrative.** "We chose X over Y because Z" belongs in `design-rules.md` or a dated doc under `docs/`, with human review.
-- **Not session ephemera.** In-flight notes and task state die with the conversation.
-- **Not "might be useful someday."** Every atom taxes every INDEX scan. If you can't say in one line when a future task needs it to fire, it doesn't belong yet.
+If an analyzer already enforces the rule, write nothing: its message is the doc.
 
-## Buckets
+## What an atom looks like
 
-- **`architecture/`** — how the code is shaped: layer constraints, data ownership, interface budgets.
-- **`code/`** — code-level conventions: naming, idioms, NodaTime, EF gotchas, views.
-- **`process/`** — workflow: git, PRs, issues, review handling, agent operation.
-- **`product/`** — terminology, restrictions, deployment specifics.
-
-Pick the bucket a future reader would search first; the subfolders are a navigation aid, nothing more.
-
-## File format
-
-Filename: kebab-case, descriptive enough to grep.
-
-```yaml
----
-name: <human-readable name>
-description: "When to read this atom (≤180 characters, same text as the INDEX trigger)."
----
-```
+Filename: kebab-case, easy to grep. Bucket: `architecture/` (how code is shaped), `code/` (idioms and gotchas), `process/` (git, PRs, data, agent operation).
 
 ```markdown
-<The rule, in one or two imperative sentences.>
+---
+name: "<the rule in a few words>"
+description: "<when to read this: the trigger, at most 180 characters, same text as its INDEX line>"
+---
 
-**Why:** <The incident, commitment, or preference behind it — enough to judge edge cases.>
+<The rule, in one or two imperative sentences, and how to apply it.>
 
-**How to apply:** <When it fires, what it looks like, what not to do.>
+**Why:** <one or two sentences, enough to judge an edge case.>
 ```
 
-Optional: `**Exceptions:**`, `**Related:**` (`[[atom-name]]` links), `**Examples:**`. Keep an atom to one screen; longer means it is a narrative and belongs in `design-rules.md`.
+- **At most about 100 words**, code samples aside. Longer means it belongs in a canonical doc; link to it.
+- **Current state only.** No dated quotes, incident stories or PR numbers.
+- **"HARD RULE" only for a real one:** no exceptions without Peter, and breaking it does lasting harm.
 
 ## Adding, changing, removing
 
-1. Write the atom with frontmatter + Why + How to apply. Quote YAML strings containing punctuation such as `: `. Parse the header before copying the decoded description to INDEX.
-2. Add its INDEX line under the bucket, same commit: `` - [`<name>`](<bucket>/<name>.md) — <description> ``.
-3. Changing a trigger: update both the frontmatter and the INDEX line. Retiring a rule: delete the file and its INDEX line together. Before rebuilding, review discrepancies for lost search terms. Keep one entry per file in its bucket and preserve non-entry prose. A second projection must be identical.
+- Add: write the atom and its INDEX line in the same commit.
+- Change the trigger: update the frontmatter and the INDEX line together; the text is identical.
+- Remove: delete the file, its INDEX line and every link to it together.
 
-Atoms land by PR like everything else ([`no-direct-to-main`](process/no-direct-to-main.md)).
+`INDEX.md` and the files match one to one. Atoms land by PR like everything else ([`no-direct-to-main`](process/no-direct-to-main.md)).
+
+## Writing any doc
+
+- **One home per fact.** Other docs link to it; they don't restate it.
+- **What is, not how it got here.** No "moved from", "no longer", "new this sweep" or PR numbers as provenance. A date or reference is allowed only for a live pending item. Exempt: dated design records, and the `## History` table in a section's `health.md`.
+- **No derived numbers.** Never write a count of a list on the page, a total row, or the size of a set the code owns: name the items or say "all of them". Delete one on sight; never refresh it, log it or ask about it.

@@ -90,6 +90,7 @@ Dev login and all routes under `/Development/Seed` require the dev-auth gate. Th
 - **Every persona except `guest` is marked fake** (`IUserWrite.MarkFakeAsync`) on creation and every sign-in, which keeps them out of Consent's review queue. Guests stay unmarked so onboarding can be tested end to end.
 - **The `no-name` persona is re-blanked on every sign-in** so the onboarding name gate (#812) re-triggers each time.
 - **The `guest` persona is never reused** - each click mints a new profileless account, so parallel testers do not collide.
+- Every shared widget has a card in the component gallery, added or removed with the widget.
 
 ## Negative Access Rules
 

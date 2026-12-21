@@ -13,7 +13,7 @@
     the leaf has to exist: Camps already references Humans.CityPlanning outright, and City
     Planning references only Humans.Camps.Contracts back, so that pair is acyclic either way.
 
-    See memory/architecture/section-project-cycle-fix.md. References Humans.Base only —
+    See docs/architecture/design-rules.md#layers-and-projects. References Humans.Base only —
     the bottom of the graph.
   -->
 
