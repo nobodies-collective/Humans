@@ -65,6 +65,19 @@ internal sealed class CachingRideshareService(
     public Task<RideshareMutationResult> CancelRequestAsync(Guid requestId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.CancelRequestAsync(requestId, ct));
 
+    internal Task<RideshareMutationResult> ExpressInterestAsync(
+        Guid tripId, Guid? requestId, int seats, Guid actorUserId, Guid plannedId, CancellationToken ct) =>
+        MutateAsync(inner => ((RideshareService)inner).ExpressInterestAsync(tripId, requestId, seats, null, actorUserId, plannedId, ct));
+
+    internal Task<RideshareMutationResult> AcceptInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct) =>
+        MutateAsync(inner => ((RideshareService)inner).AcceptInterestAsync(interestId, actorUserId, ct));
+
+    internal Task<RideshareMutationResult> DeclineInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct) =>
+        MutateAsync(inner => ((RideshareService)inner).DeclineInterestAsync(interestId, actorUserId, ct));
+
+    internal Task<RideshareMutationResult> WithdrawInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct) =>
+        MutateAsync(inner => ((RideshareService)inner).WithdrawInterestAsync(interestId, actorUserId, ct));
+
     public Task<RideshareMutationResult> ExpressInterestAsync(
         Guid tripId, Guid? requestId, int seats, string? message, CancellationToken ct = default) =>
         MutateAsync(inner => inner.ExpressInterestAsync(tripId, requestId, seats, message, ct));
