@@ -98,6 +98,8 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
                 + $"across application parts takes the whole admin shell off the page ({site})");
             html.Should().Contain(AdminNavMarker,
                 $"GET {url} reached the admin body class but not the admin nav ({site})");
+            html.Should().Contain("class=\"admin-page\"",
+                $"GET {url}: the page body must sit in the content-width container ({site})");
             html.Should().Contain(LoginPartialMarker,
                 $"GET {url}: _AdminLayout's <partial name=\"_LoginPartial\" /> did not render — "
                 + $"an unresolved partial is silent, not an error ({site})");

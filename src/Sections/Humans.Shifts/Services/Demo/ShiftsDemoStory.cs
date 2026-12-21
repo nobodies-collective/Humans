@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Base.Demo;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
@@ -17,9 +18,11 @@ internal sealed class ShiftsDemoStory(
     IShiftSeeding shiftCreation,
     IShiftRotaRows rotaRows,
     IShiftSignupService signups,
+    IVolunteerTrackingManagement tracking,
     ISettingsService settings) : IDemoStory
 {
     private const string RotaKeyPrefix = "shifts:rota:";
+    private const string AvailabilityKeyPrefix = "shifts:availability:";
 
     private static readonly DemoStoryKey StoryKey = new("shifts");
 
@@ -72,6 +75,8 @@ internal sealed class ShiftsDemoStory(
                 ct);
         }
 
+        await AddAvailabilityAsync(world, activeEvent, volunteers, ct);
+
         var knobs = await shifts.GetKnobsAsync(activeEvent.Id, ct);
         if (knobs?.IsShiftBrowsingOpen != true)
             world.Report("shifts: shift browsing is closed for the active event, so volunteers can't see the demo rotas. Open it in the event's shift settings if you want them to.");
@@ -79,6 +84,14 @@ internal sealed class ShiftsDemoStory(
 
     public async Task RetireAsync(IDemoWorld world, CancellationToken ct)
     {
+        foreach (var (key, _) in await world.MadeAsync(AvailabilityKeyPrefix, ct))
+        {
+            var parts = key.Split(':');
+            await tracking.SetDayAvailabilityAsync(Guid.Parse(parts[4]), Guid.Parse(parts[2]),
+                int.Parse(parts[3], CultureInfo.InvariantCulture), false, world.ActorUserId, ct);
+            await world.MarkRetiredAsync(key, ct);
+        }
+
         var crowd = (await world.MadeAsync(DemoCast.HumanKeyPrefix, ct)).Values.ToHashSet();
         foreach (var (key, rotaId) in await world.MadeAsync(RotaKeyPrefix, ct))
         {
@@ -101,6 +114,31 @@ internal sealed class ShiftsDemoStory(
                 await world.MarkRetiredAsync(key, ct);
             else
                 await world.MarkLeftBehindAsync(key, "a tester has a confirmed signup on it", ct);
+        }
+    }
+
+    private async Task AddAvailabilityAsync(
+        IDemoWorld world, EventSettingsInfo activeEvent, IReadOnlyList<Guid> volunteers, CancellationToken ct)
+    {
+        var day = activeEvent.BuildStartOffset;
+        if (day >= 0)
+            return;
+
+        var booked = (await rotaRows.GetRotaRowsAsync(ct: ct))
+            .Where(r => r.Rota.EventSettingsId == activeEvent.Id)
+            .SelectMany(r => r.Shifts.Where(s => s.Shift.DayOffset == day))
+            .SelectMany(s => s.Signups.Where(su => su.Status is SignupStatus.Confirmed or SignupStatus.Pending))
+            .Select(su => su.UserId).ToHashSet();
+        foreach (var userId in volunteers.Where(id => !booked.Contains(id)).Take(3))
+        {
+            await world.EnsureAsync(
+                string.Create(CultureInfo.InvariantCulture, $"{AvailabilityKeyPrefix}{activeEvent.Id:N}:{day}:{userId:N}"),
+                async (id, token) => (await tracking.GetAvailableForDayAsync(activeEvent.Id, day, token)).Any(a => a.Id == id),
+                async (_, token) =>
+                {
+                    await tracking.SetDayAvailabilityAsync(userId, activeEvent.Id, day, true, world.ActorUserId, token);
+                    return (await tracking.GetAvailableForDayAsync(activeEvent.Id, day, token)).Single(a => a.UserId == userId).Id;
+                }, ct);
         }
     }
 

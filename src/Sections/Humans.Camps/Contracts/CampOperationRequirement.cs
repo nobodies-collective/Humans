@@ -7,6 +7,7 @@ namespace Humans.Camps.Contracts;
 /// </summary>
 internal sealed class CampOperationRequirement : IAuthorizationRequirement
 {
+    /// <summary>The <c>Camp.Manage</c> permission on the camp.</summary>
     public static readonly CampOperationRequirement Manage = new(nameof(Manage));
 
     /// <summary>Lead or Workshop role holder, plus CampAdmin / Admin.</summary>

@@ -116,6 +116,9 @@ internal interface ICampRepository : IRepository
 
     Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken ct = default);
 
+    /// <summary>Every camp with all its seasons, in the shape of <see cref="GetByIdAsync"/>. Read-only.</summary>
+    Task<IReadOnlyList<Camp>> GetAllAsync(CancellationToken ct = default);
+
     Task AddHistoricalNameAsync(CampHistoricalName historicalName, CancellationToken ct = default);
 
     /// <summary>

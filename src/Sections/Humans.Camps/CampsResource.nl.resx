@@ -343,6 +343,8 @@
   <data name="Camps_Meter_AudienceCampLeads" xml:space="preserve"><value>Barrioleiders</value></data>
   <data name="Camps_FreeCampingPermission_Title" xml:space="preserve"><value>Vrij kamperen beheren</value></data>
   <data name="Camps_FreeCampingPermission_Blurb" xml:space="preserve"><value>Bewerk hulpmiddelen voor het evenement en bekijk privéverklaringen over vrij kamperen.</value></data>
+  <data name="Camps_Permission_Manage_Title" xml:space="preserve"><value>Barrio beheren</value></data>
+  <data name="Camps_Permission_Manage_Blurb" xml:space="preserve"><value>De gegevens, seizoenen en leden van het barrio bewerken.</value></data>
   <data name="Camps_Plans_Title" xml:space="preserve"><value>Waar ga je kamperen?</value></data>
   <data name="Camps_Plans_Named" xml:space="preserve"><value>Bij een kamp</value></data>
   <data name="Camps_Plans_Free" xml:space="preserve"><value>Vrij kamperen</value></data>

@@ -173,6 +173,9 @@ internal sealed record TaskInfo(
 
     public bool IsWaiting => HeldUpBy.Any();
 
+    /// <summary>Unfinished, with a free slot: what the open-tasks board lists.</summary>
+    public bool IsOpen => !IsFinished && OpenSlots > 0;
+
     public bool IsFinished => Status is TaskItemStatus.Done or TaskItemStatus.Cancelled;
 
     /// <summary>No start and no due date, as shown: a relative date with no event to resolve against counts as none.</summary>

@@ -873,3 +873,15 @@ Email insertion and OAuth reconciliation refuse deleted or merged accounts befor
 Admin manual email verification returns an explicit `VerifyEmailResult.NoPendingVerification` refusal for missing, verified or provider-attached rows, without writes or audit. The Admin-only action keeps its existing refusal text and warns without an exception stack. Other returned email refusals remain localized; dependency failures propagate rather than becoming refusal feedback. An address confirmed on another account is refused with `Users_Profile_EmailVerifiedOnAnotherAccount`.
 
 The internal `EmailsViewModelBuilder` composes the self-service and admin email grids: cooldowns, Workspace locks, OAuth row diagnostics, `IUserEmailLock`-locked addresses and admin-only diagnostic fields. `ProfileEmailsController` retains authorization and mutations and passes its viewer-role decision to the builder. Read order, merged-account lookup, first-row selection, unlink affordances and cancellation are unchanged; it reuses the existing dependencies and options value without a DI registration or public contract. Grid reads retain request cancellation, including invalid-input and refused-add redisplays; the verification-mail workflow retains its detached token.
+
+## Demo world
+
+Users' non-production story creates two separate, fake, ledger-owned accounts with
+verified `@localhost` addresses: one admin-suspended and one pending deletion.
+They leave the active demo cast untouched. The story shares the normal suspension
+and deletion-request implementations, supplying the admin actor captured by the
+demo runner through internal overloads. Public entry points retain their signed-in
+authorization checks. Audits, suspension notices, deletion holds, access revocation
+and confirmation emails follow the normal workflows. Top-ups reuse completed rows;
+interrupted creation resumes with the ledger's planned user ID. Reset uses the
+existing non-production account purge and records refusals as left behind.

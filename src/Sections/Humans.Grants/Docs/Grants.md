@@ -101,6 +101,10 @@ Admin pages live at `/Grants/Admin` (`GrantsAdminController`), in the Admin side
 
 The own-profile My grants card includes active grants and grants whose revocation year, or otherwise expiry year, is the current year or later. It is omitted when that selection is empty; it is never shown on another person's profile. The admin detail card retains every state.
 
+## Demo story
+
+Outside Production, `GrantsDemoStory` creates one managers’ program for the active event, with active, expired and revoked grants for three verified fake cast recipients. The initiating actor must pass the normal Admin/Grants Admin program checks and manager checks; issuance and revocation retain their normal audit, email and in-app notices. No source program, ticket price rule or host setting is changed. Planned IDs reuse writes after an interrupted ledger update, while top-up preserves recorded rows and tester changes. Reset revokes only recorded grants whose holders still resolve to the same fake accounts and closes the recorded program through normal writes; history stays. Authorization refusals and unsafe recipients are marked left behind. Missing event or fake cast recipients are reported without creating rows.
+
 ## Negative Access Rules
 
 - A program manager **cannot** create programs, edit a program, or change its managers.

@@ -100,6 +100,7 @@ Atomic rules. Fetch the body when the description's trigger matches your task. T
 
 ## code/
 
+- [`admin-pages-content-width`](code/admin-pages-content-width.md) — Writing or reshaping an admin-shell view: the page is as wide as its content, never the screen. Full width is opt-in per page with `page-wide`.
 - [`admin-role-superset`](code/admin-role-superset.md) — When writing role checks/lists, include Admin (system-wide) and the domain's *Admin role (TeamsAdmin/CampsAdmin/TicketsAdmin) — never one without the other.
 - [`always-log-problems`](code/always-log-problems.md) — When logging an expected/user-driven failure, use LogWarning and drop the exception object — LogInformation is invisible in prod.
 - [`audit-pii-subject-allowed`](code/audit-pii-subject-allowed.md) — An audit description may carry personal data only of the entry's own subject. Identify anyone else by target id, never in the text.

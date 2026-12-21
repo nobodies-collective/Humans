@@ -74,6 +74,7 @@ Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budge
 - Dashboard contributions sort by weight then ordinal key. The Shell checks each policy before reading the value and applies the same policy, role and environment checks to each tool as to a navigation link. Denied rows and null results are omitted. A failed read is logged and shows as unavailable while its tools remain usable.
 - The admin shell adds no new authorization policies; it reuses existing `PolicyNames.*` constants defined in the Auth section.
 - The `body.admin-shell` CSS class scopes all admin-shell styles — no styles bleed into member-facing pages.
+- A page in the shell is as wide as its content (`.admin-page`, `width: fit-content`), never the screen by default. Full width is opt-in per page: `ViewData["BodyClass"] = "page-wide"`. The tab strip stays full width.
 
 ## Negative Access Rules
 

@@ -1,0 +1,17 @@
+# Section debt ledger for Humans.Tasks. Shape + routing: memory/process/debt-ledger-additions.md.
+# /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
+version: 1
+next_id: 4
+inbox:
+  - added: 2026-12-21
+    id: TASKS-1
+    what: "TasksController.FindTeamAsync and TasksMcpKit.FindTeamAsync are the same slug-or-id lookup, and TasksController.EventsAsync and TasksMcpKit.EventAsync each spell the pickable-event rule (not withdrawn, or the task's own). One home inside Tasks for both, reusing an existing owner. Found by section-doctor."
+    review: light
+  - added: 2026-12-21
+    id: TASKS-2
+    what: "Two who-sees rules are computed per surface: requests shown only to the team's managers (TasksController.TaskPageAsync and Details.cshtml vs TasksMcpKit.ViewAsync) and a waited-on task the viewer cannot see shown as hidden (TasksController.TaskPageAsync vs TasksMcpKit.ViewAsync). Visibility is authorization and belongs with TasksAccess or the service. Found by section-doctor."
+    review: panel
+  - added: 2026-12-21
+    id: TASKS-3
+    what: "TaskService.SetStatusAsync refuses an undefined status with Tasks_Refusal_NoTask, so an agent sending a numeric status the enum lacks is told the task does not exist. Needs its own refusal text in every culture. Found by section-doctor."
+    review: light

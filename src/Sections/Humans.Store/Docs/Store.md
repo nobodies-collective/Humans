@@ -408,3 +408,7 @@ Implementation status: catalog CRUD (create, update, deactivate), order create, 
 - Catalog create/update/deactivation use typed operator refusals for invalid drafts and missing products, warning without an exception before any write. The catalog form preserves generic feedback and Error logging for actual save failures; deactivation dependency faults propagate and cannot be displayed as refusal text. Operator messages remain localization-exempt, and product/price-change audits remain.
 
 `Service` owns guarded order deletion, manual deposit-return/refund recording and payment deletion, including their shared admin-refusal logging.
+
+## Demo story
+
+Outside Production, `StoreDemoStory` creates an unmapped catalog product and open orders with priced lines for the two recorded demo barrios and their unchanged fake leads. It refuses to run when Holded or Store checkout is configured, and requires an active event. Creation uses the normal catalog, order and line validations, named-actor authorization and audits; no invoice, payment, checkout, booking or host setting is created. Planned IDs reuse writes after an interrupted ledger update, while top-up preserves recorded rows and tester edits. An existing order for a season is refused rather than adopted. Reset deactivates the recorded product and deletes recorded orders only when the normal zero-balance/no-payment/no-checkout deletion rules allow it. Other orders and their lines are marked left behind; reset never changes amounts to make deletion pass.

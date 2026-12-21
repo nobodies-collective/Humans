@@ -45,7 +45,7 @@ internal sealed class VolunteerTrackingService(
         return [.. all
             .Where(g => g.AvailableDayOffsets.Contains(dayOffset))
             .Select(availability => new GeneralAvailabilitySnapshot(
-                availability.UserId))];
+                availability.UserId, availability.Id))];
     }
 
     public async Task<bool> SetDayAvailabilityAsync(

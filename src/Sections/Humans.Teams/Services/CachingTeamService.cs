@@ -74,9 +74,9 @@ internal sealed class CachingTeamService(
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         bool isHidden = false,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default, Guid? plannedId = null) =>
         MutateAsync(inner => inner.CreateTeamAsync(
-            name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden, cancellationToken));
+            name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden, cancellationToken, plannedId));
 
     public async Task<TeamInfo?> GetTeamAsync(
         Guid teamId,
@@ -402,11 +402,12 @@ internal sealed class CachingTeamService(
         Guid? parentTeamId,
         string? googleGroupPrefix,
         bool isHidden,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? plannedId)
     {
         var team = await CreateTeamAsync(
             name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden,
-            cancellationToken);
+            cancellationToken, plannedId);
         return await GetTeamAsync(team.Id, cancellationToken)
             ?? throw new InvalidOperationException($"Team {team.Id} missing from the cache after creation");
     }
@@ -425,13 +426,13 @@ internal sealed class CachingTeamService(
         bool? isSensitive,
         bool? isPromotedToDirectory,
         bool? earlyEntryEnabled,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? actorUserId)
     {
-        var result = await UpdateTeamAsync(
+        await MutateAsync(inner => ((ITeamSeeding)inner).UpdateTeamAsync(
             teamId, name, description, requiresApproval, isActive, parentTeamId, googleGroupPrefix,
             customSlug, hasBudget, isHidden, isSensitive, isPromotedToDirectory, earlyEntryEnabled,
-            cancellationToken);
-        result.RequireSuccess();
+            cancellationToken, actorUserId));
     }
 
     Task ITeamSeeding.AddSeededMemberAsync(
