@@ -1,3 +1,5 @@
+using Humans.Base.Demo;
+using Humans.Consent.Services.Demo;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Models.Tables;
@@ -26,8 +28,6 @@ using Humans.Users.Contracts;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Consent.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Consent;
 
@@ -95,6 +95,7 @@ public sealed class Section :
             (LegalDocumentSyncService)sp.GetRequiredKeyedService<ILegalDocumentSyncManagement>(
                 CachingLegalDocumentSyncService.InnerServiceKey));
         services.AddSingleton<CachingLegalDocumentSyncService>();
+        services.AddDemoStory<ConsentDemoStory>(configuration);
         services.AddSingleton<ILegalDocumentSyncManagement>(sp =>
             sp.GetRequiredService<CachingLegalDocumentSyncService>());
         services.AddSingleton<ICacheStats>(sp =>

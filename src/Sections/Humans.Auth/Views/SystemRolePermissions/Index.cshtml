@@ -60,7 +60,7 @@ else
                         var grid = new PermissionGridViewModel(
                             "keys", "key",
                             PermissionGridViewModel.Group(Model.Permissions.Select(p => new PermissionGridCell(
-                                p.Key, p.Title, $"{p.Blurb} ({p.AppliesTo})", Model.Carries(selected.Name, p.Key)))),
+                                p.Key, p.Title, $"{p.Blurb} ({p.AppliesTo})", Model.Carries(selected.Name, p.Key), p.Noun))),
                             "View", "Manage", "Admin");
                         <partial name="_PermissionGrid" model="grid" />
                     }

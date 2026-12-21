@@ -5,7 +5,7 @@ namespace Humans.Web.Tests.Architecture.Rules;
 
 /// <summary>
 /// Display ordering belongs in the controller, not the repository
-/// (<c>memory/architecture/display-sort-in-controllers.md</c>). <c>// arch:db-sort-ok</c> on the sort's line or the
+/// (<c>docs/architecture/design-rules.md#controllers-services-and-urls</c>). <c>// arch:db-sort-ok</c> on the sort's line or the
 /// line above allows one.
 /// </summary>
 public class DisplaySortInControllersRule

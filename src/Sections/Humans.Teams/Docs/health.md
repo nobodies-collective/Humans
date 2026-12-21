@@ -101,16 +101,16 @@ The shapes imply:
 ## 6. Deliberately not done
 
 - **No `ITeamService` split into per-shape interfaces.** The service/write/management
-  three-face split is the settled shape (`section-public-contract`); further carving
+  three-face split is the settled shape ([`design-rules.md`, *Layers and projects*](../../../../docs/architecture/design-rules.md#layers-and-projects)); further carving
   buys nothing at one implementation.
 - **No DB constraint for one-management-role-per-team or one-pending-request** — service
-  guards plus tests (`db-enforcement-minimal`).
+  guards plus tests ([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)).
 - **No per-team pending-request count in the cache** — coordinators need it live; the
   bypass is the design.
 - **No DB-backed `SearchAsync`** — the inner service throws; search is cache-only by
   design, and the global search orchestrator ranks.
 - **No merging `TeamResourceService` into Teams** — vendor connectors own their sections
-  (`vendor-connectors-own-sections`, `team-resources-google-integration-section`).
+  ([`design-rules.md`, *Layers and projects*](../../../../docs/architecture/design-rules.md#layers-and-projects), [`Google.md`, *Invariants*](../../Humans.Google/Docs/Google.md#invariants)).
 - **No entity-returning members on the leaf** — controllers read `TeamInfo` via
   `GetTeamBySlugAsync` / `GetTeamAsync`; the internal entity reads are gone.
 - **`EETeamAdmin` is not in `AnyAdminRole`** — its only surface is the per-team page.

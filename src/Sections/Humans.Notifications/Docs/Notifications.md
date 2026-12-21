@@ -91,6 +91,7 @@ another person's alerts. Anonymous and system callers receive no rows.
 - Export includes the recipient's own delivery metadata. Retired and legacy broadcast
   content is redacted before cleanup. Erasure removes the receipt and orphaned message,
   and clears resolver attribution. No live queue or Problems data is persisted here.
+- A stored notification source name is never renamed; one no longer sent stays declared as retired.
 
 ## Negative Access Rules
 

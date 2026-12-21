@@ -144,7 +144,7 @@ Answered by Peter 2026-09-14. None is implemented in this PR; each is queued as 
 - [x] 11 — **Fold `UserEarlyEntry` into the roster-row shape.** `HasMultiple` stays. A public contract change across the six referencing sections, so it lands on its own.
 - [x] 18 — **Mark swept items done in the source run file**, so the sweep has a durable signal instead of re-proposing an item that was applied and then deliberately reverted (peterdrier/Humans#1592).
 - [x] 19 — **Build + lint is enough** on a text-only view edit; no database in the container is not a reason to queue the strike.
-- [x] 20 — **The routine prompt's cap wins** over the skill's Phase 9. Since superseded in the stronger direction by [`no-scheduled-pr-checkins`](../../../memory/process/no-scheduled-pr-checkins.md), which landed on main on 2026-09-10: with an event subscription live, no periodic check-in is armed at all.
+- [x] 20 — **The routine prompt's cap wins** over the skill's Phase 9. Since superseded in the stronger direction by `no-scheduled-pr-checkins`, which landed on main on 2026-09-10: with an event subscription live, no periodic check-in is armed at all.
 
 ## Sweep queue
 

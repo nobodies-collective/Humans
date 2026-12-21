@@ -9,9 +9,11 @@ namespace Humans.Events.Services;
 internal sealed class EventsCaller(ICurrentUserContext caller, ISystemRoleService systemRoles, IUserService users)
 {
     /// <summary>The caller, when they hold Events Admin or Admin.</summary>
-    public async Task<Guid> RequireManagerAsync(CancellationToken ct)
+    public Task<Guid> RequireManagerAsync(CancellationToken ct) =>
+        RequireManagerAsync(caller.RequireUserId(), ct);
+
+    internal async Task<Guid> RequireManagerAsync(Guid userId, CancellationToken ct)
     {
-        var userId = caller.RequireUserId();
         // A merged-away account acts as its survivor, whose id the role rows carry.
         var survivorId = (await users.GetUserInfoAsync(userId, ct))?.Id ?? userId;
         if (!await systemRoles.IsUserAdminAsync(survivorId, ct)

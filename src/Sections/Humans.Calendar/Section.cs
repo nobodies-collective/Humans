@@ -1,4 +1,6 @@
 using Humans.Calendar.Mcp;
+using Humans.Base.Demo;
+using Humans.Calendar.Services.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
@@ -11,8 +13,6 @@ using Humans.Users.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Calendar;
 
@@ -28,6 +28,7 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionNav, IUserPar
         services.AddSingleton<IAuditActionContributor, CalendarAuditActions>();
         services.AddSectionDbContext<CalendarDbContext>(sentinelTable: "calendar_events");
 
+        services.AddDemoStory<CalendarDemoStory>(configuration);
         services.AddSingleton<ICalendarRepository, CalendarRepository>();
         services.AddKeyedScoped<ICalendarService, CalendarService>(
             CachingCalendarService.InnerServiceKey);

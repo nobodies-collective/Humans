@@ -1,6 +1,6 @@
 ## City Planning Overview Map
 
-The overview map is a full-screen, read-only view of the festival site for the current year. Everyone with an account can view it.
+The overview map is a full-screen, read-only view of the festival site for the active event. Everyone with an account can view it.
 
 ### What You Can See
 

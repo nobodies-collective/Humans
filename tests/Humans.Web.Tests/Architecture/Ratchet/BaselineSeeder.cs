@@ -23,7 +23,7 @@ public class BaselineSeeder
             repoRoot,
             "tests/Humans.Web.Tests/Architecture/Baselines/DisplaySortInControllers.baseline.txt",
             DisplaySortInControllersRule.Scan(repoRoot),
-            "display sort belongs in controllers (memory/architecture/display-sort-in-controllers.md)");
+            "display sort belongs in controllers (docs/architecture/design-rules.md#controllers-services-and-urls)");
 
         WriteBaseline(
             repoRoot,

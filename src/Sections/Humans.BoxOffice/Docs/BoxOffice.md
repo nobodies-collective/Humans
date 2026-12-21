@@ -3,7 +3,7 @@
   src/Sections/Humans.Tickets.Contracts/ITicketingPlatform.cs
   src/Sections/Humans.Tickets.Contracts/TicketsPlatformAdminNav.cs
   src/Sections/Humans.Tickets/Views/Tickets/Admin/Sales/Index.cshtml
-  memory/architecture/stripe-money-out.md
+  src/Sections/Humans.Stripe/Docs/Stripe.md
   tests/Humans.BoxOffice.Tests/**
 -->
 <!-- freshness:flag-on-change
@@ -80,7 +80,7 @@ None. The section owns no tables. The Checkout Session is the record of the paym
 - A refund error is final only for a recognized request, authentication, permission or card rejection with HTTP 400–404. Server, rate-limit, idempotency and unknown errors throw, leaving Tickets' refund pending and its amount reserved until reconciliation resolves the original refund ID.
 - A refund goes only against the session's own PaymentIntent, never above what the charge still holds (amount minus
   `amount_refunded`), with the idempotency key `humans_ticket_refund_<refund id>`. Tickets' own cap (ticket lines net of earlier
-  refunds) sits in front. This is the one money-out exception in `memory/architecture/stripe-money-out.md`.
+  refunds) sits in front. This is the one money-out exception in `src/Sections/Humans.Stripe/Docs/Stripe.md`, *Invariants*.
 - The webhook (`POST /BoxOffice/StripeWebhook`, anonymous, Stripe-signature verified, 503 while the Tickets key or webhook secret is
   unset) only names sessions to `ITicketingPlatformEvents`, by the event's object: a Checkout Session names itself; a
   charge, refund or dispute names the sessions of its PaymentIntent; anything else names none. An invalid signature

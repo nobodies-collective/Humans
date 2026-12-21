@@ -2,7 +2,7 @@
 
 Catch consequential defects while concentrating human attention where judgment matters. A person owns every shipped change: Peter.
 
-Apply the repository rules in [AGENTS.md](AGENTS.md), [Peter's hard rules](docs/architecture/peters-hard-rules.md), the reject list in [code-review-rules.md](docs/architecture/code-review-rules.md), the atoms in [memory/INDEX.md](memory/INDEX.md) whose trigger matches the change, and the touched section's `Docs/<Section>.md`. This policy adapts [How the Claude Code team does code review](https://claude.dev/blog/solving-code-review-at-anthropic/).
+Apply the repository rules in [AGENTS.md](AGENTS.md), [Peter's hard rules](docs/architecture/peters-hard-rules.md), the reject list in [code-review-rules.md](docs/architecture/code-review-rules.md), any atom in [memory/INDEX.md](memory/INDEX.md) whose trigger matches the change, and the touched section's `Docs/<Section>.md`. This policy adapts [How the Claude Code team does code review](https://claude.dev/blog/solving-code-review-at-anthropic/).
 
 ## Hard rules
 
@@ -43,9 +43,28 @@ In this repository, trace roles, policies and authorization handlers through con
 
 Each finding needs severity, a precise location, triggering conditions and impact. Exclude cosmetic preferences and speculative improvements. Fix or explicitly dismiss each finding with a reason; accepted risks require Peter's ownership.
 
+**Not findings here:** a missing guard on a cheap `[AllowAnonymous]` read with no data-leak risk; pagination or query tuning at this scale; a missing concurrency token or row version (adding one is itself a finding); users without an email; EF-InMemory tests.
+
 ## 6. Make review converge
 
 Review the whole change initially, then focus on fixes and affected behavior. Report a defect's full scope together. Don't repeat resolved findings. After three unsuccessful rounds, stop automatic iteration and reassess the approach with Peter; unresolved defects remain unresolved.
+
+### Triaging findings
+
+A finding from Codex, Claude, Gemini or a person is a hypothesis, not a work item.
+
+1. **Verify it against the code.** What doesn't reproduce is declined as wrong.
+2. **Judge it.** Fix real, in-scope defects: bugs in code the PR touched, broken hard or review rules, drift from the linked spec. Decline what is unrelated (file it if real), never observed and self-healing, on a path that never runs, against project posture, or pure style. Cheap to fix is not a reason to fix. If the only possible fix guards a state the app can't reach, the finding is impossible.
+3. **The bar rises each round**; the gates are in [`/fix`](.claude/skills/fix/SKILL.md).
+4. **Every finding ends with a disposition** in its own thread. A delegated fixer gets only the findings judged worth fixing.
+
+### Answering findings
+
+- Fetch top-level comments, inline comments and formal reviews; they are separate calls.
+- Reply in each finding's thread with a one-line disposition and the fix sha, and resolve the thread in the same step, whatever the outcome. Leave open only what still waits on someone. A finding restated later gets a reply in both threads.
+- React on each Codex finding: 👍 if its claim is right, even when you change nothing; 👎 only if the claim about the code is false.
+- Request `@codex review` once, at ready. Never again after a fix push. Record the sha each review covered.
+- Findings in a top-level comment have no thread: answer with one follow-up comment saying what was fixed (sha), what was not and why.
 
 ## 7. Approve and release according to risk
 
@@ -53,7 +72,7 @@ Human judgment covers sensitive changes and architectural decisions. Approval ap
 
 ## 8. Learn from escapes and noise
 
-Turn confirmed regressions into analyzers, tests and reviewer cases. Move recurring findings into automation or a `memory/` atom. Track missed defects and false positives alongside review effort.
+Turn confirmed regressions into analyzers, tests and reviewer cases. Move recurring findings to the doc that owns the rule ([routing order](memory/META.md#where-a-rule-goes)). Track missed defects and false positives alongside review effort.
 
 ## Review output
 

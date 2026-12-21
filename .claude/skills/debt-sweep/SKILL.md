@@ -109,8 +109,8 @@ Until budget exhausted or theme drained, per item (one item or one tight cluster
 
 Rules of the loop:
 
-- **Standing policy first:** [`debt-sweep-standing-policy`](../../../memory/process/debt-sweep-standing-policy.md) (D1–D13) decides what is pre-approved, what closes outright and what is not debt. Rule-prescribed contract changes (D1) are done and listed in the PR under **Pre-approved contract changes**; `internal` types are never public surface (D2). No category-bin skips (D4): every skipped item gets a one-line code check first; a failed check means close it.
-- **Stop-and-ask classes are skip-and-ask classes here:** a NEW interface, service or endpoint (`interface-method-additions-are-debt`, minus the D1 shapes), required columns, privilege changes → skip the item, queue a Phase 7 question in D3 format. A **storage drop is never a Phase 7 item**: `destructive-drops-need-approval` gives every destructive migration its own PR, so an item whose migration would drop storage is skipped and recorded as separately scoped work, never bundled into the sweep PR on a Phase 7 yes. Substantial architecture transitions also go to explicit planning and dedicated PRs. Never block the loop waiting.
+- **Standing policy first:** [*Standing policy (D1–D14)*](#standing-policy-d1d14), below, decides what is pre-approved, what closes outright and what is not debt. Rule-prescribed contract changes (D1) are done and listed in the PR under **Pre-approved contract changes**; `internal` types are never public surface (D2). No category-bin skips (D4): every skipped item gets a one-line code check first; a failed check means close it.
+- **Stop-and-ask classes are skip-and-ask classes here:** a NEW interface, service or endpoint ([`reuse-first-change-discipline`](../../../memory/process/reuse-first-change-discipline.md), minus the D1 shapes), required columns, privilege changes → skip the item, queue a Phase 7 question in D3 format. A **storage drop is never a Phase 7 item**: `destructive-drops-need-approval` gives every destructive migration its own PR, so an item whose migration would drop storage is skipped and recorded as separately scoped work, never bundled into the sweep PR on a Phase 7 yes. Substantial architecture transitions also go to explicit planning and dedicated PRs. Never block the loop waiting.
 - Off-theme debt discovered while working → append to an `inbox`: the owning section's file when one section owns the fix (any section — writing another's ledger is intended), the central ledger otherwise. Never chased.
 - Mechanical edit fan-out is allowed via edit-only subagent workers (sonnet, named `<task>-sonnet`, absolute `$WORKTREE` paths, no git/build); the orchestrator owns all git and build commands.
 - An item that can't be made green after a genuine attempt → revert it cleanly, record, continue. Never leave the branch red between commits.
@@ -174,19 +174,58 @@ Only after Phase 7 resolves: `cd $REPO_ROOT && git worktree remove $WORKTREE` (`
 ## Adding debt to the ledger (any session, any time)
 
 - **Recurring class** → append a `themes:` entry with `last_swept: never` (rotation serves it next automatically). Pick `review:` honestly: `light` only when the fix is rule-prescribed and the verifier is mechanical.
-- **One-off item** → append to an `inbox:` with `added: <date>`, an `id:` allocated from that file's `next_id:` header (bump `next_id:` in the same edit), and a one-line `what:` — `src/Sections/Humans.<X>/Docs/debt.yml` when the fix lives in one section, `docs/architecture/debt-ledger.yml` otherwise. Match the entry shape and id format in `memory/process/debt-ledger-additions.md` exactly — read it before writing the row.
+- **One-off item** → append to an `inbox:`: `src/Sections/Humans.<X>/Docs/debt.yml` when the fix lives in one section (create it if absent), `docs/architecture/debt-ledger.yml` otherwise. Same shape in both:
+
+  ```yaml
+  version: 1        # section files only
+  next_id: 12       # next id number for THIS file
+  inbox:
+    - added: <YYYY-MM-DD>
+      id: TEAMS-11
+      what: "One line: file/symbol, what is wrong, the governing rule if known, how it was found."
+      review: light | panel
+      status: needs-detail          # optional; omitted means open
+      blocked_on: "What would make it checkable."   # required with needs-detail
+      root: CENTRAL-57              # optional; this row is a symptom of that row's cause
+  ```
+
+  - **Ids** are `<PREFIX>-<n>` from the file's `next_id`; bump it in the same edit. Never recycle one.
+  - **One row = one defect one PR can close and one check can verify.** Symptoms of one cause point at it with `root:`.
+  - **`status:`** is `needs-detail` (can't be proved or disproved as written) or `partial` (narrow `what:` to what is still broken).
+  - **Closing** deletes the row and cites its id in the PR.
+- **Theme entries** carry `id`, `title`, `detect`, `last_swept: never` and `remaining`.
 - Ledger-only changes ride the discovery PR.
+
+## Standing policy (D1–D14)
+
+For every unattended debt run: nightly, `/debt-sweep`, `/debt-review`. Drain the ledger. A shape an existing rule prescribes is approved by that rule; a row is skipped only after a code check; a question to Peter is answerable cold.
+
+- **D1 Pre-approved (rule is the approval).** When a docs rule or `memory/` atom already prescribes the shape, do it: throw→result record ([`no-localized-exception-messages`](../../../memory/code/no-localized-exception-messages.md)); optional parameter or tightened signature on an EXISTING method; scalar field on an EXISTING DTO; pattern constant in `DateFormattingExtensions`; one owner-section method replacing ≥2 identical cross-section caller sequences; adding a member to an existing enum (e.g. `AuditAction`), treated like adding a field to an existing DTO. List each in the PR body under **Pre-approved contract changes** so Peter can veto. NEW interfaces, services and endpoints still go to Peter.
+- **D14 Never split a service in a sweep.** Moving methods out of a large service into a `Reader`/`Mutations`/`Notices` class it constructs and forwards to is forbidden ([`design-rules.md`](../../../docs/architecture/design-rules.md#controllers-services-and-urls)). Splitting a big service into separate services along natural lines is a design change Peter approves per section, so a sweep proposes it and never does it. A `classSize` charge alone is not a finding.
+- **D2 "Public surface"** = `public` members of a `Contracts/` folder or `.Contracts` leaf, and of Base, consumed by another project. `internal` types, view models/builders, view-component ctors and `internal` interfaces are never surface.
+- **D3 Needs Peter format.** Self-explanatory to someone who has NOT read the ledger: what the code does today, what would change, why it matters, then a yes/no proposal with a concrete signature. The row id alone is never sufficient. Never write "needs approval" into a row's `what:`.
+- **D4 No category-bin skips.** Every skipped row gets a one-line code check that night; a failed check routes the row to close.
+- **D5 Close outright, no question:** code no longer exists; duplicates a theme or row; the row is itself a CI/check/gate proposal ([`no-new-ci-checks`](../../../memory/process/no-new-ci-checks.md)); perf concern with no budget at this scale; Contracts-folder-vs-leaf preference. Merge symptom rows under their `root:`.
+- **D6 Not debt — pinning tests.** Tests that merely pin behaviour (controller-policy pins, "posture" pins, missing-controller-test inventories) are not debt. Don't add such rows. Integration-test flakiness is a GH issue, not a row (only Peter runs them).
+- **D7 Not debt — judgment inventories.** No analyzers/inventory checks for judgment calls (e.g. GDPR-contributor inventory). Analyzers stay for mechanical architecture rules (e.g. no EF types in Contracts).
+- **D8 Not debt — admin-timed races and slow admin pages.** A race that needs an admin to act at a bad moment (clear cache during startup warmup), or an admin-only page that is slow but works.
+- **D9 Not debt — destructive schema work.** Column drops, FK removals are feature work → GH issue, never a ledger row.
+- **D10 Seeds are re-derived.** Ladder seeds/counts come from the detectors each night; fix stale ladder text in the same PR.
+- **D11 Theme bookkeeping.** Add a missing `parked:` key where notes cite Peter; delete retired themes with no analyzer to re-seed them.
+- **D13 Jobs — just delete shims.** Cron stores no job state: every job registers at startup and a run waiting across a deploy is dropped. A job that cannot survive a restart on its own is a bug in that job, not a reason for a shim. Never write job compat shims, type remaps or migrations; delete any such shim on sight.
+
+**The ledger must shrink.** Work existing rows before hunting new debt, and give open rows before and after in the PR body. A row that can't be fixed unattended becomes an issue and its row goes, at most three a night, after a second agent has re-checked it against the code and existing issues were searched. A run that didn't shrink the ledger still publishes its fixes.
 
 ## Standing constraints
 
 - **Section-owned migrations are allowed** when the item needs them, under [`no-hand-edited-migrations`](../../../memory/architecture/no-hand-edited-migrations.md). Migrations and snapshots are generated; existing review and approval requirements remain. Substantial architecture transitions are explicitly scoped tasks, not sweep items.
 - **Never touch `[DontFix]`** — Peter-applied permanent exceptions; skip those sites entirely.
-- **No analyzer suppressions** in any form (`no-analyzer-suppressions`).
+- **No analyzer suppressions** in any form ([`code-analysis.md`, *Guardrail policy*](../../../docs/architecture/code-analysis.md#guardrail-policy)).
 - **Chaff (`SLOP*`) warnings** are ledger themes, one per rule; section doctors burn them down too. Never add one. Chaff is new: treat each warning as a hypothesis — verify it before fixing, and file a false positive on `peterdrier/chaff` instead of bending the code or suppressing it.
 - **No data migrations / backfills** (`no-data-backfills`).
 - Explicit subagent models, tagged in name + description (sonnet workers, opus-tier panel reviewers).
 - The sweep touches only: the theme's item files and their required section-owned migrations/snapshots, `docs/architecture/debt-ledger.yml`, the `src/Sections/*/Docs/debt.yml` files whose items it worked, and `docs/debt/last-report.md`.
-- After the run, update `docs/architecture/maintenance-log.md` per `maintenance-log-update` (separate from the sweep PR if needed).
+- After the run, update `docs/architecture/maintenance-log.md` (one line; separate from the sweep PR if needed).
 
 ## Failure modes
 

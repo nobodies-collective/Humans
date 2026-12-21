@@ -11,7 +11,7 @@ internal sealed class PleoCategoryConfiguration : IEntityTypeConfiguration<PleoC
         b.ToTable("pleo_categories");
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).ValueGeneratedNever();
-        // No unique index on Name (memory/architecture/unique-constraints-ids-only.md): the service refuses a duplicate.
+        // No unique index on Name (docs/architecture/design-rules.md#storage-rules): the service refuses a duplicate.
         b.Property(x => x.Name).HasMaxLength(128);
         b.Property(x => x.HoldedCode).HasMaxLength(16);
         b.Property(x => x.PleoCategoryId).HasMaxLength(64);

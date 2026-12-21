@@ -9,7 +9,7 @@ allowed-tools: "Bash(git:*), Bash(gh:*), Bash(jq:*), Bash(dotnet:*), Read, Edit,
 
 The default verdict is **REFUTED**. A finding earns a fix only by surviving every gate below. Reviewer bots are wrong more often than right on this codebase; treat their output as borderline hostile. Blind-fixing has been piling guards for impossible states on top of each other and turning clean PRs into a mess — that stops here.
 
-Mechanics (fetch every comment kind, per-thread reply, resolve, 👍/👎, no `@codex review`): [`memory/process/pr-review-feedback-handling.md`](../../../memory/process/pr-review-feedback-handling.md). Posture: [`memory/process/review-finding-triage.md`](../../../memory/process/review-finding-triage.md). This skill is the judgment step those atoms defer to.
+Mechanics (fetch every comment kind, per-thread reply, resolve, 👍/👎, no `@codex review`): [`REVIEW.md`, *Answering findings*](../../../REVIEW.md#answering-findings). Posture: [`REVIEW.md`, *Triaging findings*](../../../REVIEW.md#triaging-findings). This skill is the judgment step.
 
 ## 1. Resolve the PR and the round
 
@@ -23,13 +23,13 @@ reviews=$(gh api "repos/{owner}/{repo}/pulls/<N>/reviews" --paginate --slurp) &&
   jq '[.[][] | select(.user.type=="Bot" or (.user.login|test("codex|claude|gemini";"i")))] | length'
 ```
 
-Before acting, count separately the bot submissions for the severity table, [response commits](../../../memory/process/review-round-budget.md) including CI fixes, and [unsuccessful iterations](../../../REVIEW.md). Record the reviewed head. Stop at the first applicable ceiling, including lower skill limits. The severity table never extends a budget or waives a blocker.
+Before acting, count separately the bot submissions for the severity table, [response commits](../../steward.md#review-round-budget) including CI fixes, and [unsuccessful iterations](../../../REVIEW.md). Record the reviewed head. Stop at the first applicable ceiling, including lower skill limits. The severity table never extends a budget or waives a blocker.
 
 Zero bot reviews but inline comments exist → round 1. The round is stated in the triage table and drives the severity bar in §4.
 
 ## 2. Fetch unresolved findings
 
-Per the feedback-handling atom: three endpoints + GraphQL `reviewThreads`, skip `isResolved` / `isOutdated`. Also `gh pr diff <N>` and `gh pr view <N> --json body,title` — the diff hunks define "in scope", the body defines the PR's intent.
+Per `REVIEW.md`: three endpoints + GraphQL `reviewThreads`, skip `isResolved` / `isOutdated`. Also `gh pr diff <N>` and `gh pr view <N> --json body,title` — the diff hunks define "in scope", the body defines the PR's intent.
 
 ## 3. Gates — run in order, first failure ends the finding
 
@@ -39,7 +39,7 @@ For **each** finding, write the verdict before touching code. Burden of proof is
 |---|------|-----------|---------|
 | 1 | **True?** Read the actual code at the cited lines, not the diff context. | The claim about what the code does is false. | `INVALID` 👎 |
 | 2 | **Reachable?** Write the concrete path: entry point → inputs → state → wrong outcome, using the app's real UI/routes/jobs. | The path needs a state the app never produces: violates an invariant enforced elsewhere, emailless user, concurrent writers on a small single-server deployment, malformed rows the app never writes, a `null` the constructor/EF/`[Required]` already excludes, a rollback path that never runs. | `IMPOSSIBLE` 👎 |
-| 3 | **Posture?** Cross-check `memory/INDEX.md` HARD RULE / false-positive atoms. | It asks for pagination, concurrency tokens, check constraints, startup guards, defensive nulls, emailless handling, perf guards, or anything a hard-rule atom already rejects. | `WONTFIX` 👍 |
+| 3 | **Posture?** Cross-check `memory/INDEX.md` HARD RULE atoms and `REVIEW.md`'s not-findings list. | It asks for pagination, concurrency tokens, check constraints, startup guards, defensive nulls, emailless handling, perf guards, or anything they already reject. | `WONTFIX` 👍 |
 | 4 | **Non-trivial?** | Style, naming, "consider", "might be clearer", log wording, comment text, a null-check on a value that can't be null, micro-perf, "add a test for X" where X is already covered by behaviour. | `WONTFIX` 👍 — no issue |
 | 5 | **In scope?** The cited lines are in this PR's diff hunks, or the behaviour was introduced by this PR. | Pre-existing code the PR only sits next to, moved, or renamed; a different section; a "while you're here". | `OUT-OF-SCOPE` 👍 → §5 unless P0/P1 |
 | 6 | **Above the round's bar?** (§4) | Severity is below the bar for this round. | `DEFER` 👍 → §5 |
@@ -87,7 +87,7 @@ Round 4 · PR #1234 · bar: P0/P1
 
 Then:
 
-1. **FIX rows only:** apply the fix; one commit per run, message listing each fixed finding, ending with a `Review-round: <n>` trailer — that trailer is what the five-round commit budget counts, so a round commit without one is a round spent invisibly (`memory/process/review-round-budget.md`). `<n>` is this commit's budget round (spent + 1, from the steward count), which is not §1's round: §1 counts bot review submissions to set the severity bar, the budget counts round commits. Build: `dotnet build Humans.slnx -v quiet`. Push (no force).
+1. **FIX rows only:** apply the fix; one commit per run, message listing each fixed finding, ending with a `Review-round: <n>` trailer — that trailer is what the five-round commit budget counts, so a round commit without one is a round spent invisibly (`.claude/steward.md`, *Review-round budget*). `<n>` is this commit's budget round (spent + 1, from the steward count), which is not §1's round: §1 counts bot review submissions to set the severity bar, the budget counts round commits. Build: `dotnet build Humans.slnx -v quiet`. Push (no force).
 2. **Every row:** reply in-thread with the verdict and one line of reasoning (`INVALID — line 88 is inside the `if (lead != null)` block`; `IMPOSSIBLE — a team without a lead can't be saved, see TeamService.ValidateAsync`; `DEFER — P2, out of round-4 bar, opened nobodies-collective/Humans#N`), react, resolve. Nothing left open unless a live disagreement with Peter is pending.
 3. **Summary** to the user. Report submissions, verdict counts, response commits, unsuccessful iterations, the reviewed and pushed SHAs, and qualified issues. At ten submissions state that the submission limit has been reached. Stop earlier when a skill budget, the response ceiling or convergence rule binds. Hand unresolved blockers to the full reviewer.
 

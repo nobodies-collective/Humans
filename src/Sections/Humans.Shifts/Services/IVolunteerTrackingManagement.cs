@@ -4,7 +4,7 @@ using Humans.Shifts.Services.Dtos;
 namespace Humans.Shifts.Services;
 
 internal sealed record GeneralAvailabilitySnapshot(
-    Guid UserId);
+    Guid UserId, Guid Id);
 
 internal interface IVolunteerTrackingManagement : IVolunteerTrackingService
 {

@@ -1,6 +1,6 @@
 # Weekly dependency upgrades
 
-The Sunday slot of the [maintenance dispatcher](dispatcher.md) follows this doc to land one PR with every safe upgrade, so Monday's Dependabot run finds little or nothing. Dependabot stays on as the backstop (`.github/dependabot.yml`). Anyone can also run it by hand: "follow docs/maintenance/dependency-upgrades.md". A scheduled run never stalls on a permission prompt: [`unattended-runs-never-prompt`](../../memory/process/unattended-runs-never-prompt.md).
+The Sunday slot of the [maintenance dispatcher](dispatcher.md) follows this doc to land one PR with every safe upgrade, so Monday's Dependabot run finds little or nothing. Dependabot stays on as the backstop (`.github/dependabot.yml`). Anyone can also run it by hand: "follow docs/maintenance/dependency-upgrades.md". A scheduled run never stalls on a permission prompt: [`dispatcher.md`, *Unattended runs never prompt*](dispatcher.md#unattended-runs-never-prompt).
 
 ## Scope
 
@@ -11,7 +11,7 @@ The Sunday slot of the [maintenance dispatcher](dispatcher.md) follows this doc 
 - **Docker image tags** in `Dockerfile`, `docker-compose.yml`, `deploy/**/docker-compose.yml` (e.g. `pretix/standalone`, postgres, redis). Patch and minor bumps are in scope; a Postgres major is a **Needs Peter** flag.
 - **.NET SDK band** in `global.json`: bump to the latest feature band of the current major.
 - **AI model catalog** `src/Sections/Humans.LLMs/Services/LLMModelCatalog.cs`, plus the `--model` pin in `.github/workflows/claude-review.yml`. Each week compare the catalog's model ids, effort levels and prices with <https://platform.claude.com/docs/en/about-claude/models/overview> and <https://platform.claude.com/docs/en/about-claude/pricing>: add new models, update prices, mark retired ones. Move the workflow pin to a current model.
-- **About page package list** `src/Humans.Web/Views/About/Index.cshtml`: sync versions to `Directory.Packages.props` after the NuGet bumps.
+- **About page package list** `src/Humans.Web/Views/About/Index.cshtml`: sync versions and licences to `Directory.Packages.props` after any package change, this run's or anyone's.
 
 Out of scope: moving the framework (`Microsoft.*`, EF Core, Npgsql) to a new major, and a new .NET major (and the packages that track it, such as Serilog.AspNetCore). Flag those under **Needs Peter**; don't raise a new .NET major until it is 4-6 months past GA (.NET 11: GA 2026-11-10).
 
@@ -24,7 +24,7 @@ Out of scope: moving the framework (`Microsoft.*`, EF Core, Npgsql) to a new maj
    - ownership, license, or maintainers changed, or the package is deprecated;
    - it's a major bump that needs a design call.
 4. **Move coupled packages together**, in one commit, each to its newest version past the hold. The Dependabot `groups:` mirror this list. AngleSharp + HtmlSanitizer; OpenTelemetry.*; the `Microsoft.AspNetCore.*` / `Microsoft.EntityFrameworkCore.*` / `Microsoft.Extensions.*` 10.0.x band as one, with its transitive crypto pins; Npgsql EF providers with each other. Comments in `Directory.Packages.props` name any other pins.
-5. **Apply and fix.** One commit per package or coupled group, then a separate commit for any code it needed. Fix the code properly: new analyzer warnings get fixed, never suppressed ([`no-analyzer-suppressions`](../../memory/process/no-analyzer-suppressions.md)); API changes get ported (see the CsvHelper 34 port, `563a6a6ba`). If an EF Core or Npgsql bump changes a model snapshot, stop on that package and hold it back; never hand-edit migrations.
+5. **Apply and fix.** One commit per package or coupled group, then a separate commit for any code it needed. Fix the code properly: new analyzer warnings get fixed, never suppressed ([`code-analysis.md`, *Guardrail policy*](../architecture/code-analysis.md#guardrail-policy)); API changes get ported (see the CsvHelper 34 port, `563a6a6ba`). If an upgrade breaks something built on it and a maintained library gives people the same behaviour, swap it as part of the upgrade; that is not a question for Peter. Don't replace something that works for its own sake. If an EF Core or Npgsql bump changes a model snapshot, stop on that package and hold it back; never hand-edit migrations.
 6. **Verify.** `dotnet build Humans.slnx -v quiet` and `dotnet test Humans.slnx -v quiet`, plus `dotnet format whitespace Humans.slnx --verify-no-changes`. For npm, `npx tsc --noEmit` in `tests/e2e`. A package that can't go green is reverted and held back, not forced.
 7. **Open one PR** to `origin/main`, titled `chore(deps): weekly upgrades YYYY-MM-DD`, with:
    - **Upgraded:** table of package, from, to, and what changed or was fixed (one line each).
@@ -35,4 +35,4 @@ Out of scope: moving the framework (`Microsoft.*`, EF Core, Npgsql) to a new maj
 
 ## Dependabot PRs
 
-Leave them alone: never push to or `update-branch` a Dependabot branch ([`never-update-branch-dependabot-prs`](../../memory/process/never-update-branch-dependabot-prs.md)). When this PR covers a version an open Dependabot PR proposes, Dependabot closes its own PR once main moves past it.
+Leave them alone: never push to or `update-branch` a Dependabot branch; Dependabot sees a foreign edit, refuses to rebase and closes the PR. When this PR covers a version an open Dependabot PR proposes, Dependabot closes its own PR once main moves past it.

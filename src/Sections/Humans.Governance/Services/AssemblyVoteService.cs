@@ -589,9 +589,15 @@ internal sealed class AssemblyVoteService(
             vote.Seats);
     }
 
-    public async Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
-        AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default)
+    public Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
+        AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default) =>
+        CreateDraftAsync(draft, actorUserId, null, ct);
+
+    internal async Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
+        AssemblyVoteDraft draft, Guid actorUserId, Guid? plannedId, CancellationToken ct)
     {
+        if (plannedId is { } id && await repository.GetByIdAsync(id, ct) is not null)
+            return (id, AssemblyVoteActionResult.Ok);
         var (assemblyFound, resolved) = await ResolveAssemblyAsync(await CompleteCandidatesAsync(draft, ct), ct);
         if (!assemblyFound || !IsDraftValid(resolved)) return (null, AssemblyVoteActionResult.Invalid);
         if (await VotingOpenedAsync(resolved.GeneralAssemblyId, ct)) return (null, AssemblyVoteActionResult.WrongState);
@@ -599,7 +605,7 @@ internal sealed class AssemblyVoteService(
         var now = clock.GetCurrentInstant();
         var vote = new AssemblyVote
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             CreatedByUserId = actorUserId,
             CreatedAt = now,
         };
@@ -1748,7 +1754,10 @@ internal sealed class AssemblyVoteService(
         var cast = audience
             .Select(r => ballotsByRoster.GetValueOrDefault(r.Id))
             .OfType<AssemblyBallot>()
-            .Select(b => new AssemblyVoteCounting.CountableBallot(b.Choice, b.Ranking))
+            .Select(b => new AssemblyVoteCounting.CountableBallot(
+                // Shredding needs a stored result first, so a shredded ballot never reaches a count.
+                b.Choice ?? throw new InvalidOperationException($"Ballot {b.Id} was shredded and cannot be counted."),
+                b.Ranking))
             .ToList();
 
         if (vote.Kind == AssemblyVoteKind.YesNo)
@@ -2039,6 +2048,9 @@ internal sealed class AssemblyVoteService(
                 $"Assembly vote {vote.Id} closed automatically at its announced time.", LapseJobName);
         }
 
+        // Earlier revisions are never counted; members asked that their votes not be kept.
+        await repository.DeleteBallotHistoryAsync(vote.Id, ct);
+
         await StoreResultAsync(vote, ct);
     }
 
@@ -2140,13 +2152,18 @@ internal sealed class AssemblyVoteService(
                 new Dictionary<string, string>(assembly.Intro.Values, StringComparer.OrdinalIgnoreCase));
     }
 
-    public async Task<Guid?> CreateAssemblyAsync(
-        GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default)
+    public Task<Guid?> CreateAssemblyAsync(
+        GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default) =>
+        CreateAssemblyAsync(draft, actorUserId, null, ct);
+
+    internal async Task<Guid?> CreateAssemblyAsync(
+        GeneralAssemblyDraft draft, Guid actorUserId, Guid? plannedId, CancellationToken ct)
     {
+        if (plannedId is { } id && await FindAssemblyAsync(id, ct) is not null) return id;
         if (!IsAssemblyDraftValid(draft)) return null;
 
         var now = clock.GetCurrentInstant();
-        var assembly = new GeneralAssembly { Id = Guid.NewGuid(), CreatedAt = now };
+        var assembly = new GeneralAssembly { Id = plannedId ?? Guid.NewGuid(), CreatedAt = now };
         ApplyAssemblyDraft(assembly, draft, now);
 
         await repository.AddAssemblyAsync(assembly, ct);
@@ -2478,6 +2495,64 @@ internal sealed class AssemblyVoteService(
 
     private async Task<GeneralAssembly?> FindAssemblyAsync(Guid assemblyId, CancellationToken ct) =>
         (await repository.GetAssembliesAsync(ct)).FirstOrDefault(a => a.Id == assemblyId);
+
+    /// <summary>
+    /// Members may challenge an assembly decision in court for 40 days (LO 1/2002, Art. 40.3), so ballots stay
+    /// checkable that long; one more day to be safe (Peter, 2026-12-20).
+    /// </summary>
+    private static readonly Duration ShredWait = Duration.FromDays(41);
+
+    public async Task<BallotShred?> GetBallotShredAsync(Guid assemblyId, CancellationToken ct = default)
+    {
+        if (await FindAssemblyAsync(assemblyId, ct) is null) return null;
+
+        var items = AgendaVotes(await SettleAllAsync(ct), assemblyId);
+        var ballots = 0;
+        foreach (var item in items.Where(v => v.Status is AssemblyVoteStatus.Closed or AssemblyVoteStatus.Cancelled))
+        {
+            ballots += (await repository.GetBallotsAsync(item.Id, ct)).Count(b => b.Choice is not null);
+        }
+
+        var unlocksAt = ShredUnlocksAt(items);
+        return new BallotShred(ballots, unlocksAt, clock.GetCurrentInstant() >= unlocksAt);
+    }
+
+    public async Task<(AssemblyVoteActionResult Result, int Shredded)> ShredBallotsAsync(
+        Guid assemblyId, CancellationToken ct = default)
+    {
+        if (await FindAssemblyAsync(assemblyId, ct) is null) return (AssemblyVoteActionResult.NotFound, 0);
+
+        var items = AgendaVotes(await SettleAllAsync(ct), assemblyId);
+        if (ShredUnlocksAt(items) is not { } unlocksAt || clock.GetCurrentInstant() < unlocksAt)
+            return (AssemblyVoteActionResult.WrongState, 0);
+        // The stored result is the only record left afterwards, so a close still finishing its tail waits for it.
+        if (items.Any(v => v.Status == AssemblyVoteStatus.Closed && v.ResultJson is null))
+            return (AssemblyVoteActionResult.WrongState, 0);
+
+        var shredded = 0;
+        foreach (var item in items.Where(v => v.Status is AssemblyVoteStatus.Closed or AssemblyVoteStatus.Cancelled))
+        {
+            // Not the request's token: a closed tab must not leave half the agenda shredded.
+            var emptied = await repository.ShredBallotsAsync(item.Id, CancellationToken.None);
+            if (emptied == 0) continue;
+
+            shredded += emptied;
+            await audit.LogAsync(
+                GovernanceAuditActions.AssemblyBallotsShredded, GovernanceAuditSubjectTypes.AssemblyVote, item.Id,
+                $"Shredded the choices of {emptied} ballot(s) on assembly vote {item.Id}; who voted is kept.");
+        }
+
+        return (AssemblyVoteActionResult.Ok, shredded);
+    }
+
+    private static Instant? ShredUnlocksAt(IReadOnlyList<AssemblyVote> items)
+    {
+        if (items.Any(v => v.Status == AssemblyVoteStatus.Open)) return null;
+        var lastClosedAt = items
+            .Where(v => v.Status is AssemblyVoteStatus.Closed or AssemblyVoteStatus.Cancelled)
+            .Max(v => v.ClosedAt);
+        return lastClosedAt + ShredWait;
+    }
 
     /// <summary>How long a closed assembly keeps its "Results are in" card before it is only in the past list.</summary>
     private static readonly Duration NewResultsFor = Duration.FromDays(14);

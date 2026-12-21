@@ -1,0 +1,9 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Sonnet",
+  "version": "5.6",
+  "effort": "high",
+  "brief": "v1",
+  "notes": { "en": "Aimed for an engraved anatomical plate: a single continuous gold silhouette for the front pose, the raised arms and spread legs behind it with a separating line painted outside the gold so no limb loses width, then contours, muscle lines and fine hatching in thinner tiers. Fingertips and soles meet the circle as in Leonardo's geometry. Still weak: the fingers are blunt and mitten-like up close, the spread legs are mostly hidden above the knee, the muscle lines are more diagrammatic than drawn, and below 38px the figure is faint inside its frame." }
+}

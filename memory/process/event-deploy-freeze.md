@@ -1,43 +1,8 @@
 ---
-name: event-deploy-freeze
+name: "No schema changes during the event"
 description: "HARD RULE. Build week through strike: no deploy with a pending EF migration. An unavoidable one needs a confirmed pre-deploy snapshot, an awake admin, and Peter's go."
 ---
 
-During a live-event period — build week through the end of strike — **do not deploy anything with a
-pending EF migration.** Any `Up()` counts: `AddColumn` is as frozen as `DropColumn`.
+Any `Up()` counts, `AddColumn` included. Code-only deploys are fine. Before planning a deploy in that window, check for pending migrations; if there are any, the answer is "after the event" unless every condition in [database-changes.md](../../docs/architecture/database-changes.md#during-the-event) holds.
 
-**Still allowed:** code-only deploys with no pending migrations. They roll back with the image
-in minutes.
-
-**If a schema change genuinely cannot wait** (data-corrupting bug, gate admissions broken), all
-five, no exceptions:
-
-1. An admin who can reach the server is awake, at a keyboard, and knows the deploy is happening.
-2. **Before:** the snapshot volume is real — `docker exec $APP ls -l /app/db-snapshots` shows the
-   previous deploy's files on a mounted volume, not an empty directory in the container's own
-   filesystem. You cannot pre-check *this* deploy's snapshot: it is taken by the new image on
-   boot, immediately before it migrates. What you are confirming is that the mechanism will have
-   somewhere durable to write.
-3. **After:** a snapshot carrying this deploy's timestamp actually appeared —
-   `docker exec $APP ls -lt /app/db-snapshots | head` — before anyone walks away.
-4. Whoever is deploying has read [`docs/database-restore-runbook.md`](../../docs/database-restore-runbook.md)
-   beforehand, not during the incident.
-5. It is not a peak hour (gate opening, ticket scanning surge, shift changeover).
-
-Condition 2 is about durability, not about whether a snapshot gets taken. That part the code
-already guarantees: a dump that fails aborts startup *before* any schema change, so a
-schema-changing deploy cannot get past boot without one. What a missing volume costs you is the
-snapshot surviving a container replacement.
-
-**Why:** migrations apply at startup and rethrow on failure, and the single instance runs with
-`restart: unless-stopped` — so a bad migration crash-loops the only instance. Recovery is a
-hand-restore. That is a ten-minute job with a snapshot, the runbook, and an awake admin; an
-outage of unknown length without them, during the one week the app is load-bearing in real time.
-
-**How to apply:** when planning or executing a deploy during a live-event window, check for pending
-migrations first. If there are any, the answer is "after the event" unless the five conditions
-above are met and Peter has said go. Outside a live-event window, this freeze does not apply —
-normal migration discipline governs instead.
-
-**Related:** [`destructive-drops-need-approval`](../architecture/destructive-drops-need-approval.md) ·
-[`docs/database-restore-runbook.md`](../../docs/database-restore-runbook.md)
+**Why:** migrations run at start-up on the only instance. A bad one takes the app down in the week people depend on it most.

@@ -6,7 +6,7 @@ The Saturday slot of the [maintenance dispatcher](dispatcher.md) follows this do
 
 - **Read-only toward the repo.** This run does not edit code or add rules, and opens a PR only for its maintenance-log row (step 7). It reports to Peter by opening at most one concise GitHub issue when something trips the bar.
 - **Never propose CI checks or build gates** ([`no-new-ci-checks`](../../memory/process/no-new-ci-checks.md)). Name the finding and pick a non-CI lever.
-- **Unattended-safe** ([`unattended-runs-never-prompt`](../../memory/process/unattended-runs-never-prompt.md)): run repo scripts by their repo path, stay inside the checkout, never wait on a prompt.
+- **Unattended-safe** ([`dispatcher.md`, *Unattended runs never prompt*](dispatcher.md#unattended-runs-never-prompt)): run repo scripts by their repo path, stay inside the checkout, never wait on a prompt.
 
 ## Steps
 
@@ -41,7 +41,7 @@ The Saturday slot of the [maintenance dispatcher](dispatcher.md) follows this do
 
 5. **Open one issue.**
    - Title: `Drift radar YYYY-MM-DD: <short headline>`
-   - Labels: `drift-radar` (create the label once if missing, or omit if label creation is unavailable) and `section: TBD` (or the owning `section:<name>` if all findings belong to one section, per [`issues-need-section`](../../memory/process/issues-need-section.md)).
+   - Labels: `drift-radar` (create the label once if missing, or omit if label creation is unavailable) and `section: TBD` (or the owning `section:<name>` if all findings belong to one section, per [`create-issue.md`, *Required labels*](../../.claude/create-issue.md#required-labels)).
    - Body: one short section per finding (max 3), each containing:
      - **What is spreading** (or **which rule is getting in the way**), in two sentences.
      - **Velocity:** the 30-day delta (or repo-wide grep count + recent commit dates).
@@ -49,7 +49,7 @@ The Saturday slot of the [maintenance dispatcher](dispatcher.md) follows this do
      - **Recommended lever** — pick **one**:
        - graduate to an in-repo Roslyn analyzer (`src/Humans.Analyzers/`);
        - seed a theme in `docs/architecture/debt-ledger.yml` for `/debt-sweep`;
-       - add, narrow, or **retire** a rule in `memory/` or `docs/architecture/code-review-rules.md`;
+       - add, narrow, or **retire** a rule in the doc that owns it ([routing order](../../memory/META.md#where-a-rule-goes));
        - record under `## Declined` below if intentional.
    - End the issue with a collapsible `<details>` block containing the Stage 1 markdown table.
 

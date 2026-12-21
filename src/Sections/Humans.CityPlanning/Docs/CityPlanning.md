@@ -4,7 +4,6 @@
   src/Sections/Humans.Containers/Authorization/ContainerAuthorizationHandler.cs
   src/Sections/Humans.Containers/Contracts/ContainerOperationRequirement.cs
   src/Sections/Humans.Containers/Controllers/ContainerController.cs
-  src/Sections/Humans.Camps/Humans.Camps.csproj
 -->
 <!-- freshness:flag-on-change
   Polygon edit authorization (lead vs city-planning team vs CampsAdmin), placement-open gating, and history retention rules — review when CityPlanning service/entities/controllers change.
@@ -210,6 +209,7 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - No caching decorator — see the Architecture test note below.
 - Every settings write that takes a `userId` — the barrio override (forced open, forced closed, cleared), the barrio schedule, the container phase, the zone uploads and the zone deletes — appends an audit entry naming that actor, after the save, and a request aborted mid-write does not drop it — the row id is resolved before the save, and the save itself runs on `CancellationToken.None`, so nothing cancellable sits between the committing write and the token-less `LogAsync`. The settings row records *when* a value changed; the audit log is the only record of *who*. A rejected upload never reaches the row and writes no entry. `UpdatePlacementScheduleAsync` audits the same way (`CityPlanningPlacementDatesUpdated`). A rejected schedule writes nothing.
 - The city-planning team slug is lower-cased on **both** sides before comparing — the configured `CityPlanningTeamSlug` and the stored `Team.Slug` / `Team.CustomSlug` — so case never decides the map-admin exemption. A blank configured slug matches nothing.
+- Members read "placement" for a camp's shape on the map, never "polygon".
 
 ## Negative Access Rules
 
@@ -258,7 +258,7 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - **`UpdatePlacementScheduleAsync` and `ClearPlacementOverrideAsync` are off the contract.** They live only on the concrete `CityPlanningService`, which the controller injects. `GetSettingsAsync` and the internal `CityPlanningSettingsDto` are off the contract too; no other section reads placement state.
 - **Container placement stays manual.** Its open/close is a plain flag (`IsContainerPlacementOpen`) with no schedule; only barrio placement is scheduled. The admin container list reuses Containers' `ContainerCampGroup` rows, sorting camps and their containers by name in the controller.
 - **Cross-section reads** route through `ICampService`, `ITeamService`, and `IUserService`. History rows carry no cross-domain navigation: `CampPolygonHistories` stores `ModifiedByUserId` only, and the service resolves names through a batched `IUserService.GetUserInfosAsync` lookup.
-- **Rendered routes** — The page controller's routes and the `Views/_ViewImports.cshtml` set are exercised by `CityPlanningPageRenderTests`, which lives in `tests/Humans.Integration.Tests` and runs as a PR check ([`integration-tests-are-not-ci-tests`](../../../../memory/process/integration-tests-are-not-ci-tests.md)). The browser check for those routes is `tests/e2e/tests/city-planning.spec.ts`, which loads the map screens (and their deny paths) against the deployed QA site; `e2e-qa.yml` runs it daily against QA, so it catches a broken route or a missing `_ViewImports` line within a day of the merge, not on the PR.
+- **Rendered routes** — The page controller's routes and the `Views/_ViewImports.cshtml` set are exercised by `CityPlanningPageRenderTests`, which lives in `tests/Humans.Integration.Tests` and runs after a merge and nightly, not on a PR ([`build.md`, *Operations*](../../../../docs/architecture/build.md#operations)). The browser check for those routes is `tests/e2e/tests/city-planning.spec.ts`, which loads the map screens (and their deny paths) against the deployed QA site; `e2e-qa.yml` runs it daily against QA, so it catches a broken route or a missing `_ViewImports` line within a day of the merge, not on the PR.
 - **Cross-section surface** — `Humans.CityPlanning.Contracts` is its own project, not a `Contracts/` folder, because of **Containers alone**: `Humans.Containers` needs `ICityPlanningService` while this section references `Humans.Containers`, so that pair is mutual and a folder would cycle it. It holds `ICityPlanningService` and `CityPlanningOptions`. Everything else in the section is `internal`.
 - **Resources** — `CityPlanningResource`, every supported culture at key parity. `Containers_*` keys on the barrio container pages are Containers' vocabulary and are bound through `ContainersLocalizer`; `Common_*` stays in `SharedResource`. Container form and placement APIs localize typed owner refusals through `ContainersResource`, with warning logs and HTTP 422 for API refusals. Dependency exceptions propagate and are never classified by message or shown as validation feedback.
 - **Per-map screens, not generic layers.** Each map is a purpose-built screen — overview, barrio placement, container placement. There is no generic `MapFeature` entity and no toggleable-layer system; `Docs/health.md` records that alternative as declined and why.
@@ -284,3 +284,7 @@ CityPlanning owns the `CityPlanning` issue queue: it implements `IIssueQueueOwne
 issues filed against it — `CampsAdmin`, plus `Admin`, which handles every queue. Issues
 discovers the declaration through DI and holds no list of sections; dropping the seam
 sends this section's stored issues to the Admin-only queue.
+
+## Demo story
+
+Outside Production, `CityPlanningDemoStory` adds synthetic rectangular placements for the recorded demo barrios visible through Camps’ active-event directory and their unchanged fake leads. They sit within the existing default map bounds. Creation requires the initiating actor to pass the normal map-admin check and reuses geometry/season validation and placement history. Map settings, windows, limit zones and team authorization configuration are unchanged. Planned IDs distinguish interrupted creation from an unrelated placement for the same season: the former is reused without replacing tester edits or adding history; the latter is refused. Reset marks placements left behind because there is no standalone removal action; normal camp-season deletion owns removal.
