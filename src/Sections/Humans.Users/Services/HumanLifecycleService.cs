@@ -23,6 +23,13 @@ internal sealed class HumanLifecycleService(
         Guid userId, string? notes, CancellationToken ct = default)
     {
         var adminId = await usersCaller.RequireUsersAdminAsync(ct);
+        return await SuspendAsync(userId, notes, adminId, ct);
+    }
+
+    // The non-production demo runner supplies its authenticated admin actor.
+    internal async Task<OnboardingResult> SuspendAsync(
+        Guid userId, string? notes, Guid adminId, CancellationToken ct)
+    {
         var result = await userService.SetSuspensionAsync(userId, suspended: true, adminSuspension: true, ct);
         if (!result.Success)
             return result;
