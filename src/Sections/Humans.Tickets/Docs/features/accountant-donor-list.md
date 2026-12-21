@@ -25,4 +25,4 @@ Acountax needs the donations recorded through ticketing to reconcile the account
 
 - [Ticket Delivery](ticket-delivery.md)
 - [Ticket authorization](../authorization.md)
-- Implemented in nobodies-collective/Humans#1872
+- Implemented in peterdrier/Humans#1872
