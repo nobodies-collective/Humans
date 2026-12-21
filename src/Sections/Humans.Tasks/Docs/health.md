@@ -120,4 +120,4 @@ Section.cs                 DI, the TasksAdmin role, the Tasks.Manage permission,
 
 | Run | Date | Headline | PR |
 |---|---|---|---|
-| [2026-12-21](../../../../docs/health/runs/2026-12-21-Tasks.md) | 2026-12-21 | First doctor run | pending |
+| [2026-12-21](../../../../docs/health/runs/2026-12-21-Tasks.md) | 2026-12-21 | First doctor run | nobodies-collective/Humans#1441 |
