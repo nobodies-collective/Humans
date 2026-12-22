@@ -39,7 +39,7 @@ Split rationale: TASKS-2 concerns authorization enforcement and needs its own
 review; TASKS-3 changes localized refusal semantics. Neither belongs in this
 behavior-preserving lookup batch. No other lookup duplicates were deferred.
 
-Cumulative substantive fixes: 8. No rung-14 reverts.
+Cumulative substantive fixes: 9. No rung-14 reverts.
 
 Round 2 validation: Tasks tests (464 passed), Web architecture tests (45 passed),
 ledger YAML parsing and diff checks. Commit:
@@ -105,7 +105,7 @@ No external contract additions or behavior changes in this round.
 
 Round 5 validation: Finance tests (801 passed), reforge comparison and diff checks.
 Commit: `debt(finance): keep implementation helpers private`.
-Cumulative substantive fixes: 8; hygiene-only closures: 0.
+Cumulative substantive fixes: 9; hygiene-only closures: 0.
 
 ## Round 6 — Survey draft export
 
@@ -124,7 +124,7 @@ changes. No related candidate split. Commit: `fix(surveys): export saved draft a
 The score rung reached its ten-unworkable-candidate limit (test/Razor/framework
 consumers); no additional score batch attempted or reverted. Removal reference
 checks found only live framework entries and local helper calls. Issue triage
-used the 100-issue listing limit; eligible Peter-authored issue 1469 remains for a later round; 1471 was completed
+used the 100-issue listing limit; eligible Peter-authored issue 1469 was completed in round 9; 1471 was completed
 in round 8;
 1472 was completed in round 7. CENTRAL-114 retains its retirement condition.
 
@@ -170,3 +170,27 @@ Round 8 screen review: blind and rule passes completed by a read-only reviewer;
 no change-introduced blockers. Existing shared mobile header/help overlap and
 negative-value conventions were verified outside this diff. Capture notes remain
 in the ignored look-audit output; no screenshots published by this session.
+
+## Round 9 — Provider email verification
+
+Closes nobodies-collective/Humans#1469 (Peter-authored; full issue/comments read).
+ExternalLoginService already forwards the verification claim correctly. Its shared
+UserEmailService reconciliation now treats unverified provider addresses as plain
+pending addresses through the existing AddEmail flow, including its audit entry and
+normal mailed confirmation. Verified claims retain the existing tagged reconcile.
+An unverified rename preserves the previously verified address/tag. An already
+pending address stays untagged and can use its existing confirmation link.
+
+The initial pending-address regression failed before the production change.
+All 1,053 Users tests pass, including existing verified reconcile cases and new
+pending creation, prior-address preservation and existing-confirmation regressions.
+A read-only reviewer approved after verifying that an existing pending confirmation
+link remains usable; a proposed repeated-email concern was not a regression.
+
+AddEmail's public authorization gate remains; only its existing implementation is
+shared privately with the provider-callback path. No new public contract or schema;
+OAuthReconcileResult's AffectedRowId documentation now mentions pending rows.
+No related reconciliation candidates split. Commit:
+`fix(users): confirm unverified provider addresses by email`.
+
+Round 9 architecture tests: 45 passed. Diff and suppression checks passed.
