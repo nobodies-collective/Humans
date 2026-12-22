@@ -24,7 +24,7 @@ Deferred: CENTRAL-114 retains Peter's January retirement condition; both
 `TicketOrder` and `TicketCheckoutOrder` still exist. TASKS-3 was completed in round 4. No related Campaigns candidates were split. No rung-14 work or reverts in rounds 1–4.
 
 Discovery section: Auth (inspection started; not completed)
-Removal section: not reached (ledger work only)
+Removal section: YoungAdult (method-reference pass; broader removal review incomplete)
 
 ## Round 2 — Tasks
 
@@ -39,7 +39,7 @@ Split rationale: TASKS-2 concerns authorization enforcement and needs its own
 review; TASKS-3 changes localized refusal semantics. Neither belongs in this
 behavior-preserving lookup batch. No other lookup duplicates were deferred.
 
-Cumulative substantive fixes: 5. No rung-14 reverts.
+Cumulative substantive fixes: 6. No rung-14 reverts.
 
 Round 2 validation: Tasks tests (464 passed), Web architecture tests (45 passed),
 ledger YAML parsing and diff checks. Commit:
@@ -105,4 +105,24 @@ No external contract additions or behavior changes in this round.
 
 Round 5 validation: Finance tests (801 passed), reforge comparison and diff checks.
 Commit: `debt(finance): keep implementation helpers private`.
-Cumulative substantive fixes: 5; hygiene-only closures: 0.
+Cumulative substantive fixes: 6; hygiene-only closures: 0.
+
+## Round 6 — Survey draft export
+
+Closes nobodies-collective/Humans#1470. Peter's issue and all comments were read;
+no open PR references it. Personal exports now include all of the member's
+Identified responses, including saved unsubmitted answers. Each exported row
+carries Submitted, with null SubmittedAt for a draft. Anonymous responses and
+other people's responses remain excluded; results keep their submitted-only query.
+
+The repository regression failed before the production change. Repository and
+export-shape regressions now pass with all 706 Surveys tests. The initial suite
+build caught a string-comparison analyzer error in the test; corrected and rerun.
+Diff and suppression checks passed. No external contract additions or schema
+changes. No related candidate split. Commit: `fix(surveys): export saved draft answers`.
+
+The score rung reached its ten-unworkable-candidate limit (test/Razor/framework
+consumers); no additional score batch attempted or reverted. Removal reference
+checks found only live framework entries and local helper calls. Issue triage
+used the 100-issue listing limit; eligible Peter-authored issues 1469, 1471 and
+1472 remain for later rounds. CENTRAL-114 retains its retirement condition.

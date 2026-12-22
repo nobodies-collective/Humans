@@ -1,5 +1,7 @@
 # Maintenance Log
 
+2026-12-22 debt sweep: include saved identified survey drafts in personal exports (nobodies-collective/Humans#1470); 706 Surveys tests passed.
+
 2026-12-22 debt sweep: made five Finance implementation helpers private; reforge comparison improved by 10 points.
 
 2026-12-22 debt sweep: closed TASKS-3 with a distinct localized invalid-status refusal.
