@@ -39,7 +39,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, IUserPart
         services.AddScoped<CampaignService>();
         services.AddScoped<ICampaignManagement>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<ICampaignService>(sp => sp.GetRequiredService<CampaignService>());
-        services.AddScoped<ICampaignWrite>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CampaignService>());
 

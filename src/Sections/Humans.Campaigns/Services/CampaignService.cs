@@ -184,13 +184,6 @@ internal sealed class CampaignService(
         return new CampaignUpdateResult(true);
     }
 
-    public Task<int> MarkGrantsRedeemedAsync(
-        IReadOnlyCollection<DiscountCodeRedemption> redemptions,
-        CancellationToken ct = default)
-    {
-        return repository.MarkGrantsRedeemedAsync(redemptions, ct);
-    }
-
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
         userId = (await userService.GetUserInfoAsync(userId, ct))?.Id ?? userId;

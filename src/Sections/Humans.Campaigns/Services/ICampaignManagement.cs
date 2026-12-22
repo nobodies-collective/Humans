@@ -3,7 +3,7 @@ using Humans.Campaigns.Services.Dtos;
 
 namespace Humans.Campaigns.Services;
 
-internal interface ICampaignManagement : ICampaignService, ICampaignWrite
+internal interface ICampaignManagement : ICampaignService
 {
     /// <summary>Grants in Active or Completed campaigns only. Unordered.</summary>
     Task<IReadOnlyList<CampaignGrantSummary>> GetGrantsForUserAsync(

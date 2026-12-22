@@ -1,5 +1,7 @@
 # Maintenance Log
 
+2026-12-22 debt sweep: closed CAMPAIGNS-6 by removing unused redemption writes; Campaigns and architecture tests passed.
+
 Tracks when recurring maintenance jobs last ran.
 
 **The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log.

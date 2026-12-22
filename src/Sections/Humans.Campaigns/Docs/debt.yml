@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 7
-inbox:
-  - added: 2026-12-21
-    id: CAMPAIGNS-6
-    what: "Contracts/ICampaignWrite.cs (MarkGrantsRedeemedAsync) has no caller outside Campaigns since the Ticket Tailor sync ended; the hard rules allow an I<Section>Write only where another section must write. Drop it from the public contract (and DiscountCodeRedemption if it goes with it). Found by the 2026-12-20 freshness sweep."
-    review: light
+inbox: []
