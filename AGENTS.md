@@ -124,7 +124,7 @@ dotnet run --project src/Humans.Web
 ## Pull requests
 
 - **For authorized delivery, open the PR yourself** ([`always-open-a-pr`](memory/process/always-open-a-pr.md)). A pushed branch with no PR is invisible: no review, no preview environment, no bots. Don't ask permission first.
-- One repository, one remote: feature branches PR to `origin/main` (squash), and merging deploys QA. Production ships by release (`/release`), the one step that needs Peter's explicit go-ahead. The path and its invariants: [`build.md`](docs/architecture/build.md).
+- One repository, one remote: feature branches PR to `origin/main` (squash), and merging deploys QA. Production ships by release (`/release`), the one step that needs Peter's explicit go-ahead; running the skill is that go. The path and its invariants: [`build.md`](docs/architecture/build.md).
 - Qualify issue references: `nobodies-collective/Humans#123`, never a bare `#123` ([`issue-refs-qualified`](memory/process/issue-refs-qualified.md)).
 - How review works, its tiers, and the review hard rules no one may waive: [`REVIEW.md`](REVIEW.md).
 - Reviewer findings — Codex, Claude bot, Gemini, humans — are hypotheses, not a work list. Verify each against the code before changing anything ([`REVIEW.md`, *Triaging findings*](REVIEW.md#triaging-findings)); every finding ends with a disposition reply in its thread ([`REVIEW.md`, *Answering findings*](REVIEW.md#answering-findings)).

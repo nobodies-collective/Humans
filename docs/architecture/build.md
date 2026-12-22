@@ -136,7 +136,7 @@ gh api repos/{owner}/{repo}/actions/runners --jq '.runners[] | "\(.name) \(.stat
 
 **What is in production.** `curl -s https://humans.nobodies.team/api/version` gives the commit production's image was built from. `git log --oneline <commit>..origin/main` is what QA has and production does not, plus any released commits after it that changed no image input.
 
-**Release.** Use the `/release` skill. It needs an explicit go from an [authorized decision-maker](../../memory/process/authorized-decision-makers.md). By hand: `gh release create <v-tag> --target <commit on main> --generate-notes`, then approve the `production` deployment on the run.
+**Release.** Use the `/release` skill. An [authorized decision-maker](../../memory/process/authorized-decision-makers.md) running it is the go. By hand: `gh release create <v-tag> --target <commit on main> --generate-notes`, then approve the `production` deployment on the run.
 
 **Roll back.** `gh workflow run deploy-prod.yml -f ref=<earlier tag or commit> -f allow_rollback=true`. The earlier commit must still have its attested image. A rollback does not undo a migration.
 

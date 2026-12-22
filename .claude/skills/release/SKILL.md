@@ -1,6 +1,6 @@
 ---
 name: release
-description: "Release main to production: check the commit passed QA, draft the release notes, and on an explicit go publish the GitHub release that starts Deploy Production. Use for \"release\", \"ship to prod\", \"promote to production\", \"cut a release\", \"prod release\"."
+description: "Release main to production: check the commit passed QA, draft the release notes, and publish the GitHub release that starts Deploy Production. Use for \"release\", \"ship to prod\", \"promote to production\", \"cut a release\", \"prod release\"."
 argument-hint: "[commit or tag on main; default: origin/main]"
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "[commit or tag on main; default: origin/main]"
 
 Publishing a GitHub release on a `v*` tag starts Deploy Production, which moves production to the image QA already ran. How that works and what it refuses: [`docs/architecture/build.md`](../../../docs/architecture/build.md). This skill prepares the release and publishes it; it never builds anything.
 
-Publishing needs an explicit go from an [authorized decision-maker](../../../memory/process/authorized-decision-makers.md) for this release. Steps 1–5 need none.
+An [authorized decision-maker](../../../memory/process/authorized-decision-makers.md) running `/release` is the go. Run every step without stopping to confirm; stop only where a step says so. An agent never starts a release on its own.
 
 ## Steps
 
@@ -55,10 +55,10 @@ List the new migrations per context, in apply order, for the notes. CI already p
 
 ### 5. Draft the release
 
-- **Tag:** the next version after `gh release list --limit 1`. With no earlier release, or when the scheme is unclear, ask.
+- **Tag:** the next version after `gh release list --limit 1`. Raise the minor version (`v0.9.0` → `v0.10.0`) unless the request names a tag.
 - **Notes:** one line per commit, oldest first, `` `<short sha>` <subject> ``. Qualify every reference ([`issue-refs-qualified`](../../../memory/process/issue-refs-qualified.md)): a trailing `(#NNN)` is this repository's PR, or the fork's when the commit predates 2026-12-19. Then a **DB changes** section from step 4, or "None." Then a **Checkpoint** section when `git diff "$BASE..$TARGET" -- docs/architecture/database-changes.md` adds a row to its Checkpoints table: the commit to stop on and the code migrations to finish there, for anyone running their own deployment.
 
-Show the target commit, `N`, the tag and the notes, and wait for the go.
+Draft the Discord notes (step 8) now too. Then publish.
 
 ### 6. Publish
 
@@ -66,7 +66,7 @@ Show the target commit, `N`, the tag and the notes, and wait for the go.
 gh release create "$TAG" --target "$TARGET" --title "$TAG" --notes-file "$NOTES"
 ```
 
-Then give the run's URL (`gh run list --workflow deploy-prod.yml --limit 1 --json url`). It waits for a maintainer to approve the `production` environment. Never approve it yourself.
+Then give the run's URL (`gh run list --workflow deploy-prod.yml --limit 1 --json url`). It waits for a maintainer to approve the `production` environment. Never approve it yourself. In the same message, name any destructive migration and give the Discord notes; don't hold them for the deploy.
 
 ### 7. Confirm
 
@@ -76,7 +76,7 @@ Then read production's logs through the Humans MCP: `hello` must name Production
 
 ### 8. Discord notes
 
-Draft the member-facing notes as one copy-paste Markdown block. Peter posts them. Use this format for any request for Discord release notes.
+Drafted in step 5, handed over in step 6: the member-facing notes as one copy-paste Markdown block. Peter posts them once production is live. Use this format for any request for Discord release notes.
 
 - Header: `**🚀 Humans update — YYYY-MM-DD**`.
 - For regular members: lead with what they can see and use. Admin changes go lower and briefer.
