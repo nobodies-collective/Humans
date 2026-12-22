@@ -878,6 +878,39 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             s => s.ShiftId == shift.Id && s.Status == SignupStatus.Confirmed)).Should().Be(shift.MaxVolunteers);
     }
 
+    [HumansTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task SignUp_EndedShift_OnlyCoordinators(bool range, bool coordinator)
+    {
+        var (es, rota, shift) = SeedShiftScenario(SignupPolicy.Public);
+        // Two of the three days are over; the range check must catch them even though the last is still ahead.
+        Calendars[es.Id].GateOpeningDate = new LocalDate(2026, 6, 13);
+        shift.DayOffset = 0;
+        rota.Period = RotaPeriod.Strike;
+        foreach (var day in new[] { 7, 8, 9 })
+            SeedAllDayShift(rota, day);
+        if (range)
+            Calendars[es.Id].GateOpeningDate = new LocalDate(2026, 6, 6);
+        var userId = Guid.NewGuid();
+        await SaveAllAsync();
+
+        var result = (range, coordinator) switch
+        {
+            (true, true) => await _service.As(Caller, Guid.NewGuid()).VoluntellRangeAsync(userId, rota.Id, 7, 9),
+            (true, false) => await _service.SignUpRangeAsync(userId, rota.Id, 7, 9),
+            (false, true) => await _service.As(Caller, Guid.NewGuid()).VoluntellAsync(userId, shift.Id),
+            _ => await _service.SignUpAsync(userId, shift.Id),
+        };
+
+        result.Success.Should().Be(coordinator);
+        if (!coordinator)
+            result.Error.Should().Be(range ? "Shifts_Signup_RangeEnded" : "Shifts_Signup_Ended");
+        (await ShiftsDb.ShiftSignups.CountAsync()).Should().Be(coordinator ? (range ? 3 : 1) : 0);
+    }
+
     [HumansFact]
     public async Task SignUp_NonPrivilegedAfterEeClose_ReturnsError()
     {

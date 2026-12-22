@@ -45,6 +45,30 @@ public sealed class SurveyRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetIdentifiedResponsesForUserAsync_Draft_IsIncluded()
+    {
+        var userId = Guid.NewGuid();
+        var draft = Response(userId, ResponseAnonymity.Identified, submittedAt: null);
+        var submitted = Response(userId, ResponseAnonymity.Identified, Now);
+        await _db.SurveyResponses.AddRangeAsync(
+            [draft, submitted, Response(userId, ResponseAnonymity.Anonymous, Now), Response(Guid.NewGuid(), ResponseAnonymity.Identified, null)]);
+        await _db.SaveChangesAsync();
+
+        var responses = await _repository.GetIdentifiedResponsesForUserAsync(userId);
+
+        responses.Select(r => r.Id).Should().BeEquivalentTo([draft.Id, submitted.Id]);
+    }
+
+    private static SurveyResponse Response(Guid userId, ResponseAnonymity anonymity, Instant? submittedAt) => new()
+    {
+        Id = Guid.NewGuid(),
+        SurveyId = Guid.NewGuid(),
+        UserId = userId,
+        Anonymity = anonymity,
+        SubmittedAt = submittedAt,
+    };
+
+    [HumansFact]
     public async Task SetReminderSentAsync_Stamped_KeepsDeliveryState()
     {
         var survey = Survey(SurveyStatus.Open);

@@ -138,6 +138,9 @@ internal sealed class ShiftSignupService(
             if (shift.IsEarlyEntry && calendar.IsEarlyEntryClosed(now) && !isPrivileged)
                 return SignupResult.Fail(localizer["Shifts_Signup_EarlyEntryClosed"]);
 
+            if (shift.GetAbsoluteEnd(calendar) <= now && !isPrivileged)
+                return SignupResult.Fail(localizer["Shifts_Signup_Ended"]);
+
             var overlapWarning = await CheckOverlapAsync(userId, shift, calendar);
             if (overlapWarning is not null)
                 return SignupResult.Fail(overlapWarning);
@@ -203,6 +206,9 @@ internal sealed class ShiftSignupService(
 
             if (!isPrivileged && shiftsInRange.Any(s => s.AdminOnly))
                 return SignupResult.Fail(localizer["Shifts_Signup_RangeRestricted"]);
+
+            if (!isPrivileged && shiftsInRange.Any(s => s.GetAbsoluteEnd(calendar) <= now))
+                return SignupResult.Fail(localizer["Shifts_Signup_RangeEnded"]);
 
             var existingSignups = await GetActiveUserSignupsAsync(userId);
 

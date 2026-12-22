@@ -430,7 +430,8 @@ internal sealed class SurveyService(
         }
 
         var shaped = responses
-            .OrderBy(r => r.SubmittedAt)
+            .OrderBy(r => r.SubmittedAt is null)
+            .ThenBy(r => r.SubmittedAt)
             .Select(r =>
             {
                 definitions.TryGetValue(r.SurveyId, out var survey);
@@ -443,6 +444,7 @@ internal sealed class SurveyService(
                 return new
                 {
                     Survey = survey?.Title.Resolve(culture, survey.DefaultCulture) ?? r.SurveyId.ToString(),
+                    Submitted = r.SubmittedAt is not null,
                     SubmittedAt = r.SubmittedAt.ToIso8601(),
                     Culture = culture,
                     Answers = r.Answers.Select(a => new

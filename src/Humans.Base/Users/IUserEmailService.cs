@@ -187,6 +187,9 @@ public interface IUserEmailService
     /// <item>Tagged row elsewhere, no row holds the claim email → rewrite → <see cref="ReconcileOutcome.EmailRewritten"/>.</item>
     /// <item>No tagged row and no row holds it → insert a verified tagged row → <see cref="ReconcileOutcome.NewRowCreated"/>.</item>
     /// </list>
+    /// When <paramref name="claimEmailVerified"/> is false and this account has not confirmed the claim email itself, none
+    /// of 2 to 4 happens: the address is added unconfirmed and the confirmation link is mailed
+    /// (<see cref="ReconcileOutcome.NewRowCreated"/>), once.
     /// If another account already has the claim email confirmed, nothing changes
     /// (<see cref="ReconcileOutcome.CrossUserBlocked"/>): a sign-in never moves an address between accounts,
     /// whatever the provider asserts. Nor does anything change when the claim email belongs to an erased account
@@ -228,7 +231,7 @@ public enum ReconcileOutcome
 /// <summary>Informational: the service writes the audit rows itself.</summary>
 /// <param name="Outcome">What happened.</param>
 /// <param name="PreviousEmail">The tagged row's old address, for EmailRewritten or TagMoved; null otherwise.</param>
-/// <param name="AffectedRowId">The signing user's row now carrying the tag; null for CrossUserBlocked.</param>
+/// <param name="AffectedRowId">The signing user's row now carrying the tag, or the new unconfirmed row; null for CrossUserBlocked.</param>
 /// <param name="BlockingUserId">The other account, for CrossUserBlocked.</param>
 /// <param name="BlockingRowId">Its confirmed row.</param>
 /// <param name="BlockingEmail">The address on that row.</param>

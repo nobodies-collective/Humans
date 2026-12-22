@@ -50,7 +50,7 @@ Shifts gets the work of the event done. Teams say what they need, on which day a
 - **Shifts-18.** Bailing or refusing a range covers every day of it that is still open; one day of a range can also be bailed or refused on its own.
 - **Shifts-19.** Approving a request for a shift that has since filled refuses that request; in a range, the days with room are still confirmed.
 - **Shifts-20.** After early entry closes, a volunteer cannot sign up for a shift before gate opening, or bail from one, unless they hold the shifts permission on its team; one such day locks the whole range.
-- **Shifts-21.** A coordinator can assign a human to a shift that has already ended, so the record can be corrected; the maximum and the overlap rule still apply.
+- **Shifts-21.** A volunteer cannot sign up for a shift that has ended, and one such day refuses the whole range. A coordinator can still assign a human to it, so the record can be corrected; the maximum and the overlap rule still apply.
 - **Shifts-22.** Only a confirmed signup can be marked as a no-show, and only after the shift has ended.
 - **Shifts-23.** After an account merge, signups and their checks use the surviving account, even when the request names the old one.
 

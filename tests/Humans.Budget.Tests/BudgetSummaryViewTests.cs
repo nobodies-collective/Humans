@@ -218,6 +218,32 @@ public class BudgetSummaryViewTests
             nameof(BudgetController.CategoryDetail), category.Id);
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Index_RestrictedAmounts_OnlyForFinance(bool financeAdmin)
+    {
+        using var culture = new CultureScope("en");
+        var yearId = Guid.NewGuid();
+        var line = new BudgetLineItemDetail(Guid.NewGuid(), "Line", 40m, null, null, null, 0, false, false, 0);
+        var category = new BudgetCategoryDetail(Guid.NewGuid(), "Restricted category", 100m,
+            ExpenditureType.OpEx, null, 0, [line]);
+        var group = new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, true, false, false, null, [category]);
+        var html = await RenderAsync("Index", new DepartmentBudgetViewModel
+        {
+            Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
+            EditableTeamIds = [],
+            IsFinanceAdmin = financeAdmin,
+        });
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+
+        var card = document.QuerySelector("button.card-header")!.ParentElement!.TextContent;
+        card.Should().Contain(category.Name);
+        // Digits only: the header and the table cells format euros differently.
+        foreach (var amount in new[] { "100", "40", "60" })
+            card.Contains(amount, StringComparison.Ordinal).Should().Be(financeAdmin);
+    }
+
     [HumansFact]
     public async Task Index_RestrictedCategory_HasNoDrillIn()
     {

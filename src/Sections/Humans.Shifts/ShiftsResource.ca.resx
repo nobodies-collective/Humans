@@ -1129,6 +1129,9 @@
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>La consulta de torns no està oberta actualment.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>Aquest torn està reservat a coordinadors i administradors.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Les inscripcions d’entrada anticipada estan tancades.</value></data>
+  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>Aquest torn ja ha acabat.</value></data>
+  <data name="Shifts_Signup_RangeEnded" xml:space="preserve"><value>Un o més dies d’aquest interval ja han acabat.</value></data>
+  <data name="Shifts_EndedBadge" xml:space="preserve"><value>Acabat</value></data>
   <data name="Shifts_Signup_AtCapacity" xml:space="preserve"><value>Aquest torn està complet.</value></data>
   <data name="Shifts_Signup_RotaNotFound" xml:space="preserve"><value>No s’ha trobat la rota.</value></data>
   <data name="Shifts_Signup_RangeEmpty" xml:space="preserve"><value>No s’han trobat torns en l’interval de dates indicat.</value></data>

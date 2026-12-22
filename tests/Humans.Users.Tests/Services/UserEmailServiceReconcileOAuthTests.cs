@@ -27,6 +27,8 @@ public class UserEmailServiceReconcileOAuthTests
     private readonly IUserManagement _userService = Substitute.For<IUserManagement>();
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 5, 11, 12, 0));
     private readonly IAuditLogService _auditLogService = Substitute.For<IAuditLogService>();
+    private readonly IEmailService _emailService = Substitute.For<IEmailService>();
+    private readonly UserManager<User> _userManager;
     private readonly UserEmailService _service;
 
     private const string Provider = "Google";
@@ -35,12 +37,12 @@ public class UserEmailServiceReconcileOAuthTests
     public UserEmailServiceReconcileOAuthTests()
     {
         var store = Substitute.For<IUserStore<User>>();
-        var userManager = Substitute.For<UserManager<User>>(
+        _userManager = Substitute.For<UserManager<User>>(
             store, null, null, null, null, null, null, null, null);
         _service = new UserEmailService(
             _repository,
             _userService,
-            userManager,
+            _userManager,
             _clock,
             _auditLogService,
             [],
@@ -48,7 +50,7 @@ public class UserEmailServiceReconcileOAuthTests
             new EphemeralDataProtectionProvider(),
             TestUsersEmails.Create(),
             Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }),
-            Substitute.For<IEmailService>(),
+            _emailService,
             TestUsersCaller.Create(new FakeCurrentUserContext()), NullLogger<UserEmailService>.Instance);
 
         _userService.ApplyUserEmailReconcilePlanAsync(
@@ -279,6 +281,65 @@ public class UserEmailServiceReconcileOAuthTests
             Arg.Any<string>(), userId,
             Arg.Any<string>(), Arg.Any<Guid>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Reconcile_UnverifiedClaim_WaitsForEmailedLink(bool hasTaggedRow)
+    {
+        var userId = Guid.NewGuid();
+        var pendingId = Guid.NewGuid();
+        var tagged = new UserEmail
+        {
+            Id = Guid.NewGuid(), UserId = userId, Email = "old@example.com",
+            IsVerified = true, IsPrimary = true, Provider = Provider, ProviderKey = ProviderKey,
+        };
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(hasTaggedRow ? [tagged] : []);
+        _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+        _userManager.FindByIdAsync(userId.ToString()).Returns(new User { Id = userId, PreferredLanguage = "en" });
+        _userService.AddUserEmailAsync(userId, Arg.Any<UserEmailAddCommand>(), Arg.Any<CancellationToken>())
+            .Returns(new UserEmailAddResult(pendingId, Added: true, IsConflict: false));
+
+        var result = await _service.ReconcileOAuthIdentityAsync(
+            userId, Provider, ProviderKey, claimEmail: "new@example.com", claimEmailVerified: false);
+
+        result.Outcome.Should().Be(ReconcileOutcome.NewRowCreated);
+        result.AffectedRowId.Should().Be(pendingId);
+        tagged.Email.Should().Be("old@example.com");
+        tagged.IsVerified.Should().BeTrue();
+        await _userService.Received(1).AddUserEmailAsync(userId,
+            Arg.Is<UserEmailAddCommand>(c => c.Email == "new@example.com" && !c.IsVerified && c.Provider == null),
+            Arg.Any<CancellationToken>());
+        await _emailService.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(m => m.RecipientEmail == "new@example.com"), Arg.Any<CancellationToken>());
+        await _repository.DidNotReceiveWithAnyArgs().ApplyUserEmailReconcilePlanAsync(null, null, null, default);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Reconcile_UnverifiedClaimOnFile_KeepsItsState(bool confirmed)
+    {
+        var userId = Guid.NewGuid();
+        var row = new UserEmail
+        {
+            Id = Guid.NewGuid(), UserId = userId, Email = "mine@example.com", IsVerified = confirmed,
+        };
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([row]);
+        _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns([row]);
+
+        var result = await _service.ReconcileOAuthIdentityAsync(
+            userId, Provider, ProviderKey, claimEmail: "mine@example.com", claimEmailVerified: false);
+
+        // Confirmed by its owner: the login attaches. Still pending: nothing changes and no second mail goes out.
+        result.Outcome.Should().Be(confirmed ? ReconcileOutcome.TagMoved : ReconcileOutcome.NoChange);
+        row.IsVerified.Should().Be(confirmed);
+        row.ProviderKey.Should().Be(confirmed ? ProviderKey : null);
+        await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
     }
 
     [HumansTheory]
