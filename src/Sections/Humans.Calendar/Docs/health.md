@@ -178,4 +178,4 @@ listed in [Calendar.md](Calendar.md#architecture).
 | 1 | 2026-09-01 | List view rendered all-day and multi-day events wrong; documented-but-unpinned invariants given tests; false crefs and a phantom `OwningTeam` nav cut | peterdrier/Humans#1578 |
 | 2 | 2026-09-19 | Workgroups' contributor named everywhere the set was enumerated as Shifts + Events only; comments describing code that is not there corrected; resolved debt rows and dead prose cut | peterdrier/Humans#1744 |
 | 3 | 2026-10-04 | Guide said editing a series changes only future occurrences and never mentioned the personal feed; target gained the feed-token half; the audit-failure LogCritical pinned | peterdrier/Humans#1898 |
-| 4 | 2026-12-22 | Guide promised a team filter and an optional end time that no page has; the feed card left out meetings; saving an edit can move an event off an inactive team (queued) | pending |
+| 4 | 2026-12-22 | Guide promised a team filter and an optional end time that no page has; the feed card left out meetings; saving an edit can move an event off an inactive team (queued) | nobodies-collective/Humans#1483 |
