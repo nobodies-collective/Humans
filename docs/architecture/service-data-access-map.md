@@ -296,8 +296,8 @@ Every table is owned by exactly one repository; there are no HUM0025
     (`CalendarFeedTokens`); `IUserService.GetUserInfoAsync` is only the
     missing/merged-user guard.
     Items come from `ICalendarFeedContributor` implementations in the
-    sections that own the dates, each reading only its own section's tables. The sequential (non-parallel) fan-out
-    pattern mirrors `GdprService` and `EarlyEntryService`: each
+    sections that own the dates, each reading only its own section's tables.
+    The sequential (non-parallel) fan-out pattern mirrors `GdprService` and `EarlyEntryService`: each
     contributor uses its own DbContext instance. EF forbids concurrent
     operations against the same instance, not independent contexts;
     sequential iteration is a consistency and simplicity choice.
