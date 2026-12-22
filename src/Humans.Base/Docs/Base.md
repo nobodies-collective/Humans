@@ -24,6 +24,8 @@
 
 Base is the bottom of the application dependency graph and the only project every section may reference. It owns shared contracts and mechanisms. Sections own business rules and tables. The Shell assembles their contributions. See the [design rules](../../../docs/architecture/design-rules.md) and [Shell](../../Humans.Web/Docs/Shell.md).
 
+Rules for the whole application live in [Application-wide invariants](../../../docs/architecture/design-rules.md#application-wide-invariants).
+
 ## Dependencies and assembly
 
 Base has no application project references. The compiler loads `Humans.Analyzers` through an analyzer-only reference. Base may use NuGet packages and shared frameworks it needs. Its `Microsoft.AspNetCore.App` framework reference flows transitively to consumers, including Contracts projects with a reference path to Base. See the [shared build properties](../../Directory.Build.props).

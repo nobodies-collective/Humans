@@ -22,7 +22,7 @@ Budget is where the association plans its money for a year: what it expects to e
 
 ### Access
 
-- **Budget-1.** Anyone who is not Finance Admin or Admin changes line items only in categories linked to a team they hold Edit budget on, and never in an archived year, a restricted group or a ticketing group.
+- **Budget-1.** People with Edit budget can edit line items in categories linked to their team. Archived years, restricted groups and ticketing groups are off limits to team editors.
 - **Budget-2.** Holding Edit budget on any team lets a person read every category that is not in a restricted or ticketing group, including other departments' and archived years'.
 - **Budget-3.** A group is saved as restricted or open only when the form says which; leaving the choice out never opens a restricted group.
 
@@ -42,7 +42,7 @@ Budget is where the association plans its money for a year: what it expects to e
 
 ### History
 
-- **Budget-12.** Every change to a year, group, category or line item is in the budget history, and every edit by a person shows the full old and new values; rows generated from ticket sales get one entry per run.
+- **Budget-12.** Audit changes to the budget.
 
 ### Ticketing
 
@@ -51,7 +51,6 @@ Budget is where the association plans its money for a year: what it expects to e
 - **Budget-15.** A week whose orders were all refunded drops to zero but keeps its rows.
 - **Budget-16.** If the year's event has no orders at all, the sync changes nothing.
 - **Budget-17.** The projection never sells tickets before the sales start date or after the event date.
-- **Budget-18.** Stripe fees whose VAT is unknown are never counted as fees without VAT.
 
 ## Actors & Roles
 

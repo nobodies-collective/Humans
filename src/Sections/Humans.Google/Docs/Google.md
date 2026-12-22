@@ -34,7 +34,7 @@ Google keeps the association's Google Workspace in step with who is in which tea
 - **Google-6.** Previewing a sync never changes anything in Google.
 - **Google-7.** Someone whose signup was rejected, who is suspended, or whose account is pending deletion is owed no Google access, even while still on a roster; a join queued earlier does not restore it.
 - **Google-8.** When several teams or sections claim the same Drive item, everyone they claim has access, each at the highest level claimed for them.
-- **Google-9.** When more than one section claims the same Google Group, sync changes nobody's membership in it.
+- **Google-9.** If more than one section claims a Google Group, report an error and leave its membership unchanged.
 - **Google-10.** If a section cannot say who should have Drive access, sync may still add people but removes and lowers nobody.
 - **Google-11.** A Drive role raised by hand is extra access: AddAndRemove lowers it to the claimed level.
 - **Google-12.** Access inherited from a parent folder is never removed or lowered at the child folder, unless that folder is restricted (Google-13).

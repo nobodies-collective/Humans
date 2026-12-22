@@ -33,7 +33,7 @@ One run of one job.
 | Value | Description |
 |-------|-------------|
 | Schedule | Its time came |
-| CatchUp | Its time passed while the app was down |
+| CatchUp | Historical runs started after downtime |
 | RunNow | An Admin or the job's own section started it |
 
 ## CronRunResult

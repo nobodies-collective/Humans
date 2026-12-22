@@ -18,6 +18,14 @@
 
 Each rule states the constraint, why it exists, and what enforces it. Where enforcement is review only, it says so. Cite a rule by its heading, not by position.
 
+## Application-wide invariants
+
+- Each section owns its data. Other sections use its published contracts.
+- Audit changes made by automation or by admins on a member’s behalf. Anyone who can see the original data can see its audit history. See [Audit](../../src/Sections/Humans.Audit/Docs/Audit.md#invariants).
+- When a feature stores personal data, include it in export and erasure. Apply the consent gate where required. See [GDPR](../../src/Sections/Humans.Gdpr/Docs/Gdpr.md#invariants).
+- Anything shown about a secret setting must keep the secret safe. Pick a display pattern appropriate to the setting.
+- Ordinary actions need no special handling for two people clicking at the same time.
+
 ## Layers and projects
 
 Three kinds of project exist — `src/Humans.Base` (the base), `src/Sections/Humans.<Section>[.Contracts]` (the sections, some with a paired `.Contracts` leaf), and `src/Humans.Web` (the Shell). A section may reference the base and other sections; nothing may reference the Shell.

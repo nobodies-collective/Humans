@@ -3,7 +3,7 @@
   src/Humans.Base/Interfaces/ICronRunNow.cs
 -->
 <!-- freshness:flag-on-change
-  Jobs with no schedule (ICronRunNow), the overlap rule, the catch-up rule, and the 90-day run history.
+  Jobs with no schedule (ICronRunNow), the overlap rule, restart behavior, and the 90-day run history.
 -->
 
 # Cron
@@ -21,9 +21,9 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 ## Invariants
 
 - **Cron-1.** A job never runs twice at the same time.
-- **Cron-2.** A job whose time passed while the app was down runs once when the app starts again; a job that has never run waits for its normal time.
-- **Cron-3.** Every run is recorded with its start, its end and how it ended; a run the app died in is recorded as interrupted.
-- **Cron-4.** A failed run is not repeated before the job's next time.
+- **Cron-8.** Skip jobs scheduled while Humans is down. An Admin can run them by hand.
+- **Cron-3.** Record when each job starts and ends, and log why it fails. At startup, mark any unfinished run as interrupted.
+- **Cron-4.** A failed job waits for its next scheduled run unless an Admin runs it by hand.
 - **Cron-5.** Running a job by hand from `/Cron` is audited under the Admin who did it.
 - **Cron-6.** A job acts as the system, never as the person who started it.
 - **Cron-7.** Run records hold nothing about members and are kept for 90 days.
@@ -56,7 +56,7 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 
 ## Architecture
 
-**Owning services:** `CronService` (reads, Run now, the record), `CronScheduler` (the clock and catching up), `CronRunner` (runs one job at a time)
+**Owning services:** `CronService` (reads, Run now, the record), `CronScheduler` (the clock), `CronRunner` (runs one job at a time)
 **Owned tables:** `cron_runs`
 **Caching:** the list of jobs is read once at start-up.
 
