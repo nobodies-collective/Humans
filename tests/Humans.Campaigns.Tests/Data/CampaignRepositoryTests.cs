@@ -99,7 +99,7 @@ public sealed class CampaignRepositoryTests
         codes.Should().NotContain(c => c.Id == granted.CampaignCodeId);
     }
 
-    private async Task<Campaign> SeedCampaignAsync(CampaignStatus status, Instant? createdAt = null)
+    private async Task<Campaign> SeedCampaignAsync(CampaignStatus status)
     {
         var campaign = new Campaign
         {
@@ -108,7 +108,7 @@ public sealed class CampaignRepositoryTests
             EmailSubject = "Subject",
             EmailBodyTemplate = "Body",
             Status = status,
-            CreatedAt = createdAt ?? _clock.GetCurrentInstant(),
+            CreatedAt = _clock.GetCurrentInstant(),
             CreatedByUserId = Guid.NewGuid(),
         };
         _db.Campaigns.Add(campaign);
@@ -118,7 +118,7 @@ public sealed class CampaignRepositoryTests
     }
 
     private async Task<CampaignGrant> SeedGrantAsync(
-        Campaign campaign, string code, Guid? userId = null, Instant? redeemedAt = null)
+        Campaign campaign, string code, Guid? userId = null)
     {
         var codeRow = new CampaignCode
         {
@@ -134,7 +134,6 @@ public sealed class CampaignRepositoryTests
             CampaignCodeId = codeRow.Id,
             UserId = userId ?? Guid.NewGuid(),
             AssignedAt = _clock.GetCurrentInstant(),
-            RedeemedAt = redeemedAt,
         };
         _db.CampaignCodes.Add(codeRow);
         _db.CampaignGrants.Add(grant);

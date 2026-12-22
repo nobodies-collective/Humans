@@ -1,23 +1,5 @@
 # Maintenance Log
 
-2026-12-22 debt sweep: honor provider email verification and use normal confirmation for unverified claims (nobodies-collective/Humans#1469); 1,053 Users tests passed.
-
-2026-12-22 debt sweep: hide restricted Budget amounts from coordinators (nobodies-collective/Humans#1471); 312 Budget tests passed.
-
-2026-12-22 debt sweep: refuse ended-shift self-signup, preserving coordinator assignment (nobodies-collective/Humans#1472); 1,152 Shifts tests passed.
-
-2026-12-22 debt sweep: include saved identified survey drafts in personal exports (nobodies-collective/Humans#1470); 706 Surveys tests passed.
-
-2026-12-22 debt sweep: made five Finance implementation helpers private; reforge comparison improved by 10 points.
-
-2026-12-22 debt sweep: closed TASKS-3 with a distinct localized invalid-status refusal.
-
-2026-12-22 debt sweep: closed TASKS-2 by centralizing assignment visibility and dependency redaction in TasksAccess.
-
-2026-12-22 debt sweep: closed TASKS-1 by sharing team resolution and event choices in TaskService.
-
-2026-12-22 debt sweep: closed CAMPAIGNS-6 by removing unused redemption writes; Campaigns and architecture tests passed.
-
 Tracks when recurring maintenance jobs last ran.
 
 **The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log.
@@ -34,9 +16,9 @@ skips its bump, so Last Run means the last run that left something behind.
 | Drift radar | 2026-12-12 | 2026-12-19 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. Last: peterdrier/Humans#3137 (signed-in id guard answers four ways). |
 | Reality check | — | 2027-01-02 | Monthly (first Sat); quarterly items Jan/Apr/Jul/Oct | [`reality-check.md`](../maintenance/reality-check.md); first run pending. |
 | Issue drain | 2026-12-21 | 2026-12-22 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-21: help button keeps clear of content and map attribution, display-face numbers lining (nobodies-collective/Humans#1422, nobodies-collective/Humans#1423). |
-| Debt review | 2026-12-21 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: nobodies-collective/Humans#1442 (23 kept, 3 repaired, 9 reverted). |
+| Debt review | 2026-12-22 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: nobodies-collective/Humans#1479 (7 kept, 2 repaired, 0 reverted). |
 | Questions for Peter | 2026-12-19 | 2026-12-20 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-19: work group members read closed survey results (all), jQuery validation stack replaced, lining digits in labels; Didit, budget event id, key scopes and SPF headers left as to-dos. |
-| Debt sweep (Codex nightly) | 2026-12-12 | 2026-12-13 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
+| Debt sweep (Codex nightly) | 2026-12-22 | 2026-12-23 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
 | Prod triage | — | — | Every 6 hours | [`prod-triage.md`](../maintenance/prod-triage.md); production logs through the Humans MCP server. Files issues, opens no PR, so never bumps this row. |
 | Flaky tests | — | 2026-12-21 | Weekly (Mon) | [`flaky-tests.md`](../maintenance/flaky-tests.md); report in the open `flaky-tests` tracker issue. First run pending. |
 | Section docs trim | — | 2026-12-27 | Weekly (Sun) | [`section-docs.md`](../maintenance/section-docs.md); first run pending. |

@@ -81,7 +81,9 @@ public class UserEmailServiceReconcileOAuthTests
         var userId = Guid.NewGuid();
         var pending = new UserEmail
         {
-            Id = Guid.NewGuid(), UserId = userId, Email = "pending@example.com",
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Email = "pending@example.com",
             VerificationSentAt = _clock.GetCurrentInstant(),
         };
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([pending]);

@@ -241,6 +241,7 @@ public class BudgetSummaryViewTests
         table.QuerySelectorAll("thead tr > *").Length.Should().Be(columns);
         table.TextContent.Contains(100m.ToEuro(), StringComparison.Ordinal).Should().Be(financeAdmin);
         (document.QuerySelector(".card-header .text-nowrap") is not null).Should().Be(financeAdmin);
+        document.QuerySelector(".stats")!.TextContent.Contains(100m.ToEuro(), StringComparison.Ordinal).Should().Be(financeAdmin);
     }
 
     [HumansFact]

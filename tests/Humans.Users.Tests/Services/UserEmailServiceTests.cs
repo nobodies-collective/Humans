@@ -51,8 +51,13 @@ public class UserEmailServiceTests
         var userId = Guid.NewGuid();
         var tagged = new UserEmail
         {
-            Id = Guid.NewGuid(), UserId = userId, Email = "old@example.com", IsVerified = true,
-            IsPrimary = true, Provider = "Google", ProviderKey = "subject",
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Email = "old@example.com",
+            IsVerified = true,
+            IsPrimary = true,
+            Provider = "Google",
+            ProviderKey = "subject",
         };
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([tagged]);
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([]);

@@ -29,7 +29,9 @@ public sealed class SurveyRepositoryTests : IDisposable
         var survey = Survey(SurveyStatus.Open);
         var draft = new SurveyResponse
         {
-            Id = Guid.NewGuid(), SurveyId = survey.Id, UserId = userId,
+            Id = Guid.NewGuid(),
+            SurveyId = survey.Id,
+            UserId = userId,
             Anonymity = ResponseAnonymity.Identified,
             Answers = [new SurveyAnswer { Id = Guid.NewGuid(), QuestionId = Guid.NewGuid(), TextValue = "saved draft" }],
         };
