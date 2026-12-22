@@ -85,7 +85,7 @@ internal sealed class TasksMcpKit(
     public async Task<TaskView> ViewAsync(TaskInfo task, TasksAccess access, CancellationToken ct)
     {
         var visible = (await tasks.GetTasksAsync(ct)).Select(t => t.Id).ToHashSet();
-        var shown = task.Assignments.Where(a => a.IsConfirmed || access.Manages(task)).ToList();
+        var shown = access.AssignmentsOn(task);
         var names = await users.GetUserInfosAsync(shown.Select(a => a.UserId), ct);
 
         return new TaskView(Row(task, access))
@@ -97,9 +97,7 @@ internal sealed class TasksMcpKit(
             People = [.. shown.Select(a => new TaskPerson(a.UserId, names.GetValueOrDefault(a.UserId)?.BurnerName, a.IsConfirmed))],
             WaitingOn =
             [
-                .. task.WaitingOn.Select(l => visible.Contains(l.Id)
-                    ? new TaskWait(l.Id, l.Title, l.Status.ToString())
-                    : new TaskWait(l.Id, "hidden task", null)),
+                .. TasksAccess.DependenciesOn(task.WaitingOn, visible).Select(l => new TaskWait(l.Id, l.Title ?? "hidden task", l.Status?.ToString())),
             ],
         };
     }

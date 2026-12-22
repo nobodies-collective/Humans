@@ -1,6 +1,6 @@
 # Debt sweep — 2026-12-22
 
-Ledger: 5 → 3 open rows. Closed CAMPAIGNS-6 and TASKS-1; added none.
+Ledger: 5 → 2 open rows. Closed CAMPAIGNS-6, TASKS-1 and TASKS-2; added none.
 
 ## Round 1 — Campaigns
 
@@ -21,8 +21,8 @@ when another section needs them.
 Needs Peter: none identified this round.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition; both
-`TicketOrder` and `TicketCheckoutOrder` still exist. TASKS-2–3 remain for later
-rounds. No related Campaigns candidates were split. No rung-14 work or reverts.
+`TicketOrder` and `TicketCheckoutOrder` still exist. TASKS-3 remains for a later
+round. No related Campaigns candidates were split. No rung-14 work or reverts.
 
 Discovery section: not reached
 Removal section: not reached (ledger work only)
@@ -40,8 +40,26 @@ Split rationale: TASKS-2 concerns authorization enforcement and needs its own
 review; TASKS-3 changes localized refusal semantics. Neither belongs in this
 behavior-preserving lookup batch. No other lookup duplicates were deferred.
 
-Cumulative substantive fixes: 2. No rung-14 work or reverts.
+Cumulative substantive fixes: 3. No rung-14 work or reverts.
 
 Round 2 validation: Tasks tests (464 passed), Web architecture tests (45 passed),
 ledger YAML parsing and diff checks. Commit:
 `debt(tasks): share team and event lookups (TASKS-1)`.
+
+## Round 3 — Tasks visibility
+
+TASKS-2: TasksAccess now owns assignment visibility and hidden-dependency
+redaction. Web task/team request lists and MCP details share assignment filtering;
+web details, MCP and timeline share dependency redaction. Surfaces retain sorting,
+wording and the timeline's unfinished-blocker subset. Existing manager/non-manager
+and hidden-dependency tests exercise both surfaces; no standalone tests added.
+A read-only second reviewer approved the final diff and its preserved semantics.
+
+The timeline sibling was found during final review and included before completion;
+Tasks tests were rerun after expanding the diff. No related candidate was split.
+TASKS-3 stays separate because it changes localized refusal semantics.
+No external contract additions, schema or permission changes.
+
+Round 3 validation: Tasks tests (464 passed), Web architecture tests (45 passed),
+ledger YAML parsing, reference searches and diff checks. Commit:
+`debt(tasks): centralize visibility projections (TASKS-2)`.

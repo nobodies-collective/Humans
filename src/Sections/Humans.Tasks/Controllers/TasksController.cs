@@ -279,7 +279,7 @@ internal sealed class TasksController(
         return new TeamPageViewModel(
             team.Id, team.Name, team.Slug, listed, filter, canAdd, addForm, await EventsAsync(addForm.EventId), statuses,
             access.PlacesOn(listed), access.BlockersOn(listed, all),
-            access.Manages(team.Id) ? RequestsOn(all.Where(t => t.Owner.Id == team.Id)) : []);
+            RequestsOn(all.Where(t => t.Owner.Id == team.Id), access));
     }
 
     private async Task<TaskPageViewModel> TaskPageAsync(
@@ -288,8 +288,7 @@ internal sealed class TasksController(
         var all = await tasks.GetTasksAsync();
         var visibleById = all.ToDictionary(t => t.Id);
         var canManage = access.Manages(task);
-        var waitingOn = task.WaitingOn
-            .Select(l => visibleById.ContainsKey(l.Id) ? new DependencyRow(l.Id, l.Title, l.Status) : new DependencyRow(l.Id, null, null))
+        var waitingOn = TasksAccess.DependenciesOn(task.WaitingOn, visibleById.Keys.ToHashSet())
             .OrderBy(r => r.Title is null)
             .ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -315,7 +314,7 @@ internal sealed class TasksController(
             canManage ? await EventsAsync(task.EventId) : [],
             statusForm ?? new StatusForm { Status = task.Status, BlockedNote = task.BlockedNote },
             access.PlaceOn(task),
-            canManage ? RequestsOn([task]) : []);
+            RequestsOn([task], access));
     }
 
     /// <summary>The teams the listed tasks belong to, for the team filter.</summary>
@@ -327,9 +326,9 @@ internal sealed class TasksController(
             .Select(t => new TeamChoice(t.Owner.Id, t.TeamName, t.TeamSlug))];
 
     /// <summary>Waiting requests, oldest first.</summary>
-    private static IReadOnlyList<RequestRow> RequestsOn(IEnumerable<TaskInfo> onTasks) =>
+    private static IReadOnlyList<RequestRow> RequestsOn(IEnumerable<TaskInfo> onTasks, TasksAccess access) =>
         [.. onTasks
-            .SelectMany(t => t.WaitingRequests.Select(a => (Task: t, Assignment: a)))
+            .SelectMany(t => access.AssignmentsOn(t).Where(a => !a.IsConfirmed).Select(a => (Task: t, Assignment: a)))
             .OrderBy(r => r.Assignment.CreatedAt)
             .Select(r => new RequestRow(r.Task, r.Assignment.UserId))];
 
