@@ -6015,28 +6015,6 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task ContributeForUserAsync_Draft_MarkedNotSubmitted()
-    {
-        var userId = Guid.NewGuid();
-        var draft = SubmittedResponse(Guid.NewGuid(), ResponseAnonymity.Identified, SurveyInputMethod.UserSpecificLink,
-            _clock.GetCurrentInstant(), userId, TextAnswer(Guid.NewGuid(), "half an answer"));
-        draft.SubmittedAt = null;
-        var submitted = SubmittedResponse(Guid.NewGuid(), ResponseAnonymity.Identified, SurveyInputMethod.UserSpecificLink,
-            _clock.GetCurrentInstant(), userId);
-        _repo.GetIdentifiedResponsesForUserAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new List<SurveyResponse> { draft, submitted });
-        NoAuthoredSurveys(userId);
-
-        var slices = await CreateService().ContributeForUserAsync(userId, CancellationToken.None);
-
-        var rows = System.Text.Json.JsonSerializer.SerializeToElement(slices.Single(s => string.Equals(
-            s.SectionName, SurveyService.SurveyResponses, StringComparison.Ordinal)).Data);
-        rows[0].GetProperty("Submitted").GetBoolean().Should().BeTrue();
-        rows[1].GetProperty("Submitted").GetBoolean().Should().BeFalse();
-        rows[1].GetProperty("Answers")[0].GetProperty("TextValue").GetString().Should().Be("half an answer");
-    }
-
-    [HumansFact]
     public async Task ContributeForUserAsync_NoIdentifiedResponses_ReturnsEmptySlice()
     {
         var userId = Guid.NewGuid();

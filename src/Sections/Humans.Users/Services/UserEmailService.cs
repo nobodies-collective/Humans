@@ -621,19 +621,6 @@ internal sealed class UserEmailService(
             return new OAuthReconcileResult(ReconcileOutcome.NoChange, tagged?.Email, tagged?.Id, null, null, null);
         }
 
-        // The provider doesn't vouch for the address and this account hasn't confirmed it: it waits for the emailed
-        // link like a typed one, and the addresses already here stay as they are. A later sign-in tags it.
-        if (!claimEmailVerified && siblingAtClaim is not { IsVerified: true })
-        {
-            if (rows.Any(r => EmailNormalization.EmailsMatch(r.Email, claimEmail)))
-                return new OAuthReconcileResult(ReconcileOutcome.NoChange, tagged?.Email, tagged?.Id, null, null, null);
-
-            var pending = await AddPendingEmailAsync(userId, claimEmail, actorUserId: userId, cancellationToken);
-            return pending.ErrorKey is null
-                ? new OAuthReconcileResult(ReconcileOutcome.NewRowCreated, null, pending.EmailId, null, null, null)
-                : throw new InvalidOperationException($"Could not add the provider's unverified address: {pending.ErrorKey}");
-        }
-
         // 3. Build the signing user's mutation plan (in memory).
         ReconcileOutcome outcome;
         Guid affectedRowId;
@@ -788,12 +775,6 @@ internal sealed class UserEmailService(
         Guid userId, string email, CancellationToken cancellationToken = default)
     {
         var actorUserId = await usersCaller.RequireSelfOrUsersAdminAsync(userId, cancellationToken);
-        return await AddPendingEmailAsync(userId, email, actorUserId, cancellationToken);
-    }
-
-    private async Task<AddEmailResult> AddPendingEmailAsync(
-        Guid userId, string email, Guid actorUserId, CancellationToken cancellationToken)
-    {
         email = email.Trim();
         var normalizedEmail = EmailNormalization.NormalizeForComparison(email);
         var alternateEmail = EmailLookupAliases.GetAlternate(normalizedEmail);

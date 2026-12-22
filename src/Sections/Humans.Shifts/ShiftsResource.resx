@@ -395,8 +395,6 @@
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>Shift browsing is not currently open.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>This shift is restricted to coordinators and admins.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Early entry signups are closed.</value></data>
-  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>This shift has already ended.</value></data>
-  <data name="Shifts_Signup_RangeEnded" xml:space="preserve"><value>One or more days in this range have already ended.</value></data>
   <data name="Shifts_EndedBadge" xml:space="preserve"><value>Ended</value></data>
   <data name="Shifts_Signup_AtCapacity" xml:space="preserve"><value>This shift is at capacity.</value></data>
   <data name="Shifts_Signup_RotaNotFound" xml:space="preserve"><value>Rota not found.</value></data>

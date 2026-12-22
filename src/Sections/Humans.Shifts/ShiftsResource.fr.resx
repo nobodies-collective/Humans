@@ -1129,8 +1129,6 @@
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>La consultation des créneaux n’est pas ouverte actuellement.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>Ce créneau est réservé aux coordinateurs et aux administrateurs.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Les inscriptions pour l’entrée anticipée sont closes.</value></data>
-  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>Ce créneau est déjà terminé.</value></data>
-  <data name="Shifts_Signup_RangeEnded" xml:space="preserve"><value>Un ou plusieurs jours de cette période sont déjà passés.</value></data>
   <data name="Shifts_EndedBadge" xml:space="preserve"><value>Terminé</value></data>
   <data name="Shifts_Signup_AtCapacity" xml:space="preserve"><value>Ce créneau est complet.</value></data>
   <data name="Shifts_Signup_RotaNotFound" xml:space="preserve"><value>Planning introuvable.</value></data>

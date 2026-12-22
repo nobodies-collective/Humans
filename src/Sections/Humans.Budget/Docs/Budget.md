@@ -68,7 +68,7 @@ Department coordinators hold Edit budget through their role in Roles. A holding 
 
 - Humans without Edit budget **cannot** see more than the summary.
 - People with Edit budget **cannot** change a year, group or category, or any line in a restricted or ticketing group.
-- People with Edit budget **cannot** open a category in a restricted group or see its lines. They see only the group and its category names; its amounts count in the totals of the page and the summary.
+- People with Edit budget **cannot** open a category in a restricted group or see its lines. They see the group, its category names and their totals, and its amounts count in the summary.
 - People with Edit budget **cannot** see ticketing groups or open a ticketing category, although its amounts count in the summary.
 - Board **cannot** change anything.
 

@@ -40,9 +40,9 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 - **Users-5.** A confirmed address belongs to one account only, and the gmail.com and googlemail.com forms of it count as the same address.
 - **Users-6.** Signing in never moves an address from one account to another; two accounts of one person are merged instead.
-- **Users-7.** Google signs someone in to an existing account by matching the address only when Google says that address is verified. On a sign-up or a link, an address Google does not call verified stays unconfirmed until its owner opens the emailed link.
+- **Users-7.** Google signs someone in to an existing account by matching the address only when Google says that address is verified.
 - **Users-8.** Using Google while already signed in links that Google login to the current account and never switches accounts; it is refused if another account has the login or has confirmed its address.
-- **Users-9.** The text of a saved address changes only when the Google account linked to it signs in with a new address that Google says is verified; every other route adds or removes addresses.
+- **Users-9.** The text of a saved address changes only when the Google account linked to it signs in with a new address; every other route adds or removes addresses.
 
 ### Deleting and erasing
 

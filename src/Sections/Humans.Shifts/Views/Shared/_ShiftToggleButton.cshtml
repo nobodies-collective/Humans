@@ -11,8 +11,8 @@
     var stateClass = Model.IsSignedUp
         ? (pending ? "btn-warning" : "btn-success")
         : "btn-outline-success";
-    var title = ended ? Localizer["Shifts_Signup_Ended"].Value
-        : earlyEntryLocked ? Localizer["Shifts_SignupDisabledTooltip_EarlyEntryClosed"].Value
+    var title = earlyEntryLocked && !ended
+        ? Localizer["Shifts_SignupDisabledTooltip_EarlyEntryClosed"].Value
         : null;
 }
 <button type="button"

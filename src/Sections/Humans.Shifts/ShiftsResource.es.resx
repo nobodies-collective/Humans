@@ -1130,8 +1130,6 @@
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>La consulta de turnos no está abierta actualmente.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>Este turno está reservado a coordinadores y administradores.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Las inscripciones de entrada anticipada están cerradas.</value></data>
-  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>Este turno ya ha terminado.</value></data>
-  <data name="Shifts_Signup_RangeEnded" xml:space="preserve"><value>Uno o más días de este intervalo ya han terminado.</value></data>
   <data name="Shifts_EndedBadge" xml:space="preserve"><value>Terminado</value></data>
   <data name="Shifts_Signup_AtCapacity" xml:space="preserve"><value>Este turno está completo.</value></data>
   <data name="Shifts_Signup_RotaNotFound" xml:space="preserve"><value>Rota no encontrada.</value></data>

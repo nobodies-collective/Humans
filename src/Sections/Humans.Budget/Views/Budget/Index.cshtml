@@ -47,7 +47,7 @@
 
 @foreach (var group in groups)
 {
-    var amountsHidden = group.IsRestricted && !Model.IsFinanceAdmin;
+    var groupAllocated = group.AllocatedAmount;
     var collapseId = $"group-{group.Id.ToString("N")}";
 
     <div class="card mb-3">
@@ -64,17 +64,14 @@
                     <span class="badge bg-secondary ms-1"><i class="fa-solid fa-lock me-1"></i>@Localizer["Budget_Restricted"]</span>
                 }
             </span>
-            @if (!amountsHidden)
-            {
-                <span class="text-muted text-nowrap ms-auto">@group.AllocatedAmount.ToEuro()</span>
-            }
+            <span class="text-muted text-nowrap ms-auto">@groupAllocated.ToEuro()</span>
         </button>
         <div id="@collapseId" class="collapse show">
             <div class="card-body p-0">
                 @if (group.Categories.Any())
                 {
                     Func<BudgetCategoryDetail, IHtmlContent> categoryNameCell = @<text>
-                        @if (amountsHidden)
+                        @if (group.IsRestricted && !Model.IsFinanceAdmin)
                         {
                             @item.Name
                         }
@@ -99,7 +96,7 @@
                         </span>
                     </text>;
                     Func<BudgetCategoryDetail, IHtmlContent> actionsCell = @<text>
-                        @if (amountsHidden)
+                        @if (group.IsRestricted && !Model.IsFinanceAdmin)
                         {
                             <span class="badge bg-secondary"><i class="fa-solid fa-lock me-1"></i>@Localizer["Budget_Restricted"]</span>
                         }
@@ -112,16 +109,11 @@
                             </a>
                         }
                     </text>;
-                    var columns = TableModel.For(group.Categories.OrderBy(c => c.SortOrder).ToList())
-                        .Template(Localizer["Budget_ColCategory"].Value, categoryNameCell, c => c.Phone(PhonePriority.Primary));
-                    if (!amountsHidden)
-                    {
-                        columns = columns
-                            .Column(Localizer["Budget_Allocated"].Value, c => c.AllocatedAmount, c => c.Currency().End().Phone(PhonePriority.Key))
-                            .Column(Localizer["Budget_ColPlanned"].Value, c => c.LineItemTotal, c => c.Currency().End().Phone(PhonePriority.Key))
-                            .Template(Localizer["Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key));
-                    }
-                    var groupTable = columns
+                    var groupTable = TableModel.For(group.Categories.OrderBy(c => c.SortOrder).ToList())
+                        .Template(Localizer["Budget_ColCategory"].Value, categoryNameCell, c => c.Phone(PhonePriority.Primary))
+                        .Column(Localizer["Budget_Allocated"].Value, c => c.AllocatedAmount, c => c.Currency().End().Phone(PhonePriority.Key))
+                        .Column(Localizer["Budget_ColPlanned"].Value, c => c.LineItemTotal, c => c.Currency().End().Phone(PhonePriority.Key))
+                        .Template(Localizer["Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key))
                         .Template(Localizer["Budget_ColType"].Value, expenditureTypeCell, c => c.Phone(PhonePriority.Key))
                         .Template("", actionsCell, c => c.NoSort().End().Phone(PhonePriority.Action))
                         .Build();

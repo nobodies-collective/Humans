@@ -126,7 +126,7 @@ An Asociado vote stays sealed for all of them until it closes (Surveys-13).
 - **An open invitation** shows among a member's things to do on Home until they complete the survey or it can no longer be answered.
 - **An Anonymous answer** leaves the invitation open, so that person may still get the reminder and see the entry on Home.
 - **Changing, submitting, approving, rejecting, opening, closing, sending, reminding and exporting** are audited. Answering is not.
-- **A data export** holds a member's Identified answers, unfinished ones marked as not submitted, the surveys they made with any rejection note, and their invitations, including those of merged accounts.
+- **A data export** holds a member's Identified answers, the surveys they made with any rejection note, and their invitations, including those of merged accounts.
 - **Erasing a member** deletes their invitations. Their Identified answers stay without a name, as Anonymous ones. The surveys they made stay without a maker or rejection note.
 - **Merging accounts** moves the surveys a person made. Invitations and answers stay where they are and are counted together.
 
