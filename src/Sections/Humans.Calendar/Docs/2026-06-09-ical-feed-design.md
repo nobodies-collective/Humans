@@ -3,29 +3,18 @@
 **Date:** 2026-06-09
 **Issue:** nobodies-collective/Humans#161 (iCal bullet only; CSV exports and stats dashboard stay open)
 
-> **Paths below are as-built in 2026-06 and have moved.** G5 lane 4b-2c
-> (nobodies-collective/Humans#866) moved the whole feed out of Base into this section:
-> `ICalendarFeedContributor`, `CalendarFeedItem`, `IICalFeedService` and
-> `UserCalendarViewComponent` are public under `Humans.Calendar/Contracts/`;
-> `ICalFeedService` and `ICalFeedApiController` are `internal` under `Services/` and
-> `Controllers/`; the DI lives in `Humans.Calendar/Section.cs`, not a Shell extension
-> (there is no `ICalFeedSectionExtensions`). No `src/Humans.Application/`,
-> `src/Humans.Web/` or `src/Humans.Domain/` path named below still resolves.
-> Beyond the paths, what else no longer holds: the subscription card, the feed URL and
-> token rotation moved off `/Shifts/Mine` to `/Calendar`, which now owns the feature end
-> to end, **including the token itself**. `User.ICalToken` is gone; the credential is a
-> row in Calendar's own `calendar_feed_tokens`, behind the internal
-> `ICalendarFeedTokenService` (mint on first view of `/Calendar`, rotate from
-> `POST /Calendar/Ical/Regenerate`, erase on GDPR delete, drop on account merge). The
-> old column was dropped without a backfill, so every subscription URL issued before
-> that change is dead and the member re-mints by opening `/Calendar`.
-> `ShiftsController.EnsureICalUrlAsync` and `RegenerateIcal` are gone, leaving Shifts a
-> feed *contributor* only — the
-> Community Calendar contributor listed as out of scope shipped, as
-> `ICalendarFeedContributor.GetPublicItemsForWindowAsync`, and the per-request cost below
-> predates the fan-out: every contributor is called per request, and Workgroups' reads the
-> whole register through `IWorkgroupService`, which loads it on a cold cache. Every other
-> decision still holds.
+> **A dated record: the paths, type names and page placement below are as built in 2026-06,
+> except the `/Calendar` paragraph under Endpoint, which is current.**
+> Calendar now owns the whole feature, token included; see [Calendar.md](Calendar.md) and
+> [data access](data-access.md). What reads differently today:
+>
+> - The token is a row in `calendar_feed_tokens`, created by a button on `/Calendar`, not on first
+>   view of a page. `User.ICalToken` is gone, and addresses issued under it are dead.
+> - The base URL is configured, and `CalendarFeedItem.Url` is app-relative.
+> - `IICalFeedService` has no `HasFeedAsync`; the admin card asks the token service.
+> - Sections other than Shifts and Events contribute, and contributors also feed the community
+>   calendar. A request calls every one of them, so the cost estimate below is too low.
+> - `GetFeedItemsAsync` does not sort; the feed and the admin card do.
 
 ## Summary
 
@@ -82,7 +71,7 @@ DI: new `ICalFeedSectionExtensions` in `src/Humans.Web/Extensions/Sections/` mir
 
 New thin `ICalFeedApiController` in `src/Humans.Web/Controllers/Api/`: anonymous `GET /api/ical/{userId:guid}/{token:guid}.ics` → `GetFeedIcsAsync` → 404 or `File(utf8Bytes, "text/calendar")` with a filename. Try/catch with logging per project error-handling rule.
 
-`CalendarController.Index` emits the two-segment URL, below the month grid. Minting and regeneration live there and on `POST /Calendar/Ical/Regenerate`; clearing on GDPR-delete and account merge is untouched.
+`CalendarController.Index` emits the two-segment URL, below the month grid. Minting is `POST /Calendar/Ical/Create`, regeneration `POST /Calendar/Ical/Regenerate`; clearing on GDPR-delete and account merge is untouched.
 
 ## Contributors
 

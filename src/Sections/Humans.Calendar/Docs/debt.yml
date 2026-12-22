@@ -1,5 +1,41 @@
 # Section debt ledger for Humans.Calendar. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 9
+next_id: 18
 inbox:
+  - added: 2026-12-22
+    id: CAL-9
+    what: "CalendarController.Edit offers only teams that may own events (CalendarService.CanOwnEvents) and _CalendarEventFormFields.cshtml renders no option for the event's current team. When that team is inactive or hidden, the browser preselects the first team in the list, so saving any other change moves the event to that team without a word. Show the current team, or an empty choice, so the member picks one. Breaks nothing pinned; found by section-doctor from the code, not reproduced in a browser."
+    review: panel
+  - added: 2026-12-22
+    id: CAL-10
+    what: "Clearing the last changed field of a changed occurrence is refused: CalendarService.OverrideOccurrenceAsync empties the row, CalendarEventException.Validate rejects it and the old change stays, though the form (Calendar_OverrideInstructions) and Docs/features/community-calendar.md say a blank field follows the series. The occurrence should return to the series, and a test should pin it; CalendarRepositoryTests.UpsertExceptionAsync_RefusesWithoutSavingWhenNeitherCancelledNorOverridden pins the refusal, and CalendarControllerICalTests.EditOccurrence_InvalidText_IsRejected expects a redirect only because its service stub always succeeds. Found by section-doctor."
+    review: panel
+  - added: 2026-12-22
+    id: CAL-11
+    what: "MyCalendarTool.ListAsync keeps every item with a repeat rule, so the my_calendar tool, described as from now on, also returns series that ended (WorkgroupCalendarContributor hands whole series over). Drop a series with no occurrence left through CalendarRecurrence.Occurrences or the rule's end, and pin it. Found by section-doctor."
+    review: light
+  - added: 2026-12-22
+    id: CAL-12
+    what: "CalendarService.LogCommittedMutationAsync catches a failed audit write and logs it critical, but IAuditLogService promises never to throw on one: AuditLogService.PersistAsync logs an error and returns. The branch runs only against the throwing mocks in CalendarServiceValidationTests. Remove the catch and the tests that pin it, or have Audit raise the level for everyone. Found by section-doctor."
+    review: panel
+  - added: 2026-12-22
+    id: CAL-13
+    what: "CalendarController works out facts the service layer owns. The Edit GET falls back from missing all-day dates that CalendarOccurrenceExpander.ToInfo always supplies, and the EditOccurrence GET and Event.cshtml subtract the exclusive day by hand beside CalendarService.AllDayInclusiveEndDate. Found by section-doctor."
+    review: light
+  - added: 2026-12-22
+    id: CAL-14
+    what: "Which exception belongs to an occurrence (date for all-day, instant for timed) is spelled out in CalendarController.EditOccurrence, CalendarService.IsOccurrenceIdentity and CalendarOccurrenceExpander.ApplyExceptions. One internal lookup on CalendarEventInfo would serve all of them. Found by section-doctor."
+    review: light
+  - added: 2026-12-22
+    id: CAL-15
+    what: "Rules with no pinning test: Calendar-6 (erasure keeps the events a human created), the all-day half of Calendar-9 for a whole event (last day before first day; a changed occurrence is pinned), Calendar-16 for title, description, location and link, Calendar-5 for a change made on someone else's event, and the race in CalendarRepository.GetOrAddFeedTokenAsync (Ensure_TokenWrittenMeanwhile_IsAdopted returns at the first lookup and never reaches the catch). Found by section-doctor."
+    review: light
+  - added: 2026-12-22
+    id: CAL-16
+    what: "Comments in the section's C# that are false: ICalFeedApiController (every failure is a 404; a contributor failure is a 500), CalendarEventFormViewModel.ErrorFieldFor (only the recurrence pair is named; OwningTeamId is too), CalendarMonthViewModel.ICalUrl (null without UserInfo; it is null without a token), CalendarOccurrenceExpander.OrganisationZone (only pure callers; ToInfo reads legacy rows in it), CalendarFeedItem (a personal feed item only; also the community calendar), ICalendarFeedContributor.GetPublicItemsForWindowAsync (the window end is exclusive), CalendarEventForm.Resolve (an error for each problem; it stops at the first). Found by section-doctor."
+    review: light
+  - added: 2026-12-22
+    id: CAL-17
+    what: "Calendar tests that prove little: ICalFeedServiceTests.GetFeedIcsAsync_MergedUser_ReturnsNull passes with the merge check removed, CalendarServiceValidationTests.GetZoneOrNull_* and TzdbIndexer_UnknownId_Throws test NodaTime, and the all-day cases of CalendarOccurrenceDisplayTests build all-day occurrences from instants, a shape nothing produces. Their comments, and those on CalendarControllerICalTests and CalendarFeedTokenServiceTests, narrate old bugs or say a page view mints a token. Found by section-doctor."
+    review: light
