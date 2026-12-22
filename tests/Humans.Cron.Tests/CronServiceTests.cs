@@ -5,7 +5,6 @@ using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Cron.Data;
-using Humans.Cron.Domain;
 using Humans.Cron.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
