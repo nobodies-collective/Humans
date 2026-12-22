@@ -34,6 +34,38 @@ namespace Humans.Shifts.Tests.Services;
 public sealed class ShiftSignupServiceTests : ShiftsTestHarness
 {
 
+    [HumansTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task SignUp_ShiftEndBoundary_RefusesEnded(int secondsAfterEnd)
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.Public);
+        await ShiftsDb.SaveChangesAsync();
+        Clock.Advance(Instant.FromUtc(2026, 7, 2, 12, 0) - TestNow + Duration.FromSeconds(secondsAfterEnd));
+
+        var result = await _service.SignUpAsync(Guid.NewGuid(), shift.Id);
+
+        result.Success.Should().BeFalse();
+        result.Error.Should().Be("Shifts_Signup_Ended");
+        (await ShiftsDb.ShiftSignups.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task SignUpRange_EndedShift_RefusesWholeSelection()
+    {
+        var (_, rota, _) = SeedShiftScenario(SignupPolicy.Public);
+        SeedAllDayShift(rota, 1);
+        SeedAllDayShift(rota, 2);
+        await ShiftsDb.SaveChangesAsync();
+        Clock.Advance(Instant.FromUtc(2026, 7, 2, 22, 0) - TestNow);
+
+        var result = await _service.SignUpRangeAsync(Guid.NewGuid(), rota.Id, 1, 2);
+
+        result.Success.Should().BeFalse();
+        result.Error.Should().Be("Shifts_Signup_Ended");
+        (await ShiftsDb.ShiftSignups.CountAsync()).Should().Be(0);
+    }
+
     public enum CanonicalNotice { Assignment, CoverageGap }
 
     [HumansTheory]

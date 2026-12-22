@@ -39,7 +39,7 @@ Split rationale: TASKS-2 concerns authorization enforcement and needs its own
 review; TASKS-3 changes localized refusal semantics. Neither belongs in this
 behavior-preserving lookup batch. No other lookup duplicates were deferred.
 
-Cumulative substantive fixes: 6. No rung-14 reverts.
+Cumulative substantive fixes: 7. No rung-14 reverts.
 
 Round 2 validation: Tasks tests (464 passed), Web architecture tests (45 passed),
 ledger YAML parsing and diff checks. Commit:
@@ -105,7 +105,7 @@ No external contract additions or behavior changes in this round.
 
 Round 5 validation: Finance tests (801 passed), reforge comparison and diff checks.
 Commit: `debt(finance): keep implementation helpers private`.
-Cumulative substantive fixes: 6; hygiene-only closures: 0.
+Cumulative substantive fixes: 7; hygiene-only closures: 0.
 
 ## Round 6 — Survey draft export
 
@@ -124,5 +124,22 @@ changes. No related candidate split. Commit: `fix(surveys): export saved draft a
 The score rung reached its ten-unworkable-candidate limit (test/Razor/framework
 consumers); no additional score batch attempted or reverted. Removal reference
 checks found only live framework entries and local helper calls. Issue triage
-used the 100-issue listing limit; eligible Peter-authored issues 1469, 1471 and
-1472 remain for later rounds. CENTRAL-114 retains its retirement condition.
+used the 100-issue listing limit; eligible Peter-authored issues 1469 and 1471 remain for later rounds;
+1472 was completed in round 7. CENTRAL-114 retains its retirement condition.
+
+## Round 7 — Refuse ended-shift self-signup
+
+Closes nobodies-collective/Humans#1472 (Peter-authored; full issue/comments read).
+Both single and range self-enrollment now refuse shifts at or after their end.
+A range containing an ended shift is refused before any rows are staged. Explicit
+coordinator assignment remains allowed to record past work, with its existing
+capacity/overlap rules and notification behavior. The refusal has all seven cultures.
+
+The boundary and mixed-range regressions failed before the production change;
+one second before end succeeded. All 1,152 Shifts tests pass after the change,
+including past-shift coordinator assignment tests. The final regression theory
+checks only refused cases, avoiding parameter-driven test branching.
+No related enrollment candidates split; no schema or external contract changes.
+Commit: `fix(shifts): refuse self-signup for ended shifts`.
+
+Round 7 resource parity: 44 passed. Diff and suppression checks passed.

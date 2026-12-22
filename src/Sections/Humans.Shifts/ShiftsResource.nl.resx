@@ -1127,6 +1127,7 @@
   <data name="Shifts_Bail_AlreadyBailed" xml:space="preserve"><value>Deze aanmelding is al geannuleerd.</value></data>
   <data name="Shifts_Signup_AlreadySignedUp" xml:space="preserve"><value>Al aangemeld voor deze dienst.</value></data>
   <data name="Shifts_Signup_ShiftNotFound" xml:space="preserve"><value>Dienst niet gevonden.</value></data>
+  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>Je kunt je niet aanmelden voor een dienst die al is afgelopen.</value></data>
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>Je kunt de diensten momenteel niet bekijken.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>Deze dienst is alleen voor coördinatoren en beheerders.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Aanmeldingen voor vroege toegang zijn gesloten.</value></data>
