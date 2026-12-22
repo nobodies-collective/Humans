@@ -76,7 +76,6 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 | Public interface | For |
 |---|---|
 | `ICampaignService` | Who holds which code and whether it was redeemed (Tickets) |
-| `ICampaignWrite` | Recording redemptions; no section calls it |
 
 What the code does on purpose, and a change could easily break:
 

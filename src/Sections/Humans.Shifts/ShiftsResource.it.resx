@@ -1126,6 +1126,7 @@
   <data name="Shifts_Bail_AlreadyBailed" xml:space="preserve"><value>Questa iscrizione è già stata annullata.</value></data>
   <data name="Shifts_Signup_AlreadySignedUp" xml:space="preserve"><value>Sei già iscritto a questo turno.</value></data>
   <data name="Shifts_Signup_ShiftNotFound" xml:space="preserve"><value>Turno non trovato.</value></data>
+  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>Non puoi iscriverti a un turno già terminato.</value></data>
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>La consultazione dei turni non è attualmente aperta.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>Questo turno è riservato a coordinatori e amministratori.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Le iscrizioni per l’ingresso anticipato sono chiuse.</value></data>

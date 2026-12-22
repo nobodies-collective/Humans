@@ -1,9 +1,10 @@
 <!-- freshness:triggers
   src/Sections/Humans.Calendar/**
-  tests/Humans.Calendar.Tests/**
+  src/Sections/Humans.Audit/Services/AuditLogService.cs
+  src/Sections/Humans.Users.Contracts/UsersPolicies.cs
 -->
 <!-- freshness:flag-on-change
-  Calendar event/recurrence rules, soft-delete, audit-log triggers, and open-edit authorization model — review when Calendar service/entities/controller change. The Architecture section names specific tests: review when the test project changes.
+  Calendar event/recurrence rules, soft-delete, audit-log triggers, and open-edit authorization model — review when Calendar service/entities/controller change.
 -->
 
 # Calendar
@@ -59,7 +60,7 @@ What members do here is in the [use cases](features/community-calendar.md).
 |-------|--------------|
 | Any signed-in member | See every event. Create, edit or delete an event of any team, and change or cancel one occurrence. Create their own feed and replace its address |
 | Anyone with a feed's address | Read that feed |
-| Admin | No extra calendar rights. On a member's admin page: see the items in their feed and whether they have one |
+| UsersAdmin, Board, Admin | No extra calendar rights. On a member's admin page: see the items in their feed and whether they have one |
 
 ## Negative Access Rules
 
@@ -78,7 +79,7 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 ## Triggers
 
-- **Every change** to an event or occurrence, and creating or replacing a feed address, writes an audit entry. If only the audit entry fails, the change stands and the failure is logged as critical.
+- **Every change** to an event or occurrence, and creating or replacing a feed address, writes an audit entry. If only the audit entry fails, the change stands and the failure is logged as an error.
 - **When a contributor fails**, the shared calendar leaves out its items and shows the rest; a personal feed fails as a whole, so commitments never silently disappear from someone's phone.
 
 ## Architecture

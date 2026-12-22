@@ -1,5 +1,4 @@
 using Humans.Base.Interfaces.Repositories;
-using Humans.Campaigns.Contracts;
 using Humans.Campaigns.Domain;
 using Humans.Base.Enums;
 using NodaTime;
@@ -67,14 +66,6 @@ internal interface ICampaignRepository : IRepository
 
     /// <summary>Commits immediately, one grant at a time.</summary>
     Task AddGrantAsync(CampaignGrant grant, CancellationToken ct = default);
-
-    /// <summary>
-    /// One grant per redemption, so N orders with the same code redeem N grants. Active and Completed campaigns only;
-    /// the newest campaign wins. Returns grants marked.
-    /// </summary>
-    Task<int> MarkGrantsRedeemedAsync(
-        IReadOnlyCollection<DiscountCodeRedemption> redemptions,
-        CancellationToken ct = default);
 
     Task<IReadOnlyList<GrantExportRow>> GetGrantsForUserExportAsync(
         Guid userId, CancellationToken ct = default);

@@ -78,7 +78,6 @@
   <data name="Calendar_EditThisOccurrence" xml:space="preserve"><value>Modifier cette occurrence</value></data>
   <data name="Calendar_End" xml:space="preserve"><value>Fin</value></data>
   <data name="Calendar_EndDate" xml:space="preserve"><value>Date de fin</value></data>
-  <data name="Calendar_EndDateHelp" xml:space="preserve"><value>Incluse — laissez vide pour un événement d'une seule journée.</value></data>
   <data name="Calendar_StartDateRequired" xml:space="preserve"><value>La date de début est obligatoire.</value></data>
   <data name="Calendar_EndDateBeforeStart" xml:space="preserve"><value>La date de fin doit être postérieure ou égale à la date de début.</value></data>
   <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Fuseau horaire IANA inconnu.</value></data>
@@ -159,20 +158,20 @@
     <value>Cette série contient des occurrences modifiées. Conservez son type journée entière ou avec horaires, ou créez une nouvelle série.</value>
   </data>
   <data name="Calendar_IcalFeedTitle" xml:space="preserve"><value>Flux iCal</value></data>
-  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonne-toi à tes créneaux et événements enregistrés dans ton application de calendrier :</value></data>
+  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonnez-vous à vos créneaux, événements enregistrés et réunions dans votre application de calendrier :</value></data>
   <data name="Calendar_IcalCopy" xml:space="preserve"><value>Copier</value></data>
   <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>Cela invalidera l'URL actuelle. Continuer ?</value></data>
   <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>Régénérer l'URL</value></data>
   <data name="Calendar_IcalRegenerated" xml:space="preserve"><value>URL iCal régénérée.</value></data>
   <data name="Calendar_NoAuditHistory" xml:space="preserve"><value>Aucun historique d’audit.</value></data>
   <data name="Calendar_IcalCreate" xml:space="preserve"><value>Créer mon URL de flux</value></data>
-  <data name="Calendar_OwningTeamUnavailable" xml:space="preserve"><value>Choisis une équipe active comme responsable de cet événement.</value></data>
+  <data name="Calendar_OwningTeamUnavailable" xml:space="preserve"><value>Choisissez une équipe active comme responsable de cet événement.</value></data>
   <data name="Calendar_Source_Workgroups" xml:space="preserve"><value>Groupes de travail</value></data>
   <data name="Calendar_Source_Governance" xml:space="preserve"><value>Gouvernance</value></data>
   <data name="Calendar_StartTime" xml:space="preserve"><value>Heure de début</value></data>
   <data name="Calendar_EndTime" xml:space="preserve"><value>Heure de fin</value></data>
   <data name="Calendar_EndRequired" xml:space="preserve"><value>La fin est obligatoire.</value></data>
-  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Vue d’administration du flux iCal personnel : les mêmes éléments que ceux sérialisés par &lt;code&gt;{0}&lt;/code&gt; (inscriptions aux créneaux, événements favoris et réunions des groupes de travail actifs de la personne). N’affiche jamais l’URL secrète du flux.</value></data>
+  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Vue d’administration du flux iCal personnel : les mêmes éléments que ceux sérialisés par &lt;code&gt;{0}&lt;/code&gt;. N’affiche jamais l’URL secrète du flux.</value></data>
   <data name="Calendar_Gallery_LocationDescription" xml:space="preserve"><value>Le lieu d’un élément du calendrier, lié à l’URL de sa réunion ; en l’absence de texte, le nom d’hôte de l’URL est affiché. Utilisé dans l’agenda, les pages d’événements et la page du groupe de travail.</value></data>
   <data name="Calendar_Gallery_UrlParameter" xml:space="preserve"><value>lien de réunion http(s) absolu, validé par son propriétaire</value></data>
   <data name="Calendar_Gallery_Room" xml:space="preserve"><value>Salle 1</value></data>

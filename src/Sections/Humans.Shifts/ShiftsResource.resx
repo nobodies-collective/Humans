@@ -392,6 +392,7 @@
   <data name="Shifts_Bail_AlreadyBailed" xml:space="preserve"><value>This signup has already been bailed.</value></data>
   <data name="Shifts_Signup_AlreadySignedUp" xml:space="preserve"><value>Already signed up for this shift.</value></data>
   <data name="Shifts_Signup_ShiftNotFound" xml:space="preserve"><value>Shift not found.</value></data>
+  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>You cannot sign up for a shift that has already ended.</value></data>
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>Shift browsing is not currently open.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>This shift is restricted to coordinators and admins.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Early entry signups are closed.</value></data>
