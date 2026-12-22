@@ -1,6 +1,7 @@
 ---
 name: release
-description: "Release main to production: check the commit passed QA, draft the release notes, and publish the GitHub release that starts Deploy Production. Use for \"release\", \"ship to prod\", \"promote to production\", \"cut a release\", \"prod release\"."
+description: "Release main to production: check the commit passed QA, draft the release notes, and publish the GitHub release that starts Deploy Production."
+disable-model-invocation: true
 argument-hint: "[commit or tag on main; default: origin/main]"
 ---
 
@@ -8,7 +9,7 @@ argument-hint: "[commit or tag on main; default: origin/main]"
 
 Publishing a GitHub release on a `v*` tag starts Deploy Production, which moves production to the image QA already ran. How that works and what it refuses: [`docs/architecture/build.md`](../../../docs/architecture/build.md). This skill prepares the release and publishes it; it never builds anything.
 
-An [authorized decision-maker](../../../memory/process/authorized-decision-makers.md) running `/release` is the go. Run every step without stopping to confirm; stop only where a step says so. An agent never starts a release on its own.
+An [authorized decision-maker](../../../memory/process/authorized-decision-makers.md) typing `/release` is the go; the frontmatter keeps an agent from invoking the skill itself. Run every step without stopping to confirm; stop only where a step says so.
 
 ## Steps
 
@@ -76,7 +77,7 @@ Then read production's logs through the Humans MCP: `hello` must name Production
 
 ### 8. Discord notes
 
-Drafted in step 5, handed over in step 6: the member-facing notes as one copy-paste Markdown block. Peter posts them once production is live. Use this format for any request for Discord release notes.
+Drafted in step 5, handed over in step 6: the member-facing notes as one copy-paste Markdown block. Peter posts them once production is live. Asked only for Discord notes: do this step and nothing else.
 
 - Header: `**🚀 Humans update — YYYY-MM-DD**`.
 - For regular members: lead with what they can see and use. Admin changes go lower and briefer.
