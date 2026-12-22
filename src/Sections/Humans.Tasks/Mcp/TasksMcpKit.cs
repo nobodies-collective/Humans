@@ -1,7 +1,6 @@
 using Humans.Settings.Contracts;
 using Humans.Tasks.Authorization;
 using Humans.Tasks.Services;
-using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using JetBrains.Annotations;
 using ModelContextProtocol;
@@ -18,7 +17,6 @@ namespace Humans.Tasks.Mcp;
 /// </summary>
 internal sealed class TasksMcpKit(
     ITaskService tasks,
-    ITeamService teams,
     ISettingsService settings,
     IUserService users)
 {
@@ -39,11 +37,6 @@ internal sealed class TasksMcpKit(
 
     public static McpException Fail(string text) => new(text);
 
-    /// <summary>The slug, the custom slug or the team id.</summary>
-    public async Task<TeamInfo?> FindTeamAsync(string slugOrId, CancellationToken ct) =>
-        await teams.GetTeamBySlugAsync(slugOrId, ct)
-        ?? (Guid.TryParse(slugOrId, out var id) ? await teams.GetTeamAsync(id, ct) : null);
-
     /// <summary>"active" is the active event, "none" no event; otherwise an event's id or name. A withdrawn event is found only as <paramref name="current"/>.</summary>
     public async Task<Guid?> EventAsync(string text, Guid? current, CancellationToken ct)
     {
@@ -51,8 +44,7 @@ internal sealed class TasksMcpKit(
         if (string.Equals(text, ActiveEvent, StringComparison.OrdinalIgnoreCase))
             return settings.GetActiveEventSettings()?.Id;
 
-        var found = (await settings.GetAllEventSettingsAsync(ct))
-            .Where(e => e.Status != EventSettingsStatus.Deleted || e.Id == current)
+        var found = (await tasks.GetPickableEventsAsync(current, ct))
             .FirstOrDefault(e => Guid.TryParse(text, out var id)
                 ? e.Id == id
                 : string.Equals(e.EventName, text, StringComparison.OrdinalIgnoreCase));

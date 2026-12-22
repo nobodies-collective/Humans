@@ -110,7 +110,7 @@ Agents use the same rights through the `tasks`, `task_mine` and `task_manage` to
 
 ## Architecture
 
-**Owning services:** `TaskService` (every rule, permission check, write and email)
+**Owning services:** `TaskService` (every rule, permission check, write and email; shared team lookup and event choices for pages and tools)
 **Owned tables:** `task_items`, `task_assignments`, `task_dependencies`
 **Caching:** none; traffic is low and all tasks are loaded per request.
 

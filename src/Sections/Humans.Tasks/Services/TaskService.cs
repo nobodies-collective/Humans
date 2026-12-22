@@ -70,6 +70,15 @@ internal sealed class TaskService(
             }).Where(meter => meter.Count > 0)];
     }
 
+    public async Task<TeamInfo?> FindTeamAsync(string slugOrId, CancellationToken ct = default) =>
+        await teams.GetTeamBySlugAsync(slugOrId, ct)
+        ?? (Guid.TryParse(slugOrId, out var id) ? await teams.GetTeamAsync(id, ct) : null);
+
+    public async Task<IReadOnlyList<EventSettingsInfo>> GetPickableEventsAsync(
+        Guid? currentEventId, CancellationToken ct = default) =>
+        [.. (await settings.GetAllEventSettingsAsync(ct))
+            .Where(e => e.Status != EventSettingsStatus.Deleted || e.Id == currentEventId)];
+
     public async Task<IReadOnlyList<TaskInfo>> GetTasksAsync(CancellationToken ct = default)
     {
         var visible = await VisibleAsync(ct);

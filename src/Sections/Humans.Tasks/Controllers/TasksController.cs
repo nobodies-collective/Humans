@@ -88,7 +88,7 @@ internal sealed class TasksController(
     public async Task<IActionResult> Team(string slug, [FromQuery] TaskListFilter filter)
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
-        if (await FindTeamAsync(slug) is not { } team) return NotFound();
+        if (await tasks.FindTeamAsync(slug) is not { } team) return NotFound();
 
         var all = await tasks.GetTasksAsync();
         if (!access.CanSeeTeam(team.Id, team.IsHidden, all.Where(t => t.Owner.Id == team.Id))) return NotFound();
@@ -111,7 +111,7 @@ internal sealed class TasksController(
     public async Task<IActionResult> Add(string slug, TaskForm form)
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
-        if (await FindTeamAsync(slug) is not { } team) return NotFound();
+        if (await tasks.FindTeamAsync(slug) is not { } team) return NotFound();
         if (form.TeamId != team.Id) return Forbid();
 
         var result = ModelState.IsValid ? await tasks.CreateAsync(form.ToInput()) : Unreadable();
@@ -342,13 +342,8 @@ internal sealed class TasksController(
 
     /// <summary>Events a task can be tied to: every one not withdrawn, plus the one the task already has.</summary>
     private async Task<IReadOnlyList<EventOption>> EventsAsync(Guid? currentEventId) =>
-        [.. (await settings.GetAllEventSettingsAsync())
-            .Where(e => e.Status != EventSettingsStatus.Deleted || e.Id == currentEventId)
+        [.. (await tasks.GetPickableEventsAsync(currentEventId))
             .OrderByDescending(e => e.GateOpeningDate)
             .Select(e => new EventOption(e.Id, e.EventName))];
 
-    /// <summary>The slug, the custom slug or the team id.</summary>
-    private async Task<TeamInfo?> FindTeamAsync(string slug) =>
-        await teams.GetTeamBySlugAsync(slug)
-        ?? (Guid.TryParse(slug, out var id) ? await teams.GetTeamAsync(id) : null);
 }

@@ -16,6 +16,16 @@ public sealed class TaskServiceTests
     private readonly TaskTestKit _kit = new();
 
     [HumansFact]
+    public async Task GetPickableEvents_WithdrawnEvent_KeptOnlyWhenCurrent()
+    {
+        var choices = await _kit.Service.GetPickableEventsAsync(null);
+        choices.Select(e => e.Id).Should().BeEquivalentTo([Spring, Autumn]);
+
+        var editing = await _kit.Service.GetPickableEventsAsync(Withdrawn);
+        editing.Select(e => e.Id).Should().BeEquivalentTo([Spring, Autumn, Withdrawn]);
+    }
+
+    [HumansFact]
     public async Task Create_StoresARelativeDateAsDaysFromGateOpening()
     {
         var task = await _kit.CreateAsync(Input(

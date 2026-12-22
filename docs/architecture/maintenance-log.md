@@ -1,5 +1,7 @@
 # Maintenance Log
 
+2026-12-22 debt sweep: closed TASKS-1 by sharing team resolution and event choices in TaskService.
+
 2026-12-22 debt sweep: closed CAMPAIGNS-6 by removing unused redemption writes; Campaigns and architecture tests passed.
 
 Tracks when recurring maintenance jobs last ran.
