@@ -174,6 +174,18 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
+    public async Task SetStatus_UndefinedStatus_RefusesWithoutChangingTask()
+    {
+        var task = await _kit.CreateAsync();
+        _kit.SignIn(_kit.Actor, [Production]);
+
+        var result = await _kit.Service.SetStatusAsync(task.Id, (TaskItemStatus)999, null);
+
+        result.Refusal.Should().Be("Tasks_Refusal_InvalidStatus");
+        (await _kit.Service.GetTaskAsync(task.Id))!.Status.Should().Be(TaskItemStatus.Todo);
+    }
+
+    [HumansFact]
     public async Task SetStatus_BlockedNeedsANoteAndLeavingBlockedClearsIt()
     {
         var task = await _kit.CreateAsync();

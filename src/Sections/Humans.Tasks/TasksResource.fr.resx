@@ -34,6 +34,7 @@
   <data name="Tasks_Permission_Manage_Title" xml:space="preserve"><value>Gérer les tâches</value></data>
   <data name="Tasks_Permission_Manage_Blurb" xml:space="preserve"><value>Créer, modifier, assigner, masquer, annuler et supprimer les tâches de l'équipe, et définir ce dont elles dépendent.</value></data>
   <data name="Tasks_Refusal_NoTask" xml:space="preserve"><value>Cette tâche n'existe plus.</value></data>
+  <data name="Tasks_Refusal_InvalidStatus" xml:space="preserve"><value>Choisis un statut valide pour la tâche.</value></data>
   <data name="Tasks_Refusal_NoTeam" xml:space="preserve"><value>Choisis une équipe active qui n'est pas une équipe système.</value></data>
   <data name="Tasks_Refusal_NoTitle" xml:space="preserve"><value>Donne un titre à la tâche.</value></data>
   <data name="Tasks_Refusal_TitleTooLong" xml:space="preserve"><value>Le titre est trop long (200 caractères au maximum).</value></data>

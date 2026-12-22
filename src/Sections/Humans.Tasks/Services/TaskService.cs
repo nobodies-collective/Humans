@@ -325,7 +325,7 @@ internal sealed class TaskService(
         if (!snapshot.Tasks.TryGetValue(taskId, out var task))
             return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
         if (!Enum.IsDefined(status))
-            return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
+            return Refuse("Tasks_Refusal_InvalidStatus", actorUserId, taskId);
 
         var note = status == TaskItemStatus.Blocked ? blockedNote?.Trim() : null;
         if (status == TaskItemStatus.Blocked)

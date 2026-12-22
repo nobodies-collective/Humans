@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 4
-inbox:
-  - added: 2026-12-21
-    id: TASKS-3
-    what: "TaskService.SetStatusAsync refuses an undefined status with Tasks_Refusal_NoTask, so an agent sending a numeric status the enum lacks is told the task does not exist. Needs its own refusal text in every culture. Found by section-doctor."
-    review: light
+inbox: []

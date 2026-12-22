@@ -1,5 +1,7 @@
 # Maintenance Log
 
+2026-12-22 debt sweep: closed TASKS-3 with a distinct localized invalid-status refusal.
+
 2026-12-22 debt sweep: closed TASKS-2 by centralizing assignment visibility and dependency redaction in TasksAccess.
 
 2026-12-22 debt sweep: closed TASKS-1 by sharing team resolution and event choices in TaskService.
