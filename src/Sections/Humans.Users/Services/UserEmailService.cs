@@ -621,6 +621,19 @@ internal sealed class UserEmailService(
             return new OAuthReconcileResult(ReconcileOutcome.NoChange, tagged?.Email, tagged?.Id, null, null, null);
         }
 
+        // A provider login proves the provider identity, not an address it has not verified.
+        // Keep pending rows untagged so the normal emailed confirmation can verify them.
+        if (!claimEmailVerified)
+        {
+            if (siblingAtClaim is not null)
+                return new OAuthReconcileResult(ReconcileOutcome.NoChange, null, siblingAtClaim.Id, null, null, null);
+
+            var pending = await AddEmailCoreAsync(userId, claimEmail, userId, cancellationToken);
+            if (pending.ErrorKey is not null)
+                throw new InvalidOperationException("The provider address could not be added for email confirmation.");
+            return new OAuthReconcileResult(ReconcileOutcome.NewRowCreated, null, pending.EmailId, null, null, null);
+        }
+
         // 3. Build the signing user's mutation plan (in memory).
         ReconcileOutcome outcome;
         Guid affectedRowId;
@@ -775,6 +788,12 @@ internal sealed class UserEmailService(
         Guid userId, string email, CancellationToken cancellationToken = default)
     {
         var actorUserId = await usersCaller.RequireSelfOrUsersAdminAsync(userId, cancellationToken);
+        return await AddEmailCoreAsync(userId, email, actorUserId, cancellationToken);
+    }
+
+    private async Task<AddEmailResult> AddEmailCoreAsync(
+        Guid userId, string email, Guid actorUserId, CancellationToken cancellationToken)
+    {
         email = email.Trim();
         var normalizedEmail = EmailNormalization.NormalizeForComparison(email);
         var alternateEmail = EmailLookupAliases.GetAlternate(normalizedEmail);

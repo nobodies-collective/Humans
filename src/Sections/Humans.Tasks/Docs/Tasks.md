@@ -110,8 +110,9 @@ Agents use the same rights through the `tasks`, `task_mine` and `task_manage` to
 
 ## Architecture
 
-**Owning services:** `TaskService` (every rule, permission check, write and email)
+**Owning services:** `TaskService` (every rule, permission check, write and email; shared team lookup and event choices for pages and tools)
 **Owned tables:** `task_items`, `task_assignments`, `task_dependencies`
+**Visibility projection:** `TasksAccess` filters assignments and redacts unseen dependencies for pages and tools.
 **Caching:** none; traffic is low and all tasks are loaded per request.
 
 | Public interface | For |
@@ -122,6 +123,7 @@ Agents use the same rights through the `tasks`, `task_mine` and `task_manage` to
 What the code does on purpose, and a change could easily break:
 
 - **Two people can take the last place at the same moment.** Nothing locks; it shows as 5 of 4.
+- **An unknown status is refused with an invalid-status message**, leaving the task unchanged.
 - **A relative date posted back unchanged keeps its day number**, also when the task moves to another event.
 - **`ITaskSeeding` checks no permission.** Only the demo story uses it.
 - **The bulk load answers in English whatever the language**, because agents read it. Loading the same set twice creates the tasks twice.

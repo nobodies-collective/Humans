@@ -5903,6 +5903,26 @@ public class SurveyServiceTests
         await _repo.DidNotReceive().GetResponsesForResultsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
+    [HumansFact]
+    public async Task ContributeForUserAsync_DraftAnswers_MarkedUnsubmitted()
+    {
+        var userId = Guid.NewGuid();
+        var surveyId = Guid.NewGuid();
+        var response = SubmittedResponse(surveyId, ResponseAnonymity.Identified, SurveyInputMethod.UserSpecificLink,
+            _clock.GetCurrentInstant(), userId, TextAnswer(Guid.NewGuid(), "saved draft"));
+        response.SubmittedAt = null;
+        _repo.GetIdentifiedResponsesForUserAsync(userId, Arg.Any<CancellationToken>()).Returns([response]);
+        NoAuthoredSurveys(userId);
+
+        var slices = await CreateService().ContributeForUserAsync(userId, CancellationToken.None);
+        var slice = slices.Single(s => string.Equals(s.SectionName, SurveyService.SurveyResponses, StringComparison.Ordinal));
+        using var document = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(slice.Data));
+        var row = document.RootElement[0];
+        row.GetProperty("Submitted").GetBoolean().Should().BeFalse();
+        row.GetProperty("SubmittedAt").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
+        row.GetProperty("Answers")[0].GetProperty("TextValue").GetString().Should().Be("saved draft");
+    }
+
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]

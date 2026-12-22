@@ -23,6 +23,35 @@ public sealed class SurveyRepositoryTests : IDisposable
     public void Dispose() => _db.Dispose();
 
     [HumansFact]
+    public async Task GetIdentifiedResponsesForUser_DraftAnswers_IncludesOwnOnly()
+    {
+        var userId = Guid.NewGuid();
+        var survey = Survey(SurveyStatus.Open);
+        var draft = new SurveyResponse
+        {
+            Id = Guid.NewGuid(),
+            SurveyId = survey.Id,
+            UserId = userId,
+            Anonymity = ResponseAnonymity.Identified,
+            Answers = [new SurveyAnswer { Id = Guid.NewGuid(), QuestionId = Guid.NewGuid(), TextValue = "saved draft" }],
+        };
+        await _db.Surveys.AddAsync(survey);
+        await _db.SurveyResponses.AddRangeAsync(draft,
+            new SurveyResponse { Id = Guid.NewGuid(), SurveyId = survey.Id, UserId = Guid.NewGuid(), Anonymity = ResponseAnonymity.Identified },
+            new SurveyResponse { Id = Guid.NewGuid(), SurveyId = survey.Id, Anonymity = ResponseAnonymity.Anonymous, SubmittedAt = Now },
+            new SurveyResponse { Id = Guid.NewGuid(), SurveyId = survey.Id, Anonymity = ResponseAnonymity.CompletionTracked, SubmittedAt = Now });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        var responses = await _repository.GetIdentifiedResponsesForUserAsync(userId);
+
+        var found = responses.Should().ContainSingle().Which;
+        found.Id.Should().Be(draft.Id);
+        found.SubmittedAt.Should().BeNull();
+        found.Answers.Should().ContainSingle().Which.TextValue.Should().Be("saved draft");
+    }
+
+    [HumansFact]
     public async Task GetInvitationsDueForReminderAsync_MixedInvitees_ReturnsDueOnly()
     {
         var openSurvey = Survey(SurveyStatus.Open);

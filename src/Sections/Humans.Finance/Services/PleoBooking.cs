@@ -91,7 +91,7 @@ internal sealed partial class PleoBooking(
 
     /// <summary>Wallet-moving spend: everything settled but loads and out-of-pocket (which never touched the wallet
     /// and goes through expense claims).</summary>
-    internal static bool IsSpend(PleoEntryInfo e) =>
+    private static bool IsSpend(PleoEntryInfo e) =>
         IsCompleted(e) && e.Family is not ("WALLET" or "OUT_OF_POCKET");
 
     internal static bool IsTopUp(PleoEntryInfo e) =>

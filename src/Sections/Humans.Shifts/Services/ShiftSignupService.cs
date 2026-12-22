@@ -135,6 +135,9 @@ internal sealed class ShiftSignupService(
             if ((!shift.Rota.IsVisibleToVolunteers || shift.AdminOnly) && !isPrivileged)
                 return SignupResult.Fail(localizer["Shifts_Signup_Restricted"]);
 
+            if (!enrollment.Voluntold && shift.GetAbsoluteEnd(calendar) <= now)
+                return SignupResult.Fail(localizer["Shifts_Signup_Ended"]);
+
             if (shift.IsEarlyEntry && calendar.IsEarlyEntryClosed(now) && !isPrivileged)
                 return SignupResult.Fail(localizer["Shifts_Signup_EarlyEntryClosed"]);
 
@@ -197,6 +200,9 @@ internal sealed class ShiftSignupService(
                 return SignupResult.Fail(localizer["Shifts_Signup_RangeRestricted"]);
 
             var shiftsInRange = SelectAllDayRangeShifts(rota, startDayOffset, endDayOffset);
+
+            if (!enrollment.Voluntold && shiftsInRange.Any(s => s.GetAbsoluteEnd(calendar) <= now))
+                return SignupResult.Fail(localizer["Shifts_Signup_Ended"]);
 
             if (shiftsInRange.Any(s => s.IsEarlyEntry) && calendar.IsEarlyEntryClosed(now) && !isPrivileged)
                 return SignupResult.Fail(localizer["Shifts_Signup_EarlyEntryClosed"]);

@@ -199,7 +199,7 @@ internal static class FinanceTodo
         $"/Finance/SupplierRecon?year={year.ToString(CultureInfo.InvariantCulture)}";
 
     /// <summary>The Cash on hand rows, each pointed at the kind on this page that explains its difference.</summary>
-    internal static List<FinanceTodoAccountVm> Accounts(FinanceLedgerCardsVm? ledger, IReadOnlyList<FinanceTodoGroup> groups)
+    private static List<FinanceTodoAccountVm> Accounts(FinanceLedgerCardsVm? ledger, IReadOnlyList<FinanceTodoGroup> groups)
     {
         if (ledger is null) return [];
         FinanceTodoGroup? Open(FinanceTodoKind kind) => groups.FirstOrDefault(g => g.Kind == kind && g.Count > 0);

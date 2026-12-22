@@ -1,135 +1,196 @@
-# Debt Sweep Report — 2026-06-14
+# Debt sweep — 2026-12-22
 
-- **Started:** 2026-06-14T19:09:01Z
-- **Budget:** 2h (default); finished well within budget (~35 min)
-- **Branch:** `debt-sweep/2026-06-14T190908Z` (off `origin/main` @ `c9749fe90`)
-- **Worked theme:** `inbox` (fell through to it — see Rotation below)
+Ledger: 5 → 1 open rows. Closed CAMPAIGNS-6, TASKS-1, TASKS-2 and TASKS-3; added none.
 
-## Rotation — this ledger is in a "hard cores only" state
+## Round 1 — Campaigns
 
-The two oldest (`never`) panel themes yield no sweep-mechanical fixes, so the run
-fell through to the `inbox` theme:
+Removed the unused redemption write contract, DTO, registration, service forwarding
+method and repository implementation. Repository-wide consumer search found only
+that chain and its tests. Removed the retired implementation's tests and updated
+contract documentation. Existing stored redemption dates and their read/export
+paths remain intact. No hygiene-only closures.
 
-1. **`cs0618-pragma-nav-reads`** (pick #1, `never`) — audited all 27 pragma'd
-   files → **0 cross-section nav-read fixes**. The detect counts FILES-with-pragma
-   and conflates five unrelated things, none sweep-mechanical:
-   - ~15 `Data/Configurations/*.cs` HasOne nav **mappings** = the SCHEMA side
-     (`grandfathered-hum0024-nav-strip`, schema-blocked);
-   - 3 **false positives** where the arch scan's `.User` textual heuristic matches
-     a non-domain member — `HttpCurrentUserContext` + `CurrentUserEnricher`
-     (`HttpContext.User`), `AccountController` (record field `result.User`);
-   - 2 obsolete `ContactFieldType.Email` **enum** reads (legit legacy display, a
-     different obsolete concern) — `ProfileApiController`, `ProfileViewModel`;
-   - the **approved §6b in-memory stitch** (already migrated) — `FeedbackService`,
-     `TeamService` (`member.User`) + consumers `AboutController`, `ProfileController`,
-     `TeamController`, `TeamAdminController`, `TeamViewModels`;
-   - 3 **in-section** Team-nav reads in `TeamService` — off-theme; the only "fix"
-     relocates the pragma into a repo projection (still CS0618), non-mechanical.
+Validation: Campaigns tests (128 passed), Web architecture tests (45 passed), YAML parsing,
+no remaining references to the removed symbols, and diff checks.
+Commit: `debt(campaigns): remove unused redemption writes (CAMPAIGNS-6)`.
 
-   Like `obsolete-user-displayname`, the detect floors (~27) and can't reach 0
-   without forbidden pragmas/schema work. **Parked**; `last_swept` bumped to
-   2026-06-14; ledger note rewritten with the 5-category breakdown + re-scope
-   recommendation.
+Pre-approved contract changes: none added. Removed unused `ICampaignWrite` and
+`DiscountCodeRedemption` under the hard rule permitting cross-section writes only
+when another section needs them.
 
-2. **`baseline-entity-read-returns`** (pick #2, `never`) — passed over: all 21
-   entries are public-interface read methods whose fix CHANGES the return type
-   entity→DTO, rippling to every caller (e.g. `IUserService.GetByIdsAsync:User`,
-   `ITeamService.GetTeamByIdAsync:Team` are pervasive). Per the work-loop's
-   skip-and-ask rule (public-surface changes), each is skip-and-ask. `last_swept`
-   left `never`; note added. **Needs Peter's call** (see Questions).
+Needs Peter: none identified this round.
 
-## Fixed
+Deferred: CENTRAL-114 retains Peter's January retirement condition; both
+`TicketOrder` and `TicketCheckoutOrder` still exist. TASKS-3 was completed in round 4. No related Campaigns candidates were split. No rung-14 work or reverts in rounds 1–4.
 
-- **`inbox`: View components must not inject `IMemoryCache`** (this PR) —
-  `NavBadgesViewComponent` no longer injects `IMemoryCache`. Its three nav-badge
-  counts now resolve through their owning services:
-  - **feedback count** → cached in `FeedbackService.GetActionableCountAsync`
-    (`CacheKeys.FeedbackBadgeCount`); wraps a real repo query, evicted by the
-    existing `INavBadgeCacheInvalidator`.
-  - **voting count** → cached in `ApplicationDecisionService.GetUnvotedApplicationCountAsync`
-    (`CacheKeys.VotingBadge(userId)`); a **consolidation** — the same cache moved
-    out of both the VC and `NotificationMeterProvider` (whose redundant inline copy
-    was removed) into the one owning service, evicted by `IVotingBadgeCacheInvalidator`.
-  - **review count** → reads `AdminDashboardService.GetPendingReviewCountAsync`
-    directly with **no new cache**: its source (`GetAllUserInfosAsync`) is already
-    cache-served by `CachingUserService` (write-through, fresh-on-write).
-  - The bundled static `NavBadgeCounts` (`(review, feedback)` tuple) was retired;
-    `InvalidateNavBadgeCounts()` now clears `FeedbackBadgeCount` only (review needs
-    no eviction — it's fresh-on-write).
-  - `FeedbackService` + `ApplicationDecisionService` added to the
-    `ApplicationServicesTakeNoMemoryCache` architecture allowlist with rationale
-    (sanctioned "add when intentional and reviewed" path; precedent: `IssuesService`,
-    `NotificationMeterProvider` already allowlisted for the identical badge-count
-    concern). **`AdminDashboardService` deliberately NOT allowlisted.**
-  - Build: 0 errors, 0 new warnings. Tests: 4627 passed, 0 failed.
-  - Files: `NavBadgesViewComponent.cs`, `FeedbackService.cs`,
-    `ApplicationDecisionService.cs`, `AdminDashboardService.cs`,
-    `NotificationMeterProvider.cs`, `CacheKeys.cs`, `MemoryCacheExtensions.cs`,
-    `ApplicationServicesTakeNoMemoryCacheRule.cs` + 4 touched test files.
+Discovery section: Auth (inspection started; not completed)
+Removal section: YoungAdult (method-reference pass; broader removal review incomplete)
 
-## Panel review
+## Round 2 — Tasks
 
-Elevated this `light` inbox item to a **panel** review (opus, score-blind,
-default-reject) because it expanded an architecture allowlist.
+TASKS-1: moved duplicate slug-or-id team resolution and pickable-event selection
+from the web and MCP surfaces into the existing internal TaskService. Event
+parsing stays in MCP; display sorting stays in the controller. Removed MCP's
+now-unused team-service dependency. Both surfaces use the same event choices.
+The regression covers withdrawn events being retained only for their own task.
 
-- **First verdict: REJECT.** The reviewer caught a §4b anti-pattern in the
-  **review-count** half: `GetPendingReviewCountAsync` reads `GetAllUserInfosAsync`,
-  which is **already** cache-served by the write-through `CachingUserService`.
-  Layering a 2-min TTL `ReviewBadgeCount` cache on top added a staleness window,
-  **regressed** `AdminController`/`AdminNavTree` (which had fresh-on-write reads),
-  and had an eviction gap (`OnboardingService` never calls `navBadge.Invalidate()`).
-  The voting (consolidation) and feedback (real DB query) halves were sound.
-- **Rework (one allowed):** applied the reviewer's prescription verbatim — dropped
-  the review-count cache entirely, removed `ReviewBadgeCount`, kept
-  `AdminDashboardService` off the allowlist; kept feedback + voting. Re-built +
-  re-tested green. The reworked design is strictly better than both the original
-  code and the first attempt.
+Contract additions: none externally; ITaskService is internal (D2).
+Split rationale: TASKS-2 concerns authorization enforcement and needs its own
+review; TASKS-3 changes localized refusal semantics. Neither belongs in this
+behavior-preserving lookup batch. No other lookup duplicates were deferred.
 
-## Skipped
+Cumulative substantive fixes: 9. No rung-14 reverts.
 
-- All `cs0618-pragma-nav-reads` items — non-actionable (see Rotation).
-- All `baseline-entity-read-returns` items — skip-and-ask (public-surface return
-  changes).
-- No forbidden-move reverts. No EF drift (no entity/nav/config touched).
+Round 2 validation: Tasks tests (464 passed), Web architecture tests (45 passed),
+ledger YAML parsing and diff checks. Commit:
+`debt(tasks): share team and event lookups (TASKS-1)`.
 
-## Inbox additions
+## Round 3 — Tasks visibility
 
-- Removed the completed "ViewComponents injecting IMemoryCache" item; added a new
-  item for the **VotingBadge eviction-completeness gap** surfaced by Codex on PR
-  #1010 (pre-existing, TTL-bounded — submit/withdraw/non-voter-resolve don't clear
-  per-user voting badges). Net inbox count unchanged at 10.
+TASKS-2: TasksAccess now owns assignment visibility and hidden-dependency
+redaction. Web task/team request lists and MCP details share assignment filtering;
+web details, MCP and timeline share dependency redaction. Surfaces retain sorting,
+wording and the timeline's unfinished-blocker subset. Existing manager/non-manager
+and hidden-dependency tests exercise both surfaces; no standalone tests added.
+A read-only second reviewer approved the final diff and its preserved semantics.
 
-## PR #1010 review triage (/pr-fix)
+The timeline sibling was found during final review and included before completion;
+Tasks tests were rerun after expanding the diff. No related candidate was split.
+TASKS-3 stays separate because it changes localized refusal semantics.
+No external contract additions, schema or permission changes.
 
-- **claude bot** — "no issues found" (no action).
-- **Codex P2** — *"Invalidate all affected voting badge counts."* DECLINED in this
-  PR + recorded as inbox debt. Valid observation but pre-existing: the
-  VotingBadge(userId) eviction wiring is UNCHANGED by this PR (same key/TTL/invalidator
-  existed in the VC + NotificationMeterProvider before). This PR only makes AdminNavTree
-  share the same cache — the intended owning-service caching outcome, matching the nav
-  badge's long-standing 2-min staleness, for a real DB query the panel endorsed caching.
-  Broadcast-invalidating all board members on submit/withdraw/resolve is a correctness
-  improvement that touches 4 mutation paths + needs Board-role enumeration → its own
-  targeted pass (now ledgered).
+Round 3 validation: Tasks tests (464 passed), Web architecture tests (45 passed),
+ledger YAML parsing, reference searches and diff checks. Commit:
+`debt(tasks): centralize visibility projections (TASKS-2)`.
 
-## Ledger changes
+## Round 4 — Tasks status refusal
 
-- `inbox`: `last_swept` → 2026-06-14, `remaining` 10 → 9 (ViewComponent item removed).
-- `cs0618-pragma-nav-reads`: `last_swept` `never` → 2026-06-14; note rewritten
-  (5-category audit, parked, re-scope recommendation). `remaining` 27 (floored).
-- `baseline-entity-read-returns`: note added (all skip-and-ask); `last_swept` stays
-  `never`.
-- `recent_sections`: `[Camps, Campaigns, Shifts]` → `[Campaigns, Feedback, Governance]`.
-- No new themes, retirements, or evictions.
+TASKS-3: an undefined status now returns Tasks_Refusal_InvalidStatus with text in
+en, es, de, it, fr, ca and nl. A real missing task still gets the original answer.
+The caller-facing regression failed before the production change and passes after;
+it also verifies the task status stays unchanged. Existing authorization and audit
+paths are unchanged. The bounded Tasks search found no equivalent mislabelled
+status guards. No related candidates split, external contract changes or hygiene
+closures.
 
-## Questions for Peter (resolved inline at end of run)
+Validation: Tasks tests (465 passed), resource parity (44 passed), ledger YAML
+and diff checks.
+Commit: `debt(tasks): distinguish invalid status refusals (TASKS-3)`.
 
-1. **Allowlist expansion** — OK to allowlist `FeedbackService` +
-   `ApplicationDecisionService` for inline badge-count caching (matching
-   `IssuesService`/`NotificationMeterProvider`), or do you want Infrastructure
-   `Caching*Service` decorators (§15 Option B) instead?
-2. **`baseline-entity-read-returns`** — do the 21 entity→DTO return-type
-   migrations belong in the sweep (each is a public-surface change touching many
-   callers), or as dedicated per-method PRs? Until decided it stays skip-and-ask.
-3. **`cs0618-pragma-nav-reads`** — agree to park it (floored at ~27, 0 actionable)
-   and re-scope its detect to count only un-stitched cross-section nav reads?
+## Round 5 — Finance helper visibility
+
+Score: internalWiderThanUse — five implementation helpers exposed beyond their
+owning type are now private. No callers, signatures or behavior changed.
+
+| Symbol | Rule points before → after |
+|---|---|
+| FinanceTodo.Accounts | 2 → 0 |
+| FinanceTodoService.GetManualItemsAsync | 2 → 0 |
+| FinanceTodoService.GetDailyDifferencesAsync | 2 → 0 |
+| PleoBooking.IsSpend | 2 → 0 |
+| Service.IsStale | 2 → 0 |
+
+Reforge comparison against parent 65da31dc6: improved, 10-point drop, no suspicious
+improvements; implementation shape unchanged. This is worth doing without the
+score: these helpers are implementation details, not callable section APIs.
+The bounded Finance search retained test-consumed helpers and Razor-consumed
+Counted/Number. A generic Accounts search hit was checked and excluded as an
+unrelated property, yielding the fifth eligible helper. No compatible candidates
+were split. ProfileEmailsController's read-only dependency suggestion was rejected:
+its builder needs a read absent from IUserService. No score batches reverted.
+
+CENTRAL-114 remains deferred: both ticket order types still exist. Auth discovery
+started after Audit (the previous night's section); no new defect was confirmed.
+No external contract additions or behavior changes in this round.
+
+Round 5 validation: Finance tests (801 passed), reforge comparison and diff checks.
+Commit: `debt(finance): keep implementation helpers private`.
+Cumulative substantive fixes: 9; hygiene-only closures: 0.
+
+## Round 6 — Survey draft export
+
+Closes nobodies-collective/Humans#1470. Peter's issue and all comments were read;
+no open PR references it. Personal exports now include all of the member's
+Identified responses, including saved unsubmitted answers. Each exported row
+carries Submitted, with null SubmittedAt for a draft. Anonymous responses and
+other people's responses remain excluded; results keep their submitted-only query.
+
+The repository regression failed before the production change. Repository and
+export-shape regressions now pass with all 706 Surveys tests. The initial suite
+build caught a string-comparison analyzer error in the test; corrected and rerun.
+Diff and suppression checks passed. No external contract additions or schema
+changes. No related candidate split. Commit: `fix(surveys): export saved draft answers`.
+
+The score rung reached its ten-unworkable-candidate limit (test/Razor/framework
+consumers); no additional score batch attempted or reverted. Removal reference
+checks found only live framework entries and local helper calls. Issue triage
+used the 100-issue listing limit; eligible Peter-authored issue 1469 was completed in round 9; 1471 was completed
+in round 8;
+1472 was completed in round 7. CENTRAL-114 retains its retirement condition.
+
+## Round 7 — Refuse ended-shift self-signup
+
+Closes nobodies-collective/Humans#1472 (Peter-authored; full issue/comments read).
+Both single and range self-enrollment now refuse shifts at or after their end.
+A range containing an ended shift is refused before any rows are staged. Explicit
+coordinator assignment remains allowed to record past work, with its existing
+capacity/overlap rules and notification behavior. The refusal has all seven cultures.
+
+The boundary and mixed-range regressions failed before the production change;
+one second before end succeeded. All 1,152 Shifts tests pass after the change,
+including past-shift coordinator assignment tests. The final regression theory
+checks only refused cases, avoiding parameter-driven test branching.
+No related enrollment candidates split; no schema or external contract changes.
+Commit: `fix(shifts): refuse self-signup for ended shifts`.
+
+Round 7 resource parity: 44 passed. Diff and suppression checks passed.
+
+## Round 8 — Restricted budget amounts
+
+Closes nobodies-collective/Humans#1471 (Peter-authored; full issue/comments read).
+Budget's coordinator index omits restricted-group subtotals and category monetary
+columns. Category names, restriction labels and permitted summary totals remain;
+Finance Admin/Admin retain the complete view. Existing category access checks stay.
+The bounded view search found the related amount displays in Finance-admin-only
+views; those stay accessible to their intended audience. No compatible candidates
+split. No strings, external contracts, schema or personal data added.
+
+All 312 Budget tests pass, including rendered restricted-table assertions for both
+access levels. The first run exposed an incorrect test selector (the empty action
+header is td); corrected it to count all header cells, preserving the access and
+amount assertions, then reran the suite.
+
+Screen review uses tools/look-audit/out/debt-round8-budget: coordinator and admin,
+1440px and 390px, all HTTP 200 at /Budget, zero horizontal overflow. Demo contains
+no restricted group, so that state is verified by the rendered regression, not
+claimed from screenshots. Unchanged phone breadcrumb R80 measurements are outside
+this fix. Commit: `fix(budget): hide restricted amounts from coordinators`.
+
+Round 8 screen review: blind and rule passes completed by a read-only reviewer;
+no change-introduced blockers. Existing shared mobile header/help overlap and
+negative-value conventions were verified outside this diff. Capture notes remain
+in the ignored look-audit output; no screenshots published by this session.
+
+## Round 9 — Provider email verification
+
+Closes nobodies-collective/Humans#1469 (Peter-authored; full issue/comments read).
+ExternalLoginService already forwards the verification claim correctly. Its shared
+UserEmailService reconciliation now treats unverified provider addresses as plain
+pending addresses through the existing AddEmail flow, including its audit entry and
+normal mailed confirmation. Verified claims retain the existing tagged reconcile.
+An unverified rename preserves the previously verified address/tag. An already
+pending address stays untagged and can use its existing confirmation link.
+
+The initial pending-address regression failed before the production change.
+All 1,053 Users tests pass, including existing verified reconcile cases and new
+pending creation, prior-address preservation and existing-confirmation regressions.
+A read-only reviewer approved after verifying that an existing pending confirmation
+link remains usable; a proposed repeated-email concern was not a regression.
+
+AddEmail's public authorization gate remains; only its existing implementation is
+shared privately with the provider-callback path. No new public contract or schema;
+OAuthReconcileResult's AffectedRowId documentation now mentions pending rows.
+No related reconciliation candidates split. Commit:
+`fix(users): confirm unverified provider addresses by email`.
+
+Round 9 architecture tests: 45 passed. Diff and suppression checks passed.

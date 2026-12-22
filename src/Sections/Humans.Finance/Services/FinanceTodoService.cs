@@ -63,7 +63,7 @@ internal sealed class FinanceTodoService(
     }
 
     /// <summary>Open items, oldest first.</summary>
-    public async Task<IReadOnlyList<ManualTodoItemVm>> GetManualItemsAsync(CancellationToken ct = default) =>
+    private async Task<IReadOnlyList<ManualTodoItemVm>> GetManualItemsAsync(CancellationToken ct = default) =>
         [.. (await repo.GetOpenManualTodoItemsAsync(ct)).OrderBy(i => i.CreatedAt)
             .Select(i => new ManualTodoItemVm(i.Id, i.Text, i.Amount, i.CreatedAt))];
 
@@ -108,7 +108,7 @@ internal sealed class FinanceTodoService(
     }
 
     /// <summary>The stored days of <paramref name="year"/>, by date.</summary>
-    public async Task<IReadOnlyList<DailyAccountDifferenceVm>> GetDailyDifferencesAsync(
+    private async Task<IReadOnlyList<DailyAccountDifferenceVm>> GetDailyDifferencesAsync(
         int year, CancellationToken ct = default) =>
         [.. (await repo.GetDailyAccountDifferencesAsync(year, ct)).OrderBy(d => d.Date)
             .Select(d => new DailyAccountDifferenceVm(d.Date, d.Difference))];

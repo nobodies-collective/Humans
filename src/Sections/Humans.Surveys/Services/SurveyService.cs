@@ -444,6 +444,7 @@ internal sealed class SurveyService(
                 {
                     Survey = survey?.Title.Resolve(culture, survey.DefaultCulture) ?? r.SurveyId.ToString(),
                     SubmittedAt = r.SubmittedAt.ToIso8601(),
+                    Submitted = r.SubmittedAt is not null,
                     Culture = culture,
                     Answers = r.Answers.Select(a => new
                     {
