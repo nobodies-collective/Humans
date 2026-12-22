@@ -1,5 +1,7 @@
 # Maintenance Log
 
+2026-12-22 debt sweep: hide restricted Budget amounts from coordinators (nobodies-collective/Humans#1471); 312 Budget tests passed.
+
 2026-12-22 debt sweep: refuse ended-shift self-signup, preserving coordinator assignment (nobodies-collective/Humans#1472); 1,152 Shifts tests passed.
 
 2026-12-22 debt sweep: include saved identified survey drafts in personal exports (nobodies-collective/Humans#1470); 706 Surveys tests passed.

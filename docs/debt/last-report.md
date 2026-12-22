@@ -39,7 +39,7 @@ Split rationale: TASKS-2 concerns authorization enforcement and needs its own
 review; TASKS-3 changes localized refusal semantics. Neither belongs in this
 behavior-preserving lookup batch. No other lookup duplicates were deferred.
 
-Cumulative substantive fixes: 7. No rung-14 reverts.
+Cumulative substantive fixes: 8. No rung-14 reverts.
 
 Round 2 validation: Tasks tests (464 passed), Web architecture tests (45 passed),
 ledger YAML parsing and diff checks. Commit:
@@ -105,7 +105,7 @@ No external contract additions or behavior changes in this round.
 
 Round 5 validation: Finance tests (801 passed), reforge comparison and diff checks.
 Commit: `debt(finance): keep implementation helpers private`.
-Cumulative substantive fixes: 7; hygiene-only closures: 0.
+Cumulative substantive fixes: 8; hygiene-only closures: 0.
 
 ## Round 6 — Survey draft export
 
@@ -124,7 +124,8 @@ changes. No related candidate split. Commit: `fix(surveys): export saved draft a
 The score rung reached its ten-unworkable-candidate limit (test/Razor/framework
 consumers); no additional score batch attempted or reverted. Removal reference
 checks found only live framework entries and local helper calls. Issue triage
-used the 100-issue listing limit; eligible Peter-authored issues 1469 and 1471 remain for later rounds;
+used the 100-issue listing limit; eligible Peter-authored issue 1469 remains for a later round; 1471 was completed
+in round 8;
 1472 was completed in round 7. CENTRAL-114 retains its retirement condition.
 
 ## Round 7 — Refuse ended-shift self-signup
@@ -143,3 +144,29 @@ No related enrollment candidates split; no schema or external contract changes.
 Commit: `fix(shifts): refuse self-signup for ended shifts`.
 
 Round 7 resource parity: 44 passed. Diff and suppression checks passed.
+
+## Round 8 — Restricted budget amounts
+
+Closes nobodies-collective/Humans#1471 (Peter-authored; full issue/comments read).
+Budget's coordinator index omits restricted-group subtotals and category monetary
+columns. Category names, restriction labels and permitted summary totals remain;
+Finance Admin/Admin retain the complete view. Existing category access checks stay.
+The bounded view search found the related amount displays in Finance-admin-only
+views; those stay accessible to their intended audience. No compatible candidates
+split. No strings, external contracts, schema or personal data added.
+
+All 312 Budget tests pass, including rendered restricted-table assertions for both
+access levels. The first run exposed an incorrect test selector (the empty action
+header is td); corrected it to count all header cells, preserving the access and
+amount assertions, then reran the suite.
+
+Screen review uses tools/look-audit/out/debt-round8-budget: coordinator and admin,
+1440px and 390px, all HTTP 200 at /Budget, zero horizontal overflow. Demo contains
+no restricted group, so that state is verified by the rendered regression, not
+claimed from screenshots. Unchanged phone breadcrumb R80 measurements are outside
+this fix. Commit: `fix(budget): hide restricted amounts from coordinators`.
+
+Round 8 screen review: blind and rule passes completed by a read-only reviewer;
+no change-introduced blockers. Existing shared mobile header/help overlap and
+negative-value conventions were verified outside this diff. Capture notes remain
+in the ignored look-audit output; no screenshots published by this session.

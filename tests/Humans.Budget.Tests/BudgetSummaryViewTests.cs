@@ -218,8 +218,10 @@ public class BudgetSummaryViewTests
             nameof(BudgetController.CategoryDetail), category.Id);
     }
 
-    [HumansFact]
-    public async Task Index_RestrictedCategory_HasNoDrillIn()
+    [HumansTheory]
+    [Xunit.InlineData(false, 3, 0)]
+    [Xunit.InlineData(true, 6, 2)]
+    public async Task Index_RestrictedCategory_HidesAmountsUnlessFinance(bool financeAdmin, int columns, int links)
     {
         var yearId = Guid.NewGuid();
         var category = new BudgetCategoryDetail(Guid.NewGuid(), "Restricted category", 100m,
@@ -229,12 +231,16 @@ public class BudgetSummaryViewTests
         {
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
             EditableTeamIds = [],
+            IsFinanceAdmin = financeAdmin,
         });
         var document = await new HtmlParser().ParseDocumentAsync(html);
         var table = document.QuerySelector("table")!;
 
         table.QuerySelector("td[data-phone=primary]")!.TextContent.Should().Contain(category.Name);
-        table.QuerySelectorAll("a").Should().BeEmpty();
+        table.QuerySelectorAll("a").Length.Should().Be(links);
+        table.QuerySelectorAll("thead tr > *").Length.Should().Be(columns);
+        table.TextContent.Contains(100m.ToEuro(), StringComparison.Ordinal).Should().Be(financeAdmin);
+        (document.QuerySelector(".card-header .text-nowrap") is not null).Should().Be(financeAdmin);
     }
 
     [HumansFact]
