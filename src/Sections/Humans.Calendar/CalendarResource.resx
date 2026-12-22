@@ -78,7 +78,6 @@
   <data name="Calendar_EditThisOccurrence" xml:space="preserve"><value>Edit this occurrence</value></data>
   <data name="Calendar_End" xml:space="preserve"><value>End</value></data>
   <data name="Calendar_EndDate" xml:space="preserve"><value>End date</value></data>
-  <data name="Calendar_EndDateHelp" xml:space="preserve"><value>Inclusive — leave blank for a single-day event.</value></data>
   <data name="Calendar_StartDateRequired" xml:space="preserve"><value>Start date is required.</value></data>
   <data name="Calendar_EndDateBeforeStart" xml:space="preserve"><value>End date must be on or after the start date.</value></data>
   <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Unknown IANA timezone.</value></data>
@@ -159,7 +158,7 @@
     <value>This series has occurrence changes. Keep its all-day or timed type, or create a new series.</value>
   </data>
   <data name="Calendar_IcalFeedTitle" xml:space="preserve"><value>iCal Feed</value></data>
-  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Subscribe to your shifts and saved events in your calendar app:</value></data>
+  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Subscribe to your shifts, saved events and meetings in your calendar app:</value></data>
   <data name="Calendar_IcalCopy" xml:space="preserve"><value>Copy</value></data>
   <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>This will invalidate the current URL. Continue?</value></data>
   <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>Regenerate URL</value></data>
@@ -172,7 +171,7 @@
   <data name="Calendar_StartTime" xml:space="preserve"><value>Start time</value></data>
   <data name="Calendar_EndTime" xml:space="preserve"><value>End time</value></data>
   <data name="Calendar_EndRequired" xml:space="preserve"><value>End is required.</value></data>
-  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Admin view of a human's personal iCal feed — the exact items &lt;code&gt;{0}&lt;/code&gt; serializes (shift signups, favourited events, and meetings of the active workgroups they belong to). Never shows the secret feed URL.</value></data>
+  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Admin view of a human's personal iCal feed — the exact items &lt;code&gt;{0}&lt;/code&gt; serializes. Never shows the secret feed URL.</value></data>
   <data name="Calendar_Gallery_LocationDescription" xml:space="preserve"><value>A calendar item's location text, linked to its meeting URL; the URL's host stands in when there is no text. Used by the calendar agenda and event pages and the workgroup page.</value></data>
   <data name="Calendar_Gallery_UrlParameter" xml:space="preserve"><value>absolute http(s) meeting link, validated by its owner</value></data>
   <data name="Calendar_Gallery_Room" xml:space="preserve"><value>Room 1</value></data>

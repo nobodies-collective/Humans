@@ -295,11 +295,9 @@ Every table is owned by exactly one repository; there are no HUM0025
     routes through Calendar's own `ICalendarFeedTokenService`
     (`CalendarFeedTokens`); `IUserService.GetUserInfoAsync` is only the
     missing/merged-user guard.
-    Shift and Event items are contributed by `ShiftSignupService` and
-    `EventService` respectively, each reading their own owned tables through
-    their own repositories — `ShiftsDbContext` for Shifts,
-    `EventGuideDbContext` for Events. The sequential (non-parallel) fan-out
-    pattern mirrors `GdprService` and `EarlyEntryService`: each
+    Items come from `ICalendarFeedContributor` implementations in the
+    sections that own the dates, each reading only its own section's tables.
+    The sequential (non-parallel) fan-out pattern mirrors `GdprService` and `EarlyEntryService`: each
     contributor uses its own DbContext instance. EF forbids concurrent
     operations against the same instance, not independent contexts;
     sequential iteration is a consistency and simplicity choice.
@@ -394,7 +392,7 @@ separately below the key table.
 | `TrackedCache<Guid, CachedUserTicketHoldings>` | Tickets | `Tickets.UserHoldings` | Per-User (5-min freshness in value) | CachingTicketQueryService lazy load | own write pass-throughs (both users on merge; clear-all otherwise) |
 | `TrackedCache<Guid, CampInfo>` + settings slot | Camps | `Camp.CampInfo` | Per-Entity / Static | CachingCampService warmup + lazy load | own writes, role writes, merge, GDPR erasure (`RefreshAll`) |
 | `TrackedCache<Guid, RoleInfo>` | Roles | `Roles.Role` | Per-Entity | CachingRoleService warmup | full `Clear()` after every write, merge and GDPR erasure |
-| `TrackedCache<Guid, CalendarEventInfo>` | Calendar | `Calendar.Event` | Per-Entity | CachingCalendarService warmup + lazy load | per-event `ReplaceAsync` after delegated write |
+| `TrackedCache<Guid, CalendarEventInfo>` | Calendar | `Calendar.Event` | Per-Entity | CachingCalendarService warmup + lazy load | per-event `ReplaceAsync` after delegated write; full `Clear()` when a write fails or is refused |
 | `TrackedCache<Guid, ApprovedEventView>` + category/venue/settings snapshots | Events | `Event.ApprovedEventView` | Per-Entity / Static | CachingEventService warmup + lazy load | inline per write |
 | `TrackedCache<Guid, UserConsentInfo>` | Consent | `Consent.UserConsentInfo` | Per-User | CachingConsentService lazy load | synchronous per-user evict on submit; merge reloads via `UserInfo.AllUserIds` |
 | `TrackedCache<Guid, ActiveRequiredLegalDocumentSnapshot>` | Legal | `Legal.LegalDocumentInfo` | Per-Entity | CachingLegalDocumentSyncService warmup + lazy load | `CachingLegalDocumentSyncService.InvalidateAll` (called directly by `LegalDocumentSyncService` after each write) |
