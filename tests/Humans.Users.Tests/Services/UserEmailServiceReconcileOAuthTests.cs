@@ -292,8 +292,13 @@ public class UserEmailServiceReconcileOAuthTests
         var pendingId = Guid.NewGuid();
         var tagged = new UserEmail
         {
-            Id = Guid.NewGuid(), UserId = userId, Email = "old@example.com",
-            IsVerified = true, IsPrimary = true, Provider = Provider, ProviderKey = ProviderKey,
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Email = "old@example.com",
+            IsVerified = true,
+            IsPrimary = true,
+            Provider = Provider,
+            ProviderKey = ProviderKey,
         };
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(hasTaggedRow ? [tagged] : []);
@@ -326,7 +331,10 @@ public class UserEmailServiceReconcileOAuthTests
         var userId = Guid.NewGuid();
         var row = new UserEmail
         {
-            Id = Guid.NewGuid(), UserId = userId, Email = "mine@example.com", IsVerified = confirmed,
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Email = "mine@example.com",
+            IsVerified = confirmed,
         };
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([row]);
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())

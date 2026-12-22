@@ -540,7 +540,8 @@ public class ServiceTests
         var campId = Guid.NewGuid();
         CampSeasonInfo Season(int year) => MakeCampSeasonInfo(Guid.NewGuid(), "Camp X", year) with
         {
-            CampId = campId, EventSettingsId = _burn.Id,
+            CampId = campId,
+            EventSettingsId = _burn.Id,
         };
         var (older, last, current) = (Season(2024), Season(2025), Season(2026));
         _campService.GetCampSeasonByIdAsync(current.Id, Arg.Any<CancellationToken>()).Returns(current);
