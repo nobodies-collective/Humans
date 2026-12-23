@@ -22,8 +22,6 @@ internal interface IShiftManagementRepository : IRepository
 
     Task UpdateEventSettingsAsync(EventSettings entity, CancellationToken ct = default);
 
-    Task AddRotaAsync(Rota rota, CancellationToken ct = default, IReadOnlyList<Guid>? tagIds = null);
-
     /// <summary>One save for rota fields and optional tag replacement. Null keeps tags; empty clears them; unknown ids are ignored.</summary>
     Task UpdateRotaAsync(
         Rota rota, CancellationToken ct = default, IReadOnlyList<Guid>? tagIds = null);

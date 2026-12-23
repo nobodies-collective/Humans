@@ -41,8 +41,7 @@ public sealed class CalendarTeamViewTests
         if (redisplay)
             state.SetModelValue(nameof(model.OwningTeamId), owner.ToString(), owner.ToString());
         var html = await RenderAsync("_CalendarEventFormFields", model, state);
-        var select = System.Xml.Linq.XElement.Parse(html[html.IndexOf("<select", StringComparison.Ordinal)..
-            (html.IndexOf("</select>", StringComparison.Ordinal) + "</select>".Length)]);
+        var select = System.Xml.Linq.XElement.Parse(html[html.IndexOf("<select", StringComparison.Ordinal)..(html.IndexOf("</select>", StringComparison.Ordinal) + "</select>".Length)]);
         var selected = select.Elements("option").Where(o => o.Attribute("selected") is not null).ToList();
         selected.Should().ContainSingle().Which.Attribute("value")!.Value.Should().Be(owner.ToString());
         select.Elements("option").Should().HaveCount(available ? 1 : 2);

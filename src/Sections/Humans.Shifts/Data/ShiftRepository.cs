@@ -41,15 +41,6 @@ internal sealed class ShiftRepository(
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddRotaAsync(
-        Rota rota, CancellationToken ct = default, IReadOnlyList<Guid>? tagIds = null)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        ctx.Rotas.Add(rota);
-        await ReplaceRotaTagsAsync(ctx, rota, tagIds, ct);
-        await ctx.SaveChangesAsync(ct);
-    }
-
     public async Task UpdateRotaAsync(
         Rota rota, CancellationToken ct = default, IReadOnlyList<Guid>? tagIds = null)
     {
@@ -57,19 +48,14 @@ internal sealed class ShiftRepository(
         var tracked = await ctx.Rotas.FirstAsync(r => r.Id == rota.Id, ct);
         ctx.Entry(tracked).CurrentValues.SetValues(rota);
         if (tagIds is not null)
+        {
             await ctx.Entry(tracked).Collection(r => r.Tags).LoadAsync(ct);
-        await ReplaceRotaTagsAsync(ctx, tracked, tagIds, ct);
+            var tags = await ctx.ShiftTags.Where(t => tagIds.Contains(t.Id)).ToListAsync(ct);
+            tracked.Tags.Clear();
+            foreach (var tag in tags)
+                tracked.Tags.Add(tag);
+        }
         await ctx.SaveChangesAsync(ct);
-    }
-
-    private static async Task ReplaceRotaTagsAsync(
-        ShiftsDbContext ctx, Rota rota, IReadOnlyList<Guid>? tagIds, CancellationToken ct)
-    {
-        if (tagIds is null) return;
-        var tags = await ctx.ShiftTags.Where(t => tagIds.Contains(t.Id)).ToListAsync(ct);
-        rota.Tags.Clear();
-        foreach (var tag in tags)
-            rota.Tags.Add(tag);
     }
 
     public async Task<bool> UpdateRotaTeamAssignmentAsync(

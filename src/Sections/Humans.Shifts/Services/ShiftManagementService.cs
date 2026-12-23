@@ -161,8 +161,7 @@ internal sealed class ShiftManagementService(
         await EnsureKnobsRowAsync(rota.EventSettingsId);
 
         rota.UpdatedAt = clock.GetCurrentInstant();
-        await repo.AddRotaAsync(rota,
-            tagIds: tagIds is { Count: > 0 } ? tagIds : null);
+        await repo.AddRotasAsync([(rota, tagIds ?? [])]);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
             $"Created rota for team {rota.TeamId}, visible {rota.IsVisibleToVolunteers}.");
     }
