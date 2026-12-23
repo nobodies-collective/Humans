@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 7. No rung-14 work or reverts.
+Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 7. No rung-14 commits; round 9 records one rejected batch.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -164,4 +164,23 @@ Next substantive selection: rung 14. Current-head score was measured before this
 comment-only batch; no score refactor was selected or attempted. Finance visibility
 candidates inspected were active test seams and remain intact. Calendar's combined
 feed method was inspected, but a useful change that meets the full score bar has
-not been established. No rung-14 commits or reverted batches.
+not been established. Through round 8, no rung-14 commits or reverted batches.
+
+## Round 9 — Rejected Finance preflight extraction
+
+Attempted rung-14 methodComplexity refactor of Service.BookOneTransferAsync:
+extract transfer eligibility and creditor-binding validation into two private
+methods. Read-only review accepted the behavior-preserving guard order, messages,
+cancellation and payment/audit/reconciliation paths.
+
+Reforge rejected the batch against exact parent e4f28645c: BookOneTransferAsync
+fell from CC 64 / 127 points to CC 58 / 111 points, but the batch verdict was
+regressed and implementationShape increased by 10 points. Surface delta was 0;
+suspiciousImprovements was empty. The entire production change was reverted.
+No Finance tests were run: measurement failed the bar before that gate.
+Verified the Finance source exactly matches HEAD after the revert.
+
+No substantive fix, contract change or ledger change this round. The report is
+the only committed change. The largest hotspot has been investigated and rejected;
+continue with other rung-14 candidates next round, without retrying this extraction.
+Commit: `docs(debt): record rejected Finance preflight extraction`.
