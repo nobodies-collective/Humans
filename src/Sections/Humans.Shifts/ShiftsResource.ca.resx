@@ -113,6 +113,33 @@
   <data name="Shifts_DayFilter_AllDays" xml:space="preserve">
     <value>Tots els dies</value>
   </data>
+  <data name="Shifts_MyDays_GroupLabel" xml:space="preserve">
+    <value>Quines dates mostrar</value>
+  </data>
+  <data name="Shifts_MyDays_Mine" xml:space="preserve">
+    <value>Els meus dies</value>
+  </data>
+  <data name="Shifts_MyDays_AllDates" xml:space="preserve">
+    <value>Totes les dates</value>
+  </data>
+  <data name="Shifts_MyDays_Showing" xml:space="preserve">
+    <value>Es mostren els torns dels dies que has marcat com a disponibles.</value>
+  </data>
+  <data name="Shifts_MyDays_Change" xml:space="preserve">
+    <value>Canvia els meus dies</value>
+  </data>
+  <data name="Shifts_MyDays_Prompt" xml:space="preserve">
+    <value>Marca els dies que estàs disponible i aquesta pàgina començarà pels torns d'aquells dies.</value>
+  </data>
+  <data name="Shifts_MyDays_Mark" xml:space="preserve">
+    <value>Marca els meus dies</value>
+  </data>
+  <data name="Shifts_MyDays_NoMatch" xml:space="preserve">
+    <value>Cap torn coincideix en els dies que has marcat.</value>
+  </data>
+  <data name="Shifts_MyDays_ShowAllDates" xml:space="preserve">
+    <value>Mostra totes les dates</value>
+  </data>
   <data name="Shifts_PieCoverage_RowAria" xml:space="preserve">
     <value>Cobertura per departament — fes clic en un cercle per filtrar</value>
   </data>

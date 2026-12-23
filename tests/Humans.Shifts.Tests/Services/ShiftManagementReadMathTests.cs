@@ -291,6 +291,19 @@ public sealed class ShiftManagementReadMathTests : ShiftsTestHarness
     }
 
     [HumansFact]
+    public async Task GetUrgentShifts_OnlyDayOffsets_FiltersBeforeLimiting()
+    {
+        var (es, rota) = SeedScenario();
+        SeedShift(rota, dayOffset: 8, min: 1, max: 9);
+        var onMyDay = SeedShift(rota, dayOffset: 9, min: 1, max: 1);
+        await SaveAllAsync();
+
+        var urgent = await _service.GetUrgentShiftsAsync(es.Id, limit: 1, onlyDayOffsets: [9]);
+
+        urgent.Select(u => u.Shift.Id).Should().Equal(onMyDay.Id);
+    }
+
+    [HumansFact]
     public async Task GetUrgentShifts_FullShifts_AreExcluded()
     {
         var (es, rota) = SeedScenario();

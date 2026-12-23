@@ -30,6 +30,10 @@
     {
         <input type="hidden" name="day" value="@Model.FilterDay" />
     }
+    @if (Model.AllDates)
+    {
+        <input type="hidden" name="allDates" value="true" />
+    }
     @foreach (var pie in Model.CoveragePies)
     {
         var isSelected = Model.FilterDepartmentId == pie.TeamId;

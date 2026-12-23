@@ -37,7 +37,7 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 ### Events
 
-- **Calendar-7.** Every event belongs to one team, and that team must be active and not hidden when the event is saved.
+- **Calendar-7.** Every event belongs to one team, and that team must be active and not hidden when the event is saved. If the current team becomes unavailable, editing keeps that selection visible and requires the member to choose an eligible team.
 - **Calendar-8.** An event form requires an all-day choice, a repeat choice and a time zone for timed events.
 - **Calendar-9.** A timed event or occurrence never ends before it starts. An all-day event covers at least one whole day.
 - **Calendar-10.** An all-day event falls on the same dates for every viewer, whatever their time zone.
@@ -49,7 +49,7 @@ What members do here is in the [use cases](features/community-calendar.md).
 ### Single occurrences
 
 - **Calendar-15.** Only an occurrence that the series produces, or one already changed or cancelled, can be changed or cancelled.
-- **Calendar-16.** Anything left blank on a changed occurrence follows the series.
+- **Calendar-16.** Anything left blank on a changed occurrence follows the series. Clearing every override restores the occurrence to the series and removes its exception, including any cancellation.
 - **Calendar-17.** A series with changed or cancelled occurrences cannot switch between all-day and timed.
 - **Calendar-18.** An edit to a series that would leave a changed occurrence with impossible times is refused, and nothing is saved.
 - **Calendar-19.** When a new repeat rule drops an occurrence, that occurrence disappears, unless someone had moved it to another start.
@@ -87,6 +87,8 @@ What members do here is in the [use cases](features/community-calendar.md).
 **Owning services:** `CalendarService` (events), `CachingCalendarService` (cache in front of it), `CalendarFeedTokenService` (feed addresses, export, erasure, merge), `ICalFeedService` (builds the feed)
 **Owned tables:** `calendar_events`, `calendar_event_exceptions`, `calendar_feed_tokens`
 **Caching:** every event that is not deleted, with its changed occurrences, is held in memory; changing an occurrence refreshes its event.
+
+The `my_calendar` tool lists commitments in the requested upcoming window. A repeating series appears once, with its rule, only when an occurrence overlaps that window.
 
 | Public interface | For |
 |---|---|

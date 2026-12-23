@@ -312,9 +312,10 @@ internal sealed class CachingShiftService(
     public Task<IReadOnlyList<UrgentShiftInfo>> GetUrgentShiftsAsync(
         Guid eventSettingsId, int? limit = null, Guid? departmentId = null,
         LocalDate? startDate = null, LocalDate? endDate = null, ShiftPeriod? period = null,
-        BuildSubPeriod? subPeriod = null, bool includeRestricted = false, CancellationToken ct = default) =>
+        BuildSubPeriod? subPeriod = null, bool includeRestricted = false,
+        IReadOnlyCollection<int>? onlyDayOffsets = null, CancellationToken ct = default) =>
         MgmtAsync(m => m.GetUrgentShiftsAsync(
-            eventSettingsId, limit, departmentId, startDate, endDate, period, subPeriod, includeRestricted, ct));
+            eventSettingsId, limit, departmentId, startDate, endDate, period, subPeriod, includeRestricted, onlyDayOffsets, ct));
 
     public Task<ShiftStaffingSnapshot> GetStaffingSnapshotAsync(
         Guid eventSettingsId, Guid? departmentId = null, ShiftPeriod? period = null,
@@ -343,8 +344,9 @@ internal sealed class CachingShiftService(
         MgmtAsync(m => m.GetShiftByIdAsync(shiftId, ct));
 
     public Task<IReadOnlyList<DepartmentCoveragePie>> GetDepartmentCoveragePiesAsync(
-        Guid eventSettingsId, LocalDate? fromDate = null, LocalDate? toDate = null, CancellationToken ct = default) =>
-        MgmtAsync(m => m.GetDepartmentCoveragePiesAsync(eventSettingsId, fromDate, toDate, ct));
+        Guid eventSettingsId, LocalDate? fromDate = null, LocalDate? toDate = null,
+        IReadOnlyCollection<int>? onlyDayOffsets = null, CancellationToken ct = default) =>
+        MgmtAsync(m => m.GetDepartmentCoveragePiesAsync(eventSettingsId, fromDate, toDate, onlyDayOffsets, ct));
 
     public Task<DashboardOverview> GetDashboardOverviewAsync(
         Guid eventSettingsId, ShiftPeriod? period = null, BuildSubPeriod? subPeriod = null, CancellationToken ct = default) =>
