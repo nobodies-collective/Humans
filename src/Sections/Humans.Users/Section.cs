@@ -1,6 +1,8 @@
 using DnsClient;
 using System.Globalization;
 using Humans.Base;
+using Humans.Base.Demo;
+using Humans.Users.Services.Demo;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Constants;
@@ -35,8 +37,6 @@ using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Users.Controllers;
 using NodaTime;
-
-[assembly: Humans.Base.Demo.NoDemoStory("The demo cast is created through Users by Development's cast story.")]
 
 namespace Humans.Users;
 
@@ -160,7 +160,9 @@ public sealed class Section :
         services.AddScoped<MergeAccountCardBuilder>();
         services.AddScoped<IProfilePictureService>(sp => sp.GetRequiredService<ProfileService>());
 
-        services.AddScoped<IHumanLifecycleService, HumanLifecycleService>();
+        services.AddScoped<HumanLifecycleService>();
+        services.AddScoped<IHumanLifecycleService>(sp => sp.GetRequiredService<HumanLifecycleService>());
+        services.AddDemoStory<UsersDemoStory>(configuration);
         services.AddScoped<INonCompliantMemberSuspension, NonCompliantMemberSuspension>();
 
         services.AddScoped<AccountDeletionService>();
@@ -265,7 +267,12 @@ public sealed class Section :
     }
 
     IEnumerable<Handover> ISectionHandovers.Handovers() =>
-        [TombstoneStateHandover.Handover, LeftoverMergeRequestsHandover.Handover];
+    [
+        TombstoneStateHandover.Handover,
+        LeftoverMergeRequestsHandover.Handover,
+        LegacyIdentityEmailsHandover.Handover,
+        ProfilePictureKeysHandover.Handover,
+    ];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 

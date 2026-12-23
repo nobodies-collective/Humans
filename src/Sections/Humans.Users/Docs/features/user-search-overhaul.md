@@ -17,7 +17,22 @@
 
 Humans can find one another using the name they see on screen, even when its spelling includes accents or its words are typed in another order. Public discovery preserves the distinction between burner names and legal identities.
 
-The resolved-name, accent-folding and token-matching corrections are shipped. [Users: people discovery](../Users.md#people-discovery) owns matcher scopes and current endpoint behavior; [person search](../../../../../memory/architecture/person-search.md) owns the shared service/UI convention.
+The rules are in [Users](../Users.md#invariants).
+
+## What is searched
+
+| Searcher | Fields |
+|---|---|
+| Name pickers | Burner name |
+| Any active member | Also city, bio, pronouns, interests, volunteer history, and contact fields and confirmed addresses shared with all active members |
+| Users Admin, Board, Admin | Also legal names, every confirmed address and every contact field |
+
+Never searched: emergency contacts, notes and medical conditions.
+
+- Accents and capitals do not matter: `istanbul` finds `İstanbul`.
+- Every word typed must be in the name, in any order. Other fields must contain the text as typed.
+- Names come before other matches: first the exact name, then names that start with the text, then names with a word that does.
+- A pasted account id finds that person, or the survivor of a merge.
 
 ## Proposed coordinator legal-name expansion
 

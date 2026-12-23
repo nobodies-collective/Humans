@@ -4,7 +4,9 @@ using Humans.Shifts.Services.Dtos;
 namespace Humans.Shifts.Services;
 
 internal sealed record GeneralAvailabilitySnapshot(
-    Guid UserId);
+    Guid UserId, Guid Id);
+
+internal sealed record DayHeadcount(int DayOffset, int Humans);
 
 internal interface IVolunteerTrackingManagement : IVolunteerTrackingService
 {
@@ -14,6 +16,12 @@ internal interface IVolunteerTrackingManagement : IVolunteerTrackingService
 
     Task<IReadOnlyList<GeneralAvailabilitySnapshot>> GetAvailableForDayAsync(
         Guid eventSettingsId, int dayOffset, CancellationToken ct = default);
+
+    /// <summary>
+    /// Every day from Build through Strike with the humans who marked it available or have a confirmed shift starting
+    /// on it, each counted once. Humans not attending are left out. Empty for an unknown event.
+    /// </summary>
+    Task<IReadOnlyList<DayHeadcount>> GetExpectedOnSiteAsync(Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>
     /// Adds or removes one build-day offset. Additions need a known calendar and an offset in its build period;

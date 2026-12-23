@@ -169,6 +169,17 @@ internal sealed class ShiftBrowseViewModel
     /// <summary>Independent of the current filters, so the option list stays stable as the viewer filters.</summary>
     public List<DayFilterOption> DayOptions { get; set; } = [];
 
+    /// <summary>The viewer marked at least one available day.</summary>
+    public bool HasMyDays { get; set; }
+
+    /// <summary>False while the viewer has picked a day or dates, which win over their own days.</summary>
+    public bool CanFilterMyDays { get; set; }
+
+    public bool IsMyDaysOnly { get; set; }
+
+    /// <summary>The viewer asked for every date; the page's links and forms carry it.</summary>
+    public bool AllDates { get; set; }
+
     public Guid UserId { get; set; }
     public HashSet<Guid> UserSignupShiftIds { get; set; } = [];
     public Dictionary<Guid, SignupStatus> UserSignupStatuses { get; set; } = new();
@@ -482,6 +493,7 @@ internal sealed class ShiftDashboardViewModel
     public IReadOnlyList<ShiftDurationBreakdownRow> ShiftDurationBreakdown { get; set; } = [];
     public CoverageHeatmap CoverageHeatmap { get; set; } = new([], []);
     public TrendWindow TrendWindow { get; set; } = TrendWindow.Last30Days;
+    public IReadOnlyList<DayHeadcount> ExpectedOnSite { get; set; } = [];
     public BuildDayCountdown Countdown { get; set; } = new(0, LocalDate.MinIsoValue, 0, 0);
 }
 
@@ -652,6 +664,9 @@ internal sealed class ShiftToggleButtonModel
 
     /// <summary>Renders disabled; the server-side gate in ShiftSignupService still enforces it.</summary>
     public bool EarlyEntryClosed { get; set; }
+
+    /// <inheritdoc cref="EarlyEntryClosed" />
+    public bool HasEnded { get; set; }
 }
 
 /// <summary>One timed Event-shift row; FormPost reuses the per-row signup form.</summary>

@@ -37,7 +37,6 @@ internal sealed class GovernanceIndexViewModel
     /// <summary>Office holders first, in office order, then by burner name.</summary>
     public IReadOnlyList<Guid> BoardMemberIds { get; set; } = [];
     public IReadOnlyDictionary<Guid, BoardPosition> BoardPositions { get; set; } = new Dictionary<Guid, BoardPosition>();
-    public IReadOnlyList<AssemblyVoteListItem> OpenVotes { get; set; } = [];
 
     /// <summary>The upcoming or still-voting General Assemblies this viewer may see, soonest first, one card each.</summary>
     public IReadOnlyList<AssemblyVotingViewModel> UpcomingAssemblies { get; set; } = [];

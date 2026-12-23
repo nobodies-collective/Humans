@@ -9,93 +9,56 @@
   Anonymous reachability of /Tour, the entry points that lead to it, and the capability claims made in its copy — review when the Tour controller, view, layout or nav contribution changes, when the Welcome link or the dashboard card moves, or when a capability the page advertises is added or removed elsewhere in the app.
 -->
 
-# Tour — Section Invariants
+# Tour
 
-Public marketing page: what Humans is, in plain language, for visitors evaluating the platform.
-Styled as a long-form landing page in the nobodies.team visual language (own `_TourLayout`,
-full-bleed hero, scroll animations) rather than the Shell chrome.
+## Purpose
 
-**What good looks like.** Someone from another burn who has never signed in reads one page and
-knows what Humans does, that it is real and used, and how to reach the team. Every capability
-the copy names exists in the app today.
+Public marketing page: what Humans is, in plain language, for visitors evaluating the platform. Styled as a long-form landing page in the nobodies.team visual language rather than in the look of the member pages.
 
-**Deliberate choices.** English only; static copy, never live numbers; its own layout, not the
-member chrome; no data, no services. The headline numbers (humans, sections, languages) are
-hand-maintained and stay visible: on a public page they carry weight, so they are updated by
-hand as they change rather than dropped.
+**What good looks like.** Someone from another burn who has never signed in reads one page and knows what Humans does, that it is real and used, and how to reach the team. Every capability the copy names exists in the app today.
 
-**Out of scope.** Per-burn configuration, sign-up or contact forms, live statistics,
-translations.
+**Deliberate choices.** English only; static copy, never live numbers; its own layout, not the member chrome; no data, no services. The headline numbers (humans, sections, languages) are hand-maintained and stay visible: on a public page they carry weight, so they are updated by hand as they change rather than dropped.
 
-## Concepts
+**Out of scope.** Per-burn configuration, sign-up or contact forms, live statistics, translations.
 
-- The **Tour page** is the anonymous-reachable capability overview at `/Tour`. Static content;
-  the section owns no domain vocabulary beyond it.
-- The section ships its own layout (`Views/Shared/_TourLayout.cshtml`) and static assets
-  (`wwwroot/` css/js/img, served at `/_content/Humans.Tour/`). The layout's fixed header bar
-  links back to `/` — the page must always offer the way back into Humans.
-- **Entry points.** A signed-out visitor gets a `Tour` link in the top nav (an
-  `ISectionNav` contribution visible only while anonymous) and a "New here?" link on the
-  Welcome landing page (Onboarding's `Views/Welcome/Index.cshtml`, by URL). A signed-in member
-  gets a dashboard action card (an `ISectionMemberDashboard`
-  contribution rendering `TourCardViewComponent` into the `member-dashboard` slot) and no nav slot — the
-  signed-in nav is too busy for one.
-- Photos are event photography reused from the nobodies.team site (same organization).
-- Copy names the event **Elsewhere** only — never "Nowhere" (no legal rights to that name).
+## Invariants
 
-## Data Model
-
-None — content-only section. No tables, no DbContext, no repository, no migrations.
+- **Tour-1.** Anyone can read the page without signing in.
+- **Tour-2.** The page shows no member's data.
+- **Tour-3.** The page names only what Humans can do today.
+- **Tour-4.** The page always offers a way back into Humans.
+- **Tour-5.** The event is called Elsewhere on this page, never "Nowhere": we have no legal right to that name.
+- **Tour-6.** The whole page can be read with JavaScript switched off.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Anonymous visitor | View `/Tour`. |
-| Any authenticated human | Same — the page has no privileged state. |
-
-## Invariants
-
-- The anonymous nav entry uses the shared localized Tour title; the destination page remains English only.
-
-- `/Tour` renders anonymously: `[AllowAnonymous]` at class scope on `TourController`.
-- The page shows no member data and calls no services — `TourController` injects nothing and
-  the view reads no model. Stats in the hero are static marketing copy, not live queries.
-- The nav link is offered only while signed out (`SectionNavTests`); a member reaches the page
-  from the dashboard card the section contributes (`SectionMemberDashboardTests`).
-- The fixed header bar renders on every Tour page with a link back to `/`.
-- All destination-page copy is deliberately hardcoded English, because the audience is external visitors evaluating the platform;
-  the section carries no resource set and binds no localizer.
-- The page degrades to fully visible content without JavaScript: the scroll-animation hidden
-  state applies only under the `tour-js` class the layout's inline script sets. That script is
-  CSP-legal only because `Views/_ViewImports.cshtml` registers `Humans.Base`'s tag helpers,
-  whose `NonceTagHelper` stamps the request nonce on every `<script>`.
-
-The rendered page, its header bar, the inline script's nonce, the Welcome link and the
-dashboard card are pinned by `TourPageRenderTests` in `Humans.Integration.Tests`, a PR check.
+| Anyone, signed in or not | Read the page |
 
 ## Negative Access Rules
 
-- Every actor may view the page — it is fully public by design. The section exposes no write
-  surface at all.
+None. The page is public and nothing on it can be changed.
+
+## Concepts
+
+- **Tour page**: the page at `/Tour`. Visitors reach it from the top menu and the Welcome page; members from a card on their dashboard.
 
 ## Triggers
 
-None — this section is a pure read surface with no side effects.
-
-## Cross-Section Dependencies
-
-None — the project references only `Humans.Base`. The page links to Shell's `/About` by URL;
-no service calls.
+None.
 
 ## Architecture
 
-**Owning services:** None — one anonymous controller over static views.
-**Owned tables:** None.
-**Status:** (A) Migrated — the whole section lives in `src/Sections/Humans.Tour`.
+**Owning services:** none; one controller and static views
+**Owned tables:** none
+**Public interfaces:** none
 
-### Cross-section read interface
+What the code does on purpose, and a change could easily break:
 
-| Read interface | Methods | Notes |
-|---|---|---|
-| — | — | Section is not cross-section-consumed |
+- **Text stays hidden until a script shows it**, but only once that script has run. The script is allowed to run only because `Views/_ViewImports.cshtml` registers Base's tag helpers, which mark it as ours.
+- **The copy is hardcoded in English on purpose.** Its readers are outside visitors.
+
+## Reference
+
+- [Authorization](authorization.md): who may call what

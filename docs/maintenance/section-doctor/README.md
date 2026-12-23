@@ -45,12 +45,12 @@ instruction it followed. This skill outranks a run's own judgment about process.
 | `unattended` | the scheduled daily run: nobody is watching (see Unattended runs); combines with the forms below |
 | `--section=<Name>` | skip the selector, doctor this section (the blocked set still applies) |
 | `--budget=<duration>` | override budget (default 2.5h); wall-clock, checked between items with real `date` reads |
-| `--mutation` | run section-scoped Stryker in the Tests thread (`memory/process/stryker-concurrency-coverage.md`) |
+| `--mutation` | run section-scoped Stryker in the Tests thread (`docs/testing/mutation-testing.md`, *Required settings — `concurrency: 16`, `coverage-analysis: off`*) |
 
 Without `--mutation` there is no mutation half: a run never probes for Stryker, mentions it, or
 records it as skipped. Nothing installs a toolchain; the environment provides the SDK, `dotnet-ef`
 and reforge or it does not. **No compiler is a docs-only run, not a failed one**
-(`memory/process/section-doctor-no-sdk.md`): reading threads run, strikes stay in docs, comments and
+(*Unattended runs* below): reading threads run, strikes stay in docs, comments and
 resx, code findings queue, the run file's header and the PR body say so.
 
 ## Unattended runs
@@ -66,7 +66,12 @@ scheduled run lives here.
   a reason to wait.
 - The section review and the screens look go on the PR (Phases 7b and 7c), and the run stewards
   its own PR (Phase 9).
-- Never stall on a permission prompt: [`unattended-runs-never-prompt`](../../../memory/process/unattended-runs-never-prompt.md).
+- Never stall on a permission prompt: [dispatcher.md](../dispatcher.md#unattended-runs-never-prompt).
+- **No .NET SDK?** The run reads instead: every reading thread, and strikes in docs, comments and
+  resx. Never edit a `.cs` file. Record each compiler-dependent thread as skipped, with the reason,
+  and queue code findings with their evidence for the next run.
+- The branch is `section-doctor/<timestamp>`, which `doctor.py` parses; it wins over a host default
+  such as `claude/*`.
 
 ## Tooling
 
@@ -92,13 +97,15 @@ around.
   Never touch `[DontFix]`.
 - Public-surface additions need Peter; dead-surface deletion is the job (reviewer-gated).
   Retiring or weakening a guardrail — a test under `tests/**/Architecture/`, an analyzer, a
-  baseline, a ratchet — needs Peter's go on a brief (`memory/process/brief-before-retiring-guardrails.md`);
+  baseline, a ratchet — needs Peter's go ([guardrail policy](../../architecture/code-analysis.md#guardrail-policy));
   the reviewer subagent is never that go.
+- **A thread's claim about a type, interface or signature is a hypothesis.** Grep the declaration, not
+  the usage, before striking or rewriting anything on it; threads infer types from variable names.
 - Explicit tagged model on every subagent, a `thread:` marker as its first line, and a
   `doctor.py dispatch-log` entry. Never leave the branch red between commits.
 - **A run touches only:** the section's files (and callers where a play requires), the section's
   `Docs/health.md` and `Docs/debt.yml`, its own `docs/health/runs/<date>-<Section>.md`, the debt
-  ledger that owns a debt it found, and a `memory/` atom it writes. It reads no other section's run
+  ledger that owns a debt it found, and the one home a new rule goes to ([routing order](../../../memory/META.md#where-a-rule-goes)). It reads no other section's run
   files. Never `docs/architecture/maintenance-log.md`, never `docs/architecture/section-conformance.yml`
   (rows change only at Peter's direction; propose in Needs-Peter), never this skill. Scratch lives
   in `$RUNDIR`, outside the tree.
@@ -246,7 +253,7 @@ not run `surface-score` or InspectCode locally.
 **Cache bypass, part of Behavior & bugs in every section with a `Caching*` decorator.** Nothing may
 go around the cache ([design-rules.md](../../architecture/design-rules.md) *Service ownership*);
 no analyzer checks this, because who injects the repository can't tell a harmless reader from a
-stale-cache bug ([`enforcer-must-see-the-bug`](../../../memory/architecture/enforcer-must-see-the-bug.md)),
+stale-cache bug ([`code-analysis.md`, *Guardrail policy*](../../architecture/code-analysis.md#guardrail-policy)),
 so this run does. Read by hand:
 
 1. Every class in the section, other than the inner service the decorator wraps, that injects the
@@ -309,7 +316,7 @@ one verdict, oldest `added:` first:
 `file:line` or a named test that decides it, cited in the log. A row saying "no test pins X" closes
 only by citing the test that now pins X as `Class.Method` — the test's name need not spell X out,
 and a test gaining an assert keeps its name
-([`test-names-one-rule`](../../../memory/code/test-names-one-rule.md)); "unlocalized in every culture" closes only by naming the
+([`design-rules.md`, *Naming*](../../architecture/design-rules.md#naming)); "unlocalized in every culture" closes only by naming the
 keys and the cultures now carrying them; "duplicated in A and B" closes only by reading both sites.
 An absence the run will act on is re-grepped on main, never taken from a thread's `unverified`
 verdict. Anything short of that is *cannot tell*, which is a normal outcome and costs nothing — an
@@ -346,7 +353,7 @@ no other file and no other class, and return the additions as an explicit list (
 finding generalised, before/after). It runs no git command (`rg -n` in place of `git grep`), never
 builds or tests, and returns a summary the main thread ignores in favour of `git diff`. Main
 verifies every addition against the source as it would a review finding
-(`memory/process/review-finding-triage.md`), reverts any that is not a clean instance of a listed
+(`REVIEW.md`, *Triaging findings*), reverts any that is not a clean instance of a listed
 class, and records the kept ones in the run file beside the findings they extend. Judgment strikes
 — `collapse`, `rearch`, any deletion whose safety depends on cross-file context — stay on main.
 
@@ -361,7 +368,7 @@ being written.
 the solution build where there is none) after the last edit the commit carries; the full
 `dotnet test Humans.slnx -v quiet` before each push. A test the run adds is covered only if a CI
 job selects it: `Humans.Integration.Tests` is excluded from CI by design
-(`memory/process/integration-tests-are-not-ci-tests.md`) — a test that must run lives in
+(`docs/architecture/build.md`, *Operations*) — a test that must run lives in
 `tests/Humans.<Section>.Tests/`, and one that runs nowhere is said to run nowhere. Non-mechanical
 changes (deletions beyond plainly-dead code, structural moves) go through the reviewer gate:
 `doctor.py review-pack <Section> "<what>" --finding "<checkpoint entry>"` captures the
@@ -383,8 +390,7 @@ checked.
 greps the exact string repo-wide — abbreviations too — and fixes or enumerates every hit, and
 updates the freshness trigger in the same pass. A delete greps each removed name across `*.cs` and
 `*.md` before it commits, then re-reads the header comment of every file it cut from. A section
-doc opened at all is read end to end against the code; its Cross-Section Dependencies come from the
-`.csproj`, and every line `docs/sections/SECTION-TEMPLATE.md` requires stays. **One home per fact:**
+doc opened at all is read end to end against the code, and every line `docs/sections/SECTION-TEMPLATE.md` requires stays. **One home per fact:**
 when a section doc or `data-access.md` drifts on a duplicated inventory or owner list that the code
 already states, delete the duplicate copy (or keep only the rule and a pointer) instead of refreshing
 prose that will drift again; mechanical trigger-driven doc refreshes belong to `freshness-sweep`.
@@ -416,7 +422,10 @@ header. A ledger entry is prose: no reforge figures, no counts, no line
 numbers.
 
 **Needs-Peter admission test.** An item is admitted only if *two reasonable implementers would do
-different things* **and** *the choice sits inside this section*. One obvious answer: do it. Choice
+different things*, *the choice sits inside this section* **and** *it rests on evidence*: a report, a
+log or audit entry, or a decision that blocks work in hand, named in the item. A gap found only by
+reading the code, with no sign that anyone has met it, is never a question: settle it or drop it.
+One obvious answer: do it. Choice
 in another section: that section's ledger. A finding, not a fork: the findings list. A lesson about this
 skill: never (see "When the skill is wrong").
 
@@ -442,7 +451,7 @@ writes, in this PR:
   like `changed (new)` is fine); `check-run-file` rejects a row with none of them. No cost column, no diff-size block, no line counts, no reforge score: the
   PR carries those. `doctor.py check-run-file <path> --section <X>` says what is missing.
 
-The prose gate runs inside every `doctor.py commit` (`memory/process/no-derived-aggregates-in-docs.md`):
+The prose gate runs inside every `doctor.py commit` ([`META.md`](../../../memory/META.md#writing-any-doc)):
 a typed count of the list beneath it, a parenthesised count, a total row or a count in a heading
 is printed as must-fix, and the run fixes it in its next commit; other numerals near plurals are
 printed as advisory. The gate checks; it never refuses the commit. A count is wrong the first
@@ -452,8 +461,8 @@ time the list changes.
 
 The retro questions in the run file, a paragraph each and no more: what the selector got wrong, what
 was wasted motion, what striking revealed that the assessment missed, what the target diff says.
-A durable project rule is written in this PR as its `memory/` atom plus INDEX line. Lessons about
-this skill are not Needs-Peter items and not atoms; the bar for them is below.
+A durable project rule is written in this PR, in the home `AGENTS.md`'s *When you need a rule* order
+gives it. Lessons about this skill are not Needs-Peter items and not rules; the bar for them is below.
 
 ### Phase 7: PR
 
@@ -552,7 +561,7 @@ The capture tooling is installed once, in `tools/look-audit`: `npm install`, the
 
 **When.** A local capture runs as soon as the PR is up. A run that falls back to the preview
 waits for it: it deploys after the PR's checks pass and no PR event announces it, so the run arms
-one background watcher (`memory/process/ci-events-not-polling.md`) and looks when it reports:
+one background watcher (`.claude/steward.md`, *CI and GitHub traps*) and looks when it reports:
 
 ```bash
 PR=<n>
@@ -626,7 +635,7 @@ the Resume grep gate. Unattended runs skip this; unanswered items carry forward,
 
 Stop working; the worktree stays until the PR is merged or closed, and everything a later session
 needs is derivable from the branch name and the run file. The session that opened the PR tends
-it, under `.claude/steward.md` and `memory/process/review-round-budget.md`; never hand it off.
+it, under `.claude/steward.md`; never hand it off.
 Phase 7c runs here: at once on local demo data, or when its preview watcher reports.
 
 An unattended run adds these limits, lower than the round budget:
@@ -636,7 +645,7 @@ An unattended run adds these limits, lower than the round budget:
 - On each wake read the real `date`. Stop at whichever comes first: three hours after PR creation,
   three Codex review rounds handled, or the PR merged or closed. A round is one Codex review and
   the fix push answering it. Never re-request `@codex review` after a fix push
-  (`memory/process/pr-review-feedback-handling.md`). To stop: unsubscribe, post one PR comment listing what is still open (also added to the
+  (`REVIEW.md`, *Answering findings*). To stop: unsubscribe, post one PR comment listing what is still open (also added to the
   run file's `## Needs Peter`), and end. A quiet PR simply ends at the deadline; nothing is
   scheduled to reach it.
 - Fix only what this run's own diff caused: a finding on a line the run changed, or a CI failure
@@ -648,7 +657,7 @@ fixing the reported line; every push is `doctor.py push` followed by a check tha
 advanced; a thread is resolved only after
 `doctor.py resolve-check <sha>` passes for the commit the reply cites and the named line reads as
 claimed. At the round cap, unfixed findings are listed in the cap comment and the run file's
-`## Needs Peter`, never resolved. No scheduled self check-ins (`memory/process/no-scheduled-pr-checkins.md`).
+`## Needs Peter`, never resolved. No scheduled self check-ins (`.claude/steward.md`, *Who decides*).
 Teardown is `git worktree remove` when the PR is terminal, locally only; a cloud run has nothing to
 tear down.
 

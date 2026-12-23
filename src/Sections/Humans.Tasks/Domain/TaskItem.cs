@@ -9,7 +9,7 @@ internal sealed class TaskItem
 {
     public Guid Id { get; init; }
 
-    /// <summary>A kind some section registers as an owner kind. <c>Team</c> only, for now.</summary>
+    /// <summary>A kind some section registers as an owner kind; only <c>Team</c> owns tasks.</summary>
     public string OwnerKind { get; set; } = string.Empty;
 
     public Guid OwnerId { get; set; }

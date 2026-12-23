@@ -7,7 +7,7 @@
 
 # Scanner — Barcode
 
-Ticket staff decode a stub with a phone camera or laptop webcam without opening the vendor dashboard. [Scanner.md](../Scanner.md) owns access, decoding, client-only history and the read-only boundary. This tool records no admission decision; [Gate](../../../Humans.Gate/Docs/Gate.md) owns admissions.
+Ticket staff decode a stub with a phone camera or laptop webcam without opening the vendor dashboard. The rules are in [Scanner.md](../Scanner.md). This tool records no admission decision; [Gate](../../../Humans.Gate/Docs/Gate.md) owns admissions.
 
 ## User Stories
 

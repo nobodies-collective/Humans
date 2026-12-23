@@ -114,6 +114,10 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    /* Room below the last row for floating chrome (R98); the widget that floats sets the clearance. */
+    padding-bottom: var(--h-floating-clearance, 0);
+    /* The display serif defaults to old-style figures, which read 11 as "II" and 0 as "o" (R99). */
+    font-variant-numeric: lining-nums;
 }
 
 /* --- Typography --- */
@@ -1110,8 +1114,6 @@ body.page-wide .main-content {
     font-size: 0.95rem;
     color: var(--h-aged-ink);
     letter-spacing: 0.01em;
-    /* The display face defaults to old-style digits; a label's digits read as data. */
-    font-variant-numeric: lining-nums;
     margin-bottom: 4px;
 }
 
@@ -3193,6 +3195,12 @@ a.notification-row-line:hover .notification-title {
 body.city-map-fullscreen {
     height: 100vh;
     overflow: hidden;
+    padding-bottom: 0;
+}
+
+/* The map fills the viewport, so its attribution steps above the floating chrome instead (R98). */
+body.city-map-fullscreen .maplibregl-ctrl-bottom-right {
+    margin-bottom: var(--h-floating-clearance, 0);
 }
 
 body.city-map-fullscreen .main-content {
@@ -3350,7 +3358,7 @@ body.city-map-fullscreen main {
     align-items: center;
     width: 100%;
     font-family: var(--h-font-body);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
 }
 
 @media (max-width: 767.98px) {
@@ -3430,7 +3438,7 @@ body.city-map-fullscreen main {
 
 .budget-table {
     font-family: var(--h-font-body);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* ── Heatmap cells (Volunteer Tracking, shift coverage): the soft state fills; a legend swatch takes the
@@ -3717,7 +3725,7 @@ body.city-map-fullscreen main {
     font-weight: 700;
     line-height: 1.05;
     color: var(--h-aged-ink);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
 }
 
 .buy-lines {
@@ -3727,7 +3735,7 @@ body.city-map-fullscreen main {
     margin: 16px 0 0;
     padding-top: 12px;
     border-top: 1px solid var(--h-border-light);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
 }
 
 .buy-lines dt { font-weight: 400; }

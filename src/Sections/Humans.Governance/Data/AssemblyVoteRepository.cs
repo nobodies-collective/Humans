@@ -129,14 +129,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .Where(v => v.Status == AssemblyVoteStatus.Open && v.ClosesAt <= now)
             .ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyList<AssemblyVote>> GetOpenVotesClosingBetweenAsync(
-        Instant from, Instant to, CancellationToken ct = default) =>
-        await WithContextAsync(async ctx => await ctx.AssemblyVotes
-            .AsNoTracking()
-            .Include(v => v.Options)
-            .Where(v => v.Status == AssemblyVoteStatus.Open && v.ClosesAt > from && v.ClosesAt <= to)
-            .ToListAsync(ct), ct);
-
     public async Task<bool> OpenWithRosterAsync(
         AssemblyVote vote, IReadOnlyList<AssemblyVoteRoster> roster, CancellationToken ct = default)
     {
@@ -205,15 +197,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
 
         await ctx.SaveChangesAsync(ct);
     }
-
-    public async Task<IReadOnlyList<AssemblyVoteRoster>> GetRosterNeedingReminderAsync(
-        Guid voteId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.AssemblyVoteRosterEntries
-            .AsNoTracking()
-            .Where(r => r.VoteId == voteId
-                && r.ReminderSentAt == null
-                && !ctx.AssemblyBallots.Any(b => b.RosterId == r.Id))
-            .ToListAsync(ct), ct);
 
     /// <summary>
     /// Writes a member's ballot and its history row. Returns null when the vote is no longer
@@ -295,6 +278,38 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .AsNoTracking()
             .Where(b => b.VoteId == voteId)
             .ToListAsync(ct), ct);
+
+    public async Task DeleteBallotHistoryAsync(Guid voteId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        ctx.AssemblyBallotHistories.RemoveRange(await ctx.AssemblyBallotHistories
+            .Where(h => h.Ballot.VoteId == voteId)
+            .ToListAsync(ct));
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<int> ShredBallotsAsync(Guid voteId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var ballots = await ctx.AssemblyBallots
+            .Include(b => b.History)
+            .Where(b => b.VoteId == voteId)
+            .ToListAsync(ct);
+
+        var emptied = 0;
+        foreach (var ballot in ballots)
+        {
+            ctx.AssemblyBallotHistories.RemoveRange(ballot.History);
+            if (ballot.Choice is null && ballot.Ranking is null) continue;
+
+            ballot.Choice = null;
+            ballot.Ranking = null;
+            emptied++;
+        }
+
+        await ctx.SaveChangesAsync(ct);
+        return emptied;
+    }
 
     /// <summary>
     /// Aggregates over roster and ballot metadata only — <c>Choice</c>/<c>Ranking</c> never

@@ -22,7 +22,9 @@ internal sealed record ShiftBrowsePageRequest(
     IReadOnlyList<Guid>? TagIds,
     string? Sort,
     IReadOnlyList<string>? Periods,
-    ShiftBrowseQueryFlags Flags);
+    ShiftBrowseQueryFlags Flags,
+    IReadOnlyList<int>? AvailableDayOffsets = null,
+    bool AllDates = false);
 
 internal sealed class ShiftBrowsePageBuilder(
     IShiftManagement shiftManagement,
@@ -64,6 +66,11 @@ internal sealed class ShiftBrowsePageBuilder(
             period = null;
         }
 
+        // The viewer's own days are only a default: any date they pick themselves wins.
+        var myDays = request.AvailableDayOffsets ?? [];
+        var canFilterMyDays = myDays.Count > 0 && filterFromDate is null && filterToDate is null;
+        var isMyDaysOnly = canFilterMyDays && !request.AllDates;
+
         var activePeriods = filterDay.HasValue ? [] : ParseActivePeriods(request.Periods, period);
         var allPeriodsSelected = activePeriods.Count == 3 ||
             (activePeriods.Count == 0 && string.IsNullOrEmpty(period));
@@ -92,9 +99,13 @@ internal sealed class ShiftBrowsePageBuilder(
             filterToDate,
             browseFlags), ct);
 
-        var periodFilteredShifts = postFilterByPeriod
-            ? [.. urgentShifts.Where(u => activePeriods.Contains(u.Period))]
+        var dayFilteredShifts = isMyDaysOnly
+            ? [.. urgentShifts.Where(u => myDays.Contains(u.Shift.DayOffset))]
             : urgentShifts;
+
+        var periodFilteredShifts = postFilterByPeriod
+            ? [.. dayFilteredShifts.Where(u => activePeriods.Contains(u.Period))]
+            : dayFilteredShifts;
 
         var activeTagFilter = request.TagIds?.Where(id => id != Guid.Empty).ToList() ?? [];
         var filteredShifts = activeTagFilter.Count > 0
@@ -111,10 +122,10 @@ internal sealed class ShiftBrowsePageBuilder(
         var (userSignupShiftIds, userSignupStatuses) = ResolveActiveStatuses(request.UserSignups.Select(s => (s.ShiftId, s.Status)));
 
         // Pies use the shift list's date window so the percentages match the filter. Each promoted sub-team renders
-        // right after its parent (memory/architecture/display-sort-in-controllers).
+        // right after its parent (docs/architecture/design-rules.md#controllers-services-and-urls).
         var coveragePies = OrderPiesGroupedByParent(
             await shiftManagement.GetDepartmentCoveragePiesAsync(
-                es.Id, filterFromDate, filterToDate, ct: ct));
+                es.Id, filterFromDate, filterToDate, isMyDaysOnly ? myDays : null, ct));
 
         return new ShiftBrowseViewModel
         {
@@ -126,6 +137,10 @@ internal sealed class ShiftBrowsePageBuilder(
             FilterPeriods = [.. activePeriods.Select(p => p.ToString())],
             FilterDay = filterDay.HasValue ? request.Day : null,
             DayOptions = dayOptions,
+            HasMyDays = myDays.Count > 0,
+            CanFilterMyDays = canFilterMyDays,
+            IsMyDaysOnly = isMyDaysOnly,
+            AllDates = request.AllDates,
             UserSignupShiftIds = userSignupShiftIds,
             UserSignupStatuses = userSignupStatuses,
             Departments = departments,

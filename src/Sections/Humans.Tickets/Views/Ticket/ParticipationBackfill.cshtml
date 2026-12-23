@@ -36,7 +36,7 @@
                 else
                 {
                     <div class="row">
-                        <div class="col-sm-6 col-md-4 mb-3">
+                        <div class="col-auto mb-3">
                             <label asp-for="EventSettingsId" class="form-label">Event</label>
                             <select asp-for="EventSettingsId" class="form-select"
                                     asp-items="@(new SelectList(Model.Events, "Id", "EventName"))"></select>

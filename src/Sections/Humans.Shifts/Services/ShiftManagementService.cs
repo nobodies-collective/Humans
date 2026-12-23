@@ -104,7 +104,7 @@ internal sealed class ShiftManagementService(
         entity.IsShiftBrowsingOpen = isShiftBrowsingOpen;
         SetSubPeriods(entity, subPeriods);
         entity.UpdatedAt = clock.GetCurrentInstant();
-        await repo.SaveEventSettingsAsync(entity, EntityMutationMode.Update);
+        await repo.UpdateEventSettingsAsync(entity);
         await auditLogService.LogAsync(
             ShiftsAuditActions.ShiftSettingsUpdated, nameof(EventSettings), eventSettingsId,
             $"Shift settings saved: browsing {(isShiftBrowsingOpen ? "open" : "closed")}, "
@@ -118,7 +118,7 @@ internal sealed class ShiftManagementService(
         var entity = await EnsureKnobsRowAsync(eventSettingsId);
         entity.IsShiftBrowsingOpen = isOpen;
         entity.UpdatedAt = clock.GetCurrentInstant();
-        await repo.SaveEventSettingsAsync(entity, EntityMutationMode.Update);
+        await repo.UpdateEventSettingsAsync(entity);
     }
 
     public async Task<Guid> CreateRotaAsync(CreateRotaInput input, IReadOnlyList<Guid>? tagIds = null)
@@ -161,8 +161,7 @@ internal sealed class ShiftManagementService(
         await EnsureKnobsRowAsync(rota.EventSettingsId);
 
         rota.UpdatedAt = clock.GetCurrentInstant();
-        await repo.SaveRotaAsync(rota, EntityMutationMode.Add,
-            tagIds: tagIds is { Count: > 0 } ? tagIds : null);
+        await repo.AddRotasAsync([(rota, tagIds ?? [])]);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
             $"Created rota for team {rota.TeamId}, visible {rota.IsVisibleToVolunteers}.");
     }
@@ -301,7 +300,7 @@ internal sealed class ShiftManagementService(
         rota.Period = input.Period;
         rota.IsVisibleToVolunteers = input.IsVisibleToVolunteers;
         rota.UpdatedAt = clock.GetCurrentInstant();
-        await repo.SaveRotaAsync(rota, EntityMutationMode.Update, tagIds: input.TagIds);
+        await repo.UpdateRotaAsync(rota, tagIds: input.TagIds);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
             $"Updated rota for team {rota.TeamId}, visible {rota.IsVisibleToVolunteers}.");
 
@@ -509,10 +508,6 @@ internal sealed class ShiftManagementService(
     public async Task<RotaInfo?> GetRotaAsync(Guid rotaId, CancellationToken cancellationToken = default) =>
         (await RotaRows.GetRotaRowsAsync([rotaId], cancellationToken)).SingleOrDefault()?.Rota;
 
-    internal static LocalTime AllDayShiftStartTime => Shift.AllDayWindowStart;
-
-    internal static LocalTime AllDayShiftEndTime => Shift.AllDayWindowEnd;
-
     public async Task<ShiftGenerationResult> CreateBuildStrikeShiftsAsync(ConfigureBuildStrikeStaffingInput input)
     {
         var rota = await repo.GetRotaAsync(input.RotaId, RotaReadShape.None);
@@ -706,7 +701,7 @@ internal sealed class ShiftManagementService(
         if (GetShiftScheduleRefusal(shift.DayOffset, shift.StartTime, shift.Duration, shift.IsAllDay, es) is { } scheduleRefusal)
             return ShiftMutationResult.Failure(scheduleRefusal);
 
-        await repo.SaveShiftAsync(shift, EntityMutationMode.Add);
+        await repo.AddShiftsAsync([shift]);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
             $"Created shift on rota {shift.RotaId}, day {shift.DayOffset}, staffing {shift.MinVolunteers}-{shift.MaxVolunteers}.");
         return ShiftMutationResult.Success("Shift created.", shift.Id);
@@ -743,7 +738,7 @@ internal sealed class ShiftManagementService(
         shift.AdminOnly = input.AdminOnly;
         shift.UpdatedAt = clock.GetCurrentInstant();
 
-        await repo.SaveShiftAsync(shift, EntityMutationMode.Update);
+        await repo.UpdateShiftAsync(shift);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
             $"Updated shift on rota {shift.RotaId}, day {shift.DayOffset}, staffing {shift.MinVolunteers}-{shift.MaxVolunteers}.");
         var staffing = await repo.GetShiftAsync(shift.Id, ShiftReadShape.ShiftSignups);
@@ -785,7 +780,8 @@ internal sealed class ShiftManagementService(
         LocalDate? startDate = null, LocalDate? endDate = null,
         ShiftPeriod? period = null,
         BuildSubPeriod? subPeriod = null,
-        bool includeRestricted = false, CancellationToken ct = default)
+        bool includeRestricted = false,
+        IReadOnlyCollection<int>? onlyDayOffsets = null, CancellationToken ct = default)
     {
         var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return [];
@@ -819,6 +815,7 @@ internal sealed class ShiftManagementService(
         var now = clock.GetCurrentInstant();
         var urgentShifts = shifts
             .Where(s => s.Shift.GetAbsoluteEnd(es) > now)
+            .Where(s => onlyDayOffsets is not { Count: > 0 } || onlyDayOffsets.Contains(s.Shift.DayOffset))
             .Select(s => ToUrgentShiftInfo(s, es, teamLookup))
             .Where(u => u.UrgencyScore > 0)
             .OrderByDescending(u => u.UrgencyScore)
@@ -1016,6 +1013,7 @@ internal sealed class ShiftManagementService(
         Guid eventSettingsId,
         LocalDate? fromDate = null,
         LocalDate? toDate = null,
+        IReadOnlyCollection<int>? onlyDayOffsets = null,
         CancellationToken ct = default)
     {
         var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
@@ -1045,6 +1043,8 @@ internal sealed class ShiftManagementService(
 
             foreach (var (shift, confirmed) in row.Shifts.Where(s => !s.Shift.AdminOnly).Select(s => (s.Shift, s.ConfirmedCount)))
             {
+                if (onlyDayOffsets is { Count: > 0 } && !onlyDayOffsets.Contains(shift.DayOffset)) continue;
+
                 if (fromDate is not null || toDate is not null)
                 {
                     var shiftDate = es.GateOpeningDate.PlusDays(shift.DayOffset);
@@ -1630,7 +1630,7 @@ internal sealed class ShiftManagementService(
         var now = clock.GetCurrentInstant();
         var created = new EventSettings { Id = eventSettingsId, CreatedAt = now, UpdatedAt = now };
         SetSubPeriods(created, starts ?? BuildSubPeriodStarts.Default);
-        await repo.SaveEventSettingsAsync(created, EntityMutationMode.Add);
+        await repo.AddEventSettingsAsync(created);
         return created;
     }
 

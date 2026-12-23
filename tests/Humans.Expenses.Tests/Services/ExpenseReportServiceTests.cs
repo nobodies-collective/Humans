@@ -2413,7 +2413,7 @@ public sealed class ExpenseReportServiceTests
     [HumansFact]
     public async Task SaveSubmitterIbanAsync_OnBehalf_AuditsUnmaskedIban()
     {
-        // memory/code/audit-pii-subject-allowed.md: the entry's subject is the member, so the
+        // src/Sections/Humans.Audit/Docs/Audit.md#invariants: the entry's subject is the member, so the
         // account number belongs in it — tracing a wrongly-typed IBAN needs the value typed.
         var (_, category) = SetupActiveYear();
         var member = Guid.NewGuid();

@@ -27,7 +27,11 @@ Queue the invitation to your own notification address and follow its protected p
 
 ## Functional Contract
 
-[Surveys invariants](../Surveys.md#invariants) owns status-independent preview access, conditional-question inspection, disabled submission, culture resolution, signed-token lifetime and side effects. [Routing](../Surveys.md#routing) lists the Preview GETs and email POST; signed links still require ordinary Preview authorization after redirect.
+- Every question is shown, including those a show-if condition would hide, and the final Submit button is disabled.
+- The preview email goes only to the person asking, at their own notification address. Without an address it is refused.
+- Its link works for seven days and opens the preview in the language of the email. It is a different kind of link from an invitation and cannot be used to answer.
+
+[Surveys invariants](../Surveys.md#invariants) owns what a preview may record, and [Negative Access Rules](../Surveys.md#negative-access-rules) who may open one. [Routing](../routing.md) lists the Preview GETs and email POST; signed links still require ordinary Preview authorization after redirect.
 
 ## Related Features
 

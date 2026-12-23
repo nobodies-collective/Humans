@@ -58,12 +58,19 @@ internal sealed class CampService(
     async Task<Guid> ICampSeeding.CreateCampForSeedAsync(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         bool isSwissCamp, int timesAtNowhere, CampSeasonData seasonData, Guid eventSettingsId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Guid? plannedId)
     {
+        if (plannedId is { } id && await _repo.GetByIdAsync(id, cancellationToken) is { } existing)
+        {
+            await _systemTeamSync.SyncMembershipForUserAsync(
+                existing.CreatedByUserId, SystemTeamType.BarrioLeads, cancellationToken);
+            return id;
+        }
+
         var camp = await CreateCampCoreAsync(
             createdByUserId, name, contactEmail, contactPhone,
             webOrSocialUrl: null, links: [], isSwissCamp, timesAtNowhere,
-            seasonData, historicalNames: [], eventSettingsId, cancellationToken);
+            seasonData, historicalNames: [], eventSettingsId, cancellationToken, plannedId);
         return camp.Value?.Id ?? throw new InvalidOperationException("Camp seed registration was refused.");
     }
 
@@ -146,7 +153,6 @@ internal sealed class CampService(
 
         var eeStartDate = activeEvent.GateOpeningDate.PlusDays(offset);
         var camps = await GetCampsForEventAsync(activeEvent.Id, ct);
-        var visible = await GetVisibleCampingAsync(activeEvent.Id, ct);
         return [.. camps
             .SelectMany(camp => camp.Seasons)
             .SelectMany(season => season.ActiveMembers
@@ -154,8 +160,7 @@ internal sealed class CampService(
                 .Select(member => new EarlyEntryGrant(
                     member.UserId,
                     eeStartDate,
-                    visible.GetValueOrDefault(member.UserId)?.CampId == season.CampId
-                        ? $"Camp: {season.Name}" : "Camp")))];
+                    $"Camp: {season.Name}")))];
     }
 
     public (int Year, Guid? EventSettingsId) GetActiveEvent()
@@ -177,6 +182,15 @@ internal sealed class CampService(
     /// <inheritdoc />
     public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
         _repo.GetActiveLeadUserIdsAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default)
+    {
+        var camps = await _repo.GetAllAsync(cancellationToken);
+        var roles = await GetRoleProjectionForYearsAsync(
+            [.. camps.SelectMany(camp => camp.Seasons).Select(season => season.Year).Distinct()],
+            cancellationToken);
+        return [.. camps.Select(camp => CreateCampInfo(camp, roles: roles))];
+    }
 
     /// <inheritdoc />
     public Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken cancellationToken = default) =>
@@ -1261,7 +1275,7 @@ internal sealed class CampService(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         string? webOrSocialUrl, List<CampLink>? links, bool isSwissCamp, int timesAtNowhere,
         CampSeasonData seasonData, List<string>? historicalNames, Guid eventSettingsId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, Guid? plannedId = null)
     {
         var targetEvent = (await GetRegistrationByEventAsync(cancellationToken))
             .FirstOrDefault(r => r.EventSettingsId == eventSettingsId);
@@ -1293,7 +1307,7 @@ internal sealed class CampService(
         var now = _clock.GetCurrentInstant();
         var camp = new Camp
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             Slug = slug,
             ContactEmail = contactEmail,
             ContactPhone = contactPhone,

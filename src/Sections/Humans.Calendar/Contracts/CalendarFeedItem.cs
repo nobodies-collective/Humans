@@ -2,7 +2,7 @@ using NodaTime;
 
 namespace Humans.Calendar.Contracts;
 
-/// <summary>One VEVENT in a member's personal feed.</summary>
+/// <summary>One item contributed to a personal feed or the community calendar.</summary>
 /// <remarks>
 /// <paramref name="Uid"/> must stay stable across fetches so clients update rather than duplicate,
 /// e.g. <c>shift-{signupId}@humans.nobodies.team</c>. <paramref name="Source"/> is the contributing section,

@@ -59,6 +59,15 @@
   <data name="Shifts_AllDepartments" xml:space="preserve"><value>All Departments</value></data>
   <data name="Shifts_DayFilter_Label" xml:space="preserve"><value>Day</value></data>
   <data name="Shifts_DayFilter_AllDays" xml:space="preserve"><value>All Days</value></data>
+  <data name="Shifts_MyDays_GroupLabel" xml:space="preserve"><value>Which dates to show</value></data>
+  <data name="Shifts_MyDays_Mine" xml:space="preserve"><value>My days</value></data>
+  <data name="Shifts_MyDays_AllDates" xml:space="preserve"><value>All dates</value></data>
+  <data name="Shifts_MyDays_Showing" xml:space="preserve"><value>Showing shifts on the days you marked as available.</value></data>
+  <data name="Shifts_MyDays_Change" xml:space="preserve"><value>Change my days</value></data>
+  <data name="Shifts_MyDays_Prompt" xml:space="preserve"><value>Mark the days you're available, and this page starts with shifts on those days.</value></data>
+  <data name="Shifts_MyDays_Mark" xml:space="preserve"><value>Mark my days</value></data>
+  <data name="Shifts_MyDays_NoMatch" xml:space="preserve"><value>No shifts match on the days you marked.</value></data>
+  <data name="Shifts_MyDays_ShowAllDates" xml:space="preserve"><value>Show all dates</value></data>
   <data name="Shifts_PieCoverage_RowAria" xml:space="preserve"><value>Department coverage pies — click a pie to filter the page</value></data>
   <data name="Shifts_PieCoverage_Aria" xml:space="preserve"><value>{0}: {1}% covered, {2} of {3} hours</value></data>
   <data name="Shifts_PieCoverage_Title" xml:space="preserve"><value>{0} — {1} h / {2} h ({3}%)</value></data>
@@ -392,9 +401,11 @@
   <data name="Shifts_Bail_AlreadyBailed" xml:space="preserve"><value>This signup has already been bailed.</value></data>
   <data name="Shifts_Signup_AlreadySignedUp" xml:space="preserve"><value>Already signed up for this shift.</value></data>
   <data name="Shifts_Signup_ShiftNotFound" xml:space="preserve"><value>Shift not found.</value></data>
+  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>You cannot sign up for a shift that has already ended.</value></data>
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>Shift browsing is not currently open.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>This shift is restricted to coordinators and admins.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Early entry signups are closed.</value></data>
+  <data name="Shifts_EndedBadge" xml:space="preserve"><value>Ended</value></data>
   <data name="Shifts_Signup_AtCapacity" xml:space="preserve"><value>This shift is at capacity.</value></data>
   <data name="Shifts_Signup_RotaNotFound" xml:space="preserve"><value>Rota not found.</value></data>
   <data name="Shifts_Signup_RangeEmpty" xml:space="preserve"><value>No shifts found in the specified date range.</value></data>

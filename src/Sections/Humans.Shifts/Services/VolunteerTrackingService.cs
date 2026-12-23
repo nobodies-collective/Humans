@@ -45,7 +45,34 @@ internal sealed class VolunteerTrackingService(
         return [.. all
             .Where(g => g.AvailableDayOffsets.Contains(dayOffset))
             .Select(availability => new GeneralAvailabilitySnapshot(
-                availability.UserId))];
+                availability.UserId, availability.Id))];
+    }
+
+    public async Task<IReadOnlyList<DayHeadcount>> GetExpectedOnSiteAsync(
+        Guid eventSettingsId, CancellationToken ct = default)
+    {
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
+        if (es is null) return [];
+
+        var available = (await trackingRepo.GetAvailabilityForEventAsync(es.Id, ct: ct))
+            .SelectMany(g => g.AvailableDayOffsets.Select(day => (Day: day, g.UserId)));
+        var confirmed = (await shiftManagement.GetConfirmedShiftsInRangeAsync(
+                es.Id, es, es.GateOpeningDate.PlusDays(es.BuildStartOffset),
+                es.GateOpeningDate.PlusDays(es.StrikeEndOffset), departmentId: null, ct))
+            .Select(s => (Day: OffsetOf(es, s.StartsAtUtc.InZone(es.TimeZone).Date), s.UserId));
+        var notAttending = (await tickets.GetAllParticipationsAsync(ct))
+            .Where(p => p.EventSettingsId == es.Id && p.Status == ParticipationStatus.NotAttending)
+            .Select(p => p.UserId)
+            .ToHashSet();
+
+        var humansByDay = available.Concat(confirmed)
+            .Where(x => !notAttending.Contains(x.UserId))
+            .Distinct()
+            .CountBy(x => x.Day)
+            .ToDictionary();
+
+        return [.. Enumerable.Range(es.BuildStartOffset, es.StrikeEndOffset - es.BuildStartOffset + 1)
+            .Select(day => new DayHeadcount(day, humansByDay.GetValueOrDefault(day)))];
     }
 
     public async Task<bool> SetDayAvailabilityAsync(

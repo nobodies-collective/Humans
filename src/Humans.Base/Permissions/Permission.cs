@@ -14,6 +14,8 @@ namespace Humans.Permissions.Contracts;
 /// <param name="AdminRoles">System roles that hold it on every owner. Admin always does.</param>
 /// <param name="Resource">The declaring section's resource marker, which holds <paramref name="Title"/> and
 /// <paramref name="Blurb"/> in every culture. Whoever shows them localizes through it.</param>
+/// <param name="Noun">Resource key (in <paramref name="Resource"/>) of the localized name of the key's noun, shown when
+/// several keys share a noun on one grid. Null falls back to the noun in the key.</param>
 public sealed record Permission(
     string Key,
     string Title,
@@ -21,4 +23,5 @@ public sealed record Permission(
     IReadOnlyList<string> OwnerKinds,
     bool TopLevelOnly,
     IReadOnlyList<string> AdminRoles,
-    Type Resource);
+    Type Resource,
+    string? Noun = null);

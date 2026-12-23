@@ -38,7 +38,7 @@ The section exposes no entity-returning reads — external consumers call
 `GetTeamAsync` / `GetTeamBySlugAsync` (`TeamInfo`), `GetUserTeamMembershipsAsync`
 (`UserTeamMembershipInfo`), and `GetTeamsWithParentsAsync` (`TeamInfo`); no
 entity type crosses the section boundary. Teams declares its
-`Teams.Manage` and `EarlyEntry.Manage` permissions in `Section.cs`; Permissions' handler checks them.
+`Team.Manage` and `EarlyEntry.Manage` permissions in `Section.cs`; Permissions' handler checks them.
 
 Teams is an `IEarlyEntryProvider` (role-gated team early entry,
 cantina-style). `ITeamRepository` has an EE-grant surface
@@ -78,6 +78,8 @@ Repository: `ITeamRepository`.
 | TeamJoinRequestStateHistories | R/W |
 | TeamEarlyEntryGrants | R/W |
 | GoogleSyncOutboxEvents | W via `IGoogleSyncOutboxService` (not the Teams repo) |
+
+Files: `IFileStorage` under `uploads/teams/{teamId}/` (page images, R/W); the folder is the list.
 
 Cross-section calls via `IAuditLogService`, `INotificationEmitter`,
 `ISystemRoleService` (the caller's Admin and Teams Admin checks); lazy-resolved via `IServiceProvider` for

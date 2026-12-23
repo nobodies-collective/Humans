@@ -61,7 +61,7 @@ public sealed class TasksMcpToolTests
     }
 
     private TasksMcpKit NewKit() => new(
-        _kit.Service, _kit.Teams, _kit.Settings, _kit.Users);
+        _kit.Service, _kit.Settings, _kit.Users);
 
     private TasksTool Reads() => new(NewKit(), _kit.Service);
 

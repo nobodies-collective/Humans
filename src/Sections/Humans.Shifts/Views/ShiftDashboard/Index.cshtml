@@ -194,6 +194,8 @@
         </div>
     </div>
 
+    @await Html.PartialAsync("_ExpectedOnSite", (Model.ExpectedOnSite, Model.EventSettings))
+
     @await Html.PartialAsync("_StaffingChart", (Model.StaffingData, "dashboardStaffingChart"))
 
     @await Html.PartialAsync("_StaffingHoursChart", (Model.StaffingHours, "dashboardStaffingHoursChart"))

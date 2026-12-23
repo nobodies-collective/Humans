@@ -31,8 +31,8 @@ outside Settings writes them. Each writes one `IAuditLogService` entry
 | `settings_events` | R/W (`GetActiveEventSettings` / `GetEventSettingsByIdAsync` / `GetAllEventSettingsAsync` on the cross-section interface; `SaveEventSettingsAsync`, `ActivateEventSettingsAsync` on `ISettingsWriteService`; `CreateActiveEventAsync` on `IEventSettingsSeeding`) |
 
 The table's row rules (one active row, ordered windows, early-entry range,
-representable dates, no overlaps) are service-enforced, never DB constraints
-(`memory/architecture/db-enforcement-minimal.md`); [`Settings.md`](Settings.md)
+no overlaps) are service-enforced, never DB constraints
+(`docs/architecture/design-rules.md`, *Storage rules*); [`Settings.md`](Settings.md)
 states them.
 
 ### CachingSettingsService (Singleton, decorator of `ISettingsWriteService`)

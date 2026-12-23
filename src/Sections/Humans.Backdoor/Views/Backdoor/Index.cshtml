@@ -109,7 +109,7 @@ else
             <form asp-action="Create" method="post" class="row g-2 align-items-end">
                 @if (Model.EligibleUsers.Count > 0)
                 {
-                    <div class="col-md-4">
+                    <div class="col-auto">
                         <label class="form-label" for="ownerUserId">Owner</label>
                         <select class="form-select" id="ownerUserId" name="ownerUserId">
                             <option value="">Me</option>
@@ -120,12 +120,12 @@ else
                         </select>
                     </div>
                 }
-                <div class="col-md-5">
+                <div class="col-auto">
                     <label class="form-label" for="label">@Localizer["Backdoor_Label"]</label>
-                    <input class="form-control" id="label" name="label" maxlength="100" required
+                    <input class="form-control" id="label" name="label" size="40" maxlength="100" required
                            placeholder="@Localizer["Backdoor_LabelPlaceholder"]" />
                 </div>
-                <div class="col-md-3">
+                <div class="col-auto">
                     <button type="submit" class="btn btn-primary w-100">
                         <i class="fa-solid fa-plus me-1"></i>@Localizer["Backdoor_Create"]
                     </button>

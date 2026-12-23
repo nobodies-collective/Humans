@@ -51,6 +51,8 @@ Humans.Development/
 │   └── README.md
 └── Docs/
     ├── Development.md         # Section invariants
+    ├── data-model.md          # The demo ledger
+    ├── data-access.md         # What it uses from other sections
     ├── authorization.md       # Route → policy table
     ├── debt.yml               # Section debt ledger
     └── health.md              # This file
@@ -87,8 +89,7 @@ Humans.Development/
 
 ### 6. Deliberately not done
 
-- **No caching decorator.** The section owns no data.
-- **No repository.** No tables to guard.
+- **No caching decorator.** The section owns only the demo ledger, read once per run.
 - **Reference localization.** `DevelopmentResource` supplies tab labels and controls. Examples and source documents retain their original text.
 - **No `Humans.Infrastructure` reference.** All writes flow through other sections' service
   interfaces or contracts leaves.
@@ -97,8 +98,7 @@ Humans.Development/
   `consent_records.user_agent`.
 - **No generalisation of the Production controller-exclusion provider to cover
   `DevSeedController`.** Carried G0-audit deviation (gap #4); behavioural.
-- **No second copy of the dependency list.** `Development.md`'s Cross-Section Dependencies table
-  is the only one; `Contracts/README.md` and the csproj point at it.
+- **No second copy of the dependency list.** [`data-access.md`](data-access.md) holds the only one.
 
 ### Load-bearing weirdness
 

@@ -63,7 +63,6 @@ internal sealed class GovernanceController(
             AsociadoCount = data.AsociadoCount,
             BoardMemberIds = OrderByOffice(data.BoardMemberIds, positions, boardInfos),
             BoardPositions = positions,
-            OpenVotes = [.. data.OpenVotes.OrderBy(v => v.ClosesAt)],
             UnvotedApplicationCount = data.UnvotedApplicationCount,
             YourAccess = [.. data.YourAccess.OrderBy(a => a.Body)],
             UpcomingAssemblies = [.. upcomingAssemblies.Select(a => new AssemblyVotingViewModel(a, AssemblyVoteSteps.For(a, myVotes)))],

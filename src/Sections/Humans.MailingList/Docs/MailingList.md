@@ -6,69 +6,72 @@
   segmentation counting rules and the AdminOnly gate.
 -->
 
-# Mailing List — Section Invariants
+# Mailing List
 
-The vendor-neutral home for mailing-list audiences. `Humans.MailerLite` is the provider adapter behind it.
+## Purpose
 
-## Concepts
+Mailing List decides who belongs on which mailing list. It works out groups of humans, such as ticket holders without a shift, that an outside mailing service can write to. It also shows Admins how many accounts have a profile, a ticket, both or neither.
 
-- **Audience** — a code-defined list of humans (`AudienceBase` subclass) with a stable `Key`. Providers mirror each one into their own list; MailerLite maps keys to `"Humans - "` groups. The audiences: `ticket-no-shifts`, `has-shift` (plus `-setup`, `-event`, `-strike` by period), `has-ticket`, `marketing`, `marketing-no-ticket`.
-- **Current-event ticket holder** — a matched attendee, Valid or CheckedIn, on an order for the active vendor event (`CurrentEventTicketHolders`, the one definition every ticket audience reads).
-- **Audience segmentation** — every account counted by whether it has a profile and whether it holds a matched ticket, optionally for one ticket-purchase year: totals for with profile, with ticket, both and neither.
-- **Provider adapter** — a vendor section that pushes audiences to an outside mailing service. MailerLite is the only one; it stays its own project ([`vendor-connectors-own-sections`](../../../../memory/architecture/vendor-connectors-own-sections.md)).
+**What good looks like.** A newsletter reaches the people it is meant for and nobody who asked to be left alone. A list is right each time it is sent out, without anyone keeping it up by hand.
 
-## Routing
+**Deliberate choices.** The rules live here and not with the mailing service, so changing service does not change who is on a list. Nobody can add or remove a person from a list by hand; what the person did and chose decides it.
 
-- `/MailingList/Admin/Audience` — audience segmentation, filterable by `?year=`.
+**Out of scope.** Sending lists to the mailing service (MailerLite), people's message preferences and our own emails (Email), and announcements inside Humans.
+
+## Invariants
+
+- **MailingList-1.** Someone who opted out of marketing messages is on no list, whatever the list is for.
+- **MailingList-2.** Someone who asked for their account to be deleted is on no list while they wait.
+- **MailingList-3.** The two marketing lists hold only people who opted in; having chosen nothing is not enough for those.
+- **MailingList-4.** A ticket counts for a list only when the person is a matched attendee with a valid or used ticket for the current event; having paid for someone else's ticket does not count.
+- **MailingList-5.** A shift counts for a list while the signup is pending or confirmed, not when it was refused, bailed, cancelled or missed.
+- **MailingList-6.** The Admin overview counts each account once, and there buying a ticket counts as well as holding one.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Admin | View audience segmentation |
-
-## Invariants
-
-- Every audience excludes humans who **explicitly opted out** of Marketing and humans waiting out their deletion grace period, whatever the provider. Applied once in `AudienceBase.ComputeMemberUserIdsAsync` after the subclass computes its raw set. No Marketing preference, or opted in, is kept. Pinned by `AudienceBaseTests`.
-- `marketing` and `marketing-no-ticket` keep explicit opt-ins only; no Marketing preference is excluded.
-- Shift audiences count Pending and Confirmed signups (`ShiftUserSummary.HasShift`); Refused, Bailed, Cancelled and NoShow don't. Setup is the Build period.
-- Audience keys are stable: providers key their sync state by them. The key list and its order are pinned by `MailingListServiceTests.GetAudiences_RegisteredSection_ListsStableKeysInPushOrder`.
-- `GetMemberUserIdsAsync` throws `KeyNotFoundException` for an unknown key.
-- Segmentation counts orders with either a matched buyer or a matched attendee, in both ticket counts and available purchase years. Wholly unmatched orders add no filter years.
-- Year filtering uses UTC purchase dates and counts each matched account once.
-- The service returns aggregates unsorted; the controller orders available years newest first.
-- Breakdown progress widths use invariant decimal points in CSS under every culture (pinned by `AudienceViewTests`).
-- A cancelled request propagates rather than becoming an error redirect.
+| Admin | See the overview of accounts by profile and ticket, for all time or one year of ticket purchases |
 
 ## Negative Access Rules
 
-- Board, UsersAdmin and every other non-Admin role **cannot** open `/MailingList/Admin/*`.
+- The Board, a Users Admin and every other role besides Admin **cannot** open the overview.
+
+## Concepts
+
+- **Audience**: one list, defined by a rule:
+
+  | Audience | Who |
+  |---|---|
+  | `has-ticket` | Ticket holders of the current event |
+  | `ticket-no-shifts` | Those of them without a shift |
+  | `has-shift` | People with a shift |
+  | `has-shift-setup`, `has-shift-event`, `has-shift-strike` | People with a shift in that period |
+  | `marketing` | People who opted in to marketing |
+  | `marketing-no-ticket` | Those of them without a ticket |
+
+- **Provider**: the section that copies audiences to an outside mailing service. MailerLite is the only one.
 
 ## Triggers
 
-None — this section only computes; providers push.
-
-## Cross-Section Dependencies
-
-- **Users**: `IUserService.GetAllUserInfosAsync` — every account and whether it has a profile; `GetUserInfosAsync` — pending deletions in an audience.
-- **Tickets**: `ITicketService.GetTicketOrdersAsync` — orders with their matched buyer and attendees.
-- **Shifts**: `IShiftView.GetUsersAsync` — cached per-user shift signups.
-- **Email**: `ICommunicationPreferenceService.GetPreferencesForCategoryAsync` — the Marketing preferences.
+None. Audiences are worked out when MailerLite asks for them.
 
 ## Architecture
 
-**Owning services:** `MailingListService`, `AudienceSegmentationService`
-**Owned tables:** None — orchestrator. Audiences are defined in code and computed on demand, so nothing needs persisting.
-**Status:** (A) Migrated — new section, moved out of Users (peterdrier/Humans#2879, 2026-12-11).
+**Owning services:** `MailingListService` (audiences), `AudienceSegmentationService` (the overview at `/MailingList/Admin/Audience`)
+**Owned tables:** None: orchestrator over Users, Tickets, Shifts and Email.
+**Caching:** none; the sections it reads already answer from memory.
 
-### Public contract
+| Public interface | For |
+|---|---|
+| `IMailingListService` | MailerLite: the audiences and who is in each |
 
-| Public interface | Methods | Notes |
-|---|---:|---|
-| `IMailingListService` | 2 | `GetAudiences`, `GetMemberUserIdsAsync`. Consumed by MailerLite. |
-| `IMailingListWrite` | — | — |
+What the code does on purpose, and a change could easily break:
 
-- Services live in `src/Sections/Humans.MailingList/Services/`; no repository, no DbContext.
-- **Decorator decision** — no caching decorator. Rationale: admin-only callers; every read is already served from its owner's cache.
-- **Cross-section calls** — `IUserService`, `ITicketService`, `IShiftView`, `ICommunicationPreferenceService`.
-- **No resource set** — the only page is admin-only ([`localization-admin-exempt`](../../../../memory/code/localization-admin-exempt.md)).
+- **An audience's key can never change.** The provider remembers its lists by it.
+- **The opt-out and deletion rules are applied in one place**, `AudienceBase`, after each audience has worked out its people. A new audience must build on it.
+
+## Reference
+
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which service reads which other sections

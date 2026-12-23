@@ -56,9 +56,6 @@ internal sealed record CronJob(
     public Instant? NextAfter(Instant after) =>
         Schedule?.GetNextOccurrence(after.ToDateTimeUtc()) is { } next ? Instant.FromDateTimeUtc(next) : null;
 
-    /// <summary>Whether the schedule fell due in (<paramref name="from"/>, <paramref name="to"/>].</summary>
-    public bool FellDueBetween(Instant from, Instant to) => NextAfter(from) is { } next && next <= to;
-
     /// <summary>Sorts the job into an agenda view from its runs in the week after <paramref name="from"/>.</summary>
     public CronTiming Timing(Instant from, DateTimeZone zone)
     {

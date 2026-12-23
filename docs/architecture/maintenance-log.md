@@ -2,7 +2,7 @@
 
 Tracks when recurring maintenance jobs last ran.
 
-**The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log ([`maintenance-log-update`](../../memory/process/maintenance-log-update.md)).
+**The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log.
 
 **Notes are one line: current state + links.** Run narrative belongs in the run's PR body (or the
 job's own per-run file, e.g. `docs/health/runs/`) — never in this table. A job that opens no PR
@@ -12,15 +12,16 @@ skips its bump, so Last Run means the last run that left something behind.
 |---------|----------|----------|---------|-------|
 | Dependency upgrades | 2026-12-20 | 2026-12-27 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers vendored front-end libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last (2026-12-20): MailKit, Google.Apis.Auth, Roslynator, pretix 2026.9.4; most other bumps under 3 days old. |
 | Section doctor | see `docs/health/runs/` | — | Mon, Tue, Thu, Fri | [`section-doctor/README.md`](../maintenance/section-doctor/README.md); each run writes `docs/health/runs/<date>-<Section>.md` and never this log. |
-| Freshness sweep | 2026-12-02 | 2026-12-09 | Weekly (Wed) | [`freshness-sweep/README.md`](../maintenance/freshness-sweep/README.md); report at `docs/freshness/last-report.md`. |
+| Freshness sweep | 2026-12-20 | 2026-12-27 | Weekly (Wed) | [`freshness-sweep/README.md`](../maintenance/freshness-sweep/README.md); report at `docs/freshness/last-report.md`. 2026-12-20: 72 entries; reforge-history, dev-stats and dev-stats-json skipped (tooling). |
 | Drift radar | 2026-12-12 | 2026-12-19 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. Last: peterdrier/Humans#3137 (signed-in id guard answers four ways). |
 | Reality check | — | 2027-01-02 | Monthly (first Sat); quarterly items Jan/Apr/Jul/Oct | [`reality-check.md`](../maintenance/reality-check.md); first run pending. |
-| Issue drain | 2026-12-20 | 2026-12-21 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-20: Monday shifts digest in the bell for department coordinators and Shifts Admins (nobodies-collective/Humans#162); CI-red issue closed as fixed. |
-| Debt review | 2026-12-20 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: nobodies-collective/Humans#1414 (12 kept, 0 repaired, 0 reverted). |
+| Issue drain | 2026-12-22 | 2026-12-23 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-22: ended shifts show no sign-up button, Store billing prefill and retention (nobodies-collective/Humans#1481, nobodies-collective/Humans#1191, nobodies-collective/Humans#1190). |
+| Debt review | 2026-12-23 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: nobodies-collective/Humans#1486 (14 kept, 3 repaired, 0 reverted). |
 | Questions for Peter | 2026-12-19 | 2026-12-20 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-19: work group members read closed survey results (all), jQuery validation stack replaced, lining digits in labels; Didit, budget event id, key scopes and SPF headers left as to-dos. |
-| Debt sweep (Codex nightly) | 2026-12-12 | 2026-12-13 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
+| Debt sweep (Codex nightly) | 2026-12-22 | 2026-12-23 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
 | Prod triage | — | — | Every 6 hours | [`prod-triage.md`](../maintenance/prod-triage.md); production logs through the Humans MCP server. Files issues, opens no PR, so never bumps this row. |
 | Flaky tests | — | 2026-12-21 | Weekly (Mon) | [`flaky-tests.md`](../maintenance/flaky-tests.md); report in the open `flaky-tests` tracker issue. First run pending. |
+| Section docs trim | — | 2026-12-27 | Weekly (Sun) | [`section-docs.md`](../maintenance/section-docs.md); first run pending. |
 
 ## Section Refactor History
 

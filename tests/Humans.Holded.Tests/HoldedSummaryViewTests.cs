@@ -90,7 +90,7 @@ public sealed class HoldedSummaryViewTests
         var html = writer.ToString();
 
         html.Should().Contain("Skipped nightly syncs").And.Contain(entry.Description)
-            .And.Contain("Holded nightly sync").And.Contain("2026-12-03");
+            .And.Contain("Holded nightly sync").And.Contain("datetime=\"2026-12-03T03:00:00Z\"");
         await viewer.Received(1).GetFilteredAsync(HoldedAuditActions.SyncSubjectType, null, null,
             Arg.Is<IReadOnlyList<string>?>(names => names != null
                 && names.SequenceEqual(new[] { HoldedAuditActions.HoldedNightlySyncSkipped.Name })),

@@ -359,9 +359,6 @@
   <data name="Governance_Votes_Kind_RankedChoice" xml:space="preserve">
     <value>Voto in ordine di preferenza</value>
   </data>
-  <data name="Governance_Votes_ClosesAt" xml:space="preserve">
-    <value>Si chiude il {0}</value>
-  </data>
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Chiusa il {0}</value>
   </data>
@@ -409,6 +406,9 @@
   </data>
   <data name="Governance_Votes_Choice_Abstain" xml:space="preserve">
     <value>Astensione</value>
+  </data>
+  <data name="Governance_Votes_ChoiceShredded" xml:space="preserve">
+    <value>Hai votato. La tua scelta non viene più conservata.</value>
   </data>
   <data name="Governance_Votes_Choice_Ranked" xml:space="preserve">
     <value>In ordine di preferenza</value>
@@ -725,21 +725,6 @@
 &lt;p&gt;Grazie per il tuo impegno!&lt;br/&gt;Il team di Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
-  <data name="Governance_Email_AssemblyVoteOpened_Subject" xml:space="preserve"><value>È aperta una votazione: {0}</value><comment>{0} = vote title</comment></data>
-  <data name="Governance_Email_AssemblyVoteOpened_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
-&lt;p&gt;Ciao {0},&lt;/p&gt;
-&lt;p&gt;È aperta una votazione nell'Assemblea Generale. Si chiude il &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-{4}
-&lt;p&gt;&lt;a href="{3}"&gt;Vota ora&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Grazie,&lt;br/&gt;Il Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = vote title, {2} = closing time, {3} = vote URL, {4} = indicative-ballot note HTML, empty when official</comment></data>
-  <data name="Governance_Email_AssemblyVoteReminder_Subject" xml:space="preserve"><value>La votazione si chiude a breve: {0}</value><comment>{0} = vote title</comment></data>
-  <data name="Governance_Email_AssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
-&lt;p&gt;Ciao {0},&lt;/p&gt;
-&lt;p&gt;La votazione &lt;strong&gt;{1}&lt;/strong&gt; si chiude tra circa 24 ore e non hai ancora votato.&lt;/p&gt;
-&lt;p&gt;Si chiude il &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-{4}
-&lt;p&gt;&lt;a href="{3}"&gt;Vota ora&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Grazie,&lt;br/&gt;Il Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = vote title, {2} = closing time, {3} = vote URL, {4} = indicative-ballot note HTML, empty when official</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Votazione annullata: {0}</value><comment>{0} = vote title</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Ciao {0},&lt;/p&gt;
@@ -1098,7 +1083,6 @@
   <data name="Governance_Votes_ItemHeader" xml:space="preserve"><value>Punto</value></data>
   <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>Il tuo voto</value></data>
   <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Affluenza</value></data>
-  <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Altre votazioni</value></data>
   <data name="Governance_Results_In" xml:space="preserve"><value>I risultati sono pronti</value></data>
   <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>votazione chiusa</value></data>
   <data name="Governance_Results_See" xml:space="preserve"><value>Vedi i risultati</value></data>

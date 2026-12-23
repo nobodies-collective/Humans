@@ -1008,10 +1008,23 @@ src/Sections/Humans.Budget/Data/Migrations/20261219204022_DropBudgetAuditLogs.cs
 # 'new TeamRoleAssignment' and 'new TeamRoleDefinition' ends there). nobodies-collective/Humans#1404
 # (71ac82071) retired the teams.move-roles backfill and every read fallback; both shipped in v0.9.0.
 # This PR removes what was left: GDPR export and erasure, account-merge re-pointing and member-leave
-# clean-up. The only handover that reads the tables, teams.remove-governance-body-roles, names this
-# migration as its Before. Rows the move skipped (system and inactive teams) are deleted with the
-# tables. Down() recreates both tables empty.
+# clean-up. The three handovers that read the tables name this migration as their Before: teams.move-roles
+# moves what is left, teams.remove-governance-body-roles and teams.remove-leftover-roles delete the rows
+# of system and closed teams, each with an audit entry. Down() recreates both tables empty.
 # Approval: production GET /api/backfills, read 2026-12-19: teams.move-roles pending 0, done true;
 # "Standing approval: a backfill reporting done" in memory/architecture/destructive-drops-need-approval.md.
 src/Sections/Humans.Teams/Data/Migrations/20261220210655_DropLegacyTeamRoles.cs:DropTable(name=team_role_assignments)#1
 src/Sections/Humans.Teams/Data/Migrations/20261220210655_DropLegacyTeamRoles.cs:DropTable(name=team_role_definitions)#1
+
+# City Planning: the RegistrationInfo column on city_settings, the Markdown text once shown at the top
+# of the barrio Register page, per event.
+# Evidence: no writer since peterdrier/Humans#2472 (63e5f735d, 2026-11-20) moved the text to Camps'
+# camp_event_settings (pickaxe for 'RegistrationInfo =' under City Planning ends there). The backfill
+# camps.registration-info-from-city-planning copied it onto Camps' rows; nobodies-collective/Humans#1365
+# retired it with the Register page's fallback, the last reader, and re-registered the copy as a
+# retired handover under the same key. That handover names this migration as its Before, so start-up
+# copies any rows still to move before the column goes. Down() re-adds the column empty.
+# Approval: production GET /api/backfills, read 2026-12-19 19:04 UTC:
+# camps.registration-info-from-city-planning pending 0, done true (nobodies-collective/Humans#1365);
+# "Standing approval: a backfill reporting done" in memory/architecture/destructive-drops-need-approval.md.
+src/Sections/Humans.CityPlanning/Data/Migrations/20261220205045_DropCityPlanningRegistrationInfo.cs:DropColumn(name=RegistrationInfo,table=city_settings)#1

@@ -60,6 +60,7 @@ public sealed class TeamServiceEarlyEntryTests
                 .With(_roles)
                 .With(_settings)
                 .Build(),
+            new InMemoryFileStorage(),
             _clock,
             NullLogger<TeamService>.Instance);
     }

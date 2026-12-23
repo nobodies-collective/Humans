@@ -39,9 +39,6 @@ internal sealed class CityPlanningSettings
     public Instant? ContainerPlacementOpenedAt { get; set; }
     public Instant? ContainerPlacementClosedAt { get; set; }
 
-    /// <summary>Markdown shown at the top of the barrio registration page. Null/empty = hidden.</summary>
-    public string? RegistrationInfo { get; set; }
-
     /// <summary>The visual site boundary.</summary>
     public string? LimitZoneGeoJson { get; set; }
 

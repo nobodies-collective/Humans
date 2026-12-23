@@ -366,8 +366,7 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
             .AsNoTracking()
             .Include(r => r.Answers)
             .Where(r => r.UserId == userId
-                        && r.Anonymity == ResponseAnonymity.Identified
-                        && r.SubmittedAt != null)
+                        && r.Anonymity == ResponseAnonymity.Identified)
             .ToListAsync(ct), ct);
 
     public async Task<IReadOnlyList<SurveyInvitation>> GetInvitationsForUserAsync(Guid userId, CancellationToken ct = default) =>

@@ -6,7 +6,7 @@ namespace Humans.Base.Attributes;
 /// </summary>
 /// <remarks>
 /// Applied by Peter only: agents never add <c>[DontFix]</c>, and report a rule that seems wrong instead. It is the
-/// single sanctioned exception to <c>memory/process/no-analyzer-suppressions.md</c>, not a substitute for pragmas,
+/// single sanctioned exception to <c>docs/architecture/code-analysis.md#guardrail-policy</c>, not a substitute for pragmas,
 /// <c>[SuppressMessage]</c> or allowlists. An analyzer emits nothing for a class carrying it with the matching
 /// <see cref="RuleId"/>, which is optional because a permanent exception may pre-date its analyzer.
 /// </remarks>

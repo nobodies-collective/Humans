@@ -48,7 +48,7 @@ Do not make the controller the coordinator of:
 
 That is service work.
 
-Cross-repository orchestrations that must commit atomically wrap the calls in an ambient `TransactionScope` (`TransactionScopeAsyncFlowOption.Enabled`, `ReadCommitted`) — e.g. `AccountMergeService.RejectAsync`'s paired pending-email delete + request-status update. Each repository still creates its own short-lived `DbContext` via `IDbContextFactory`; Npgsql auto-enlists those connections in the ambient scope, so the writes commit or roll back together without sharing a `DbContext` across repositories.
+Cross-repository orchestrations that must commit atomically wrap the calls in an ambient `TransactionScope` (`TransactionScopeAsyncFlowOption.Enabled`, `ReadCommitted`) — e.g. `AccountDeletionService.RequestDeletionAsync`'s pending-deletion state + membership and role revocation. Each repository still creates its own short-lived `DbContext` via `IDbContextFactory`; Npgsql auto-enlists those connections in the ambient scope, so the writes commit or roll back together without sharing a `DbContext` across repositories.
 
 <!-- wheat: docs/superpowers/plans/2026-06-06-account-merge-consolidation.md §Deviations from spec -->
 Not every multi-step cross-repository orchestration needs one, though. `AccountMergeService.MergeAsync` (the account-merge fold) deliberately runs its steps — the `IUserMerge` fan-out, then the pending-email settle, then the tombstone write — with no wrapping scope: each step commits independently and is safely retryable (re-applying a done step is a no-op), and the tombstone write is the single observable commit point. Reach for this ordered-no-transaction shape when every step is idempotent and a clear final commit point exists; reach for `TransactionScope` when the steps are not independently safe to retry.
@@ -94,7 +94,7 @@ These are heuristics, not laws — a clearer name that violates one of them beat
 
 ## Integration
 
-External systems stay behind an interface in the owning section's `Contracts` (project or folder) with the implementation in that section's `Services/` — Holded's `IHoldedService` and `IHoldedWrite` in `Humans.Holded.Contracts`, the raw `IHoldedClient` internal in `Humans.Holded/Services/`; same shape for Google, Stripe, TicketTailor, MailerLite and Email.
+External systems stay behind an interface in the owning section's `Contracts` (project or folder) with the implementation in that section's `Services/` — Holded's `IHoldedService` and `IHoldedWrite` in `Humans.Holded/Contracts`, the raw `IHoldedClient` internal in `Humans.Holded/Services/`; same shape for Google, Stripe, TicketTailor, MailerLite and Email.
 
 Do not leak raw provider concerns through multiple layers.
 
@@ -129,7 +129,7 @@ For configuration:
 
 Date/time format strings live in **one home**: `Humans.Base.Extensions.DateFormattingExtensions`. Render dates by calling a named method on the home — `ToDate` / `ToDateTime` / `ToWeekdayDayMonth` for culture display, `ToInvariantDate` / `ToInvariantTimestamp` / `ToIso8601` for machine output. For an `Instant` in a request/view, the ambient overloads in `Humans.Base.Extensions.DateTimeDisplayExtensions` resolve the user's timezone from session.
 
-Never inline a custom format string at the call site (`ToString("d MMM yyyy")`, interpolation `{x:MMM d}`, NodaTime `*Pattern.Create("…")`). If no method fits, add one to the home rather than hand-rolling a literal. Enforced by analyzer **HUM0030** (build error in production assemblies). See [`memory/architecture/datetime-format-single-home.md`](../../memory/architecture/datetime-format-single-home.md).
+Never inline a custom format string at the call site (`ToString("d MMM yyyy")`, interpolation `{x:MMM d}`, NodaTime `*Pattern.Create("…")`). If no method fits, add one to the home rather than hand-rolling a literal. Enforced by analyzer **HUM0030** (build error in production assemblies).
 
 ## Rendering
 
@@ -165,7 +165,7 @@ Promote a partial to a view component when any of these apply:
 
 Keep as a partial when the rendering is genuinely pure (badges, alerts, validation script tags, language chooser, role/dietary badges driven from a model already loaded by the page).
 
-**Caching at this scale:** view components must **not** inject or use `IMemoryCache` — a documented project rule ([`../../memory/code/viewcomponent-no-cache.md`](../../memory/code/viewcomponent-no-cache.md)), upheld by review rather than tooling: a dedicated analyzer is described in [`roslyn-analysis.md`](roslyn-analysis.md) §"View components may not inject `IMemoryCache`" but is **not yet built** (`Current coverage: none`). When a view component renders an aggregate count that warrants caching, the owning section's caching decorator holds it and refreshes it on the writes that affect it; the view component is a thin pass-through. An inline short-TTL cache is a rare, allowlisted exception being retired, never the pattern to copy. (The admin-nav pill counts work this way — each is a `PillCount` delegate on the owning section's `ISectionAdminNav` contribution, resolved by `AdminNavItems` for `AdminSidebarViewComponent` and `AdminTabsViewComponent`, and the delegate only calls that section's service interface. The cache lives in the owning section, e.g. the voting count behind the `CachingGovernanceManagement` decorator.)
+**Caching at this scale:** view components must **not** inject or use `IMemoryCache` — a project rule upheld by review rather than tooling: a dedicated analyzer is described in [`roslyn-analysis.md`](roslyn-analysis.md) §"View components may not inject `IMemoryCache`" but is **not yet built** (`Current coverage: none`). When a view component renders an aggregate count that warrants caching, the owning section's caching decorator holds it and refreshes it on the writes that affect it; the view component is a thin pass-through. An inline short-TTL cache is a rare, allowlisted exception being retired, never the pattern to copy. (The admin-nav pill counts work this way — each is a `PillCount` delegate on the owning section's `ISectionAdminNav` contribution, resolved by `AdminNavItems` for `AdminSidebarViewComponent` and `AdminTabsViewComponent`, and the delegate only calls that section's service interface. The cache lives in the owning section, e.g. the voting count behind the `CachingGovernanceManagement` decorator.)
 
 **Conventions:**
 
@@ -190,37 +190,9 @@ Client-side JavaScript with `fetch()` is appropriate for:
 
 These patterns use `fetch()` to enhance an already server-rendered page, not to replace server rendering entirely.
 
-### Current exceptions list
+### Finding the current exceptions
 
-All pages are server-rendered with Razor. The following use `fetch()` for the specific justified purposes listed above:
-
-| File | Purpose | Exception type |
-|------|---------|----------------|
-| `Humans.Base/Views/Shared/Components/HumanSearch/Default.cshtml` (`<vc:human-search>`) | Person picker (inline autocomplete) — canonical inline pattern, see `memory/architecture/person-search.md` | Search input |
-| `Humans.Base/Views/Shared/_EmailPreviewModal.cshtml` | Shared email composer: preview and "Send to me" POSTs without leaving the form | Progressive enhancement |
-| `Humans.Base/Views/Shared/_VolunteerSearchScript.cshtml` | Volunteer search autocomplete (shift-volunteer, exempt from person-search consolidation) | Search input |
-| `Humans.Teams/Views/Shared/_TeamGoogleAndParentFields.cshtml` | Google resource dropdown on team change | Dynamic form field |
-| `Humans.Teams/Views/TeamAdmin/Roles.cshtml` | Role-grid save without reload | Progressive enhancement |
-| `Humans.Shifts/Views/ShiftAdmin/Index.cshtml` | Shift volunteer search + tag creation | Search input + inline action |
-| `Humans.Shifts/wwwroot/js/shifts.js` | Day-signup toggle without reload | Progressive enhancement |
-| `Humans.Notifications/Views/Notifications/Index.cshtml` | Dismiss/mark-read without reload | Progressive enhancement |
-| `Humans.Issues/Views/Issues/Index.cshtml` | Master-detail panel loaded via Razor partial (`?partial=true`) | Partial-via-AJAX |
-| `Humans.Google/Views/Google/Sync.cshtml` | Tab content loaded via Razor partial (slow Google API) | Partial-via-AJAX |
-| `Humans.Scanner/wwwroot/js/scanner/tickets.js` (`Views/Scanner/Tickets.cshtml`) | Ticket card loaded via Razor partial (`_TicketCard`) on barcode hit | Partial-via-AJAX |
-| `Humans.Gate/wwwroot/js/gate/gate.js` (`Views/Gate/Index.cshtml`) | Verdict card loaded via Razor partial (`_VerdictCard`) on barcode scan; decision POST returns the final card | Partial-via-AJAX |
-| `Humans.Users/Views/Profile/Edit.cshtml` | Burner-name collision count on keystroke | Search input |
-| `Humans.Email/Views/CommunicationPreferences/Index.cshtml` | Per-preference toggle POST without reload | Progressive enhancement |
-| `Humans.Email/Views/GuestAccount/CommunicationPreferences.cshtml` | Same toggles on the tokenless guest page | Progressive enhancement |
-| `Humans.Agent/Views/Shared/Components/HelpWidget/Default.cshtml` (`<vc:help-widget>`) | In-place issue submit without leaving the page | Progressive enhancement |
-| `Humans.Calendar/Views/Calendar/_CalendarTimeZonePicker.cshtml` | Saves the picked display time zone (POST `/api/timezone`), then reloads | Utility behavior |
-| `Humans.Agent/wwwroot/js/agent/widget.js` | Streamed answer from `/Agent/Ask` (SSE) | Progressive enhancement |
-| `Humans.CityPlanning/wwwroot/js/city-planning/**` | Barrio, container and overview maps read and write `/api/city-planning/*` | Interactive map |
-| `Humans.Rideshare/wwwroot/js/rideshare/board.js` (`Views/Rideshare/Index.cshtml`) | Rideshare board map reads its GeoJSON feed from `RideshareApi` | Interactive map |
-| `Humans.Web/wwwroot/js/site.js` | Timezone, notification popup, profile popover | Utility |
-
-Paths are relative to `src/` (`src/Sections/` for the section projects).
-
-When adding a new page that needs client-side data loading, add it to this list with justification. If a page has no entry here, it must be server-rendered.
+The code is the inventory; a hand-kept list drifted. Client-side data loading goes through `fetch()` or the `Humans.postForm` / `Humans.postJson` helpers in `Humans.Web/wwwroot/js/site.js`, so search for those under `src/` to see which pages load data client-side. A new call must fit a category above; otherwise render on the server.
 
 <!-- wheat: docs/superpowers/specs/2026-06-09-team-early-entry-ticket-lookup-design.md §1 Shared picker -->
 Extra result sources are wired into `<vc:human-search>` as **opt-in URL attributes** (`ticket-lookup-url` on the Teams Early Entry page), never by widening the shared `/api/profiles/search` endpoint — that endpoint is Users-owned and shared by ~8 pickers. When such an attribute is set the picker fires a second fetch in parallel and concatenates rows of the same `{ userId, displayName, detail, profilePictureUrl }` shape; each fetch resolves to `[]` on error so a partial failure still renders the other source. With the attribute unset (the default) behaviour is byte-for-byte unchanged, and a query that resolves to nothing stays silent — no non-selectable "not found" row.
@@ -233,7 +205,7 @@ Editing the picker's visible text immediately clears its hidden selected user id
 Every list table renders through `TableModel.For(rows).Column(...).Build()` (`Humans.Base.Models.Tables`) + `<partial name="_Table" model="table" />` (`Humans.Base/Views/Shared/_Table.cshtml`) — never a hand-authored `<table>`. One column model drives sorting, filtering, and formatting instead of each view re-inventing them.
 
 - **Formats** (`CellFormat`): `Text` (default, null → em-dash), `Date`/`DateTime` (via the date-formatting home above; `Date` also takes a NodaTime `LocalDate`), `Currency`/`Number` (`N2`/`#,##0.##`, no currency symbol — Peter's call), `EnumBadge` (via `EnumBadgeMap`, unmapped values fall back to `bg-secondary`), `BoolIcon`, `Human` (a `<vc:human>` cell, via `.Human(...)`), `Template` (escape hatch for `<vc:>`/`asp-*` cells).
-- **`EnumBadgeMap`** is the single enum→badge-color registry — views never inline a `switch` for badge color. A section in its own project pushes its enum rows in via `Section.Register` (`Humans.Base` cannot name a moved section's enum — see `memory/architecture/base-ui-registries-are-section-populated.md`); un-moved sections' enums are hardcoded in the map's literal. Outside tables, render an enum status with `<status-badge value="@x.Status" />` (Widget Gallery) — it reads `EnumBadgeMap` and the enum's localized display, so no view or helper owns a badge colour.
+- **`EnumBadgeMap`** is the single enum→badge-color registry — views never inline a `switch` for badge color. A section in its own project pushes its enum rows in via `Section.Register` (`Humans.Base` cannot name a moved section's enum — see `docs/architecture/design-rules.md`, *DTO and view model boundary*); un-moved sections' enums are hardcoded in the map's literal. Outside tables, render an enum status with `<status-badge value="@x.Status" />` (Widget Gallery) — it reads `EnumBadgeMap` and the enum's localized display, so no view or helper owns a badge colour.
 - Clickable rows navigate only on an unmodified primary click on ordinary row content. Nested links and controls keep their own actions; modified or already-handled clicks never navigate the row.
 - **Client mode** (default) sorts/filters in-browser via the `site.js` `data-sortable-table` engine. Sorting moves only the table body’s own rows, preserving nested tables. Auto sorting treats a column as numeric only when every nonblank normalized value is a complete finite number; mixed columns and labels beginning with digits use text ordering. Auto-populated dropdowns retain every distinct nonblank label except the empty-value em dash, including labels such as `constructor`; **server mode** (`.ServerMode(...)`) emits sort-link/filter-form query params for controller-driven paging — same column declarations either way.
 - Reach for `.Link(header, text, href)`, `.Human(header, userId, link, layout)` and the `Code()` option before a `Template`; a template is for genuinely custom cells (action buttons, several badges), named for its column. A `Template` column sorts by its rendered text unless it passes `sortBy:`. The sort value is written into the page, so never sort a `<vc:human>` cell by a stored name. `.RowData(name, value)` adds a `data-{name}` attribute to each row for page scripts that filter rows.

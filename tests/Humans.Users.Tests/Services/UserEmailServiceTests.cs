@@ -21,6 +21,62 @@ namespace Humans.Users.Tests.Services;
 
 public class UserEmailServiceTests
 {
+    [HumansFact]
+    public async Task Reconcile_UnverifiedClaim_QueuesPlainPendingAddress()
+    {
+        var userId = Guid.NewGuid();
+        _userManager.FindByIdAsync(userId.ToString()).Returns(new User { Id = userId, PreferredLanguage = "en" });
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
+        _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([]);
+        UserEmail? added = null;
+        _repository.AddUserEmailAsync(Arg.Do<UserEmail>(row => added = row), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        EmailMessage? sent = null;
+        _emailService.SendAsync(Arg.Do<EmailMessage>(message => sent = message), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+
+        var result = await _service.ReconcileOAuthIdentityAsync(userId, "Google", "subject", "new@example.com", false);
+
+        result.Outcome.Should().Be(ReconcileOutcome.NewRowCreated);
+        added.Should().NotBeNull();
+        added!.IsVerified.Should().BeFalse();
+        added.Provider.Should().BeNull();
+        added.VerificationSentAt.Should().Be(_clock.GetCurrentInstant());
+        sent.Should().NotBeNull();
+        sent!.RecipientEmail.Should().Be("new@example.com");
+        sent.HtmlBody.Should().Contain("/Users/Emails/Confirm");
+    }
+
+    [HumansFact]
+    public async Task Reconcile_UnverifiedRename_PreservesVerifiedAddress()
+    {
+        var userId = Guid.NewGuid();
+        var tagged = new UserEmail
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Email = "old@example.com",
+            IsVerified = true,
+            IsPrimary = true,
+            Provider = "Google",
+            ProviderKey = "subject",
+        };
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([tagged]);
+        _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([]);
+        _userManager.FindByIdAsync(userId.ToString()).Returns(new User { Id = userId });
+        UserEmail? added = null;
+        _repository.AddUserEmailAsync(Arg.Do<UserEmail>(row => added = row), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+
+        await _service.ReconcileOAuthIdentityAsync(userId, "Google", "subject", "new@example.com", false);
+
+        tagged.Email.Should().Be("old@example.com");
+        tagged.IsVerified.Should().BeTrue();
+        tagged.IsPrimary.Should().BeTrue();
+        tagged.ProviderKey.Should().Be("subject");
+        added.Should().NotBeNull();
+        added!.Email.Should().Be("new@example.com");
+        added.IsVerified.Should().BeFalse();
+        added.Provider.Should().BeNull();
+    }
+
     public enum RemovalOverlap { UnlinkThenDelete, UnlinkThenUnlink, DeleteThenUnlink }
 
     [HumansTheory]

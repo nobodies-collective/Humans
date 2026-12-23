@@ -30,9 +30,9 @@ A signed-in Shifts Admin with no additional role is denied at `/Consent/ReviewQu
 
 ## Functional Contracts
 
-- [Auth — role catalog and assignment](../../../Humans.Auth/Docs/Auth.md#roles-the-catalog) owns role declarations, temporal assignments, management authorization and audit behavior.
+- [Auth — role catalog and assignment](../../../Humans.Auth/Docs/Auth.md#architecture) owns role declarations, temporal assignments, management authorization and audit behavior.
 - [Consent — actors and roles](../../../Humans.Consent/Docs/Consent.md#actors--roles) and [invariants](../../../Humans.Consent/Docs/Consent.md#invariants) own review access, annotation effects, required feedback and rejection semantics.
-- [Onboarding — issue queue](../../../Humans.Onboarding/Docs/Onboarding.md#issue-queue) owns its handler roles. Its [invariants](../../../Humans.Onboarding/Docs/Onboarding.md#invariants) own account access and Volunteer admission.
+- Issues filed on Onboarding are handled by Consent Admin, Users Admin and Admin. Onboarding's [invariants](../../../Humans.Onboarding/Docs/Onboarding.md#invariants) own account access and Volunteer admission.
 - [Shifts — actors and roles](../Shifts.md#actors--roles) owns Shifts Admin's shift-management capabilities and their distinction from department coordination.
 
 ## Related Features

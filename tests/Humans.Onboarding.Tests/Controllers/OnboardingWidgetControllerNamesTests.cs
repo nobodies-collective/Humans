@@ -184,7 +184,7 @@ public class OnboardingWidgetControllerNamesTests
     public async Task Names_Post_ReportsTheSaveToOnboarding()
     {
         // The controller reports the save after SaveProfileAsync, per
-        // no-leaf-to-director-callbacks — not inside the profile service.
+        // a leaf never calls up to an orchestrator — not inside the profile service.
         var userId = Guid.NewGuid();
         _profileEditor.SaveProfileAsync(
                 userId, Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>())

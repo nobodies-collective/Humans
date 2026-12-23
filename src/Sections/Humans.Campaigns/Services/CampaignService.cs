@@ -38,13 +38,23 @@ internal sealed class CampaignService(
         CancellationToken ct = default)
     {
         var createdByUserId = await caller.RequireAdminAsync(ct);
+        return await CreateAsync(title, description, emailSubject, emailBodyTemplate, replyToAddress, createdByUserId, null, ct);
+    }
+
+    // The non-production demo runner supplies its authenticated admin actor and planned row ID.
+    internal async Task<CampaignCreateResult> CreateAsync(
+        string title, string? description, string emailSubject, string emailBodyTemplate, string? replyToAddress,
+        Guid createdByUserId, Guid? plannedId, CancellationToken ct)
+    {
+        if (plannedId is { } id && await repository.GetByIdAsync(id, ct) is { } existing)
+            return new CampaignCreateResult(true, existing);
         var errorKey = ValidateCampaignInput(title, description, emailSubject, emailBodyTemplate, replyToAddress);
         if (errorKey is not null)
             return new CampaignCreateResult(false, ErrorKey: errorKey);
 
         var campaign = new Campaign
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             Status = CampaignStatus.Draft,
             CreatedAt = clock.GetCurrentInstant(),
             CreatedByUserId = createdByUserId,
@@ -119,6 +129,11 @@ internal sealed class CampaignService(
     public async Task<CampaignUpdateResult> ActivateAsync(Guid campaignId, CancellationToken ct = default)
     {
         var actorUserId = await caller.RequireAdminAsync(ct);
+        return await ActivateAsync(campaignId, actorUserId, ct);
+    }
+
+    internal async Task<CampaignUpdateResult> ActivateAsync(Guid campaignId, Guid actorUserId, CancellationToken ct)
+    {
         var campaign = await repository.FindForMutationWithCodesAsync(campaignId, ct);
         if (campaign is null)
             return new CampaignUpdateResult(false, "NotFound");
@@ -147,6 +162,11 @@ internal sealed class CampaignService(
     public async Task<CampaignUpdateResult> CompleteAsync(Guid campaignId, CancellationToken ct = default)
     {
         var actorUserId = await caller.RequireAdminAsync(ct);
+        return await CompleteAsync(campaignId, actorUserId, ct);
+    }
+
+    internal async Task<CampaignUpdateResult> CompleteAsync(Guid campaignId, Guid actorUserId, CancellationToken ct)
+    {
         var campaign = await repository.FindForMutationAsync(campaignId, ct);
         if (campaign is null)
             return new CampaignUpdateResult(false, "NotFound");
@@ -162,13 +182,6 @@ internal sealed class CampaignService(
 
         logger.LogInformation("Campaign {CampaignId} completed", campaignId);
         return new CampaignUpdateResult(true);
-    }
-
-    public Task<int> MarkGrantsRedeemedAsync(
-        IReadOnlyCollection<DiscountCodeRedemption> redemptions,
-        CancellationToken ct = default)
-    {
-        return repository.MarkGrantsRedeemedAsync(redemptions, ct);
     }
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
@@ -207,7 +220,7 @@ internal sealed class CampaignService(
     public async Task<CampaignImportResult> ImportCodesAsync(Guid campaignId, IEnumerable<string> codes, CancellationToken ct = default) =>
         await ImportCodesCoreAsync(await caller.RequireAdminAsync(ct), campaignId, codes, ct);
 
-    private async Task<CampaignImportResult> ImportCodesCoreAsync(
+    internal async Task<CampaignImportResult> ImportCodesCoreAsync(
         Guid actorUserId, Guid campaignId, IEnumerable<string> codes, CancellationToken ct)
     {
         var campaign = await repository.FindForMutationWithCodesAsync(campaignId, ct);

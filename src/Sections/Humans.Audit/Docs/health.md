@@ -62,7 +62,7 @@ retention period, or on erasure.
 ## 4. Invariants
 
 - Append-only: the repository's one write is `AddAsync` (`Data/IAuditLogRepository.cs:10`), and
-  Postgres triggers reject UPDATE and DELETE on `audit_log` whatever the caller
+  Postgres triggers reject UPDATE and DELETE on `audit_log_entries` whatever the caller
   (`Data/Migrations/20260810193154_BaselineAuditLog.cs:93`, `:99`).
 - Self-persisting: each append opens its own context and saves
   (`Data/AuditLogRepository.cs:11`), so audit never rolls back with a caller's transaction.
@@ -87,18 +87,15 @@ None.
 
 - **No caching decorator**: writes scatter across most sections, reads are admin-only and
   index-filtered; a cache buys nothing (the no-decorator shape).
-- **Predicate-pushed reads, not load-into-RAM**: `audit_log` is the one unbounded, ever-growing
+- **Predicate-pushed reads, not load-into-RAM**: `audit_log_entries` is the one unbounded, ever-growing
   table; the repository keeps `Where`-at-the-database reads as a sanctioned exception to
-  `no-linq-at-db-layer`.
+  [`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules).
 - **No FK or nav on the id columns**: `ActorUserId`, `SubjectId`, `TargetId` are bare
   cross-section Guids; names come from the contributor fan-out, not a join.
 - **Admin pages stay English**: the `/Audit` page adds no resource keys.
 
 ## Load-bearing weirdness
 
-- **`AuditLogEntry` still carries the nullable Google-sync columns** (seam 5) with no writer, so
-  historical rows stay readable until the drop. The snapshot and event shapes do not carry them.
-  Do not "clean them up": the drop waits on a prod verification.
 - **`AuditLogRepository` is a singleton** over a scoped context: it owns context lifetime through
   `IDbContextFactory`, which is why it can be one.
 - **The alert counts (one per `Alert` action, today `AnomalousPermissionDetected`) and the

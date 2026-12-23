@@ -79,6 +79,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             Notifier,
             TestTeamPermissions.Create(systemRoleService, () => _service!, _caller), systemRoleService, _caller,
             serviceProvider,
+            new InMemoryFileStorage(),
             Clock,
             NullLogger<TeamService>.Instance);
     }

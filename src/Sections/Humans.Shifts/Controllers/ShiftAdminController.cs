@@ -536,7 +536,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BailRange(string slug, Guid signupBlockId, string? reason)
     {
-        var (teamError, userId, _) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, _) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var result = await signupService.BailRangeAsync(signupBlockId, reason);
@@ -557,7 +557,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApproveRange(string slug, Guid signupBlockId)
     {
-        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var probe = await GetSignupBlockForTeamAsync(signupBlockId, team.Id);
@@ -576,7 +576,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RefuseRange(string slug, Guid signupBlockId, string? reason)
     {
-        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var probe = await GetSignupBlockForTeamAsync(signupBlockId, team.Id);
@@ -595,7 +595,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApproveSignup(string slug, Guid signupId)
     {
-        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var signup = await GetSignupForTeamAsync(signupId, team.Id);
@@ -618,7 +618,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RefuseSignup(string slug, Guid signupId, string? reason)
     {
-        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var signup = await GetSignupForTeamAsync(signupId, team.Id);
@@ -641,7 +641,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkNoShow(string slug, Guid signupId)
     {
-        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var signupCheck = await GetSignupForTeamAsync(signupId, team.Id);
@@ -664,7 +664,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveSignup(string slug, Guid signupId, string? reason)
     {
-        var (teamError, userId, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var signupCheck = await GetSignupForTeamAsync(signupId, team.Id);
@@ -682,7 +682,7 @@ internal sealed class ShiftAdminController(
     [HttpGet("SearchVolunteers")]
     public async Task<IActionResult> SearchVolunteers(string slug, Guid shiftId, string? query)
     {
-        var (teamError, _, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, _, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         try
@@ -709,7 +709,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Voluntell(string slug, Guid shiftId, Guid userId)
     {
-        var (teamError, _, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, _, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var shift = await GetShiftForTeamAsync(shiftId, team.Id);
@@ -732,7 +732,7 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> VoluntellRange(string slug, Guid rotaId, [BindRequired] int startDayOffset, [BindRequired] int endDayOffset, Guid userId)
     {
-        var (teamError, currentUserId, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, currentUserId, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var rota = await GetRotaForTeamAsync(rotaId, team.Id);
@@ -791,11 +791,6 @@ internal sealed class ShiftAdminController(
         var tag = await shiftMgmt.GetOrCreateTagAsync(name);
         return Json(new { tag.Id, tag.Name });
     }
-
-    private Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentApprovalAsync(string slug) =>
-        ResolveDepartmentAccessAsync(
-            slug,
-            (team, _) => CanManageDepartmentAsync(team));
 
     private async Task<RotaInfo?> GetRotaForTeamAsync(Guid rotaId, Guid teamId)
     {

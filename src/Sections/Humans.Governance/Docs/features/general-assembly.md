@@ -7,7 +7,7 @@
 
 # General Assembly agenda
 
-The Board prepares an assembly agenda, the Admin announces it, and humans read the meeting details and published items. [Governance.md](../Governance.md) owns visibility, agenda ordering, voting, delivery and calendar rules; [Assembly Votes](assembly-votes.md) describes the ballot journey.
+The Board prepares an assembly agenda, the Admin announces it, and humans read the meeting details and published items. The [Governance invariants](../Governance.md#invariants) own who sees an agenda, what is fixed once voting opens, and the reminder; its [Triggers](../Governance.md#triggers) own the emails sent. [Assembly Votes](assembly-votes.md) describes the ballot journey.
 
 ## Use Cases
 
@@ -20,3 +20,14 @@ The Board prepares an assembly agenda, the Admin announces it, and humans read t
 - While voting is open, a human on an item's voter list presses "Vote now" on the assembly card or agenda page and votes one item per screen in agenda order; each vote is recorded and the next item opens, skipped items come back at the end, and "Your votes" lists every item with their own vote and a way to change it until voting stops. The card stays on Governance during the meeting while any item is open. Asociados, Colaboradores and anyone who may vote see the same card on the home page.
 - An Admin stops agenda voting at the assembly, then the Secretary uses each item's results and acta summary to record the decisions.
 - Once voting has closed, the assembly card turns into "Results are in" for two weeks, on Governance and the home page: each item's outcome, "See results", and "Your votes" for those who voted. "See results" opens one page for the whole assembly, safe to show on a projector: a pie of Yes, No and Abstain per motion, the elected people with their one-on-one counts per election, and the acta text. After two weeks the assembly is a row in "Past General Assemblies" on Governance, with its agenda and results, kept for good.
+- Members asked that their votes not be kept. Earlier versions of each ballot are deleted when voting closes, and 41 days after the last item closed (the 40 days members have to challenge a decision in court, plus one) a Board member presses "Shred ballots" on the General Assembly admin page. That empties what each person chose and keeps that they voted, so results and turnout stay; "Your votes" then says they voted without saying what.
+
+## Detailed rules
+
+- An agenda item is an election, a motion or a bylaw amendment. The type sets the kind of vote and the majority. A new item has no indicative voters.
+- The announcement and voting-opened emails can be previewed or sent to the signed-in Admin alone. Neither announces, opens anything, or counts as that Admin's copy of the real email.
+- An item nobody stopped closes by itself 7 days after the assembly starts. This is a safety net, so it is never shown or emailed as a deadline.
+- An assembly leaves the voting card once it has started and no item is open. If every item was cancelled, it goes straight to "Past General Assemblies".
+- The "Voters" figure on the admin list counts each person once: those with an official ballot on any item, out of those on any opened item's official voter list. Each voter-list entry of an erased person counts separately.
+- An information link to a GitHub pull request shows its title, description and up to 100 changed files on the agenda. If GitHub cannot be read, only the link shows. Humans may read private repositories, so link only what every member may see.
+- An announced assembly appears on every member's calendar feed and on the community calendar, assumed to last two hours.

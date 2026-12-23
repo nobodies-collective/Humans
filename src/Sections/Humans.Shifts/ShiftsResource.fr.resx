@@ -113,6 +113,33 @@
   <data name="Shifts_DayFilter_AllDays" xml:space="preserve">
     <value>Tous les jours</value>
   </data>
+  <data name="Shifts_MyDays_GroupLabel" xml:space="preserve">
+    <value>Dates à afficher</value>
+  </data>
+  <data name="Shifts_MyDays_Mine" xml:space="preserve">
+    <value>Mes jours</value>
+  </data>
+  <data name="Shifts_MyDays_AllDates" xml:space="preserve">
+    <value>Toutes les dates</value>
+  </data>
+  <data name="Shifts_MyDays_Showing" xml:space="preserve">
+    <value>Affichage des quarts aux jours où vous êtes disponible.</value>
+  </data>
+  <data name="Shifts_MyDays_Change" xml:space="preserve">
+    <value>Modifier mes jours</value>
+  </data>
+  <data name="Shifts_MyDays_Prompt" xml:space="preserve">
+    <value>Indiquez les jours où vous êtes disponible et cette page commencera par les quarts de ces jours-là.</value>
+  </data>
+  <data name="Shifts_MyDays_Mark" xml:space="preserve">
+    <value>Indiquer mes jours</value>
+  </data>
+  <data name="Shifts_MyDays_NoMatch" xml:space="preserve">
+    <value>Aucun quart ne correspond aux jours que vous avez indiqués.</value>
+  </data>
+  <data name="Shifts_MyDays_ShowAllDates" xml:space="preserve">
+    <value>Afficher toutes les dates</value>
+  </data>
   <data name="Shifts_PieCoverage_RowAria" xml:space="preserve">
     <value>Couverture par département — cliquez sur un cercle pour filtrer</value>
   </data>
@@ -1126,9 +1153,11 @@
   <data name="Shifts_Bail_AlreadyBailed" xml:space="preserve"><value>Cette inscription a déjà été annulée.</value></data>
   <data name="Shifts_Signup_AlreadySignedUp" xml:space="preserve"><value>Vous êtes déjà inscrit à ce créneau.</value></data>
   <data name="Shifts_Signup_ShiftNotFound" xml:space="preserve"><value>Créneau introuvable.</value></data>
+  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>Tu ne peux pas t'inscrire à un créneau déjà terminé.</value></data>
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>La consultation des créneaux n’est pas ouverte actuellement.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>Ce créneau est réservé aux coordinateurs et aux administrateurs.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Les inscriptions pour l’entrée anticipée sont closes.</value></data>
+  <data name="Shifts_EndedBadge" xml:space="preserve"><value>Terminé</value></data>
   <data name="Shifts_Signup_AtCapacity" xml:space="preserve"><value>Ce créneau est complet.</value></data>
   <data name="Shifts_Signup_RotaNotFound" xml:space="preserve"><value>Planning introuvable.</value></data>
   <data name="Shifts_Signup_RangeEmpty" xml:space="preserve"><value>Aucun créneau trouvé dans la période indiquée.</value></data>

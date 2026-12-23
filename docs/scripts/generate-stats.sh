@@ -187,18 +187,31 @@ fi
 
 
 
-# Load reforge-derived (classes, interfaces) by date. The CSV header is:
-#   commit_date,commit,solution,loc_prod,loc_test,files_prod,files_test,classes,interfaces,...
+# Load reforge-derived (classes, interfaces) by date. Columns are found by
+# header name because reforge adds columns between versions.
 # We key by the YYYY-MM-DD prefix of commit_date and keep the LAST occurrence
 # (so if reforge happened to be re-run for a day, the latest snapshot wins).
 declare -A reforge_classes reforge_interfaces
 if [ -f "$REFORGE_CSV" ]; then
-  while IFS=, read -r commit_date _commit _solution _lp _lt _fp _ft classes interfaces _rest; do
-    day=${commit_date:0:10}
+  declare -A reforge_columns=()
+  while IFS=, read -r -a cells; do
+    if [ "${#reforge_columns[@]}" -eq 0 ]; then
+      for i in "${!cells[@]}"; do
+        reforge_columns["${cells[$i]:-_}"]=$i
+      done
+      for name in commit_date classes interfaces; do
+        if [ -z "${reforge_columns[$name]:-}" ]; then
+          echo "Error: $REFORGE_CSV has no '$name' column." >&2
+          exit 1
+        fi
+      done
+      continue
+    fi
+    day=${cells[${reforge_columns[commit_date]}]:-}
+    day=${day:0:10}
     [ -z "$day" ] && continue
-    [ "$day" = "commit_date" ] && continue
-    reforge_classes["$day"]=$classes
-    reforge_interfaces["$day"]=$interfaces
+    reforge_classes["$day"]=${cells[${reforge_columns[classes]}]:-}
+    reforge_interfaces["$day"]=${cells[${reforge_columns[interfaces]}]:-}
   done < "$REFORGE_CSV"
   echo "Loaded reforge classes/interfaces for ${#reforge_classes[@]} days from $REFORGE_CSV."
 else

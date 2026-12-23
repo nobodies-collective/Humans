@@ -26,6 +26,7 @@ public sealed class Section :
     SectionBase,
     IIssueQueueOwner,
     ISectionAdminNav,
+    ISectionHandovers,
     ISectionJobs,
     ISectionNav,
     ISectionPermissions
@@ -76,6 +77,8 @@ public sealed class Section :
             AdminLink<BudgetAdminController>("Overview", nameof(BudgetAdminController.Index), "fa-solid fa-coins", FinancePolicies.Read),
         ]),
     ];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [AuditLogHandover.Handover];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

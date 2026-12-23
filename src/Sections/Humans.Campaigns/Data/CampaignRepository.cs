@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Humans.Base.Enums;
 using NodaTime;
 using Humans.Base.Data;
-using Humans.Campaigns.Contracts;
 using Humans.Campaigns.Domain;
 
 namespace Humans.Campaigns.Data;
@@ -148,67 +147,6 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
 
     public Task AddGrantAsync(CampaignGrant grant, CancellationToken ct = default) =>
         InsertAsync(grant, ct);
-
-    public async Task<int> MarkGrantsRedeemedAsync(
-        IReadOnlyCollection<DiscountCodeRedemption> redemptions,
-        CancellationToken ct = default)
-    {
-        if (redemptions.Count == 0)
-            return 0;
-
-        var codeStrings = redemptions
-            .Where(r => !string.IsNullOrEmpty(r.Code))
-            .Select(r => r.Code)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        if (codeStrings.Count == 0)
-            return 0;
-
-        await using var ctx = await CreateDbContextAsync(ct);
-
-        // Filter by code in memory so the query stays simple and collation-independent.
-        var matchingGrants = (await ctx.CampaignGrants
-            .Include(g => g.Code)
-            .Include(g => g.Campaign)
-            .Where(g => g.Campaign.Status == CampaignStatus.Active || g.Campaign.Status == CampaignStatus.Completed)
-            .ToListAsync(ct))
-            .Where(g => codeStrings.Contains(g.Code.Code))
-            .ToList();
-
-        var redeemedCount = 0;
-        foreach (var purchases in redemptions.Where(r => !string.IsNullOrEmpty(r.Code))
-                     .GroupBy(r => r.Code, StringComparer.OrdinalIgnoreCase))
-        {
-            var grants = matchingGrants
-                .Where(g => string.Equals(g.Code.Code, purchases.Key, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            var redeemed = grants.Where(g => g.RedeemedAt != null).ToList();
-            var pending = purchases.ToList();
-            var matched = 0;
-            // Tickets sends the full snapshot. Match recorded timestamps first so an out-of-order new purchase
-            // keeps its date; the remaining redeemed count also covers corrected purchase timestamps.
-            foreach (var grant in redeemed)
-            {
-                var index = pending.FindIndex(purchase => purchase.RedeemedAt == grant.RedeemedAt);
-                if (index < 0) continue;
-                pending.RemoveAt(index);
-                matched++;
-            }
-
-            var available = grants.Where(g => g.RedeemedAt == null)
-                .OrderByDescending(g => g.Campaign.CreatedAt); // arch:db-sort-ok newest-campaign grant allocation
-            foreach (var (purchase, grant) in pending.Skip(redeemed.Count - matched).Zip(available))
-            {
-                grant.RedeemedAt = purchase.RedeemedAt;
-                redeemedCount++;
-            }
-        }
-
-        if (redeemedCount > 0)
-            await ctx.SaveChangesAsync(ct);
-
-        return redeemedCount;
-    }
 
     public async Task<IReadOnlyList<GrantExportRow>> GetGrantsForUserExportAsync(
         Guid userId, CancellationToken ct = default) =>

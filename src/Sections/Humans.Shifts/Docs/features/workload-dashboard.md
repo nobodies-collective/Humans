@@ -25,7 +25,13 @@ Compare each owning team's planned and filled work, including role estimates, wh
 
 ## Functional Contract
 
-[Shifts invariants](../Shifts.md#invariants) owns shift/role inclusion, hour arithmetic, role-period mapping and default display ordering. [Routing](../Shifts.md#routing) owns the restricted endpoint. The report uses the active event and current role holders; it has no year filter or historical role-assignment projection.
+- Only confirmed signups add shift hours. Pending requests are counted separately.
+- Each holder of a team role gets the role's full yearly estimate, under the role's own period. Roles without an estimate, and roles on inactive teams, add nothing.
+- A team's role estimates add planned hours for every slot and filled hours for every holder. They never change its shift slots or coverage.
+- Filled slots are capped at each shift's maximum.
+- Each team has its own row. Sub-teams do not roll up into their parent.
+
+[Authorization](../authorization.md) says who may open it. The report uses the active event and current role holders; it has no year filter or historical role-assignment projection.
 
 ## Related Features
 

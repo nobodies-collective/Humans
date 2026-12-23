@@ -81,6 +81,23 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 120000)]
+    public async Task TeamPage_TeamsAdminOnly_NoRolesManageLink()
+    {
+        // The coordinator persona seeds dev-test-department and holds its coordinator role.
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Coordinator);
+        const string manageLink = "href=\"/Roles/Team/dev-test-department\"";
+        (await (await Client.GetAsync("/Teams/dev-test-department")).Content.ReadAsStringAsync())
+            .Should().Contain(manageLink, "Roles lets the team's coordinator manage its roles");
+
+        // TeamsAdmin manages the team, but Roles refuses /Roles/Team/{slug} to anyone not Admin, RolesAdmin or coordinator.
+        await Factory.SignInAsFullyOnboardedAsync(Client, "teams-admin");
+        var response = await Client.GetAsync("/Teams/dev-test-department");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync()).Should().NotContain(manageLink);
+    }
+
+    [HumansFact(Timeout = 120000)]
     public async Task Directory_Spanish_UsesSatelliteAssemblies()
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the

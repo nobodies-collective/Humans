@@ -6,7 +6,7 @@ namespace Humans.Base.ViewComponents;
 
 /// <summary>
 /// Inline person picker: visible search box, hidden value input and a type-ahead dropdown backed by
-/// <c>/api/profiles/search</c> (<c>memory/architecture/person-search.md</c>).
+/// <c>/api/profiles/search</c> (<c>src/Sections/Humans.Users/Docs/Users.md#invariants</c>).
 /// </summary>
 public sealed class HumanSearchViewComponent(IUserService userService) : ViewComponent
 {

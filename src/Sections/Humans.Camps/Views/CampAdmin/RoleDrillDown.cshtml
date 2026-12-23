@@ -32,10 +32,10 @@
 <div class="card mb-3">
     <div class="card-body py-2">
         <div class="row align-items-center">
-            <div class="col-md-3 small text-muted">Slot count</div>
-            <div class="col-md-3"><strong>@Model.SlotCount</strong> per camp</div>
-            <div class="col-md-3 small text-muted">Minimum required</div>
-            <div class="col-md-3"><strong>@Model.MinimumRequired</strong></div>
+            <div class="col-auto small text-muted">Slot count</div>
+            <div class="col-auto"><strong>@Model.SlotCount</strong> per camp</div>
+            <div class="col-auto small text-muted">Minimum required</div>
+            <div class="col-auto"><strong>@Model.MinimumRequired</strong></div>
         </div>
         @if (!string.IsNullOrWhiteSpace(Model.GroupEmail))
         {

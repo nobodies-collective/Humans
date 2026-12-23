@@ -51,6 +51,8 @@ Resolves [nobodies-collective/Humans#650](https://github.com/nobodies-collective
 
 ## Functional contract
 
-[Users' email mutation rules](../Users.md) own ClearPrimary refusals, survivor guarantees, audit and the self/admin routes. The [UserEmail model](../Users.md#useremail) owns the unordered verified-primary diagnostic and its Google admin display ordering. [Email Problems](../Users.md#concepts) is the broader diagnostic; it is separate from `/Google/EmailFlagViolations`.
+Clearing is refused when the row is not primary or is the only confirmed primary one, so nobody ends up without an address for our mail.
 
-Google owns one Workspace identity per user. The former UserEmail `IsGoogle`, ClearGoogle operation and Google-flag violation checks are retired; [Google's invariants](../../../Humans.Google/Docs/Google.md#invariants) are the current contract.
+`/Profile/Admin/EmailProblems` is a separate, broader check. It lists accounts with no or several primary addresses, unconfirmed addresses, addresses without an account, Google logins without an address, and domains that cannot receive mail. It asks DNS about every domain each time the page opens, and a lookup that fails is shown as failed, never as fine.
+
+The Workspace address is Google's: see [Google's invariants](../../../Humans.Google/Docs/Google.md#invariants).

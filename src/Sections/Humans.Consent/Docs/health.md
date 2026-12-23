@@ -31,7 +31,7 @@ account state, the teams and the member's mail.
 | Coordinator review | "Who is waiting for a coordinator, and what do I do about them?" | `IConsentReviewQueueService` (internal), `/Consent/ReviewQueue` and `/Consent/ReviewQueue/{userId}`; reject goes to `IOnboardingIntake.RejectSignupAsync` |
 | Coordinator verdict | "Was this member cleared, flagged or rejected, and why?" | `IConsentService.GetConsentReviewAsync`/`GetConsentReviewsAsync`, `IConsentWrite`, two user-part view components |
 
-Owned tables: `legal_documents`, `document_versions`, `consent_records` (append-only, DB
+Owned tables: `consent_legal_documents`, `consent_document_versions`, `consent_records` (append-only, DB
 triggers), `consent_reviews`, `consent_reminders`. Cross-section calls out: Teams (names,
 members), Users (info, merge chains, rejected state for the legacy copy), Governance (required
 teams, completion), Notifications (fan-out), Email (two templates), Audit, HumanLifecycle
@@ -43,8 +43,8 @@ versions), Onboarding's widget (embeds the signing step). Config read:
 
 Three aggregates and one content proxy, each with a single writer:
 
-- **Document side**: `LegalDocumentRepository` (sole EF access to `legal_documents` +
-  `document_versions`), `LegalDocumentSyncService` (sole writer; admin and sync surfaces on one
+- **Document side**: `LegalDocumentRepository` (sole EF access to `consent_legal_documents` +
+  `consent_document_versions`), `LegalDocumentSyncService` (sole writer; admin and sync surfaces on one
   instance), `CachingLegalDocumentSyncService` (singleton decorator, warm on boot, whole-set
   invalidation).
 - **Consent side**: `ConsentRepository` (append-only), `ConsentService` (business rules, GDPR
@@ -78,9 +78,8 @@ Three aggregates and one content proxy, each with a single writer:
   entry before returning (`Services/CachingConsentService.cs:142`).
 - A cleared verdict is refused for a rejected member, and a second rejection is refused
   (`Services/ConsentReviewService.cs:61`, `Services/ConsentReviewService.cs:93`).
-- Clear and Flag change nothing but the record for a Volunteer. For a Colaborador/Asociado,
-  `RecordConsentCheckAsync` sets `IsApproved = (status == Cleared)` and `SystemTeamSyncJob` gates
-  the tier teams on it, so `Cleared → Flagged` drops a tier member from their tier team.
+- Clear and Flag change nothing but the record: `RecordConsentCheckAsync` sets
+  `IsApproved = (status == Cleared)`, and no team sync or access check reads it.
 - A flagged, unresolved person stays in the review queue even if an override set `IsApproved`; a
   rejected person and a merged tombstone never appear; bulk clear clears only selected ids that
   are queue rows (`Services/ConsentReviewQueueService.cs`).
@@ -115,7 +114,7 @@ Three aggregates and one content proxy, each with a single writer:
 - No FK constraints or navs across sections (`LegalDocument.TeamId`, `ConsentRecord.UserId` are
   bare Guids).
 - No eager warm on the per-user consent cache: the banner workload fills it lazily.
-- The statutes page does not go through `legal_documents`: it is a straight GitHub read with its
+- The statutes page does not go through `consent_legal_documents`: it is a straight GitHub read with its
   own cache.
 - Completing consents gates no app access and provisions nothing; the scheduled system-team sync
   reconciles Volunteers membership on name + consents.

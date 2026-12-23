@@ -53,7 +53,7 @@ internal sealed class CalendarEventFormViewModel : ICalendarEventForm
     public IReadOnlyList<TeamInfo> TeamOptions { get; set; } = [];
 
     /// <summary>
-    /// Empty means form level: the service names a member only for the recurrence pair it validates by hand.
+    /// An unnamed service error belongs in the form-level validation summary.
     /// </summary>
     public static string ErrorFieldFor(string? serviceMemberName) => serviceMemberName switch
     {
