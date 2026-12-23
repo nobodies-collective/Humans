@@ -1,6 +1,6 @@
 # Debt sweep — 2026-12-23
 
-Ledger: 10 → 2 open rows. Closed CAL-9, CAL-10, CAL-11, CAL-12, CAL-13, CAL-14, CAL-15, CAL-17; added none.
+Ledger: 10 → 1 open row. Closed CAL-9, CAL-10, CAL-11, CAL-12, CAL-13, CAL-14, CAL-15, CAL-16, CAL-17; added none.
 
 ## Round 1 — Calendar owner selection
 
@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: CAL-15 (D6 missing-coverage inventory). Substantive fixes: 7. No rung-14 work or reverts.
+Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 7. No rung-14 work or reverts.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -143,3 +143,25 @@ it inventories missing tests, not a production defect. No coverage work added.
 
 Validation: 425 Calendar tests, ledger YAML parsing and diff checks passed.
 Commit: `refactor(calendar): remove impossible display assumptions (CAL-17)`.
+
+## Round 8 — Calendar comment hygiene
+
+CAL-16: corrected all seven named XML comments: feed 404 versus 500 behavior,
+form-level error naming, token-dependent subscription URL, fallback-zone uses,
+feed items shared with the community calendar, exclusive window end and
+first-error form resolution. All claims were checked against their implementations
+and consumers before editing. The section ledger remains as an empty inbox.
+
+This round is hygiene, excluded from the substantive count. No production
+behavior, public signature or invariant changed. No candidates in the seven-comment
+batch were deferred. CENTRAL-114 remains under Peter's retirement condition.
+
+Validation: 425 Calendar tests passed, including XML documentation compilation.
+YAML parsing and diff checks passed.
+Commit: `docs(calendar): correct stale API comments (CAL-16)`.
+
+Next substantive selection: rung 14. Current-head score was measured before this
+comment-only batch; no score refactor was selected or attempted. Finance visibility
+candidates inspected were active test seams and remain intact. Calendar's combined
+feed method was inspected, but a useful change that meets the full score bar has
+not been established. No rung-14 commits or reverted batches.

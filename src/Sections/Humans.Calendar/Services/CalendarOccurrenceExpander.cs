@@ -9,7 +9,7 @@ namespace Humans.Calendar.Services;
 
 internal static class CalendarOccurrenceExpander
 {
-    /// <summary>Only for pure expansion callers; window reads always supply the viewer's zone.</summary>
+    /// <summary>Fallback for expansion without a viewer zone and for legacy rows without a stored zone.</summary>
     private static readonly DateTimeZone OrganisationZone = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
 
     public static IReadOnlyList<CalendarOccurrence> Expand(

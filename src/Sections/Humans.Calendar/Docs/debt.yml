@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 18
-inbox:
-  - added: 2026-12-22
-    id: CAL-16
-    what: "Comments in the section's C# that are false: ICalFeedApiController (every failure is a 404; a contributor failure is a 500), CalendarEventFormViewModel.ErrorFieldFor (only the recurrence pair is named; OwningTeamId is too), CalendarMonthViewModel.ICalUrl (null without UserInfo; it is null without a token), CalendarOccurrenceExpander.OrganisationZone (only pure callers; ToInfo reads legacy rows in it), CalendarFeedItem (a personal feed item only; also the community calendar), ICalendarFeedContributor.GetPublicItemsForWindowAsync (the window end is exclusive), CalendarEventForm.Resolve (an error for each problem; it stops at the first). Found by section-doctor."
-    review: light
+inbox: []
