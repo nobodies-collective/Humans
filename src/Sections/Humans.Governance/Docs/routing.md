@@ -13,7 +13,7 @@ Who may use them: [authorization](authorization.md). A page a person may not kno
 
 | Page | Shows |
 |------|-------|
-| `/Governance` | The association's home: bodies, assemblies, open votes, statutes, your own membership |
+| `/Governance` | The association's home: bodies, assemblies, statutes, your own membership |
 | `/Governance/Asociados`, `/Colaboradores`, `/Board` | Who is in the body, and its Google group and files |
 | `/Governance/Applications` | Your own applications |
 | `/Governance/Applications/Create`, `/Details/{id}` | The form; one of your applications |
@@ -23,7 +23,7 @@ Who may use them: [authorization](authorization.md). A page a person may not kno
 | `/Governance/Assembly/{id}/Vote`, `/Vote/{voteId}`, `/Vote/Summary` | Voting item by item; "Your votes" |
 | `/Governance/Assembly/{id}/Results` | The results of the whole assembly |
 
-`POST /Governance/Votes/{voteId}/Ballot` casts or changes a ballot, from the vote page and from the voting flow.
+`POST /Governance/Votes/{voteId}/Ballot` casts or changes a ballot, from the voting flow.
 
 ## For the Board and Admins
 

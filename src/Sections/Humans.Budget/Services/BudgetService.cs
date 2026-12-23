@@ -23,7 +23,7 @@ internal sealed class BudgetService(
     IClock clock,
     ILogger<BudgetService> logger) : IBudgetManagement
 {
-    private const string TicketingSyncJobName = "Ticketing budget sync";
+    internal const string TicketingSyncJobName = "Ticketing budget sync";
 
     public async Task<BudgetSaveResult<BudgetGroupDetail>> CreateGroupAsync(
         Guid budgetYearId, string name, bool isRestricted)
