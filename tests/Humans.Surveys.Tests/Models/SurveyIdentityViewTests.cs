@@ -79,7 +79,17 @@ public sealed class SurveyIdentityViewTests
         await users.DidNotReceiveWithAnyArgs().GetUserInfoAsync(default);
     }
 
-    private static async Task<string> RenderAsync(string page, object model, IUserService users)
+    [HumansFact]
+    public async Task EndPages_Rendered_LinkHome()
+    {
+        using var culture = new CultureScope("en");
+        foreach (var (page, model) in new (string, object)[] { ("Closed", "closed"), ("ThankYou", new SurveyThankYouViewModel()) })
+            (await RenderAsync(page, model, Substitute.For<IUserService>(), "Survey"))
+                .Should().Contain("href=\"/\"").And.Contain("Return Home");
+    }
+
+    private static async Task<string> RenderAsync(string page, object model, IUserService users,
+        string controller = "SurveyAdmin")
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -102,11 +112,11 @@ public sealed class SurveyIdentityViewTests
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
         var result = services.GetRequiredService<IRazorViewEngine>()
-            .GetView(null, $"/Views/SurveyAdmin/{page}.cshtml", isMainPage: false);
+            .GetView(null, $"/Views/{controller}/{page}.cshtml", isMainPage: false);
         result.Success.Should().BeTrue();
         var http = new DefaultHttpContext { RequestServices = services };
         var route = new RouteData();
-        route.Values["controller"] = "SurveyAdmin";
+        route.Values["controller"] = controller;
         route.Values["action"] = page;
         var action = new ActionContext(http, route, new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
         var data = new ViewDataDictionary(services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary()) { Model = model };

@@ -1,5 +1,7 @@
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using AwesomeAssertions;
+using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Base.Helpers;
 using Humans.Camps.Contracts;
@@ -12,6 +14,7 @@ using Humans.Teams.Contracts;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using Xunit;
 
 namespace Humans.Store.Tests.Services;
 
@@ -329,6 +332,21 @@ public class AccountingReadTests
         var act = () => ((IStoreAccountingRead)_reader.As(Caller, null)).GetCampInvoicingAsync(2026);
 
         await act.Should().ThrowAsync<Humans.Base.Authorization.AccessDeniedException>();
+    }
+
+    [HumansTheory]
+    [InlineData(RoleNames.Board, true)]
+    [InlineData(TeamsRoles.TeamsAdmin, false)]
+    public async Task RequireReader_Role_DecidesAccess(string role, bool allowed)
+    {
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.HasActiveRoleAsync(Arg.Any<Guid>(), role, Arg.Any<CancellationToken>()).Returns(true);
+        var caller = new FakeCurrentUserContext().AsUser(Guid.NewGuid());
+
+        var act = () => TestStoreCaller.Create(caller, roles).RequireReaderAsync();
+
+        if (allowed) await act.Should().NotThrowAsync();
+        else await act.Should().ThrowAsync<Humans.Base.Authorization.AccessDeniedException>();
     }
 
     private static CampInfo MakeCampInfo(Guid seasonId, string name)

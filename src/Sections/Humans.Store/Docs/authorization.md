@@ -18,6 +18,7 @@
 | `StoreAdminController.RepairOrderYears` | Action | `StoreAdmin, FinanceAdmin, Admin` (`[HttpPost("OrderYears/Repair")]`) | `StorePolicies.Manage` (repairs reviewed legacy order years) |
 | `StoreStripeWebhookController` | Class | `AllowAnonymous` (Stripe signature-verified) | — |
 
+Board gets `View` on every order and no other operation.
 `IssueInvoice` is Store-admin-only on every order — no camp lead, department coordinator or
 TeamsAdmin path succeeds it. `Delete` is granted to Store admins on any order and to a TeamsAdmin
 on team orders; camp leads and coordinators never delete. `IssueInvoice` is additionally denied

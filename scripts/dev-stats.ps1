@@ -38,9 +38,9 @@ $testCount = (Invoke-StatsGit -GitArguments @('grep', '-E', '^\s*\[(Fact|Theory|
 # Analyzer rules: distinct HUMxxxx diagnostic ids in the analyzer project.
 $analyzerRuleCount = (Invoke-StatsGit -GitArguments @('grep', '-ohE', 'HUM[0-9]{4}', '--', 'src/Humans.Analyzers/*.cs') -AllowNoMatches | Sort-Object -Unique | Measure-Object).Count
 
-# Section count: a project is a section when its Section.cs implements ISection (SectionAttribute
+# Section count: a project is a section when its Section.cs implements ISection, directly or through SectionBase (SectionAttribute
 # was retired in peterdrier/Humans#1330). The class line can wrap, so match the file, not the line.
-$sectionCount = (Invoke-StatsGit -GitArguments @('grep', '-lE', '\bISection\b', '--', 'src/Sections/*/Section.cs') -AllowNoMatches | Measure-Object -Line).Lines
+$sectionCount = (Invoke-StatsGit -GitArguments @('grep', '-lE', '\b(ISection|SectionBase)\b', '--', 'src/Sections/*/Section.cs') -AllowNoMatches | Measure-Object -Line).Lines
 
 # Per-author commit + line counts over the whole history. %aN applies .mailmap, so one person
 # committing under two names or emails is counted once. Claude-authored commits are AI work,
@@ -79,7 +79,7 @@ Invoke-StatsGit -GitArguments @('log', '--format=@@COMMIT@@%n%(trailers:key=Co-A
     }
 }
 if ($sawClaude) { $claudeCommits++ }
-$claudePercent = [math]::Round(100.0 * $claudeCommits / $totalCommits)
+$claudePercent = [int][math]::Round(100.0 * $claudeCommits / $totalCommits)
 
 $out = [ordered]@{
     generatedDate = (Invoke-StatsGit -GitArguments @('log', '-1', '--format=%cs'))
