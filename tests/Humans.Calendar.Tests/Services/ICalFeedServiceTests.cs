@@ -134,22 +134,6 @@ public class ICalFeedServiceTests
     }
 
     [HumansFact]
-    public async Task GetFeedIcsAsync_MergedUser_ReturnsNull()
-    {
-        var tombstoneId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        var tombstoneToken = Guid.NewGuid();
-        // The read resolves the tombstone forward, so the row that comes back is the
-        // survivor's — the URL minted for the merged-away account stops working.
-        StubUser(tombstoneId, icalToken: Guid.NewGuid(), resolvedId: survivorId);
-        var service = CreateService();
-
-        var ics = await service.GetFeedIcsAsync(tombstoneId, tombstoneToken);
-
-        ics.Should().BeNull();
-    }
-
-    [HumansFact]
     public async Task GetFeedIcsAsync_MergedUserToken_ReturnsNull()
     {
         var tombstoneId = Guid.NewGuid();

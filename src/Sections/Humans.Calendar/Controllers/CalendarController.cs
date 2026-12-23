@@ -281,8 +281,7 @@ internal sealed class CalendarController(
         };
         if (ev.IsAllDay)
         {
-            var startDate = ev.StartDate ?? ev.StartUtc!.Value.InZone(zone).Date;
-            CalendarEventForm.SetAllDay(form, startDate, ev.EndDateExclusive ?? startDate.PlusDays(1));
+            CalendarEventForm.SetAllDay(form, ev.StartDate!.Value, ev.EndDateExclusive!.Value);
         }
         else
         {
@@ -358,9 +357,7 @@ internal sealed class CalendarController(
         var originalDate = ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) : null;
         if (original is null && originalDate is null) return NotFound();
 
-        var exception = ev.Exceptions.FirstOrDefault(x => ev.IsAllDay
-            ? x.OriginalOccurrenceDate == originalDate
-            : x.OriginalOccurrenceStartUtc == original);
+        var exception = ev.FindException(original, originalDate);
         var zone = CalendarEventForm.TryResolveZone(ev.RecurrenceTimezone) ?? GetViewerZone();
         return View("OccurrenceEdit", new OccurrenceOverrideFormViewModel
         {
@@ -371,7 +368,8 @@ internal sealed class CalendarController(
             OverrideStartLocal = exception?.OverrideStartUtc?.InZone(zone).LocalDateTime,
             OverrideEndLocal = exception?.OverrideEndUtc?.InZone(zone).LocalDateTime,
             OverrideStartDateLocal = exception?.OverrideStartDate,
-            OverrideEndDateLocal = exception?.OverrideEndDateExclusive?.PlusDays(-1),
+            OverrideEndDateLocal = exception?.OverrideEndDateExclusive is { } endDate
+                ? CalendarService.AllDayInclusiveEndDate(endDate) : null,
             OverrideTitle = exception?.OverrideTitle,
             OverrideDescription = exception?.OverrideDescription,
             OverrideLocation = exception?.OverrideLocation,

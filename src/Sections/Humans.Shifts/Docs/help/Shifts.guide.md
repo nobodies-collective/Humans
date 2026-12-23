@@ -5,10 +5,11 @@ Shifts are time slots that need to be staffed during events. Humans can browse a
 ### Signing Up for Shifts
 
 1. Browse available shifts on the **Shifts** page
-2. Filter by date, department, or shift type to find what suits you
-3. Or click a department pie above the list to filter by that department; click it again to clear
-4. Click on a shift to see details and sign up
-5. Some shifts require coordinator approval before your signup is confirmed
+2. Mark the days you're available under **My Shifts**, and the page starts with shifts on those days; **All dates** shows the rest
+3. Filter by date, department, or shift type to find what suits you
+4. Or click a department pie above the list to filter by that department; click it again to clear
+5. Click on a shift to see details and sign up
+6. Some shifts require coordinator approval before your signup is confirmed
 
 ### Managing Your Shifts
 

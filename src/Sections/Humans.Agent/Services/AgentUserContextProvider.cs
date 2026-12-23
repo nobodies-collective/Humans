@@ -2,7 +2,6 @@ using Humans.Auth.Contracts;
 using Humans.Base.Extensions;
 using Humans.Consent.Contracts;
 using Humans.Governance.Contracts;
-using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
@@ -20,7 +19,6 @@ internal sealed class AgentUserContextProvider(
     IConsentService consents,
     ITicketService tickets,
     IShiftView shiftView,
-    ISettingsService settingsService,
     IClock clock) : IAgentUserContextProvider
 {
     public async Task<AgentUserContext> LoadAsync(Guid userId, CancellationToken cancellationToken)
@@ -58,10 +56,6 @@ internal sealed class AgentUserContextProvider(
     private async Task<IReadOnlyList<UpcomingShiftEntry>> LoadUpcomingShiftsAsync(
         Guid userId, CancellationToken cancellationToken)
     {
-        var activeEvent = settingsService.GetActiveEventSettings();
-        if (activeEvent is null)
-            return [];
-
         var userView = await shiftView.GetUserAsync(userId, cancellationToken);
         var signups = userView.Signups;
         if (signups.Count == 0)

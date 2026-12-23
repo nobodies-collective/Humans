@@ -33,7 +33,7 @@ internal sealed class ShiftsController(
 {
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(Guid? departmentId, string? fromDate, string? toDate, string? period, string? day = null, [FromQuery(Name = "tags")] List<Guid>? tagIds = null, string? sort = null, [FromQuery(Name = "periods")] List<string>? periods = null)
+    public async Task<IActionResult> Index(Guid? departmentId, string? fromDate, string? toDate, string? period, string? day = null, [FromQuery(Name = "tags")] List<Guid>? tagIds = null, string? sort = null, [FromQuery(Name = "periods")] List<string>? periods = null, bool allDates = false)
     {
         var access = await caller.GetBrowseAccessAsync();
         if (access.Status == ShiftBrowseStatus.SignInRequired) return Challenge();
@@ -63,7 +63,9 @@ internal sealed class ShiftsController(
             tagIds,
             sort,
             periods,
-            access.Flags));
+            access.Flags,
+            userView.Availability?.AvailableDayOffsets,
+            allDates));
 
         model.UserId = user.Id;
         model.EarlyEntrySignupsClosed = es.IsEarlyEntrySignupsClosedFor(access.IsPrivileged, clock.GetCurrentInstant());

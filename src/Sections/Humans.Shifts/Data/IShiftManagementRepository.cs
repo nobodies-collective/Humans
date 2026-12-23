@@ -18,11 +18,13 @@ internal interface IShiftManagementRepository : IRepository
 
     Task<IReadOnlyList<EventSettings>> GetAllEventSettingsAsync(CancellationToken ct = default);
 
-    Task SaveEventSettingsAsync(EventSettings entity, EntityMutationMode mode, CancellationToken ct = default);
+    Task AddEventSettingsAsync(EventSettings entity, CancellationToken ct = default);
+
+    Task UpdateEventSettingsAsync(EventSettings entity, CancellationToken ct = default);
 
     /// <summary>One save for rota fields and optional tag replacement. Null keeps tags; empty clears them; unknown ids are ignored.</summary>
-    Task SaveRotaAsync(
-        Rota rota, EntityMutationMode mode, CancellationToken ct = default, IReadOnlyList<Guid>? tagIds = null);
+    Task UpdateRotaAsync(
+        Rota rota, CancellationToken ct = default, IReadOnlyList<Guid>? tagIds = null);
 
     /// <summary>
     /// Writes only <c>TeamId</c> and <c>UpdatedAt</c>, so concurrent edits to other fields aren't clobbered. False when
@@ -46,7 +48,7 @@ internal interface IShiftManagementRepository : IRepository
     Task<IReadOnlyList<Rota>> SearchVolunteerVisibleRotasAsync(
         string query, Guid eventSettingsId, CancellationToken ct = default);
 
-    Task SaveShiftAsync(Shift shift, EntityMutationMode mode, CancellationToken ct = default);
+    Task UpdateShiftAsync(Shift shift, CancellationToken ct = default);
 
     Task AddShiftsAsync(IEnumerable<Shift> shifts, CancellationToken ct = default);
 
@@ -178,12 +180,6 @@ internal interface IShiftManagementRepository : IRepository
         LocalDate endDate,
         Guid? departmentId,
         CancellationToken ct);
-}
-
-internal enum EntityMutationMode
-{
-    Add,
-    Update,
 }
 
 [Flags]

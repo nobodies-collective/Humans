@@ -113,6 +113,33 @@
   <data name="Shifts_DayFilter_AllDays" xml:space="preserve">
     <value>Tous les jours</value>
   </data>
+  <data name="Shifts_MyDays_GroupLabel" xml:space="preserve">
+    <value>Dates à afficher</value>
+  </data>
+  <data name="Shifts_MyDays_Mine" xml:space="preserve">
+    <value>Mes jours</value>
+  </data>
+  <data name="Shifts_MyDays_AllDates" xml:space="preserve">
+    <value>Toutes les dates</value>
+  </data>
+  <data name="Shifts_MyDays_Showing" xml:space="preserve">
+    <value>Affichage des quarts aux jours où vous êtes disponible.</value>
+  </data>
+  <data name="Shifts_MyDays_Change" xml:space="preserve">
+    <value>Modifier mes jours</value>
+  </data>
+  <data name="Shifts_MyDays_Prompt" xml:space="preserve">
+    <value>Indiquez les jours où vous êtes disponible et cette page commencera par les quarts de ces jours-là.</value>
+  </data>
+  <data name="Shifts_MyDays_Mark" xml:space="preserve">
+    <value>Indiquer mes jours</value>
+  </data>
+  <data name="Shifts_MyDays_NoMatch" xml:space="preserve">
+    <value>Aucun quart ne correspond aux jours que vous avez indiqués.</value>
+  </data>
+  <data name="Shifts_MyDays_ShowAllDates" xml:space="preserve">
+    <value>Afficher toutes les dates</value>
+  </data>
   <data name="Shifts_PieCoverage_RowAria" xml:space="preserve">
     <value>Couverture par département — cliquez sur un cercle pour filtrer</value>
   </data>

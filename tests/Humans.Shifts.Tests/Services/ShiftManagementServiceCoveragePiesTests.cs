@@ -329,6 +329,21 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
         result[0].RequestedHours.Should().Be(4m);
     }
 
+    [HumansFact]
+    public async Task Pies_OnlyDayOffsets_CountsShiftsOnThoseDays()
+    {
+        var (es, art, _) = SeedDeptScenario();
+        var rota = AddRota(es, art, RotaPeriod.All);
+        AddShift(rota, dayOffset: -7, maxVolunteers: 1, durationHours: 4.0);
+        AddShift(rota, dayOffset: 2, maxVolunteers: 1, durationHours: 4.0);
+        AddShift(rota, dayOffset: 8, maxVolunteers: 1, durationHours: 4.0);
+        await SaveAllAsync();
+
+        var result = await _service.GetDepartmentCoveragePiesAsync(es.Id, onlyDayOffsets: [-7, 8]);
+
+        result[0].RequestedHours.Should().Be(8m);
+    }
+
     private (EventSettings Es, Team Art, Team? Lighting) SeedDeptScenario(
         bool withSubteam = false,
         bool subteamPromoted = false)

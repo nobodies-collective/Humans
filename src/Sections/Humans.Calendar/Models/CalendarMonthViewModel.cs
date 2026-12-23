@@ -9,7 +9,7 @@ internal sealed record CalendarMonthViewModel(
     Guid? FilterTeamId,
     string ViewerTimezoneLabel)
 {
-    /// <summary>Null on List and Team, which reuse this model without the card, and for a viewer with no UserInfo.</summary>
+    /// <summary>Null on List and Team, which reuse this model without the card, and until the viewer creates a feed token.</summary>
     public string? ICalUrl { get; init; }
 
     /// <summary>No token yet: the card offers a create button, since rendering the page must not mint one.</summary>

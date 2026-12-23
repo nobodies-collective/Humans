@@ -56,7 +56,7 @@ After a shift ends, a coordinator records a confirmed participant's no-show so t
 
 ## Coordinator Dashboard
 
-Use `/Shifts/Dashboard` to compare staffing across departments and phases, inspect pending work and coordinator activity, and view signup/login trends. Drill into a department or rota to find understaffed work. Additional reporting journeys are documented in [Volunteer Tracking](47-volunteer-tracking.md), [Post-Event Stats](post-event-stats.md) and [Workload Dashboard](workload-dashboard.md).
+Use `/Shifts/Dashboard` to compare staffing across departments and phases, inspect pending work and coordinator activity, and view signup/login trends. Expected on site by day counts the humans who marked each day as available or have a confirmed shift starting that day, each once and across all departments, without those who said they are not coming. The period filter applies to it; the department and date filters do not. Drill into a department or rota to find understaffed work. Additional reporting journeys are documented in [Volunteer Tracking](47-volunteer-tracking.md), [Post-Event Stats](post-event-stats.md) and [Workload Dashboard](workload-dashboard.md).
 
 ## Functional Contract
 
