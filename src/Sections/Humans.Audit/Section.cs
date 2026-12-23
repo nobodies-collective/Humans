@@ -56,8 +56,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddScoped<IAuditLogReader>(sp => sp.GetRequiredService<AuditLogService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<AuditLogService>());
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<AuditLogService>());
-        // Temporary: goes when Budget's and Events' history tables are dropped.
-        services.AddScoped<ITemporaryAuditImport>(sp => sp.GetRequiredService<AuditLogService>());
 
         services.AddScoped<AuditViewerService>();
         services.AddScoped<IAuditViewerService>(sp => sp.GetRequiredService<AuditViewerService>());

@@ -120,7 +120,7 @@ Members can use verified addresses for sign-in and notifications, share selected
 - The mail about an address nobody has confirmed yet is kept under the account that asked, but its text is hidden there. Otherwise the asker could read the link without owning the mailbox.
 - An address linked to a login is unlinked, not deleted. Both are refused when no other confirmed address would remain.
 - After adding an address the member waits five minutes before the next one; admins do not.
-- When a Google login comes back with a new address, its linked address changes with it. If another account has confirmed that address, nothing changes and the audit log says so.
+- When a Google login comes back with a new address that Google has verified, its linked address changes with it. If another account has confirmed that address, nothing changes and the audit log says so.
 - While a linked Google address is on our own Workspace domain, it is the primary one and the page does not let anyone pick another.
 - [Google's invariants](../../../Humans.Google/Docs/Google.md#invariants) own effective Workspace identity resolution, designation and rejection/retry behavior. The Google column in the email grid is Google's view component; there is no UserEmail Google flag.
 - [Workspace account provisioning](../../../Humans.Google/Docs/features/workspace-account-provisioning.md) owns account creation, linking, credential delivery and recovery-address ordering.

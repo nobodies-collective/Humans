@@ -94,7 +94,7 @@ Governance is where the association decides things about itself on the record: w
 | Users Admin, Admin | Add and end Board seats, and set who holds each office |
 | A body's own members | See that body's Google group and files |
 
-The hourly job may close a vote whose time has passed, retry the email that voting has opened, and send the reminder. It takes no other action on a vote.
+The hourly job may close a vote whose time has passed and send the reminder. It takes no other action on a vote.
 
 ## Negative Access Rules
 
@@ -167,7 +167,7 @@ What the code does on purpose, and a change could easily break:
 - **Results stored by the earlier instant-runoff count must still load.** In a chain of elections only their stored winner is left out.
 - **A decision saves the application, the tier and the deleted Board votes in one go.** A failure leaves the application and its votes untouched.
 - **A person with two merged accounts on a voter list gets one email.** One voted or already mailed place counts for both.
-- **An email that failed is not marked as sent**, so the hourly job tries again without mailing anyone twice.
+- **A reminder that failed is not marked as sent**, so the hourly job tries again without mailing anyone twice.
 - **A file set to give no access is still reported to Google**, so that old access is removed. If the member list cannot be read, the body is left out of that run and nobody loses access.
 - **Removing a file or changing a group address leaves the old sharing in Google as it is.**
 - **Google stops syncing a group address that two things use.** Another body's address is refused; anything else in Humans that uses it is a warning.

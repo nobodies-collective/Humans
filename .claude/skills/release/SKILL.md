@@ -57,7 +57,7 @@ List the new migrations per context, in apply order, for the notes. CI already p
 ### 5. Draft the release
 
 - **Tag:** the next version after `gh release list --limit 1`. Raise the minor version (`v0.9.0` → `v0.10.0`) unless the request names a tag.
-- **Notes:** one line per commit, oldest first, `` `<short sha>` <subject> ``. Qualify every reference ([`issue-refs-qualified`](../../../memory/process/issue-refs-qualified.md)): a trailing `(#NNN)` is this repository's PR, or the fork's when the commit predates 2026-12-19. Then a **DB changes** section from step 4, or "None." Then a **Checkpoint** section when `git diff "$BASE..$TARGET" -- docs/architecture/database-changes.md` adds a row to its Checkpoints table: the commit to stop on and the code migrations to finish there, for anyone running their own deployment.
+- **Notes:** one line per commit, oldest first, `` `<short sha>` <subject> ``. Qualify every reference ([`issue-refs-qualified`](../../../memory/process/issue-refs-qualified.md)): a trailing `(#NNN)` is this repository's PR, or the fork's when the commit predates 2026-12-19. Then a **DB changes** section from step 4, or "None."
 
 Draft the Discord notes (step 8) now too. Then publish.
 

@@ -61,8 +61,6 @@ public sealed class Section :
         services.AddScoped<IAuthorizationHandler, BudgetAuthorizationHandler>();
     }
 
-    IEnumerable<Handover> ISectionHandovers.Handovers() => [YearEventHandover.Handover];
-
     string IIssueQueueOwner.QueueKey => "Budget";
 
     string IIssueQueueOwner.AreaLabelResourceKey => "Issues_Area_Budget";
@@ -79,6 +77,8 @@ public sealed class Section :
             AdminLink<BudgetAdminController>("Overview", nameof(BudgetAdminController.Index), "fa-solid fa-coins", FinancePolicies.Read),
         ]),
     ];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [AuditLogHandover.Handover, YearEventHandover.Handover];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

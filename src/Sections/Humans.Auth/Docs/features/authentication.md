@@ -28,7 +28,7 @@ As an Admin, I want to assign roles with validity periods and a reason so I can 
 
 ## Adding a sign-in provider
 
-Any provider with an ASP.NET Core authentication handler works (Facebook, Microsoft, Auth0 or Keycloak through OpenID Connect, …). Everything after the handler is provider-neutral: the callback matches the person by the provider's email claim and records the provider name and key on the email row.
+Any provider with an ASP.NET Core authentication handler works (Facebook, Microsoft, Auth0 or Keycloak through OpenID Connect, …). Everything after the handler is provider-neutral: the callback matches the person by the provider's email claim and, when the provider has verified that address, records the provider name and key on the email row.
 
 1. Add the handler's NuGet package to `Humans.Web` (for example `Microsoft.AspNetCore.Authentication.OpenIdConnect`).
 2. In `AddSignInProviders`, copy the Google block: read the credentials with `ReadCredentials(configuration, registry, "<Provider>")`, call the handler's `Add…` method only when they are set, and set `Events.OnRemoteFailure = ReturnToLoginOnFailureAsync`. The scheme name is what members see on the buttons, unless the handler sets a `DisplayName`.

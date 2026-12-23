@@ -40,7 +40,7 @@ internal static class FinanceTodo
         var noLedger = s.Pleo.LedgerSyncedAt is null ? "The Holded ledger mirror has never synced" : null;
         Read("Pleo entries", noLedger ?? (s.Pleo.Wallet is null ? "Pleo has not been swept yet" : null),
             [FinanceTodoKind.PleoEntries], () => PleoRows(s.Pleo.View.Spend));
-        Read("Store camps", s.CampsUnavailable,
+        Read("Store camps", null,
             [FinanceTodoKind.CampsReadyToInvoice, FinanceTodoKind.CampsNotReady, FinanceTodoKind.CampsOweUs, FinanceTodoKind.CampRefunds],
             () => CampRows(s.Camps, zone));
         Read("Supplier bills", s.Suppliers.DocsSyncedAt is null ? "Holded's purchase documents have not been mirrored yet" : null,

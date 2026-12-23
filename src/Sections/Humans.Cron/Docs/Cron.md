@@ -12,7 +12,7 @@
 
 Cron runs the work that nobody starts by hand: sending queued email, checking who is still a member, deleting data that is too old. Sections bring the jobs; Cron runs them on time and remembers how each run ended.
 
-**What good looks like.** Every job runs when it should, also after the app was down. Board and Admin can see on one page what ran, what failed and what comes next. Nobody has to ask a developer whether a job is working.
+**What good looks like.** Every job runs when it should. Board and Admin can see on one page what ran, what failed and what comes next. Nobody has to ask a developer whether a job is working.
 
 **Deliberate choices.** A failed run is shown and not repeated before its next time, because a job that fails would often fail again. An Admin can run a job by hand, and that is recorded, because some jobs delete members' data. Cron keeps the kind of error and not its text, which can contain personal data.
 
@@ -45,7 +45,7 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 
 - **Job**: a piece of work a section contributes, with a name, a schedule and a description.
 - **Schedule**: when it runs, in UTC. A job without one runs only when its section starts it.
-- **Run**: one execution: on schedule, caught up after downtime, or started now.
+- **Run**: one execution: on schedule or started now.
 - **Skipped**: the job was still busy when its next time came.
 - **Broken**: the job cannot run because its schedule or its code is wrong.
 
