@@ -85,9 +85,6 @@ invoice from the order page.
 
 If an earlier attempt already left a document in Holded and its items or totals no longer match the order, issuing is refused and the order stays open.
 
-> **Heads up:** the Finance order-review screen (entering manual payments by hand) isn't switched
-> on yet.
-
 ### Deposit returns, refunds and payment corrections
 
 On a camp's order page, Store admins can record a **deposit return** (credits a returned deposit to the order, up to the deposit still held) in any order state. **Refunds** — money you have already sent back from the Stripe dashboard — are recorded the same way but only by Finance Admin or Admin; they need a reference such as the Stripe refund id. Neither moves any money itself. Finance Admin or Admin can also record a **bank transfer** received (with the Holded bank movement id and its date), press **Check Stripe for refunds** to book refunds already issued on the Stripe dashboard, and **write off** a camp's shortfall before invoicing, with a reason. A negative balance means the org owes the camp. Only a full Admin can delete a payment row recorded in error, and an order holding any payment can't be deleted.

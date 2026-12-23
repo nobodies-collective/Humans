@@ -135,9 +135,9 @@ Repositories: `IAssemblyVoteRepository`, plus the section's `IApplicationReposit
 | Applications | R (via `IApplicationRepository.GetActiveApprovedTierUserIdsAsync`) |
 | AssemblyVotes | R/W |
 | AssemblyVoteOptions | R/W (draft only — content is immutable once Open) |
-| AssemblyVoteRosterEntries | R/W (written once at open; afterwards only the `NotifiedAt` / `ReminderSentAt` stamps — each written only while the vote still closes at the deadline the message announced, and `ReminderSentAt` cleared on extension — and the erasure tombstone) |
-| AssemblyBallots | R/W |
-| AssemblyBallotHistories | R (append-only — the repository exposes no update or delete) |
+| AssemblyVoteRosterEntries | R/W (written once at open; afterwards only the `NotifiedAt` / `ReminderSentAt` stamps and the erasure tombstone) |
+| AssemblyBallots | R/W (a shred empties `Choice` and `Ranking`; rows are never deleted) |
+| AssemblyBallotHistories | R/W (never updated; deleted when the vote closes and by a shred) |
 | AssemblyVotePeeks | R/W (insert only) |
 | GeneralAssemblies | R/W (`GetAssembliesAsync`, `AddAssemblyAsync`, `UpdateAssemblyAsync` — which also moves its Draft votes' `AssemblyDate` in the same save — and `DeleteAssemblyAsync`, refused while any vote points at it) |
 
@@ -194,7 +194,8 @@ increments. The consent gauges are Consent's (`ConsentMetricsService`).
 ### GovernanceIndexService (Scoped)
 
 No repository. Read-only assembly of the governance index view over
-`IGovernanceService`, `ILegalDocumentService`, plus `IClock`.
+`IGovernanceManagement`, `ILegalDocumentService`, `ISystemRoleService`, `IUserService`,
+`GovernanceBodyLinksService` and `GovernanceBodyRosters`.
 No DB access, no cache.
 
 ### GeneralAssemblyCalendarContributor (Scoped)
@@ -221,8 +222,7 @@ access, no cache.
 
 ### GovernanceEmailPreviews (Scoped)
 
-No repository. Read-only gallery contributor (`IEmailPreviewContributor`,
-`Section.cs:113`) — builds one sample per template via `GovernanceEmails`
+No repository. Read-only gallery contributor (`IEmailPreviewContributor`) — builds one sample per template via `GovernanceEmails`
 for `/Email/EmailPreview`. No DB access, no cache.
 
 ---

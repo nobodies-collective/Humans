@@ -55,7 +55,7 @@ Ids of members are scalar: no table has a foreign key or navigation property to 
 | AssignedAt | Instant | When assigned |
 | LatestEmailStatus | EmailOutboxStatus? | Not written; old grants' last status, included in the data export. Kept until a drop is approved |
 | LatestEmailAt | Instant? | Not written or read. Kept until a drop is approved |
-| RedeemedAt | Instant? | When it was redeemed; null means no redemption was recorded |
+| RedeemedAt | Instant? | Not written; when an old grant was redeemed. Null means no redemption was recorded |
 
 **Indexes:** unique `CampaignCodeId` (one grant per code); unique `(CampaignId, UserId)` (one grant per human per campaign); `UserId`.
 

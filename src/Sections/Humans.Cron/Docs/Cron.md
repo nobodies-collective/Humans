@@ -45,7 +45,7 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 
 - **Job**: a piece of work a section contributes, with a name, a schedule and a description.
 - **Schedule**: when it runs, in UTC. A job without one runs only when its section starts it.
-- **Run**: one execution: on schedule, caught up after downtime, or started now.
+- **Run**: one execution: on schedule or started now.
 - **Skipped**: the job was still busy when its next time came.
 - **Broken**: the job cannot run because its schedule or its code is wrong.
 
