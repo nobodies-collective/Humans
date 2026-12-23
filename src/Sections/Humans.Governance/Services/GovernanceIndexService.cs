@@ -15,10 +15,12 @@ internal sealed class GovernanceIndexService(
     ISystemRoleService roleAssignments,
     IUserService users,
     GovernanceBodyLinksService bodyLinks,
-    GovernanceBodyRosters bodyRosters) : IGovernanceIndexService
+    GovernanceBodyRosters bodyRosters,
+    GovernanceCaller caller) : IGovernanceIndexService
 {
-    public async Task<GovernanceIndexData> GetIndexDataAsync(Guid userId, CancellationToken ct = default)
+    public async Task<GovernanceIndexData> GetIndexDataAsync(CancellationToken ct = default)
     {
+        var userId = await caller.RequireUserIdAsync(ct);
         var applications = await applicationDecisionService.GetUserApplicationsAsync(userId, ct);
         var latestApplication = applications.MaxBy(a => a.SubmittedAt);
         var statutesContent = await legalDocService.GetDocumentContentAsync("statutes", ct);
@@ -66,7 +68,9 @@ internal sealed class GovernanceIndexService(
     public async Task<GovernanceBodyPageData> GetBodyPageAsync(GovernanceBody body, CancellationToken ct = default)
     {
         var roster = (await GetRostersAsync(ct))[body];
-        var links = (await bodyLinks.GetAllAsync(ct)).SingleOrDefault(l => l.Body == body);
+        var seesLinks = await caller.IsBoardOrAdminAsync(ct)
+            || (await caller.GetUserIdAsync(ct) is { } userId && roster.Contains(userId));
+        var links = seesLinks ? (await bodyLinks.GetAllAsync(ct)).SingleOrDefault(l => l.Body == body) : null;
         return new GovernanceBodyPageData(body, roster, links is not null && HasAnyLink(links) ? ToAccess(links) : null);
     }
 

@@ -1,5 +1,4 @@
 using CsvHelper;
-using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Base.Csv;
 using Humans.Governance.Domain;
@@ -28,7 +27,7 @@ internal sealed class GovernanceVotesController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var votes = await voteService.GetVotesForMemberAsync(CurrentUserId);
+        var votes = await voteService.GetVotesForMemberAsync();
         return View("~/Views/Governance/Votes/Index.cshtml",
             AssemblyVoteListViewModel.Grouped(votes, await voteService.GetAssembliesAsync()));
     }
@@ -36,7 +35,7 @@ internal sealed class GovernanceVotesController(
     [HttpGet("{voteId:guid}")]
     public async Task<IActionResult> Details(Guid voteId)
     {
-        var vote = await voteService.GetVoteForMemberAsync(voteId, CurrentUserId);
+        var vote = await voteService.GetVoteForMemberAsync(voteId);
         if (vote is null) return NotFound();
 
         var rankedOptions = vote.Kind == AssemblyVoteKind.RankedChoice
@@ -54,7 +53,7 @@ internal sealed class GovernanceVotesController(
     [HttpGet("/Governance/Assembly/{assemblyId:guid}/Vote")]
     public async Task<IActionResult> Start(Guid assemblyId)
     {
-        if (await VotingAsync(assemblyId, CurrentUserId) is not { } voting) return NotFound();
+        if (await VotingAsync(assemblyId) is not { } voting) return NotFound();
         if (voting.Steps.All.Count == 0) return LeaveFlow(voting, voteId: null);
 
         return voting.Steps.First() is { } step
@@ -66,19 +65,19 @@ internal sealed class GovernanceVotesController(
     [HttpGet("/Governance/Assembly/{assemblyId:guid}/Vote/{voteId:guid}")]
     public Task<IActionResult> Item(Guid assemblyId, Guid voteId, Guid? recorded)
     {
-        return ItemViewAsync(assemblyId, voteId, CurrentUserId, entered: null, recorded);
+        return ItemViewAsync(assemblyId, voteId, entered: null, recorded);
     }
 
     [HttpGet("/Governance/Assembly/{assemblyId:guid}/Vote/Summary")]
     public async Task<IActionResult> Summary(Guid assemblyId)
     {
-        if (await VotingAsync(assemblyId, CurrentUserId) is not { } voting) return NotFound();
+        if (await VotingAsync(assemblyId) is not { } voting) return NotFound();
 
         var rows = new List<AssemblyVoteSummaryRow>();
         foreach (var (item, index) in voting.Agenda.Items.Select((item, index) => (item, index)))
         {
             if (item.Status == AssemblyVoteStatus.Draft) continue;
-            if (await voteService.GetVoteForMemberAsync(item.VoteId, CurrentUserId) is { } vote)
+            if (await voteService.GetVoteForMemberAsync(item.VoteId) is { } vote)
                 rows.Add(new AssemblyVoteSummaryRow(index + 1, vote, voting.Steps.Find(item.VoteId) is not null));
         }
 
@@ -100,7 +99,7 @@ internal sealed class GovernanceVotesController(
         {
             logger.LogWarning("Rejected malformed ballot form for vote {VoteId} by {UserId}", voteId, CurrentUserId);
             SetError(localizer["Governance_Votes_BallotInvalid"].Value);
-            return await RedisplayBallotAsync(voteId, CurrentUserId, model);
+            return await RedisplayBallotAsync(voteId, model);
         }
 
         // Two options at the same rank is an ambiguous ballot, and it stops here: projecting
@@ -108,68 +107,68 @@ internal sealed class GovernanceVotesController(
         if (model.HasDuplicateRanks())
         {
             SetError(localizer["Governance_Votes_BallotDuplicateRanks"].Value);
-            return await RedisplayBallotAsync(voteId, CurrentUserId, model);
+            return await RedisplayBallotAsync(voteId, model);
         }
 
         // No choice posted at all is an empty ballot, not an affirmative one.
         if (model.Choice is not { } choice)
-            return await RefuseAsync(voteId, CurrentUserId, model);
+            return await RefuseAsync(voteId, model);
 
-        var outcome = await voteService.CastBallotAsync(voteId, CurrentUserId, choice, model.ToRanking());
+        var outcome = await voteService.CastBallotAsync(voteId, choice, model.ToRanking());
 
         return outcome switch
         {
-            BallotSubmissionOutcome.Recorded => await RecordedAsync(voteId, CurrentUserId, model.Flow),
+            BallotSubmissionOutcome.Recorded => await RecordedAsync(voteId, model.Flow),
             BallotSubmissionOutcome.NotFound => NotFound(),
             BallotSubmissionOutcome.NotOnRoster => Forbid(),
-            BallotSubmissionOutcome.VoteNotOpen => await NotOpenAsync(voteId, CurrentUserId, model.Flow),
-            _ => await RefuseAsync(voteId, CurrentUserId, model),
+            BallotSubmissionOutcome.VoteNotOpen => await NotOpenAsync(voteId, model.Flow),
+            _ => await RefuseAsync(voteId, model),
         };
     }
 
     /// <summary>In the flow the next item opens; on the vote page the page itself confirms.</summary>
-    private async Task<IActionResult> RecordedAsync(Guid voteId, Guid userId, bool flow)
+    private async Task<IActionResult> RecordedAsync(Guid voteId, bool flow)
     {
-        if (flow && await AssemblyOfAsync(voteId, userId) is { } assemblyId)
-            return await NextStepAsync(assemblyId, voteId, userId);
+        if (flow && await AssemblyOfAsync(voteId) is { } assemblyId)
+            return await NextStepAsync(assemblyId, voteId);
         SetSuccess(localizer["Governance_Votes_BallotRecorded"].Value);
         return RedirectToAction(nameof(Details), new { voteId });
     }
 
     /// <summary>The Board stopped voting mid-flow: the member lands on their votes, where the closed item shows read-only.</summary>
-    private async Task<IActionResult> NotOpenAsync(Guid voteId, Guid userId, bool flow)
+    private async Task<IActionResult> NotOpenAsync(Guid voteId, bool flow)
     {
         SetError(localizer["Governance_Votes_BallotVoteNotOpen"].Value);
-        return flow && await AssemblyOfAsync(voteId, userId) is { } assemblyId
+        return flow && await AssemblyOfAsync(voteId) is { } assemblyId
             ? RedirectToAction(nameof(Summary), new { assemblyId })
             : RedirectToAction(nameof(Details), new { voteId });
     }
 
-    private async Task<IActionResult> RefuseAsync(Guid voteId, Guid userId, AssemblyBallotFormViewModel model)
+    private async Task<IActionResult> RefuseAsync(Guid voteId, AssemblyBallotFormViewModel model)
     {
         SetError(localizer["Governance_Votes_BallotInvalid"].Value);
         return model.Flow
-            ? await RedisplayBallotAsync(voteId, userId, model)
+            ? await RedisplayBallotAsync(voteId, model)
             : RedirectToAction(nameof(Details), new { voteId });
     }
 
-    private async Task<Guid?> AssemblyOfAsync(Guid voteId, Guid userId) =>
-        (await voteService.GetVoteForMemberAsync(voteId, userId))?.GeneralAssemblyId;
+    private async Task<Guid?> AssemblyOfAsync(Guid voteId) =>
+        (await voteService.GetVoteForMemberAsync(voteId))?.GeneralAssemblyId;
 
-    private async Task<IActionResult> NextStepAsync(Guid assemblyId, Guid voteId, Guid userId)
+    private async Task<IActionResult> NextStepAsync(Guid assemblyId, Guid voteId)
     {
-        if (await VotingAsync(assemblyId, userId) is not { } voting) return NotFound();
+        if (await VotingAsync(assemblyId) is not { } voting) return NotFound();
         return voting.Steps.Next(voteId) is { } next
             ? RedirectToAction(nameof(Item), new { assemblyId, voteId = next.VoteId, recorded = voteId })
             : RedirectToAction(nameof(Summary), new { assemblyId });
     }
 
-    private async Task<AssemblyVotingViewModel?> VotingAsync(Guid assemblyId, Guid userId)
+    private async Task<AssemblyVotingViewModel?> VotingAsync(Guid assemblyId)
     {
-        var agenda = await voteService.GetAgendaAsync(assemblyId, IsViewerBoardOrAdmin());
+        var agenda = await voteService.GetAgendaAsync(assemblyId);
         return agenda is null
             ? null
-            : new AssemblyVotingViewModel(agenda, AssemblyVoteSteps.For(agenda, await voteService.GetVotesForMemberAsync(userId)));
+            : new AssemblyVotingViewModel(agenda, AssemblyVoteSteps.For(agenda, await voteService.GetVotesForMemberAsync()));
     }
 
     /// <summary>
@@ -177,15 +176,15 @@ internal sealed class GovernanceVotesController(
     /// viewer's standing ballot.
     /// </summary>
     private async Task<IActionResult> ItemViewAsync(
-        Guid assemblyId, Guid voteId, Guid userId, AssemblyVoteDetailViewModel? entered, Guid? recorded = null)
+        Guid assemblyId, Guid voteId, AssemblyVoteDetailViewModel? entered, Guid? recorded = null)
     {
-        if (await VotingAsync(assemblyId, userId) is not { } voting) return NotFound();
+        if (await VotingAsync(assemblyId) is not { } voting) return NotFound();
         if (voting.Steps.Find(voteId) is null) return LeaveFlow(voting, voteId);
 
         var ballot = entered;
         if (ballot is null)
         {
-            if (await voteService.GetVoteForMemberAsync(voteId, userId) is not { } vote) return NotFound();
+            if (await voteService.GetVoteForMemberAsync(voteId) is not { } vote) return NotFound();
             ballot = new AssemblyVoteDetailViewModel { Vote = vote, RankedOptions = BuildRankedOptionRows(vote) };
         }
 
@@ -231,21 +230,19 @@ internal sealed class GovernanceVotesController(
 
     private const string DetailsView = "~/Views/Governance/Votes/Details.cshtml";
 
-    private bool IsViewerBoardOrAdmin() => RoleChecks.IsAdminOrBoard(User);
-
     /// <summary>
     /// Re-renders with the ranks actually posted rather than redirecting to a GET that rebuilds
     /// from the stored ballot, so a voter fixing one duplicated rank keeps the rest of the order.
     /// </summary>
     private async Task<IActionResult> RedisplayBallotAsync(
-        Guid voteId, Guid userId, AssemblyBallotFormViewModel model)
+        Guid voteId, AssemblyBallotFormViewModel model)
     {
-        var vote = await voteService.GetVoteForMemberAsync(voteId, userId);
+        var vote = await voteService.GetVoteForMemberAsync(voteId);
         if (vote is null) return NotFound();
 
         if (!vote.IsOnRoster)
         {
-            logger.LogWarning("Rejected ballot form outside vote {VoteId} roster for {UserId}", voteId, userId);
+            logger.LogWarning("Rejected ballot form outside vote {VoteId} roster for {UserId}", voteId, CurrentUserId);
             return Forbid();
         }
 
@@ -272,7 +269,7 @@ internal sealed class GovernanceVotesController(
             SelectedChoice = model.Choice,
         };
         return model.Flow && vote.GeneralAssemblyId is { } assemblyId
-            ? await ItemViewAsync(assemblyId, voteId, userId, entered)
+            ? await ItemViewAsync(assemblyId, voteId, entered)
             : View(DetailsView, entered);
     }
 
