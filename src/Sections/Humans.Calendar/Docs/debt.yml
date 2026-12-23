@@ -4,10 +4,6 @@ version: 1
 next_id: 18
 inbox:
   - added: 2026-12-22
-    id: CAL-10
-    what: "Clearing the last changed field of a changed occurrence is refused: CalendarService.OverrideOccurrenceAsync empties the row, CalendarEventException.Validate rejects it and the old change stays, though the form (Calendar_OverrideInstructions) and Docs/features/community-calendar.md say a blank field follows the series. The occurrence should return to the series, and a test should pin it; CalendarRepositoryTests.UpsertExceptionAsync_RefusesWithoutSavingWhenNeitherCancelledNorOverridden pins the refusal, and CalendarControllerICalTests.EditOccurrence_InvalidText_IsRejected expects a redirect only because its service stub always succeeds. Found by section-doctor."
-    review: panel
-  - added: 2026-12-22
     id: CAL-11
     what: "MyCalendarTool.ListAsync keeps every item with a repeat rule, so the my_calendar tool, described as from now on, also returns series that ended (WorkgroupCalendarContributor hands whole series over). Drop a series with no occurrence left through CalendarRecurrence.Occurrences or the rule's end, and pin it. Found by section-doctor."
     review: light

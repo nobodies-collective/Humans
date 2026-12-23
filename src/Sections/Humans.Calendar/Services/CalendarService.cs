@@ -395,7 +395,7 @@ internal sealed class CalendarService(
             x.OriginalOccurrenceDate is null && x.OriginalOccurrenceStartUtc is { } old &&
             old.InZone(DateTimeZoneProviders.Tzdb[ev.RecurrenceTimezone ?? "Europe/Madrid"]).Date == originalDate)?.OriginalOccurrenceStartUtc;
 
-        var repositoryRefusal = await repo.UpsertExceptionAsync(
+        await repo.UpsertExceptionAsync(
             eventId,
             originalUtc ?? legacyStart,
             createdByUserId: userId,
@@ -413,7 +413,6 @@ internal sealed class CalendarService(
                 apply(x);
             },
             ct: ct, originalDate: originalDate);
-        if (repositoryRefusal is not null) return Refuse(repositoryRefusal);
 
         await LogCommittedMutationAsync(auditAction, eventId, auditDescription, userId);
         return true;

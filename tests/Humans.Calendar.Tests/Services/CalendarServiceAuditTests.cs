@@ -29,7 +29,7 @@ public class CalendarServiceAuditTests
     {
         _repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),
             Arg.Any<Action<CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
-            .Returns((string?)null);
+            .Returns(Task.CompletedTask);
     }
 
     private CalendarService CreateSut() => new(

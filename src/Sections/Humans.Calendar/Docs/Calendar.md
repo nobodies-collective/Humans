@@ -49,7 +49,7 @@ What members do here is in the [use cases](features/community-calendar.md).
 ### Single occurrences
 
 - **Calendar-15.** Only an occurrence that the series produces, or one already changed or cancelled, can be changed or cancelled.
-- **Calendar-16.** Anything left blank on a changed occurrence follows the series.
+- **Calendar-16.** Anything left blank on a changed occurrence follows the series. Clearing every override restores the occurrence to the series and removes its exception, including any cancellation.
 - **Calendar-17.** A series with changed or cancelled occurrences cannot switch between all-day and timed.
 - **Calendar-18.** An edit to a series that would leave a changed occurrence with impossible times is refused, and nothing is saved.
 - **Calendar-19.** When a new repeat rule drops an occurrence, that occurrence disappears, unless someone had moved it to another start.

@@ -670,7 +670,7 @@ public class CalendarServiceValidationTests
         });
         repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),
             Arg.Any<Action<Humans.Calendar.Domain.CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
-            .Returns((string?)null);
+            .Returns(Task.CompletedTask);
         var audit = Substitute.For<IAuditLogService>();
         audit.LogAsync(
                 Arg.Any<AuditActionDefinition>(),
@@ -766,7 +766,7 @@ public class CalendarServiceValidationTests
             : Task.FromResult<Humans.Calendar.Domain.CalendarEvent?>(ev));
         repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),
             Arg.Any<Action<Humans.Calendar.Domain.CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
-            .Returns(Task.FromException<string?>(failure));
+            .Returns(Task.FromException(failure));
         var audit = Substitute.For<IAuditLogService>();
         var logger = Substitute.For<ILogger<CalendarService>>();
         var service = BuildService(repo, audit, logger);
@@ -823,7 +823,7 @@ public class CalendarServiceValidationTests
         repo.GetEventByIdAsync(ev.Id, Arg.Any<CancellationToken>()).Returns(ev);
         repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),
             Arg.Any<Action<Humans.Calendar.Domain.CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
-            .Returns((string?)null);
+            .Returns(Task.CompletedTask);
         var audit = Substitute.For<IAuditLogService>();
         var service = BuildService(repo, audit);
 

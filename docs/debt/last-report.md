@@ -1,6 +1,6 @@
 # Debt sweep — 2026-12-23
 
-Ledger: 10 → 9 open rows. Closed CAL-9; added none.
+Ledger: 10 → 8 open rows. Closed CAL-9, CAL-10; added none.
 
 ## Round 1 — Calendar owner selection
 
@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: none. Substantive fixes: 1. No rung-14 work or reverts.
+Hygiene: none. Substantive fixes: 2. No rung-14 work or reverts.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -28,3 +28,22 @@ later rounds; they are distinct corrections, not split selector instances.
 
 Discovery section: not reached (ledger work).
 Removal section: not reached (ledger work).
+
+## Round 2 — Clear occurrence overrides
+
+CAL-10: clearing all override fields removes the occurrence exception instead of
+rejecting the save. Timed and all-day occurrences return to the series values;
+a previously cancelled occurrence is restored too. An initially blank submission
+creates no exception. The internal repository no longer returns an obsolete
+validation result; no public contract or schema changed.
+
+The shared mutation path covers all override fields and legacy identity lookup.
+Cancellation still retains non-empty overrides. Audit and cache refresh remain
+on the successful service path. No same-correction candidates were split;
+CAL-11 through CAL-17 describe distinct work for subsequent rounds.
+
+Validation: all four regression cases failed before the production change;
+439 Calendar tests passed after it, including existing audit/cache tests.
+Ledger YAML parsing and diff checks passed; read-only review accepted.
+Updated the invariant and health document's removed validator reference.
+Commit: `fix(calendar): restore occurrences after clearing overrides (CAL-10)`.

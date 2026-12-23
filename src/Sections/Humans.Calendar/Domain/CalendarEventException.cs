@@ -23,21 +23,14 @@ internal sealed class CalendarEventException
     public Instant CreatedAt { get; set; }
     public Instant UpdatedAt { get; set; }
 
-    public IReadOnlyList<string> Validate()
-    {
-        var hasOverride =
-            OverrideStartDate is not null ||
-            OverrideEndDateExclusive is not null ||
-            OverrideStartUtc is not null ||
-            OverrideEndUtc is not null ||
-            OverrideTitle is not null ||
-            OverrideDescription is not null ||
-            OverrideLocation is not null ||
-            OverrideLocationUrl is not null;
-
-        if (!IsCancelled && !hasOverride)
-            return ["Exception must either cancel the occurrence or override at least one field."];
-
-        return [];
-    }
+    public bool HasChanges() =>
+        IsCancelled ||
+        OverrideStartDate is not null ||
+        OverrideEndDateExclusive is not null ||
+        OverrideStartUtc is not null ||
+        OverrideEndUtc is not null ||
+        OverrideTitle is not null ||
+        OverrideDescription is not null ||
+        OverrideLocation is not null ||
+        OverrideLocationUrl is not null;
 }
