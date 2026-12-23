@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 8. One rung-14 commit; rounds 9 and 11 record two rejected batches.
+Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 8. One rung-14 commit; rounds 9, 11 and 12 record three rejected batches.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -237,3 +237,26 @@ IUserService does not expose. Narrowing only the controller would hide that need
 
 Validation: exact source reversion, YAML parsing and report diff check.
 Commit: `docs(debt): record rejected Shifts search narrowing`.
+
+## Round 12 — Rejected unused Auth role query removal
+
+Attempted exportedUnusedExternally removal of HasAnyActiveAssignmentAsync from
+ISystemRoleService, CachingSystemRoleService, SystemRoleService,
+ISystemRoleRepository and SystemRoleRepository, with its two cache-test assertions
+and technical references. Exact-name source search found no production caller.
+The related GetUserIdsWithActiveAssignmentsAsync was excluded because Consent
+uses it. Read-only review accepted the deletion; no authorization, audit, retention
+or role-assignment behavior changed.
+
+Against exact parent c49425b6e, reforge measured 15 points removed: improved,
+surface -6, implementationShape -9. HasAnyActiveAssignmentAsync's named
+exportedUnusedExternally entry fell 2 → 0 (and exportedReadMethod 4 → 0), but
+suspiciousImprovements contained a canonical-consolidation advisory. The batch
+therefore failed the explicit empty-suspicion gate and was fully reverted.
+
+Verified Auth source, tests and docs identical to HEAD. No tests were run after
+the failed measurement gate. No production change, contract removal or substantive
+fix remains this round. Do not retry this API deletion under rung 14 tonight.
+
+Validation: exact source reversion, YAML parsing and report diff check.
+Commit: `docs(debt): record rejected Auth query removal`.
