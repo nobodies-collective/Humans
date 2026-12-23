@@ -70,16 +70,11 @@ Narrow grants ("Shift planner gets `Shifts.Manage`") are new capability, not mig
 
 ### 3. Retiring the old roles
 
-Nothing is retired before the #2805 design is built: until then "production reports done" says nothing about other deployments. `teams.move-roles` needs services, so it is a code migration; under #2805 it runs by itself on other deployments and both the migration and its fallbacks stay until the next checkpoint.
-
-Once #2805 is in and production's `/api/data-migrations` reports `teams.move-roles` done:
-
-- **Pre-checkpoint cleanup (UI only):** delete `/Teams/Roster` (and the Roster button on `/Teams`), the old `_RosterSection` card, and old-role creation and assignment endpoints. Keep the temporary permission source, the sync / `WorkloadService` / `/Teams/Summary` / sub-team lead fallbacks, and a rename/delete path for any remaining unmoved old roles until the checkpoint — so on any other deployment where a blocked old management role is still sitting in the old tables, its holders never lose coordinator rights or get demoted, and an admin can still rename it to unblock the move before the checkpoint.
-- **At the checkpoint (e.g. '27 cleanup):** delete `/Teams/{slug}/Roles/*`, `teams.move-roles`, the `IRoleWrite` import, the temporary permission source, all old-role fallbacks (sync, `WorkloadService`, `/Teams/Summary`, team page read Roles only), `RoleDefinitions`, `ManagementRoleHolderUserIds`, the role snapshots, `Teams.Contracts.RolePeriod` (keep `Enum_RolePeriod_*` and `Enum_SlotPriority_*` in `SharedResource`, which Roles uses), and the old role entities.
+Done on 2026-12-20: the old pages, the fallbacks and the code copy are gone. `teams.move-roles` is now a retired handover in Roles, so start-up moves the old roles on every other deployment, whatever version it comes from. Nobody is there to settle a clash, so the handover decides each one itself (`TeamRolesHandover`). Old roles on system and closed teams have no owner in Roles: `teams.remove-leftover-roles` lists them on `/Debug/Backfills` and deletes them with an audit entry each.
 
 ### 4. Drop
 
-Its own destructive PR with Peter's approval, after the checkpoint: `team_role_definitions` and `team_role_assignments`. The PR lists every row still in them, and names this drop migration as `Before` on `teams.remove-governance-body-roles` (a handover declaring both role tables on #2805's branch, so `HandoverRegistrationTests` passes).
+Its own destructive PR with Peter's approval: `team_role_definitions` and `team_role_assignments`. It names the drop migration as `Before` on every handover that reads them.
 
 ### 5. Later: the coordinator column goes
 
@@ -89,7 +84,7 @@ These read `TeamMember.Role == Coordinator` directly rather than asking Permissi
 
 1. Roles stops depending on Teams (step 1).
 2. `IRoleWrite` import + `IRoleSeeding` + `teams.move-roles` + the same-release changes (step 2). Apply on QA, then production.
-3. UI retirement (step 3), gated on #2805; full fallback/migration retirement at the checkpoint.
+3. Retirement (step 3).
 4. Drop (step 4).
 5. Coordinator-column burn-down (step 5), any time after 2.
 
@@ -113,7 +108,7 @@ Peter, 2026-11-29:
 1. Apply deletes a role's old rows once the role has landed in Roles.
 2. Roles gets its own copies of `RolePeriod` and `SlotPriority` now.
 3. Nothing new in Permissions, no new permissions, no new hooks; the coordinator flag stays.
-4. Keep fallbacks until the checkpoint / '27 cleanup rather than retiring them early.
+4. Keep fallbacks rather than retiring them early. Superseded on 2026-12-19, when Peter had the finished backfills retired.
 
 No open questions. Not in scope: Camps as an owner kind. Nothing above assumes Team.
 

@@ -9,7 +9,7 @@ namespace Humans.Users.Helpers;
 internal static class ErasedAddressFingerprint
 {
     // Keeps the fingerprints out of public tables of plain-hashed emails. Changing it orphans every stored row.
-    private const string Prefix = "humans-erased-address:";
+    internal const string Prefix = "humans-erased-address:";
 
     /// <summary>
     /// Trimmed and lowercased; for Gmail also googlemail → gmail, no dots and no +tag. Other domains keep their +tag,
