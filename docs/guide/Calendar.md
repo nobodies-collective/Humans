@@ -5,6 +5,7 @@
   src/Sections/Humans.Calendar/Data/Configurations/**
   src/Sections/Humans.Calendar/Views/**
   src/Sections/Humans.Calendar/Models/**
+  src/Sections/Humans.Calendar/Contracts/**
 -->
 <!-- freshness:flag-on-change
   Calendar event/recurrence rules, soft-delete, audit-log triggers, and the open-edit model — review when Calendar service/entities/controller change.
@@ -20,7 +21,7 @@ Anyone signed in can browse the calendar, add events to any team, and edit or ca
 
 ## Key pages at a glance
 
-- **Month view** (`/Calendar`) — the main calendar grid for the current month; filter by team with `?teamId`
+- **Month view** (`/Calendar`) — the main calendar grid for the current month
 - **List view** (`/Calendar/List`) — the same month as a simple list
 - **Agenda** (`/Calendar/Agenda`) — what's coming up, from today onwards (the next 60 days by default)
 - **One team's calendar** (`/Calendar/Team/{teamId}`) — one team's month, day by day, as a list
@@ -34,19 +35,19 @@ Anyone signed in can do everything on the calendar — view, add, edit, cancel, 
 
 ### Browse what's on
 
-Use the month grid at `/Calendar`, the list at `/Calendar/List`, or the upcoming agenda at `/Calendar/Agenda`. You can filter any of them by team, or look at one team's calendar at `/Calendar/Team/{teamId}`. Open any event for the full details. Times are shown in the timezone picked at the top of the page; change it there and the page reloads in the new zone.
+Use the month grid at `/Calendar`, the list at `/Calendar/List`, or the upcoming agenda at `/Calendar/Agenda`. To see one team's calendar, open it from the team's page or from the team name at the top of any of its events' pages. Open any event for the full details. Times are shown in the timezone picked at the top of the page; change it there and the page reloads in the new zone.
 
-The unfiltered calendar also shows public items from other parts of the system, labelled with where they came from; their links take you back there rather than to a calendar event.
+The calendar of all teams also shows public items from other parts of the system, labelled with where they came from; their links take you back there rather than to a calendar event.
 
-![TODO: screenshot — month grid with a team filter and a mix of one-off and repeating events]
+![TODO: screenshot — month grid with a mix of one-off and repeating events]
 
 ### Add an event
 
-Go to `/Calendar/Event/Create`. Every event needs a title and a team it belongs to — the team list covers every active, non-hidden team. Tick **All-day event** and you pick a start date and an end date (the end date is included, so a one-day event uses the same date twice); leave it unticked and you pick a start time and an optional end time instead. You can also add a description, a location, and a link. For repeating events, set how often it repeats and the timezone (the default is the zone picked at the top of the calendar pages).
+Go to `/Calendar/Event/Create`. Every event needs a title and a team it belongs to — the team list covers every active, non-hidden team. Tick **All-day event** and you pick a start date and an end date (the end date is included, so a one-day event uses the same date twice); leave it unticked and you pick a start time and an end time instead. You can also add a description, a location, and a link. For repeating events, set how often it repeats and the timezone (the default is the zone picked at the top of the calendar pages).
 
 ### Edit or cancel
 
-Open an event and use edit or delete. Editing a repeating event changes the whole series. If you only want to change **one** occurrence of a repeating event — a different time or place that week — use **Edit this occurrence** next to it in the upcoming list. To drop a single occurrence without affecting the rest, use **Cancel this occurrence**. Deleted events disappear from the calendar but stay in the audit record.
+Open an event and use edit or delete. Editing a repeating event changes the whole series. If you only want to change **one** occurrence of a repeating event — a different time or place that week — use **Edit this occurrence** next to it in the upcoming list. To drop a single occurrence without affecting the rest, use **Cancel this** on that occurrence. Deleted events disappear from the calendar but stay in the audit record.
 
 Every event page ends with a change-history panel listing who created, edited, or cancelled what, so you can see the record without leaving the event.
 

@@ -550,7 +550,7 @@ internal sealed class StripeService(
             return findings;
         }
 
-        // memory/code/stripe-restricted-keys.md: a probe can only confirm scopes are present, not that nothing else is.
+        // src/Sections/Humans.Stripe/Docs/Stripe.md#invariants: a probe can only confirm scopes are present, not that nothing else is.
         if (account.ApiKey.StartsWith("sk_live_", StringComparison.Ordinal))
             findings.Add(new(false, $"{keyName} is a full secret key that can move money: use a read-only restricted key (rk_live_)."));
         findings.AddRange(

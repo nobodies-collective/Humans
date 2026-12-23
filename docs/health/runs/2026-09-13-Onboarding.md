@@ -290,7 +290,7 @@ All threads ran; none was skipped.
   Asociados sync fails it; emptying the notification's recipient list fails it).
 - The full-solution gate (`dotnet test Humans.slnx`) **ran green on 2026-09-14**: every test
   project passed, no failures. `Humans.Integration.Tests` self-skipped, which is its design under
-  CI/cloud ([`integration-tests-are-not-ci-tests`](../../../memory/process/integration-tests-are-not-ci-tests.md)).
+  CI/cloud (`integration-tests-are-not-ci-tests`).
   Until that point this branch had no local full-solution verification at all, and the PR said so.
   What changed in the container between the failing cold build and this green one was not isolated
   — see finding 25; do not read the intervening `origin/main` merge as the cause.

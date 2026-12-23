@@ -83,7 +83,7 @@ At `/Settings#google-sync` (Admin only), each service (Google Drive, Google Grou
 
 ### Review sync status and run reconciliation
 
-At `/Google/Sync` (TeamsAdmin, Board, Admin can view; Admin-only to execute) the Drive and Groups tabs show Total / In Sync / Drifted / Errors cards and per-resource rows with members to add or remove. **Sync Now** runs one resource, **Sync All** the tab. The nightly `GoogleResourceReconciliationJob` (03:00) and hourly `SystemTeamSyncJob` do this automatically, mode-gated.
+At `/Google/Sync` (TeamsAdmin, Board, Admin can view; Admin-only to execute) the Drive and Groups tabs show Total / In Sync / Drifted / Errors cards and per-resource rows with members to add or remove. **Sync Now** runs one resource, **Sync All** the tab. The nightly `GoogleResourceReconciliationJob` (02:30) and hourly `SystemTeamSyncJob` do this automatically, mode-gated.
 
 ### Manage `@nobodies.team` accounts
 

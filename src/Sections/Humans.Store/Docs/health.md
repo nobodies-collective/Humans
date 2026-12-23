@@ -82,7 +82,7 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
   `StoreStripeWebhookController` the processor's.
 - **Vendors through their own sections' contracts:** `IStripeService`, `IHoldedService` /
   `IHoldedWrite`; Finance and Budget for the bank treasury and department accounts.
-- **Public surface is the accounting read** (`IStoreAccountingRead`, its three row DTOs and the two
+- **Public surface is the accounting read** (`IStoreAccountingRead`, its four row DTOs and the two
   enums they carry), the role, policy and permission constants, `Section` and `StoreResource`.
 
 ## 4. Invariants
@@ -169,7 +169,7 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
 - **No read-time year repair.** `Service.GetOrderAsync` runs before its caller authorizes access.
 - **No localization of admin-only pages and messages** (`memory/code/localization-admin-exempt.md`).
 - **No money issued from Humans.** Refunds and payouts are made on the processor's dashboard
-  (`memory/architecture/stripe-money-out.md`).
+  (`src/Sections/Humans.Stripe/Docs/Stripe.md`, *Invariants*).
 
 ## Load-bearing weirdness
 

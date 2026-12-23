@@ -1,15 +1,10 @@
 ---
-name: Financial reconciliation — every money flow is checked against the other side
+name: "Money in or out ships with its reconciliation"
 description: "Anything that takes or returns money ships with a scheduled per-period reconciliation against the other side's records, with a drill-down to missing, extra, duplicate items."
 ---
 
-Peter, 2026-11-21: checks and balances are a standing rule, not a feature. If Humans sells 100 tickets for 25,000 € through a ticketing platform, Humans' own records must show the same 100 for the same money, and someone must be able to see that nothing is missing, extra or doubled.
+Compare the other side's own list for a period with Humans' records, by counts and totals, with a drill-down naming missing, extra, duplicate and mismatched items. Run it on a schedule, log an error on an imbalance, and give admins a page to research it. A source that can't be read reports an error, never a partial comparison.
 
-**Why:** a payment flow spans two systems that can drift (a lost webhook, a dashboard refund, an order created twice). Only comparing them finds it.
+**Why:** a payment spans two systems that drift (a lost webhook, a dashboard refund); only comparing them finds it.
 
-**How to apply:**
-- Any new path that takes or returns money (a new ticketing platform, a store, a payout source) ships with its reconciliation: the other side's own list for a period, compared with Humans' records by counts and totals, plus a per-item drill-down that names missing, extra, duplicate and mismatched items.
-- Totals per period are enough; per-person hourly matching is not required.
-- It runs on a schedule and surfaces an imbalance (logs an error at least), and an admin page lets the team research it on demand.
-- A source that cannot be read reports an error, never a partial comparison.
-- Ticketing platforms: `ITicketingPlatform.ListOrdersAsync`, `TicketReconBuilder`, `/Tickets/Admin/Sales/Recon`, `TicketReconJob` (`src/Sections/Humans.Tickets/Docs/features/checkout.md` "Reconciliation").
+Worked example: *Reconciliation* in Tickets' [checkout.md](../../src/Sections/Humans.Tickets/Docs/features/checkout.md).

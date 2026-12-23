@@ -1,4 +1,6 @@
 using Humans.Base.Constants;
+using Humans.Base.Demo;
+using Humans.Store.Services.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -19,8 +21,6 @@ using Humans.Audit.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Store.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Store;
 
@@ -61,6 +61,7 @@ public sealed class Section :
         services.AddScoped<StoreCaller>();
         services.AddScoped<Service>();
         services.AddScoped<CatalogService>();
+        services.AddDemoStory<StoreDemoStory>(configuration);
         services.AddScoped<StoreEvents>();
         services.AddScoped<InvoiceService>();
         services.AddScoped<IStoreAccountingRead>(sp => sp.GetRequiredService<Service>());

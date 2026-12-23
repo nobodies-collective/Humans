@@ -21,8 +21,7 @@ namespace Humans.Camps.Tests.Services;
 /// <item>Per-camp invalidation rebuilds <see cref="CampSeasonInfo.EeGrantedCount"/>
 ///   from a load that includes <c>Seasons.Members</c> — a projection that omits the
 ///   include silently drops the count to 0.</item>
-/// <item>Cold-year requests (years outside the warm scope) fall back to the
-///   inner service instead of returning an empty list.</item>
+/// <item>Every camp is cached with its full history, so any year is served from the cache.</item>
 /// </list>
 /// </summary>
 public sealed class CachingCampServiceTests : CampsTestHarness
@@ -76,6 +75,8 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                 var camp = await repo.GetByIdAsync(ci.Arg<Guid>(), ci.Arg<CancellationToken>());
                 return camp is null ? null : ProjectCampInfo(camp);
             });
+        _innerSubstitute.GetAllCampsAsync(Arg.Any<CancellationToken>())
+            .Returns(async ci => [.. (await repo.GetAllAsync(ci.Arg<CancellationToken>())).Select(ProjectCampInfo)]);
         var services = new ServiceCollection();
         services.AddKeyedScoped<ICampManagement>(
             CachingCampService.InnerServiceKey,
@@ -88,7 +89,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
         _service = new CachingCampService(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
-            Clock,
             NullLogger<CachingCampService>.Instance);
 
         async Task<CampSettingsInfo> LoadSettingsAsync(CancellationToken ct)
@@ -109,41 +109,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             return [.. camps.Select(ProjectCampInfo)];
         }
 
-    }
-
-    [HumansFact]
-    public async Task Warmup_PartialFailure_DoesNotRestoreMissingCamp()
-    {
-        var (first, _) = await SeedCampWithSeasonAsync(2026);
-        var (second, _) = await SeedCampWithSeasonAsync(2026);
-        var source = new Dictionary<Guid, CampInfo>
-        {
-            [first.Id] = (await _innerSubstitute.GetCampByIdAsync(first.Id))!,
-            [second.Id] = (await _innerSubstitute.GetCampByIdAsync(second.Id))!,
-        };
-        _innerSubstitute.GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(call => [.. source.Values.Where(camp => camp.Seasons.Any(season => season.Year == call.Arg<int>()))]);
-        var reads = 0;
-        var publishedId = Guid.Empty;
-        var fail = true;
-        _innerSubstitute.GetCampByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var id = call.Arg<Guid>();
-            if (fail && ++reads == 2) throw new InvalidOperationException("Second camp load failed");
-            publishedId = id;
-            return source.GetValueOrDefault(id);
-        });
-        Func<Task> warm = () => _service.GetCampsForYearAsync(2026);
-
-        await warm.Should().ThrowAsync<InvalidOperationException>().WithMessage("Second camp load failed");
-        _service.AsReadOnlyDictionary.Should().BeEmpty();
-        source.Remove(publishedId);
-        fail = false;
-
-        var recovered = await _service.GetCampsForYearAsync(2026);
-
-        recovered.Should().ContainSingle().Which.Id.Should().Be(source.Keys.Single());
-        _service.IsWarmedUp.Should().BeTrue();
     }
 
     public override void Dispose()
@@ -253,37 +218,15 @@ public sealed class CachingCampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task GetCampsForYearAsync_ColdYear_UsesInnerService()
+    public async Task GetCampsForYearAsync_PastYear_ServedFromCache()
     {
-        // Warm scope: 2026 only (public + open + currentYear all equal 2026).
         await SeedSettingsAsync(openSeasons: [2026]);
-        await SeedCampWithSeasonAsync(year: 2026);
-
-        // Drive warmup once so the warm-year set is populated.
-        _ = await _service.GetCampsForYearAsync(2026);
-
-        // Request a cold year — must NOT return empty even though the snapshot
-        // has no rows for 2023. Inner-substitute returns a known sentinel.
-        var coldYearResult = new List<CampInfo>
-        {
-            new(
-                Id: Guid.NewGuid(),
-                Slug: "historic-camp",
-                ContactEmail: "x@example.com",
-                ContactPhone: "+34000000000",
-                IsSwissCamp: false,
-                TimesAtNowhere: 1,
-                Seasons: []),
-        };
-        _innerSubstitute
-            .GetCampsForYearAsync(2023, Arg.Any<CancellationToken>())
-            .Returns(coldYearResult);
+        var (camp, _) = await SeedCampWithSeasonAsync(year: 2023);
 
         var actual = await _service.GetCampsForYearAsync(2023);
 
-        actual.Should().BeEquivalentTo(coldYearResult,
-            because: "years outside the warm scope must fall back to the inner service rather than return an empty snapshot slice");
-        await _innerSubstitute.Received(1).GetCampsForYearAsync(2023, Arg.Any<CancellationToken>());
+        actual.Should().ContainSingle().Which.Id.Should().Be(camp.Id);
+        await _innerSubstitute.DidNotReceive().GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -344,9 +287,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                     },
                 ]),
         };
-        _innerSubstitute.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
-            .Returns(cachedCamps);
-        _innerSubstitute.GetCampByIdAsync(campId, Arg.Any<CancellationToken>()).Returns(cachedCamps.Single());
+        _innerSubstitute.GetAllCampsAsync(Arg.Any<CancellationToken>()).Returns(cachedCamps);
 
         _ = await _service.GetCampsForYearAsync(2026);
         _innerSubstitute.ClearReceivedCalls();
@@ -400,9 +341,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                 TimesAtNowhere: 1,
                 Seasons: [cachedSeason]),
         };
-        _innerSubstitute.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
-            .Returns(cachedCamps);
-        _innerSubstitute.GetCampByIdAsync(campId, Arg.Any<CancellationToken>()).Returns(cachedCamps.Single());
+        _innerSubstitute.GetAllCampsAsync(Arg.Any<CancellationToken>()).Returns(cachedCamps);
 
         _ = await _service.GetCampsForYearAsync(2026);
         _innerSubstitute.ClearReceivedCalls();
@@ -458,7 +397,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task GetEarlyEntriesAsync_NoVisiblePlan_KeepsGrantAnonymous()
+    public async Task GetEarlyEntriesAsync_NoVisiblePlan_NamesCamp()
     {
         var eeStartDate = new LocalDate(2026, 7, 7);
         var burn = BurnFixtures.Burn(year: 2026, gateOpeningDate: new LocalDate(2026, 7, 14), earlyEntryStartOffset: -7);
@@ -475,7 +414,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         var grants = await _service.GetEarlyEntriesAsync(CancellationToken.None);
 
         grants.Should().ContainSingle()
-            .Which.Should().Be(new EarlyEntryGrant(granted.UserId, eeStartDate, "Camp"));
+            .Which.Should().Be(new EarlyEntryGrant(granted.UserId, eeStartDate, $"Camp: {season.Name}"));
     }
 
     [HumansFact]
@@ -592,10 +531,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         { nameof(ICampManagement.DeleteImageAsync), (t, c, _, ct) => t._service.DeleteImageAsync(c, Guid.NewGuid(), ct) },
         { nameof(ICampManagement.ReorderImagesAsync), (t, c, _, ct) => t._service.ReorderImagesAsync(c, [], ct) },
         { nameof(ICampManagement.SetNameLockDateAsync), (t, _, _, ct) => t._service.SetNameLockDateAsync(EventIdFor(2026), new LocalDate(2026, 5, 1), ct) },
-        // Seasons without an event id take their year's open event, so registration and event changes can remap them.
-        { nameof(ICampManagement.OpenSeasonAsync), (t, _, _, ct) => t._service.OpenSeasonAsync(EventIdFor(2026), ct) },
-        { nameof(ICampManagement.CloseSeasonAsync), (t, _, _, ct) => t._service.CloseSeasonAsync(EventIdFor(2026), ct) },
-        { nameof(IEventSettingsChangeListener.EventSettingsChanged), (t, _, _, _) => { t._service.EventSettingsChanged(EventIdFor(2026)); return Task.CompletedTask; } },
         { nameof(ICampManagement.RequestCampMembershipAsync), (t, c, _, ct) => t._service.RequestCampMembershipAsync(c, ct) },
         { nameof(ICampManagement.ApproveCampMemberAsync), (t, c, _, ct) => t._service.ApproveCampMemberAsync(c, Guid.NewGuid(), ct) },
         { nameof(ICampManagement.RejectCampMemberAsync), (t, c, _, ct) => t._service.RejectCampMemberAsync(c, Guid.NewGuid(), ct) },
@@ -640,13 +575,13 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
         _ = await _service.GetCampsForYearAsync(2026);
         _innerSubstitute.ReceivedCalls()
-            .Count(call => string.Equals(call.GetMethodInfo().Name, nameof(ICampManagement.GetCampsForYearAsync), StringComparison.Ordinal))
+            .Count(call => string.Equals(call.GetMethodInfo().Name, nameof(ICampManagement.GetAllCampsAsync), StringComparison.Ordinal))
             .Should().Be(0, because: "a role write that changed no row must not drop the snapshot");
     }
 
     /// <summary>
     /// Pins "every mutating path invalidates" over the whole write surface: after any
-    /// write verb, a warm-year read must re-warm from the inner service instead of
+    /// write verb, a read must re-warm from the inner service instead of
     /// serving the pre-write snapshot.
     /// </summary>
     [HumansTheory]
@@ -665,8 +600,8 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
         _ = await _service.GetCampsForYearAsync(2026);
         _innerSubstitute.ReceivedCalls()
-            .Count(call => string.Equals(call.GetMethodInfo().Name, nameof(ICampManagement.GetCampsForYearAsync), StringComparison.Ordinal))
-            .Should().Be(1, because: $"{verbName} must invalidate the cached CampInfo snapshot so the next warm-year read re-warms from the inner service");
+            .Count(call => string.Equals(call.GetMethodInfo().Name, nameof(ICampManagement.GetAllCampsAsync), StringComparison.Ordinal))
+            .Should().Be(1, because: $"{verbName} must invalidate the cached CampInfo snapshot so the next read re-warms from the inner service");
     }
 
     [HumansTheory]
@@ -745,33 +680,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         await load.WaitAsync(TestContext.Current.CancellationToken);
 
         (await _service.GetSettingsAsync()).OpenSeasons.Should().Equal(2027);
-    }
-
-    [HumansFact]
-    public async Task Warmup_DoesNotRepublishSettingsChangedDuringCampLoads()
-    {
-        await SeedSettingsAsync([2026]);
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _innerSubstitute.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(async _ =>
-        {
-            started.TrySetResult();
-            await release.Task.WaitAsync(TestContext.Current.CancellationToken);
-            return [];
-        });
-        var warmup = _service.GetCampsForYearAsync(2026);
-        await started.Task.WaitAsync(TestContext.Current.CancellationToken);
-
-        _openSeasons = [2026, 2027];
-        // A settings write verb is the decorator's own settings-slot eviction path.
-        await _service.OpenSeasonAsync(Guid.NewGuid());
-        (await _service.GetSettingsAsync()).OpenSeasons.Should().Contain(2027);
-        release.SetResult();
-        await warmup.WaitAsync(TestContext.Current.CancellationToken);
-
-        (await _service.GetSettingsAsync()).OpenSeasons.Should().Contain(2027,
-            "finishing the older camp warmup must not restore its settings snapshot");
-        await _innerSubstitute.Received().GetCampsForYearAsync(2027, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

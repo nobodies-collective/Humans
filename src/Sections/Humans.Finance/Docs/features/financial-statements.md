@@ -9,7 +9,7 @@
 
 # Financial statements
 
-[Finance](../Finance.md#routing) reads posted Holded entries. The reports share the journal, signs and period. They have no write path, external calls, stored copies, tax estimates or submission action.
+[Finance](../Finance.md) reads posted Holded entries. The reports share the journal, signs and period. They have no write path, external calls, stored copies, tax estimates or submission action.
 
 ## Use Cases
 

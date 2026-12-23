@@ -25,20 +25,24 @@ export function collect({ phone }) {
   const facts = [];
   const add = (rule, what, e, t) => facts.push({ rule, what, el: sel(e), text: t ?? text(e), y: Math.round(e.getBoundingClientRect().top + scrollY) });
   const adminShell = document.body.classList.contains('admin-shell');
+  // R100: the kiosk layout's body. A kiosk is exempt from R11, and from R33 for a field with an aria-label.
+  const kiosk = document.body.classList.contains('gate-kiosk');
   const main = document.querySelector('main') ?? document.body;
 
   // R11: one h1, a title that names the page, no skipped heading levels.
-  const h1 = all('h1').filter(shown);
-  if (h1.length !== 1) facts.push({ rule: 'R11', what: `${h1.length} h1 on the page`, el: 'h1', text: h1.map(text).join(' | ') });
-  const brand = document.title.split(' - ').at(-1);
-  if (!document.title.trim() || document.title.trim() === brand || /^\s*-/.test(document.title))
-    facts.push({ rule: 'R11', what: 'title does not name the page', el: 'title', text: document.title });
-  const headings = all('main h1, main h2, main h3, main h4, main h5, main h6').filter(shown);
-  headings.forEach((h, i) => {
-    const level = Number(h.tagName[1]);
-    const prev = i ? Number(headings[i - 1].tagName[1]) : 1;
-    if (level > prev + 1) add('R11', `heading skips h${prev} to h${level}`, h);
-  });
+  if (!kiosk) {
+    const h1 = all('h1').filter(shown);
+    if (h1.length !== 1) facts.push({ rule: 'R11', what: `${h1.length} h1 on the page`, el: 'h1', text: h1.map(text).join(' | ') });
+    const brand = document.title.split(' - ').at(-1);
+    if (!document.title.trim() || document.title.trim() === brand || /^\s*-/.test(document.title))
+      facts.push({ rule: 'R11', what: 'title does not name the page', el: 'title', text: document.title });
+    const headings = all('main h1, main h2, main h3, main h4, main h5, main h6').filter(shown);
+    headings.forEach((h, i) => {
+      const level = Number(h.tagName[1]);
+      const prev = i ? Number(headings[i - 1].tagName[1]) : 1;
+      if (level > prev + 1) add('R11', `heading skips h${prev} to h${level}`, h);
+    });
+  }
 
   // R16: on a phone nothing scrolls sideways and nothing is cut off at the right edge.
   const overflow = Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -80,6 +84,7 @@ export function collect({ phone }) {
     if (labels.length || by.length) continue;
     const ph = f.getAttribute('placeholder');
     const aria = f.getAttribute('aria-label')?.trim();
+    if (kiosk && aria) continue;
     // An aria-label that repeats words on screen is a tie: a toggle named "Email — Marketing" in the Marketing row,
     // or a rich editor's own input named after the visible label of the field it replaces.
     const near = (f.closest('tr, li, .list-group-item, [role=row]')?.innerText ?? '').toLowerCase();
@@ -132,6 +137,8 @@ export function collect({ phone }) {
       : e.matches('input[type=checkbox], input[type=radio]') ? e.closest('label, .form-check') ?? e : e;
     const controls = [...main.querySelectorAll('button, a[href], [role=button], input:not([type=hidden]), select, summary')]
       .filter(e => shown(e) && !inSentence(e) && !e.matches('.visually-hidden-focusable, .btn-check'))
+      // A map library draws its own zoom, compass and attribution controls; the page does not size them.
+      .filter(e => !e.closest('.maplibregl-control-container'))
       // R57 reports a lone sort button: the question is whether it stays, not how tall it is.
       .filter(e => !(e.matches('.sortable-table-button') && loneSort(e.closest('table'))));
     for (const e of controls) {

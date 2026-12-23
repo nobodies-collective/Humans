@@ -2,7 +2,7 @@
 
 @* Rendered from /Settings, so it names the SettingsAdminController route explicitly. *@
 <div class="row">
-    <div class="col-lg-8">
+    <div class="col-auto">
         <form method="post" asp-controller="SettingsAdmin" asp-action="Index">
             @Html.AntiForgeryToken()
             <div asp-validation-summary="All" class="text-danger"></div>
@@ -15,11 +15,11 @@
                 <div class="card-body">
                     <div class="mb-3">
                         <label asp-for="EventName" class="form-label">Event Name</label>
-                        <input asp-for="EventName" class="form-control" placeholder="e.g., Elsewhere 2026" />
+                        <input asp-for="EventName" size="40" class="form-control" placeholder="e.g., Elsewhere 2026" />
                         <span asp-validation-for="EventName" class="text-danger"></span>
                     </div>
                     <div class="row">
-                        <div class="col-md-6 mb-3">
+                        <div class="col-auto mb-3">
                             <label asp-for="GateOpeningDate" class="form-label">Gate Opening Date</label>
                             <input asp-for="GateOpeningDate" type="date" class="form-control" />
                             <span asp-validation-for="GateOpeningDate" class="text-danger"></span>
@@ -27,18 +27,18 @@
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-4 mb-3">
+                        <div class="col-auto mb-3">
                             <label asp-for="BuildStartOffset" class="form-label">Build Start Offset</label>
                             <input asp-for="BuildStartOffset" type="number" class="form-control" />
                             <span asp-validation-for="BuildStartOffset" class="text-danger"></span>
                             <small class="form-text text-muted">Negative number (e.g., -25)</small>
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-auto mb-3">
                             <label asp-for="EventEndOffset" class="form-label">Event End Offset</label>
                             <input asp-for="EventEndOffset" type="number" min="0" class="form-control" />
                             <span asp-validation-for="EventEndOffset" class="text-danger"></span>
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-auto mb-3">
                             <label asp-for="StrikeEndOffset" class="form-label">Strike End Offset</label>
                             <input asp-for="StrikeEndOffset" type="number" min="0" class="form-control" />
                             <span asp-validation-for="StrikeEndOffset" class="text-danger"></span>

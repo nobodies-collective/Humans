@@ -1,4 +1,6 @@
 using Humans.Base.Authorization;
+using Humans.Base.Demo;
+using Humans.Teams.Services.Demo;
 using Microsoft.Extensions.Localization;
 using Humans.Roles.Contracts;
 using System.Globalization;
@@ -67,7 +69,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
             .With(_emailService).With(TestTeamsEmails.Create()).Build();
         var notices = new TeamService(Substitute.For<ITeamRepository>(), Substitute.For<IAuditLogService>(), Notifier,
-            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, Clock, NullLogger<TeamService>.Instance);
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, new InMemoryFileStorage(), Clock, NullLogger<TeamService>.Instance);
         switch (notice)
         {
             case CanonicalNotice.JoinRequest: await notices.SendTeamJoinRequestSubmittedNotificationAsync(team, source, CancellationToken.None); break;
@@ -94,7 +96,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
             .With(_emailService).With(TestTeamsEmails.Create()).Build();
         var service = new TeamService(Substitute.For<ITeamRepository>(), AuditLog, Notifier,
-            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, Clock, NullLogger<TeamService>.Instance);
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, new InMemoryFileStorage(), Clock, NullLogger<TeamService>.Instance);
         var team = new Team { Id = Guid.NewGuid(), Name = "Team", Slug = "team" };
 
         await service.SendAddedToTeamEmailAsync(id, team, CancellationToken.None);
@@ -106,6 +108,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
     private readonly TeamService _service;
     private readonly ITeamManagementService _teamCache = Substitute.For<ITeamManagementService>();
+    private readonly InMemoryFileStorage _files = new();
     private readonly TeamPageService _pages;
     private readonly IUserService _userService;
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
@@ -179,10 +182,96 @@ public sealed class TeamServiceTests : TeamsTestHarness
             systemRoleService,
             _caller,
             serviceProvider,
+            _files,
             Clock,
             NullLogger<TeamService>.Instance);
         _pages = new TeamPageService(
             _service, _teamResourceService, systemRoleService, permissions, TestViewers.WithProfiles(), _caller, _roles);
+    }
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DemoTeams_NameCollision_PreservesUnrelatedTeam(bool occupied)
+    {
+        var unrelated = await _service.CreateTeamAsync("Gate (demo)", "Operator-created team", true);
+        var originalMember = SeedUser("Existing member");
+        var volunteer = SeedUser("Demo volunteer");
+        await TeamsDb.Teams.SingleAsync(team => team.Id == unrelated.Id);
+        if (occupied)
+            SeedTeamMember(unrelated.Id, originalMember.Id);
+        await SaveAllAsync();
+        var services = new ServiceCollection();
+        services.AddKeyedScoped<ITeamManagementService>(CachingTeamService.InnerServiceKey, (_, _) => _service);
+        await using var provider = services.BuildServiceProvider();
+        var cached = new CachingTeamService(provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<CachingTeamService>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting());
+        var crowd = new Dictionary<string, Guid>(StringComparer.Ordinal) { [DemoCast.HumanKey(11)] = volunteer.Id };
+        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var world = Substitute.For<IDemoWorld>();
+        world.ActorUserId.Returns(SeedAdminId());
+        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
+                ? crowd : made));
+        var interrupt = true;
+        Guid firstCreatedId = default;
+        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
+            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            var key = call.Arg<string>();
+            var ct = call.Arg<CancellationToken>();
+            if (made.TryGetValue(key, out var existing)
+                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct))
+                return existing;
+            if (!planned.TryGetValue(key, out var id))
+                planned[key] = id = Guid.NewGuid();
+            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
+            if (interrupt)
+            {
+                interrupt = false;
+                firstCreatedId = created;
+                throw new IOException("Ledger update interrupted");
+            }
+            made[key] = created;
+            return created;
+        });
+        var story = new TeamsDemoStory(cached, cached, cached, _roles, Substitute.For<IRoleSeeding>());
+
+        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        interrupted.Should().BeOfType<IOException>();
+        firstCreatedId.Should().NotBe(unrelated.Id, "a matching name does not make an operator's team demo-owned");
+        firstCreatedId.Should().Be(planned[TeamsDemo.Teams[0].Key]);
+        (await cached.UpdateTeamAsync(firstCreatedId, "Renamed demo Gate", "Tester note", true, true))
+            .Succeeded.Should().BeTrue();
+        await story.TellAsync(world, CancellationToken.None);
+        await story.TellAsync(world, CancellationToken.None);
+
+        made.Values.Should().OnlyHaveUniqueItems();
+        made.Values.Should().NotContain(unrelated.Id);
+        (await cached.GetTeamsAsync()).Keys.Should().BeEquivalentTo([unrelated.Id, .. made.Values]);
+        var resumed = (await cached.GetTeamAsync(firstCreatedId))!;
+        resumed.Name.Should().Be("Renamed demo Gate");
+        resumed.Description.Should().Be("Tester note");
+        resumed.Members.Should().ContainSingle().Which.UserId.Should().Be(volunteer.Id);
+        resumed.EarlyEntryEnabled.Should().BeTrue();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team),
+            firstCreatedId, "EarlyEntryEnabled=True", world.ActorUserId);
+        (await cached.GetTeamAsync(made[TeamsDemo.TeamKeyPrefix + "consent"]))!.IsSensitive.Should().BeTrue();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team),
+            made[TeamsDemo.TeamKeyPrefix + "consent"], "IsSensitive=True", world.ActorUserId);
+        var preserved = (await cached.GetTeamAsync(unrelated.Id))!;
+        preserved.Members.Select(member => member.UserId).Should().BeEquivalentTo<Guid>(occupied ? [originalMember.Id] : []);
+        preserved.Description.Should().Be("Operator-created team");
+
+        var illustrated = (await cached.GetTeamAsync(made[TeamsDemo.TeamKeyPrefix + "site-operations"]))!;
+        illustrated.PageContent.Should().Contain($"/{_files.Files.Keys.Should().ContainSingle().Which})");
+
+        await story.RetireAsync(world, CancellationToken.None);
+
+        (await cached.GetTeamAsync(unrelated.Id))!.IsActive.Should().BeTrue();
+        foreach (var id in made.Values)
+            (await cached.GetTeamAsync(id))!.IsActive.Should().BeFalse();
     }
 
     [HumansTheory]
@@ -396,6 +485,46 @@ public sealed class TeamServiceTests : TeamsTestHarness
             slugs.Add(team.Slug).Should().BeTrue();
             (await _service.GetTeamBySlugAsync(team.Slug))!.Name.Should().Be(name);
         }
+    }
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CreateTeam_RetiredSlugsExhausted_UsesIdSuffix(bool longName)
+    {
+        var maxLength = TeamsDb.Model.FindEntityType(typeof(Team))!.FindProperty(nameof(Team.Slug))!.GetMaxLength()!.Value;
+        var name = longName ? new string('a', maxLength) : "Gate (demo)";
+        var history = new List<Team>();
+        for (var generation = 0; generation < 10; generation++)
+        {
+            var previous = await _service.CreateTeamAsync(name, null, false);
+            (await _service.RetireTeamAsync(previous.Id, Guid.NewGuid())).Succeeded.Should().BeTrue();
+            history.Add(previous);
+        }
+        history[^1].Slug.Should().EndWith("-10");
+
+        var created = await _service.CreateTeamWithGoogleGroupAsync(name, null, false);
+
+        created.Succeeded.Should().BeTrue(created.ErrorMessage);
+        var team = created.Team!;
+        team.Name.Should().Be(name);
+        team.Slug.Should().EndWith("-" + team.Id.ToString("N"));
+        SlugHelper.IsValidKebabSlug(team.Slug, maxLength).Should().BeTrue();
+        var services = new ServiceCollection();
+        services.AddKeyedScoped<ITeamManagementService>(CachingTeamService.InnerServiceKey, (_, _) => _service);
+        await using var provider = services.BuildServiceProvider();
+        var cached = new CachingTeamService(provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<CachingTeamService>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting());
+        var plannedId = Guid.NewGuid();
+        var seeded = await ((ITeamSeeding)cached).CreateTeamAsync(name, null, false, plannedId: plannedId);
+        seeded.Id.Should().Be(plannedId);
+        seeded.Slug.Should().EndWith("-" + plannedId.ToString("N"));
+        SlugHelper.IsValidKebabSlug(seeded.Slug, maxLength).Should().BeTrue();
+        (await cached.GetTeamBySlugAsync(seeded.Slug))!.Id.Should().Be(plannedId);
+        (await ((ITeamSeeding)cached).CreateTeamAsync(name, null, false, plannedId: plannedId)).Id.Should().Be(plannedId);
+        (await cached.GetTeamsAsync()).Should().HaveCount(12);
+        foreach (var previous in history)
+            (await cached.GetTeamAsync(previous.Id))!.IsActive.Should().BeFalse();
     }
 
     [HumansTheory]
@@ -653,6 +782,80 @@ public sealed class TeamServiceTests : TeamsTestHarness
         stored.ShowCoordinatorsOnPublicPage.Should().BeTrue();
     }
 
+    [HumansFact]
+    public async Task AddPageImageAsync_Picture_IsStoredForItsTeam()
+    {
+        var team = SeedTeam("Alpha");
+        var other = SeedTeam("Beta");
+        await SaveAllAsync();
+        var adminId = SeedAdminId();
+        var service = _service.As(_caller, adminId);
+
+        var added = await service.AddPageImageAsync(team.Id, new MemoryStream([1, 2, 3]), "C:\\photos\\Kitchen Setup.JPG", 3);
+
+        var image = added.Image!;
+        image.Label.Should().Be("kitchen setup");
+        image.Url.Should().MatchRegex($"^/uploads/teams/{team.Id}/kitchen-setup-[0-9a-f]{{32}}\\.jpg$");
+        SanitizedMarkdownRenderer.Render($"![{image.Label}]({image.Url})", allowUploadedImages: true).Should().Contain($"src=\"{image.Url}\"");
+        _files.Files[image.Url.TrimStart('/')].Should().Equal(1, 2, 3);
+        (await service.GetPageImagesAsync(team.Id)).Should().Equal(image);
+        (await service.GetPageImagesAsync(other.Id)).Should().BeEmpty();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamPageContentUpdated, nameof(Team), team.Id,
+            $"Added image '{image.FileName}' to the team page", adminId);
+    }
+
+    [HumansTheory]
+    [InlineData("page.html", 3, "Use a JPEG, PNG or WebP file.")]
+    [InlineData("drawing.svg", 3, "Use a JPEG, PNG or WebP file.")]
+    [InlineData("photo.jpg", 0, "is empty")]
+    [InlineData("photo.jpg", 10 * 1024 * 1024 + 1, "larger than 10 MB")]
+    public async Task AddPageImageAsync_UnusableFile_IsRefusedUnstored(string fileName, long length, string reason)
+    {
+        var team = SeedTeam("Alpha");
+        await SaveAllAsync();
+
+        var added = await _service.As(_caller, SeedAdminId()).AddPageImageAsync(team.Id, new MemoryStream([1]), fileName, length);
+
+        added.Image.Should().BeNull();
+        added.ErrorMessage.Should().Contain(reason);
+        _files.Files.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task DeletePageImageAsync_OnlyDeletesTheTeamsOwnImage()
+    {
+        var team = SeedTeam("Alpha");
+        var other = SeedTeam("Beta");
+        await SaveAllAsync();
+        var adminId = SeedAdminId();
+        var service = _service.As(_caller, adminId);
+        var image = (await service.AddPageImageAsync(team.Id, new MemoryStream([1]), "a.png", 1)).Image!;
+
+        (await service.DeletePageImageAsync(other.Id, image.FileName)).Succeeded.Should().BeFalse();
+        (await service.DeletePageImageAsync(other.Id, $"../{team.Id}/{image.FileName}")).Succeeded.Should().BeFalse();
+        _files.Files.Should().ContainSingle();
+
+        (await service.DeletePageImageAsync(team.Id, image.FileName)).Succeeded.Should().BeTrue();
+        _files.Files.Should().BeEmpty();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamPageContentUpdated, nameof(Team), team.Id,
+            $"Deleted image '{image.FileName}' from the team page", adminId);
+    }
+
+    [HumansFact]
+    public async Task PageImages_CallerWithoutManage_IsDenied()
+    {
+        var team = SeedTeam("Alpha");
+        await SaveAllAsync();
+        var board = Guid.NewGuid();
+        SeedSystemRole(board, RoleNames.Board, Clock.GetCurrentInstant() - Duration.FromDays(1));
+        var service = _service.As(_caller, board);
+
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.GetPageImagesAsync(team.Id));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.AddPageImageAsync(team.Id, new MemoryStream([1]), "a.png", 1));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.DeletePageImageAsync(team.Id, "a.png"));
+        _files.Files.Should().BeEmpty();
+    }
+
     [HumansTheory]
     [InlineData("javascript:alert(1)", false)]
     [InlineData("java\nscript:alert(1)", false)]
@@ -706,7 +909,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var service = new TeamService(
             repo, Substitute.For<IAuditLogService>(), Notifier,
             Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller,
-            new ServiceLocatorBuilder().Build(), Clock, NullLogger<TeamService>.Instance);
+            new ServiceLocatorBuilder().Build(), new InMemoryFileStorage(), Clock, NullLogger<TeamService>.Instance);
 
         var result = await service.As(_caller, Guid.NewGuid()).UpdateTeamPageContentAsync(
             team.Id, "Welcome", [], true, false);
@@ -1099,18 +1302,36 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
+    public async Task UpdateSeed_NonAdminActor_CannotBorrowCallerPermission()
+    {
+        var team = SeedTeam("Consent demo");
+        await SaveAllAsync();
+        _caller.AsUser(SeedAdminId());
+
+        var act = () => ((ITeamSeeding)_service).UpdateTeamAsync(team.Id, team.Name, null, false, true,
+            isSensitive: true, actorUserId: Guid.NewGuid());
+
+        await act.Should().ThrowAsync<AccessDeniedException>().WithMessage("Only an Admin does this.");
+        (await _service.GetTeamAsync(team.Id))!.IsSensitive.Should().BeFalse();
+        await AuditLog.DidNotReceive().LogAsync(TeamsAuditActions.TeamUpdated, Arg.Any<string>(),
+            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>());
+    }
+
+    [HumansFact]
     public async Task UpdateTeamAsync_IsSensitiveChangedByAdmin_Writes()
     {
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
 
-        await _service.As(_caller, SeedAdminId()).UpdateTeamAsync(
+        var adminId = SeedAdminId();
+        await _service.As(_caller, adminId).UpdateTeamAsync(
             team.Id, "Alpha", null, requiresApproval: false, isActive: true,
             isSensitive: true);
 
         ClearAllTrackers();
         var stored = await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id);
         stored.IsSensitive.Should().BeTrue();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), team.Id, "IsSensitive=True", adminId);
     }
 
     [HumansFact]
@@ -1361,7 +1582,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         var provider = new ServiceLocatorBuilder().Build();
         TeamService NewService() => new(repository, AuditLog, Notifier,
-            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller, provider, Clock,
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller, provider, new InMemoryFileStorage(),
+            Clock,
             NullLogger<TeamService>.Instance);
         var userId = Guid.NewGuid();
         var first = NewService().As(_caller, userId).JoinTeamAsync(team.Id, "Pick me", CancellationToken.None);

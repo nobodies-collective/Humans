@@ -1,4 +1,5 @@
 using Humans.Base.Extensions;
+using Humans.Base.Helpers;
 using Humans.Audit.Contracts;
 using Humans.Base.Attributes;
 using Humans.Camps.Contracts;
@@ -57,10 +58,16 @@ internal sealed class Service(
             stripeService.IsStoreCheckoutConfigured);
     }
 
-    public async Task<MutationResult> CreateOrderAsync(Guid campSeasonId, CancellationToken ct = default)
+    public Task<MutationResult> CreateOrderAsync(Guid campSeasonId, CancellationToken ct = default) =>
+        CreateOrderAsync(campSeasonId, null, null, ct);
+
+    internal async Task<MutationResult> CreateOrderAsync(Guid campSeasonId, Guid? seededActorUserId, Guid? plannedId, CancellationToken ct)
     {
-        var actorUserId = await storeCaller.RequireAsync(
-            new OrderAccess(campSeasonId, TeamId: null, State: null), OrderOperationRequirement.Create, ct);
+        var access = new OrderAccess(campSeasonId, TeamId: null, State: null);
+        var actorUserId = seededActorUserId is { } actor
+            ? await storeCaller.RequireAsync(access, OrderOperationRequirement.Create, actor, ct)
+            : await storeCaller.RequireAsync(access, OrderOperationRequirement.Create, ct);
+        if (plannedId is { } id && await repo.GetOrderByIdAsync(id, ct) is not null) return new(true, null, id);
         var season = await campService.GetCampSeasonByIdAsync(campSeasonId, ct);
         if (season is null)
             return RefuseCreation("Store_CampSeasonMissing", "camp season", campSeasonId, actorUserId);
@@ -80,8 +87,28 @@ internal sealed class Service(
             Year = season.Year,
             EventSettingsId = season.EventSettingsId,
         };
+        await PrefillBillingAsync(order, season.CampId, ct);
         return await SaveNewOrderAsync(order, actorUserId,
-            "Created store order", ct);
+            "Created store order", ct, plannedId);
+    }
+
+    /// <summary>A copy, not a link: each order's invoice needs the details as they stood on it.</summary>
+    private async Task PrefillBillingAsync(Order order, Guid campId, CancellationToken ct)
+    {
+        var camp = await campService.GetCampByIdAsync(campId, ct);
+        if (camp is null) return;
+        var yearBySeason = camp.Seasons.ToDictionary(s => s.Id, s => s.Year);
+        var previous = (await repo.GetOrdersForCampSeasonsAsync(yearBySeason.Keys, ct))
+            .OrderByDescending(o => yearBySeason[o.CampSeasonId!.Value])
+            .ThenByDescending(o => o.CreatedAt)
+            .FirstOrDefault();
+        if (previous is null) return;
+
+        order.CounterpartyName = previous.CounterpartyName;
+        order.CounterpartyVatId = previous.CounterpartyVatId;
+        order.CounterpartyAddress = previous.CounterpartyAddress;
+        order.CounterpartyCountryCode = previous.CounterpartyCountryCode;
+        order.CounterpartyEmail = previous.CounterpartyEmail;
     }
 
     public async Task<MutationResult> CreateTeamOrderAsync(Guid teamId, CancellationToken ct = default)
@@ -114,10 +141,10 @@ internal sealed class Service(
     }
 
     private async Task<MutationResult> SaveNewOrderAsync(
-        Order order, Guid actorUserId, string description, CancellationToken ct)
+        Order order, Guid actorUserId, string description, CancellationToken ct, Guid? plannedId = null)
     {
         var now = clock.GetCurrentInstant();
-        order.Id = Guid.NewGuid();
+        order.Id = plannedId ?? Guid.NewGuid();
         order.State = OrderState.Open;
         order.StateName = OrderState.Open;
         order.CreatedAt = now;
@@ -136,9 +163,14 @@ internal sealed class Service(
         return MutationResult.Failure(errorKey);
     }
 
-    public async Task<MutationResult> AddLineAsync(Guid orderId, Guid productId, int qty, CancellationToken ct = default)
+    public Task<MutationResult> AddLineAsync(Guid orderId, Guid productId, int qty, CancellationToken ct = default) =>
+        AddLineAsync(orderId, productId, qty, null, null, ct);
+
+    internal async Task<MutationResult> AddLineAsync(
+        Guid orderId, Guid productId, int qty, Guid? seededActorUserId, Guid? plannedId, CancellationToken ct)
     {
-        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = seededActorUserId is { } actor
+            ? await storeCaller.RequireUserIdAsync(actor, ct) : await storeCaller.RequireUserIdAsync(ct);
         if (qty <= 0)
             return RefuseMutation("Store_QuantityPositive", orderId, actorUserId);
 
@@ -150,7 +182,11 @@ internal sealed class Service(
 
         var product = await repo.GetProductByIdAsync(productId, ct);
         if (product is null) return RefuseMutation("Store_ProductMissing", orderId, actorUserId);
-        await storeCaller.RequireAsync(OrderAccess.Of(order, product.OrderableUntil), OrderOperationRequirement.AddLine, ct);
+        if (seededActorUserId is { } writer)
+            await storeCaller.RequireAsync(OrderAccess.Of(order, product.OrderableUntil), OrderOperationRequirement.AddLine, writer, ct);
+        else
+            await storeCaller.RequireAsync(OrderAccess.Of(order, product.OrderableUntil), OrderOperationRequirement.AddLine, ct);
+        if (plannedId is { } id && await repo.GetLineAsync(id, ct) is not null) return MutationResult.Success;
 
         await ResolveLegacyOrderYearAsync(order, actorUserId, nameof(AddLineAsync), ct);
         if (order.Year == 0)
@@ -168,7 +204,7 @@ internal sealed class Service(
 
         var line = new OrderLine
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             OrderId = order.Id,
             ProductId = product.Id,
             Qty = qty,
@@ -321,14 +357,21 @@ internal sealed class Service(
         return true;
     }
 
-    public async Task<AdminMutationResult> DeleteOrderAsync(Guid orderId, CancellationToken ct = default)
+    public Task<AdminMutationResult> DeleteOrderAsync(Guid orderId, CancellationToken ct = default) =>
+        DeleteOrderAsync(orderId, null, ct);
+
+    internal async Task<AdminMutationResult> DeleteOrderAsync(Guid orderId, Guid? seededActorUserId, CancellationToken ct)
     {
-        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = seededActorUserId is { } actor
+            ? await storeCaller.RequireUserIdAsync(actor, ct) : await storeCaller.RequireUserIdAsync(ct);
         // Checkout creation and webhook recording must finish before deletion checks their retained state.
         using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null) return RefuseAdminMutation(orderId, actorUserId, "Order not found.");
-        await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.Delete, ct);
+        if (seededActorUserId is { } writer)
+            await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.Delete, writer, ct);
+        else
+            await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.Delete, ct);
 
         // An issued order is held by a restrictive FK from store_invoices, and a paid one reads zero-balance; without
         // this the delete blows up in EF.
@@ -899,6 +942,53 @@ internal sealed class Service(
         var totalsByOrder = PriceAll(orders, context);
         return [.. orders.Select(o => (o, CounterpartyOf(o, context).Label, totalsByOrder[o.Id]))];
     }
+
+    /// <summary>Every camp order of the year, selected and priced as the accounting reads are, with its counted payments
+    /// by method and, while Open, why issuing would refuse it. Asks Holded nothing.</summary>
+    internal async Task<IReadOnlyList<CampInvoicing>> GetCampInvoicingAsync(int year, CancellationToken ct = default)
+    {
+        await storeCaller.RequireStoreAdminAsync(ct);
+        var priced = (await GetPricedOrdersAsync(year, ct)).Where(p => p.Order.TeamId is null).ToList();
+        var products = (await repo.GetProductsByIdsAsync(
+                [.. priced.SelectMany(p => p.Order.Lines).Select(l => l.ProductId).Distinct()], ct))
+            .ToDictionary(p => p.Id);
+        var invoices = (await repo.GetInvoicesForOrdersAsync(
+                [.. priced.Where(p => p.Order.IssuedInvoiceId is not null).Select(p => p.Order.Id)], ct))
+            .ToDictionary(i => i.OrderId);
+        var threshold = (await repo.GetSettingsAsync(ct)).SimplifiedInvoiceThresholdEur;
+
+        return [.. priced.Select(p =>
+        {
+            var (order, camp, totals) = p;
+            var plan = StoreInvoicePlan.Build(order, totals, InvoiceService.ProductNames(order, products));
+            // Counted as the balance counts them, so the split ties to it.
+            var counted = order.Payments
+                .Where(x => x.Status == PaymentStatus.Paid || (x.Status == PaymentStatus.Pending && x.AmountEur < 0m))
+                .ToList();
+            decimal Sum(PaymentMethod method) => counted.Where(x => x.MethodName == method).Sum(x => x.AmountEur);
+            return new CampInvoicing(
+                order.Id, camp, order.State, totals.TotalDueEur,
+                Sum(PaymentMethod.Stripe), Sum(PaymentMethod.BankTransfer),
+                counted.Where(x => x.MethodName is PaymentMethod.Manual or null).Sum(x => x.AmountEur),
+                Sum(PaymentMethod.Refund), Sum(PaymentMethod.DepositReturn), Sum(PaymentMethod.WriteOff),
+                plan.KeptDepositsEur, totals.BalanceEur,
+                order.State == OrderState.Open ? InvoiceService.GetIssueRefusal(order, plan, products, threshold) : null,
+                invoices.GetValueOrDefault(order.Id), order.CreatedAt);
+        })];
+    }
+
+    /// <summary><paramref name="Other"/> is Manual plus any payment without a method, so the split always ties to
+    /// <paramref name="Balance"/>.</summary>
+    internal sealed record CampInvoicing(
+        Guid OrderId, string Camp, OrderState State, decimal Total,
+        decimal Card, decimal Bank, decimal Other, decimal Refunded, decimal Returned, decimal WrittenOff,
+        decimal KeptDeposits, decimal Balance, string? Refusal, Invoice? Invoice, Instant CreatedAt);
+
+    async Task<IReadOnlyList<AccountingCampInvoicingDto>> IStoreAccountingRead.GetCampInvoicingAsync(
+        int year, CancellationToken ct) =>
+        [.. (await GetCampInvoicingAsync(year, ct)).Select(c => new AccountingCampInvoicingDto(
+            year, c.OrderId, IbanFormatter.MaskAllIn(c.Camp), c.State, c.Total, c.Balance,
+            c.Refusal is null ? null : IbanFormatter.MaskAllIn(c.Refusal), c.CreatedAt))];
 
     /// <summary>Far above any real order's trail; a cap only so a runaway writer can't make the export unbounded.</summary>
     private const int HistoryLimit = 5000;

@@ -1,6 +1,6 @@
 # G5 Section Move — Checklist
 
-> **Superseded vocabulary (2026-10-17).** The `I<Section>ServiceRead` split and its analyzer named below were retired: read `I<Section>ServiceRead` as the public `I<Section>Service`, and the full internal interface as `I<Section>Management`. See [`section-public-contract`](../../memory/architecture/section-public-contract.md). Lessons keyed to the old names are kept as history.
+> **Superseded vocabulary (2026-10-17).** The `I<Section>ServiceRead` split and its analyzer named below were retired: read `I<Section>ServiceRead` as the public `I<Section>Service`, and the full internal interface as `I<Section>Management`. See [`design-rules.md`, *Layers and projects*](../architecture/design-rules.md#layers-and-projects). Lessons keyed to the old names are kept as history.
 
 The recipe for moving one section into its own project under `src/Sections/`
 (nobodies-collective/Humans#866, G5). Extracted 2026-08-09 from the G5 split design spec (historical, deleted)
@@ -312,7 +312,7 @@ Git Bash.)
    `GetExportedTypes()` and skips an `internal` marker in silence.
    - **A key you *write* is prefixed with the section name; a key you *move* keeps its name.**
      New keys are `<Section>_…` — `Users_`, `Tickets_`, `CityPlanning_`
-     (`memory/code/resource-key-prefix-matches-section.md`). A carve is a move, not a rename:
+     (`memory/code/resx-edits.md`). A carve is a move, not a rename:
      renaming in flight touches every culture's language file and every call site, and a missed one renders
      raw with no error. Carry the old prefixes over and let the backlog show up in
      `/section-doctor`'s conformance thread (`resource-key-prefix`), which reports it per section
@@ -336,7 +336,7 @@ Git Bash.)
    - **A key whose *renderer* lives in Base stays in Base — carve by renderer, not by prefix.**
      The third direction, after "carve by owner" and "the key goes home". Email templates live in
      the sending section's own resx as `<Section>_Email_*`
-     ([`email-templates-live-in-sender`](../../memory/architecture/email-templates-live-in-sender.md)),
+     ([`Email.md`, *Concepts*](../../src/Sections/Humans.Email/Docs/Email.md#concepts)),
      but keys still read by one of Email's remaining renderer methods (e.g. `FacilitatedMessage`)
      stay in Email until that template moves too. Grep each candidate key's call sites before
      moving it, exactly as with `Enum_*` (proven: Feedback).
@@ -549,7 +549,7 @@ Git Bash.)
      section's scope doc, not its filename.** `GovernanceSectionExtensions` also registered
      three Base cache invalidators that four sections evict through, and the Base human-lifecycle
      service — none of which the section owns
-     (`memory/architecture/governance-scope.md` says Governance is tier applications and board
+     (`src/Sections/Humans.Governance/Docs/Governance.md`, *Invariants* says Governance is tier applications and board
      voting, full stop). Those moved to Shell's `InfrastructureServiceCollectionExtensions`
      beside the moved-out sections' jobs. The section that owns the *file* is not always the
      section that owns the *line* (proven: Governance).
@@ -898,7 +898,7 @@ Git Bash.)
    - **Folder vs project is decided by *where the consumer lives*, not how much surface there
      is.** A consumer in Base forces `Humans.<Section>.Contracts` as its own project referencing
      only the bottom of the graph — a folder would cycle
-     (`memory/architecture/section-project-cycle-fix.md`; proven: SystemSettings, Events, both on
+     (`docs/architecture/design-rules.md`, *Layers and projects*; proven: SystemSettings, Events, both on
      first build). Consumers all in Shell → folder is fine at any size (proven: Containers,
      17 types).
    - **A consumer in *another section* whose `Contracts/` is a folder: reference that section's
@@ -1022,7 +1022,7 @@ Git Bash.)
      from `Humans.UI` is locally cheapest and globally worst — ten moves later Base references
      every section. Peter, 2026-08-09: the registry gains a `Register(...)` the section calls
      from `Section.Register`, and the literal ends empty
-     (`memory/architecture/base-ui-registries-are-section-populated.md`; proven: Expenses). If
+     (`docs/architecture/design-rules.md`, *DTO and view model boundary*; proven: Expenses). If
      the helper's only callers were the section's own views, it is not a registry problem at all
      — move it in and delete it from Base.
 6. [ ] Register section-owned authorization policies through `ISectionPolicies` and

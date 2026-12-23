@@ -77,9 +77,8 @@ Section.cs                     DI and the admin nav link
 
 ## 5. Seams
 
-- **Tasks as a permission source.** Named in `Permissions.md`; Tasks declares and checks
+- **Tasks as a permission source.** Tasks declares and checks
   `Tasks.Manage` but reports no holdings. Not built.
-- **Camps as an owner kind.** Named in `Permissions.md`. Not built.
 
 ## 6. Deliberately not done
 

@@ -26,9 +26,9 @@ Pictures help humans recognize one another; the birthday calendar shows upcoming
 **So that** I can personalize my profile
 
 **Acceptance Criteria:**
-- Can upload JPEG, PNG, WebP, HEIC/HEIF, or AVIF images (max 20MB; large images are auto-resized)
+- Can upload JPEG, PNG, WebP, HEIC/HEIF, or AVIF images (max 20MB); the picture is turned upright, scaled down to 1000px on its long side and saved as JPEG
 - The custom picture is rendered everywhere a profile picture is shown
-- Can remove the custom picture; the shared Human component then uses its canonical fallback picture or initials
+- Can remove the custom picture; the shared Human component shows initials
 - Picture is shown on profile page, team detail pages, and birthday calendar
 - Picture served via dedicated endpoint: cached for a year (`immutable`) when the URL carries its version, otherwise for one hour
 
@@ -74,6 +74,12 @@ There is no Google-photo import; humans upload pictures via US-14.1 only.
 
 ## Functional contract
 
-[Users' invariants](../Users.md#invariants) own image formats and processing, versioned storage, cache headers, failed-save cleanup and GDPR erasure. [Profile editing and discovery](../Users.md#profile-editing-and-discovery) owns calendar selection and visibility, direct-upload blocking and picture fallback. [Teams](../../../Humans.Teams/Docs/Teams.md) owns its gallery presentation; pictures render through the shared Human component.
+[Users' invariants](../Users.md#invariants) say what is removed from an upload and when a picture stops being shown.
+
+- A picture's file cannot be fetched directly; only `/Profile/Picture` serves it, after checking that it is still in use.
+- Each upload gets a new file. The old one is deleted once nothing points to it. If the new file cannot be written, the old picture stays and the rest of the profile is saved.
+- The calendar opens on the current month in the viewer's time zone and leaves out suspended members.
+
+[../../../Humans.Teams/Docs/Teams.md) owns its gallery presentation; pictures render through the shared Human component.
 
 Members upload or remove pictures on `/Profile/Me/Edit` and reach `/Users/Birthdays` from their dashboard. Picture bytes are served through `/Profile/Picture?id={userId}`, not directly from the upload directory.

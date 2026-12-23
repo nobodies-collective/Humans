@@ -13,7 +13,7 @@ public static class StoreRoles
     /// </summary>
     public const string StoreAdmin = "StoreAdmin";
 
-    /// <summary>Admin, Store Admin or Finance Admin (memory/code/admin-role-superset.md).</summary>
+    /// <summary>Admin, Store Admin or Finance Admin (docs/architecture/design-rules.md#authorization).</summary>
     public static bool CanAdministerStore(ClaimsPrincipal user) =>
         RoleChecks.IsAdmin(user)
         || user.IsInRole(StoreAdmin)

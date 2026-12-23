@@ -18,7 +18,7 @@ mechanics: what it is, how to find tonight's candidates, how to tell the rung
 is drained, and the done-check.
 
 **Every rung obeys `daily-debt.md`'s guardrails without exception** — and
-`memory/process/debt-sweep-standing-policy.md` (D1–D13): rule-prescribed
+`.claude/skills/debt-sweep/SKILL.md`, *Standing policy (D1–D14)*: rule-prescribed
 contract changes are pre-approved and listed in the PR (D1), `internal` types
 are never public surface (D2), a new interface/service/endpoint still goes to
 Peter in D3 format, no category-bin skips (D4); one coherent fix or
@@ -58,7 +58,7 @@ dates, or ones whose `what:` describes a "stale comment"/"doc says X" pattern
 
 Theme bookkeeping (D11): re-run each theme's own detector and write what it
 returns into that theme's `remaining:`; never carry a number in this file
-(`memory/process/no-derived-aggregates-in-docs.md`). Add a missing `parked:`
+(`memory/META.md`, *Writing any doc*). Add a missing `parked:`
 key where a theme's notes cite Peter parking it; delete a retired theme that has
 no analyzer to re-seed it.
 
@@ -170,7 +170,7 @@ and validate them as one batch under `daily-debt.md`. Do not create one round pe
 an unused enum flag) with no public-surface change. A "duplicate mutation
 pipeline" collapsed into one owner-section method replacing ≥2 identical
 caller sequences is pre-approved (D1) — do it and list it in the PR. Never split a large
-service ([`one-service-class-no-helpers`](../../memory/architecture/one-service-class-no-helpers.md)):
+service ([`design-rules.md`, *Controllers, services and URLs*](../../docs/architecture/design-rules.md#controllers-services-and-urls)):
 a helper it constructs and forwards to is forbidden, and a split into separate services is
 Peter's call, so propose it in the report instead. An existing helper moves back into its service.
 
@@ -190,7 +190,7 @@ grep -B1 -A1 "review: light" docs/architecture/debt-ledger.yml src/Sections/*/Do
 ## Rung 7 — Naming / resource-key prefixes
 
 **What:** A deliberate, single-section resource-key prefix cleanup under
-`memory/code/resource-key-prefix-matches-section.md`. Existing keys are not
+`memory/code/resx-edits.md`. Existing keys are not
 renamed as a side effect of unrelated work. Keep reflection-resolved
 `Enum_{TypeName}_{Value}` keys and the approved `Issue_` prefix unchanged.
 Update every usage and all supported cultures together; only take a candidate that
@@ -240,7 +240,7 @@ etc. is not one — leave it).
 ## Rung 9 — Test name backlog
 
 **What:** test names still listed in a project's `NameBaseline.txt` (the HUM0043 name rule: `Method_Condition_Result`,
-at most 10 words, no "And"; [`test-names-one-rule`](../../memory/code/test-names-one-rule.md)). Rename them
+at most 10 words, no "And"; [`design-rules.md`, *Naming*](../../docs/architecture/design-rules.md#naming)). Rename them
 within one test project, trim the list, and delete a list that empties. A name that needs a split into two tests
 is split. Grep `docs/`, `memory/`, `src/**/Docs/` and `.github/workflows/` for the old names.
 
@@ -264,7 +264,7 @@ gh pr list --state open --json number,files \
 - **Dispatcher theories:** a theory whose parameter picks the operation and whose body switches on it. Split it
   into tests that each name their rule, and drop rows that prove nothing new.
 - **Read-side cancellation plumbing:** a test that cancels a read to prove the token reaches it
-  ([`cancellation-token-propagation`](../../memory/architecture/cancellation-token-propagation.md)), together
+  ([`design-rules.md`, *Cancellation*](../../docs/architecture/design-rules.md#cancellation)), together
   with the read-side `catch (OperationCanceledException` / `ThrowIfCancellationRequested` code it pins when a
   plain token pass-through does the job. Keep everything that protects a write which must finish
   (`CancellationToken.None`, jobs, a vendor call already made).
@@ -377,7 +377,7 @@ quota: a miss is reported and nothing else happens.
   method already has, into private methods of the same class.
 - **`classSize`:** only by deleting or merging code under rung 13's rules. Never by splitting a service or
   adding a helper class or partial file (D14,
-  [`one-service-class-no-helpers`](../../memory/architecture/one-service-class-no-helpers.md)): a
+  [`design-rules.md`, *Controllers, services and URLs*](../../docs/architecture/design-rules.md#controllers-services-and-urls)): a
   `classSize` charge alone is not a finding. A split with a natural line is a proposal (see the bar, 5).
 - **`sectionSize`:** never here. See **Permanently off the ladder**.
 
@@ -421,7 +421,7 @@ a commit**). All five, every commit:
 5. **Inside every other rule.** No behaviour change, and section ownership, D1, D2 and D14 as everywhere.
    A contract change in a shape D1 pre-approves is done and listed under **Pre-approved contract changes**,
    exactly as on any other rung. Anything else that needs a new interface, service, endpoint or interface
-   member ([`interface-method-additions-are-debt`](../../memory/architecture/interface-method-additions-are-debt.md))
+   member ([`reuse-first-change-discipline`](../../memory/process/reuse-first-change-discipline.md))
    is not a candidate tonight. Such smells, service splits and section splits together get at most three
    proposals a night under **Needs Peter** (D3 format), largest first, and none that an open issue or an
    earlier night's PR already raised.
@@ -460,7 +460,7 @@ off. Either way it is not a failure: carry on down the ladder as on any night.
   flakiness is a GH issue. Job compat shims/type remaps/migrations
   (D13): Cron stores no job state — delete the shim, never add one.
 - **Invented validation and plumbing tests** ([`no-invented-validation`](../../memory/code/no-invented-validation.md),
-  [`cancellation-token-propagation`](../../memory/architecture/cancellation-token-propagation.md)):
+  [`design-rules.md`, *Cancellation*](../../docs/architecture/design-rules.md#cancellation)):
   guards for states nothing produces, tolerance for malformed admin settings,
   and tests that cancel a read to prove the token reaches it. Never a fix;
   remove such code when a ledger row asks for it.

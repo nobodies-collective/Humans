@@ -9,7 +9,7 @@
 
 Camps are self-organizing communities that participate in an event. Humans helps them publish information, register for each season and identify the humans responsible for camp roles.
 
-[Camps.md](../Camps.md) owns the data model, event identity, registration and approval rules, visibility, role and membership behavior, Early Entry, notifications, APIs, routes and authorization. Each camp runs its own process for joining its community.
+The rules are in [Camps.md](../Camps.md), the pages and API in [routing.md](../routing.md). Each camp runs its own process for joining its community.
 
 ## US-20.1 — Browse camps
 

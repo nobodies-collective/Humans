@@ -8,7 +8,7 @@ internal static class IntegrationTestGate
 {
     internal static readonly string? SkipReason =
         !string.Equals(Environment.GetEnvironmentVariable("HUMANS_INTEGRATION_TESTS"), "1", StringComparison.Ordinal)
-            ? "Humans.Integration.Tests is opt-in; set HUMANS_INTEGRATION_TESTS=1 to run it — not a failure, not a finding (memory/process/integration-tests-are-not-ci-tests.md)."
+            ? "Humans.Integration.Tests is opt-in; set HUMANS_INTEGRATION_TESTS=1 to run it — not a failure, not a finding (docs/architecture/build.md#operations)."
             : null;
 
     internal static bool AppliesTo(string? sourceFilePath) =>

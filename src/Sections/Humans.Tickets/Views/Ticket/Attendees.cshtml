@@ -42,14 +42,14 @@
             <small><a asp-action="Orders" asp-route-search="@item.VendorOrderId"><code>@item.VendorOrderId</code></a></small>
         </text>;
         Func<object?, IHtmlContent> extraFilters = @<text>
-            <div class="col-md-2">
+            <div class="col-auto">
                 <select name="filterMatched" class="form-select js-auto-submit" aria-label="Filter by matched">
                     <option value="">All</option>
                     <option value="true" selected="@(Model.FilterMatched == true ? "selected" : null)">Matched</option>
                     <option value="false" selected="@(Model.FilterMatched == false ? "selected" : null)">Unmatched</option>
                 </select>
             </div>
-            <div class="col-md-auto">
+            <div class="col-auto">
                 <div class="form-check mt-2">
                     <input class="form-check-input" type="checkbox" name="filterMultipleTickets" value="true"
                            id="filterMultipleTickets" checked="@(Model.FilterMultipleTickets ? "checked" : null)" />

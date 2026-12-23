@@ -20,11 +20,8 @@ account once and passes the survivor id to every contributor's
 (`UserInfo.AllUserIds`) to `ContributeForIdentityChainAsync`.
 `ExportForUserAsync` reads each contributor's slice; `EraseForUserAsync`
 runs each contributor's `EraseForUserAsync` (its own write) for the id
-the caller passes in. The roster of contributors and the export section
-each one emits is kept in one place —
-[`docs/features/global/gdpr-export.md`](../../../../docs/features/global/gdpr-export.md);
-each contributor's own section also lists it in that section's
-`data-access.md`.
+the caller passes in. There is no central list of contributors: each
+section names its own in its `data-access.md`.
 
 ---
 

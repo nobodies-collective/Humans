@@ -113,6 +113,33 @@
   <data name="Shifts_DayFilter_AllDays" xml:space="preserve">
     <value>Todos los días</value>
   </data>
+  <data name="Shifts_MyDays_GroupLabel" xml:space="preserve">
+    <value>Qué fechas mostrar</value>
+  </data>
+  <data name="Shifts_MyDays_Mine" xml:space="preserve">
+    <value>Mis días</value>
+  </data>
+  <data name="Shifts_MyDays_AllDates" xml:space="preserve">
+    <value>Todas las fechas</value>
+  </data>
+  <data name="Shifts_MyDays_Showing" xml:space="preserve">
+    <value>Se muestran los turnos de los días que marcaste como disponibles.</value>
+  </data>
+  <data name="Shifts_MyDays_Change" xml:space="preserve">
+    <value>Cambiar mis días</value>
+  </data>
+  <data name="Shifts_MyDays_Prompt" xml:space="preserve">
+    <value>Marca los días que estás disponible y esta página empezará por los turnos de esos días.</value>
+  </data>
+  <data name="Shifts_MyDays_Mark" xml:space="preserve">
+    <value>Marcar mis días</value>
+  </data>
+  <data name="Shifts_MyDays_NoMatch" xml:space="preserve">
+    <value>Ningún turno coincide en los días que marcaste.</value>
+  </data>
+  <data name="Shifts_MyDays_ShowAllDates" xml:space="preserve">
+    <value>Mostrar todas las fechas</value>
+  </data>
   <data name="Shifts_PieCoverage_RowAria" xml:space="preserve">
     <value>Cobertura por departamento — haz clic en un círculo para filtrar</value>
   </data>
@@ -1127,9 +1154,11 @@
   <data name="Shifts_Bail_AlreadyBailed" xml:space="preserve"><value>Esta inscripción ya se ha cancelado.</value></data>
   <data name="Shifts_Signup_AlreadySignedUp" xml:space="preserve"><value>Ya te has inscrito en este turno.</value></data>
   <data name="Shifts_Signup_ShiftNotFound" xml:space="preserve"><value>Turno no encontrado.</value></data>
+  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>No puedes apuntarte a un turno que ya ha terminado.</value></data>
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>La consulta de turnos no está abierta actualmente.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>Este turno está reservado a coordinadores y administradores.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Las inscripciones de entrada anticipada están cerradas.</value></data>
+  <data name="Shifts_EndedBadge" xml:space="preserve"><value>Terminado</value></data>
   <data name="Shifts_Signup_AtCapacity" xml:space="preserve"><value>Este turno está completo.</value></data>
   <data name="Shifts_Signup_RotaNotFound" xml:space="preserve"><value>Rota no encontrada.</value></data>
   <data name="Shifts_Signup_RangeEmpty" xml:space="preserve"><value>No se han encontrado turnos en el intervalo de fechas indicado.</value></data>

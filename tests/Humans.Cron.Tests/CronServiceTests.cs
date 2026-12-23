@@ -5,7 +5,6 @@ using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Cron.Data;
-using Humans.Cron.Domain;
 using Humans.Cron.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,37 +57,6 @@ public sealed class CronServiceTests
             new CronSettings(true), NullLogger<CronRunner>.Instance);
         return new CronService(_repo, new CronJobs([new Contributor()], services), runner, _audit, new FakeClock(Now),
             FixedOrgTimeZone.Madrid, _caller, Substitute.For<IUserService>(), _roles);
-    }
-
-    private static CronRun Run(string jobId, Instant startedAt) => new()
-    {
-        Id = Guid.NewGuid(),
-        JobId = jobId,
-        StartedAt = startedAt,
-        Result = CronRunResult.Succeeded,
-    };
-
-    [HumansFact]
-    public async Task GetMissed_DueSinceLastRun_ReturnsOnlyThatJob()
-    {
-        _repo.GetLatestPerJobAsync(Arg.Any<CancellationToken>()).Returns([
-            Run("cron-runs-prune", Instant.FromUtc(2026, 12, 1, 3, 50)),
-            Run("notifications-cleanup", Instant.FromUtc(2026, 12, 2, 4, 30)),
-        ]);
-
-        var missed = await CreateService().GetMissedAsync(Now, Xunit.TestContext.Current.CancellationToken);
-
-        missed.Select(j => j.Id).Should().Equal("cron-runs-prune");
-    }
-
-    [HumansFact]
-    public async Task GetMissed_NeverRun_NotCaughtUp()
-    {
-        _repo.GetLatestPerJobAsync(Arg.Any<CancellationToken>()).Returns([]);
-
-        var missed = await CreateService().GetMissedAsync(Now, Xunit.TestContext.Current.CancellationToken);
-
-        missed.Should().BeEmpty();
     }
 
     [HumansFact]

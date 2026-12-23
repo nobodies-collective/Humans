@@ -35,7 +35,7 @@ community windows. Contributor results remain live and uncached.
 
 | Cache | Type | Read | Write | Invalidate |
 |-------|------|------|-------|------------|
-| `TrackedCache<Guid, CalendarEventInfo>` (`Calendar.Event`, warmed on startup) | Per-Entity | yes | yes | yes (per-event `ReplaceAsync` after each delegated write) |
+| `TrackedCache<Guid, CalendarEventInfo>` (`Calendar.Event`, warmed on startup) | Per-Entity | yes | yes | yes (per-event `ReplaceAsync` after each delegated write; whole-cache `Clear` when a write fails or is refused) |
 
 Implements `ICalendarService`, `ICalendarQueries`. Resolves only the keyed
 Scoped inner per call. Window composition delegates to that inner with the
@@ -59,7 +59,8 @@ table, reached through the internal `ICalendarFeedTokenService`.
 
 No repository. Injects `ICalendarFeedTokenService` (token validation),
 `IUserService` (the user guard — a missing or merged user is a 404 before
-the token is ever compared) and `IEnumerable<ICalendarFeedContributor>`.
+the token is ever compared), `IEnumerable<ICalendarFeedContributor>` and
+`IOptions<EmailSettings>` (the base URL for links).
 
 | Table | R/W |
 |-------|-----|
@@ -69,7 +70,7 @@ the token is ever compared) and `IEnumerable<ICalendarFeedContributor>`.
 
 Repository: `ICalendarRepository`. `EnsureAsync` is a single
 `GetOrAddFeedTokenAsync` round trip rather than a read then a write, so a racing
-first view loses on the primary key and adopts the winner's token instead of
+create loses on the primary key and adopts the winner's token instead of
 500ing; the repository reports whether this call created the token. `RotateAsync` keeps the plain upsert, where last write wins. Both successful mutations audit the member as actor without exposing the credential; reads and adopted tokens do not audit. The service is Scoped to consume `IAuditLogService`. Internal:
 the token's whole lifecycle stays inside the section. The internal admin widget reads token
 presence through this service and exposes only a bool to its view, never the token.
@@ -77,36 +78,25 @@ presence through this service and exposes only a bool to its view, never the tok
 | Table | R/W |
 |-------|-----|
 | CalendarFeedTokens | R/W |
+| CalendarEvents | R |
+| CalendarEventExceptions | R |
 
 Also the section's `IUserDataContributor` (GDPR export slices
 `CalendarFeedToken` — feed existence only, never the secret — and
 `CalendarEventsCreated` — entries and occurrence edits the person's identity
-chain created, soft-deleted included, read from `CalendarEvents` — plus the
+chain created, soft-deleted included, read from both event tables — plus the
 erasure path) and its `IUserMerge` (deletes the eliminated account's row; the survivor
 keeps their own token and the dead account's feed URL stops working).
 
-Current `ICalendarFeedContributor` implementations (registered by their owning
-sections in each section's own `Section.cs`):
-
-- **`ShiftSignupService`** (Shifts) — the user's Confirmed **and** Pending shift signups (pending get a "(pending)" summary suffix); Cancelled/Bailed/NoShow history is excluded. `GetPublicItemsForWindowAsync` returns `[]` — nothing public yet.
-- **`EventService`** (Events) — approved event-guide entries the user has favourited (moderation un-approval drops an event from the feed without touching the favourite row). No hosting/ownership path. `GetPublicItemsForWindowAsync` returns `[]` — nothing public yet.
-- **`WorkgroupCalendarContributor`** (Workgroups) — meetings of the active workgroups the user belongs to; dormant groups are excluded. `GetPublicItemsForWindowAsync` returns the `IsPublic` meetings of active workgroups that overlap the window.
-- **`GeneralAssemblyCalendarContributor`** (Governance) — every announced General Assembly, on every member's feed and, when it overlaps the window, on the community calendar; two hours long, as no end is stored.
+Each `ICalendarFeedContributor` is registered by the section that owns the dates, in that section's own `Section.cs`.
 
 `GetPublicItemsForWindowAsync` results are consumed by `CalendarService.ComposeOccurrencesAsync`
 (from the cached snapshot supplied by the decorator), not by `ICalFeedService` — the two fan-outs share the
 interface and contributor registrations but serve different surfaces (personal
 feed vs. community calendar).
 
-Sequential fan-out, matching `GdprService` and `EarlyEntryService`.
-`ShiftSignupService` reads via `ShiftsDbContext` and `EventService` via
-`EventGuideDbContext`, each from its own `IDbContextFactory`; independent
-factory-created contexts *can* safely run concurrently (EF's restriction is
-on concurrent operations against the **same** context instance). The
-fan-out is kept sequential for consistency with the other contributor
-orchestrators, not because parallelism would be unsafe. No
-`IMemoryCache` — the section's DB reads are contributor-owned; the user-info
-token check comes from the warm `CachingUserService` TrackedCache.
+The fan-out is sequential for consistency with the other contributor
+orchestrators, though separate contexts would make parallel safe.
 
 ---
 

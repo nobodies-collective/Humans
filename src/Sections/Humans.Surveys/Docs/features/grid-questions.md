@@ -30,7 +30,13 @@ Inspect row/column counts and row-local percentages. Download raw stable selecti
 
 ## Functional Contract
 
-[Surveys invariants](../Surveys.md#invariants) owns matrix bounds, stable-value validation, normalization, branching, requiredness, result denominators and historical export behavior. Its [data model](../Surveys.md#data-model) owns question rows, reused option columns and structured answer storage. The existing anonymity and GDPR rules apply to Grid answers too.
+- A Grid has at least one row and one to five columns. Row and column values are non-blank and unique.
+- A required Grid is complete only when every row has an answer; in Single mode, exactly one per row.
+- Answers are checked against the current definition while answering and at submission. Rows and columns that no longer exist are dropped, and in Single mode only the first pick in a row is kept.
+- Each cell's percentage is out of the respondents who answered that row.
+- Exports keep the stored row and column values beside their labels. If the definition no longer has a value, the raw value is shown, so old answers never disappear.
+
+[Surveys invariants](../Surveys.md#invariants) owns the show-if and anonymity rules. Its [data model](../data-model.md) owns question rows, reused option columns and structured answer storage. The existing anonymity and GDPR rules apply to Grid answers too.
 
 ## Related Features
 

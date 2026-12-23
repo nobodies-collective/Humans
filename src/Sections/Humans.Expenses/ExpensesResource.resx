@@ -351,4 +351,6 @@
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>No receipt: {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Say why there is no receipt.</value></data>
   <data name="Expenses_AttachmentSize" xml:space="preserve"><value>({0:N0} KB)</value></data>
+  <data name="Enum_ExpenseReviewMark_SelfEndorsed" xml:space="preserve"><value>Self-endorsed</value></data>
+  <data name="Expenses_SelfEndorsedTitle" xml:space="preserve"><value>Endorsed by the person who submitted it</value></data>
 </root>

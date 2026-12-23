@@ -25,7 +25,14 @@ Find a promoted sub-team beside its parent and select it independently. Ordinary
 
 ## Functional Contract
 
-[Shifts invariants — department coverage pies](../Shifts.md#invariants) owns eligibility, hour calculations, signup statuses, date filtering, display order and hint persistence. The adjacent department-filter rule defines which rotas a selected pie includes.
+- Each top-level department and each promoted sub-team has its own pie. An ordinary sub-team counts towards its parent.
+- Choosing a department shows its own rotas and those of its ordinary sub-teams, never those of its promoted sub-teams.
+- Hidden rotas and admin-only shifts never count, whoever is looking.
+- Requested hours are shift hours times the shift's maximum. Filled hours are shift hours times confirmed humans, capped at that maximum. Pending requests do not count.
+- A department with no requested hours has no pie.
+- The pies follow the chosen date window or day. Department and tag choices do not change them.
+
+[Shifts invariants](../Shifts.md#invariants) owns who sees hidden work and how many hours an all-day shift counts.
 
 ## Related Features
 

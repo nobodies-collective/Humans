@@ -212,6 +212,49 @@ body.admin-shell .main {
     min-width: 0;
 }
 
+/* A page is as wide as its widest block, and every block shares that edge. One that needs the
+   whole column opts in with ViewData["BodyClass"] = "page-wide", as on the member layout. */
+body.admin-shell .admin-page {
+    width: fit-content;
+    max-width: 100%;
+}
+
+body.admin-shell.page-wide .admin-page {
+    width: 100%;
+}
+
+/* What has no width of its own gets one, so it neither stretches a page nor collapses in it:
+   prose is capped at a reading width and a textarea is given that width. */
+body.admin-shell .admin-page :is(p, dd, .alert, .form-text) {
+    max-width: 40rem;
+}
+
+body.admin-shell .admin-page textarea.form-control {
+    width: 40rem;
+}
+
+/* A field is as wide as what goes in it, never as wide as the page: a select fits its options, a
+   number or date its value, and a text field gets a default that `size` or `w-100` overrides. */
+body.admin-shell .admin-page :is(.form-control, .form-select) {
+    width: auto;
+    max-width: 100%;
+}
+
+body.admin-shell .admin-page input.form-control:is([type="text"], [type="email"], [type="url"], [type="search"], [type="password"], :not([type])):not([size]) {
+    width: 20rem;
+}
+
+body.admin-shell .admin-page input.form-control[type="number"] {
+    width: 9rem;
+}
+
+/* A lone percent column (col-lg-8 around a form) would take its share of the content's own width
+   and squeeze it, so it fills the row instead. */
+body.admin-shell .admin-page .row > [class*="col-"]:only-child:not([class*="-auto"]) {
+    flex: 1 0 0%;
+    width: auto;
+}
+
 /* ── Group tabs ───────────────────────────────────────────────────────── */
 
 /* Pulled up into the main area's top padding. */

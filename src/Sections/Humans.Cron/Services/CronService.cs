@@ -69,13 +69,6 @@ internal sealed class CronService(
         }, ct);
     }
 
-    /// <summary>A job that has never run is not missed: its first run waits for its schedule.</summary>
-    public async Task<IReadOnlyList<CronJob>> GetMissedAsync(Instant until, CancellationToken ct = default)
-    {
-        var lastStarted = (await repo.GetLatestPerJobAsync(ct)).ToDictionary(r => r.JobId, r => r.StartedAt, StringComparer.Ordinal);
-        return [.. jobs.Scheduled.Where(j => lastStarted.TryGetValue(j.Id, out var last) && j.FellDueBetween(last, until))];
-    }
-
     public Task CloseInterruptedRunsAsync(CancellationToken ct = default) =>
         repo.MarkRunningInterruptedAsync(clock.GetCurrentInstant(), ct);
 

@@ -29,7 +29,8 @@ account a report books to and the budget category it maps to), `IPreapprovalServ
 (Preapprovals section — `GetGrantsAsync`, every grant, for the one a report
 files against and who manages it) and `IPreapprovalWrite` (`ClaimAsync` / `ReleaseAsync` / `ConsumeAsync` — the
 grant's lifecycle follows the report's), plus
-`IClock`. Implements `IUserDataContributor`. No
+`IClock`. Implements `IUserDataContributor` and `IUserMerge` (`ReassignSubmitterAsync` makes the survivor the
+submitter of the merged-away account's reports; payee snapshots stay as submitted). No
 `IMemoryCache`.
 
 ### ExpenseReviewService (Scoped — `IExpenseReview`, and itself for the demo story)

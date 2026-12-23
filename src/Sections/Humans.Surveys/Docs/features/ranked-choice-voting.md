@@ -51,9 +51,14 @@ Excluding an unavailable option removes it for the recount and compresses the re
 
 ## Functional Contract
 
-[Surveys invariants](../Surveys.md#invariants) owns active-Asociado eligibility, completion-tracked storage, whole-definition locks, embargoes, no-reopen behavior, post-close availability changes and identity-free result disclosure. The counting contract above is canonical for the algorithm; the invariant doc links here rather than repeating it.
+- New ranked questions allow equal ranks and do not allow Reject; the author can change both.
+- A ballot that repeats an option, ties options where ties are off, or rejects where Reject is off goes back to the voter to correct.
+- An unranked option counts below every ranked one and above every rejected one.
+- Before opening an Asociado vote, the builder explains who can vote, that ballots cannot be linked to people, and that the vote locks, hides its results until it closes and cannot reopen. Voters see a binding-vote notice on the intro and question pages.
 
-[The data model](../Surveys.md#data-model) owns ranked settings, unavailable options and rank-group/rejected-set answer storage.
+[Surveys invariants](../Surveys.md#invariants) owns who may vote, ballot secrecy, the locks, the embargo, reopening and changes to availability after close. The counting rules above are the only statement of the algorithm.
+
+[The data model](../data-model.md) owns ranked settings, unavailable options and rank-group/rejected-set answer storage.
 
 ## Related
 

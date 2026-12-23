@@ -64,7 +64,7 @@ has no back-navigation (it has one at line 57 and another at line 63), and a cla
 
 1. **`GetHistoryForCampSeasonAsync` documents an ordering it does not
    provide.** Its XML doc promised newest-first; display ordering moved to the
-   controller under `memory/architecture/display-sort-in-controllers.md` and
+   controller under `display-sort-in-controllers` and
    the query orders nothing. A caller trusting the comment ships a
    randomly-ordered history list. — **doc fix on production code** — *struck*
 2. **Dead front-end assets.** `wwwroot/img/city-planning/barrio-add-button.png`
@@ -118,7 +118,7 @@ has no back-navigation (it has one at line 57 and another at line 63), and a cla
     `CityPlanningPageRenderTests` as the thing that catches a missing
     `_ViewImports` line or a changed page route. It lives in
     `tests/Humans.Integration.Tests`, which `build.yml` filters out by design
-    (`memory/process/integration-tests-are-not-ci-tests.md`). The comments are
+    (`integration-tests-are-not-ci-tests`). The comments are
     now honest; **the coverage gap itself is real and is Needs Peter.** —
     **comment fix + Needs Peter** — *struck (comments only)*
 14. **Test-file duplication and over-wide substitutes.**
@@ -503,7 +503,7 @@ has no back-navigation (it has one at line 57 and another at line 63), and a cla
   Phase 5 is explicit that the sweep never carries a lesson about this skill —
   writing it as a `memory/` atom would route one around that rule. And its
   premise ("a run that cannot build") is the same premise
-  `memory/process/cloud-run-dotnet-bootstrap.md` carried before
+  `cloud-run-dotnet-bootstrap` carried before
   nobodies-collective/Humans#1456 deliberately deleted it once the environment
   started shipping the toolchain, as it does in this session. Creating the atom
   now would re-add guidance for a condition that was retired on purpose.

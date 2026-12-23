@@ -32,7 +32,9 @@ internal sealed class MyCalendarTool(IICalFeedService feed, IClock clock)
         var until = now + Duration.FromDays(Math.Clamp(days, 1, MaxDays));
 
         return [.. (await feed.GetFeedItemsAsync(userId, ct))
-            .Where(i => i.RecurrenceRule is not null || (i.End >= now && i.Start <= until))
+            .Where(i => i.RecurrenceRule is null
+                ? i.End >= now && i.Start <= until
+                : CalendarRecurrence.Occurrences(i.Start, i.End, i.RecurrenceRule, i.RecurrenceTimezone, now, until).Count > 0)
             .OrderBy(i => i.Start)
             .Select(i => new CalendarItem(
                 i.Summary, i.Source, i.Start.ToIso8601(), i.End.ToIso8601(), i.Location, i.Url, i.RecurrenceRule,

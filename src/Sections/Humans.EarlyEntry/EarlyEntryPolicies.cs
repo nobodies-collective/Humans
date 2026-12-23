@@ -15,5 +15,5 @@ internal static class EarlyEntryPolicies
     /// </summary>
     public static readonly Permission RosterPermission = new("EarlyEntry.View",
         "EarlyEntry_Permission_Roster_Title", "EarlyEntry_Permission_Roster_Blurb", OwnerKinds: [], TopLevelOnly: false,
-        AdminRoles: [RoleNames.Board, EarlyEntryRoles.EarlyEntryAdmin], typeof(EarlyEntryResource));
+        AdminRoles: [RoleNames.Board, EarlyEntryRoles.EarlyEntryAdmin], typeof(EarlyEntryResource), Noun: "EarlyEntry_Card_Title");
 }

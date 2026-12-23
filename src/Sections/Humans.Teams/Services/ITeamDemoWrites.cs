@@ -15,4 +15,18 @@ internal interface ITeamDemoWrites : IApplicationService
 
     /// <summary>As <see cref="ITeamManagementService.DeleteTeamAsync"/>, for <paramref name="actorUserId"/>.</summary>
     Task<TeamDeactivationResult> RetireTeamAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>As <see cref="ITeamManagementService.AddPageImageAsync"/>, for <paramref name="actorUserId"/>.</summary>
+    Task<TeamPageImageResult> AddPageImageAsync(
+        Guid teamId, Stream content, string fileName, long length, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>As <see cref="ITeamManagementService.UpdateTeamPageContentAsync"/>, for <paramref name="actorUserId"/>.</summary>
+    Task<TeamPageUpdateResult> UpdatePageAsync(
+        Guid teamId,
+        string? pageContent,
+        IReadOnlyList<TeamPageCallToActionInput> callsToAction,
+        bool isPublicPage,
+        bool showCoordinatorsOnPublicPage,
+        Guid actorUserId,
+        CancellationToken cancellationToken = default);
 }

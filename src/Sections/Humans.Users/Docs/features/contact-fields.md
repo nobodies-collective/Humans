@@ -27,6 +27,7 @@ Members share phone and messaging details with audiences they choose. Email addr
 - Choose from predefined types: Phone, Signal, Telegram, WhatsApp, Discord
 - Can add "Other" type with custom label (e.g., Matrix, IRC)
 - Each field has a value (the actual contact info)
+- Phone and WhatsApp numbers must start with `+`, as must the emergency phone; the form names the field that is wrong
 - Email addresses are managed separately via the Manage Emails page (`/Profile/Me/Emails`)
 - Fields can be reordered
 
@@ -69,6 +70,19 @@ Members share phone and messaging details with audiences they choose. Email addr
 
 ## Functional contract
 
-[Users' ContactField model](../Users.md#contactfield) owns types, field limits and visibility levels. Its [access-level resolution](../Users.md#access-level-resolution) defines self, Board, coordinator and shared-team access; the Volunteers system team does not confer shared-team visibility. [Profile editing and discovery](../Users.md#profile-editing-and-discovery) owns contact presentation, blank-row removal and facilitated-message affordances. [Users' invariants](../Users.md#invariants) own explicit visibility selection, preservation of legacy rows and save ordering.
+The rules are in [Users](../Users.md#invariants), types and limits in the [data model](../data-model.md#contactfield).
 
-For example, a member without a shared non-Volunteers team sees only AllActiveProfiles fields; a coordinator may also see CoordinatorsAndBoard fields, but not BoardOnly fields. Owner and Board access includes every contact visibility level.
+### Who sees what
+
+The same levels apply to email addresses. The first line that fits the viewer decides:
+
+| Viewer | Sees fields shared with |
+|---|---|
+| The owner, Board, Admin, Teams Admin, Consent Admin | Everyone's level, Board only included |
+| A coordinator of any team | Coordinators and Board, my teams, all active members |
+| A member who shares a team with the owner | My teams, all active members |
+| Any other active member | All active members |
+
+Everybody is in the Volunteers team, so sharing that one does not count. An address with no level is hidden from all of them; admins see it only on the person's address page.
+
+A profile offers the **Send message** button only when it shows no email address and the person accepts messages.

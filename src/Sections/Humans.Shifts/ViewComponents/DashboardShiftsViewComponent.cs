@@ -6,6 +6,7 @@ using Humans.Teams.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 using Humans.Shifts.Services;
+using Humans.Shifts.Services.Dtos;
 
 namespace Humans.Shifts.ViewComponents;
 
@@ -15,7 +16,7 @@ namespace Humans.Shifts.ViewComponents;
 /// </summary>
 internal sealed class DashboardShiftsViewComponent(
     IShiftManagement shiftMgmt,
-    IShiftView shiftView,
+    IShiftRowView shiftView,
     IBurnSettingsService burnSettings,
     ISettingsService settingsService,
     ITeamService teamService,
@@ -44,21 +45,23 @@ internal sealed class DashboardShiftsViewComponent(
 
         var isOffSeason = settingsService.GetActiveEventSettings()?.IsOffSeason ?? false;
         var isShiftBrowsingOpen = !isOffSeason && activeEvent is not null && activeEvent.IsShiftBrowsingOpen;
+        var userView = isShiftBrowsingOpen ? await UserViewAsync(userId) : null;
         var urgentShifts = isShiftBrowsingOpen
-            ? await UrgentShiftsAsync(activeEvent!.Id)
+            ? await UrgentShiftsAsync(activeEvent!.Id, userView?.Availability?.AvailableDayOffsets)
             : [];
-        var hasUpcomingShifts = isShiftBrowsingOpen
-            && await HasUpcomingShiftsAsync(userId, activeEvent!.Id);
+        var hasUpcomingShifts = userView is not null && HasUpcomingShifts(userView, activeEvent!.Id);
 
         return View(new DashboardShiftsViewModel(
             userId, isVolunteerMember, isShiftBrowsingOpen, urgentShifts, hasUpcomingShifts, isOffSeason));
     }
 
-    private async Task<IReadOnlyList<UrgentShiftInfo>> UrgentShiftsAsync(Guid eventSettingsId)
+    private async Task<IReadOnlyList<UrgentShiftInfo>> UrgentShiftsAsync(
+        Guid eventSettingsId, IReadOnlyCollection<int>? availableDayOffsets)
     {
         try
         {
-            return await shiftMgmt.GetUrgentShiftsAsync(eventSettingsId, limit: 3);
+            return await shiftMgmt.GetUrgentShiftsAsync(
+                eventSettingsId, limit: 3, onlyDayOffsets: availableDayOffsets);
         }
         catch (Exception ex)
         {
@@ -67,21 +70,25 @@ internal sealed class DashboardShiftsViewComponent(
         }
     }
 
-    private async Task<bool> HasUpcomingShiftsAsync(Guid userId, Guid eventSettingsId)
+    private async Task<ShiftUserView?> UserViewAsync(Guid userId)
     {
         try
         {
-            var now = clock.GetCurrentInstant();
-            var userView = await shiftView.GetUserAsync(userId);
-            return userView.Signups.Any(s => s.EventSettingsId == eventSettingsId
-                && (s.Status == SignupStatus.Pending
-                    || (s.Status == SignupStatus.Confirmed && s.AbsoluteEnd > now)));
+            return await shiftView.GetUserAsync(userId);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to load user signups for dashboard");
-            return false;
+            logger.LogError(ex, "Failed to load user signups and availability for dashboard");
+            return null;
         }
+    }
+
+    private bool HasUpcomingShifts(ShiftUserView userView, Guid eventSettingsId)
+    {
+        var now = clock.GetCurrentInstant();
+        return userView.ToSummary().Signups.Any(s => s.EventSettingsId == eventSettingsId
+            && (s.Status == SignupStatus.Pending
+                || (s.Status == SignupStatus.Confirmed && s.AbsoluteEnd > now)));
     }
 }
 

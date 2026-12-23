@@ -35,16 +35,6 @@ public sealed class CronJobsTests
     public void Describe_NotARecurringJob_Broken() =>
         Describe("cron-runs-prune", typeof(string), "50 3 * * *").State.Should().Be(CronJobState.Broken);
 
-    [HumansFact]
-    public void FellDueBetween_DueTimeInside_True()
-    {
-        var job = Describe("cron-runs-prune", typeof(Job), "50 3 * * *");
-        var from = Instant.FromUtc(2026, 12, 1, 3, 0);
-
-        job.FellDueBetween(from, Instant.FromUtc(2026, 12, 1, 4, 0)).Should().BeTrue();
-        job.FellDueBetween(from, Instant.FromUtc(2026, 12, 1, 3, 49)).Should().BeFalse();
-    }
-
     // Wednesday 2 December 2026, 12:00 UTC; Madrid is UTC+1.
     private static readonly Instant Wednesday = Instant.FromUtc(2026, 12, 2, 12, 0);
 

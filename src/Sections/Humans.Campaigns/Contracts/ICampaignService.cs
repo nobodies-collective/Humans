@@ -1,12 +1,8 @@
 using Humans.Base.Interfaces;
-using NodaTime;
 
 namespace Humans.Campaigns.Contracts;
 
-/// <summary><paramref name="RedeemedAt"/> is when the redeeming ticket order was purchased.</summary>
-public record DiscountCodeRedemption(string Code, Instant RedeemedAt);
-
-/// <summary>Cross-section reads; writes are on <see cref="ICampaignWrite"/>.</summary>
+/// <summary>Cross-section campaign code tracking.</summary>
 public interface ICampaignService : IApplicationService
 {
     /// <summary>

@@ -16,7 +16,6 @@ internal sealed class CityPlanningSettingsConfiguration : IEntityTypeConfigurati
         // Column keeps its old name: stored true/false read as forced open/closed.
         builder.Property(s => s.PlacementOverride).HasColumnName("IsPlacementOpen");
 
-        builder.Property(s => s.RegistrationInfo).HasColumnType("text");
         builder.Property(s => s.LimitZoneGeoJson).HasColumnType("text");
         builder.Property(s => s.OfficialZonesGeoJson).HasColumnType("text");
     }

@@ -24,6 +24,8 @@
 
 Base is the bottom of the application dependency graph and the only project every section may reference. It owns shared contracts and mechanisms. Sections own business rules and tables. The Shell assembles their contributions. See the [design rules](../../../docs/architecture/design-rules.md) and [Shell](../../Humans.Web/Docs/Shell.md).
 
+Rules for the whole application live in [Application-wide invariants](../../../docs/architecture/design-rules.md#application-wide-invariants).
+
 ## Dependencies and assembly
 
 Base has no application project references. The compiler loads `Humans.Analyzers` through an analyzer-only reference. Base may use NuGet packages and shared frameworks it needs. Its `Microsoft.AspNetCore.App` framework reference flows transitively to consumers, including Contracts projects with a reference path to Base. See the [shared build properties](../../Directory.Build.props).
@@ -40,7 +42,7 @@ Most types use `Humans.Base` namespaces. The Audit, GDPR, Issues, Permissions an
 
 `CurrentUserContext` reads the authenticated request's identity. Entering a named system scope hides the HTTP identity in that async flow and disposal restores the previous scope. `RequireUserId` throws `AccessDeniedException` when no person is available.
 
-The MVC and API base controllers are authenticated by default. `GetCurrentUserId` reads the GUID from the principal's name-identifier claim and returns null for a missing or invalid claim. An action that needs the account record uses the Users read contract.
+The MVC and API base controllers are authenticated by default. `GetCurrentUserId` reads the GUID from the principal's name-identifier claim and returns null for a missing or invalid claim. The MVC base also exposes a non-nullable `CurrentUserId` for actions behind `[Authorize]`, which throws when no id is present; an `[AllowAnonymous]` action reads `GetCurrentUserId`. An action that needs the account record uses the Users read contract.
 
 Users owns the tables, EF mapping and cache for `User` and `UserEmail`, whose entities and cross-section read contracts are declared in Base. `IUserService.GetUserInfoAsync` returns the living survivor for a merged ID and null for a missing or erased account. `GetRawUserInfoAsync` exposes the original row, including its tombstone. The batch read resolves merged IDs and retains erased rows for display. `User.Email` and `UserInfo.Email` prefer a verified primary address, keep the first tie in each getter's input order and are null when no verified row supplies an address. See [Users](../../Sections/Humans.Users/Docs/Users.md).
 

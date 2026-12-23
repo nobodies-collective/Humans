@@ -192,7 +192,7 @@ internal sealed class DevelopmentBudgetSeeder(
         bool sharedServicesGroupRestricted;
         if (sharedServicesGroup is null)
         {
-            var createdGroup = await budgetService.CreateGroupAsync(budgetYearId, "Shared Services", false);
+            var createdGroup = await budgetService.CreateGroupAsync(budgetYearId, "Shared Services", true);
             var savedGroup = createdGroup.Value ?? throw new InvalidOperationException(createdGroup.Refusal);
             sharedServicesGroupId = savedGroup.Id;
             sharedServicesGroupRestricted = savedGroup.IsRestricted;

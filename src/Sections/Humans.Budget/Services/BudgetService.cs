@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Resources;
-using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
@@ -10,7 +9,6 @@ using Humans.Budget.Data;
 using Humans.Finance.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Budget.Domain;
-using Humans.Gdpr.Contracts;
 using NodaTime;
 using Humans.Users.Contracts;
 
@@ -25,12 +23,9 @@ internal sealed class BudgetService(
     ISystemRoleService systemRoles,
     IPermissionService permissions,
     IClock clock,
-    ILogger<BudgetService> logger) : IBudgetManagement, IUserDataContributor
+    ILogger<BudgetService> logger) : IBudgetManagement
 {
-    /// <summary>GDPR export JSON key.</summary>
-    internal const string BudgetChanges = "BudgetChanges";
-
-    private const string TicketingSyncJobName = "Ticketing budget sync";
+    internal const string TicketingSyncJobName = "Ticketing budget sync";
 
     public async Task<BudgetSaveResult<BudgetGroupDetail>> CreateGroupAsync(
         Guid budgetYearId, string name, bool isRestricted)
@@ -475,37 +470,6 @@ internal sealed class BudgetService(
 
         return total;
     }
-
-    public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
-    {
-        // Include audit rows left on accounts merged into this one. Asked with an archived id, the survivor's rows
-        // count too.
-        var allIds = (await userService.GetUserInfoAsync(userId, ct))?.AllUserIds ?? [userId];
-        var entries = await repository.GetChangesForUsersAsync(allIds, ct);
-
-        var shaped = entries.Select(bal => new
-        {
-            bal.EntityType,
-            bal.FieldName,
-            bal.Description,
-            OccurredAt = bal.OccurredAt.ToIso8601(),
-        }).ToList();
-
-        return [new UserDataSlice(BudgetChanges, shaped)];
-    }
-
-    private static readonly IReadOnlyDictionary<string, string?> Erasure =
-        new Dictionary<string, string?>(StringComparer.Ordinal)
-        {
-            [BudgetChanges] =
-                "Retained: append-only accounting audit ledger. Spanish law requires the books " +
-                "and their supporting records be kept 6 years (Código de Comercio Art. 30) and " +
-                "4 years for tax purposes (Ley 58/2003 Art. 66) — GDPR Art. 17(3)(b).",
-        };
-
-    public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
-
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => Task.CompletedTask;
 
     public async Task<IReadOnlyList<BudgetYearSummarySnapshot>> GetAllYearsAsync(bool includeArchived = false, CancellationToken ct = default)
     {

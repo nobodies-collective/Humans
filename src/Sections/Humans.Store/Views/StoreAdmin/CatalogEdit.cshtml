@@ -21,16 +21,16 @@
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
             <div class="row g-3">
-                <div class="col-md-4">
+                <div class="col-auto">
                     <label asp-for="EventSettingsId" class="form-label">Event</label>
                     <select asp-for="EventSettingsId" class="form-select"
                             asp-items="@(new SelectList(Model.Events, nameof(EventSettingsInfo.Id), nameof(EventSettingsInfo.EventName)))">
                     </select>
                     <span asp-validation-for="EventSettingsId" class="text-danger small"></span>
                 </div>
-                <div class="col-md-8">
+                <div class="col-auto">
                     <label asp-for="Name" class="form-label">Name</label>
-                    <input asp-for="Name" class="form-control" autofocus />
+                    <input asp-for="Name" class="form-control" size="40" autofocus />
                     <span asp-validation-for="Name" class="text-danger small"></span>
                 </div>
                 <div class="col-12">
@@ -38,27 +38,27 @@
                     <textarea asp-for="Description" class="form-control" rows="6"></textarea>
                     <span asp-validation-for="Description" class="text-danger small"></span>
                 </div>
-                <div class="col-md-3">
+                <div class="col-auto">
                     <label asp-for="UnitPriceEur" class="form-label">Unit price ex. VAT (€)</label>
                     <input asp-for="UnitPriceEur" id="priceExVat" type="number" step="0.01" min="0" class="form-control" />
                     <span asp-validation-for="UnitPriceEur" class="text-danger small"></span>
                 </div>
-                <div class="col-md-3">
+                <div class="col-auto">
                     <label asp-for="VatRatePercent" class="form-label">VAT %</label>
                     <input asp-for="VatRatePercent" id="vatRate" type="number" step="0.01" min="0" class="form-control" />
                     <span asp-validation-for="VatRatePercent" class="text-danger small"></span>
                 </div>
-                <div class="col-md-3">
+                <div class="col-auto">
                     <label for="priceInclVat" class="form-label">Unit price incl. VAT (€)</label>
                     <input id="priceInclVat" type="number" step="0.01" min="0" class="form-control" />
                     <div class="form-text">Enter either price — the other updates automatically.</div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-auto">
                     <label asp-for="DepositAmountEur" class="form-label">Deposit (€, optional)</label>
                     <input asp-for="DepositAmountEur" type="number" step="0.01" min="0" class="form-control" />
                     <span asp-validation-for="DepositAmountEur" class="text-danger small"></span>
                 </div>
-                <div class="col-md-3">
+                <div class="col-auto">
                     <label asp-for="OrderableUntil" class="form-label">Orderable until</label>
                     <input asp-for="OrderableUntil" type="date" class="form-control" />
                     <span asp-validation-for="OrderableUntil" class="text-danger small"></span>
@@ -74,17 +74,17 @@
 
             <h2 class="h5 mt-4">Accounting</h2>
             <div class="row g-3">
-                <div class="col-md-4">
+                <div class="col-auto">
                     <label for="HoldedRevenueAccountNum" class="form-label">Income account</label>
                     <partial name="_AccountPicker" model="@(new AccountPickerModel("HoldedRevenueAccountNum", "HoldedRevenueAccountNum", "Income account", Model.HoldedRevenueAccountNum, Model.AccountChoices.Income))" />
                     <div class="form-text">Where camp sales of this item are booked.</div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-auto">
                     <label for="HoldedExpenseAccountNum" class="form-label">Cost account</label>
                     <partial name="_AccountPicker" model="@(new AccountPickerModel("HoldedExpenseAccountNum", "HoldedExpenseAccountNum", "Cost account", Model.HoldedExpenseAccountNum, Model.AccountChoices.Cost))" />
                     <div class="form-text">Where what NCA spends on this item is booked.</div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-auto">
                     <label for="HoldedTransferAccountNum" class="form-label">Dept transfers</label>
                     <partial name="_AccountPicker" model="@(new AccountPickerModel("HoldedTransferAccountNum", "HoldedTransferAccountNum", "Dept transfers", Model.HoldedTransferAccountNum, Model.AccountChoices.TeamUsage))" />
                     <div class="form-text">Credited when a department's team order uses this item.</div>

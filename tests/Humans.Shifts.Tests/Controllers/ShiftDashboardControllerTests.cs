@@ -1,3 +1,4 @@
+using Humans.Shifts.Contracts;
 using Humans.Shifts.Controllers;
 using Humans.Shifts.Helpers;
 using Humans.Shifts.Models;
@@ -18,6 +19,7 @@ public class ShiftDashboardControllerTests
     private readonly IShiftManagement _management = Substitute.For<IShiftManagement>();
     private readonly IShiftSignupService _signups = Substitute.For<IShiftSignupService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
+    private readonly IVolunteerTrackingManagement _tracking = Substitute.For<IVolunteerTrackingManagement>();
 
     private static BurnSettingsInfo Event => new(
         Guid.NewGuid(), "Event", 2026, "Europe/Madrid", new LocalDate(2026, 7, 9),
@@ -98,11 +100,31 @@ public class ShiftDashboardControllerTests
             activity.Select(r => r.TeamName), StringComparer.Ordinal);
     }
 
+    [HumansFact]
+    public async Task Index_PeriodSelected_LimitsExpectedOnSiteToThatPeriod()
+    {
+        var settings = Event;
+        _settings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(settings);
+        _management.GetStaffingSnapshotAsync(settings.Id, null, ShiftPeriod.Event, null, Arg.Any<CancellationToken>())
+            .Returns(ShiftStaffingSnapshot.Empty);
+        _management.GetDashboardOverviewAsync(settings.Id, ShiftPeriod.Event, null, Arg.Any<CancellationToken>())
+            .Returns(new DashboardOverview(0, 0, new PeriodBreakdown(0, 0, 0), 0, []));
+        _management.GetCoverageHeatmapAsync(settings.Id, ShiftPeriod.Event, null, Arg.Any<CancellationToken>())
+            .Returns(new CoverageHeatmap([], []));
+        _tracking.GetExpectedOnSiteAsync(settings.Id, Arg.Any<CancellationToken>())
+            .Returns([new DayHeadcount(-1, 3), new DayHeadcount(0, 5), new DayHeadcount(4, 6), new DayHeadcount(5, 2)]);
+
+        var result = Assert.IsType<ViewResult>(await Controller().Index(
+            null, null, null, null, null, ShiftPeriod.Event, null));
+
+        Assert.Equal([0, 4], Assert.IsType<ShiftDashboardViewModel>(result.Model).ExpectedOnSite.Select(d => d.DayOffset));
+    }
+
     private ShiftDashboardController Controller() => new(
         _settings, _management, _signups, _users,
-        new ShiftDashboardPageBuilder(_management, SystemClock.Instance),
+        new ShiftDashboardPageBuilder(_management, _tracking, SystemClock.Instance),
         new ShiftVolunteerSearchBuilder(_settings, _users,
-            Substitute.For<IShiftRowView>(), _signups, Substitute.For<IVolunteerTrackingManagement>()),
+            Substitute.For<IShiftRowView>(), _signups, _tracking),
         NullLogger<ShiftDashboardController>.Instance)
     {
         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },

@@ -104,7 +104,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SaveRotaAsync_UpdatesRotaWithoutRewritingLoadedShifts()
+    public async Task UpdateRotaAsync_UpdatesRotaWithoutRewritingLoadedShifts()
     {
         var (_, rota) = await SeedRotaAsync(RotaPeriod.Build);
         var shift = NewShift(rota, dayOffset: -3);
@@ -120,7 +120,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         shift.MinVolunteers = 2;
         await _shiftsDbContext.SaveChangesAsync();
 
-        await _repo.SaveRotaAsync(edit, EntityMutationMode.Update);
+        await _repo.UpdateRotaAsync(edit);
 
         _shiftsDbContext.ChangeTracker.Clear();
         var saved = await _shiftsDbContext.Rotas.Include(r => r.Shifts).SingleAsync();
@@ -131,7 +131,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SaveShiftAsync_UpdatesShiftWithoutRewritingLoadedRota()
+    public async Task UpdateShiftAsync_UpdatesShiftWithoutRewritingLoadedRota()
     {
         var (_, rota) = await SeedRotaAsync(RotaPeriod.Build);
         var shift = NewShift(rota, dayOffset: -3);
@@ -147,7 +147,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         rota.IsVisibleToVolunteers = false;
         await _shiftsDbContext.SaveChangesAsync();
 
-        await _repo.SaveShiftAsync(edit, EntityMutationMode.Update);
+        await _repo.UpdateShiftAsync(edit);
 
         _shiftsDbContext.ChangeTracker.Clear();
         var saved = await _shiftsDbContext.Shifts.Include(s => s.Rota).SingleAsync();

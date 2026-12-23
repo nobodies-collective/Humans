@@ -220,9 +220,14 @@ internal sealed class CachingEventService(
         }, ct);
 
     public Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default) =>
+        ModeratorWithdrawAsync(eventId, null, ct);
+
+    internal Task<bool> ModeratorWithdrawAsync(Guid eventId, Guid? seededActorUserId, CancellationToken ct) =>
         MutateAsync(async () =>
         {
-            var withdrawn = await WithInnerAsync(inner => inner.ModeratorWithdrawAsync(eventId, ct));
+            var withdrawn = await WithInnerAsync(inner => seededActorUserId is { } actor
+                ? ((EventService)inner).ModeratorWithdrawAsync(eventId, actor, ct)
+                : inner.ModeratorWithdrawAsync(eventId, ct));
             _eventCache.Invalidate(eventId);
             return withdrawn;
         }, ct);
@@ -353,9 +358,16 @@ internal sealed class CachingEventService(
     public Task<ModerationOutcome> ApplyModerationAsync(
         Guid eventId, EventModerationActionType actionType, string? reason,
         string? submitterEditUrl = null, CancellationToken ct = default) =>
+        ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, null, ct);
+
+    internal Task<ModerationOutcome> ApplyModerationAsync(
+        Guid eventId, EventModerationActionType actionType, string? reason,
+        string? submitterEditUrl, Guid? seededActorUserId, CancellationToken ct) =>
         MutateAsync(async () =>
         {
-            var outcome = await WithInnerAsync(inner => inner.ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, ct));
+            var outcome = await WithInnerAsync(inner => seededActorUserId is { } actor
+                ? ((EventService)inner).ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, actor, ct)
+                : inner.ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, ct));
             if (outcome is not ModerationOutcome.Applied)
                 return outcome;
             // Every moderation action can change approved-ness; reload the one entry from the database.

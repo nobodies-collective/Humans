@@ -27,6 +27,16 @@
 # interaction instead; if a genuine backfill is truly required, stop and ask Peter.
 #
 # This is structural enforcement, not a reminder. There is no bypass.
+#
+# A block can be a false positive: trigger DDL (CREATE TRIGGER ... BEFORE UPDATE)
+# matches the data-write check, and a merge can stage migrations already on main
+# (`git diff --cached --quiet origin/main -- '*Migrations*'` returns 0 when they
+# agree). Stop and report the matched file; never work around the check.
+#
+# settings.json runs this by "$CLAUDE_PROJECT_DIR/.claude/...", never a relative
+# path: a hook fires before the command's own `cd`, so the cwd may be a worktree
+# that no longer exists. A hook that calls a sibling script finds it from its own
+# location. Test one by piping it sample JSON from an unrelated directory.
 
 set -euo pipefail
 

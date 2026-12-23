@@ -6,322 +6,109 @@
   Budget lifecycle, restricted/ticketing-group rules, budget changes on Audit's temporary side, and resource-based authorization — review when Budget services/entities/controllers/auth handlers change.
 -->
 
-# Budget — Section Invariants
+# Budget
 
-Fiscal-year budgets (Draft/Active/Closed), groups, categories, line items, and their change history in Audit.
+## Purpose
 
-## Concepts
+Budget is where the association plans its money for a year: what it expects to earn, what each department may spend, and on what. Finance Admin sets the amounts, departments fill in the detail of their own part, and every human can see a summary of where the money goes.
 
-- A **Budget Year** is the top-level container for a fiscal year's budget. It progresses through Draft, Active, and Closed stages.
-- A **Budget Group** is a second-level grouping within a year (e.g., "Departments", "Site Infrastructure"). Groups can be flagged as **restricted**, hiding them from people with Edit budget.
-- A **Budget Category** is a third-level container within a group that holds the allocated budget amount. Categories can be linked to a department.
-- A **Budget Line Item** is a detail row within a category — a free-text description with an amount, expenditure type (CapEx or OpEx), and an optional responsible team.
-- **Budget changes** are audited as `BudgetChanged` on Audit's temporary side (kept for the app-wide retention period), each related to its budget year. The legacy `budget_audit_logs` table is no longer written; its rows inside the retention period are on the temporary side too. Budget history is kept one retention period, never forever, and older rows go when the table is dropped.
+**What good looks like.** There is one current plan, and everyone looks at the same one. A department knows what it may spend and keeps its own lines up to date. Expected ticket income follows real sales without anybody retyping it.
 
-## Data Model
+**Deliberate choices.** The plan is open by default: departments see each other's budgets, and only a group marked as restricted hides its detail. A closed year stays closed. Amounts are refused rather than rounded, so nobody finds a figure they did not type.
 
-### BudgetYear
+**Out of scope.** What was really spent, cash flow and paying people (Finance), claiming money back (Expenses), and selling tickets (Tickets).
 
-Top-level container for a fiscal year.
+## Invariants
 
-**Table:** `budget_years`
+### Access
 
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| Year | string | Fiscal year label (unique; e.g. "2026", "2027-A") |
-| Name | string | Display name |
-| PlatformEventId | string? | Ticketing platform event whose orders count toward this year: a Ticket Tailor event id, or the Settings event id for an event sold through Humans' checkout; null = the current event. Set from the year editor; no backfill |
-| Status | BudgetYearStatus | Draft, Active, Closed; stored as string |
-| IsArchived | bool | Archive flag |
-| ArchivedAt | Instant? | Set on archive |
-| CreatedAt | Instant | |
-| UpdatedAt | Instant | |
+- **Budget-1.** People with Edit budget can edit line items in categories linked to their team. Archived years, restricted groups and ticketing groups are off limits to team editors.
+- **Budget-2.** Holding Edit budget on any team lets a person read every category that is not in a restricted or ticketing group, including other departments' and archived years'.
+- **Budget-3.** A group is saved as restricted or open only when the form says which; leaving the choice out never opens a restricted group.
 
-**Indexes:** `Year` unique; `Status`.
+### Budget years
 
-**Aggregate-local navs:** `BudgetYear.Groups`, `BudgetYear.Changes`.
+- **Budget-4.** At most one budget year is Active; activating a year closes the one that was Active.
+- **Budget-5.** Nothing in a Closed year can change; the year itself can only change status or be archived.
+- **Budget-6.** An Active year cannot be archived; it is closed first.
+- **Budget-7.** An archived year stays Closed and its status can never change.
 
-### BudgetGroup
+### Amounts
 
-Second-level grouping within a year.
+- **Budget-8.** An amount with fractions of a cent, or a fee percentage with more than four decimals, is refused, never rounded.
+- **Budget-9.** A VAT rate outside 0 to 21 percent is refused.
+- **Budget-10.** Amount, expenditure type, VAT rate, year status and projection figures are required where the form asks for them.
+- **Budget-11.** Cashflow-only lines never count toward income, expenses, planned or available totals.
 
-**Table:** `budget_groups`
+### History
 
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| BudgetYearId | Guid | FK → BudgetYear |
-| Name | string | |
-| SortOrder | int | |
-| IsRestricted | bool | Hides group from people with Edit budget |
-| IsDepartmentGroup | bool | Auto-created departments container |
-| IsTicketingGroup | bool | Determines 1:0..1 TicketingProjection linkage; restricts visibility to FinanceAdmin/Admin |
-| CreatedAt | Instant | |
-| UpdatedAt | Instant | |
+- **Budget-12.** Audit changes to the budget.
 
-**Indexes:** `(BudgetYearId, SortOrder)`.
+### Ticketing
 
-**Aggregate-local navs:** `BudgetGroup.BudgetYear`, `BudgetGroup.Categories`, `BudgetGroup.TicketingProjection`.
-
-### BudgetCategory
-
-Third-level category holding the allocated amount.
-
-**Table:** `budget_categories`
-
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| BudgetGroupId | Guid | FK → BudgetGroup |
-| Name | string | |
-| AllocatedAmount | decimal(18,2) | Signed: positive = income target, negative = planned spend |
-| ExpenditureType | ExpenditureType | CapEx or OpEx; stored as string |
-| TeamId | Guid? | Cross-section FK → Teams (nullable) |
-| SortOrder | int | |
-| CreatedAt | Instant | |
-| UpdatedAt | Instant | |
-
-**Indexes:** `(BudgetGroupId, SortOrder)`; `TeamId` (filtered: not null).
-
-**Cross-section FKs:** `TeamId` → Teams domain — **FK only**, no navigation property; callers resolve via `ITeamService`.
-
-**Aggregate-local navs:** `BudgetCategory.BudgetGroup`, `BudgetCategory.LineItems`.
-
-### BudgetLineItem
-
-Detail row within a category.
-
-**Table:** `budget_line_items`
-
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| BudgetCategoryId | Guid | FK → BudgetCategory |
-| Description | string | max 500 |
-| Amount | decimal(18,2) | Signed: positive = income, negative = expense |
-| ResponsibleTeamId | Guid? | Cross-section FK → Teams (nullable) |
-| Notes | string? | max 2000 |
-| ExpectedDate | LocalDate? | Used for cashflow projections |
-| VatRate | int | Percentage 0–21 (service-validated range); the line-item UI offers 0 / 10 / 21 |
-| IsAutoGenerated | bool | True for ticketing sync items |
-| IsCashflowOnly | bool | Excluded from income/expense/profit totals (e.g. donations) |
-| SortOrder | int | |
-| CreatedAt | Instant | |
-| UpdatedAt | Instant | |
-
-**Indexes:** `(BudgetCategoryId, SortOrder)`; `ResponsibleTeamId` (filtered: not null).
-
-**Cross-section FKs:** `ResponsibleTeamId` → Teams domain — **FK only, no nav property**; the Finance CategoryDetail view reads a stitched-in `ResponsibleTeamName`.
-
-**Aggregate-local navs:** `BudgetLineItem.BudgetCategory`.
-
-### BudgetChange
-
-Retired: no longer written; its rows inside the retention period are on Audit's temporary side, with each row's id, time and actor. The table is dropped in a later PR with Peter's OK. Read left: `GetChangesForUsersAsync` (GDPR export).
-
-**Table:** `budget_audit_logs`
-
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| BudgetYearId | Guid | FK → BudgetYear (Restrict on delete) |
-| EntityType | string | Entity class name |
-| EntityId | Guid | PK of the changed entity |
-| FieldName | string? | Changed field (null for create/delete) |
-| OldValue | string? | Full serialized old value (`text`) |
-| NewValue | string? | Full serialized new value (`text`) |
-| Description | string | Full human-readable summary (`text`) |
-| ActorUserId | Guid? | Cross-section FK → Users/Identity; null = automation (the nightly ticketing sync job), rendered as "System" |
-| OccurredAt | Instant | |
-
-**Cross-section FKs:** `ActorUserId` → Users/Identity — **FK only**, no navigation property; callers resolve display names via `IUserService`.
-
-**Aggregate-local navs:** `BudgetChange.BudgetYear`.
-
-### TicketingProjection
-
-Projection parameters for a ticketing budget group. One-to-one with `BudgetGroup` where `IsTicketingGroup = true`.
-
-**Table:** `budget_ticketing_projections`
-
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| BudgetGroupId | Guid | FK → BudgetGroup (unique; cascade delete) |
-| StartDate | LocalDate? | First day of ticket sales |
-| EventDate | LocalDate? | End of sales period |
-| InitialSalesCount | int | Pre-sale / first-day burst count |
-| DailySalesRate | decimal(18,2) | Projected tickets/day after initial burst |
-| AverageTicketPrice | decimal(18,2) | Gross VAT-inclusive price in euros |
-| VatRate | int | VAT percentage on ticket revenue (typically 10) |
-| StripeFeePercent | decimal(18,4) | e.g. 1.5 for 1.5% |
-| StripeFeeFixed | decimal(18,2) | Per-transaction fixed fee in euros |
-| PlatformFeePercent | decimal(18,4) | e.g. 3.0 for 3% |
-| CreatedAt | Instant | |
-| UpdatedAt | Instant | |
-
-**Indexes:** `BudgetGroupId` unique.
-
-**Aggregate-local navs:** `TicketingProjection.BudgetGroup`.
-
-### BudgetYearStatus
-
-| Value | Int | Description |
-|-------|-----|-------------|
-| Draft | 0 | Being built, not visible outside admin |
-| Active | 1 | Current operational budget |
-| Closed | 2 | Year complete, read-only |
-
-Stored as string via `HasConversion<string>()`.
-
-### ExpenditureType
-
-| Value | Int | Description |
-|-------|-----|-------------|
-| CapEx | 0 | Capital expenditure (investments, equipment) |
-| OpEx | 1 | Operational expenditure (recurring costs) |
-
-Stored as string via `HasConversion<string>()`.
+- **Budget-13.** Ticket sales reach only the Active year, and only from paid orders of that year's event, or of the current event when the year names none.
+- **Budget-14.** The ticket sales sync and the projection never change or remove a line item someone entered by hand.
+- **Budget-15.** A week whose orders were all refunded drops to zero but keeps its rows.
+- **Budget-16.** If the year's event has no orders at all, the sync changes nothing.
+- **Budget-17.** The projection never sells tickets before the sales start date or after the event date.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any active human | View a read-only summary of the active budget year |
-| `Budget.Manage` holder | View the active year via `/Budget` (non-ticketing groups, restricted groups visible as headers + category names but no drill-in). Create, edit, and delete line items within categories linked to a team they hold it on |
-| FinanceAdmin, Admin | Full management of all budget years, groups, categories, and line items. View audit log. Sync departments (auto-create categories for departments that lack one). Manage restricted groups |
-| Board | Read every budget admin page (years, groups, categories, line items, audit log, ticketing projection); change nothing (`FinancePolicies.Read`) |
+| Any signed-in human | See the summary of the active year |
+| Holder of the **Budget.Manage** permission ("Edit budget") on a department | See the active year's groups and categories; add, change and delete lines in categories of that department and its sub-teams |
+| Board | Read every budget admin page, history included |
+| FinanceAdmin, Admin | Everything: years, groups, categories, lines, restricted groups, ticket projection, ticket sales sync |
 
-**Permissions.** Editing access is one permission, `Budget.Manage` (`BudgetPermissions`), declared on `Section` and checked through `IPermissionService`. It counts only holdings on a top-level team (a department) and reaches every team below it. Department coordinators hold it through their coordinator role in Roles; Finance Admin and Admin hold it everywhere.
-
-## Invariants
-
-- Coordinator line-item create, update and delete failures return to the category with a localized generic error. Exception messages are logged, never inserted into the banner.
-
-- Decimal number inputs render dot-decimal values and carry MVC invariant-field metadata in every supported culture: member/admin line amounts, category allocations, and ticketing projection rates, prices and fees. Display amounts remain localized; signed amounts, service precision/range checks and permission gates are unchanged.
-
-- `BudgetService` reads the caller itself (`ICurrentUserContext`); no write takes an actor id. Years, groups, categories, department sync, the ticketing group and projection need Finance Admin or Admin. Line items need the category edit rule below, checked in the service on every write. Ticketing actuals sync takes Finance Admin, or the nightly job running as the system, audited under the job name. Anyone else, including nobody, gets `AccessDeniedException`. `BudgetAuthorizationHandler` only adapts the service's `CanViewCategoryAsync` / `CanEditCategoryAsync`.
-- Category authorization resolves the cookie identity through `IUserService` and checks `Budget.Manage` for the surviving account. Missing accounts and holdings only on a stale alias grant no Edit budget access. FinanceAdmin/Admin bypasses and deleted-year, restricted-group and ticketing-group exclusions are unchanged.
-
-- Financial writes, ticketing projection refreshes and ticketing sync retain their existing non-cancellable mutation boundaries.
-
-- The admin year list and the overview, no-active-year and audit-log year choices order year identifiers descending using ordinal comparison. Repository and service year lists impose no display order.
-- Year graph reads impose no group display order. Tree views sort groups themselves; member and admin summary controllers sort them by `SortOrder` before calculation so equal-valued category slices and appended group available amounts retain that order.
-- Summary slices retain their source `BudgetCategoryId`; synthesized VAT, reserves, taxes and group amounts available have none. Calculations impose no amount order. Member and admin summary controllers order authored categories by descending amount, followed by synthesized slices in their original composition order, without identifying a slice by its localized name.
-
-- The finance overview reads a projected ticket count from the service, using the same weekly calculation as materialization; it does not construct unused weekly display or financial DTOs.
-- The finance overview’s ticket target is actual tickets sold plus the remaining projection. An empty projection (including after the sales period ends) leaves the target at actual sales rather than zero. Both active-year and year-detail pages use this calculation.
-- Active-year and year-by-id reads accept caller cancellation and forward it to the repository query. After selecting the active ID, the repository reuses its year-by-id hydration path for groups, categories, line items and ticketing projections. Year-by-id retains archived years for historical report labels.
-
-- A budget year follows the lifecycle: Draft then Active then Closed. Only one year can be Active at a time — activating a Draft or reactivating a non-archived Closed year auto-closes any currently Active year (`BudgetRepository.UpdateYearStatusAsync`).
-- Saving ticketing projection parameters from the admin form re-materializes that group’s projected revenue and fee rows in the same repository save, with one audit entry covering both. A failed save leaves parameters, projected rows and audit unchanged. Development seeding may save parameters without refreshing projections.
-- A Closed year is read-only: year-metadata rename returns an internal refusal result; other repository mutations, including the ticketing sync pair, refuse with `InvalidOperationException`. Only `UpdateYearStatusAsync` (Reactivate) and `ArchiveYearAsync` act on a Closed year.
-- Year status changes, metadata edits and archives return internal results for missing/archived targets and existing lifecycle guards. The admin actions display expected reasons and log Warning with year/actor identifiers; unexpected dependency failures propagate. Refusals write no audit or state changes. Seed activation still throws on refusal. The demo seeder returns a summary of teams created/updated, categories created and line items created; it keeps no separate seed-result payload.
-- Year-status POSTs require an explicit status and reject binding errors after resolving the actor and before mutation. A missing or malformed status cannot reset an Active year to the valid Draft default or add a status audit entry; explicitly selecting Draft remains supported.
-- Archived years cannot change status. A stale activation request fails before changing the current Active year or writing status audit entries; archived audit history remains available.
-- Group, category and line-item updates/deletes return expected refusals when their target is missing, without writes or audits. Admin actions show the reason with Warning logging; member line-item actions retain localized feedback. The demo seeder treats a missing group update as a failed seed.
-- Line-item create/update and ticketing-projection updates return expected refusals for VAT rates outside 0–21 before any persistence or audit. Finance forms show the operator reason with Warning logging; member line-item forms reuse their localized failure messages. Dependency failures retain Error logging.
-- Manual year, group, category and line-item saves refuse blank required text and values longer than their storage limits before persistence or audit: year identifier 50, names/vendor event ID 256, description 500, notes 2000 Unicode characters. Vendor event IDs are normalized before validation; other text is preserved. Admin forms show operator refusals; member forms reuse localized failures. Year/group creation uses the existing internal save-result shape, and demo seeding treats a refusal as a failed seed.
-- Manual category allocation and line-item create/update refuses amounts outside decimal(18,2), including fractional cents, before persistence or audit. Signed amounts, zero and trailing decimal zeros remain valid. Finance forms show the operator refusal; member forms use their existing localized failure messages. The demo seeder treats a refusal as a failed seed rather than counting it as saved.
-- Ticketing projection updates refuse values outside the existing column precision before changing parameters, materialized projections or audit history: daily sales rate, average ticket price and fixed Stripe fee use decimal(18,2); Stripe and Ticket Tailor fee percentages use decimal(18,4). This prevents stored parameters from silently rounding away values used to calculate projections. Representable signed values, zero and trailing decimal zeros remain valid. The admin form displays the existing refusal result with Warning logging.
-- Someone with Edit budget can only create, edit, or delete line items in categories linked to a team they hold `Budget.Manage` on. Failed line-item mutations show a generic localized error and retain exception details only in server logs.
-- Restricted groups are editable only by FinanceAdmin and Admin. People with Edit budget see the group header and category names in `/Budget` (with a "Restricted" badge in place of the drill-in link) and the group's totals roll up into `/Budget/Summary` aggregates, but `/Budget/Category/{id}` returns `Forbid` for non-finance users.
-- The member `/Budget` year-status and expenditure-type labels use Budget resources in all supported cultures; stored enum values and badge styling remain unchanged.
-- Ticketing groups are hidden from the `/Budget` index for non-finance users (`Index.cshtml` filters `IsTicketingGroup` unless `IsFinanceAdmin`); their aggregates still appear in `/Budget/Summary`, and `/Budget/Category/{id}` returns `Forbid` for non-finance users on any ticketing category.
-- Ticketing actuals write one weekly Stripe fee row per fee-VAT class. `Stripe fees:` holds fees of orders whose `FeeTax` is null (enriched before Stripe's tax bucket was captured — unknown, not zero) at the assumed 21%; `Stripe fees (no fee VAT):` holds captured-zero-tax fees at 0%; `Stripe fees (fee VAT):` holds captured-taxed fees at their gross (fees + `FeeTax`) with `VatRate` = `FeeTax / fees` as a whole percent clamped to 0–21. Line items carry no exact VAT amount, so only that taxed row can carry a few cents of rounding residual. Ticket Tailor fee rows and projected fee rows keep the assumed 21% (Stripe's tax bucket is VAT on Stripe's own fees only). Withheld tax is not a Budget line. The learned `StripeFeePercent` includes `FeeTax` and excludes the configured fixed fee per ticket, which projections add separately; the fixed component is charged once.
-- Ticketing actuals sync updates existing weekly Stripe/TicketTailor fee rows when their source amount becomes zero, retaining their identity and recording the sync audit. A new zero fee produces no line item.
-- Ticketing actuals sync (`TicketingBudgetService.SyncActualsAsync`) runs only for the Active budget year; any other year (Draft, Closed, archived) is refused with `InvalidOperationException` and nothing is written. It sums only the paid orders of the active year's event: `BudgetYear.PlatformEventId` when configured (set from the year editor on `/Budget/Admin/Years`), otherwise the current ticket event. Budget and Finance's `/Finance/CashFlow` select paid orders through Tickets' `TicketOrderInfo.IsForEvent(..., paidOnly: true)`, which owns the payment-status rule and configured-event/current-event fallback. Checkout orders arrive in the same list, net of refunds, with the Settings event id as their event, and only one channel's orders are current at a time, so a year never mixes last year's mirror with this year's sales. After summing, every stored auto-generated weekly actuals row (revenue and fee, not `Projected:` rows) whose week is absent from the new input — e.g. a week whose orders were all refunded — is set to 0, never deleted. When the year's event has no orders of any status (e.g. a moved `PlatformEventId`), the sync writes nothing and logs a warning; an event whose orders are all refunded still zeroes its weeks. The sync still writes its audit entry.
-- Ticketing projection updates require all seven financial assumptions (initial sales, daily rate, ticket price, VAT and three fees). Missing values cannot reset projections to zero. They reject malformed dates, counts, rates and fees with 400 after
-  resolving the actor, before saving parameters or regenerating projections. Valid zero values
-  and empty optional dates remain supported.
-- Projection updates verify that the submitted group belongs to the submitted year before saving parameters or refreshing projections. A missing year or mismatched group returns 404 without a write, audit entry or success flash; one year’s parameters cannot be committed before refreshing another year.
-- The ticketing projection parameter editor counts remaining UTC calendar days, matching the controller’s day-count basis. Browser time zones and daylight-saving transitions do not change the rate/target calculation.
-- Ticketing projection previews and persisted projected line items use `TicketingProjection.CalculateWeeks`: the same ISO-week bounds, initial burst, ticket minimum, revenue and fee calculations. ISO-week labels stay aligned to Monday, but daily-rate tickets count only dates within the configured sales period; a midweek launch cannot sell on earlier days, and an inverted period produces no projection rows. Materialization runs after actuals update the projection parameters. Persisted generated week descriptions remain canonical English regardless of the operator’s UI language; preview date labels follow the UI language.
-- The projection editor recalculates ticket counts using those same week bounds, inclusive final day, initial burst, midpoint-to-even weekly rounding and one-ticket minimum. Changes to dates, daily rate, initial sales or price refresh the count. The target control estimates a daily rate to one decimal place after subtracting actual sales and the pending initial burst; the breakdown shows the resulting weekly projection.
-- Ticketing actuals use one internal weekly input from ticket aggregation through persistence. The service forwards its values directly; the completed-week Sunday is used only when generating the canonical week label.
-- Projection materialization runs only inside parameter updates and actuals sync; there is no standalone refresh mutation. It upserts generated rows by category and canonical description, preserving their ids and timestamps when unchanged. Only obsolete generated projections are removed; actuals and manual lines remain. An actuals sync with no changes writes no audit entry.
-- The ticketing projection includes the event date in its final week, including when that date is a Monday and forms a one-day final week. Once the event date has passed, it emits no projected weeks. Preview and persisted projections bound each week before date addition and stop on the event date, including `9999-12-31`; neither path calculates an out-of-range Sunday or an exclusive end beyond the supported date range.
-- Line-item mutations return only expected refusal details. Their authorization lookup reads only the nullable parent category id; category detail remains the read path for editable line values.
-- Every create, update, or delete on a year, group, category, or line item adds a `BudgetAuditEntry` that `BudgetService` audits as `BudgetChanged` once the save commits; field edits spell out the old and new value in the description. The ticketing sync paths add one summary change per run that changed anything; the nightly job audits it as automation. An audit write that fails is logged and never undoes the budget change.
-- Audit descriptions preserve complete field changes without separate length caps;
-  editing a valid line note (up to 2000 characters) cannot fail because its audit is longer.
-- `/Budget/Admin/Changes` renders `<vc:audit-log include-targets>` keyed on the chosen year, or on every year for "All Years", newest 500.
-- "Sync Departments" creates a category for each department that does not already have one in the selected year.
-- The admin year view uses level-two headings for charts and groups, with income/expense charts and category subsections at level three. Both category detail views use a level-two heading for the Add Line Item form.
-- Member and admin budget totals use shared statistic tiles. Labels and amounts are body content. Negative available and net balances retain critical emphasis.
-- Member category line items use the shared table and phone cards in saved sort order. Only editors get the row’s Details and Delete controls. The edit form keeps the posted fields and row identity. Admin category line items use a horizontally scrolling table.
-- On `/Budget`, category names link to the same detail page as View/Manage. Restricted category names stay plain text for non-finance viewers; FinanceAdmin/Admin can follow them.
-- Member group category lists and both category detail views’ VAT tables render as phone cards, keeping amounts, type or rate metadata, and category actions visible.
-- Member group headers, admin year charts, the admin category editor, and ticket projection parameters use native collapse buttons with linked regions and an explicit initial expanded state. Member group panels start open. The other three start closed.
-- `/Budget/Admin` index shows a consolidated accordion view: groups, categories with budget vs actual comparison, and inline line items. FinanceAdmin sees all summary data inline. Group and category headers share one column grid (Budget; Lines, the line-item sum; remaining; Holded, the booked actual) labelled once per group; only the three total cards carry the euro sign. Expanding a category shows its line items beside its Holded documents. The header carries Budget actions only; Finance pages are reached through Finance's own nav.
-- Category projections own the shared line-item total and available amount used by member/admin views and the summary. Cashflow-only rows never contribute to either amount; available is the signed allocation minus that total. These internal facts do not change the public read contract.
-- `BudgetService` owns regular and with-available summary calculations, generated localized labels and chart slices alongside its existing read contract, mutations and persistence. Both calculations retain Finance’s shared VAT formula.
-- Member and admin group totals and with-available summaries share internal group allocation, line-item and available totals. Group totals retain signed category amounts and exclude cashflow-only lines; member totals still use only the groups visible on that page. Mixed-group favourable variance and Holded figures remain separate calculations.
-- Regular and with-available budget summaries share the chart-slice projection: each slice keeps its input order and amount, and its percentage uses that side’s total (zero when the total is not positive).
-- Budget summary chart/table labels for VAT credits and liabilities, cash reserves, Spanish taxes and per-group available amounts use the current UI culture in all supported languages. Authored group/category names and calculated amounts are unchanged.
-- Cash flow (`/Finance/CashFlow`) is Finance's page, computed by Finance from `IBudgetService.GetActiveYearAsync` — see [`Finance.md`](../../Humans.Finance/Docs/Finance.md). Budget's summary and category VAT projections use Finance's shared `VatCalculation` through the existing contracts-leaf reference, as does Finance cash flow.
-- Ticketing sync carries shutdown cancellation through active-year and order reads and the atomic Budget save. Cancellation that interrupts the sync propagates without a completion or Error log; cancellation caught by the bridge or job logs Warning without an exception. Unrelated cancellation and genuine faults retain Error logging and propagate.
-- Resource-based authorization uses `BudgetAuthorizationHandler` with separate View and Edit requirements, both answered by the service. Finance may view every category; other viewers must hold `Budget.Manage` on at least one team and cannot open restricted or ticketing categories. Viewing does not require holding it on that category's team and remains available for archived years; editing retains the category-team and archived-year restrictions. Category detail authorizes before composing active team options directly from `ITeamService.GetTeamsAsync`; options sort by ordinal team name. The index composes existing year/scope reads and redirects people without Edit budget without Finance access to Summary. Readers receive no privilege flags and return no authorization decisions.
-- Group create/update forms require an explicit restriction choice. Omission returns 400 before persistence or audit and cannot expose restricted category details to people with Edit budget. Explicit false still removes the restriction intentionally.
-- The member-facing category detail at `/Budget/Category/{id}` uses `BudgetResource` for every label, action, guidance message, tooltip, confirmation, and accessibility label in all supported cultures.
-- Category and line-item create/update forms require explicit amounts, expenditure types and VAT rates wherever those controls appear; omission cannot save a zero allocation, line amount or VAT rate, or reset CapEx to OpEx. These forms and group forms reject binding errors with HTTP 400 (and log a warning) before writing anything; current-user resolution (not found when missing) and, for `/Budget` line items, coordinator category authorization run first; explicit zero amounts, false flags and empty optional fields are valid input.
-- On member and finance pages, displayed percentages, currency and number cells and chart money tooltips follow the selected UI culture, while sort values, chart JSON data and progress-bar widths stay invariant (machine) formatting.
+Department coordinators hold Edit budget through their role in Roles. A holding on a sub-team does not count.
 
 ## Negative Access Rules
 
-- Regular humans **cannot** edit any budget data. They can only view the summary.
-- People with Edit budget **cannot** edit budget groups or categories, and **cannot** edit any line items inside restricted or ticketing groups. They can only manage line items in non-restricted, non-ticketing categories linked to a team they hold `Budget.Manage` on.
-- People with Edit budget **cannot** drill into a restricted-group category (`/Budget/Category/{id}` returns `Forbid`); they only see the group header and category names in `/Budget` plus the rollup in `/Budget/Summary`.
-- People with Edit budget **cannot** see ticketing groups in `/Budget` and **cannot** open any ticketing category — only the rollup appears in `/Budget/Summary`.
-- People with Edit budget **cannot** create, activate, close, reactivate, or archive budget years (all `/Budget/Admin/Years/*` actions require `FinancePolicies.Manage`).
+- Humans without Edit budget **cannot** see more than the summary.
+- People with Edit budget **cannot** change a year, group or category, or any line in a restricted or ticketing group.
+- People with Edit budget **cannot** open a category in a restricted group or see its lines. They see the group and category names but no group subtotal or category amounts; the amounts still count in the summary.
+- People with Edit budget **cannot** see ticketing groups or open a ticketing category, although its amounts count in the summary.
+- Board **cannot** change anything.
+
+## Concepts
+
+- **Budget year**: one plan. Statuses: Draft, Active, Closed. A closed year can also be archived.
+- **Group**: a part of the year, such as Departments. A **restricted group** hides its detail.
+- **Category**: a part of a group with an allocated amount, usually belonging to one team. Income is positive, spending negative.
+- **Line item**: one planned cost or income inside a category.
+- **Cashflow-only line**: money that passes through but is not income or spending, such as a donation. It counts only in the cash flow.
+- **Ticketing group**: the group whose lines Humans writes from ticket sales.
+- **Projection**: the ticket sales still expected, from the figures Finance Admin sets.
 
 ## Triggers
 
-- `BudgetService.ContributeForUserAsync` (GDPR contributor) chain-follows merge tombstones via the resolved record's `UserInfo.AllUserIds` so legacy `BudgetChange` entries written under a now-merged source `ActorUserId` surface for the fold target. New budget changes are exported by Audit's temporary slice.
-
-## Cross-Section Dependencies
-
-- **Teams:** `ITeamService.GetTeamsAsync` — team lookups for the department picker and `HasBudget`-filtered budgetable-team lists; - **Permissions:** `IPermissionService` — `HasAsync` and `GetOwnersAsync` for `Budget.Manage`, from Budget pages and category authorization; Budget declares it through `ISectionPermissions`.
-- **Tickets:** none inbound. The Tickets→Budget bridge (`TicketingBudgetService`) is Budget's own service — it reads paid orders via `ITicketService` and calls the section's internal `IBudgetManagement` (`SyncTicketingActualsAsync` / `UpdateTicketingProjectionAsync`). Budget has no code path that reads Tickets tables directly. The internal `ITicketingBudgetService` (`Humans.Budget.Services`) is the nightly `TicketingBudgetSyncJob`'s test seam and carries only `SyncActualsAsync`; `BudgetAdminController` deliberately injects the concrete `TicketingBudgetService` for its sync/projection actions.
-- **Users/Identity:** `IUserService.GetUserInfosAsync`, actor display names for audit log. `IUserService.GetUserInfoAsync`, the returned `UserInfo.AllUserIds` chain-follows merge tombstones on the `BudgetChange` GDPR export so source-attributed entries surface for the fold target.
-- **Finance:** `IFinanceService.GetActualsForYearAsync` — the year page's per-category Holded figure (`BudgetAdminController`).
-- **Camps:** `ICampService` — the development demo seeder (`Services/DevelopmentBudgetSeeder.cs`) only.
-- **Gdpr:** implements `IUserDataContributor` (`BudgetService`) for the legacy audit-log export.
-- **Audit:** `IAuditLogService` for `BudgetChanged`; `<vc:audit-log>` on the changes page.
-- **Issues:** implements `IIssueQueueOwner` on `Section` (see Issue queue).
-- **Admin:** Budget year lifecycle management is restricted to FinanceAdmin and Admin.
+- Every change to the budget is added to its history, which is kept for the app-wide retention period and not forever.
+- Saving the projection settings rebuilds the projected lines in the same save. If the save fails, neither changes.
+- Every night, ticket sales update the Active year's weekly lines and the projection is rebuilt. Finance Admin can also run this by hand. The nightly run appears in the history under its job name.
+- Budget holds no personal data of its own. A person's changes reach their data export through the audit log.
+- Issues filed about the budget go to FinanceAdmin and Admin.
 
 ## Architecture
 
-`BudgetService` owns year/category/line-item views, Edit budget scope, audit rows, ticketing projection entries and their shared DTO mapping, and reuses those mappings after mutations. Edit budget restrictions, missing-team fallbacks, field/order preservation, projection dates/formatting and cancellation are unchanged. Mutation validation, audit writes, ticketing synchronization, calculations and GDPR retain their existing owners; no public contract or DI registration is added.
+**Owning services:** `BudgetService` (years, groups, categories, lines), `TicketingBudgetService` (ticket sales into the budget)
+**Owned tables:** `budget_years`, `budget_groups`, `budget_categories`, `budget_line_items`, `budget_ticketing_projections`
+**Caching:** none; few people use it.
 
-**Owning services:** `BudgetService`, `TicketingBudgetService`
-**Owned tables:** `budget_years`, `budget_groups`, `budget_categories`, `budget_line_items`, `budget_audit_logs`, `budget_ticketing_projections`
-**Status:** (A) Migrated.
+| Public interface | For |
+|---|---|
+| `IBudgetService` | Reading years and categories (Expenses, Finance, Store, Backdoor) |
+| `IBudgetDemoSeeder` | Sample budget on test hosts (Development) |
 
-- Everything but `Section`, `BudgetResource` and the migrations is `internal` — HUM0034 enforces it. The cross-section surface is the `Contracts/` folder (namespace `Humans.Budget.Contracts`): `IBudgetService` (incl. `GetYearByIdAsync`, read by `BudgetAdminController` and Backdoor's finance views), `IBudgetDemoSeeder`, the DTOs those name, and the `BudgetYearStatus` / `ExpenditureType` enums. `ITicketingBudgetService` and `TicketingBudgetSyncJob` are internal. The section registers the job through normal scoped DI and contributes its runtime type through `ISectionJobs`; Shell does not name it directly.
-- `BudgetService` lives in `Humans.Budget.Services` and depends only on Application-layer abstractions. `IBudgetManagement` (internal) is the full surface on top of the public `IBudgetService` contract; it stays an interface because the ticketing bridge's unit tests substitute it.
-- `BudgetRepository` (impl `src/Sections/Humans.Budget/Data/BudgetRepository.cs`, Singleton + `IDbContextFactory<BudgetDbContext>`) is the only file that touches budget tables via `DbContext`. `IBudgetRepository` exposes atomic per-method operations — multi-entity mutations (e.g. creating a year with its default groups / categories / projection row, or syncing ticketing actuals + re-materializing projected line items) are single repository methods that do all their work inside one short-lived `DbContext`.
-- **Decorator decision — no caching decorator.** Budget is admin-only, low-traffic. Same rationale as Governance / User.
-- **Cross-section calls** route through `ITeamService` (`GetTeamsAsync` for team lookups), `IPermissionService` for Edit budget scope, and `IUserService.GetUserInfosAsync` for actor display names. The ticketing-actuals data flows *inbound* via `IBudgetManagement.SyncTicketingActualsAsync`, called by Budget's own `TicketingBudgetService` bridge. The year page also reads `IFinanceService.GetActualsForYearAsync` for the per-category Holded figure and the approved purchase docs behind it, which it lists under the category alongside the budget line items. The view orders those documents newest-first, then by document number with ordinal comparison; Finance supplies the amounts and documents without display ordering.
-- **Admin surface at `/Budget/Admin`.** `BudgetAdminController` (`Humans.Budget.Controllers`) owns Budget's own admin surface — years (`/Budget/Admin/Years` lists them all), groups, categories, line items, ticketing projection, audit log — at `[Route("Budget/Admin")]`. `/Finance` is Finance's own, not Budget's; see [`src/Sections/Humans.Finance/Docs/Finance.md`](../../Humans.Finance/Docs/Finance.md).
-- **Render test** — `tests/Humans.Integration.Tests/Controllers/BudgetPageRenderTests.cs`: every page renders with no raw `Budget_` key and no unbound `<vc:>` tag, in English and Spanish. General architecture coverage (`HUM0009`, `HUM0034`) applies to Budget code paths. No dedicated `BudgetArchitectureTests.cs` file exists.
-- **Repository shape** — mutation methods take a `changes` collector instead of an actor and add each audited change to it; the service audits them after the save. `budget_audit_logs` is read-only until it is dropped.
+What the code does on purpose, and a change could easily break:
 
-### Touch-and-clean guidance
+- **Lines generated from ticket sales are always in English.** The next sync finds last run's line by its exact text, so translating it would create a second one.
+- **A failed history entry never undoes a budget change.** History is written after the save; a failure is only logged.
 
-- Do **not** re-add cross-domain navs (`Team`, `ResponsibleTeam`, `ActorUser`) or `.Include()` calls that traverse into any non-Budget entity. If you need a team name or actor display name alongside budget data, load the Budget aggregate first, then call `ITeamService` / `IUserService` to stitch the labels in memory.
-- New cross-section reads must go through the owning service interface (`ITeamService`, `IUserService`) — never `_dbContext`. Treat any new `DbContext` touch of another section's table as a regression.
-- Never write `budget_audit_logs` again: new history goes to Audit through `BudgetAuditEntry`.
+## Reference
 
-## Issue queue
-
-`Section` also declares this queue’s Area-label resource key and page-path aliases; Issues discovers both with the queue.
-
-Budget owns the `Budget` issue queue: it implements `IIssueQueueOwner` (`Humans.Base.Issues`) on its `Section` entry point, declaring the queue key and the roles that handle
-issues filed against it — `FinanceAdmin`, plus `Admin`, which handles every queue. Issues
-discovers the declaration through DI and holds no list of sections; dropping the seam
-sends this section's stored issues to the Admin-only queue.
-
-`BudgetService` also owns year creation, status/edit/archive operations, department scaffolding/synchronization and ticketing-group setup. Budgetable-team selection/order, vendor-event normalization, timestamp evaluation, service-owned audit writes, refusals and logger category are unchanged. Category, line-item and ticketing-projection mutations retain their existing amount/tax validation. No public contract or DI registration is added.
+- [Data model](data-model.md): tables and fields
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which service uses which table and which other sections
+- [Glossary](CONTEXT.md): the words Budget uses
+- Features: [Budget use cases](features/Budget-feature.md)

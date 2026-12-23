@@ -1,4 +1,6 @@
 using Humans.Teams.Contracts;
+using Humans.Base.Demo;
+using Humans.Issues.Services.Demo;
 using Humans.Camps.Contracts;
 using Humans.Tickets.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -200,6 +202,109 @@ public sealed class IssuesServiceTests
             ct.ThrowIfCancellationRequested();
             return Task.CompletedTask;
         }
+    }
+
+    [HumansFact]
+    public async Task DemoReports_InterruptedLedger_PreservesOwnedRows()
+    {
+        var unrelated = await SeedIssueAsync(IssueStatus.Open);
+        SeedUser(Admin.UserId, "Demo operator");
+        var crowd = new Dictionary<string, Guid>(StringComparer.Ordinal)
+        {
+            [DemoCast.HumanKey(11)] = SeedUser(displayName: "Demo reporter one").Id,
+            [DemoCast.HumanKey(12)] = SeedUser(displayName: "Demo reporter two").Id,
+        };
+        foreach (var id in crowd.Values)
+            _db.Users.Single(user => user.Id == id).Email = $"demo-{id:N}@localhost";
+        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var world = Substitute.For<IDemoWorld>();
+        world.ActorUserId.Returns(Admin.UserId);
+        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
+                ? crowd : made));
+        var interrupt = true;
+        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
+            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            var key = call.Arg<string>();
+            var ct = call.Arg<CancellationToken>();
+            if (made.TryGetValue(key, out var existing)
+                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct))
+                return existing;
+            if (!planned.TryGetValue(key, out var id))
+                planned[key] = id = Guid.NewGuid();
+            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
+            if (interrupt)
+            {
+                interrupt = false;
+                throw new IOException("Ledger update interrupted");
+            }
+            made[key] = created;
+            return created;
+        });
+        _caller.AsSystem("DemoWorldJob");
+        var story = new IssuesDemoStory(_service, _roleService);
+
+        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        interrupted.Should().BeOfType<IOException>();
+        await story.TellAsync(world, CancellationToken.None);
+        await story.TellAsync(world, CancellationToken.None);
+
+        made.Should().HaveCount(2);
+        (await _issuesDb.Issues.AsNoTracking().Select(issue => issue.Id).ToListAsync())
+            .Should().BeEquivalentTo([unrelated.issueId, .. made.Values]);
+        var audits = _auditLog.ReceivedCalls().Select(call => call.GetArguments()).ToList();
+        audits.Should().HaveCount(2, "retrying a recorded creation must not duplicate its audit");
+        audits.Should().OnlyContain(args => made.Values.Contains((Guid)args[2]!) && Equals(args[4], Admin.UserId));
+        _emailService.ReceivedCalls().Should().BeEmpty();
+        _notificationService.ReceivedCalls().Should().BeEmpty();
+        (await _service.GetIssueListAsync(new IssueListFilter())).Should().BeEmpty();
+        (await _service.GetIssueByIdAsync(made.Values.First())).Should().BeNull();
+
+        ActAs(Admin);
+        (await _service.GetIssueListAsync(new IssueListFilter())).Select(issue => issue.Id)
+            .Should().BeEquivalentTo([unrelated.issueId, .. made.Values]);
+        foreach (var id in made.Values)
+        {
+            var detail = await _service.GetIssueByIdAsync(id);
+            detail.Should().NotBeNull();
+            crowd.Values.Should().Contain(detail!.ReporterUserId);
+            detail.Status.Should().Be(IssueStatus.Triage);
+        }
+
+        var closedId = made.Values.First();
+        (await _service.UpdateStatusAsync(closedId, IssueStatus.WontFix)).Succeeded.Should().BeTrue();
+        _caller.AsSystem("DemoWorldJob");
+        await story.RetireAsync(world, CancellationToken.None);
+        var retired = await _issuesDb.Issues.AsNoTracking().Where(issue => made.Values.Contains(issue.Id)).ToListAsync();
+        retired.Single(issue => issue.Id == closedId).Status.Should().Be(IssueStatus.WontFix);
+        retired.Single(issue => issue.Id != closedId).Status.Should().Be(IssueStatus.Resolved);
+        retired.Should().OnlyContain(issue => issue.ResolvedByUserId == Admin.UserId);
+        (await _repository.GetByIdAsync(unrelated.issueId))!.Status.Should().Be(IssueStatus.Open);
+        await world.Received(2).MarkRetiredAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        _notificationService.ReceivedCalls().SelectMany(call => (IReadOnlyList<Guid>)call.GetArguments()[4]!)
+            .Should().BeEquivalentTo(crowd.Values);
+        _emailService.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task DemoReset_RevokedAdmin_LeavesReportBehind()
+    {
+        var owned = await SeedIssueAsync(IssueStatus.Triage);
+        var world = Substitute.For<IDemoWorld>();
+        world.ActorUserId.Returns(Admin.UserId);
+        const string key = "issues:report:bug";
+        world.MadeAsync("issues:report:", Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<string, Guid>(StringComparer.Ordinal) { [key] = owned.issueId });
+        _roleService.GetActiveForUserAsync(Admin.UserId, Arg.Any<CancellationToken>()).Returns([]);
+        _caller.AsSystem("DemoWorldJob");
+
+        await new IssuesDemoStory(_service, _roleService).RetireAsync(world, CancellationToken.None);
+
+        (await _repository.GetByIdAsync(owned.issueId))!.Status.Should().Be(IssueStatus.Triage);
+        await world.Received(1).MarkLeftBehindAsync(key, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

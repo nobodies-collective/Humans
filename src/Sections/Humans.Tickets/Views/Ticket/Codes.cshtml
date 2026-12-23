@@ -8,7 +8,7 @@
     <partial name="_TicketNav" />
 
     <div class="row mb-4">
-        <div class="col-md-3">
+        <div class="col-auto">
             <div class="card">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Codes Sent</h6>
@@ -16,7 +16,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-auto">
             <div class="card">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Redeemed</h6>
@@ -24,7 +24,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-auto">
             <div class="card">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Unused</h6>
@@ -32,7 +32,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-auto">
             <div class="card">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Redemption Rate</h6>
@@ -51,7 +51,7 @@
         <div class="row mb-4">
             @foreach (var campaign in Model.Campaigns)
             {
-                <div class="col-md-4 mb-3">
+                <div class="col-auto mb-3">
                     <div class="card">
                         <div class="card-body">
                             <h6>
@@ -75,9 +75,9 @@
 
     <h4 class="mb-3">Individual Codes</h4>
     <form method="get" class="row mb-3">
-        <div class="col-md-6">
+        <div class="col-auto">
             <div class="input-group">
-                <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search code or recipient..." />
+                <input type="text" name="search" value="@Model.Search" class="form-control" size="40" placeholder="Search code or recipient..." />
                 <button type="submit" class="btn btn-primary" aria-label="Search"><i class="fa-solid fa-search" aria-hidden="true"></i></button>
             </div>
         </div>

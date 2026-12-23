@@ -152,6 +152,9 @@ internal sealed class EditTeamPageViewModel
     public string? PageContent { get; set; }
 
     public List<CallToActionViewModel> CallsToAction { get; set; } = [];
+
+    [BindNever]
+    public IReadOnlyList<TeamPageImage> Images { get; set; } = [];
 }
 
 internal sealed class CallToActionViewModel

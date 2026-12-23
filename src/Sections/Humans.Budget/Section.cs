@@ -10,7 +10,6 @@ using Humans.Budget.Jobs;
 using Humans.Budget.Models;
 using Humans.Budget.Services;
 using Humans.Finance.Contracts;
-using Humans.Gdpr.Contracts;
 using Humans.Issues.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
@@ -27,6 +26,7 @@ public sealed class Section :
     SectionBase,
     IIssueQueueOwner,
     ISectionAdminNav,
+    ISectionHandovers,
     ISectionJobs,
     ISectionNav,
     ISectionPermissions
@@ -49,7 +49,6 @@ public sealed class Section :
         services.AddScoped<BudgetService>();
         services.AddScoped<IBudgetManagement>(sp => sp.GetRequiredService<BudgetService>());
         services.AddScoped<IBudgetService>(sp => sp.GetRequiredService<BudgetService>());
-        services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<BudgetService>());
 
         services.AddScoped<TicketingBudgetService>();
         services.AddScoped<ITicketingBudgetService>(sp => sp.GetRequiredService<TicketingBudgetService>());
@@ -78,6 +77,8 @@ public sealed class Section :
             AdminLink<BudgetAdminController>("Overview", nameof(BudgetAdminController.Index), "fa-solid fa-coins", FinancePolicies.Read),
         ]),
     ];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [AuditLogHandover.Handover];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

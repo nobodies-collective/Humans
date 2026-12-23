@@ -9,7 +9,7 @@ namespace Humans.Calendar.Services;
 
 internal static class CalendarOccurrenceExpander
 {
-    /// <summary>Only for pure expansion callers; window reads always supply the viewer's zone.</summary>
+    /// <summary>Fallback for expansion without a viewer zone and for legacy rows without a stored zone.</summary>
     private static readonly DateTimeZone OrganisationZone = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
 
     public static IReadOnlyList<CalendarOccurrence> Expand(
@@ -40,9 +40,7 @@ internal static class CalendarOccurrenceExpander
         var handled = new HashSet<Guid>();
         foreach (var occurrence in occurrences)
         {
-            var exception = recurring ? ev.Exceptions.FirstOrDefault(x => ev.IsAllDay
-                ? x.OriginalOccurrenceDate == occurrence.OriginalOccurrenceDate
-                : x.OriginalOccurrenceStartUtc == occurrence.OriginalOccurrenceStartUtc) : null;
+            var exception = recurring ? ev.FindException(occurrence.OriginalOccurrenceStartUtc, occurrence.OriginalOccurrenceDate) : null;
             if (exception is not null) handled.Add(exception.Id);
             if (exception?.IsCancelled == true) continue;
             var result = exception is null ? occurrence : ApplyOverride(occurrence, exception);

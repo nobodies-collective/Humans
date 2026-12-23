@@ -18,5 +18,4 @@ internal sealed class BudgetYear
     public bool IsArchived { get; set; }
     public Instant? ArchivedAt { get; set; }
     public ICollection<BudgetGroup> Groups { get; } = new List<BudgetGroup>();
-    public ICollection<BudgetChange> Changes { get; } = new List<BudgetChange>();
 }

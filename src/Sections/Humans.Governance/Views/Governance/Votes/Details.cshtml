@@ -4,8 +4,6 @@
     ViewData["Title"] = Model.Vote.Title;
     var orgZone = OrgTimeZone.Zone;
     var vote = Model.Vote;
-    // An agenda item's closing time is only a backstop: the Board ends its voting at the assembly.
-    var isAgendaItem = vote.GeneralAssemblyId is not null;
     var optionLabels = vote.Options.ToDictionary(o => o.Key, o => o.Label, StringComparer.Ordinal);
 
     string RankingSummary(IReadOnlyList<string>? ranking)
@@ -27,13 +25,10 @@
 </page-header>
 
 <p class="text-muted">
-    @if (vote.Status == AssemblyVoteStatus.Open && isAgendaItem)
+    @* The closing time is only a backstop: the Board ends voting at the assembly. *@
+    @if (vote.Status == AssemblyVoteStatus.Open)
     {
         @Localizer["Governance_Votes_EndsDuringAssembly"]
-    }
-    else if (vote.Status == AssemblyVoteStatus.Open)
-    {
-        @Localizer["Governance_Votes_ClosesAt", vote.ClosesAt.ToDateTime(orgZone)]
     }
     else if (vote.ClosedAt.HasValue)
     {
@@ -77,7 +72,7 @@
 @* Above the ballot, not in the tap cards: those are buttons, and a profile link cannot sit inside one. *@
 <partial name="~/Views/Governance/Votes/_Candidates.cshtml" model="vote.Options" />
 
-@if (vote.CanCastBallot && isAgendaItem)
+@if (vote.CanCastBallot)
 {
     <a asp-action="Item" asp-route-assemblyId="@vote.GeneralAssemblyId" asp-route-voteId="@vote.Id" class="btn btn-primary w-100 py-2 mb-4">
         @(vote.OwnBallot is null ? Localizer["Governance_CastVote"] : Localizer["Governance_Flow_ChangeVote"])
@@ -107,7 +102,7 @@ else
                 <p class="small text-muted mb-2">@Localizer["Governance_Votes_IndicativeBallotNotice"]</p>
             }
             <dl class="row mb-0">
-                <dt class="col-sm-4">@Localizer["Governance_Votes_Choice_" + ownBallot.Choice.ToString()]</dt>
+                <dt class="col-sm-4">@(ownBallot.Choice is { } choice ? Localizer["Governance_Votes_Choice_" + choice] : Localizer["Governance_Votes_ChoiceShredded"])</dt>
                 <dd class="col-sm-8">
                     @if (vote.Kind == AssemblyVoteKind.RankedChoice && ownBallot.Choice == AssemblyBallotChoice.Ranked)
                     {
@@ -170,8 +165,7 @@ else
 
             <dt class="col-sm-6">@Localizer["Governance_Votes_ClosingTimeLabel"]</dt>
             <dd class="col-sm-6">
-                @(!isAgendaItem ? vote.ClosesAt.ToDateTime(orgZone)
-                    : vote.ClosedAt is { } closedAt ? closedAt.ToDateTime(orgZone)
+                @(vote.ClosedAt is { } closedAt ? closedAt.ToDateTime(orgZone)
                     : Localizer["Governance_Votes_EndsDuringAssembly"].Value)
             </dd>
         </dl>

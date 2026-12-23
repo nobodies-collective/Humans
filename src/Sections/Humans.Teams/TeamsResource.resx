@@ -153,7 +153,6 @@
   <data name="Teams_TeamDetail_NoPageContent" xml:space="preserve"><value>This team doesn't have a page yet. Add content to tell humans what you're about.</value></data>
   <data name="Teams_TeamDetail_AddPageContent" xml:space="preserve"><value>Add page content</value></data>
   <data name="Teams_TeamDetail_ChildTeamMembers" xml:space="preserve"><value>Humans via sub-teams ({0})</value><comment>{0} = count</comment></data>
-  <data name="Teams_TeamDetail_ManageRoles" xml:space="preserve"><value>Manage roles</value></data>
   <data name="Teams_TeamDetail_SubTeams" xml:space="preserve"><value>Sub-teams</value></data>
   <data name="Teams_PublicDirectory" xml:space="preserve"><value>Teams</value></data>
   <data name="Teams_PublicDirectorySubtitle" xml:space="preserve"><value>Discover the teams that make things happen.</value></data>

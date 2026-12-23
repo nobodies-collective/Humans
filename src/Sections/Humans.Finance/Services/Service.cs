@@ -3214,7 +3214,7 @@ internal sealed class Service(
     private LocalDate FileDate(SepaPayoutTransferRow row) => row.GeneratedAt.InZone(OrgZone).Date;
 
     /// <summary>Generated before the feed's window, so no line can book it: a human's job in Holded.</summary>
-    public bool IsStale(SepaPayoutTransferRow row) =>
+    private bool IsStale(SepaPayoutTransferRow row) =>
         row.GeneratedAt.InZone(OrgZone).Date < clock.GetCurrentInstant().InZone(OrgZone).Date.PlusDays(-FeedWindowDays);
 
     /// <summary>

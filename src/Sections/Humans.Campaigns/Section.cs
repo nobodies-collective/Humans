@@ -1,3 +1,5 @@
+using Humans.Base.Demo;
+using Humans.Campaigns.Services.Demo;
 using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
@@ -17,8 +19,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Campaigns.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Campaigns;
 
 /// <summary>No caching decorator: the admin pages are the only readers and they are not hot.</summary>
@@ -35,10 +35,10 @@ public sealed class Section : SectionBase, ISectionAdminNav, IUserPart
         services.AddScoped<IEmailPreviewContributor, CampaignsEmailPreviews>();
 
         services.AddScoped<CampaignsCaller>();
+        services.AddDemoStory<CampaignsDemoStory>(configuration);
         services.AddScoped<CampaignService>();
         services.AddScoped<ICampaignManagement>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<ICampaignService>(sp => sp.GetRequiredService<CampaignService>());
-        services.AddScoped<ICampaignWrite>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CampaignService>());
 

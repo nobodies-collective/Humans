@@ -8,7 +8,7 @@
 
 # Rideshare Board
 
-Humans find rides by inspecting a members-only map and contacting each other; the app does not broker payments or match people automatically. [Rideshare.md](../Rideshare.md) owns event scope, routes, capacity, state changes, access, notifications and privacy. The [design of record](../2026-06-14-rideshare-section-design.md) records the original decisions.
+Humans find rides by inspecting a members-only map and contacting each other; the app does not broker payments or match people automatically. [Rideshare.md](../Rideshare.md) owns the rules on posting, seats, answers, access, notices and privacy. The [design of record](../2026-06-14-rideshare-section-design.md) records the original decisions.
 
 ## User Stories
 
