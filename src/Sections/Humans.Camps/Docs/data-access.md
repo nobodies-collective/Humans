@@ -45,7 +45,7 @@ Repository: `ICampRepository`.
 | CampingPlans | R/W (one optional declaration per user and event) |
 | CampMembers | R/W |
 
-The `camps.registration-info-from-city-planning` handover (`Data/RegistrationInfoHandover.cs`) writes `camp_event_settings` and reads Settings' `settings_events` and City Planning's `city_settings` directly in its own statements, which only a handover may do.
+The `camps.registration-info-from-city-planning` handover (`Data/RegistrationInfoHandover.cs`) writes `camp_event_settings` and reads Settings' `settings_events` and City Planning's `city_settings` directly in its own statements, which only a handover may do. The `camps.event-ids` handover (`Data/EventIdsHandover.cs`) writes `camp_seasons` and reads `settings_events` the same way.
 
 The `Camp.CampInfo` projection is evicted by the decorator after the inner
 write returns; the inner service never signals it.

@@ -18,7 +18,6 @@ namespace Humans.Shifts.Tests.Services;
 
 public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
 {
-    private const int PublicYear = 2026;
 
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
@@ -211,7 +210,6 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         {
             Seasons = [MakeSeason(_tiny, "Other event only") with { EventSettingsId = otherEventId }],
         };
-        _campService.GetCampsForYearAsync(PublicYear, Arg.Any<CancellationToken>()).Returns([camp, otherOnly]);
         _campService.GetCampsForEventAsync(_event.Id, Arg.Any<CancellationToken>())
             .Returns([camp with { Seasons = [current] }]);
         _campService.GetVisibleCampingAsync(_event.Id, Arg.Any<CancellationToken>())
@@ -420,7 +418,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
             ParentTeamId: team.ParentTeamId);
 
     private CampSeasonInfo MakeSeason(Guid campId, string name) =>
-        new(Guid.NewGuid(), campId, PublicYear, null,
+        new(Guid.NewGuid(), campId, null,
             name, string.Empty, string.Empty, [], CampSeasonStatus.Active,
             YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)

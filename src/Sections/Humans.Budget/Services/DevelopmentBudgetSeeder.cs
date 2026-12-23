@@ -131,12 +131,7 @@ internal sealed class DevelopmentBudgetSeeder(
     {
         var now = clock.GetCurrentInstant();
         var campSettings = await campService.GetSettingsAsync(cancellationToken);
-        var publicYear = campSettings.PublicYear;
-
-        if (publicYear <= 0)
-        {
-            publicYear = now.InUtc().Year;
-        }
+        var publicYear = campSettings.ActiveEvent?.Year ?? now.InUtc().Year;
 
         var budgetYearCode = $"DEMO-{publicYear}";
         var budgetYearName = $"Demo Budget {publicYear}";

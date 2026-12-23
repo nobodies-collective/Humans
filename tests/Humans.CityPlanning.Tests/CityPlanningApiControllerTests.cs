@@ -58,12 +58,12 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = _userId }, [], [], profile: null));
         _campService.GetCampSeasonByIdAsync(_campSeasonId, Arg.Any<CancellationToken>())
-            .Returns(new CampSeasonInfo(_campSeasonId, Guid.NewGuid(), 2026, null, "Camp", "", "",
+            .Returns(new CampSeasonInfo(_campSeasonId, Guid.NewGuid(), null, "Camp", "", "",
                 [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                 0, null, null, null, 0, null, null)
             { EventSettingsId = Event2026 });
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(2026, []));
+            .Returns(new CampSettingsInfo());
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
 
@@ -311,7 +311,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var selectedEvent = EventIdOf(2025);
         var campId = Guid.NewGuid();
         var currentSeason = (await _campService.GetCampSeasonByIdAsync(_campSeasonId))!;
-        var selectedSeason = currentSeason with { Id = Guid.NewGuid(), Year = 2025, EventSettingsId = selectedEvent };
+        var selectedSeason = currentSeason with { Id = Guid.NewGuid(), EventSettingsId = selectedEvent };
         var camp = new CampInfo(campId, "camp", "", "", false, 0, [currentSeason, selectedSeason]);
         _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([camp]);
         CityPlanningDb.CityPlanningSettings.AddRange(

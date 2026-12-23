@@ -14,6 +14,7 @@ namespace Humans.Camps.Tests.Services;
 
 public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 {
+    private static readonly EventSettingsInfo SeasonEvent = BurnFixtures.Burn();
     private readonly CampService _service;
     private readonly ITicketService _tickets = Substitute.For<ITicketService>();
 
@@ -30,7 +31,8 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 
         var settingsService = Substitute.For<ISettingsService>();
         settingsService.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026));
+            .Returns(SeasonEvent);
+        settingsService.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([SeasonEvent]);
 
         _service = new CampService(
             repo,
@@ -147,8 +149,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         {
             Id = Guid.NewGuid(),
             CampId = camp.Id,
-            Year = 2026,
-            EventSettingsId = Guid.NewGuid(),
+            EventSettingsId = SeasonEvent.Id,
             Status = CampSeasonStatus.Active,
             Name = "Test Camp",
             EeSlotCount = initialEeSlotCount,

@@ -49,7 +49,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     private void SetupCampSettings(int publicYear = 2026)
     {
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(publicYear, []));
+            .Returns(new CampSettingsInfo());
         SetActiveEventYear(publicYear);
     }
 
@@ -839,7 +839,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     public async Task GetSettingsAsync_NoEventGiven_UsesActiveEvent()
     {
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(2026, []));
+            .Returns(new CampSettingsInfo());
         SetActiveEventYear(2027);
         CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
         {
@@ -1158,7 +1158,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             .Returns(MakeCampSeasonInfo(seasonId, Guid.NewGuid(), year, "Camp"));
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid id, Guid campId, int year, string name, SoundZone? soundZone = null) =>
-        new(id, campId, year, null, name, string.Empty, string.Empty,
+        new(id, campId, null, name, string.Empty, string.Empty,
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, soundZone, null, null, 0, null, null)
         { EventSettingsId = EventIdOf(year) };

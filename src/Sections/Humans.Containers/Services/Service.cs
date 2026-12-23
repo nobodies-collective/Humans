@@ -510,8 +510,8 @@ internal sealed class Service(
         await caller.RequireAsync(null, null, ContainerOperation.Manage, ct);
         var camps = new Dictionary<Guid, CampInfo>();
         var events = await settingsService.GetAllEventSettingsAsync(ct);
-        foreach (var year in events.Select(e => e.Year).Distinct().OrderDescending())
-            foreach (var camp in await campService.GetCampsForYearAsync(year, ct))
+        foreach (var eventSettings in events.OrderByDescending(e => e.GateOpeningDate))
+            foreach (var camp in await campService.GetCampsForEventAsync(eventSettings.Id, ct))
                 camps.TryAdd(camp.Id, camp);
         if (current?.CampId is { } campId && !camps.ContainsKey(campId)
             && await campService.GetCampByIdAsync(campId, ct) is { } owner)

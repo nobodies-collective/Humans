@@ -1080,3 +1080,13 @@ src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEve
 # Approval: Peter, 2026-12-23, "the event link is no longer optional ... So don't wait around for this
 # one" and "make sure that it's gone today" (nobodies-collective/Humans#1407).
 src/Sections/Humans.Grants/Data/Migrations/20261223122424_RequireGrantProgramEventDropYear.cs:DropColumn(name=Year,table=grant_programs)#1
+
+# Camps: the Year column on camp_seasons and its index IX_camp_seasons_CampId_Year.
+# Year said which event a season belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The camps.event-ids handover names this
+# migration as its Before, so start-up first gives any season still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, "the event link is no longer optional ... So don't wait around for this
+# one" and "make sure that it's gone today" (nobodies-collective/Humans#1407).
+src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventDropYear.cs:DropIndex(name=IX_camp_seasons_CampId_Year,table=camp_seasons)#1
+src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventDropYear.cs:DropColumn(name=Year,table=camp_seasons)#1

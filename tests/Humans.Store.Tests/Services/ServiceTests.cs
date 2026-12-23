@@ -411,10 +411,10 @@ public class ServiceTests
     public async Task CreateOrderAsync_CampOrderedBefore_CopiesLatestBilling()
     {
         var campId = Guid.NewGuid();
-        CampSeasonInfo Season(int year) => MakeCampSeasonInfo(Guid.NewGuid(), "Camp X", year) with
+        CampSeasonInfo Season(int year) => MakeCampSeasonInfo(Guid.NewGuid(), "Camp X") with
         {
             CampId = campId,
-            EventSettingsId = _burn.Id,
+            EventGateOpeningDate = new LocalDate(year, 7, 1),
         };
         var (older, last, current) = (Season(2024), Season(2025), Season(2026));
         _campService.GetCampSeasonByIdAsync(current.Id, Arg.Any<CancellationToken>()).Returns(current);
@@ -448,7 +448,7 @@ public class ServiceTests
         Order? captured = null;
         await _repo.AddOrderAsync(Arg.Do<Order>(o => captured = o), Arg.Any<CancellationToken>());
         _campService.GetCampSeasonByIdAsync(campSeasonId, Arg.Any<CancellationToken>())
-            .Returns(new CampSeasonInfo(campSeasonId, Guid.NewGuid(), 2026, null,
+            .Returns(new CampSeasonInfo(campSeasonId, Guid.NewGuid(), null,
                 "Camp X", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
                 YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
             { EventSettingsId = _burn.Id });
@@ -2832,7 +2832,6 @@ public class ServiceTests
                 new CampSeasonInfo(
                     seasonId,
                     campId,
-                    2026,
                     null,
                     seasonName,
                     string.Empty,
@@ -2850,14 +2849,16 @@ public class ServiceTests
                     EeGrantedCount: null,
                     JoinedMemberCount: null)
                 {
+                    EventSettingsId = StoreTestEvents.Active.Id,
                     LeadUserIds = [leadUserId],
                 },
             ]);
 
-    private static CampSeasonInfo MakeCampSeasonInfo(Guid seasonId, string name, int year) =>
-        new(seasonId, Guid.NewGuid(), year, null, name, string.Empty, string.Empty, [],
+    private static CampSeasonInfo MakeCampSeasonInfo(Guid seasonId, string name) =>
+        new(seasonId, Guid.NewGuid(), null, name, string.Empty, string.Empty, [],
             CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.No, AdultPlayspacePolicy.No,
-            0, null, null, null, 0, null, null);
+            0, null, null, null, 0, null, null)
+        { EventSettingsId = StoreTestEvents.Active.Id };
 
     private static StoreCheckoutSessionData OpenSession(string sessionId, string url) =>
         new(sessionId, null, null, null, Status: "open", Url: url);

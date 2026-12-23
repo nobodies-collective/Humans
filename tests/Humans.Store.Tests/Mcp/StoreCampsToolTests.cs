@@ -46,7 +46,7 @@ public sealed class StoreCampsToolTests
         settings.GetActiveEventSettings().Returns(burn);
         settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn, StoreTestEvents.LastYear]);
         var camps = Substitute.For<ICampService>();
-        camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        camps.GetCampsForEventAsync(burn.Id, Arg.Any<CancellationToken>())
             .Returns([Camp(AlphaSeason, "alpha"), Camp(BetaSeason, "Beta")]);
         var teams = Substitute.For<ITeamService>();
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
@@ -275,9 +275,10 @@ public sealed class StoreCampsToolTests
             Seasons:
             [
                 new CampSeasonInfo(
-                    seasonId, campId, 2026, null, name, string.Empty, string.Empty, [],
+                    seasonId, campId, null, name, string.Empty, string.Empty, [],
                     CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-                    0, null, null, null, 0, null, null),
+                    0, null, null, null, 0, null, null)
+                { EventSettingsId = StoreTestEvents.Active.Id },
             ]);
     }
 }

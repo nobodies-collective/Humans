@@ -76,14 +76,12 @@ internal sealed class Service(
         var existing = await repo.GetOrdersForCampSeasonAsync(campSeasonId, ct);
         if (existing.Count > 0)
             return RefuseCreation("Store_CampOrderExists", "camp season", campSeasonId, actorUserId);
-        if (season.EventSettingsId is not { } eventSettingsId)
-            return RefuseCreation("Store_CreateOrderFailed", "camp season", campSeasonId, actorUserId);
 
         var order = new Order
         {
             CampSeasonId = campSeasonId,
             TeamId = null,
-            EventSettingsId = eventSettingsId,
+            EventSettingsId = season.EventSettingsId,
         };
         await PrefillBillingAsync(order, season.CampId, ct);
         return await SaveNewOrderAsync(order, actorUserId,
@@ -95,9 +93,9 @@ internal sealed class Service(
     {
         var camp = await campService.GetCampByIdAsync(campId, ct);
         if (camp is null) return;
-        var yearBySeason = camp.Seasons.ToDictionary(s => s.Id, s => s.Year);
-        var previous = (await repo.GetOrdersForCampSeasonsAsync(yearBySeason.Keys, ct))
-            .OrderByDescending(o => yearBySeason[o.CampSeasonId!.Value])
+        var eventDateBySeason = camp.Seasons.ToDictionary(s => s.Id, s => s.EventGateOpeningDate);
+        var previous = (await repo.GetOrdersForCampSeasonsAsync(eventDateBySeason.Keys, ct))
+            .OrderByDescending(o => eventDateBySeason[o.CampSeasonId!.Value])
             .ThenByDescending(o => o.CreatedAt)
             .FirstOrDefault();
         if (previous is null) return;
@@ -657,12 +655,13 @@ internal sealed class Service(
         IReadOnlyDictionary<Guid, string> TeamNames,
         IReadOnlyDictionary<Guid, BalanceCalculator.ProductPrice> CurrentPrices);
 
-    private async Task<YearContext> LoadYearContextAsync(int year, IReadOnlyList<Guid> eventIds, CancellationToken ct)
+    private async Task<YearContext> LoadYearContextAsync(IReadOnlyList<Guid> eventIds, CancellationToken ct)
     {
         var products = await repo.GetAllProductsForEventsAsync(eventIds, ct);
-        var seasonsForYear = (await campService.GetCampsForYearAsync(year, ct))
-            .SelectMany(camp => camp.Seasons.Where(season => season.Year == year))
-            .ToDictionary(season => season.Id);
+        var seasonsForYear = new Dictionary<Guid, CampSeasonInfo>();
+        foreach (var eventId in eventIds)
+            foreach (var season in (await campService.GetCampsForEventAsync(eventId, ct)).SelectMany(camp => camp.Seasons))
+                seasonsForYear.Add(season.Id, season);
         return await BuildContextAsync(seasonsForYear, products, ct);
     }
 
@@ -776,7 +775,7 @@ internal sealed class Service(
         int year, CancellationToken ct)
     {
         var eventIds = await storeEvents.IdsForYearAsync(year, ct);
-        var context = await LoadYearContextAsync(year, eventIds, ct);
+        var context = await LoadYearContextAsync(eventIds, ct);
         var orders = await repo.GetOrdersForEventsAsync(eventIds, ct);
         return (orders, context);
     }

@@ -552,7 +552,7 @@ public sealed class ServicePlacementTests
     private static CampInfo Camp(Guid campId, bool lead) =>
         new(campId, $"camp-{campId}", string.Empty, string.Empty, false, 0,
         [
-            new CampSeasonInfo(Guid.NewGuid(), campId, TestEvents.Event.Year, null, "Camp", string.Empty, string.Empty,
+            new CampSeasonInfo(Guid.NewGuid(), campId, null, "Camp", string.Empty, string.Empty,
                 [], CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                 0, null, null, null, 0, null, null)
             { LeadUserIds = lead ? [ActorUserId] : [], EventSettingsId = TestEvents.Event.Id },
