@@ -34,7 +34,7 @@ Each rule states the constraint, why it exists, and what enforces it. Where enfo
 
 ### Unavailable data
 
-- Say when data is missing because it could not be loaded. Never display unavailable data as zero or as an empty result. See [the rule on stale data](../../memory/architecture/no-fallback-to-stale-data.md).
+- Say when data could not be loaded or the results are incomplete. Never display unavailable data as zero or as an empty result. See [the rule on stale data](../../memory/architecture/no-fallback-to-stale-data.md).
 
 ### Audit
 
