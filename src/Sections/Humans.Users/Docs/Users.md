@@ -54,7 +54,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 - **Users-15.** An account row is emptied, never deleted, so history still points at something; the one exception is a sign-up that fails part-way.
 - **Users-33.** Someone who signed up themselves and never finished gets two reminders and a final warning before the app requests their deletion, however old the account is. Signing in, or cancelling that deletion, starts the count over.
 - **Users-34.** Once somebody has filled in their names and signed what the Volunteers team requires, they are never reminded or deleted for being unfinished, not even when a new document version comes out.
-- **Users-35.** An account that came from an import, or that was already here when an import matched it, is never reminded or deleted for being unfinished. Neither is a fake account.
+- **Users-35.** An account that came from an import, or that was already here when an import matched it, is never reminded or deleted for being unfinished. Neither is a fake account, or someone with no verified email address to warn.
 
 ### Merging accounts
 

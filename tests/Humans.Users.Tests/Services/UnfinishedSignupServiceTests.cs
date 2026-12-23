@@ -165,6 +165,18 @@ public sealed class UnfinishedSignupServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
+    public async Task FollowUp_NoVerifiedEmail_IsLeftAlone()
+    {
+        var id = Add(UserState.Bare);
+        _people[id] = _people[id] with { UserEmails = [] };
+
+        await RunDailyAsync(days: 100);
+
+        _sent.Should().BeEmpty();
+        _people[id].DeletionRequestedAt.Should().BeNull();
+    }
+
+    [HumansFact]
     public async Task FollowUp_NoRecordedSignIn_IsLeftAlone()
     {
         var id = Add(UserState.Bare);

@@ -82,9 +82,16 @@ internal sealed class UnfinishedSignupService(
             if (DueStep(user, reminders.GetValueOrDefault(user.Id), settings, today) is not { } step)
                 continue;
 
+            // Somebody who can't be warned is not deleted either.
+            if (user.Email is not { } email)
+            {
+                logger.LogWarning("Unfinished signup of user {UserId} skipped: no verified email address", user.Id);
+                continue;
+            }
+
             try
             {
-                await TakeStepAsync(user, step, settings, today);
+                await TakeStepAsync(user, email, step, settings, today);
                 steps++;
             }
             catch (Exception ex)
@@ -147,7 +154,8 @@ internal sealed class UnfinishedSignupService(
         Period.DaysBetween(then.InUtc().Date, today);
 
     // Not cancellable: a reminder sent but not recorded would be sent again.
-    private async Task TakeStepAsync(UserInfo user, Step step, SignupReminderSettings settings, LocalDate today)
+    private async Task TakeStepAsync(
+        UserInfo user, string email, Step step, SignupReminderSettings settings, LocalDate today)
     {
         if (step == Step.Deletion)
         {
@@ -157,7 +165,6 @@ internal sealed class UnfinishedSignupService(
 
         var culture = user.PreferredLanguage.IsSupportedCultureCode()
             ? user.PreferredLanguage : CultureCatalog.DefaultCultureCode;
-        var email = user.Email!;
         var (stage, message) = step switch
         {
             Step.FirstReminder => (SignupReminderStage.First,
