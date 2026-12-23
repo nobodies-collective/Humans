@@ -1018,8 +1018,8 @@ src/Sections/Humans.CityPlanning/Data/Migrations/20261220205045_DropCityPlanning
 # Evidence: this PR removes its last readers and writers. The store.event-ids handover names this
 # migration as its Before, so start-up first gives any row still without an event the live event closest
 # to its year, and audits that year. Down() re-adds Year as 0.
-# Approval: Peter, 2026-12-23, "the event link is no longer optional ... So don't wait around for this
-# one" and "make sure that it's gone today" (nobodies-collective/Humans#1407).
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
 src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYear.cs:DropIndex(name=IX_store_products_Year_IsActive,table=store_products)#1
 src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYear.cs:DropColumn(name=Year,table=store_products)#1
 src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYear.cs:DropColumn(name=Year,table=store_orders)#1
@@ -1029,8 +1029,8 @@ src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYe
 # Evidence: this PR removes its last readers and writers. The city-planning.event-ids handover names this
 # migration as its Before, so start-up first gives any row still without an event the live event closest
 # to its year, and audits that year. Down() re-adds Year as 0.
-# Approval: Peter, 2026-12-23, "the event link is no longer optional ... So don't wait around for this
-# one" and "make sure that it's gone today" (nobodies-collective/Humans#1407).
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
 src/Sections/Humans.CityPlanning/Data/Migrations/20261223122421_RequireCityPlanningEventDropYear.cs:DropIndex(name=IX_city_settings_Year,table=city_settings)#1
 src/Sections/Humans.CityPlanning/Data/Migrations/20261223122421_RequireCityPlanningEventDropYear.cs:DropColumn(name=Year,table=city_settings)#1
 
@@ -1040,8 +1040,8 @@ src/Sections/Humans.CityPlanning/Data/Migrations/20261223122421_RequireCityPlann
 # Evidence: this PR removes its last readers and writers. The containers.event-ids handover names this
 # migration as its Before, so start-up first gives any row still without an event the live event closest
 # to its year, and audits that year. Down() re-adds Year as 0.
-# Approval: Peter, 2026-12-23, "the event link is no longer optional ... So don't wait around for this
-# one" and "make sure that it's gone today" (nobodies-collective/Humans#1407).
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
 src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.cs:DropPrimaryKey(name=PK_container_placements,table=container_placements)#1
 src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.cs:DropIndex(name=IX_container_placements_Year,table=container_placements)#1
 src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.cs:DropColumn(name=Year,table=container_placements)#1
@@ -1052,8 +1052,8 @@ src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEv
 # Evidence: this PR removes its last readers and writers. The tickets.event-ids handover names this
 # migration as its Before, so start-up first gives any row still without an event the live event closest
 # to its year, and audits that year. Down() re-adds Year as 0.
-# Approval: Peter, 2026-12-23, "the event link is no longer optional ... So don't wait around for this
-# one" and "make sure that it's gone today" (nobodies-collective/Humans#1407).
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
 src/Sections/Humans.Tickets/Data/Migrations/20261223122425_RequireParticipationEventDropYear.cs:DropIndex(name=IX_ticket_event_participations_UserId_Year,table=ticket_event_participations)#1
 src/Sections/Humans.Tickets/Data/Migrations/20261223122425_RequireParticipationEventDropYear.cs:DropColumn(name=Year,table=ticket_event_participations)#1
 
@@ -1063,8 +1063,8 @@ src/Sections/Humans.Tickets/Data/Migrations/20261223122425_RequireParticipationE
 # Evidence: this PR removes its last readers and writers. The rideshare.event-ids handover names this
 # migration as its Before, so start-up first gives any row still without an event the live event closest
 # to its year, and audits that year. Down() re-adds Year as 0.
-# Approval: Peter, 2026-12-23, "the event link is no longer optional ... So don't wait around for this
-# one" and "make sure that it's gone today" (nobodies-collective/Humans#1407).
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
 src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropIndex(name=IX_rideshare_trips_Year,table=rideshare_trips)#1
 src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropIndex(name=IX_rideshare_settings_Year,table=rideshare_settings)#1
 src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropIndex(name=IX_rideshare_requests_Year,table=rideshare_requests)#1
@@ -1077,8 +1077,8 @@ src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEve
 # Evidence: this PR removes its last readers and writers. The grants.event-ids handover names this
 # migration as its Before, so start-up first gives any row still without an event the live event closest
 # to its year, and audits that year. Down() re-adds Year as 0.
-# Approval: Peter, 2026-12-23, "the event link is no longer optional ... So don't wait around for this
-# one" and "make sure that it's gone today" (nobodies-collective/Humans#1407).
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
 src/Sections/Humans.Grants/Data/Migrations/20261223122424_RequireGrantProgramEventDropYear.cs:DropColumn(name=Year,table=grant_programs)#1
 
 # Camps: the Year column on camp_seasons and its index IX_camp_seasons_CampId_Year.
@@ -1086,7 +1086,7 @@ src/Sections/Humans.Grants/Data/Migrations/20261223122424_RequireGrantProgramEve
 # Evidence: this PR removes its last readers and writers. The camps.event-ids handover names this
 # migration as its Before, so start-up first gives any season still without an event the live event closest
 # to its year, and audits that year. Down() re-adds Year as 0.
-# Approval: Peter, 2026-12-23, "the event link is no longer optional ... So don't wait around for this
-# one" and "make sure that it's gone today" (nobodies-collective/Humans#1407).
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
 src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventDropYear.cs:DropIndex(name=IX_camp_seasons_CampId_Year,table=camp_seasons)#1
 src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventDropYear.cs:DropColumn(name=Year,table=camp_seasons)#1
