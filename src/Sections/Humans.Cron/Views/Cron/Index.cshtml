@@ -68,7 +68,8 @@
     Func<CronJobRow, IHtmlContent> actionCell = @<text>
         @if (item.CanRunNow)
         {
-            <form authorize-policy="@PolicyNames.AdminOnly" asp-action="RunNow" asp-route-id="@item.Id" method="post" class="d-inline">
+            <form authorize-policy="@PolicyNames.AdminOnly" asp-action="RunNow" asp-route-id="@item.Id" method="post" class="d-inline"
+                  data-confirm="Run the job @item.Id now? It does its real work at once and cannot be stopped from here.">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-sm btn-outline-secondary">
                     <i class="fa-solid fa-play me-1"></i>Run now

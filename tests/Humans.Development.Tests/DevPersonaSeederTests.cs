@@ -281,6 +281,15 @@ public class DevPersonaSeederTests
         Members: []);
 
     [HumansFact]
+    public async Task GetUsersForChooserAsync_ManyUsers_ReturnsEveryone()
+    {
+        var everyone = Enumerable.Range(0, 150).Select(_ => NamedUserInfo(Guid.NewGuid(), UserState.Active)).ToList();
+        _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(everyone);
+
+        (await BuildSut().GetUsersForChooserAsync()).Should().HaveCount(150);
+    }
+
+    [HumansFact]
     public async Task ResetLegalNamesAsync_KeepsBurnerName()
     {
         // The no-name persona must hit the onboarding name gate on every sign-in.

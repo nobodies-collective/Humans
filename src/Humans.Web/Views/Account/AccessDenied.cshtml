@@ -5,5 +5,13 @@
 <page-hero tone="danger">
     <page-hero-title>@Localizer["AccessDenied_Title"]</page-hero-title>
     <p class="lead">@Localizer["AccessDenied_Description"]</p>
-    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">@Localizer["Common_ReturnHome"]</a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">@Localizer["Common_ReturnHome"]</a>
+    }
+    else
+    {
+        <a asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="btn btn-primary">@Localizer["Login_Login"]</a>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">@Localizer["Common_ReturnHome"]</a>
+    }
 </page-hero>
