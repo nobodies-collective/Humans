@@ -60,7 +60,7 @@ Shifts gets the work of the event done. Teams say what they need, on which day a
 - **Shifts-25.** A shift can only be placed on a day inside its rota's [period](features/shift-management.md#days-in-each-period).
 - **Shifts-26.** An all-day shift counts as 08:00 to 18:00 local time, ten hours, in every overlap check and hour total; work outside those hours needs a timed shift.
 - **Shifts-27.** Generating shifts in bulk never changes existing shifts, and one invalid value means nothing is created.
-- **Shifts-28.** A rota, shift, staffing or settings form with a required value missing is refused; the missing value is never replaced by a default.
+- **Shifts-28.** Rota, shift, staffing and settings forms follow the [shared rule for required form values](../../../../docs/architecture/design-rules.md#required-form-values).
 
 ### Copying an event
 

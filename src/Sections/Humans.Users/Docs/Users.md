@@ -31,7 +31,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 ### Account access
 
-- **Users-1.** Only a person whose account state is Active reaches the full app; association tier and the consent review never decide it.
+- **Users-1.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
 - **Users-2.** Everyone can edit their own profile, email addresses and medical conditions whatever their account state, unless the account is erased or merged away.
 - **Users-3.** By hand, only the person, a Users Admin or an Admin can change someone's email addresses, and only an Admin can add or confirm one without the emailed link.
 - **Users-4.** Someone still signed in to an erased or merged-away account reaches only the account-status page and pages open to the public.
@@ -48,7 +48,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 - **Users-10.** An account is erased only after the grace period and any ticket hold have both passed, and the person is always shown the later of the two dates; the only shortcut is an Admin purge, which never runs in production.
 - **Users-11.** A deletion request and the loss of all teams and roles happen together or not at all.
-- **Users-12.** Data export and erasure cover the person's account and every account merged into it.
+- **Users-12.** Account export and erasure follow the [shared personal data rules](../../../../docs/architecture/design-rules.md#personal-data).
 - **Users-13.** An erased person's confirmed addresses never come back through a sign-up, a Google sign-in, an import, an added address or an admin, until an Admin takes the address off the erased list.
 - **Users-14.** Nobody can use the sign-in page to find out whether someone else's address was erased: the link is always sent, and only someone who controls the address is told.
 - **Users-15.** An account row is emptied, never deleted, so history still points at something; the one exception is a sign-up that fails part-way.

@@ -37,7 +37,7 @@ Budget is where the association plans its money for a year: what it expects to e
 
 - **Budget-8.** An amount with fractions of a cent, or a fee percentage with more than four decimals, is refused, never rounded.
 - **Budget-9.** A VAT rate outside 0 to 21 percent is refused.
-- **Budget-10.** A form that leaves out an amount, expenditure type, VAT rate, year status or projection figure is refused; it never saves zero or a default instead.
+- **Budget-10.** Amount, expenditure type, VAT rate, year status and projection figures are required where the form asks for them.
 - **Budget-11.** Cashflow-only lines never count toward income, expenses, planned or available totals.
 
 ### History

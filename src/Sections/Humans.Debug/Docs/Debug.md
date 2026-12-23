@@ -30,7 +30,7 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 - **Debug-5.** Visitor statistics hold no user, address or other way to recognise a visitor.
 - **Debug-6.** The error list, which does hold addresses and signed-in users, is kept in memory only and never saved.
 - **Debug-7.** The community figures are counts; no names, addresses or lists of people reach the browser.
-- **Debug-8.** When a figure behind the community numbers cannot be read, the whole card says so, so that nobody plans on numbers that are wrong.
+- **Debug-8.** If a figure behind the community numbers cannot be read, the whole card says so.
 
 ## Actors & Roles
 

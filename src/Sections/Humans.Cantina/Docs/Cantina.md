@@ -28,7 +28,7 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 - **Cantina-2.** Members see and change only their own food answers.
 - **Cantina-3.** Named allergies and intolerances, a day's totals of them, and anything a member typed under "Other" stay hidden until the viewer asks to see them; the counts per week are always shown.
 - **Cantina-4.** Showing the hidden answers opens only that one week or day, only once, and is audited with who looked, at what, and at how many people.
-- **Cantina-5.** Every download is audited, and the audit entry holds nobody's food answers.
+- **Cantina-5.** The audit entry for a roster download contains nobody’s food answers.
 - **Cantina-6.** Cantina never shows or stores medical conditions.
 
 ### Food answers
