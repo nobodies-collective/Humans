@@ -5,13 +5,14 @@
 **New anchor:** `a1d2cd38` (main)
 **Diff window:** 42 commits, 1095 files. Most of it is the section-doc rewrite, the `memory/` cut and logo files. The behavior changes to catch up with: Finance's To do page, votes outside a General Assembly removed, ballot shredding, the permission grid, `city_settings.RegistrationInfo` dropped, Cron no longer catching up after downtime.
 
-**Result:** 13 editorial docs and 5 mechanical entries updated; nothing pruned. `diff-mode.sh` passes; `run-all.sh` fails only `dev-stats` and `reforge-history` (skipped, see below).
+**Result:** 13 editorial docs and 7 mechanical entries updated; nothing pruned. `diff-mode.sh` passes; `run-all.sh` passes.
 
 ## Updated automatically
 
 - `about-page-packages`: Anthropic, HtmlSanitizer and two OpenTelemetry versions.
 - `dev-stats-json`: regenerated; the snapshot dated from 2026-11-05.
-- `authorization-inventory`: Governance and Teams maps.
+- `reforge-history` and `dev-stats`: caught up from 2 December.
+- `authorization-inventory`: Governance, Store and Teams maps.
 - `service-data-access-map`: Camps, Development, Finance, Governance, Grants, Tasks and Teams maps.
 - `assistant-prompt-lists`: `fetch_section_doc` is described as a section's main doc, not a "long procedural guide".
 - Checked, no change: `docs-readme-index`, `dependency-graph`, `guid-reservations`, `section-help-guides`, `section-help-content`, `mcp-tool-descriptions`. `code-analysis-suppressions` was not triggered.
@@ -46,11 +47,11 @@ None. No plan is older than 30 days and no spec older than 60.
 
 ## Flagged for human review
 
-The three decisions are on the PR, one comment each:
+Peter answered all three on the PR, and each is applied:
 
-- Cron's Purpose says jobs run "also after the app was down"; Cron-8 and `CronScheduler` skip them.
-- Board can read `/Store/Admin/Summary` but not the camp orders on `/Finance/ToDo`.
-- `reforge-history` cannot catch up without a choice about the days that do not build.
+- Cron's Purpose no longer promises runs after downtime.
+- Board reads every store order, including the camp rows on `/Finance/ToDo`, and changes none.
+- `reforge-history` measures a day at its latest commit that loads, and skips a day with none.
 
 Ledgered: TEAMS-18 and GOVERNANCE-19.
 
@@ -60,5 +61,4 @@ None. All candidates resolved this sweep.
 
 ## Skipped (errors)
 
-- `reforge-history`: not run. The last sweep found that Reforge's snapshots have columns the CSV header lacks, and that 2–10 December do not load.
-- `dev-stats`: held back, because without the history CSV it records weaker regex counts permanently.
+None.
