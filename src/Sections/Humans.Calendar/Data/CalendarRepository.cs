@@ -66,7 +66,7 @@ internal sealed class CalendarRepository(IDbContextFactory<CalendarDbContext> fa
         return (ev.OwningTeamId, ev.Title);
     }
 
-    public async Task<string?> UpsertExceptionAsync(
+    public async Task UpsertExceptionAsync(
         Guid eventId,
         Instant? originalOccurrenceStartUtc,
         Guid createdByUserId,
@@ -108,14 +108,10 @@ internal sealed class CalendarRepository(IDbContextFactory<CalendarDbContext> fa
         existing.OriginalOccurrenceStartUtc = originalDate is null ? originalOccurrenceStartUtc : null;
         apply(existing);
 
-        var errors = existing.Validate();
-        if (errors.Count > 0)
-        {
-            return "Exception is invalid: " + string.Join("; ", errors);
-        }
+        if (!existing.HasChanges())
+            ctx.CalendarEventExceptions.Remove(existing);
 
         await ctx.SaveChangesAsync(ct);
-        return null;
     }
 
     public async Task<Guid?> GetFeedTokenAsync(Guid userId, CancellationToken ct = default)

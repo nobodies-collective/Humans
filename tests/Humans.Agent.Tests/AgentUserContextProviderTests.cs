@@ -213,14 +213,11 @@ public class AgentUserContextProviderTests
         shiftView.GetUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<ShiftUserSummary>(view));
 
-        var burnSettings = Substitute.For<ISettingsService>();
-        burnSettings.GetActiveEventSettings().Returns(activeEvent);
-
         var clock = new FakeClock(Instant.FromUtc(2026, 6, 1, 0, 0));
 
         return new AgentUserContextProvider(
             users, roles, teams, Substitute.For<IGovernanceService>(), consents, tickets,
-            shiftView, burnSettings, clock);
+            shiftView, clock);
     }
 
     private static EventSettingsInfo MakeEventSettings() => new(
