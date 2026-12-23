@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 8. One rung-14 commit; round 9 records one rejected batch.
+Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 8. One rung-14 commit; rounds 9 and 11 record two rejected batches.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -213,3 +213,27 @@ or section invariant changed. Internal repository methods fall under D2.
 Validation: 1,152 Shifts tests passed; no retired-mode/save references remain.
 YAML and diff checks passed.
 Commit: `refactor(shifts): make repository mutations explicit`.
+
+## Round 11 — Rejected internal Shifts search contract
+
+Attempted exportedUnusedExternally correction: move SearchAsync from public
+IShiftService to existing internal IShiftManagement and make RotaSearchHit internal.
+The section's own contributor was its only production caller and already exports
+shared SearchHit values. GetRotaAsync was excluded because the public Razor view
+component's public constructor needs IShiftService; its own-reader requirement
+cannot be moved to an internal interface there without changing discovery or
+hiding a dependency. No other compatible public search member was found.
+
+Reforge against exact parent a094f57a4 reported improved with 7 points removed
+(surface -7, implementationShape 0), below the 10-point bar. The named unused
+SearchAsync entry fell 2 → 0, but suspiciousImprovements contained a
+canonical-consolidation advisory. The entire batch was reverted for both failures.
+No tests were run after the failed measurement gate; Shifts source and tests were
+verified identical to HEAD. No substantive fix or contract change remains.
+
+The ProfileEmailsController write-capable-interface candidate was also excluded:
+its shared EmailsViewModelBuilder actually requires IUserManagement reads that
+IUserService does not expose. Narrowing only the controller would hide that need.
+
+Validation: exact source reversion, YAML parsing and report diff check.
+Commit: `docs(debt): record rejected Shifts search narrowing`.
