@@ -509,10 +509,6 @@ internal sealed class ShiftManagementService(
     public async Task<RotaInfo?> GetRotaAsync(Guid rotaId, CancellationToken cancellationToken = default) =>
         (await RotaRows.GetRotaRowsAsync([rotaId], cancellationToken)).SingleOrDefault()?.Rota;
 
-    internal static LocalTime AllDayShiftStartTime => Shift.AllDayWindowStart;
-
-    internal static LocalTime AllDayShiftEndTime => Shift.AllDayWindowEnd;
-
     public async Task<ShiftGenerationResult> CreateBuildStrikeShiftsAsync(ConfigureBuildStrikeStaffingInput input)
     {
         var rota = await repo.GetRotaAsync(input.RotaId, RotaReadShape.None);

@@ -20,13 +20,13 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 11. One rung-14 commit; rounds 9, 11 and 12 record three rejected batches.
+Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 12. One rung-14 commit; rounds 9, 11 and 12 record three rejected batches.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. All Calendar rows are closed; none of their distinct corrections split selector instances.
 
 Discovery section: Backdoor (review complete; no confirmed defect).
-Removal section: Shifts (duplicate department access helper; removal pass continues).
+Removal section: Shifts (unused all-day aliases; broader removal pass continues).
 
 ## Round 2 — Clear occurrence overrides
 
@@ -347,3 +347,33 @@ Validation: 1,152 Shifts tests passed. Exact parent-body comparison, no retired
 helper references, ledger YAML parsing and diff checks passed. No score gate
 applies to this rung-13 removal.
 Commit: `refactor(shifts): reuse department management access`.
+
+
+## Round 16 — Remove unused all-day aliases
+
+Removed ShiftManagementService.AllDayShiftStartTime and AllDayShiftEndTime. They
+were unused forwarding properties over Shift.AllDayWindowStart/End. Domain time
+resolution, user summaries and existing tests already use Shift directly; the
+08:00–18:00 all-day window remains there. Production removes four lines net.
+No test, contract, schema, string or invariant change is needed.
+
+Discovery counted private/internal field and property names throughout sections,
+then searched all tracked source, Razor, tests and docs for both aliases. These
+were the only unused member candidates from that pass. Both are included; no
+compatible alias was split. They were discovered after round 15's duplicate-method
+batch had been frozen, so that earlier commit did not exclude a known candidate.
+Reflection-discovered DbContext factories, controller/attribute types and live
+extension classes found by the type census were retained.
+
+Rung 11 triage: the 100-issue query returned only nobodies-collective/Humans#1434,
+Peter's demo-state inventory, with no comments and no open-PR reference. Existing
+Users, Campaigns and Issues stories already cover portions. Missing Preapprovals
+and Workgroups stories remain separate demo work; no issue was closed or changed.
+In particular, Preapprovals creation requires a real resolvable Holded account and
+the caller context, so a safe story needs its prerequisites planned first.
+
+Validation: full solution build passed for the unused-code diagnostic census;
+no IDE0051, IDE0052, CS0169 or CS0414 finding. 1,152 Shifts tests passed against
+the completed alias removal. No alias references remain; YAML and diff checks
+passed. No score gate applies to this rung-13 removal.
+Commit: `refactor(shifts): remove unused all-day aliases`.
