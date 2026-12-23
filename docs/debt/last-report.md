@@ -1,6 +1,6 @@
 # Debt sweep — 2026-12-23
 
-Ledger: 10 → 6 open rows. Closed CAL-9, CAL-10, CAL-11, CAL-12; added none.
+Ledger: 10 → 5 open rows. Closed CAL-9, CAL-10, CAL-11, CAL-12, CAL-13; added none.
 
 ## Round 1 — Calendar owner selection
 
@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: none. Substantive fixes: 4. No rung-14 work or reverts.
+Hygiene: none. Substantive fixes: 5. No rung-14 work or reverts.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -83,3 +83,22 @@ now describes Audit as the failure-handling owner.
 Validation: 435 Calendar tests and 89 Audit tests passed. YAML and diff checks
 also passed. Read-only review accepted. No new tests added.
 Commit: `refactor(calendar): delegate audit failures to Audit (CAL-12)`.
+
+## Round 5 — All-day date ownership
+
+CAL-13: the event edit form now consumes the dates normalized by ToInfo rather
+than repeating legacy-instant fallback logic. Occurrence editing, event rendering
+and CalendarOccurrence.EndLocalDate reuse CalendarService.AllDayInclusiveEndDate.
+No new helper or contract was introduced; production behavior and the section's
+invariants remain unchanged.
+
+Discovery covered date fallback and previous-day conversions throughout Calendar,
+plus shared form consumers. The recurrence expander's previous-day operation
+bounds RRULE evaluation, so it is not an event-display conversion and was excluded.
+No compatible display conversion was split. CAL-14's occurrence identity rule is
+a different correction for a later round.
+
+Validation: 435 Calendar tests passed, including date round trips, legacy
+expansion, occurrence display and edit forms. YAML parsing and diff checks passed.
+No new tests, strings, authorization, schema or rendered layout changes.
+Commit: `refactor(calendar): reuse all-day date normalization (CAL-13)`.

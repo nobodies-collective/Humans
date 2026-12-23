@@ -32,7 +32,7 @@ internal sealed record CalendarOccurrence(
 
     internal LocalDate EndLocalDate(DateTimeZone zone)
     {
-        if (EndDateExclusive is { } endDateExclusive) return endDateExclusive.PlusDays(-1);
+        if (EndDateExclusive is { } endDateExclusive) return CalendarService.AllDayInclusiveEndDate(endDateExclusive);
         if (OccurrenceEndUtc is not { } endUtc) return StartLocalDate(zone);
         if (endUtc <= OccurrenceStartUtc) return StartLocalDate(zone);
 

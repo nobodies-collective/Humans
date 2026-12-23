@@ -281,8 +281,7 @@ internal sealed class CalendarController(
         };
         if (ev.IsAllDay)
         {
-            var startDate = ev.StartDate ?? ev.StartUtc!.Value.InZone(zone).Date;
-            CalendarEventForm.SetAllDay(form, startDate, ev.EndDateExclusive ?? startDate.PlusDays(1));
+            CalendarEventForm.SetAllDay(form, ev.StartDate!.Value, ev.EndDateExclusive!.Value);
         }
         else
         {
@@ -371,7 +370,8 @@ internal sealed class CalendarController(
             OverrideStartLocal = exception?.OverrideStartUtc?.InZone(zone).LocalDateTime,
             OverrideEndLocal = exception?.OverrideEndUtc?.InZone(zone).LocalDateTime,
             OverrideStartDateLocal = exception?.OverrideStartDate,
-            OverrideEndDateLocal = exception?.OverrideEndDateExclusive?.PlusDays(-1),
+            OverrideEndDateLocal = exception?.OverrideEndDateExclusive is { } endDate
+                ? CalendarService.AllDayInclusiveEndDate(endDate) : null,
             OverrideTitle = exception?.OverrideTitle,
             OverrideDescription = exception?.OverrideDescription,
             OverrideLocation = exception?.OverrideLocation,

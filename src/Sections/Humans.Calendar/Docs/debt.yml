@@ -4,10 +4,6 @@ version: 1
 next_id: 18
 inbox:
   - added: 2026-12-22
-    id: CAL-13
-    what: "CalendarController works out facts the service layer owns. The Edit GET falls back from missing all-day dates that CalendarOccurrenceExpander.ToInfo always supplies, and the EditOccurrence GET and Event.cshtml subtract the exclusive day by hand beside CalendarService.AllDayInclusiveEndDate. Found by section-doctor."
-    review: light
-  - added: 2026-12-22
     id: CAL-14
     what: "Which exception belongs to an occurrence (date for all-day, instant for timed) is spelled out in CalendarController.EditOccurrence, CalendarService.IsOccurrenceIdentity and CalendarOccurrenceExpander.ApplyExceptions. One internal lookup on CalendarEventInfo would serve all of them. Found by section-doctor."
     review: light
