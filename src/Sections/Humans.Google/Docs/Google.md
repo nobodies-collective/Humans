@@ -30,15 +30,15 @@ Google keeps the association's Google Workspace in step with who is in which tea
 - **Google-2.** Managed Drive resources live on Shared Drives, never in someone's My Drive.
 - **Google-3.** Only this section changes access in Google; the sections that own the rosters only say who should have it.
 - **Google-4.** Access to a managed Drive item or group that no roster claims is extra, and sync removes it when the sync mode allows removal.
-- **Google-5.** The sync mode decides what every sync may do to people's access, whether scheduled or started by an Admin: None changes nothing, AddOnly never removes or lowers access, AddAndRemove does both.
+- **Google-5.** None leaves access alone. AddOnly can grant access. AddAndRemove can grant or revoke access. The same rules apply to scheduled and manual syncs.
 - **Google-6.** Previewing a sync never changes anything in Google.
 - **Google-7.** Someone whose signup was rejected, who is suspended, or whose account is pending deletion is owed no Google access, even while still on a roster; a join queued earlier does not restore it.
 - **Google-8.** When several teams or sections claim the same Drive item, everyone they claim has access, each at the highest level claimed for them.
-- **Google-9.** When more than one section claims the same Google Group, sync changes nobody's membership in it.
+- **Google-9.** If more than one section claims a Google Group, report an error and leave its membership unchanged.
 - **Google-10.** If a section cannot say who should have Drive access, sync may still add people but removes and lowers nobody.
 - **Google-11.** A Drive role raised by hand is extra access: AddAndRemove lowers it to the claimed level.
 - **Google-12.** Access inherited from a parent folder is never removed or lowered at the child folder, unless that folder is restricted (Google-13).
-- **Google-13.** A linked folder marked as restricted stays closed to access inherited from its parent; the daily job closes it again and audits the repair.
+- **Google-13.** Restricted folders do not inherit access from their parent. The daily job flags any drift and repairs it when the sync mode allows removals.
 
 **Google identity**
 
@@ -59,7 +59,7 @@ Google keeps the association's Google Workspace in step with who is in which tea
 
 - **Google-23.** Erasing a person first suspends every verified @nobodies.team mailbox on their account, and stops if one cannot be suspended, so the erasure can be retried.
 - **Google-24.** Erasing an account that was merged away never touches the surviving account's mailboxes or sync history.
-- **Google-25.** The personal-data export contains the member's Google identity and every sync-log entry about them, including those from accounts merged into theirs; erasure deletes both.
+- **Google-25.** A personal data export includes the member’s Google identity and sync-log entries about them, and erasure deletes both.
 - **Google-26.** Without Google credentials, sync changes nothing and records nothing as synced; queued work waits.
 - **Google-27.** A translation request returns a text for every input or fails as a whole.
 

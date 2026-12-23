@@ -61,7 +61,7 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 - **Search-3.** Searching by id may find a camp or rota the searcher cannot open; a hidden team is found by its id only by Teams Admin, Board and Admin.
 - **Search-4.** Every match is listed; no list is cut off.
 - **Search-5.** Less than two characters searches nothing and shows a hint.
-- **Search-6.** A failed search says so, and never looks like a search without results.
+- **Search-6.** Search follows the [shared rule for unavailable data](../../../../docs/architecture/design-rules.md#unavailable-data).
 - **Search-7.** The agent tool returns only the kind, name and id of each match, never which private detail matched.
 
 ## Actors & Roles

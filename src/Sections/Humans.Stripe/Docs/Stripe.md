@@ -31,8 +31,8 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 ### Answers
 
 - **Stripe-6.** A Stripe message about a payment is believed only if its signature is valid and it is complete.
-- **Stripe-7.** "Stripe could not be read" is never reported as "there is nothing there".
-- **Stripe-8.** A fee that is unknown stays unknown; it is never shown as zero.
+- **Stripe-7.** Stripe reads follow the [shared rule for unavailable data](../../../../docs/architecture/design-rules.md#unavailable-data).
+- **Stripe-8.** A fee Stripe cannot confirm is reported as unknown.
 - **Stripe-9.** A fee that cannot be read never holds up a paid order.
 
 ### The copy

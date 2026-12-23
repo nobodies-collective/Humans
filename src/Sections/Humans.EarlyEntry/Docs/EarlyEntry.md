@@ -38,11 +38,11 @@ Early Entry answers one question: may this human enter the site before the gates
 ## Invariants
 
 - **EarlyEntry-1.** Only a human with the early entry roster permission can see everyone's early entry; managing early entry for one team does not open it.
-- **EarlyEntry-2.** Only an Early Entry Admin or Admin can download the roster, and every download is audited.
+- **EarlyEntry-2.** Only an Early Entry Admin or Admin can download the roster.
 - **EarlyEntry-3.** The page shows burner names and legal names; the download holds burner names only.
 - **EarlyEntry-4.** A human with early entry from several sources may enter from the earliest date, and every source is listed.
 - **EarlyEntry-5.** Working a build shift gives early entry from the day before the human's first confirmed build shift.
-- **EarlyEntry-6.** Early entry through a camp names that camp only to people who may see where the member camps; to others it says just "Camp".
+- **EarlyEntry-8.** Anyone who can see an early entry grant can see which camp gave it.
 - **EarlyEntry-7.** Members see their own early entry on their own profile, with or without a ticket.
 
 ## Actors & Roles

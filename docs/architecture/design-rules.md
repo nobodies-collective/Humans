@@ -18,6 +18,36 @@
 
 Each rule states the constraint, why it exists, and what enforces it. Where enforcement is review only, it says so. Cite a rule by its heading, not by position.
 
+## Application-wide invariants
+
+- Each section owns its data. Other sections use its published contracts.
+- Anything shown about a secret setting must keep the secret safe. Pick a display pattern appropriate to the setting.
+- Ordinary actions need no special handling for two people clicking at the same time.
+
+### Account access
+
+- Only Active accounts can use the full app. A role, membership tier or consent review verdict cannot bypass this requirement.
+
+### Required form values
+
+- Reject a form when a required value is missing. Never fill in that value with a default.
+
+### Unavailable data
+
+- Say when data could not be loaded or the results are incomplete. Never display unavailable data as zero or as an empty result. See [the rule on stale data](../../memory/architecture/no-fallback-to-stale-data.md).
+
+### Audit
+
+- Audit changes made by automation or by admins on a member’s behalf.
+- Anyone who can see the original data can see its audit history.
+- Write the audit entry after saving the change.
+- A failed audit write never blocks or undoes a change. Log the failure. See [Audit](../../src/Sections/Humans.Audit/Docs/Audit.md#invariants).
+
+### Personal data
+
+- When a feature stores personal data, include it in export and erasure. Both cover the person’s account and every account merged into it. Apply the consent gate where required. See [GDPR](../../src/Sections/Humans.Gdpr/Docs/Gdpr.md#invariants).
+- Use the narrowest role for a bulk export or download of personal data. Record the actor, the data exported and the row count in the audit log. See [the bulk export rule](../../memory/code/data-exports-are-audited.md).
+
 ## Layers and projects
 
 Three kinds of project exist — `src/Humans.Base` (the base), `src/Sections/Humans.<Section>[.Contracts]` (the sections, some with a paired `.Contracts` leaf), and `src/Humans.Web` (the Shell). A section may reference the base and other sections; nothing may reference the Shell.
@@ -170,7 +200,7 @@ Not every crosscut belongs in a decorator. The decorator pattern works only for 
 | **Authorization** | **In-service** (`Require…` / `Can…`), in front of the cache | Needs the caller + resource context |
 | **Transactions / unit of work** | **In-repository method** | One repository method = one `SaveChangesAsync` |
 
-**Audit is in-service and called after the business save.** A decorator wrapping `SuspendAsync(userId)` knows neither the actor nor the old state nor whether this was a name edit or a suspension, so the service calls `IAuditLogService.LogAsync(...)` itself. Audit commits separately from the business change and is best-effort: an audit failure never fails the business operation. Therefore call audit *after* the save (a business rollback never leaves a ghost audit row), never expect audit to roll back with a later business step, and never call `SaveChangesAsync` to flush it. How the audit crosscut persists its rows is Audit's business ([`Audit.md`](../../src/Sections/Humans.Audit/Docs/Audit.md)); which actions a section writes is declared by that section.
+**Audit is in-service and called after the business save.** A decorator wrapping `SuspendAsync(userId)` knows neither the actor nor the old state nor whether this was a name edit or a suspension, so the service calls `IAuditLogService.LogAsync(...)` itself. Audit commits separately from the business change. Follow the [shared audit rules](#audit). Call audit *after* the save (a business rollback never leaves a ghost audit row), never expect audit to roll back with a later business step, and never call `SaveChangesAsync` to flush it. How the audit crosscut persists its rows is Audit's business ([`Audit.md`](../../src/Sections/Humans.Audit/Docs/Audit.md)); which actions a section writes is declared by that section.
 
 ```csharp
 public async Task SuspendAsync(Guid userId, Guid actorId, string reason, CancellationToken ct)

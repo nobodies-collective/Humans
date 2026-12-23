@@ -30,7 +30,7 @@ Expenses gets members their money back. A member who paid for something, or who 
 - **Expenses-1.** A report pays the lower of its accepted total and its cap; without a cap, it pays the accepted total.
 - **Expenses-2.** The accepted total is the sum of the report's own lines that no reviewer has declined; proof rows never count toward it.
 - **Expenses-3.** Only a reviewer's decision sets the cap: the figure on the endorse or approve form replaces the old one, and a blank clears it (for pre-approved reports see Expenses-33).
-- **Expenses-4.** A rejection keeps the cap, so it stays on the returned draft until the next endorsement or approval, or a resubmission under Expenses-33, replaces it.
+- **Expenses-4.** Rejecting an expense report keeps its spending cap.
 - **Expenses-5.** Line amounts and caps are whole cents between €0.01 and €1,000,000; a fraction of a cent is refused, not rounded.
 - **Expenses-6.** Paid or unpaid is read from the member's creditor account in Holded and is never stamped on the report.
 
@@ -73,7 +73,7 @@ Expenses gets members their money back. A member who paid for something, or who 
 - **Expenses-29.** Once submitted, a report that belongs to a budget year can never move to a different one, neither by an edit nor by an account change at approval.
 - **Expenses-30.** Each accepted line is booked in Holded as one purchase document with its own file; declined lines, proof rows and lines wholly beyond the cap are not booked.
 - **Expenses-31.** The cap is spent in line order: each line books in full until the money runs out, and the line it runs out on is booked at its receipt amount with a negative adjustment line.
-- **Expenses-32.** A failed booking stays visible to finance admins until it goes through, and a retry resumes from what Holded already confirmed, so no line is booked and no file uploaded twice.
+- **Expenses-32.** Duplicate expense bookings in Holded are corrected when found.
 
 ### Pre-approvals
 

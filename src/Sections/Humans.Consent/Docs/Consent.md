@@ -61,7 +61,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 - **Consent-22.** Signatures survive the erasure of an account, as proof that the consent was given (GDPR Articles 7(1) and 17(3)(e)).
 - **Consent-23.** Erasing an account blanks the review's notes and rejection reason, keeps its verdict, dates and reviewer, and deletes the reminder stamp.
-- **Consent-24.** A data export holds the person's signatures, review and reminder dates from every account merged into theirs.
+- **Consent-24.** A personal data export includes the person’s signatures, review and reminder dates.
 
 ## Actors & Roles
 

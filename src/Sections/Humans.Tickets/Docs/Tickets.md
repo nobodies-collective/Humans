@@ -63,7 +63,8 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 
 ### Tickets and the gate
 
-- **Tickets-26.** The gate admits only valid tickets Humans issued. A ticket in resale, and any attached to it, is refused while it can still sell.
+- **Tickets-26.** The gate admits only valid tickets issued by Humans.
+- **Tickets-43.** A ticket in resale cannot be used until it is taken off the market.
 - **Tickets-27.** A holder never renames a ticket. The ticketing team can correct the holder's legal name, or move a full price ticket with nothing attached to it to another person who holds none.
 - **Tickets-28.** A companion ticket is free, one per adult ticket, within capacity, approved by the ticketing team, never resold alone, and voided with the adult's.
 - **Tickets-29.** Only an Admin override restores a voided ticket, moves a reduced price ticket, or issues a companion ticket past capacity; each needs a reason and is audited.
@@ -78,7 +79,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-35.** An account deletion waits while its owner holds a ticket, until the post-event hold after the event has passed.
 - **Tickets-36.** Erasing a member removes their data at the payment platform first, and stops if that fails. It then voids their tickets, withdraws their offers and removes names and emails, their children's included; amounts, dates and participation stay.
 - **Tickets-37.** After the post-event hold, the platform is asked to erase what it still keeps about the event's buyers.
-- **Tickets-38.** Every download of buyers, attendees or donors is audited with who took it and how many rows.
+- **Tickets-38.** Buyer, attendee and donor downloads follow the [shared bulk export rule](../../../../docs/architecture/design-rules.md#personal-data).
 
 ### Participation and reports
 

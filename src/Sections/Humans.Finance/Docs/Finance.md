@@ -54,8 +54,8 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 - **Finance-11.** A creditor account, and the Holded contact behind it, belongs to at most one member, counting merged accounts as one; if Holded itself assigns a clash, nobody on that account can be paid until a finance admin settles it.
 - **Finance-12.** Only accounts 40000000 to 41999999 can be linked to a member or paid.
-- **Finance-13.** The account a member is shown on and paid from is the one their linked Holded contact carries, never one guessed from a name or an old number.
-- **Finance-14.** Only a finance admin can move a member's link to a different creditor account; if Holded reports a different one, it is flagged and audited, not followed.
+- **Finance-13.** A member has a linked Holded account if they have an expense report or another reason to have one.
+- **Finance-14.** Only a finance admin can change which Holded account a member is linked to. If Holded reports a different account, flag it for Finance to review.
 - **Finance-15.** Unbinding a member removes the whole link, and a later expense push never links them to another member's contact again.
 - **Finance-16.** A merge gives the archived account's creditor link to the surviving account only if that has none; if both have one, both stay for a finance admin to settle.
 

@@ -24,13 +24,13 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 ## Invariants
 
 - **Debug-1.** Only Board and Admin can open a Debug page, and only Admin can change anything there.
-- **Debug-2.** A secret setting is never shown in full: at most its first four characters, and nothing of a value that short.
+- **Debug-2.** Secret settings follow the [application-wide display rule](../../../../docs/architecture/design-rules.md#application-wide-invariants).
 - **Debug-3.** The two addresses open to everyone show only names of database changes and counts, never anything about a member.
 - **Debug-4.** A backfill shows every row it would change before an Admin applies it, and each one applied is audited.
 - **Debug-5.** Visitor statistics hold no user, address or other way to recognise a visitor.
 - **Debug-6.** The error list, which does hold addresses and signed-in users, is kept in memory only and never saved.
 - **Debug-7.** The community figures are counts; no names, addresses or lists of people reach the browser.
-- **Debug-8.** When a figure behind the community numbers cannot be read, the whole card says so, so that nobody plans on numbers that are wrong.
+- **Debug-8.** If a figure behind the community numbers cannot be read, the whole card says so.
 
 ## Actors & Roles
 
