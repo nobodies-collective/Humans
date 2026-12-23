@@ -1,6 +1,6 @@
 # Debt sweep — 2026-12-23
 
-Ledger: 10 → 8 open rows. Closed CAL-9, CAL-10; added none.
+Ledger: 10 → 7 open rows. Closed CAL-9, CAL-10, CAL-11; added none.
 
 ## Round 1 — Calendar owner selection
 
@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: none. Substantive fixes: 2. No rung-14 work or reverts.
+Hygiene: none. Substantive fixes: 3. No rung-14 work or reverts.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -47,3 +47,22 @@ Validation: all four regression cases failed before the production change;
 Ledger YAML parsing and diff checks passed; read-only review accepted.
 Updated the invariant and health document's removed validator reference.
 Commit: `fix(calendar): restore occurrences after clearing overrides (CAL-10)`.
+
+## Round 3 — Upcoming personal calendar series
+
+CAL-11: my_calendar now includes a recurring series only when Calendar's existing
+recurrence helper finds an occurrence overlapping the requested window. Ended
+COUNT/UNTIL series, future series and sparse series with no occurrence in the
+window are excluded; overlapping ongoing occurrences remain. Each qualifying
+series still appears once with its original rule and time zone.
+
+Discovery covered Calendar's recurrence checks, Workgroups' contributor and all
+feed-item consumers. The community calendar already expands to its window;
+subscription feeds and the admin feed inventory intentionally show whole series.
+Scanner reads only Shifts items. No compatible sibling correction was excluded.
+Remaining ledger rows concern distinct corrections for later rounds.
+
+Validation: the updated MCP regression failed before the production fix;
+439 Calendar tests passed after it. Ledger YAML parsing and diff checks passed.
+No public contract, schema, localization or authorization change.
+Commit: `fix(calendar): filter personal series by upcoming occurrences (CAL-11)`.

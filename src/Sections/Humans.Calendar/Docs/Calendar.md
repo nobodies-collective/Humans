@@ -86,6 +86,8 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 **Owning services:** `CalendarService` (events), `CachingCalendarService` (cache in front of it), `CalendarFeedTokenService` (feed addresses, export, erasure, merge), `ICalFeedService` (builds the feed)
 **Owned tables:** `calendar_events`, `calendar_event_exceptions`, `calendar_feed_tokens`
+The `my_calendar` tool lists commitments in the requested upcoming window. A repeating series appears once, with its rule, only when an occurrence overlaps that window.
+
 **Caching:** every event that is not deleted, with its changed occurrences, is held in memory; changing an occurrence refreshes its event.
 
 | Public interface | For |
