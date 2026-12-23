@@ -796,7 +796,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var image = added.Image!;
         image.Label.Should().Be("kitchen setup");
         image.Url.Should().MatchRegex($"^/uploads/teams/{team.Id}/kitchen-setup-[0-9a-f]{{32}}\\.jpg$");
-        SanitizedMarkdownRenderer.Render($"![{image.Label}]({image.Url})").Should().Contain($"src=\"{image.Url}\"");
+        SanitizedMarkdownRenderer.Render($"![{image.Label}]({image.Url})", allowUploadedImages: true).Should().Contain($"src=\"{image.Url}\"");
         _files.Files[image.Url.TrimStart('/')].Should().Equal(1, 2, 3);
         (await service.GetPageImagesAsync(team.Id)).Should().Equal(image);
         (await service.GetPageImagesAsync(other.Id)).Should().BeEmpty();

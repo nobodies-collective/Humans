@@ -14,8 +14,12 @@ public static partial class SanitizedMarkdownRenderer
         .UseSoftlineBreakAsHardlineBreak()
         .Build();
 
-    /// <summary>Renders Markdown, applies optional HTML composition, then sanitizes the complete result.</summary>
-    public static string Render(string? markdown, bool allowImages = true, Func<string, string>? transformHtml = null)
+    /// <summary>
+    /// Renders Markdown, applies optional HTML composition, then sanitizes the complete result. Pass
+    /// <paramref name="allowUploadedImages"/> for pages only: a mail client can't load a <c>/uploads</c> picture.
+    /// </summary>
+    public static string Render(string? markdown, bool allowImages = true, Func<string, string>? transformHtml = null,
+        bool allowUploadedImages = false)
     {
         if (string.IsNullOrWhiteSpace(markdown))
         {
@@ -56,7 +60,7 @@ public static partial class SanitizedMarkdownRenderer
         }
         else
         {
-            // Image sources are HTTPS or a picture uploaded here; links retain the sanitizer's broader URL allowance.
+            // Image sources require HTTPS, or an upload where the caller allows it; links retain the sanitizer's broader URL allowance.
             sanitizer.FilterUrl += (_, e) =>
             {
                 if (!string.Equals(e.Tag.TagName, "IMG", StringComparison.OrdinalIgnoreCase))
@@ -66,7 +70,7 @@ public static partial class SanitizedMarkdownRenderer
 
                 if (e.SanitizedUrl is null
                     || (!e.SanitizedUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-                        && !UploadedImageRegex().IsMatch(e.SanitizedUrl)))
+                        && !(allowUploadedImages && UploadedImageRegex().IsMatch(e.SanitizedUrl))))
                 {
                     e.SanitizedUrl = null;
                 }
