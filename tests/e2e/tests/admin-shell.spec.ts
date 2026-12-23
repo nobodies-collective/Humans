@@ -52,7 +52,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       {
         label: 'Finance',
         items: [
-          'Overview', 'Statements', 'Cash forecast', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon',
+          'Overview', 'To do', 'Statements', 'Cash forecast', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon',
           'Supplier recon', 'Stripe recon', 'Account map', 'Unmatched docs',
         ],
       },
@@ -133,7 +133,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       {
         label: 'Finance',
         items: [
-          'Overview', 'Statements', 'Cash forecast', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon',
+          'Overview', 'To do', 'Statements', 'Cash forecast', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon',
           'Supplier recon', 'Stripe recon', 'Account map', 'Unmatched docs',
         ],
       },
