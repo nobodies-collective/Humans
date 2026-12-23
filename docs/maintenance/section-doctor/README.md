@@ -422,7 +422,10 @@ header. A ledger entry is prose: no reforge figures, no counts, no line
 numbers.
 
 **Needs-Peter admission test.** An item is admitted only if *two reasonable implementers would do
-different things* **and** *the choice sits inside this section*. One obvious answer: do it. Choice
+different things*, *the choice sits inside this section* **and** *it rests on evidence*: a report, a
+log or audit entry, or a decision that blocks work in hand, named in the item. A gap found only by
+reading the code, with no sign that anyone has met it, is never a question: settle it or drop it.
+One obvious answer: do it. Choice
 in another section: that section's ledger. A finding, not a fork: the findings list. A lesson about this
 skill: never (see "When the skill is wrong").
 
