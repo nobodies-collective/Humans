@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Base.Extensions;
 using Humans.Base.Helpers;
+using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
 using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
@@ -34,6 +35,7 @@ internal sealed class TeamService(
     ISystemRoleService systemRoles,
     ICurrentUserContext caller,
     IServiceProvider serviceProvider,
+    IFileStorage fileStorage,
     IClock clock,
     ILogger<TeamService> logger) : ITeamManagementService, ITeamDemoWrites, ITeamSeeding, IGoogleGroupMembershipSource, IUserMerge, IEarlyEntryProvider
 {
@@ -1835,6 +1837,19 @@ internal sealed class TeamService(
         CancellationToken cancellationToken = default)
     {
         var updatedByUserId = await RequireAsync(TeamsPermissions.Manage, teamId, cancellationToken);
+        return await UpdatePageAsync(teamId, pageContent, callsToAction, isPublicPage, showCoordinatorsOnPublicPage,
+            updatedByUserId, cancellationToken);
+    }
+
+    public async Task<TeamPageUpdateResult> UpdatePageAsync(
+        Guid teamId,
+        string? pageContent,
+        IReadOnlyList<TeamPageCallToActionInput> callsToAction,
+        bool isPublicPage,
+        bool showCoordinatorsOnPublicPage,
+        Guid actorUserId,
+        CancellationToken cancellationToken = default)
+    {
         var normalizedCallsToAction = callsToAction
             .Where(c => !string.IsNullOrWhiteSpace(c.Text) && !string.IsNullOrWhiteSpace(c.Url))
             .Select(c => new CallToAction { Text = c.Text!.Trim(), Url = c.Url!.Trim(), Style = c.Style })
@@ -1866,7 +1881,7 @@ internal sealed class TeamService(
             team.IsPublicPage = isPublicPage;
             team.ShowCoordinatorsOnPublicPage = canBePublic && isPublicPage && showCoordinatorsOnPublicPage;
             team.PageContentUpdatedAt = now;
-            team.PageContentUpdatedByUserId = updatedByUserId;
+            team.PageContentUpdatedByUserId = actorUserId;
             team.UpdatedAt = now;
 
             var conflict = await repo.UpdateTeamAsync(team, cancellationToken);
@@ -1879,21 +1894,107 @@ internal sealed class TeamService(
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamPageContentUpdated, nameof(Team), teamId,
                 $"Team page content updated. Public: {isPublicPage}",
-                updatedByUserId);
+                actorUserId);
 
             return TeamPageUpdateResult.Success();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Failed to update team page for team {TeamId} by user {UserId}", teamId, updatedByUserId);
+            logger.LogError(ex, "Failed to update team page for team {TeamId} by user {UserId}", teamId, actorUserId);
             return new TeamPageUpdateResult(false, null);
         }
 
         TeamPageUpdateResult Refuse(string reason)
         {
-            logger.LogWarning("Team page update rejected for team {TeamId} by user {UserId}: {Reason}", teamId, updatedByUserId, reason);
+            logger.LogWarning("Team page update rejected for team {TeamId} by user {UserId}: {Reason}", teamId, actorUserId, reason);
             return TeamPageUpdateResult.Failed(reason);
         }
+    }
+
+    // Security: the extension decides how the static-file middleware serves the upload.
+    private static readonly HashSet<string> PageImageExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
+    private const long MaxPageImageBytes = 10 * 1024 * 1024;
+    private const int MaxPageImageNameLength = 60;
+
+    public async Task<IReadOnlyList<TeamPageImage>> GetPageImagesAsync(
+        Guid teamId, CancellationToken cancellationToken = default)
+    {
+        await RequireAsync(TeamsPermissions.Manage, teamId, cancellationToken);
+        return await ListPageImagesAsync(teamId, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<TeamPageImage>> ListPageImagesAsync(Guid teamId, CancellationToken cancellationToken) =>
+        [.. (await fileStorage.ListAsync(PageImagePrefix(teamId), cancellationToken))
+            .OrderByDescending(file => file.LastWrittenAt)
+            .Select(file => ToPageImage(file.Key))];
+
+    public async Task<TeamPageImageResult> AddPageImageAsync(
+        Guid teamId, Stream content, string fileName, long length, CancellationToken cancellationToken = default)
+    {
+        var actorUserId = await RequireAsync(TeamsPermissions.Manage, teamId, cancellationToken);
+        return await AddPageImageAsync(teamId, content, fileName, length, actorUserId, cancellationToken);
+    }
+
+    public async Task<TeamPageImageResult> AddPageImageAsync(
+        Guid teamId, Stream content, string fileName, long length, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var name = fileName.Split('/', '\\').Last();
+        var extension = Path.GetExtension(name).ToLowerInvariant();
+        if (!PageImageExtensions.Contains(extension))
+            return Refuse($"{name} isn't a picture this page can show. Use a JPEG, PNG or WebP file.");
+        if (length == 0)
+            return Refuse($"{name} is empty. Choose another file.");
+        if (length > MaxPageImageBytes)
+            return Refuse($"{name} is larger than 10 MB. Choose a smaller version.");
+
+        var slug = SlugHelper.GenerateSlug(Path.GetFileNameWithoutExtension(name));
+        slug = slug[..Math.Min(slug.Length, MaxPageImageNameLength)].Trim('-');
+        if (slug.Length == 0) slug = "image";
+        var key = $"{PageImagePrefix(teamId)}/{slug}-{Guid.NewGuid():N}{extension}";
+
+        await fileStorage.SaveAsync(key, content, cancellationToken);
+        var image = ToPageImage(key);
+        await auditLogService.LogAsync(
+            TeamsAuditActions.TeamPageContentUpdated, nameof(Team), teamId,
+            $"Added image '{image.FileName}' to the team page", actorUserId);
+        return new TeamPageImageResult(image);
+
+        TeamPageImageResult Refuse(string reason)
+        {
+            logger.LogWarning("Page image refused for team {TeamId} by user {UserId}: {Reason}", teamId, actorUserId, reason);
+            return new TeamPageImageResult(null, reason);
+        }
+    }
+
+    public async Task<TeamPageUpdateResult> DeletePageImageAsync(
+        Guid teamId, string fileName, CancellationToken cancellationToken = default)
+    {
+        var actorUserId = await RequireAsync(TeamsPermissions.Manage, teamId, cancellationToken);
+        // Matched against the team's own files, so a posted name never becomes a path.
+        var image = (await ListPageImagesAsync(teamId, cancellationToken))
+            .FirstOrDefault(i => string.Equals(i.FileName, fileName, StringComparison.Ordinal));
+        if (image is null)
+        {
+            logger.LogWarning("Page image to delete not found for team {TeamId} by user {UserId}", teamId, actorUserId);
+            return TeamPageUpdateResult.Failed("That image is already gone. Reload the page to see the current ones.");
+        }
+
+        await fileStorage.DeleteAsync($"{PageImagePrefix(teamId)}/{image.FileName}", cancellationToken);
+        await auditLogService.LogAsync(
+            TeamsAuditActions.TeamPageContentUpdated, nameof(Team), teamId,
+            $"Deleted image '{image.FileName}' from the team page", actorUserId);
+        return TeamPageUpdateResult.Success();
+    }
+
+    private static string PageImagePrefix(Guid teamId) => $"uploads/teams/{teamId}";
+
+    // File names are "{name}-{32 hex digits}{extension}"; the name part doubles as the alt text.
+    private static TeamPageImage ToPageImage(string key)
+    {
+        var fileName = Path.GetFileName(key);
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        return new TeamPageImage(fileName, $"/{key}", stem[..stem.LastIndexOf('-')].Replace('-', ' '));
     }
 
     // Shared by writes and the page projection, so unsafe legacy values never become links.

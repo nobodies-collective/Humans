@@ -15,6 +15,8 @@ internal sealed class TeamsDemoStory(
     private const int CoordinatorCount = 2;
     private const string SensitiveTeamKey = TeamsDemo.TeamKeyPrefix + "consent";
     private const string EarlyEntryTeamKey = TeamsDemo.TeamKeyPrefix + "gate";
+    private const string IllustratedTeamKey = TeamsDemo.TeamKeyPrefix + "site-operations";
+    private const string PageImageName = "site-at-sunrise.webp";
 
     public DemoStoryKey Key => TeamsDemo.StoryKey;
 
@@ -47,6 +49,8 @@ internal sealed class TeamsDemoStory(
             var members = volunteers.Where((_, index) => index % TeamsDemo.Teams.Count == i).Take(size).ToList();
             await StaffAsync(ids[team.Key], members, world.ActorUserId, ct);
         }
+
+        await IllustratePageAsync(ids[IllustratedTeamKey], world.ActorUserId, ct);
     }
 
     public async Task RetireAsync(IDemoWorld world, CancellationToken ct)
@@ -89,6 +93,25 @@ internal sealed class TeamsDemoStory(
         await teams.UpdateTeamAsync(teamId, team.Name, team.Description, team.RequiresApproval, team.IsActive,
             team.ParentTeamId, team.GoogleGroupPrefix, team.CustomSlug, team.HasBudget, team.IsHidden,
             sensitive, team.IsPromotedToDirectory, earlyEntry, ct, actorUserId);
+    }
+
+    private async Task IllustratePageAsync(Guid teamId, Guid actorUserId, CancellationToken ct)
+    {
+        var team = await teamReads.GetTeamAsync(teamId, ct)
+            ?? throw new InvalidOperationException($"Demo team {teamId} vanished before its page was written.");
+        if (team.PageContent is not null) return;
+
+        await using var picture = typeof(TeamsDemoStory).Assembly.GetManifestResourceStream(PageImageName)
+            ?? throw new InvalidOperationException($"Embedded demo picture {PageImageName} is missing.");
+        var added = await demoWrites.AddPageImageAsync(teamId, picture, PageImageName, picture.Length, actorUserId, ct);
+        if (added.Image is not { } image)
+            throw new InvalidOperationException($"Could not add a demo picture to '{team.Name}': {added.ErrorMessage}");
+
+        var written = await demoWrites.UpdatePageAsync(teamId,
+            $"We look after the site from the first stake to the last sweep.\n\n![{image.Label}]({image.Url})",
+            [], team.IsPublicPage, team.ShowCoordinatorsOnPublicPage, actorUserId, ct);
+        if (!written.Succeeded)
+            throw new InvalidOperationException($"Could not write the demo page of '{team.Name}': {written.ErrorMessage}");
     }
 
     private async Task StaffAsync(Guid teamId, IReadOnlyList<Guid> members, Guid actorUserId, CancellationToken ct)

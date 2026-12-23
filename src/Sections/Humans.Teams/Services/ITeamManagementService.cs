@@ -22,6 +22,12 @@ internal sealed record TeamPageUpdateResult(bool Succeeded, string? ErrorMessage
     public static TeamPageUpdateResult Failed(string message) => new(false, message);
 }
 
+/// <summary>An uploaded picture of a team page. <paramref name="Label"/> is the name it was uploaded under, as words.</summary>
+internal sealed record TeamPageImage(string FileName, string Url, string Label);
+
+/// <summary>The stored image, or why it was refused.</summary>
+internal sealed record TeamPageImageResult(TeamPageImage? Image, string? ErrorMessage = null);
+
 internal sealed record AdminTeamSummary(
     Guid Id,
     string Name,
@@ -211,6 +217,16 @@ internal interface ITeamManagementService : ITeamManagement
         bool isPublicPage,
         bool showCoordinatorsOnPublicPage,
         CancellationToken cancellationToken = default);
+
+    /// <summary>The images uploaded for the team's page, newest first.</summary>
+    Task<IReadOnlyList<TeamPageImage>> GetPageImagesAsync(Guid teamId, CancellationToken cancellationToken = default);
+
+    Task<TeamPageImageResult> AddPageImageAsync(
+        Guid teamId, Stream content, string fileName, long length, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes the file; page text that still names it is left as it is.</summary>
+    Task<TeamPageUpdateResult> DeletePageImageAsync(
+        Guid teamId, string fileName, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Seed and migration only: no audit, outbox events or emails. Production changes go through
