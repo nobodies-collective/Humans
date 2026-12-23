@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 7. No rung-14 commits; round 9 records one rejected batch.
+Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 8. One rung-14 commit; round 9 records one rejected batch.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -184,3 +184,32 @@ No substantive fix, contract change or ledger change this round. The report is
 the only committed change. The largest hotspot has been investigated and rejected;
 continue with other rung-14 candidates next round, without retrying this extraction.
 Commit: `docs(debt): record rejected Finance preflight extraction`.
+
+## Round 10 — Explicit Shifts repository mutations
+
+Score: mutationModeParameter — remove add/update mode dispatch from the repository.
+Event settings and rotas now have explicit add/update operations. Shift insertion
+reuses AddShiftsAsync; shift edits use UpdateShiftAsync. Removed EntityMutationMode
+and switched every caller. Rota tag replacement remains a single save with fields:
+null keeps tags, empty clears them, unknown ids are ignored. AddRotasAsync was not
+used for single rota creation because it appends tags, whereas this path replaces
+an existing supplied tag collection. The private replacement helper preserves that
+behavior for both add and update.
+
+The named rule entries for SaveEventSettingsAsync, SaveRotaAsync and SaveShiftAsync
+were each 25 points in IShiftManagementRepository and 25 in ShiftRepository; all
+six entries are removed (150 → 0). Shifts source was unchanged from the start
+baseline through the exact parent; its parent score confirms 150 points for this
+rule and the candidate score confirms none. Reforge measured 145 points removed
+against parent 8eec53803: improved, surface delta 0, suspiciousImprovements empty.
+This is the first rung-14 commit, within the six-batch and 408-point ceilings.
+
+Worth making without scoring: repository callers state the intended persistence
+operation and cannot select the wrong mode. Read-only review accepted the tag,
+child-graph, save and caller semantics. All related mode saves were included;
+no compatible candidate was split. No public contract, schema, user-facing behavior
+or section invariant changed. Internal repository methods fall under D2.
+
+Validation: 1,152 Shifts tests passed; no retired-mode/save references remain.
+YAML and diff checks passed.
+Commit: `refactor(shifts): make repository mutations explicit`.
