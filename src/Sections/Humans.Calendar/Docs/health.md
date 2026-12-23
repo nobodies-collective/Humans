@@ -110,10 +110,10 @@ Rules a member would not see, but a change could break:
    the only prefilter, keeps every entry carrying a changed occurrence.
 4. A timed entry sets the repeat rule and its zone together or not at all: `CalendarEvent.Validate`.
 5. A failed audit write after an entry change never undoes or hides it. Audit logs the failure and
-   does not throw; `CalendarService.LogCommittedMutationAsync` catches anything else.
+   does not throw; `CalendarService.LogCommittedMutationAsync` delegates that handling to Audit.
 6. One exception row per occurrence identity: the unique indexes in
-   `CalendarEventExceptionConfiguration.cs#Configure`. A row either cancels or overrides something:
-   `CalendarEventException.Validate`.
+   `CalendarEventExceptionConfiguration.cs#Configure`. A row either cancels or overrides something;
+   `CalendarRepository.UpsertExceptionAsync` removes it when `CalendarEventException.HasChanges` is false.
 7. Every write leaves the cache agreeing with the database for that entry, and a write that fails
    drops the whole cache: `CachingCalendarService.MutateWithResultAsync`,
    `CachingCalendarService.MutateEventAsync`.
@@ -123,14 +123,14 @@ Rules a member would not see, but a change could break:
 
 ## 5. Seams — specified, not built
 
-- **Putting a changed occurrence back to the series.** The use case says clearing a field returns
-  it to the series; clearing the last one is refused, and a cancelled occurrence
-  appears only in the change history, so no page offers a way to undo either.
 - **Calendar entries in the personal feed.** The halves share no data path; the cached projection
   could carry that traffic if they ever do.
 
 ## 6. Deliberately not done
 
+- **A page that lists cancelled occurrences to restore.** A one-off entry covers a date cancelled by
+  mistake. Saving a cancelled occurrence's edit form blank does restore it (Calendar-16), but no page
+  links there.
 - **Resource-based authorization on calendar entries.** Open by design; the audit log is the
   control. Not an unfinished gate.
 - **An FK or nav from an entry to its team.** Cross-section constraints are not used; the

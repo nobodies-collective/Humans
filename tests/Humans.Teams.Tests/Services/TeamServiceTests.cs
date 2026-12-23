@@ -69,7 +69,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
             .With(_emailService).With(TestTeamsEmails.Create()).Build();
         var notices = new TeamService(Substitute.For<ITeamRepository>(), Substitute.For<IAuditLogService>(), Notifier,
-            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, Clock, NullLogger<TeamService>.Instance);
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, new InMemoryFileStorage(), Clock, NullLogger<TeamService>.Instance);
         switch (notice)
         {
             case CanonicalNotice.JoinRequest: await notices.SendTeamJoinRequestSubmittedNotificationAsync(team, source, CancellationToken.None); break;
@@ -96,7 +96,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
             .With(_emailService).With(TestTeamsEmails.Create()).Build();
         var service = new TeamService(Substitute.For<ITeamRepository>(), AuditLog, Notifier,
-            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, Clock, NullLogger<TeamService>.Instance);
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, new InMemoryFileStorage(), Clock, NullLogger<TeamService>.Instance);
         var team = new Team { Id = Guid.NewGuid(), Name = "Team", Slug = "team" };
 
         await service.SendAddedToTeamEmailAsync(id, team, CancellationToken.None);
@@ -108,6 +108,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
     private readonly TeamService _service;
     private readonly ITeamManagementService _teamCache = Substitute.For<ITeamManagementService>();
+    private readonly InMemoryFileStorage _files = new();
     private readonly TeamPageService _pages;
     private readonly IUserService _userService;
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
@@ -181,6 +182,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             systemRoleService,
             _caller,
             serviceProvider,
+            _files,
             Clock,
             NullLogger<TeamService>.Instance);
         _pages = new TeamPageService(
@@ -261,6 +263,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var preserved = (await cached.GetTeamAsync(unrelated.Id))!;
         preserved.Members.Select(member => member.UserId).Should().BeEquivalentTo<Guid>(occupied ? [originalMember.Id] : []);
         preserved.Description.Should().Be("Operator-created team");
+
+        var illustrated = (await cached.GetTeamAsync(made[TeamsDemo.TeamKeyPrefix + "site-operations"]))!;
+        illustrated.PageContent.Should().Contain($"/{_files.Files.Keys.Should().ContainSingle().Which})");
 
         await story.RetireAsync(world, CancellationToken.None);
 
@@ -777,6 +782,80 @@ public sealed class TeamServiceTests : TeamsTestHarness
         stored.ShowCoordinatorsOnPublicPage.Should().BeTrue();
     }
 
+    [HumansFact]
+    public async Task AddPageImageAsync_Picture_IsStoredForItsTeam()
+    {
+        var team = SeedTeam("Alpha");
+        var other = SeedTeam("Beta");
+        await SaveAllAsync();
+        var adminId = SeedAdminId();
+        var service = _service.As(_caller, adminId);
+
+        var added = await service.AddPageImageAsync(team.Id, new MemoryStream([1, 2, 3]), "C:\\photos\\Kitchen Setup.JPG", 3);
+
+        var image = added.Image!;
+        image.Label.Should().Be("kitchen setup");
+        image.Url.Should().MatchRegex($"^/uploads/teams/{team.Id}/kitchen-setup-[0-9a-f]{{32}}\\.jpg$");
+        SanitizedMarkdownRenderer.Render($"![{image.Label}]({image.Url})", allowUploadedImages: true).Should().Contain($"src=\"{image.Url}\"");
+        _files.Files[image.Url.TrimStart('/')].Should().Equal(1, 2, 3);
+        (await service.GetPageImagesAsync(team.Id)).Should().Equal(image);
+        (await service.GetPageImagesAsync(other.Id)).Should().BeEmpty();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamPageContentUpdated, nameof(Team), team.Id,
+            $"Added image '{image.FileName}' to the team page", adminId);
+    }
+
+    [HumansTheory]
+    [InlineData("page.html", 3, "Use a JPEG, PNG or WebP file.")]
+    [InlineData("drawing.svg", 3, "Use a JPEG, PNG or WebP file.")]
+    [InlineData("photo.jpg", 0, "is empty")]
+    [InlineData("photo.jpg", 10 * 1024 * 1024 + 1, "larger than 10 MB")]
+    public async Task AddPageImageAsync_UnusableFile_IsRefusedUnstored(string fileName, long length, string reason)
+    {
+        var team = SeedTeam("Alpha");
+        await SaveAllAsync();
+
+        var added = await _service.As(_caller, SeedAdminId()).AddPageImageAsync(team.Id, new MemoryStream([1]), fileName, length);
+
+        added.Image.Should().BeNull();
+        added.ErrorMessage.Should().Contain(reason);
+        _files.Files.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task DeletePageImageAsync_OnlyDeletesTheTeamsOwnImage()
+    {
+        var team = SeedTeam("Alpha");
+        var other = SeedTeam("Beta");
+        await SaveAllAsync();
+        var adminId = SeedAdminId();
+        var service = _service.As(_caller, adminId);
+        var image = (await service.AddPageImageAsync(team.Id, new MemoryStream([1]), "a.png", 1)).Image!;
+
+        (await service.DeletePageImageAsync(other.Id, image.FileName)).Succeeded.Should().BeFalse();
+        (await service.DeletePageImageAsync(other.Id, $"../{team.Id}/{image.FileName}")).Succeeded.Should().BeFalse();
+        _files.Files.Should().ContainSingle();
+
+        (await service.DeletePageImageAsync(team.Id, image.FileName)).Succeeded.Should().BeTrue();
+        _files.Files.Should().BeEmpty();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamPageContentUpdated, nameof(Team), team.Id,
+            $"Deleted image '{image.FileName}' from the team page", adminId);
+    }
+
+    [HumansFact]
+    public async Task PageImages_CallerWithoutManage_IsDenied()
+    {
+        var team = SeedTeam("Alpha");
+        await SaveAllAsync();
+        var board = Guid.NewGuid();
+        SeedSystemRole(board, RoleNames.Board, Clock.GetCurrentInstant() - Duration.FromDays(1));
+        var service = _service.As(_caller, board);
+
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.GetPageImagesAsync(team.Id));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.AddPageImageAsync(team.Id, new MemoryStream([1]), "a.png", 1));
+        await Assert.ThrowsAsync<AccessDeniedException>(() => service.DeletePageImageAsync(team.Id, "a.png"));
+        _files.Files.Should().BeEmpty();
+    }
+
     [HumansTheory]
     [InlineData("javascript:alert(1)", false)]
     [InlineData("java\nscript:alert(1)", false)]
@@ -830,7 +909,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var service = new TeamService(
             repo, Substitute.For<IAuditLogService>(), Notifier,
             Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller,
-            new ServiceLocatorBuilder().Build(), Clock, NullLogger<TeamService>.Instance);
+            new ServiceLocatorBuilder().Build(), new InMemoryFileStorage(), Clock, NullLogger<TeamService>.Instance);
 
         var result = await service.As(_caller, Guid.NewGuid()).UpdateTeamPageContentAsync(
             team.Id, "Welcome", [], true, false);
@@ -1503,7 +1582,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         var provider = new ServiceLocatorBuilder().Build();
         TeamService NewService() => new(repository, AuditLog, Notifier,
-            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller, provider, Clock,
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller, provider, new InMemoryFileStorage(),
+            Clock,
             NullLogger<TeamService>.Instance);
         var userId = Guid.NewGuid();
         var first = NewService().As(_caller, userId).JoinTeamAsync(team.Id, "Pick me", CancellationToken.None);

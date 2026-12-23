@@ -7,7 +7,7 @@ using Humans.Users.Contracts;
 
 namespace Humans.Calendar.Controllers;
 
-/// <summary>Every failure is a plain 404: no oracle telling an unknown user from a wrong token.</summary>
+/// <summary>Unavailable users and wrong tokens share a plain 404; feed-building failures return 500.</summary>
 [ApiController]
 [Route("api/ical")]
 internal sealed class ICalFeedApiController(

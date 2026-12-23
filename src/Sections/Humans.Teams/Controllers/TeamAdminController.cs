@@ -287,6 +287,7 @@ internal sealed class TeamAdminController(
             CanBePublic = team.CanBePublic,
             PageContent = team.PageContent,
             CallsToAction = ctas,
+            Images = await _teamService.GetPageImagesAsync(team.Id),
         };
 
         return View(viewModel);
@@ -324,6 +325,36 @@ internal sealed class TeamAdminController(
         await PopulateEditTeamPageModelAsync(model, team);
         return View(model);
     }
+
+    // Called by the editor's script, so text typed but not yet saved survives: the updated list, or 400 with the reason.
+    [HttpPost("PageImages/Add")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(11 * 1024 * 1024)] // One 10 MB image plus multipart overhead; service enforces the image cap.
+    public async Task<IActionResult> AddPageImage(string slug, IFormFile file)
+    {
+        var (teamError, _, team) = await ResolveTeamManagementAsync(slug);
+        if (teamError is not null)
+            return teamError;
+
+        await using var content = file.OpenReadStream();
+        var result = await _teamService.AddPageImageAsync(team.Id, content, file.FileName, file.Length);
+        return result.ErrorMessage is { } reason ? BadRequest(reason) : await PageImagesAsync(team.Id);
+    }
+
+    [HttpPost("PageImages/Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeletePageImage(string slug, string fileName)
+    {
+        var (teamError, _, team) = await ResolveTeamManagementAsync(slug);
+        if (teamError is not null)
+            return teamError;
+
+        var result = await _teamService.DeletePageImageAsync(team.Id, fileName);
+        return result.Succeeded ? await PageImagesAsync(team.Id) : BadRequest(result.ErrorMessage);
+    }
+
+    private async Task<IActionResult> PageImagesAsync(Guid teamId) =>
+        PartialView("_PageImages", await _teamService.GetPageImagesAsync(teamId));
 
     [HttpGet("EarlyEntry")]
     public async Task<IActionResult> EarlyEntry(string slug)
@@ -523,6 +554,7 @@ internal sealed class TeamAdminController(
         model.Slug = team.Slug;
         model.TeamName = await GetTeamDisplayNameAsync(team);
         model.CanBePublic = team.CanBePublic;
+        model.Images = await _teamService.GetPageImagesAsync(team.Id);
     }
 
     private async Task<string> GetTeamDisplayNameAsync(TeamInfo team)

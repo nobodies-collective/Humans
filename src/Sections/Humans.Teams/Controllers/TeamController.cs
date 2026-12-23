@@ -68,7 +68,7 @@ internal sealed class TeamController(
         string? pageContentHtml = null;
         if (!string.IsNullOrEmpty(team.PageContent))
         {
-            pageContentHtml = SanitizedMarkdownRenderer.Render(team.PageContent);
+            pageContentHtml = SanitizedMarkdownRenderer.Render(team.PageContent, allowUploadedImages: true);
         }
 
         var members = teamPage.Members

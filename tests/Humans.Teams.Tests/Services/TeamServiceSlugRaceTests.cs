@@ -110,6 +110,7 @@ public class TeamServiceSlugRaceTests
                 .With<IGoogleSyncOutboxService>()
                 .With<IGoogleGroupSync>()
                 .Build(),
+            new InMemoryFileStorage(),
             clock,
             NullLogger<TeamService>.Instance);
     }

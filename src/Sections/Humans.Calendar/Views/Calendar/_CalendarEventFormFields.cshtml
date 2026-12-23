@@ -7,6 +7,10 @@
     <label asp-for="OwningTeamId" class="form-label">@Localizer["Calendar_OwningTeam"]</label>
     <select asp-for="OwningTeamId" class="form-select"
             asp-items="@(Model.TeamOptions.Select(t => new SelectListItem(t.Name, t.Id.ToString())))">
+        @if (!Model.TeamOptions.Any(t => t.Id == Model.OwningTeamId))
+        {
+            <option value="@Model.OwningTeamId">@Localizer["Calendar_OwningTeamUnavailable"]</option>
+        }
     </select>
     <span asp-validation-for="OwningTeamId" class="text-danger small"></span>
 </div>

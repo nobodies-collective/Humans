@@ -349,6 +349,35 @@ internal sealed class CachingTeamService(
             teamId, pageContent, callsToAction, isPublicPage,
             showCoordinatorsOnPublicPage, cancellationToken));
 
+    public Task<TeamPageUpdateResult> UpdatePageAsync(
+        Guid teamId,
+        string? pageContent,
+        IReadOnlyList<TeamPageCallToActionInput> callsToAction,
+        bool isPublicPage,
+        bool showCoordinatorsOnPublicPage,
+        Guid actorUserId,
+        CancellationToken cancellationToken = default) =>
+        MutateAsync(inner => ((ITeamDemoWrites)inner).UpdatePageAsync(
+            teamId, pageContent, callsToAction, isPublicPage,
+            showCoordinatorsOnPublicPage, actorUserId, cancellationToken));
+
+    // Page images are files, not part of the cached team graph.
+    public Task<IReadOnlyList<TeamPageImage>> GetPageImagesAsync(Guid teamId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.GetPageImagesAsync(teamId, cancellationToken));
+
+    public Task<TeamPageImageResult> AddPageImageAsync(
+        Guid teamId, Stream content, string fileName, long length, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.AddPageImageAsync(teamId, content, fileName, length, cancellationToken));
+
+    public Task<TeamPageImageResult> AddPageImageAsync(
+        Guid teamId, Stream content, string fileName, long length, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => ((ITeamDemoWrites)inner).AddPageImageAsync(
+            teamId, content, fileName, length, actorUserId, cancellationToken));
+
+    public Task<TeamPageUpdateResult> DeletePageImageAsync(
+        Guid teamId, string fileName, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.DeletePageImageAsync(teamId, fileName, cancellationToken));
+
     public async Task<IReadOnlyList<Guid>> GetUserCoordinatedTeamIdsAsync(
         Guid userId,
         CancellationToken cancellationToken = default)

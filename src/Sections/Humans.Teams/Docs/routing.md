@@ -18,7 +18,7 @@ Who may use them: [authorization](authorization.md). Every route is under `/Team
 | `/{slug}/Join` | The join form |
 | `/{slug}/Members` | Members and open requests |
 | `/{slug}/Roster` | Members with legal names |
-| `/{slug}/EditPage` | The text and calls to action of the team page |
+| `/{slug}/EditPage` | The text, images and calls to action of the team page |
 | `/{slug}/EarlyEntry` | Early-entry grants, only where early entry is on |
 | `/{teamId}/SendMessage/{id}` | A message to a member, sent as the team |
 | `/Summary` | Every team, for administrators |
@@ -31,6 +31,7 @@ Who may use them: [authorization](authorization.md). Every route is under `/Team
 | `/{slug}/Requests/{requestId}/Approve`, `…/Reject` | Decides a request |
 | `/{slug}/Members/Add`, `/{slug}/Members/{userId}/Remove` | Adds or removes a member |
 | `/{slug}/Members/{userId}/ProvisionEmail` | Makes an @nobodies.team account for a member |
+| `/{slug}/PageImages/Add`, `…/Delete` | Adds or deletes an image of the team page |
 | `/{slug}/EarlyEntry/Add`, `…/Edit`, `…/Remove` | Changes the grants |
 | `/{id}/Delete` | Deactivates the team; nothing is deleted |
 | `/{id}/EraseMembers` | Deletes a deactivated team's people data |
