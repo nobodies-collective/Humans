@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Ganss.Xss;
 using Markdig;
 
@@ -6,7 +7,7 @@ namespace Humans.Base.Extensions;
 /// <summary>
 /// Canonical Markdown-to-HTML rendering for authored content displayed by Humans.
 /// </summary>
-public static class SanitizedMarkdownRenderer
+public static partial class SanitizedMarkdownRenderer
 {
     private static readonly MarkdownPipeline MarkdownPipeline = new MarkdownPipelineBuilder()
         .UseAdvancedExtensions()
@@ -39,6 +40,9 @@ public static class SanitizedMarkdownRenderer
                     || !input.HasAttribute("disabled"))
                     input.Remove();
             }
+            // A phone photo is wider than any page.
+            foreach (var image in e.Document.QuerySelectorAll("img"))
+                image.ClassList.Add("img-fluid");
         };
 
         // User Markdown never needs inline CSS, and a style attribute's url(...) (e.g.
@@ -52,7 +56,7 @@ public static class SanitizedMarkdownRenderer
         }
         else
         {
-            // Image sources require HTTPS; links retain the sanitizer's broader URL allowance.
+            // Image sources are HTTPS or a picture uploaded here; links retain the sanitizer's broader URL allowance.
             sanitizer.FilterUrl += (_, e) =>
             {
                 if (!string.Equals(e.Tag.TagName, "IMG", StringComparison.OrdinalIgnoreCase))
@@ -61,7 +65,8 @@ public static class SanitizedMarkdownRenderer
                 }
 
                 if (e.SanitizedUrl is null
-                    || !e.SanitizedUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                    || (!e.SanitizedUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                        && !UploadedImageRegex().IsMatch(e.SanitizedUrl)))
                 {
                     e.SanitizedUrl = null;
                 }
@@ -70,4 +75,8 @@ public static class SanitizedMarkdownRenderer
 
         return sanitizer.Sanitize(rendered);
     }
+
+    // No dot before the extension and no escapes, so "/uploads/../Account/Logout" can't make a page view send a request.
+    [GeneratedRegex(@"\A/uploads(?:/[A-Za-z0-9_-]+)+\.(?:jpe?g|png|webp)\z", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex UploadedImageRegex();
 }

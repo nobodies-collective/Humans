@@ -41,6 +41,7 @@ Teams is how the collective organises people around shared work. It holds who be
 - **Teams-10.** Only Admin, Board and Teams Admin see a hidden team anywhere; its members see their own membership only on their own profile, though its coordinators can open its management pages.
 - **Teams-11.** An anonymous visitor sees departments with a public page, their sub-teams' names in the tree, promoted sub-teams, and coordinators only where the team shows them. They never see members' email addresses.
 - **Teams-12.** Only a department can have a public page.
+- **Teams-22.** Only someone who manages the team sees, adds or deletes the images uploaded for its page. Anyone with an image's link can open the image itself, whoever may see the page.
 - **Teams-13.** Only an Admin marks a team sensitive or removes the mark. Adding or approving someone on a sensitive team asks for confirmation.
 
 **Early entry**
@@ -114,6 +115,7 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 
 **Owning services:** `TeamService` (all team rules, behind `CachingTeamService`), `TeamPageService` (directory, team page, tree, My Teams, visibility), `SystemTeamSyncJob` (system teams), `TeamMessageOptionsProvider` (who may send as which team)
 **Owned tables:** `teams`, `team_members`, `team_join_requests`, `team_join_request_state_history`, `team_early_entry_grants`, and two waiting to be dropped: `team_role_definitions`, `team_role_assignments`
+**Files:** `uploads/teams/{teamId}/`, the page images; no table lists them
 **Caching:** all teams and members in memory, cleared on every write. Pending requests and early-entry grants are read live.
 
 | Public interface | For |

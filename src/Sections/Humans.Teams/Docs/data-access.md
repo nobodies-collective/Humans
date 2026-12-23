@@ -81,6 +81,8 @@ Repository: `ITeamRepository`.
 | TeamEarlyEntryGrants | R/W |
 | GoogleSyncOutboxEvents | W via `IGoogleSyncOutboxService` (not the Teams repo) |
 
+Files: `IFileStorage` under `uploads/teams/{teamId}/` (page images, R/W); the folder is the list.
+
 Cross-section calls via `IAuditLogService`, `INotificationEmitter`,
 `ISystemRoleService` (the caller's Admin and Teams Admin checks); lazy-resolved via `IServiceProvider` for
 cycle-breaking: `IGoogleSyncOutboxService` (transactional outbox appends),
