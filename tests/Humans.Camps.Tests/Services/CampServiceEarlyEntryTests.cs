@@ -370,7 +370,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
     private void SetUserParticipation(Guid userId, Guid? eventSettingsId, ParticipationStatus status) =>
         _tickets.GetParticipationsAsync(userId, Arg.Any<CancellationToken>())
             .Returns([new EventParticipationInfo(
-                userId, eventSettingsId, 2026, status, ParticipationSource.TicketSync, null, null)]);
+                userId, eventSettingsId.GetValueOrDefault(), status, ParticipationSource.TicketSync, null, null)]);
 
     [HumansFact]
     public async Task SetEarlyEntryAsync_RevokeAfterAttending_ReturnsAlreadyEntered()

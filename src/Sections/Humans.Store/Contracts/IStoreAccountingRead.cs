@@ -4,8 +4,8 @@ namespace Humans.Store.Contracts;
 
 /// <summary>
 /// Read-only. Line amounts are the effective prices <c>/Store/Admin/Summary</c> shows, so an order's
-/// <see cref="AccountingOrderLineDto.LineGross"/> rows sum to the summary's total. Orders are selected by persisted
-/// year, not counterparty, so a row whose camp or team is gone is still exported as <c>(unknown camp)</c> /
+/// <see cref="AccountingOrderLineDto.LineGross"/> rows sum to the summary's total. A year covers
+/// every event of that year; orders are selected by their event, not counterparty, so a row whose camp or team is gone is still exported as <c>(unknown camp)</c> /
 /// <c>(unknown team)</c>.
 /// </summary>
 public interface IStoreAccountingRead : IApplicationService

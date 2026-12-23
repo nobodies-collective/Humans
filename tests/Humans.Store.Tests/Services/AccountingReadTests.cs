@@ -46,9 +46,9 @@ public class AccountingReadTests
             new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), Substitute.For<Humans.Holded.Contracts.IHoldedService>(), new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), TestStoreCaller.Create(Caller), Microsoft.Extensions.Logging.Abstractions.NullLogger<CatalogService>.Instance),
             new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), TestStoreCaller.Create(Caller), Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
-        var burn = BurnFixtures.Burn(year: 2026);
+        var burn = StoreTestEvents.Active;
         _settings.GetActiveEventSettings().Returns(burn);
-        _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn]);
+        _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn, StoreTestEvents.LastYear]);
         _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([MakeCampInfo(SeasonId, "Camp Alpha")]);
         _camps.GetCampsForEventAsync(burn.Id, Arg.Any<CancellationToken>()).Returns([MakeCampInfo(SeasonId, "Camp Alpha")]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
@@ -58,7 +58,7 @@ public class AccountingReadTests
         var ice = new Product
         {
             Id = IceId,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             Name = "Ice",
             Description = "x",
             UnitPriceEur = 4m,
@@ -71,7 +71,7 @@ public class AccountingReadTests
         var pallet = new Product
         {
             Id = PalletId,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             Name = "Pallet",
             Description = "x",
             UnitPriceEur = 10m,
@@ -80,7 +80,7 @@ public class AccountingReadTests
             OrderableUntil = new LocalDate(2026, 12, 31),
             IsActive = true,
         };
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([ice, pallet]);
+        _repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns([ice, pallet]);
         _repo.GetAllProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>()).Returns([ice, pallet]);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([ice, pallet]);
@@ -92,7 +92,7 @@ public class AccountingReadTests
         {
             Id = CampOrderId,
             CampSeasonId = SeasonId,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             CounterpartyName = "Alpha SL",
             CounterpartyVatId = "B12345678",
@@ -118,7 +118,7 @@ public class AccountingReadTests
         {
             Id = TeamOrderId,
             TeamId = DeptId,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             Lines = { new OrderLine { Id = Guid.NewGuid(), OrderId = TeamOrderId, ProductId = IceId, Qty = 5, UnitPriceSnapshot = 3m, VatRateSnapshot = 10m } },
         };
@@ -126,8 +126,8 @@ public class AccountingReadTests
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(DeptId)), Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>())
             .Returns([teamOrder]);
 
-        // The export selects by persisted Year, not through the counterparty.
-        _repo.GetOrdersForYearAsync(2026, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        // The export selects by the order's event, not through the counterparty.
+        _repo.GetOrdersForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>())
             .Returns([campOrder, teamOrder]);
     }
 
@@ -234,12 +234,12 @@ public class AccountingReadTests
         {
             Id = orphanId,
             CampSeasonId = Guid.NewGuid(),
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             Lines = { new OrderLine { Id = Guid.NewGuid(), OrderId = orphanId, ProductId = IceId, Qty = 1, UnitPriceSnapshot = 3m, VatRateSnapshot = 10m } },
             Payments = { new Payment { Id = Guid.NewGuid(), OrderId = orphanId, AmountEur = 4.40m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_orphan" } },
         };
-        _repo.GetOrdersForYearAsync(2026, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _repo.GetOrdersForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>())
             .Returns([orphan]);
 
         var line = (await _reader.GetOrderLinesAsync(2026)).Single();
@@ -256,8 +256,9 @@ public class AccountingReadTests
     public async Task Read_EmptyYear_ReturnsNoRows()
     {
         _camps.GetCampsForYearAsync(2025, Arg.Any<CancellationToken>()).Returns([]);
-        _repo.GetAllProductsForYearAsync(2025, Arg.Any<CancellationToken>()).Returns([]);
-        _repo.GetOrdersForYearAsync(2025, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 0), Arg.Any<CancellationToken>())
+            .Returns([]);
+        _repo.GetOrdersForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 0), Arg.Any<CancellationToken>())
             .Returns([]);
 
         (await _reader.GetOrderLinesAsync(2025)).Should().BeEmpty();

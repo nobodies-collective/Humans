@@ -109,7 +109,6 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
             {
                 Id = Guid.NewGuid(),
                 CampSeasonId = seasonId,
-                Year = product.Year,
                 EventSettingsId = product.EventSettingsId,
                 State = OrderState.Open,
                 CreatedAt = orderCreatedAt,
@@ -161,13 +160,12 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
         var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync()).PublicYear;
 
-        if (await storeDb.Products.AnyAsync(p => p.Year == year && p.Name == name))
+        if (await storeDb.Products.AnyAsync(p => p.EventSettingsId == eventId && p.Name == name))
             return year;
 
         storeDb.Products.Add(new Product
         {
             Id = Guid.NewGuid(),
-            Year = year,
             EventSettingsId = eventId,
             Name = name,
             Description = "Description for integration test",

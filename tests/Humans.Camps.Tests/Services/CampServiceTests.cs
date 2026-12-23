@@ -3640,7 +3640,7 @@ public sealed class CampServiceTests : CampsTestHarness
     }
 
     private static EventParticipationInfo MakeTicket(Guid userId) =>
-        new(userId, EventId(2026), 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null);
+        new(userId, EventId(2026), ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null);
 
     private static CampInfo MakeCampWithMember(
         int year, Guid userId, CampMemberStatus status, IReadOnlyList<string> roles)

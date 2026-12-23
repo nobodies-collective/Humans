@@ -62,7 +62,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         SetupCampSettings(year);
         var settings = new CityPlanningSettings
         {
-            Year = year,
             EventSettingsId = EventIdOf(year),
             PlacementOverride = placementOpen ? true : null,
             UpdatedAt = Clock.GetCurrentInstant(),
@@ -586,7 +585,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
         var repo = Substitute.For<ICityPlanningRepository>();
         repo.MutateSettingsAsync(
-                Arg.Any<CityPlanningEventKey>(), Arg.Any<Action<CityPlanningSettings>>(),
+                Arg.Any<Guid>(), Arg.Any<Action<CityPlanningSettings>>(),
                 Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns(async _ =>
             {
@@ -626,7 +625,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
         var repo = Substitute.For<ICityPlanningRepository>();
         repo.MutateSettingsAsync(
-                Arg.Any<CityPlanningEventKey>(), Arg.Any<Action<CityPlanningSettings>>(),
+                Arg.Any<Guid>(), Arg.Any<Action<CityPlanningSettings>>(),
                 Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns(ci =>
             {
@@ -640,7 +639,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         await sut.OpenPlacementAsync(userId, cts.Token);
 
         await repo.Received(1).MutateSettingsAsync(
-            Arg.Any<CityPlanningEventKey>(), Arg.Any<Action<CityPlanningSettings>>(),
+            Arg.Any<Guid>(), Arg.Any<Action<CityPlanningSettings>>(),
             Arg.Any<Instant>(), Arg.Is<CancellationToken>(t => !t.CanBeCanceled));
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningPlacementOpened,
@@ -844,7 +843,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         SetActiveEventYear(2027);
         CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
         {
-            Year = 2027,
             EventSettingsId = EventIdOf(2027),
             PlacementOverride = true,
             UpdatedAt = Clock.GetCurrentInstant(),
@@ -876,7 +874,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         await _sut.OpenPlacementAsync(NewUserId());
 
         var row = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
-        row.Year.Should().Be(2027);
         row.EventSettingsId.Should().Be(EventIdOf(2027));
         row.PlacementOverride.Should().BeTrue();
     }

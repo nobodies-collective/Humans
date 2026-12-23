@@ -317,7 +317,6 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         CityPlanningDb.CityPlanningSettings.AddRange(
             new CityPlanningSettings
             {
-                Year = 2026,
                 EventSettingsId = Event2026,
                 LimitZoneGeoJson = "active boundary",
                 OfficialZonesGeoJson = "active zones",
@@ -325,7 +324,6 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
             },
             new CityPlanningSettings
             {
-                Year = 2025,
                 EventSettingsId = selectedEvent,
                 LimitZoneGeoJson = "selected boundary",
                 OfficialZonesGeoJson = "selected zones",

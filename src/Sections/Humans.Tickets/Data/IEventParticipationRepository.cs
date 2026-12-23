@@ -2,7 +2,6 @@ using Humans.Base.Interfaces.Repositories;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Domain;
 using NodaTime;
-using System.Runtime.InteropServices;
 
 namespace Humans.Tickets.Data;
 
@@ -17,22 +16,22 @@ internal interface IEventParticipationRepository : IRepository
     /// Returns false when refused: Attended with nothing to fill.
     /// </summary>
     Task<bool> UpsertAsync(
-        Guid userId, ParticipationEventKey key, ParticipationStatus status, ParticipationSource source,
+        Guid userId, Guid eventSettingsId, ParticipationStatus status, ParticipationSource source,
         Instant? declaredAt, Instant? checkedInAt, CancellationToken ct = default);
 
     /// <summary>Attended back to Ticketed (TicketSync) with no arrival; false when the record is not Attended.</summary>
-    Task<bool> UndoCheckInAsync(Guid userId, ParticipationEventKey key, CancellationToken ct = default);
+    Task<bool> UndoCheckInAsync(Guid userId, Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>
     /// Deletes only when the source is <paramref name="requiredSource"/> and not Attended.
     /// </summary>
     Task<bool> ClearAsync(
-        Guid userId, ParticipationEventKey key, ParticipationSource requiredSource,
+        Guid userId, Guid eventSettingsId, ParticipationSource requiredSource,
         CancellationToken ct = default);
 
     /// <summary>Skips Attended records. Returns the entries that changed a record.</summary>
     Task<IReadOnlyList<(Guid UserId, ParticipationStatus Status)>> BackfillAsync(
-        ParticipationEventKey key, IReadOnlyList<(Guid UserId, ParticipationStatus Status)> entries,
+        Guid eventSettingsId, IReadOnlyList<(Guid UserId, ParticipationStatus Status)> entries,
         CancellationToken ct = default);
 
     /// <summary>
@@ -43,10 +42,3 @@ internal interface IEventParticipationRepository : IRepository
         Guid sourceUserId, Guid targetUserId,
         CancellationToken ct = default);
 }
-
-/// <summary>
-/// One event's rows: those stamped with <paramref name="EventSettingsId"/>. <paramref name="Year"/> is written on
-/// create.
-/// </summary>
-[StructLayout(LayoutKind.Auto)]
-internal readonly record struct ParticipationEventKey(Guid EventSettingsId, int Year);

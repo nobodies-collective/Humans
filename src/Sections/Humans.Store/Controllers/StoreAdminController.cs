@@ -83,26 +83,6 @@ internal sealed class StoreAdminController(
         return RedirectToAction(nameof(Transfers), new { year });
     }
 
-    [HttpGet("OrderYears")]
-    public async Task<IActionResult> OrderYears()
-    {
-        var report = await storeService.GetOrderYearRepairReportAsync();
-        return View(report);
-    }
-
-    [HttpPost("OrderYears/Repair")]
-    [Authorize(Policy = StorePolicies.Manage)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RepairOrderYears()
-    {
-        var repaired = await storeService.RepairOrderYearsAsync();
-        if (repaired == 0)
-            SetInfo("No resolvable legacy order years remain.");
-        else
-            SetSuccess($"Repaired {repaired} legacy order year(s).");
-        return RedirectToAction(nameof(OrderYears));
-    }
-
     [HttpPost("Payments/RecordMissing")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]

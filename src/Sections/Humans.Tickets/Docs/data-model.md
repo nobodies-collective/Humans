@@ -157,8 +157,7 @@ Ids of members, events and grant programs are scalar: no table has a navigation 
 |----------|------|-------|
 | Id | Guid | PK |
 | UserId | Guid | |
-| EventSettingsId | Guid? | Null only on old rows whose year has no event |
-| Year | int | |
+| EventSettingsId | Guid | |
 | Status | ParticipationStatus? | `NotAttending`, `Ticketed`, `Attended`, `NoShow`. Null reads as unknown |
 | Source | ParticipationSource | `UserDeclared`, `TicketSync` (checkout and the gate), `AdminBackfill` |
 | DeclaredAt | Instant? | |

@@ -24,7 +24,6 @@ Store Admin and Finance Admin look after the catalogue, keep an eye on orders, a
 - **Summary report** (`/Store/Admin/Summary`) — totals by camp and by product for an event (Store Admin, Finance Admin, Admin; Board read-only)
 - **Stripe payments** (`/Store/Admin/Payments`) — reconcile card payments against the ledger and record any that weren't picked up automatically (Store Admin, Finance Admin, Admin; Board read-only)
 - **Team transfers** (`/Store/Admin/Transfers`): book department orders into Holded as internal transfers, month by month (Store Admin, Finance Admin, Admin; Board read-only)
-- **Order years** (`/Store/Admin/OrderYears`) — give legacy orders with no recorded year their year, resolved from their camp season (Store Admin, Finance Admin, Admin; Board read-only)
 
 ## Ordering for your camp (camp leads)
 
@@ -52,7 +51,7 @@ From your order's detail page, use **Pay** to pay by card — the payment is rec
 
 ## As a Board member / Admin (Store Admin)
 
-The tasks below need the **Store Admin**, **Finance Admin**, or **Admin** role. Board members can open the catalogue, summary, payments, transfers and order-years pages read-only, but can't change anything. Within the Store, a Store Admin can do everything a Finance Admin can. All of these pages are reached from the Store section of the admin sidebar.
+The tasks below need the **Store Admin**, **Finance Admin**, or **Admin** role. Board members can open the catalogue, summary, payments and transfers pages read-only, but can't change anything. Within the Store, a Store Admin can do everything a Finance Admin can. All of these pages are reached from the Store section of the admin sidebar.
 
 ### Manage the catalogue
 
@@ -91,10 +90,6 @@ If an earlier attempt already left a document in Holded and its items or totals 
 ### Deposit returns, refunds and payment corrections
 
 On a camp's order page, Store admins can record a **deposit return** (credits a returned deposit to the order, up to the deposit still held) in any order state. **Refunds** — money you have already sent back from the Stripe dashboard — are recorded the same way but only by Finance Admin or Admin; they need a reference such as the Stripe refund id. Neither moves any money itself. Finance Admin or Admin can also record a **bank transfer** received (with the Holded bank movement id and its date), press **Check Stripe for refunds** to book refunds already issued on the Stripe dashboard, and **write off** a camp's shortfall before invoicing, with a reason. A negative balance means the org owes the camp. Only a full Admin can delete a payment row recorded in error, and an order holding any payment can't be deleted.
-
-### Order years
-
-`/Store/Admin/OrderYears` lists legacy orders left with no year recorded. Confirming the repair resolves each one's year from its camp season and saves it; rows whose camp season no longer exists stay listed but unchanged.
 
 ## Related sections
 

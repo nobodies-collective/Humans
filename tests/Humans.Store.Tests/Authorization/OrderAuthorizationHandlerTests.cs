@@ -44,9 +44,9 @@ public class OrderAuthorizationHandlerTests
 
     public OrderAuthorizationHandlerTests()
     {
-        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        var storeBurn = StoreTestEvents.Active;
         _shifts.GetActiveEventSettings().Returns(storeBurn);
-        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn, StoreTestEvents.LastYear]);
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _handler = new OrderAuthorizationHandler(new StoreCaller(Caller, _users, _roles, _campService, _permissions, _shifts, _clock));
@@ -460,7 +460,7 @@ public class OrderAuthorizationHandlerTests
             TeamId: team ? Guid.NewGuid() : null,
             CounterpartyType: team ? OrderCounterpartyType.Team : OrderCounterpartyType.Camp,
             CounterpartyDisplayName: "x",
-            Year: 2026,
+            EventSettingsId: StoreTestEvents.Active.Id,
             State: state,
             CounterpartyName: null,
             CounterpartyVatId: null,

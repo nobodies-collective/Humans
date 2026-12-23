@@ -5,13 +5,9 @@ namespace Humans.Containers.Domain;
 internal sealed class ContainerPlacement
 {
     public Guid ContainerId { get; init; }
-    public int Year { get; init; }
 
-    /// <summary>
-    /// The event this placement belongs to. Null only on rows from before events were tracked whose year has no
-    /// event; nothing reads those. The key moves from (container, year) to (container, event) in a later PR.
-    /// </summary>
-    public Guid? EventSettingsId { get; set; }
+    /// <summary>The event this placement belongs to; with the container, the key.</summary>
+    public Guid EventSettingsId { get; init; }
 
     public string? LocationGeoJson { get; set; }
     public string? PlacementNotes { get; set; }

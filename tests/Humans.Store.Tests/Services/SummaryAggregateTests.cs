@@ -33,9 +33,9 @@ public class SummaryAggregateTests
 
     public SummaryAggregateTests()
     {
-        var burn = BurnFixtures.Burn(year: 2026);
+        var burn = StoreTestEvents.Active;
         _shifts.GetActiveEventSettings().Returns(burn);
-        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn]);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn, StoreTestEvents.LastYear]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
         _service = new Service(
@@ -74,7 +74,7 @@ public class SummaryAggregateTests
         var product = new Product
         {
             Id = productId,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             Name = "Tent",
             Description = "x",
             UnitPriceEur = 10m,
@@ -160,9 +160,9 @@ public class SummaryAggregateTests
             ]);
 
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
-            new Product { Id = productX, Year = 2026, Name = "X", Description = "x",
+            new Product { Id = productX, EventSettingsId = StoreTestEvents.Active.Id, Name = "X", Description = "x",
                 UnitPriceEur = 5m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true, },
-            new Product { Id = productY, Year = 2026, Name = "Y", Description = "y",
+            new Product { Id = productY, EventSettingsId = StoreTestEvents.Active.Id, Name = "Y", Description = "y",
                 UnitPriceEur = 7m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true, },
         ]);
 
@@ -221,7 +221,7 @@ public class SummaryAggregateTests
         _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([MakeCampInfo(seasonId, "Camp Z", "z")]);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
-            new Product { Id = deadProductId, Year = 2026, Name = "Retired", Description = "x",
+            new Product { Id = deadProductId, EventSettingsId = StoreTestEvents.Active.Id, Name = "Retired", Description = "x",
                 UnitPriceEur = 1m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = false, },
         ]);
         _repo.GetOrdersForCampSeasonsAsync(
@@ -263,7 +263,7 @@ public class SummaryAggregateTests
                 MakeCampInfo(seasonUnpaid, "Unpaid", "u"),
             ]);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
-            new Product { Id = productId, Year = 2026, Name = "P", Description = "x",
+            new Product { Id = productId, EventSettingsId = StoreTestEvents.Active.Id, Name = "P", Description = "x",
                 UnitPriceEur = 10m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true, },
         ]);
 
@@ -327,7 +327,7 @@ public class SummaryAggregateTests
 
         // Catalog price dropped to 8 after the line was added at 10.
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
-            new Product { Id = productId, Year = 2026, Name = "Tent", Description = "x",
+            new Product { Id = productId, EventSettingsId = StoreTestEvents.Active.Id, Name = "Tent", Description = "x",
                 UnitPriceEur = 8m, VatRatePercent = 21m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true, },
         ]);
 
@@ -393,7 +393,7 @@ public class SummaryAggregateTests
         var products = new[] { productId, secondProductId }.Distinct().Select(id => new Product
         {
             Id = id,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             Name = id.ToString(),
             UnitPriceEur = 1m,
             OrderableUntil = new LocalDate(2026, 12, 31),

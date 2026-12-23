@@ -50,7 +50,7 @@ internal sealed class TicketQueryService(
 
     private static List<EventParticipationInfo> ToParticipationInfos(IReadOnlyList<EventParticipation> rows) =>
         [.. rows.Where(r => r.Status is not null).Select(r => new EventParticipationInfo(
-            r.UserId, r.EventSettingsId, r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
+            r.UserId, r.EventSettingsId, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) =>
         [.. await GetVendorTicketOrdersAsync(ct), .. await GetCheckoutTicketOrdersAsync(ct)];

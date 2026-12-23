@@ -107,8 +107,7 @@
   <data name="Store_DepositsReturned" xml:space="preserve"><value>Teruggegeven borg</value></data>
   <data name="Store_RefundAmount" xml:space="preserve"><value>Terug te betalen bedrag</value></data>
   <data name="Store_ColAction" xml:space="preserve"><value>Actie</value></data>
-  <data name="Store_OrderYearUnresolved" xml:space="preserve"><value>Het besteljaar kon niet worden bepaald. Neem contact op met het winkelteam voordat je producten toevoegt.</value></data>
-  <data name="Store_ProductYearMismatch" xml:space="preserve"><value>Dit product hoort bij een ander jaar dan de bestelling.</value></data>
+  <data name="Store_ProductYearMismatch" xml:space="preserve"><value>Dit product hoort bij een ander evenement dan de bestelling.</value></data>
   <data name="Store_QuantityPositive" xml:space="preserve"><value>Aantal moet groter zijn dan nul.</value></data>
   <data name="Store_OrderMissing" xml:space="preserve"><value>Deze bestelling bestaat niet meer.</value></data>
   <data name="Store_OrderLinesFrozen" xml:space="preserve"><value>Regels van een gefactureerde bestelling kunnen niet worden gewijzigd.</value></data>

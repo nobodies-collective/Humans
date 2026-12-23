@@ -357,10 +357,10 @@ public sealed class ServicePlacementTests
     {
         var id = Guid.NewGuid();
         var repo = Substitute.For<IContainerRepository>();
-        repo.GetPlacementAsync(id, TestEvents.Key, Arg.Any<CancellationToken>()).Returns(_ => new ContainerPlacement
+        repo.GetPlacementAsync(id, TestEvents.Event.Id, Arg.Any<CancellationToken>()).Returns(_ => new ContainerPlacement
         {
             ContainerId = id,
-            Year = TestEvents.Event.Year,
+            EventSettingsId = TestEvents.Event.Id,
             PlacementImageStoragePath = "uploads/containers/original.jpg",
             CreatedAt = _clock.GetCurrentInstant(),
             UpdatedAt = _clock.GetCurrentInstant(),
@@ -461,29 +461,6 @@ public sealed class ServicePlacementTests
         var act = async () => await _sut.ClearPlacementAsync(container.Id, TestEvents.Event.Id);
 
         await act.Should().NotThrowAsync();
-    }
-
-    private async Task SeedLegacyPlacementAsync(Guid containerId, int year)
-    {
-        await using var ctx = new ContainersDbContext(_containersOptions);
-        ctx.ContainerPlacements.Add(new ContainerPlacement
-        {
-            ContainerId = containerId,
-            Year = year,
-            LocationGeoJson = GeoJson,
-            CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant(),
-        });
-        await ctx.SaveChangesAsync();
-    }
-
-    [HumansFact]
-    public async Task GetPlacementsForEventAsync_UnstampedRow_IsNotRead()
-    {
-        var container = await SeedContainerAsync();
-        await SeedLegacyPlacementAsync(container.Id, 2026);
-
-        (await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id)).Should().BeEmpty();
     }
 
     [HumansFact]

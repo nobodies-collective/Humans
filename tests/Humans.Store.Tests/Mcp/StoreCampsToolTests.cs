@@ -42,9 +42,9 @@ public sealed class StoreCampsToolTests
     {
         var clock = new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0));
         var settings = Substitute.For<ISettingsService>();
-        var burn = BurnFixtures.Burn(year: 2026);
+        var burn = StoreTestEvents.Active;
         settings.GetActiveEventSettings().Returns(burn);
-        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn]);
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn, StoreTestEvents.LastYear]);
         var camps = Substitute.For<ICampService>();
         camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
             .Returns([Camp(AlphaSeason, "alpha"), Camp(BetaSeason, "Beta")]);
@@ -53,14 +53,14 @@ public sealed class StoreCampsToolTests
 
         Product[] products =
         [
-            new() { Id = IceId, Year = 2026, Name = "Ice", UnitPriceEur = 10m, VatRatePercent = 21m, HoldedRevenueAccountNum = 75900002 },
-            new() { Id = PalletId, Year = 2026, Name = "Pallet", UnitPriceEur = 10m, VatRatePercent = 21m, DepositAmountEur = 5m, HoldedRevenueAccountNum = 75900003 },
+            new() { Id = IceId, EventSettingsId = StoreTestEvents.Active.Id, Name = "Ice", UnitPriceEur = 10m, VatRatePercent = 21m, HoldedRevenueAccountNum = 75900002 },
+            new() { Id = PalletId, EventSettingsId = StoreTestEvents.Active.Id, Name = "Pallet", UnitPriceEur = 10m, VatRatePercent = 21m, DepositAmountEur = 5m, HoldedRevenueAccountNum = 75900003 },
         ];
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(products);
+        _repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns(products);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(products);
         _repo.GetInvoicesForOrdersAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
         _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new StoreSettings { SimplifiedInvoiceThresholdEur = 100m });
-        _repo.GetOrdersForYearAsync(2026, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_orders);
+        _repo.GetOrdersForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns(_orders);
 
         var caller = TestStoreCaller.Create(_signedIn);
         var events = new StoreEvents(settings, clock);
@@ -81,7 +81,7 @@ public sealed class StoreCampsToolTests
         {
             Id = id,
             CampSeasonId = season,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             CounterpartyName = "Camp SL",
             CounterpartyAddress = "Calle 1",
@@ -184,7 +184,7 @@ public sealed class StoreCampsToolTests
         {
             Id = id,
             CampSeasonId = AlphaSeason,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             Lines = { new OrderLine { Id = Guid.NewGuid(), OrderId = id, ProductId = PalletId, Qty = 2, UnitPriceSnapshot = 10m, VatRateSnapshot = 21m, DepositAmountSnapshot = 5m } },
         };

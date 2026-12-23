@@ -105,7 +105,6 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
         var product = new Product
         {
             Id = Guid.NewGuid(),
-            Year = year,
             EventSettingsId = await Factory.SeedActiveEventAsync(),
             Name = "Pay test product",
             Description = "Used by Pay action integration tests",
@@ -125,6 +124,7 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
         {
             Id = orderId,
             CampSeasonId = seasonId,
+            EventSettingsId = product.EventSettingsId,
             State = OrderState.Open,
             Lines = new List<OrderLine>
             {

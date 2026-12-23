@@ -23,7 +23,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         b.Property(x => x.StateName)
             .HasConversion<string>()
             .HasMaxLength(50);
-        b.Property(x => x.Year).IsRequired();
+        // The default the migration gave the column when it became required.
+        b.Property(x => x.EventSettingsId).HasDefaultValue(Guid.Empty);
         b.HasIndex(x => x.State);
         b.HasIndex(x => x.CampSeasonId);
         b.HasIndex(x => x.TeamId);
