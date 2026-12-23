@@ -1,8 +1,5 @@
-using Humans.Base.Authorization;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.Base;
-using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
 using Humans.Governance.Data;
 using Humans.Governance.Domain;
@@ -14,8 +11,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using NodaTime;
 using NSubstitute;
 using Xunit;
@@ -111,35 +106,7 @@ public sealed class AssemblyVotesCardViewComponentTests
             .Which.Recent.Should().ContainSingle(r => r.WasOnRoster);
     }
 
-    [HumansFact]
-    public async Task ThingsToDo_AssemblyItem_HasNoRow()
-    {
-        var standalone = ListItem(Guid.NewGuid());
-        _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns(
-        [
-            standalone,
-            standalone with { Id = Guid.NewGuid(), Title = "Agenda item", GeneralAssemblyId = Agenda.Id },
-        ]);
-        using var services = new ServiceCollection()
-            .AddSingleton(_votes)
-            .AddSingleton(Localizer())
-            .AddSingleton<ICurrentUserContext>(new FakeCurrentUserContext().AsUser(_userId))
-            .BuildServiceProvider();
-
-        var entries = await ((ISectionThingsToDo)new Section()).EntriesAsync(services);
-
-        entries.Should().ContainSingle().Which.Key.Should().Be($"assembly-vote-{standalone.Id}");
-    }
-
-    private static AssemblyVoteListItem ListItem(Guid voteId) => new(voteId, "Standalone", AssemblyVoteStatus.Open,
+    private static AssemblyVoteListItem ListItem(Guid voteId) => new(voteId, "Agenda item", AssemblyVoteStatus.Open,
         Instant.FromUtc(2026, 12, 20, 0, 0), true, false,
         new AssemblyVoteParticipation(10, 0, 0, 0, 0, 0, null));
-
-    private static IStringLocalizer<SharedResource> Localizer()
-    {
-        var localizer = Substitute.For<IStringLocalizer<SharedResource>>();
-        localizer[Arg.Any<string>()].Returns(c => new LocalizedString(c.Arg<string>(), c.Arg<string>()));
-        localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(c => new LocalizedString(c.Arg<string>(), c.Arg<string>()));
-        return localizer;
-    }
 }

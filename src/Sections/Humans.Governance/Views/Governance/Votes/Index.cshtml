@@ -9,21 +9,13 @@
         {
             <a asp-controller="Governance" asp-action="Assembly" asp-route-assemblyId="@assemblyId">@Localizer["Governance_Assembly_Title"] · @startsAt.ToDateTime(orgZone)</a>
         }
-        else
-        {
-            @Localizer["Governance_Votes_OtherVotesHeading"]
-        }
     </text>;
     Func<AssemblyVoteListItem, IHtmlContent> titleCell = @<text>
         <a asp-action="Details" asp-route-voteId="@item.Id">@item.Title</a>
     </text>;
-    @* An agenda item ends during its assembly, which the group heading already names. *@
+    @* A vote ends during its assembly, which the group heading already names. *@
     Func<AssemblyVoteListItem, IHtmlContent> statusCell = @<text>
         <span class="badge @EnumBadgeMap.For(item.Status)">@Localizer["Governance_Votes_Status_" + item.Status]</span>
-        @if (item.GeneralAssemblyId is null && item.Status == AssemblyVoteStatus.Open)
-        {
-            <span class="text-muted small ms-1">@Localizer["Governance_Votes_ClosesAt", item.ClosesAt.ToDateTime(orgZone)]</span>
-        }
     </text>;
     Func<AssemblyVoteListItem, IHtmlContent> resultsCell = @<text>
         @if (item.Status == AssemblyVoteStatus.Closed)
@@ -43,7 +35,7 @@
             v.Participation.OfficialCast + v.Participation.IndicativeCast,
             v.Participation.OfficialRoster + v.Participation.IndicativeRoster].Value)
         .Template("", resultsCell, o => o.End())
-        .GroupBy(v => v.GeneralAssemblyId?.ToString() ?? "none", groupHeading)
+        .GroupBy(v => v.GeneralAssemblyId?.ToString() ?? "", groupHeading)
         .Empty(Localizer["Governance_Votes_NoVotes"].Value)
         .Build();
 }

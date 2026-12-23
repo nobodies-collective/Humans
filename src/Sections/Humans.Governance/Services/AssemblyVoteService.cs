@@ -197,15 +197,6 @@ internal sealed class AssemblyVoteService(
             {
                 ct.ThrowIfCancellationRequested();
                 await FinishInterruptedCloseAsync(vote, ct);
-                try
-                {
-                    await RetryOpenedEmailsAsync(vote, failures, ct);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-                {
-                    failures.Add(ex);
-                    logger.LogError(ex, "Assembly vote {VoteId}: opening-email retry preparation failed.", vote.Id);
-                }
             }
         }
         catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
@@ -354,8 +345,8 @@ internal sealed class AssemblyVoteService(
                 adminUserId));
 
         await AfterTransitionAsync(
-            "notifying the roster that the vote opened", vote.Id,
-            token => NotifyRosterOpenedAsync(vote, roster, token));
+            "alerting the roster that the vote opened", vote.Id,
+            token => EmitOpenedAlertAsync(vote, roster, token));
         return (AssemblyVoteActionResult.Ok, null);
     }
 
@@ -764,6 +755,7 @@ internal sealed class AssemblyVoteService(
     /// <summary>The one reason a draft is refused, in words for the form; null when it is valid.</summary>
     private string? DraftProblem(AssemblyVoteDraft draft)
     {
+        if (draft.GeneralAssemblyId is null) return "A vote must be an agenda item of a General Assembly.";
         // An out-of-range numeric enum binds silently and falls through to the wrong default — an
         // undefined Kind opens with no options yet counts as ranked. Content locks at open.
         if (!Enum.IsDefined(draft.Kind)) return "The vote kind is not one of the choices.";
@@ -780,17 +772,13 @@ internal sealed class AssemblyVoteService(
             return $"The title is empty in the official language ({draft.OfficialCulture}).";
         if (draft.Title.Values.Any(t => !Fits(t, MaxTitleLength)))
             return $"A title is longer than {MaxTitleLength} characters.";
-        // An election on an agenda is its role and its candidates; anything else states what is voted on.
-        var isElection = draft.Kind == AssemblyVoteKind.RankedChoice && draft.GeneralAssemblyId is not null;
+        // An election is its role and its candidates; anything else states what is voted on.
+        var isElection = draft.Kind == AssemblyVoteKind.RankedChoice;
         if (!isElection
             && (!draft.OfficialText.TryGetValue(draft.OfficialCulture, out var text) || string.IsNullOrWhiteSpace(text)))
             return $"The text is empty in the official language ({draft.OfficialCulture}).";
         if (draft.ClosesAt <= clock.GetCurrentInstant())
-        {
-            return draft.GeneralAssemblyId is null
-                ? "The closing time is in the past."
-                : $"This assembly started more than {AgendaItemBackstop.Days} days ago, so its agenda can no longer change.";
-        }
+            return $"This assembly started more than {AgendaItemBackstop.Days} days ago, so its agenda can no longer change.";
 
         if (draft.Kind != AssemblyVoteKind.RankedChoice) return null;
 
@@ -1007,31 +995,10 @@ internal sealed class AssemblyVoteService(
     }
 
     /// <summary>
-    /// Raises one in-app notification keyed to the vote, which closing later resolves, and
-    /// emails everyone on the roster that the vote is open.
+    /// The in-app "cast your ballot" alert for a vote that has just opened, keyed to the vote so
+    /// closing it resolves the alert. Emitted only while the vote still takes ballots.
     /// </summary>
-    /// <remarks>
-    /// Per-recipient try/catch, as in Surveys' invite send: one bad address must not leave
-    /// the rest of the electorate uninformed about a vote that is already open.
-    /// </remarks>
-    internal async Task NotifyRosterOpenedAsync(
-        AssemblyVote vote, IReadOnlyList<AssemblyVoteRoster> roster, CancellationToken ct)
-    {
-        // The alert goes out before the emails: a stop or cancel mid-send resolves notifications
-        // by source key, and a row that does not exist yet cannot be resolved. It is its own
-        // post-transition step so a Notifications fault cannot also cost the roster its emails.
-        await AfterTransitionAsync(
-            "alerting the roster that the vote opened", vote.Id,
-            token => EmitOpenedAlertAsync(vote, roster, token));
-
-        await SendOpenedEmailsAsync(vote, roster, ct);
-    }
-
-    /// <summary>
-    /// The in-app "cast your ballot" alert for a vote that has just opened. Emitted before
-    /// the emails and only while the vote still takes ballots; see the caller for why.
-    /// </summary>
-    private async Task EmitOpenedAlertAsync(
+    internal async Task EmitOpenedAlertAsync(
         AssemblyVote vote, IReadOnlyList<AssemblyVoteRoster> roster, CancellationToken ct)
     {
         var userIds = roster.Where(r => r.UserId is not null).Select(r => r.UserId!.Value).ToList();
@@ -1067,98 +1034,6 @@ internal sealed class AssemblyVoteService(
                 await ClearOpenNotificationAsync(vote, null, ct);
             }
         }
-    }
-
-    /// <summary>
-    /// Emails the roster that the vote is open, stamping every row of each human reached; an
-    /// unstamped row is retried by the hourly sweep. Retry batches audit completed deliveries
-    /// before propagating interruption.
-    /// Takes the whole roster so a human with a stamped row is not mailed again through another.
-    /// </summary>
-    private async Task SendOpenedEmailsAsync(
-        AssemblyVote vote, IReadOnlyList<AssemblyVoteRoster> roster, CancellationToken ct,
-        ICollection<Exception>? failures = null)
-    {
-        // An agenda item's closing time is only a backstop, never a deadline to mail: its
-        // electorate hears from OpenAgendaAsync once for the whole assembly instead.
-        if (vote.GeneralAssemblyId is not null) return;
-
-        var recipients = (await RecipientsAsync(roster, ct))
-            .Where(r => r.Rows.All(row => row.NotifiedAt is null))
-            .ToList();
-        var notified = 0;
-
-        try
-        {
-            foreach (var (rosterRow, rows, info, address, language) in recipients)
-            {
-                ct.ThrowIfCancellationRequested();
-                try
-                {
-                    // Re-read per recipient, with the clock: a stop, cancel or lapse mid-batch
-                    // ends it rather than mailing the rest a deadline — or a vote — that no longer stands.
-                    var sentAt = clock.GetCurrentInstant();
-                    var current = await repository.GetByIdAsync(vote.Id, ct);
-                    if (current is null || !current.AcceptsBallotsAt(sentAt)) break;
-                    var closesAt = AssemblyVotePresentation.ClosingLocal(current.ClosesAt, orgTimeZone.Zone);
-
-                    ct.ThrowIfCancellationRequested();
-                    try
-                    {
-                        await email.SendAsync(
-                            WithRosterDeliveryId(messages.AssemblyVoteOpened(
-                                info.Id,
-                                address,
-                                info.BurnerName,
-                                EmailTitle(current, language),
-                                closesAt,
-                                rosterRow.IsOfficial,
-                                VoteUrl(vote.Id),
-                                language), rows, current.ClosesAt),
-                            CancellationToken.None);
-
-                        // Stamped per row immediately, so a batch dying halfway does not earn the whole
-                        // roster a duplicate; conditional on the deadline this email named.
-                        await repository.StampNotifiedAsync(
-                            [.. rows.Select(r => r.Id)], clock.GetCurrentInstant(), CancellationToken.None);
-                        notified++;
-                    }
-                    catch (OperationCanceledException ex)
-                    {
-                        throw new InvalidOperationException(ex.Message, ex);
-                    }
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-                {
-                    failures?.Add(ex);
-                    logger.LogError(ex,
-                        "Failed to send the vote-opened email for assembly vote {VoteId} to roster row {RosterId}.",
-                        vote.Id, rosterRow.Id);
-                }
-            }
-        }
-        finally
-        {
-            // Retry calls collect failures and owe a job audit, including interrupted batches.
-            if (failures is not null && notified > 0)
-                await audit.LogAsync(
-                    GovernanceAuditActions.AssemblyVoteOpened, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-                    $"Re-sent the opening email for assembly vote {vote.Id} to {notified} roster member(s) "
-                    + "the first send never reached.", LapseJobName);
-        }
-    }
-
-    // Row order cannot change retry identity.
-    private static EmailMessage WithRosterDeliveryId(
-        EmailMessage message, IReadOnlyList<AssemblyVoteRoster> rows, Instant closesAt)
-    {
-        var rosterId = rows.Min(row => row.Id);
-        var key = string.Create(CultureInfo.InvariantCulture,
-            $"{message.TemplateName}:{rosterId:N}:{closesAt.ToUnixTimeTicks()}");
-        return message with
-        {
-            DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16)),
-        };
     }
 
     /// <summary>
@@ -1236,54 +1111,11 @@ internal sealed class AssemblyVoteService(
         $"/Governance/Votes/{voteId}";
 
     /// <summary>
-    /// Re-sends the vote-opened email to roster rows it never reached. The Open transition is
-    /// committed before the emails go out, so a send that threw informs nobody and nothing
-    /// else ever looks at the unstamped row — an electorate that does not know the vote exists.
-    /// </summary>
-    /// <remarks>
-    /// A row with no reachable address — anonymized, or no notification email — is never
-    /// stamped and so is retried every sweep. That costs one in-memory roster read while the
-    /// vote is open, and a row that becomes reachable gets the email it missed.
-    /// </remarks>
-    internal async Task RetryOpenedEmailsAsync(
-        AssemblyVote vote, ICollection<Exception> failures, CancellationToken ct)
-    {
-        if (vote.Status != AssemblyVoteStatus.Open) return;
-
-        var roster = await repository.GetRosterAsync(vote.Id, ct);
-        if (roster.All(r => r.NotifiedAt is not null)) return;
-
-        // The whole roster, not the unstamped rows: a human holding a stamped row and an
-        // unstamped one was reached, and the send decides that over all their rows.
-        await SendOpenedEmailsAsync(vote, roster, ct, failures);
-    }
-
-    /// <summary>
-    /// Sends the T-24h reminder to roster members who have not voted, stamping each row so
-    /// the reminder cannot repeat however often the job runs, and auditing the batch that
-    /// was delivered under the job actor.
+    /// Reminds each General Assembly's electorate once in the 24 hours before it starts: its
+    /// agenda items have no deadline to mail.
     /// </summary>
     internal async Task SendRemindersAsync(Instant now, ICollection<Exception> failures, CancellationToken ct)
     {
-        var due = await repository.GetOpenVotesClosingBetweenAsync(now, now + ReminderLeadTime, ct);
-
-        // An agenda item ends when the Board stops it at the assembly; its closing time is a backstop.
-        foreach (var vote in due.Where(v => v.GeneralAssemblyId is null))
-        {
-            ct.ThrowIfCancellationRequested();
-            try
-            {
-                await SendVoteRemindersAsync(vote, failures, ct);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-            {
-                failures.Add(ex);
-                logger.LogError(ex, "Failed to prepare assembly vote {VoteId} reminders.", vote.Id);
-            }
-        }
-
-        // Its agenda items have no deadline to mail, so a General Assembly's electorate is
-        // reminded once in the 24 hours before it starts.
         foreach (var assembly in (await repository.GetAssembliesAsync(ct))
                      .Where(a => a.StartsAt > now && a.StartsAt <= now + ReminderLeadTime))
         {
@@ -1363,98 +1195,6 @@ internal sealed class AssemblyVoteService(
                     GovernanceAuditActions.AssemblyVoteRemindersSent, GovernanceAuditSubjectTypes.GeneralAssembly, assembly.Id,
                     $"Reminded {reminded} member(s) who had not voted on every open item of the General Assembly of "
                     + $"{assembly.StartsAt.ToIso8601()}.",
-                    LapseJobName);
-            }
-        }
-    }
-
-    private async Task SendVoteRemindersAsync(
-        AssemblyVote vote, ICollection<Exception> failures, CancellationToken ct)
-    {
-        var pending = await repository.GetRosterNeedingReminderAsync(vote.Id, ct);
-        if (pending.Count == 0) return;
-
-        // Grouped over the whole roster: a human with one voted or reminded row and one blank
-        // row is left alone, or a member who voted is told they have not.
-        var pendingIds = pending.Select(r => r.Id).ToHashSet();
-        var recipients = (await RecipientsAsync(await repository.GetRosterAsync(vote.Id, ct), ct))
-            .Where(r => r.Rows.All(row => pendingIds.Contains(row.Id)))
-            .ToList();
-        var reminded = new List<Guid>(recipients.Count);
-
-        try
-        {
-            foreach (var (rosterRow, rows, info, address, language) in recipients)
-            {
-                ct.ThrowIfCancellationRequested();
-                try
-                {
-                    // Eligibility is re-read per recipient, not trusted from the list: sending
-                    // the whole roster takes long enough for somebody to vote, or for an Admin to
-                    // stop or cancel the vote, and "you have not voted and the vote closes
-                    // soon" is wrong in each case — all but the first for everybody left.
-                    var current = await repository.GetByIdAsync(vote.Id, ct);
-                    if (current is null || current.Status != AssemblyVoteStatus.Open) break;
-
-                    // The clock per recipient, read after the vote: a lapse mid-batch stops the
-                    // mailing.
-                    var sentAt = clock.GetCurrentInstant();
-
-                    // The deadline from that same read: a lapse mid-batch ends the mailing.
-                    if (current.ClosesAt <= sentAt || current.ClosesAt > sentAt + ReminderLeadTime) break;
-                    var closesAt = AssemblyVotePresentation.ClosingLocal(current.ClosesAt, orgTimeZone.Zone);
-
-                    // Over every row the human holds: a ballot cast mid-batch lands on whichever
-                    // of their rows EffectiveRosterAsync resolved them to.
-                    if (await HasBallotOnAnyRowAsync(vote.Id, rows, ct))
-                    {
-                        continue;
-                    }
-
-                    ct.ThrowIfCancellationRequested();
-                    try
-                    {
-                        await email.SendAsync(
-                            WithRosterDeliveryId(messages.AssemblyVoteReminder(
-                                info.Id,
-                                address,
-                                info.BurnerName,
-                                EmailTitle(current, language),
-                                closesAt,
-                                rosterRow.IsOfficial,
-                                VoteUrl(vote.Id),
-                                language), rows, current.ClosesAt),
-                            CancellationToken.None);
-
-                        // Stamped per row immediately, conditional on the deadline this email named.
-                        await repository.StampReminderSentAsync(
-                            [.. rows.Select(r => r.Id)], sentAt, CancellationToken.None);
-                        // One entry per human, not per row: every row of a merge chain is stamped,
-                        // but the member behind them got one email and the audit count says members.
-                        reminded.Add(rosterRow.Id);
-                    }
-                    catch (OperationCanceledException ex)
-                    {
-                        throw new InvalidOperationException(ex.Message, ex);
-                    }
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-                {
-                    failures.Add(ex);
-                    logger.LogError(ex,
-                        "Failed to send the vote reminder for assembly vote {VoteId} to roster row {RosterId}.",
-                        vote.Id, rosterRow.Id);
-                }
-            }
-        }
-        finally
-        {
-            if (reminded.Count > 0)
-            {
-                // The count actually delivered: a send that threw is unstamped and retried.
-                await audit.LogAsync(
-                    GovernanceAuditActions.AssemblyVoteRemindersSent, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-                    $"Sent the closing reminder for assembly vote {vote.Id} to {reminded.Count} roster member(s).",
                     LapseJobName);
             }
         }
