@@ -4,10 +4,6 @@ version: 1
 next_id: 18
 inbox:
   - added: 2026-12-22
-    id: CAL-12
-    what: "CalendarService.LogCommittedMutationAsync catches a failed audit write and logs it critical, but IAuditLogService promises never to throw on one: AuditLogService.PersistAsync logs an error and returns. The branch runs only against the throwing mocks in CalendarServiceValidationTests. Remove the catch and the tests that pin it, or have Audit raise the level for everyone. Found by section-doctor."
-    review: panel
-  - added: 2026-12-22
     id: CAL-13
     what: "CalendarController works out facts the service layer owns. The Edit GET falls back from missing all-day dates that CalendarOccurrenceExpander.ToInfo always supplies, and the EditOccurrence GET and Event.cshtml subtract the exclusive day by hand beside CalendarService.AllDayInclusiveEndDate. Found by section-doctor."
     review: light

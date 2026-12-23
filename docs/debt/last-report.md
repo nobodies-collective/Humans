@@ -1,6 +1,6 @@
 # Debt sweep — 2026-12-23
 
-Ledger: 10 → 7 open rows. Closed CAL-9, CAL-10, CAL-11; added none.
+Ledger: 10 → 6 open rows. Closed CAL-9, CAL-10, CAL-11, CAL-12; added none.
 
 ## Round 1 — Calendar owner selection
 
@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: none. Substantive fixes: 3. No rung-14 work or reverts.
+Hygiene: none. Substantive fixes: 4. No rung-14 work or reverts.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -66,3 +66,20 @@ Validation: the updated MCP regression failed before the production fix;
 439 Calendar tests passed after it. Ledger YAML parsing and diff checks passed.
 No public contract, schema, localization or authorization change.
 Commit: `fix(calendar): filter personal series by upcoming occurrences (CAL-11)`.
+
+## Round 4 — Audit failure ownership
+
+CAL-12: removed Calendar's unreachable audit-persistence catch and critical-log
+branch. Audit owns best-effort persistence and logs failures before returning;
+Calendar retains all four event/occurrence audit calls and the target metadata.
+Removed four tests whose mocks violated that contract and their assertion helper.
+Existing Calendar audit/cache tests and Audit failure-detail tests retain the rules.
+
+Discovery covered every Calendar audit caller; feed-token writes already delegate
+directly. No related candidate was split. No member-visible behavior, public
+contract or schema changed; Calendar's invariant remains true. Its health document
+now describes Audit as the failure-handling owner.
+
+Validation: 435 Calendar tests and 89 Audit tests passed. YAML and diff checks
+also passed. Read-only review accepted. No new tests added.
+Commit: `refactor(calendar): delegate audit failures to Audit (CAL-12)`.

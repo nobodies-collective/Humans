@@ -517,42 +517,6 @@ public class CalendarServiceValidationTests
             Arg.Any<CancellationToken>());
     }
 
-    // Audit logging is best-effort after the DB write has committed: a post-write audit failure
-    // must not propagate or turn a successful mutation result into a failed one.
-
-    [HumansFact]
-    public async Task CreateEventWithResultAsync_AuditThrowsAfterWrite_Succeeds()
-    {
-        var repo = Substitute.For<ICalendarRepository>();
-        var audit = Substitute.For<IAuditLogService>();
-        audit.LogAsync(
-                Arg.Any<AuditActionDefinition>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<Guid?>(), Arg.Any<string?>())
-            .Returns(Task.FromException(new InvalidOperationException("audit log connection lost")));
-
-        var logger = Substitute.For<ILogger<CalendarService>>();
-        var service = BuildService(repo, audit, logger);
-        var dto = new CreateCalendarEventDto(
-            "Audit-fails-after-create", null, null, null,
-            OwningTeamId: Guid.NewGuid(),
-            StartUtc: Instant.FromUtc(2026, 5, 15, 17, 0),
-            EndUtc: Instant.FromUtc(2026, 5, 15, 18, 0),
-            IsAllDay: false,
-            RecurrenceRule: null,
-            RecurrenceTimezone: null);
-
-        var result = await service.CreateEventWithResultAsync(dto);
-
-        result.Succeeded.Should().BeTrue(
-            because: "the DB write committed; audit failure is best-effort and must not void the result");
-        result.Event.Should().NotBeNull();
-        result.Event!.Title.Should().Be("Audit-fails-after-create");
-        await repo.Received(1).AddAsync(Arg.Any<Humans.Calendar.Domain.CalendarEvent>(), Arg.Any<CancellationToken>());
-        AssertLoggedCritical(logger);
-    }
-
     [HumansFact]
     public async Task CreateEventWithResultAsync_AddCancellation_Propagates()
     {
@@ -578,114 +542,6 @@ public class CalendarServiceValidationTests
         var act = () => service.CreateEventWithResultAsync(dto, cancellation.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansFact]
-    public async Task UpdateEventWithResultAsync_AuditThrowsAfterWrite_Succeeds()
-    {
-        var repo = Substitute.For<ICalendarRepository>();
-        var eventId = Guid.NewGuid();
-
-        // Repo.UpdateAsync invokes the apply callback then returns true; the
-        // service captures the mutated event in a closure and returns it.
-        repo.UpdateAsync(eventId, Arg.Any<Action<Humans.Calendar.Domain.CalendarEvent>>(), Arg.Any<CancellationToken>())
-            .Returns(callInfo =>
-            {
-                var apply = callInfo.ArgAt<Action<Humans.Calendar.Domain.CalendarEvent>>(1);
-                apply(new Humans.Calendar.Domain.CalendarEvent
-                {
-                    Id = eventId,
-                    Title = "ignored — apply overwrites",
-                    OwningTeamId = Guid.NewGuid(),
-                    StartUtc = Instant.FromUtc(2026, 5, 15, 17, 0),
-                    EndUtc = Instant.FromUtc(2026, 5, 15, 18, 0),
-                    IsAllDay = false,
-                    CreatedByUserId = Guid.NewGuid(),
-                    CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-                    UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-                });
-                return Task.FromResult(true);
-            });
-
-        var audit = Substitute.For<IAuditLogService>();
-        audit.LogAsync(
-                Arg.Any<AuditActionDefinition>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<Guid?>(), Arg.Any<string?>())
-            .Returns(Task.FromException(new InvalidOperationException("audit log connection lost")));
-
-        var service = BuildService(repo, audit);
-        var dto = new CreateCalendarEventDto(
-            "Audit-fails-after-update", null, null, null,
-            OwningTeamId: Guid.NewGuid(),
-            StartUtc: Instant.FromUtc(2026, 5, 15, 17, 0),
-            EndUtc: Instant.FromUtc(2026, 5, 15, 18, 0),
-            IsAllDay: false,
-            RecurrenceRule: null,
-            RecurrenceTimezone: null);
-
-        var result = await service.UpdateEventWithResultAsync(eventId, dto);
-
-        result.Succeeded.Should().BeTrue(
-            because: "the DB write committed; audit failure is best-effort and must not void the result");
-        result.Event.Should().NotBeNull();
-        result.Event!.Title.Should().Be("Audit-fails-after-update");
-    }
-
-    [HumansFact]
-    public async Task DeleteEventAsync_AuditThrowsAfterWrite_DoesNotThrow()
-    {
-        var repo = Substitute.For<ICalendarRepository>();
-        var eventId = Guid.NewGuid();
-        repo.SoftDeleteAsync(eventId, Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns((Guid.NewGuid(), "Deleted event"));
-
-        var audit = Substitute.For<IAuditLogService>();
-        audit.LogAsync(
-                Arg.Any<AuditActionDefinition>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<Guid?>(), Arg.Any<string?>())
-            .Returns(Task.FromException(new InvalidOperationException("audit log connection lost")));
-
-        var service = BuildService(repo, audit);
-
-        // Void overload — re-throwing audit would also skip the decorator's
-        // post-delete invalidation, leaving the soft-deleted event in cache.
-        var act = async () => await service.DeleteEventAsync(eventId);
-        await act.Should().NotThrowAsync();
-    }
-
-    [HumansFact]
-    public async Task CancelOccurrenceAsync_AuditThrowsAfterWrite_DoesNotThrow()
-    {
-        var repo = Substitute.For<ICalendarRepository>();
-        repo.GetEventByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new Humans.Calendar.Domain.CalendarEvent
-        {
-            Id = Guid.NewGuid(),
-            StartUtc = Instant.FromUtc(2026, 6, 1, 10, 0),
-            RecurrenceRule = "FREQ=DAILY",
-            RecurrenceTimezone = "UTC",
-        });
-        repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),
-            Arg.Any<Action<Humans.Calendar.Domain.CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
-            .Returns(Task.CompletedTask);
-        var audit = Substitute.For<IAuditLogService>();
-        audit.LogAsync(
-                Arg.Any<AuditActionDefinition>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<Guid?>(), Arg.Any<string?>())
-            .Returns(Task.FromException(new InvalidOperationException("audit log connection lost")));
-
-        var logger = Substitute.For<ILogger<CalendarService>>();
-        var service = BuildService(repo, audit, logger);
-
-        var act = async () => await service.CancelOccurrenceAsync(
-            Guid.NewGuid(), Instant.FromUtc(2026, 6, 1, 10, 0));
-        await act.Should().NotThrowAsync();
-        AssertLoggedCritical(logger);
     }
 
     [HumansTheory]
@@ -868,14 +724,4 @@ public class CalendarServiceValidationTests
             Substitute.For<IServiceScopeFactory>());
     }
 
-    // The failure is swallowed, so the Critical log carrying the audit exception is the only
-    // trace it leaves (health.md invariant 5: never passes silently).
-    private static void AssertLoggedCritical(ILogger<CalendarService> logger)
-    {
-        var log = logger.ReceivedCalls()
-            .Single(call => string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal))
-            .GetArguments();
-        log[0].Should().Be(LogLevel.Critical);
-        log[3].Should().BeOfType<InvalidOperationException>();
-    }
 }

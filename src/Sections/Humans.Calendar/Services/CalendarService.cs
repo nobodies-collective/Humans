@@ -251,24 +251,12 @@ internal sealed class CalendarService(
             $"Deleted calendar event '{result.Value.Title}'", deletedByUserId, result.Value.OwningTeamId);
     }
 
-    internal async Task LogCommittedMutationAsync(
-        AuditActionDefinition action, Guid eventId, string description, Guid actorUserId, Guid? owningTeamId = null)
-    {
-        // The mutation is committed; an audit failure must not prevent the cache refresh.
-        try
-        {
-            await audit.LogAsync(
-                action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description, actorUserId,
-                targetId: owningTeamId,
-                targetType: owningTeamId.HasValue ? CalendarAuditSubjectTypes.Team : null);
-        }
-        catch (Exception ex)
-        {
-            logger.LogCritical(ex,
-                "Audit-log write failed AFTER {AuditAction} on calendar event {EventId} by {UserId}: {Description}. Mutation was committed; reconcile audit trail manually.",
-                action, eventId, actorUserId, description);
-        }
-    }
+    internal Task LogCommittedMutationAsync(
+        AuditActionDefinition action, Guid eventId, string description, Guid actorUserId, Guid? owningTeamId = null) =>
+        audit.LogAsync(
+            action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description, actorUserId,
+            targetId: owningTeamId,
+            targetType: owningTeamId.HasValue ? CalendarAuditSubjectTypes.Team : null);
 
     public async Task<IReadOnlyList<CalendarOccurrence>> ComposeOccurrencesAsync(
         IReadOnlyList<CalendarEventInfo> events, Instant from, Instant to, DateTimeZone viewerZone,
