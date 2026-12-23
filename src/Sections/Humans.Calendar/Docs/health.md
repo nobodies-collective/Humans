@@ -123,14 +123,14 @@ Rules a member would not see, but a change could break:
 
 ## 5. Seams — specified, not built
 
-- **Putting a changed occurrence back to the series.** The use case says clearing a field returns
-  it to the series; clearing the last one is refused.
 - **Calendar entries in the personal feed.** The halves share no data path; the cached projection
   could carry that traffic if they ever do.
 
 ## 6. Deliberately not done
 
-- **Restoring a cancelled occurrence.** A one-off entry covers a date cancelled by mistake.
+- **A page that lists cancelled occurrences to restore.** A one-off entry covers a date cancelled by
+  mistake. Saving a cancelled occurrence's edit form blank does restore it (Calendar-16), but no page
+  links there.
 - **Resource-based authorization on calendar entries.** Open by design; the audit log is the
   control. Not an unfinished gate.
 - **An FK or nav from an entry to its team.** Cross-section constraints are not used; the
