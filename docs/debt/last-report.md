@@ -1,6 +1,6 @@
 # Debt sweep — 2026-12-23
 
-Ledger: 10 → 4 open rows. Closed CAL-9, CAL-10, CAL-11, CAL-12, CAL-13, CAL-14; added none.
+Ledger: 10 → 2 open rows. Closed CAL-9, CAL-10, CAL-11, CAL-12, CAL-13, CAL-14, CAL-15, CAL-17; added none.
 
 ## Round 1 — Calendar owner selection
 
@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: none. Substantive fixes: 6. No rung-14 work or reverts.
+Hygiene: CAL-15 (D6 missing-coverage inventory). Substantive fixes: 7. No rung-14 work or reverts.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -120,3 +120,26 @@ Validation: 435 Calendar tests, ledger YAML parsing and diff checks passed.
 Existing tests exercise timed/all-day edit forms, changed recurrence identities,
 cancellation and override expansion. No test or schema additions.
 Commit: `refactor(calendar): share occurrence exception lookup (CAL-14)`.
+
+## Round 7 — Calendar display assumptions and redundant tests
+
+CAL-17: occurrence display now explicitly uses normalized dates for all-day
+items, and instant conversion for timed items. Production creates all-day
+occurrences with dates, including legacy rows normalized at ToInfo. Corrected
+the two retained all-day display fixtures to that shape; removed the impossible
+null-end case and redundant DST case (legacy/DST expansion remains covered).
+Removed seven tests of NodaTime itself and the weaker duplicate merge/token
+case; the stronger test with a matching token still enforces the merge rule.
+Removed stale test class commentary and corrected the concurrent feed-creation
+comment. No member-visible behavior or section invariant changed.
+
+Discovery covered Calendar occurrence construction, date display, timezone
+validation and feed-token tests. Retained actual timezone validation, timed
+midnight/multiday behavior, date display rules and legacy conversion coverage.
+CAL-16 concerns production documentation and was kept separate from this batch.
+
+Hygiene: closed CAL-15 under D6 after checking its cited service/repository paths;
+it inventories missing tests, not a production defect. No coverage work added.
+
+Validation: 425 Calendar tests, ledger YAML parsing and diff checks passed.
+Commit: `refactor(calendar): remove impossible display assumptions (CAL-17)`.

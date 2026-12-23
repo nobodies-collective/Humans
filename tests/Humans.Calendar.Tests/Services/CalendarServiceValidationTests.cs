@@ -11,7 +11,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NodaTime;
 using NodaTime.Testing;
-using NodaTime.TimeZones;
 using Xunit;
 
 namespace Humans.Calendar.Tests.Services;
@@ -246,38 +245,6 @@ public class CalendarServiceValidationTests
     public void TimezoneRefusal_UnknownInput_ReturnsReason(string tz)
     {
         CalendarRecurrenceRules.TimezoneRefusal(tz).Should().Contain("Recurrence timezone is unknown");
-    }
-
-    // The three tests below document the NodaTime Tzdb contract the CalendarController
-    // timezone guard depends on — GetZoneOrNull returns null for unknown IDs, while the
-    // indexer throws (the original bug). Pin the contract so a NodaTime
-    // upgrade that changes either behavior is caught at test time.
-
-    [HumansTheory]
-    [InlineData("Europe/Madrid")]
-    [InlineData("UTC")]
-    [InlineData("America/Los_Angeles")]
-    public void GetZoneOrNull_KnownId_ReturnsZone(string id)
-    {
-        DateTimeZoneProviders.Tzdb.GetZoneOrNull(id).Should().NotBeNull();
-    }
-
-    [HumansTheory]
-    [InlineData("Europe/Madird")]       // typo'd Madrid, original bug example
-    [InlineData("Not/A/Real/Zone")]
-    [InlineData("")]
-    public void GetZoneOrNull_UnknownId_ReturnsNull(string id)
-    {
-        DateTimeZoneProviders.Tzdb.GetZoneOrNull(id).Should().BeNull();
-    }
-
-    [HumansFact]
-    public void TzdbIndexer_UnknownId_Throws()
-    {
-        // The indexer is what the pre-fix controller used; it throws, which surfaced
-        // as a 500 to the user on submit. The fix swaps this for GetZoneOrNull.
-        var act = () => DateTimeZoneProviders.Tzdb["Europe/Madird"];
-        act.Should().Throw<DateTimeZoneNotFoundException>();
     }
 
     [HumansTheory]
