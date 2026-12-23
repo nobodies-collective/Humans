@@ -357,9 +357,7 @@ internal sealed class CalendarController(
         var originalDate = ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) : null;
         if (original is null && originalDate is null) return NotFound();
 
-        var exception = ev.Exceptions.FirstOrDefault(x => ev.IsAllDay
-            ? x.OriginalOccurrenceDate == originalDate
-            : x.OriginalOccurrenceStartUtc == original);
+        var exception = ev.FindException(original, originalDate);
         var zone = CalendarEventForm.TryResolveZone(ev.RecurrenceTimezone) ?? GetViewerZone();
         return View("OccurrenceEdit", new OccurrenceOverrideFormViewModel
         {

@@ -1,6 +1,6 @@
 # Debt sweep — 2026-12-23
 
-Ledger: 10 → 5 open rows. Closed CAL-9, CAL-10, CAL-11, CAL-12, CAL-13; added none.
+Ledger: 10 → 4 open rows. Closed CAL-9, CAL-10, CAL-11, CAL-12, CAL-13, CAL-14; added none.
 
 ## Round 1 — Calendar owner selection
 
@@ -20,7 +20,7 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: none. Substantive fixes: 5. No rung-14 work or reverts.
+Hygiene: none. Substantive fixes: 6. No rung-14 work or reverts.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
@@ -102,3 +102,21 @@ Validation: 435 Calendar tests passed, including date round trips, legacy
 expansion, occurrence display and edit forms. YAML parsing and diff checks passed.
 No new tests, strings, authorization, schema or rendered layout changes.
 Commit: `refactor(calendar): reuse all-day date normalization (CAL-13)`.
+
+## Round 6 — Occurrence exception identity
+
+CAL-14: CalendarEventInfo.FindException now owns choosing a date identity for
+all-day events or an instant identity for timed events. The occurrence edit form,
+existing-exception mutation check and expansion all use that same lookup.
+The method is internal (D2); no public contract or behavior changed.
+
+Discovery covered every date/instant identity comparison in Calendar. The
+repository lookup also handles legacy persisted identities, and the remaining
+service comparison checks generated occurrences rather than exception rows;
+those different semantics were excluded. No compatible lookup was split.
+Existing section invariants remain accurate.
+
+Validation: 435 Calendar tests, ledger YAML parsing and diff checks passed.
+Existing tests exercise timed/all-day edit forms, changed recurrence identities,
+cancellation and override expansion. No test or schema additions.
+Commit: `refactor(calendar): share occurrence exception lookup (CAL-14)`.

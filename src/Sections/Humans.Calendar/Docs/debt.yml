@@ -4,10 +4,6 @@ version: 1
 next_id: 18
 inbox:
   - added: 2026-12-22
-    id: CAL-14
-    what: "Which exception belongs to an occurrence (date for all-day, instant for timed) is spelled out in CalendarController.EditOccurrence, CalendarService.IsOccurrenceIdentity and CalendarOccurrenceExpander.ApplyExceptions. One internal lookup on CalendarEventInfo would serve all of them. Found by section-doctor."
-    review: light
-  - added: 2026-12-22
     id: CAL-15
     what: "Rules with no pinning test: Calendar-6 (erasure keeps the events a human created), the all-day half of Calendar-9 for a whole event (last day before first day; a changed occurrence is pinned), Calendar-16 for title, description, location and link, Calendar-5 for a change made on someone else's event, and the race in CalendarRepository.GetOrAddFeedTokenAsync (Ensure_TokenWrittenMeanwhile_IsAdopted returns at the first lookup and never reaches the catch). Found by section-doctor."
     review: light

@@ -416,9 +416,7 @@ internal sealed class CalendarService(
     private bool IsOccurrenceIdentity(CalendarEventInfo info, Instant? originalUtc, LocalDate? originalDate)
     {
         // Existing exceptions remain editable after a recurrence-rule change.
-        if (info.Exceptions.Any(x => info.IsAllDay
-            ? x.OriginalOccurrenceDate == originalDate
-            : x.OriginalOccurrenceStartUtc == originalUtc)) return true;
+        if (info.FindException(originalUtc, originalDate) is not null) return true;
         try
         {
             var from = info.IsAllDay ? originalDate!.Value.AtMidnight().InUtc().ToInstant() : originalUtc!.Value;

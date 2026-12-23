@@ -40,9 +40,7 @@ internal static class CalendarOccurrenceExpander
         var handled = new HashSet<Guid>();
         foreach (var occurrence in occurrences)
         {
-            var exception = recurring ? ev.Exceptions.FirstOrDefault(x => ev.IsAllDay
-                ? x.OriginalOccurrenceDate == occurrence.OriginalOccurrenceDate
-                : x.OriginalOccurrenceStartUtc == occurrence.OriginalOccurrenceStartUtc) : null;
+            var exception = recurring ? ev.FindException(occurrence.OriginalOccurrenceStartUtc, occurrence.OriginalOccurrenceDate) : null;
             if (exception is not null) handled.Add(exception.Id);
             if (exception?.IsCancelled == true) continue;
             var result = exception is null ? occurrence : ApplyOverride(occurrence, exception);
