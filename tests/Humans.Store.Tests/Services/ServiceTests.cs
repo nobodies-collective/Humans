@@ -535,6 +535,39 @@ public class ServiceTests
     }
 
     [HumansFact]
+    public async Task CreateOrderAsync_CampOrderedBefore_CopiesLatestBilling()
+    {
+        var campId = Guid.NewGuid();
+        CampSeasonInfo Season(int year) => MakeCampSeasonInfo(Guid.NewGuid(), "Camp X", year) with
+        {
+            CampId = campId,
+            EventSettingsId = _burn.Id,
+        };
+        var (older, last, current) = (Season(2024), Season(2025), Season(2026));
+        _campService.GetCampSeasonByIdAsync(current.Id, Arg.Any<CancellationToken>()).Returns(current);
+        _campService.GetCampByIdAsync(campId, Arg.Any<CancellationToken>())
+            .Returns(new CampInfo(campId, "camp-x", "camp@example.org", "", false, 0, [older, last, current]));
+        _repo.GetOrdersForCampSeasonsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([
+                new Order
+                {
+                    CampSeasonId = last.Id, CounterpartyName = "Camp X SL", CounterpartyVatId = "B1",
+                    CounterpartyAddress = "Calle 1", CounterpartyCountryCode = "ES", CounterpartyEmail = "bills@example.org",
+                },
+                new Order { CampSeasonId = older.Id, CounterpartyName = "Old name", CreatedAt = Instant.MaxValue },
+            ]);
+        Order? created = null;
+        await _repo.AddOrderAsync(Arg.Do<Order>(o => created = o), Arg.Any<CancellationToken>());
+
+        var result = await _service.As(Caller, Guid.NewGuid()).CreateOrderAsync(current.Id);
+
+        result.Succeeded.Should().BeTrue();
+        (created!.CounterpartyName, created.CounterpartyVatId, created.CounterpartyAddress,
+            created.CounterpartyCountryCode, created.CounterpartyEmail)
+            .Should().Be(("Camp X SL", "B1", "Calle 1", "ES", "bills@example.org"));
+    }
+
+    [HumansFact]
     public async Task CreateOrderAsync_Order_SavedOpenWithAudit()
     {
         var campSeasonId = Guid.NewGuid();

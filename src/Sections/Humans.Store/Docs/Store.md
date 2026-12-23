@@ -38,6 +38,8 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 - **Store-7.** A camp order goes from Open to InvoiceIssued and never back; a department's order stays Open.
 - **Store-8.** A camp lead can edit billing details only while the order is Open; a Store admin can at any time.
 - **Store-9.** An order can be deleted only while Open, with a zero balance, no payment of any status and no unfinished Stripe checkout.
+- **Store-32.** A new camp order starts with a copy of the billing details on the camp's previous order. Later changes to one order never reach another.
+- **Store-33.** Billing details on camp orders are the camp's data, not a person's. They are kept for fiscal retention (six years under the Spanish commercial code, four under tax law) and are neither cleared after a season nor erased with a member.
 
 ### VAT and deposits
 

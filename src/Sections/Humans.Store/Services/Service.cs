@@ -87,8 +87,28 @@ internal sealed class Service(
             Year = season.Year,
             EventSettingsId = season.EventSettingsId,
         };
+        await PrefillBillingAsync(order, season.CampId, ct);
         return await SaveNewOrderAsync(order, actorUserId,
             "Created store order", ct, plannedId);
+    }
+
+    /// <summary>A copy, not a link: each order's invoice needs the details as they stood on it.</summary>
+    private async Task PrefillBillingAsync(Order order, Guid campId, CancellationToken ct)
+    {
+        var camp = await campService.GetCampByIdAsync(campId, ct);
+        if (camp is null) return;
+        var yearBySeason = camp.Seasons.ToDictionary(s => s.Id, s => s.Year);
+        var previous = (await repo.GetOrdersForCampSeasonsAsync(yearBySeason.Keys, ct))
+            .OrderByDescending(o => yearBySeason[o.CampSeasonId!.Value])
+            .ThenByDescending(o => o.CreatedAt)
+            .FirstOrDefault();
+        if (previous is null) return;
+
+        order.CounterpartyName = previous.CounterpartyName;
+        order.CounterpartyVatId = previous.CounterpartyVatId;
+        order.CounterpartyAddress = previous.CounterpartyAddress;
+        order.CounterpartyCountryCode = previous.CounterpartyCountryCode;
+        order.CounterpartyEmail = previous.CounterpartyEmail;
     }
 
     public async Task<MutationResult> CreateTeamOrderAsync(Guid teamId, CancellationToken ct = default)
