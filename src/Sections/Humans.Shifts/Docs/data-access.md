@@ -120,7 +120,7 @@ Repositories: `IVolunteerTrackingRepository`, `IShiftManagementRepository`.
 |-------|-----|------|
 | VolunteerBuildStatuses | R/W | IVolunteerTrackingRepository |
 | GeneralAvailability | R/W | IVolunteerTrackingRepository (availability upsert, set/clear day-off, camp-setup) |
-| ShiftSignups | R | IShiftManagementRepository (`GetEligibleBuildSignupsAsync`) |
+| ShiftSignups | R | IShiftManagementRepository (`GetEligibleBuildSignupsAsync`, `GetConfirmedShiftsInRangeAsync`) |
 | EventSettings | R | IShiftManagementRepository (`GetEligibleBuildSignupsAsync`); active event resolved via `EventCalendarResolver` (Settings), not this repo |
 | Shifts | R | IShiftManagementRepository |
 | Rotas | R | IShiftManagementRepository |

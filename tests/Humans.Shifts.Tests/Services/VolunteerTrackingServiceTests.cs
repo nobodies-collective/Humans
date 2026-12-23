@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Shifts.Services;
+using Humans.Shifts.Services.Dtos;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -918,6 +919,32 @@ public class VolunteerTrackingServiceTests
             "DayOffset=-3; cleared by coordinator", coordId);
     }
 
+    [HumansFact]
+    public async Task GetExpectedOnSite_OverlappingSources_CountsHumanOnce()
+    {
+        var es = MakeEvent(buildStartOffset: -2);
+        Guid both = Guid.NewGuid(), availableOnly = Guid.NewGuid(), confirmedOnly = Guid.NewGuid(), notComing = Guid.NewGuid();
+        // 00:30 in Madrid on day 1 is still day 0 in UTC.
+        var start = es.GateOpeningDate.PlusDays(1).AtStartOfDayInZone(DateTimeZoneProviders.Tzdb[es.TimeZoneId])
+            .ToInstant() + Duration.FromMinutes(30);
+        ConfirmedShiftRow Confirmed(Guid userId) => new(userId, Guid.NewGuid(), start, start + Duration.FromHours(4));
+
+        var sut = BuildSut(es,
+            participations: [Participation(notComing, ParticipationStatus.NotAttending, es.Id)],
+            availabilities:
+            [
+                Availability(both, es.Id, [0, 1]),
+                Availability(availableOnly, es.Id, [1]),
+                Availability(notComing, es.Id, [0, 1]),
+            ],
+            confirmedShifts: [Confirmed(both), Confirmed(both), Confirmed(confirmedOnly), Confirmed(notComing)]);
+
+        var result = await sut.GetExpectedOnSiteAsync(es.Id);
+
+        result.Select(d => d.DayOffset).Should().Equal(Enumerable.Range(-2, 12));
+        result.Where(d => d.Humans > 0).Should().Equal(new DayHeadcount(0, 1), new DayHeadcount(1, 3));
+    }
+
     private static GeneralAvailability Availability(Guid userId, Guid eventSettingsId, IReadOnlyList<int> days)
         => new()
         {
@@ -939,13 +966,18 @@ public class VolunteerTrackingServiceTests
         IReadOnlyList<EventParticipationInfo>? participations = null,
         IReadOnlyList<GeneralAvailability>? availabilities = null,
         FakeVolunteerTrackingRepository? trackingRepo = null,
-        IAuditLogService? audit = null)
+        IAuditLogService? audit = null,
+        IReadOnlyList<ConfirmedShiftRow>? confirmedShifts = null)
     {
         var clock = new FakeClock(TestNow);
 
         var shiftMgmt = Substitute.For<IShiftManagementRepository>();
         shiftMgmt.GetEligibleBuildSignupsAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(signups ?? []);
+        shiftMgmt.GetConfirmedShiftsInRangeAsync(
+                Arg.Any<Guid>(), Arg.Any<IEventSettingsInfo>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(),
+                Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            .Returns(confirmedShifts ?? []);
 
         var settingsService = Substitute.For<ISettingsService>();
         var calendar = activeEvent?.ToInfo();

@@ -785,7 +785,8 @@ internal sealed class ShiftManagementService(
         LocalDate? startDate = null, LocalDate? endDate = null,
         ShiftPeriod? period = null,
         BuildSubPeriod? subPeriod = null,
-        bool includeRestricted = false, CancellationToken ct = default)
+        bool includeRestricted = false,
+        IReadOnlyCollection<int>? onlyDayOffsets = null, CancellationToken ct = default)
     {
         var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return [];
@@ -819,6 +820,7 @@ internal sealed class ShiftManagementService(
         var now = clock.GetCurrentInstant();
         var urgentShifts = shifts
             .Where(s => s.Shift.GetAbsoluteEnd(es) > now)
+            .Where(s => onlyDayOffsets is not { Count: > 0 } || onlyDayOffsets.Contains(s.Shift.DayOffset))
             .Select(s => ToUrgentShiftInfo(s, es, teamLookup))
             .Where(u => u.UrgencyScore > 0)
             .OrderByDescending(u => u.UrgencyScore)
@@ -1016,6 +1018,7 @@ internal sealed class ShiftManagementService(
         Guid eventSettingsId,
         LocalDate? fromDate = null,
         LocalDate? toDate = null,
+        IReadOnlyCollection<int>? onlyDayOffsets = null,
         CancellationToken ct = default)
     {
         var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
@@ -1045,6 +1048,8 @@ internal sealed class ShiftManagementService(
 
             foreach (var (shift, confirmed) in row.Shifts.Where(s => !s.Shift.AdminOnly).Select(s => (s.Shift, s.ConfirmedCount)))
             {
+                if (onlyDayOffsets is { Count: > 0 } && !onlyDayOffsets.Contains(shift.DayOffset)) continue;
+
                 if (fromDate is not null || toDate is not null)
                 {
                     var shiftDate = es.GateOpeningDate.PlusDays(shift.DayOffset);
