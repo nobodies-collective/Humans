@@ -174,8 +174,6 @@ no-login page adds the inbox column and the highlighted row.
 
 ## 5. Seams
 
-- **Bounce handling.** A sent row means the mail server accepted the message. Real
-  delivery outcomes need a new inbound seam, not a new status value.
 - **A failure day in the tally.** Backfilled rows carry no failure count; reconstructing
   them needs a per-attempt record that does not exist.
 - **Legacy retirement.** Production reported the copy done on 2026-11-03. The copy and
@@ -183,6 +181,7 @@ no-login page adds the inbox column and the highlighted row.
 
 ## 6. Deliberately not done
 
+- **No bounce handling.** Humans does not read the mailbox where rejected mail comes back (`Email.md`, *Purpose*).
 - **No caching decorator.** The outbox is a sequential drain; preference reads are small.
 - **No `Sending` status.** In-flight rows are tracked by a pick-up timestamp.
 - **No separate "permanently failed" status.** Failed plus an attempt count answers it.

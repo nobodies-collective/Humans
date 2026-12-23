@@ -9,13 +9,13 @@
 
 ## Purpose
 
-**Purpose.** Email is Humans' gateway between members' inboxes and the rest of the system. Mail is full of complications — relay rate limits, retries, deduplication, branding that survives mail clients, unsubscribe law, per-category consent, bounces, GDPR — and no other section should have to handle them.
+**Purpose.** Email is Humans' gateway between members' inboxes and the rest of the system. Mail is full of complications — relay rate limits, retries, deduplication, branding that survives mail clients, unsubscribe law, per-category consent, GDPR — and no other section should have to handle them.
 
-**Intention.** Sections hand Email finished content and a category (the member-to-member relay is the one message Email writes itself); Email owns everything after: queue, wrap, deliver, retry, pause, and what comes back from the recipient's mail server. Member choices are honoured before anything is sent, and every send is visible to admins.
+**Intention.** Sections hand Email finished content and a category (the member-to-member relay is the one message Email writes itself); Email owns everything after: queue, wrap, deliver, retry and pause. Member choices are honoured before anything is sent, and every send is visible to admins.
 
 **Vision.** A reliable, resilient, low-effort module that just works: mail goes out when and where it's needed, only to people who want or must get it, without tripping spam or "promotional" classification.
 
-**Known gap: bounces.** Bounce handling is in scope — no other section can do it — but not built. `Sent` means only that the SMTP server accepted the message. How to receive and record delivery outcomes is an open design question.
+**Out of scope: bounces.** `Sent` means only that our mail server accepted the message. Humans does not read the mailbox where rejected mail comes back (Peter, 2026-12-23, nobodies-collective/Humans#110).
 
 ## Invariants
 
