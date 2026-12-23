@@ -54,7 +54,10 @@
   <data name="Backdoor_Status_DisabledHint" xml:space="preserve"><value>De eigenaar mag geen sleutel meer hebben, dus elk verzoek ermee wordt geweigerd.</value></data>
   <data name="Backdoor_Status_Active" xml:space="preserve"><value>Actief</value></data>
   <data name="Backdoor_Rotate" xml:space="preserve"><value>Vernieuwen</value></data>
+  <data name="Backdoor_RotateConfirm" xml:space="preserve"><value>De sleutel ‘{0}’ vernieuwen? De huidige werkt meteen niet meer en je krijgt een nieuwe om te kopiëren.</value></data>
   <data name="Backdoor_Revoke" xml:space="preserve"><value>Intrekken</value></data>
+  <data name="Backdoor_RevokeConfirm" xml:space="preserve"><value>De sleutel ‘{0}’ intrekken? Alles wat hem gebruikt werkt meteen niet meer. Dit kan niet ongedaan worden gemaakt.</value></data>
+  <data name="Backdoor_Connections_RevokeConfirm" xml:space="preserve"><value>De koppeling met ‘{0}’ intrekken? De toegang vervalt meteen, tot je opnieuw koppelt.</value></data>
   <data name="Backdoor_Empty" xml:space="preserve"><value>Nog geen sleutels.</value></data>
   <data name="Backdoor_About" xml:space="preserve"><value>Een sleutel handelt als jou: elk verzoek ermee wordt aan jou toegeschreven, en hij bereikt alleen wat jij zelf kunt bereiken. Stuur hem mee in de header X-Api-Key.</value></data>
   <data name="Backdoor_ShortLived" xml:space="preserve"><value>Sleutels van iedereen behalve Admin en Bestuur verlopen na {0} dagen. Vernieuw een sleutel om hem te verlengen.</value></data>

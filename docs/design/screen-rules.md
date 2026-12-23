@@ -177,7 +177,8 @@ up this table as checks get built.
 ## Empty states
 
 - R47. Anything that can be empty says what belongs there and offers the next step, or says who can fill it:
-  `.Empty("...")` on a `_Table`, `<empty-state>` elsewhere. Never a header row over nothing. `lint` `look`
+  `.Empty("...")` on a `_Table`, `<empty-state>` elsewhere. An empty `_Table` keeps its header row, with the message under it; a header row over
+  nothing is never right. `lint` `look`
 - R48. Nothing yet, no matches for the filter, and could not load are three different messages. `look` `read`
 
 ## Asking first

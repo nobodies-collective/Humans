@@ -536,7 +536,7 @@ internal sealed class DevPersonaSeeder(
         await roleSeeding.SeedCoordinatorsAsync(TeamOwner.Of(team.Id), [userId]);
     }
 
-    /// <summary>First 100 by display name, without the ephemeral guest accounts.</summary>
+    /// <summary>Everyone by display name, without the ephemeral guest accounts.</summary>
     public async Task<IReadOnlyList<(Guid Id, string DisplayName, string Email)>> GetUsersForChooserAsync(
         CancellationToken ct = default)
     {
@@ -545,7 +545,6 @@ internal sealed class DevPersonaSeeder(
         IReadOnlyList<(Guid Id, string DisplayName, string Email)> result = users
             .Where(u => !(u.Email ?? string.Empty).StartsWith("dev-guest-", StringComparison.OrdinalIgnoreCase))
             .OrderBy(u => u.BurnerName, StringComparer.Ordinal)
-            .Take(100)
             .Select(u => (u.Id, u.BurnerName, u.Email ?? string.Empty))
             .ToList();
         return result;
