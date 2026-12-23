@@ -28,11 +28,11 @@ internal sealed record CalendarOccurrence(
     public const string CalendarSource = "Calendar";
 
     internal LocalDate StartLocalDate(DateTimeZone zone) =>
-        StartDate ?? OccurrenceStartUtc!.Value.InZone(zone).Date;
+        IsAllDay ? StartDate!.Value : OccurrenceStartUtc!.Value.InZone(zone).Date;
 
     internal LocalDate EndLocalDate(DateTimeZone zone)
     {
-        if (EndDateExclusive is { } endDateExclusive) return endDateExclusive.PlusDays(-1);
+        if (IsAllDay) return CalendarService.AllDayInclusiveEndDate(EndDateExclusive!.Value);
         if (OccurrenceEndUtc is not { } endUtc) return StartLocalDate(zone);
         if (endUtc <= OccurrenceStartUtc) return StartLocalDate(zone);
 

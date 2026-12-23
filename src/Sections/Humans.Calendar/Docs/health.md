@@ -110,10 +110,10 @@ Rules a member would not see, but a change could break:
    the only prefilter, keeps every entry carrying a changed occurrence.
 4. A timed entry sets the repeat rule and its zone together or not at all: `CalendarEvent.Validate`.
 5. A failed audit write after an entry change never undoes or hides it. Audit logs the failure and
-   does not throw; `CalendarService.LogCommittedMutationAsync` catches anything else.
+   does not throw; `CalendarService.LogCommittedMutationAsync` delegates that handling to Audit.
 6. One exception row per occurrence identity: the unique indexes in
-   `CalendarEventExceptionConfiguration.cs#Configure`. A row either cancels or overrides something:
-   `CalendarEventException.Validate`.
+   `CalendarEventExceptionConfiguration.cs#Configure`. A row either cancels or overrides something;
+   `CalendarRepository.UpsertExceptionAsync` removes it when `CalendarEventException.HasChanges` is false.
 7. Every write leaves the cache agreeing with the database for that entry, and a write that fails
    drops the whole cache: `CachingCalendarService.MutateWithResultAsync`,
    `CachingCalendarService.MutateEventAsync`.

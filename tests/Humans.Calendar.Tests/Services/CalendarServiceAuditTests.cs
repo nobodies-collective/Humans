@@ -29,7 +29,7 @@ public class CalendarServiceAuditTests
     {
         _repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),
             Arg.Any<Action<CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
-            .Returns((string?)null);
+            .Returns(Task.CompletedTask);
     }
 
     private CalendarService CreateSut() => new(
@@ -189,5 +189,34 @@ public class CalendarServiceAuditTests
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarOccurrenceOverridden, CalendarAuditSubjectTypes.CalendarEvent, eventId,
             Arg.Any<string>(), actor);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(true, 1)]
+    [Xunit.InlineData(false, 0)]
+    public async Task OverrideOccurrenceAsync_BlankFields_AuditsOnlyARestore(bool cancelled, int entries)
+    {
+        var eventId = Guid.NewGuid();
+        var actor = Guid.NewGuid();
+        var start = Instant.FromUtc(2026, 6, 8, 10, 0);
+        _caller.AsUser(actor);
+        var ev = new CalendarEvent
+        {
+            Id = eventId,
+            StartUtc = start,
+            RecurrenceRule = "FREQ=DAILY",
+            RecurrenceTimezone = "UTC",
+        };
+        if (cancelled)
+            ev.Exceptions.Add(new CalendarEventException { Id = Guid.NewGuid(), OriginalOccurrenceStartUtc = start, IsCancelled = true });
+        _repo.GetEventByIdAsync(eventId, Arg.Any<CancellationToken>()).Returns(ev);
+
+        var saved = await CreateSut().OverrideOccurrenceAsync(
+            eventId, start, new OverrideOccurrenceDto(null, null, null, null, null, null));
+
+        saved.Should().BeTrue();
+        await _audit.Received(entries).LogAsync(
+            CalendarAuditActions.CalendarOccurrenceOverridden, CalendarAuditSubjectTypes.CalendarEvent, eventId,
+            Arg.Is<string>(d => d.StartsWith("Restored to the series", StringComparison.Ordinal)), actor);
     }
 }
