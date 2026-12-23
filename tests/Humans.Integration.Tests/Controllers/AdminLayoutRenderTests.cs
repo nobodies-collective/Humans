@@ -149,7 +149,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         html.Should().Contain("Active users").And.Contain("Last 5 min").And.Contain("Last hour").And.Contain("Last 24h");
         html.Should().Contain("Find an order").And.Contain("Open issues");
         html.Should().Contain("href=\"/Scanner\"").And.Contain("href=\"/Gate/Report\"").And.Contain("href=\"/Barrios/Admin\"");
-        html.Should().Contain("sent in 24h").And.Contain("Volunteer roster")
+        html.Should().Contain("sent in 24h").And.Contain("Everyone in Humans")
             .And.Contain("Compare groups").And.Contain("New accounts")
             .And.NotContain("More statistics").And.NotContain("userVenn");
 
@@ -170,7 +170,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
 
         var html = await Client.GetStringAsync("/Admin");
 
-        html.Should().Contain("Find an order").And.NotContain("Volunteer roster")
+        html.Should().Contain("Find an order").And.NotContain("Everyone in Humans")
             .And.NotContain("data-community-series").And.NotContain("marketing");
     }
 

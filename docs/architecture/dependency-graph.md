@@ -148,9 +148,9 @@ graph LR
     Cron --> Auth
     Debug --> Consent
     Debug --> Email
-    Debug --> Governance
     Debug --> Settings
     Debug --> Shifts
+    Debug --> Tasks
     Debug -.-> Camps
     Debug -.-> Teams
     Debug -.-> Tickets
