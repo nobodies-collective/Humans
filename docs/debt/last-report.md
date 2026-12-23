@@ -20,14 +20,14 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 8. One rung-14 commit; rounds 9, 11 and 12 record three rejected batches.
+Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 9. One rung-14 commit; rounds 9, 11 and 12 record three rejected batches.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
 later rounds; they are distinct corrections, not split selector instances.
 
-Discovery section: not reached (ledger work).
-Removal section: not reached (ledger work).
+Discovery section: Backdoor (review complete; no confirmed defect).
+Removal section: Agent.
 
 ## Round 2 — Clear occurrence overrides
 
@@ -260,3 +260,35 @@ fix remains this round. Do not retry this API deletion under rung 14 tonight.
 
 Validation: exact source reversion, YAML parsing and report diff check.
 Commit: `docs(debt): record rejected Auth query removal`.
+
+## Round 13 — Agent shift-view ownership
+
+Removed AgentUserContextProvider's redundant active-event lookup and its Settings
+constructor dependency. IShiftView already guarantees an empty summary without
+an active event, and its implementation owns filtering signups to that event.
+The provider now consumes that existing contract directly. Removed the obsolete
+Settings mock from its fixture; the existing no-event and upcoming-shift tests
+remain. Production plus tests remove nine lines overall.
+
+Discovery covered both Agent shift-view consumers. AgentToolDispatcher retains
+its Settings check because it returns a distinct no-active-event error; changing
+that would change behavior and is outside this deletion batch. No public contract,
+schema, authorization or member-visible invariant changed.
+
+Rung 14 is drained for tonight after at least ten unworkable candidates: the ten
+FinanceOverviewService helpers inspected are active test seams (IsStripeGateway,
+StripeSources, BuildLedgerCards, VatDue, IrpfDue, TaxFiling, BuildOwed,
+BuildSepaInProgress, BuildWork, BuildBudget); Governance's inspected helpers likewise
+have direct tests. Preserve those seams. The three rejected score batches remain
+reverted. No nightly score total or target result is asserted here.
+
+Rung 12: last night's Discovery section was Auth, so tonight's is Backdoor.
+Reviewed member flows, data lifecycle and views; a read-only helper reviewed read
+API controllers, OAuth stores, MCP wiring, filters and section registration. No
+confirmed current defect found. Flash-string hits checked were operator-only,
+the display-sort baseline is empty, and Calendar/Tickets TODO/HACK search was empty.
+Name-only and standalone coverage work were not selected.
+
+Validation: 238 Agent tests passed. Contract/constructor consumer checks, YAML
+and diff checks passed. No tests added; no score gate applies to this rung-13 fix.
+Commit: `refactor(agent): rely on the shift view for active events`.
