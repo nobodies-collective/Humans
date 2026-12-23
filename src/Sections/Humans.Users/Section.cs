@@ -267,7 +267,12 @@ public sealed class Section :
     }
 
     IEnumerable<Handover> ISectionHandovers.Handovers() =>
-        [TombstoneStateHandover.Handover, LeftoverMergeRequestsHandover.Handover];
+    [
+        TombstoneStateHandover.Handover,
+        LeftoverMergeRequestsHandover.Handover,
+        LegacyIdentityEmailsHandover.Handover,
+        ProfilePictureKeysHandover.Handover,
+    ];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 

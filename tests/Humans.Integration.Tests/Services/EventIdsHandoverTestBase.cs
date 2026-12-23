@@ -37,10 +37,7 @@ public abstract class EventIdsHandoverTestBase(HumansTestDatabase database) : In
     {
         using (var scope = Factory.Services.CreateScope())
         {
-            var drop = scope.ServiceProvider.GetServices<ISectionHandovers>()
-                .SelectMany(s => s.Handovers())
-                .Single(h => string.Equals(h.Key, key, StringComparison.Ordinal))
-                .Before!.Migration;
+            var drop = HandoverOf(scope.ServiceProvider, key).Before!.Migration;
             var db = scope.ServiceProvider.GetRequiredService<TContext>();
             var previous = db.Database.GetMigrations().TakeWhile(m => !string.Equals(m, drop, StringComparison.Ordinal)).Last();
             await db.GetService<IMigrator>().MigrateAsync(previous, TestContext.Current.CancellationToken);
@@ -61,6 +58,27 @@ public abstract class EventIdsHandoverTestBase(HumansTestDatabase database) : In
         .OfType<DatabaseMigrationHostedService>()
         .Single()
         .StartingAsync(TestContext.Current.CancellationToken);
+
+    /// <summary>Runs the handover the way the Apply button does.</summary>
+    protected async Task<int> ApplyAsync(string key)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var admin = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+        using var scope = Factory.Services.CreateScope();
+        return await HandoverOf(scope.ServiceProvider, key).AsBackfill().Apply(scope.ServiceProvider, admin, ct);
+    }
+
+    protected async Task<IReadOnlyList<string>> PendingFirstColumnAsync(string key)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var status = await HandoverOf(scope.ServiceProvider, key).AsBackfill()
+            .Status(scope.ServiceProvider, TestContext.Current.CancellationToken);
+        return [.. status.PendingRows.Select(r => r[0])];
+    }
+
+    private static Handover HandoverOf(IServiceProvider services, string key) => services.GetServices<ISectionHandovers>()
+        .SelectMany(s => s.Handovers())
+        .Single(h => string.Equals(h.Key, key, StringComparison.Ordinal));
 
     protected Task<string?> EventIdAsync(string table, string idColumn, Guid id) =>
         ScalarAsync($"""SELECT "EventSettingsId"::text FROM {table} WHERE "{idColumn}" = '{id}'""");

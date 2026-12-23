@@ -86,7 +86,6 @@ More words are in the [glossary](CONTEXT.md).
 | `IAuditLogService`, `AuditActionDefinition`, `IAuditActionContributor` (in Base) | Every section that writes |
 | `<vc:audit-log>` | Every page that shows a history |
 | `IAuditViewerService` | Sections that need entries as text or data, such as Agent and Expenses |
-| `ITemporaryAuditImport` | Nobody yet: copies a retired history table into the temporary side |
 
 What the code does on purpose, and a change could easily break:
 
