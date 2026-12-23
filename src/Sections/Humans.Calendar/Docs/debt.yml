@@ -4,10 +4,6 @@ version: 1
 next_id: 18
 inbox:
   - added: 2026-12-22
-    id: CAL-9
-    what: "CalendarController.Edit offers only teams that may own events (CalendarService.CanOwnEvents) and _CalendarEventFormFields.cshtml renders no option for the event's current team. When that team is inactive or hidden, the browser preselects the first team in the list, so saving any other change moves the event to that team without a word. Show the current team, or an empty choice, so the member picks one. Breaks nothing pinned; found by section-doctor from the code, not reproduced in a browser."
-    review: panel
-  - added: 2026-12-22
     id: CAL-10
     what: "Clearing the last changed field of a changed occurrence is refused: CalendarService.OverrideOccurrenceAsync empties the row, CalendarEventException.Validate rejects it and the old change stays, though the form (Calendar_OverrideInstructions) and Docs/features/community-calendar.md say a blank field follows the series. The occurrence should return to the series, and a test should pin it; CalendarRepositoryTests.UpsertExceptionAsync_RefusesWithoutSavingWhenNeitherCancelledNorOverridden pins the refusal, and CalendarControllerICalTests.EditOccurrence_InvalidText_IsRejected expects a redirect only because its service stub always succeeds. Found by section-doctor."
     review: panel

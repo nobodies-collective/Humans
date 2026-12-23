@@ -37,7 +37,7 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 ### Events
 
-- **Calendar-7.** Every event belongs to one team, and that team must be active and not hidden when the event is saved.
+- **Calendar-7.** Every event belongs to one team, and that team must be active and not hidden when the event is saved. If the current team becomes unavailable, editing keeps that selection visible and requires the member to choose an eligible team.
 - **Calendar-8.** A form that does not say whether the event is all-day, whether it repeats, or which time zone a timed event uses is refused; Humans never guesses.
 - **Calendar-9.** A timed event or occurrence never ends before it starts. An all-day event covers at least one whole day.
 - **Calendar-10.** An all-day event falls on the same dates for every viewer, whatever their time zone.
