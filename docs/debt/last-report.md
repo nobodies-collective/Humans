@@ -20,14 +20,14 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 9. One rung-14 commit; rounds 9, 11 and 12 record three rejected batches.
+Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 10. One rung-14 commit; rounds 9, 11 and 12 record three rejected batches.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
 later rounds; they are distinct corrections, not split selector instances.
 
 Discovery section: Backdoor (review complete; no confirmed defect).
-Removal section: Agent.
+Removal section: Google (caller/suppression pass; broader removal work remains).
 
 ## Round 2 — Clear occurrence overrides
 
@@ -292,3 +292,30 @@ Name-only and standalone coverage work were not selected.
 Validation: 238 Agent tests passed. Contract/constructor consumer checks, YAML
 and diff checks passed. No tests added; no score gate applies to this rung-13 fix.
 Commit: `refactor(agent): rely on the shift view for active events`.
+
+## Round 14 — Empty Google Drive Activity stub
+
+Replaced the unconfigured activity stub's no-await async iterator with .NET 10's
+AsyncEnumerable.Empty<DriveActivityEvent>(). Removed its CS1998 suppression,
+EnumeratorCancellation attribute and unused diagnostic logger constructor. The
+adapter remains unconfigured and returns no activity; production Monitor skips
+unconfigured clients without advancing its marker. Source removes seven lines
+net; no new tests or public contract changes.
+
+Discovery found one matching async stub/suppression in Google. The real activity
+client performs I/O and stays unchanged. Caller checks include Section's DI,
+Monitor and its existing unconfigured-marker test. Read-only review accepted.
+The constructor has no direct source or test callers. No member-visible behavior,
+schema, authorization or section invariant changed.
+
+Removal checks since Agent covered Audit's live readers and permanent exception,
+Auth's retained reads (without retrying rejected API removal), Backdoor and BoxOffice,
+Budget, and a call/suppression census through the intervening sections. Campaigns
+service/repository methods are live; apparent zero-call hits such as HeaderName,
+FormatRow and ClearAll are method-group callbacks, and SeedFolder is a live test
+seam. No Cron compatibility shim was found. This is not a claim that every section
+or rung is drained.
+
+Validation: 802 Google tests and 28 Monitor tests passed. YAML and diff checks
+passed. No score gate applies to this rung-13 removal.
+Commit: `refactor(google): use an empty sequence for stub activity`.
