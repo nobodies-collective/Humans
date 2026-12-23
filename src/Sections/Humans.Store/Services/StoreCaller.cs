@@ -1,5 +1,6 @@
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
+using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
 using Humans.Finance.Contracts;
@@ -78,6 +79,14 @@ internal sealed class StoreCaller(
         return userId;
     }
 
+    /// <summary>A store admin or Board, who reads everything.</summary>
+    public async Task RequireReaderAsync(CancellationToken ct = default)
+    {
+        var userId = await RequireUserIdAsync(ct);
+        if (!await IsStoreAdminAsync(userId, ct) && !await roles.HasActiveRoleAsync(userId, RoleNames.Board, ct))
+            throw new AccessDeniedException("Only a Store Admin or Board reads this.");
+    }
+
     /// <summary>Store admins and Teams Admins read every counterparty's orders.</summary>
     public async Task<bool> ReadsAllOrdersAsync(Guid userId, CancellationToken ct = default) =>
         await IsStoreAdminAsync(userId, ct) || await roles.HasActiveRoleAsync(userId, TeamsRoles.TeamsAdmin, ct);
@@ -107,6 +116,9 @@ internal sealed class StoreCaller(
     {
         if (await IsStoreAdminAsync(userId, ct))
             return await StoreAdminMayAsync(userId, order, op, ct);
+
+        if (op == OrderOperationRequirement.View && await roles.HasActiveRoleAsync(userId, RoleNames.Board, ct))
+            return true;
 
         var pastDeadline = order.ProductOrderableUntil is { } until
             && IsLineEdit(op)
