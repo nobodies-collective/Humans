@@ -45,7 +45,8 @@ mirror through `IHoldedService` (`GetLedgerSyncedAtAsync`, `GetAccountBalancesAs
 `GetLedgerLinesAsync` for the calendar’s 472/477/4751 accounts), this section's own `IFinanceService`
 (`ListCreditorAccountsAsync`, `GetExpenseReconAsync` and `GetActualsForYearAsync`),
 `IExpenseReportService.GetReviewQueueAsync`, `IBudgetService`, `CashFlowService` and
-`IPleoService.GetWalletBalanceAsync` (the Pleo card). Injected by `FinanceController` only.
+`IPleoService.GetWalletBalanceAsync` (the Pleo card). Injected by `FinanceController`, `FinanceTodoService` and
+`FinanceSettingsTabViewComponent`.
 
 `/Finance/TaxForms` uses the same Holded contract to read lines for every mirrored account, including
 zero-net accounts. It checks each account against its mirror balance before selecting the Madrid period
@@ -70,7 +71,8 @@ contact and purchase-document mirrors; refreshes the purchase mirror and 5720000
 `UploadPurchaseAttachmentAsync`, `EnsureExpenseAccountAsync` (only for its Holded id) and `PostJournalEntryAsync`. Reads
 and writes `finance_settings`, `finance_pleo_booking_claims` and `finance_pleo_receipt_uploads` through
 `IFinanceRepository`. `PleoBookingState` holds the current/last run; `PleoBookingRunner` runs `RunAsync` in its own
-scope off the request. Injected by `FinanceController` and `FinanceSettingsTabViewComponent`.
+scope off the request. Injected by `FinanceController`, `FinanceTodoService`, `PleoEntriesTool` and
+`FinanceSettingsTabViewComponent`.
 
 ### SepaBookingRunner (Singleton, section-internal)
 

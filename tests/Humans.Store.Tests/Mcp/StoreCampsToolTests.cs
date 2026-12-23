@@ -111,8 +111,8 @@ public sealed class StoreCampsToolTests
     private static StoreCampRow RowOf(StoreCampList list, Order order) => list.Camps.Single(r => r.Order == order.Id);
 
     [HumansFact]
-    public void Tool_AnyCaller_NeedsStoreManage() =>
-        typeof(StoreCampsTool).GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(StorePolicies.Manage);
+    public void Tool_AnyCaller_NeedsStoreRead() =>
+        typeof(StoreCampsTool).GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(StorePolicies.Read);
 
     [HumansFact]
     public async Task List_SettledIdentifiedOrder_IsReady()

@@ -51,7 +51,7 @@ From your order's detail page, use **Pay** to pay by card — the payment is rec
 
 ## As a Board member / Admin (Store Admin)
 
-The tasks below need the **Store Admin**, **Finance Admin**, or **Admin** role. Board members can open the catalogue, summary, payments and transfers pages read-only, but can't change anything. Within the Store, a Store Admin can do everything a Finance Admin can. All of these pages are reached from the Store section of the admin sidebar.
+The tasks below need the **Store Admin**, **Finance Admin**, or **Admin** role. Board members can open the catalogue, summary, payments and transfers pages and every order read-only, but can't change anything. Within the Store, a Store Admin can do everything a Finance Admin can. All of these pages are reached from the Store section of the admin sidebar.
 
 ### Manage the catalogue
 
@@ -83,9 +83,6 @@ and Holded emails the invoice to the camp; a Finance Admin can retry the booking
 invoice from the order page.
 
 If an earlier attempt already left a document in Holded and its items or totals no longer match the order, issuing is refused and the order stays open.
-
-> **Heads up:** the Finance order-review screen (entering manual payments by hand) isn't switched
-> on yet.
 
 ### Deposit returns, refunds and payment corrections
 

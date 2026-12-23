@@ -23,8 +23,8 @@ public interface IStoreAccountingRead : IApplicationService
     Task<IReadOnlyList<AccountingOrderHistoryDto>> GetOrderHistoryAsync(int year, CancellationToken ct = default);
 
     /// <summary>
-    /// Camp orders of the year with their balance and, while Open, why issuing the invoice would refuse. Store admins
-    /// only (Admin, Store Admin, Finance Admin): anyone else gets <see cref="Humans.Base.Authorization.AccessDeniedException"/>.
+    /// Camp orders of the year with their balance and, while Open, why issuing the invoice would refuse. Store
+    /// admins (Admin, Store Admin, Finance Admin) and Board: anyone else gets <see cref="Humans.Base.Authorization.AccessDeniedException"/>.
     /// Asks Holded nothing.
     /// </summary>
     Task<IReadOnlyList<AccountingCampInvoicingDto>> GetCampInvoicingAsync(int year, CancellationToken ct = default);

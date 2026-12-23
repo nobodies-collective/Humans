@@ -82,7 +82,7 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 | Camp Lead | For the camp seasons they lead: create and see the order, change lines, edit billing details, pay online, download the invoice |
 | Holder of the **Store.Manage** permission on a department | For that department: create and see its order, change lines |
 | TeamsAdmin | See any order; create, change and delete department orders |
-| Board | Read the store admin pages: catalog, summary, payments, team transfers |
+| Board | Read the store admin pages, every order, and camp invoicing in Finance and through the assistant |
 | StoreAdmin | See and edit every order, catalog and settings; issue invoices; record deposit returns; record missing Stripe payments; book team transfers |
 | FinanceAdmin, Admin | All StoreAdmin capabilities. Additionally: record bank transfers, refunds and write-offs, check Stripe for refunds, retry booking, resend an invoice |
 | Admin | Additionally: delete a payment recorded in error |
@@ -98,7 +98,7 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 - Camp leads, department holders, TeamsAdmin and Board **cannot** issue an invoice or record any payment by hand.
 - StoreAdmin **cannot** record a bank transfer, refund or write-off, check Stripe for refunds, retry booking or resend an invoice.
 - StoreAdmin and FinanceAdmin **cannot** delete a payment; only Admin can.
-- Board **cannot** change anything, open an individual order, or read camp invoicing through the assistant.
+- Board **cannot** change anything.
 
 ## Concepts
 

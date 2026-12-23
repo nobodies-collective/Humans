@@ -16,6 +16,7 @@
 | `StoreAdminController.BookTransfers` | Action | `StoreAdmin, FinanceAdmin, Admin` (`[HttpPost("Transfers/Book")]`) | `StorePolicies.Manage` (posts transfer journal entries to Holded) |
 | `StoreStripeWebhookController` | Class | `AllowAnonymous` (Stripe signature-verified) | — |
 
+Board gets `View` on every order and no other operation.
 `IssueInvoice` is Store-admin-only on every order — no camp lead, department coordinator or
 TeamsAdmin path succeeds it. `Delete` is granted to Store admins on any order and to a TeamsAdmin
 on team orders; camp leads and coordinators never delete. `IssueInvoice` is additionally denied

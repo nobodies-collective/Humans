@@ -124,6 +124,26 @@ public class OrderAuthorizationHandlerTests
     public Task View_TeamsAdminCampOrder_IsAllowed() =>
         AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.View, expectAllowed: true);
 
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task View_Board_IsAllowed(bool team) =>
+        AssertOutcomeAsync(RoleNames.Board, MakeOrder(team), OrderOperationRequirement.View, expectAllowed: true);
+
+    [HumansFact]
+    public async Task Change_Board_IsDenied()
+    {
+        foreach (var op in new[]
+        {
+            OrderOperationRequirement.AddLine, OrderOperationRequirement.RemoveLine, OrderOperationRequirement.EditCounterparty,
+            OrderOperationRequirement.Pay, OrderOperationRequirement.Delete, OrderOperationRequirement.IssueInvoice,
+            OrderOperationRequirement.RecordPayment, OrderOperationRequirement.DeletePayment,
+        })
+        {
+            await AssertOutcomeAsync(RoleNames.Board, MakeOrder(team: false), op, expectAllowed: false);
+        }
+    }
+
     [HumansFact]
     public Task Edit_TeamsAdminCampOrder_IsDenied() =>
         AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.AddLine, expectAllowed: false);

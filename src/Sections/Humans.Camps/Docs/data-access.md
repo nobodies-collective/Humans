@@ -68,7 +68,8 @@ lets other sections drop rows keyed on its seasons) to break DI cycles. Implemen
 | `CampSettingsInfo` single slot (no `IMemoryCache`) | Static | yes | yes | yes (its own settings write verbs) |
 
 Implements `ICampManagement` (hence `ICampService`), `ICampLeadDirectory`,
-`ICampSeeding`, `ICampRoleCampAccess`, `IUserMerge`, `ICampRoleService`,
+`ICampSeeding`, `ICampRoleCampAccess`, `IOwnerKind`, `IPermissionSource`,
+`IEntityNameContributor`, `IUserMerge`, `ICampRoleService`,
 `IUserDataContributor`, `IEarlyEntryProvider`. The last three wrap writes
 that change rows the projection serves, so the cache owner evicts on them
 itself. `SearchAsync` is served from the cached `CampInfo`
