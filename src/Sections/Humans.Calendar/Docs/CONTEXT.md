@@ -36,7 +36,7 @@ _Avoid_: Grid, Agenda
 ## iCal feed
 
 **iCal feed**:
-A human's own commitments, sent to the calendar app they already use. It never holds other teams' calendar events.
+A human's own commitments, sent to the calendar app they already use. It holds no calendar events.
 _Avoid_: personal feed, calendar subscription
 
 **Feed link**:
