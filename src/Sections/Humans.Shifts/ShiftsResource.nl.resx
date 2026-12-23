@@ -113,6 +113,33 @@
   <data name="Shifts_DayFilter_AllDays" xml:space="preserve">
     <value>Alle dagen</value>
   </data>
+  <data name="Shifts_MyDays_GroupLabel" xml:space="preserve">
+    <value>Welke datums tonen</value>
+  </data>
+  <data name="Shifts_MyDays_Mine" xml:space="preserve">
+    <value>Mijn dagen</value>
+  </data>
+  <data name="Shifts_MyDays_AllDates" xml:space="preserve">
+    <value>Alle datums</value>
+  </data>
+  <data name="Shifts_MyDays_Showing" xml:space="preserve">
+    <value>Je ziet diensten op de dagen waarop je beschikbaar bent.</value>
+  </data>
+  <data name="Shifts_MyDays_Change" xml:space="preserve">
+    <value>Mijn dagen wijzigen</value>
+  </data>
+  <data name="Shifts_MyDays_Prompt" xml:space="preserve">
+    <value>Geef aan op welke dagen je beschikbaar bent, dan begint deze pagina met diensten op die dagen.</value>
+  </data>
+  <data name="Shifts_MyDays_Mark" xml:space="preserve">
+    <value>Mijn dagen aangeven</value>
+  </data>
+  <data name="Shifts_MyDays_NoMatch" xml:space="preserve">
+    <value>Geen passende diensten op de dagen die je hebt aangegeven.</value>
+  </data>
+  <data name="Shifts_MyDays_ShowAllDates" xml:space="preserve">
+    <value>Alle datums tonen</value>
+  </data>
   <data name="Shifts_PieCoverage_RowAria" xml:space="preserve">
     <value>Cirkeldiagrammen van de bezetting per afdeling — klik op een diagram om de pagina te filteren</value>
   </data>

@@ -4,7 +4,6 @@ using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Teams.Contracts;
 using Humans.Settings.Contracts;
-using Humans.Shifts.Contracts;
 using Humans.Shifts.ViewComponents;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -12,14 +11,16 @@ using Microsoft.AspNetCore.Mvc.ViewComponents;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
+using Humans.Shifts.Domain;
 using Humans.Shifts.Services;
+using Humans.Shifts.Services.Dtos;
 
 namespace Humans.Shifts.Tests.ViewComponents;
 
 public sealed class DashboardShiftsViewComponentTests
 {
     private readonly IShiftManagement _shiftMgmt = Substitute.For<IShiftManagement>();
-    private readonly IShiftView _shiftView = Substitute.For<IShiftView>();
+    private readonly IShiftRowView _shiftView = Substitute.For<IShiftRowView>();
     private readonly IBurnSettingsService _burnSettings = Substitute.For<IBurnSettingsService>();
     private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
@@ -76,6 +77,8 @@ public sealed class DashboardShiftsViewComponentTests
         _teams.GetTeamAsync(SystemTeamIds.Volunteers, Arg.Any<CancellationToken>()).Returns(VolunteersTeam(_userId));
         _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(OpenBurn);
         _settings.GetActiveEventSettings().Returns(Event(isOffSeason));
+        _shiftView.GetUserAsync(_userId, Arg.Any<CancellationToken>()).Returns(new ShiftUserView(
+            null, new GeneralAvailability { UserId = _userId, AvailableDayOffsets = [0, 1] }, [], []));
         _shiftMgmt.GetUrgentShiftsAsync(OpenBurn.Id, 3).Returns([]);
 
         var result = await BuildSut().InvokeAsync();
@@ -89,6 +92,19 @@ public sealed class DashboardShiftsViewComponentTests
 
         model.IsOffSeason.Should().BeFalse();
         model.IsShiftBrowsingOpen.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task InvokeAsync_AvailableDaysMarked_SuggestsShiftsOnThoseDays()
+    {
+        var onMyDays = UrgentShiftFixtures.Urgent(burn: OpenBurn);
+        _shiftMgmt.GetUrgentShiftsAsync(OpenBurn.Id, 3,
+                onlyDayOffsets: Arg.Is<IReadOnlyCollection<int>?>(d => d != null && d.SequenceEqual(new[] { 0, 1 })))
+            .Returns([onMyDays]);
+
+        var model = await InvokeAsync(isOffSeason: false);
+
+        model.UrgentShifts.Should().Equal(onMyDays);
     }
 
     [HumansFact]

@@ -21,6 +21,7 @@ internal sealed record ShiftDashboardPageRequest(
 
 internal sealed class ShiftDashboardPageBuilder(
     IShiftManagement shiftManagement,
+    IVolunteerTrackingManagement volunteerTracking,
     IClock clock)
 {
     public async Task<ShiftDashboardViewModel> BuildAsync(ShiftDashboardPageRequest request, CancellationToken ct = default)
@@ -43,6 +44,8 @@ internal sealed class ShiftDashboardPageBuilder(
         var dailyDeptStaffing = await shiftManagement.GetDailyDepartmentStaffingAsync(es.Id, request.Period, request.SubPeriod, ct);
         var shiftDurationBreakdown = await shiftManagement.GetShiftDurationBreakdownAsync(es.Id, request.Period, request.SubPeriod, ct);
         var coverageHeatmap = await shiftManagement.GetCoverageHeatmapAsync(es.Id, request.Period, request.SubPeriod, ct);
+        var (minDay, maxDay) = BuildSubPeriodClassifier.GetDayOffsetBounds(request.Period, request.SubPeriod, es);
+        var expectedOnSite = await volunteerTracking.GetExpectedOnSiteAsync(es.Id, ct);
         var deptTuples = await shiftManagement.GetDepartmentsWithRotasAsync(es.Id, ct);
 
         return new ShiftDashboardViewModel
@@ -91,6 +94,8 @@ internal sealed class ShiftDashboardPageBuilder(
                     .ThenBy(r => r.RotaName, StringComparer.OrdinalIgnoreCase)],
             },
             TrendWindow = request.TrendWindow,
+            ExpectedOnSite = [.. expectedOnSite.Where(d =>
+                (minDay is null || d.DayOffset >= minDay) && (maxDay is null || d.DayOffset <= maxDay))],
             Countdown = BuildCountdown(es),
         };
     }

@@ -26,8 +26,14 @@
         sortBaseRoute[$"tags[{si}]"] = Model.FilterTagIds[si].ToString();
     for (var si = 0; si < activePeriods.Count; si++)
         sortBaseRoute[$"periods[{si}]"] = activePeriods[si];
+    if (Model.AllDates)
+        sortBaseRoute["allDates"] = "true";
     var urgencySortRoute = new Dictionary<string, string?>(sortBaseRoute) { ["sort"] = "urgency" };
     var deptSortRoute = new Dictionary<string, string?>(sortBaseRoute) { ["sort"] = "department" };
+
+    var myDaysRoute = new Dictionary<string, string?>(sortBaseRoute) { ["sort"] = Model.Sort };
+    myDaysRoute.Remove("allDates");
+    var allDatesRoute = new Dictionary<string, string?>(myDaysRoute) { ["allDates"] = "true" };
 
     // "<phase> <weekday day month>", e.g. "Pre-event Fri Jun 26".
     string DayOptionLabel(DayFilterOption opt)
@@ -165,6 +171,17 @@
                 }
             </select>
         </div>
+        @if (Model.CanFilterMyDays)
+        {
+            <div class="col-auto">
+                <div class="btn-group" role="group" aria-label="@Localizer["Shifts_MyDays_GroupLabel"]">
+                    <a href="@Url.Action("Index", myDaysRoute)" aria-current="@(Model.IsMyDaysOnly ? "true" : null)"
+                       class="btn btn-sm @(Model.IsMyDaysOnly ? "btn-warning" : "btn-outline-warning")">@Localizer["Shifts_MyDays_Mine"]</a>
+                    <a href="@Url.Action("Index", allDatesRoute)" aria-current="@(Model.IsMyDaysOnly ? null : "true")"
+                       class="btn btn-sm @(Model.IsMyDaysOnly ? "btn-outline-warning" : "btn-warning")">@Localizer["Shifts_MyDays_AllDates"]</a>
+                </div>
+            </div>
+        }
         @if (!hasDayFilter)
         {
             <div class="col-auto">
@@ -187,6 +204,10 @@
             </div>
         }
         <input type="hidden" name="sort" value="@Model.Sort" />
+        @if (Model.AllDates)
+        {
+            <input type="hidden" name="allDates" value="true" />
+        }
         @foreach (var tagId in Model.FilterTagIds)
         {
             <input type="hidden" name="tags" value="@tagId" />
@@ -197,6 +218,21 @@
         }
     </form>
 
+    @if (!Model.HasMyDays)
+    {
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <span>@Localizer["Shifts_MyDays_Prompt"]</span>
+            <a asp-action="Mine" asp-fragment="availability-calendar" class="btn btn-sm btn-outline-primary">@Localizer["Shifts_MyDays_Mark"]</a>
+        </div>
+    }
+    else if (Model.IsMyDaysOnly)
+    {
+        <p class="small text-muted mb-3">
+            @Localizer["Shifts_MyDays_Showing"]
+            <a asp-action="Mine" asp-fragment="availability-calendar" class="text-nowrap">@Localizer["Shifts_MyDays_Change"]</a>
+        </p>
+    }
+
     @if (Model.FilterDepartmentId is { } depId)
     {
         var deptName = Model.AllDepartments.FirstOrDefault(d => d.TeamId == depId)?.Name ?? "";
@@ -206,6 +242,7 @@
         if (!string.IsNullOrEmpty(Model.FilterToDate)) clearRoute["toDate"] = Model.FilterToDate;
         if (!string.IsNullOrEmpty(Model.Sort)) clearRoute["sort"] = Model.Sort;
         if (hasDayFilter) clearRoute["day"] = Model.FilterDay;
+        if (Model.AllDates) clearRoute["allDates"] = "true";
         for (var i = 0; i < Model.FilterTagIds.Count; i++) clearRoute[$"tags[{i}]"] = Model.FilterTagIds[i].ToString();
         for (var i = 0; i < activePeriods.Count; i++) clearRoute[$"periods[{i}]"] = activePeriods[i];
 
@@ -238,6 +275,8 @@
                         routeValues["sort"] = Model.Sort;
                     if (hasDayFilter)
                         routeValues["day"] = Model.FilterDay;
+                    if (Model.AllDates)
+                        routeValues["allDates"] = "true";
                     for (var i = 0; i < newTagIds.Count; i++)
                         routeValues[$"tags[{i}]"] = newTagIds[i].ToString();
                     for (var i = 0; i < activePeriods.Count; i++)
@@ -305,6 +344,9 @@
                 @if (hasDayFilter) {
                     <text>params.set('day', '@Model.FilterDay');</text>
                 }
+                @if (Model.AllDates) {
+                    <text>params.set('allDates', 'true');</text>
+                }
                 if (checked.length < 3) {
                     checked.forEach(function(p) { params.append('periods', p); });
                 }
@@ -341,7 +383,14 @@
 
     @if (Model.Departments.Count == 0)
     {
-        <empty-state>@Localizer["Shifts_NoShiftsAvailable"]</empty-state>
+        @if (Model.IsMyDaysOnly)
+        {
+            <empty-state>@Localizer["Shifts_MyDays_NoMatch"] <a href="@Url.Action("Index", allDatesRoute)" class="text-nowrap">@Localizer["Shifts_MyDays_ShowAllDates"]</a></empty-state>
+        }
+        else
+        {
+            <empty-state>@Localizer["Shifts_NoShiftsAvailable"]</empty-state>
+        }
     }
     else if (isUrgencySort)
     {
