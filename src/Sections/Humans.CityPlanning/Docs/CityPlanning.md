@@ -106,7 +106,6 @@ What the code does on purpose, and a change could easily break:
 - **Shapes are stored as text, not as a queryable type.** The app only passes them to the map whole.
 - **An import is ordinary saves from the browser**, one per camp. One failure does not undo the others, and each success gets its own version.
 - **Reading settings never creates a row.** The first change by a map admin does.
-- **The Register page text column is unused here.** Camps reads it once in a handover, so dropping the column must name that handover.
 - **Rows with no event are never read.** A handover gives them their event at each start-up.
 
 ## Reference

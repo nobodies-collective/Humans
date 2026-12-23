@@ -54,7 +54,10 @@
   <data name="Backdoor_Status_DisabledHint" xml:space="preserve"><value>Il suo titolare non può più avere una chiave, quindi ogni richiesta con essa viene rifiutata.</value></data>
   <data name="Backdoor_Status_Active" xml:space="preserve"><value>Attiva</value></data>
   <data name="Backdoor_Rotate" xml:space="preserve"><value>Rinnova</value></data>
+  <data name="Backdoor_RotateConfirm" xml:space="preserve"><value>Rinnovare la chiave «{0}»? Quella attuale smette subito di funzionare e ne ricevi una nuova da copiare.</value></data>
   <data name="Backdoor_Revoke" xml:space="preserve"><value>Revoca</value></data>
+  <data name="Backdoor_RevokeConfirm" xml:space="preserve"><value>Revocare la chiave «{0}»? Tutto ciò che la usa smette subito di funzionare. Non si può annullare.</value></data>
+  <data name="Backdoor_Connections_RevokeConfirm" xml:space="preserve"><value>Revocare il collegamento con «{0}»? Perde subito l'accesso, finché non la colleghi di nuovo.</value></data>
   <data name="Backdoor_Empty" xml:space="preserve"><value>Ancora nessuna chiave.</value></data>
   <data name="Backdoor_About" xml:space="preserve"><value>Una chiave agisce come te: ogni richiesta fatta con essa viene registrata come tua, e raggiunge solo ciò che puoi raggiungere tu. Inviala nell'intestazione X-Api-Key.</value></data>
   <data name="Backdoor_ShortLived" xml:space="preserve"><value>Le chiavi di chi non è Admin o Consiglio scadono dopo {0} giorni. Rinnova una chiave per prolungarla.</value></data>

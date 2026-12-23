@@ -35,13 +35,15 @@
     Func<BackdoorKeyRow, IHtmlContent> actionsCell = @<text>
         @if (item.IsRotatable)
         {
-            <form asp-action="Rotate" asp-route-id="@item.Id" method="post" class="d-inline">
+            <form asp-action="Rotate" asp-route-id="@item.Id" method="post" class="d-inline"
+                  data-confirm="@Localizer["Backdoor_RotateConfirm", item.Label].Value">
                 <button type="submit" class="btn btn-sm btn-outline-secondary">@Localizer["Backdoor_Rotate"]</button>
             </form>
         }
         @if (item.ViewerMayManage && !item.IsRevoked)
         {
-            <form asp-action="Revoke" asp-route-id="@item.Id" method="post" class="d-inline">
+            <form asp-action="Revoke" asp-route-id="@item.Id" method="post" class="d-inline"
+                  data-confirm="@Localizer["Backdoor_RevokeConfirm", item.Label].Value">
                 <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Backdoor_Revoke"]</button>
             </form>
         }
@@ -66,7 +68,8 @@
     Func<BackdoorConnectionRow, IHtmlContent> connectionActionsCell = @<text>
         @if (item.ViewerMayManage)
         {
-            <form asp-action="RevokeConnection" asp-route-id="@item.Id" method="post" class="d-inline">
+            <form asp-action="RevokeConnection" asp-route-id="@item.Id" method="post" class="d-inline"
+                  data-confirm="@Localizer["Backdoor_Connections_RevokeConfirm", item.ClientName].Value">
                 <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Backdoor_Revoke"]</button>
             </form>
         }

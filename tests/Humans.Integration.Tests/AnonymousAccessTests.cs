@@ -35,6 +35,14 @@ public class AnonymousAccessTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30000)]
+    public async Task AccessDenied_SignedOut_OffersSignIn()
+    {
+        var html = await Client.GetStringAsync("/Account/AccessDenied?ReturnUrl=%2FTeams%2FMy");
+
+        html.Should().Contain("""href="/Account/Login?returnUrl=%2FTeams%2FMy">Sign in</a>""");
+    }
+
+    [HumansFact(Timeout = 30000)]
     public async Task TeamsPage_IsAccessibleAnonymously()
     {
         var response = await Client.GetAsync("/Teams");

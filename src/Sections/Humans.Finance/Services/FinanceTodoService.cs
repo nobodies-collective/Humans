@@ -1,6 +1,5 @@
 using System.Globalization;
 using Humans.Audit.Contracts;
-using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Humans.Base.Helpers;
 using Humans.Base.Interfaces;
@@ -41,25 +40,10 @@ internal sealed class FinanceTodoService(
         var pleoRecon = await pleo.GetReconcileAsync(ct);
         var suppliers = await overview.GetSupplierReconAsync(y, ct);
         var (creditors, _, creditorsUnavailable) = await finance.ListCreditorAccountsAsync(ct);
-        var (camps, campsUnavailable) = await CampsAsync(y, ct);
+        var camps = await store.GetCampInvoicingAsync(y, ct);
         return FinanceTodo.Build(y, today, orgTimeZone.Zone, new FinanceTodoSources(
-            ledger, pleoRecon, suppliers, creditors, creditorsUnavailable, camps, campsUnavailable,
+            ledger, pleoRecon, suppliers, creditors, creditorsUnavailable, camps,
             await GetManualItemsAsync(ct), await GetDailyDifferencesAsync(y, ct)));
-    }
-
-    /// <summary>Store shows camp orders to its own admins and Finance Admin only, so a Board reader gets the reason
-    /// instead.</summary>
-    private async Task<(IReadOnlyList<AccountingCampInvoicingDto> Camps, string? Unavailable)> CampsAsync(
-        int year, CancellationToken ct)
-    {
-        try
-        {
-            return (await store.GetCampInvoicingAsync(year, ct), null);
-        }
-        catch (AccessDeniedException)
-        {
-            return ([], "Only Admin, Store Admin and Finance Admin can read camp orders");
-        }
     }
 
     /// <summary>Open items, oldest first.</summary>

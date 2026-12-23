@@ -54,7 +54,10 @@
   <data name="Backdoor_Status_DisabledHint" xml:space="preserve"><value>El seu titular ja no pot tenir una clau, així que es rebutja tota petició amb ella.</value></data>
   <data name="Backdoor_Status_Active" xml:space="preserve"><value>Activa</value></data>
   <data name="Backdoor_Rotate" xml:space="preserve"><value>Renova</value></data>
+  <data name="Backdoor_RotateConfirm" xml:space="preserve"><value>Vols renovar la clau «{0}»? La clau actual deixa de funcionar a l'instant i en reps una de nova per copiar.</value></data>
   <data name="Backdoor_Revoke" xml:space="preserve"><value>Revoca</value></data>
+  <data name="Backdoor_RevokeConfirm" xml:space="preserve"><value>Vols revocar la clau «{0}»? Tot el que la fa servir deixa de funcionar a l'instant. No es pot desfer.</value></data>
+  <data name="Backdoor_Connections_RevokeConfirm" xml:space="preserve"><value>Vols revocar la connexió amb «{0}»? Perd l'accés a l'instant, fins que la tornis a connectar.</value></data>
   <data name="Backdoor_Empty" xml:space="preserve"><value>Encara no hi ha claus.</value></data>
   <data name="Backdoor_About" xml:space="preserve"><value>Una clau actua com tu: cada petició feta amb ella queda registrada com a teva, i només arriba a allò que tu mateix pots veure. Envia-la a la capçalera X-Api-Key.</value></data>
   <data name="Backdoor_ShortLived" xml:space="preserve"><value>Les claus de qui no sigui Admin ni Junta caduquen als {0} dies. Renova una clau per allargar-la.</value></data>

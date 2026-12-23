@@ -51,6 +51,7 @@ public sealed class BackdoorIdentityViewTests
         html.Should().Contain(HtmlEncoder.Default.Encode(unknown));
         html.Should().NotContain("Current <b>&");
         html.Should().Contain("hum_active").And.Contain("hum_revoked").And.Contain("Active").And.Contain("Revoked");
+        html.Should().Contain("data-confirm=\"Rotate the key ").And.Contain("data-confirm=\"Revoke the key ");
     }
 
     private static async Task<string> RenderAsync(string page, object model, IUserService users)

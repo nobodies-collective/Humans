@@ -18,7 +18,7 @@ namespace Humans.Store.Mcp;
 /// finance agent can reconcile the Store. Read only; issuing and booking stay on the order page.
 /// </summary>
 [McpServerToolType]
-[Authorize(Policy = StorePolicies.Manage)]
+[Authorize(Policy = StorePolicies.Read)]
 internal sealed class StoreCampsTool(Service orders, IOrgTimeZone orgTimeZone)
 {
     private const string Ready = "ready";

@@ -26,7 +26,7 @@ Also implements the public `ITaskWrite` (bulk load), whose tasks and links save 
 
 Claim, release, withdraw, approve and decline write `task_assignments` through `AddAssignmentAsync`, `RemoveAssignmentAsync`, `ConfirmRequestAsync` and `RemoveRequestAsync` (the last two touch only a Requested row).
 
-Cross-section calls via `ITeamService` (team names, slugs, flags), `ISettingsService` (events, gate day),
+Cross-section calls via `ITeamService` (team names, slugs, flags), `ISettingsService` (events, gate day), `IPermissionService`, `ISystemRoleService`,
 `IAuditLogService`, `IEmailService` (the approved and declined emails, built by `TasksEmails`) and `IUserService` (address, language). Also the section's `IUserDataContributor` and `IUserMerge`.
 
 ### Section (ISectionThingsToDo)
