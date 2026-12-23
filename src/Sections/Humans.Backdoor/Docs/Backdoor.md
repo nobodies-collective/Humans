@@ -63,7 +63,7 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 - **Backdoor-16.** Apart from other people's data held back below, a call returns what the same person sees in the browser.
 - **Backdoor-17.** A person's tool list holds only tools they may use, and a tool they may not use answers as if it did not exist.
 - **Backdoor-18.** A tool that changes something runs only through `write`, and one that only reads only through `read`, so an app can ask its person before a change.
-- **Backdoor-19.** An incomplete answer fails or says so, and never shows a false zero.
+- **Backdoor-19.** Answers follow the [shared rule for unavailable data](../../../../docs/architecture/design-rules.md#unavailable-data).
 - **Backdoor-20.** A bulk load of tasks needs the right to manage tasks on every team it names, or nothing is loaded.
 
 ### Other people's data
@@ -72,7 +72,7 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 - **Backdoor-22.** The key API holds back the same, except where the work needs it: the reporter's email on an issue, the payee's name on an expense report, and for finance admins the names Holded holds, with a creditor's email, phone, address and tax code on their ledger.
 - **Backdoor-23.** A full IBAN never leaves, in no field, text or file name; only a masked one does.
 - **Backdoor-24.** Answers to a closed secret ballot leave without names or times.
-- **Backdoor-25.** Exporting survey answers or the Store's order history is audited under the key's owner.
+- **Backdoor-25.** The audit entry for a survey-answer or Store order-history export names the key’s owner.
 
 ### Personal data
 

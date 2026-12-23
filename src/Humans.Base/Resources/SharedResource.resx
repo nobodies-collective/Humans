@@ -873,9 +873,6 @@
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Legal First Name</value></data>
   <data name="Onboarding_LegalLastNameLabel" xml:space="preserve"><value>Legal Last Name(s)</value></data>
-  <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Cast your vote</value></data>
-  <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>"{0}" is open for voting.</value><comment>{0} = vote title</comment></data>
-  <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Vote</value></data>
 
   <!-- Settings tab label: a SharedResource key because SettingsTabsViewComponent cannot see a contributing section's own resource set -->
   <data name="Settings_TabEvent" xml:space="preserve"><value>Events</value></data>

@@ -28,7 +28,7 @@
 - **Email-5.** Mail to an address with no account behind it, such as a sign-up link or a camp's contact address, has no preference to check and no unsubscribe link.
 - **Email-6.** A member with a matched ticket cannot turn Ticketing off on the preferences pages, but the unsubscribe button in their mail app still does.
 - **Email-7.** Turning off email from other members stops messages sent to them by members and by teams.
-- **Email-8.** An email the sender retries reaches the member once: the first version is kept and later copies are ignored, for as long as the first is on record.
+- **Email-8.** Humans sends each message once.
 
 ### Preferences and unsubscribe links
 

@@ -184,6 +184,33 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
         return vote;
     }
 
+    private Guid? _agendaId;
+
+    /// <summary>
+    /// A General Assembly for drafts to sit on, added on first use: every vote is an agenda item.
+    /// </summary>
+    public Guid AgendaId
+    {
+        get
+        {
+            if (_agendaId is { } id) return id;
+            var now = Clock.GetCurrentInstant();
+            var assembly = new GeneralAssembly
+            {
+                Id = Guid.NewGuid(),
+                StartsAt = now + Duration.FromDays(15),
+                Location = "Online",
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            Db.GeneralAssemblies.Add(assembly);
+            Db.SaveChanges();
+            Db.ChangeTracker.Clear();
+            _agendaId = assembly.Id;
+            return assembly.Id;
+        }
+    }
+
     /// <summary>A minimal valid draft for <paramref name="vote"/>, with the given option keys.</summary>
     public AssemblyVoteDraft DraftFor(
         AssemblyVote vote, AssemblyVoteKind kind, IReadOnlyList<string> optionKeys)
@@ -202,7 +229,8 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             BallotDisclosure.BoardOnly,
             null,
             vote.ClosesAt,
-            [.. optionKeys.Select((key, order) => new AssemblyVoteDraftOption(key, order, Text(key)))]);
+            [.. optionKeys.Select((key, order) => new AssemblyVoteDraftOption(key, order, Text(key)))],
+            vote.GeneralAssemblyId ?? AgendaId);
     }
 
     private static Dictionary<string, string> Text(string value) =>

@@ -153,7 +153,6 @@ internal sealed class CampService(
 
         var eeStartDate = activeEvent.GateOpeningDate.PlusDays(offset);
         var camps = await GetCampsForEventAsync(activeEvent.Id, ct);
-        var visible = await GetVisibleCampingAsync(activeEvent.Id, ct);
         return [.. camps
             .SelectMany(camp => camp.Seasons)
             .SelectMany(season => season.ActiveMembers
@@ -161,8 +160,7 @@ internal sealed class CampService(
                 .Select(member => new EarlyEntryGrant(
                     member.UserId,
                     eeStartDate,
-                    visible.GetValueOrDefault(member.UserId)?.CampId == season.CampId
-                        ? $"Camp: {season.Name}" : "Camp")))];
+                    $"Camp: {season.Name}")))];
     }
 
     public (int Year, Guid? EventSettingsId) GetActiveEvent()

@@ -652,6 +652,9 @@ internal sealed class ShiftToggleButtonModel
 
     /// <summary>Renders disabled; the server-side gate in ShiftSignupService still enforces it.</summary>
     public bool EarlyEntryClosed { get; set; }
+
+    /// <inheritdoc cref="EarlyEntryClosed" />
+    public bool HasEnded { get; set; }
 }
 
 /// <summary>One timed Event-shift row; FormPost reuses the per-row signup form.</summary>

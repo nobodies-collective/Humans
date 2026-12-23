@@ -26,14 +26,14 @@ City Planning shows everyone where things sit on the festival site, and lets the
 ### Who may change the map
 
 - **CityPlanning-1.** A camp lead can change only the placement of the camp they lead in the active event; leading it in another season gives no right.
-- **CityPlanning-2.** While placement is Open a lead can draw or change their camp's placement; while it is Changeable they can only change one that already exists; while it is Closed they can do neither.
+- **CityPlanning-2.** Camp leads can draw or edit placements while placement is Open. In Changeable they can only edit existing placements. In Closed they can do neither.
 - **CityPlanning-3.** A lead can place, annotate or clear their camp's containers only while container placement is open for that event.
 - **CityPlanning-4.** Map admins can do all of this for any camp at any time.
 
 ### When placement is open
 
 - **CityPlanning-5.** Placement follows the event's schedule by the date at the event's location, unless a map admin has forced it open or closed.
-- **CityPlanning-6.** Placement is Open from the opening day through the closing day, then Changeable through the last day for changes, then Closed. Each of those days counts in full.
+- **CityPlanning-6.** The schedule opens placement on its opening day. After the closing day, edits are allowed through the last day for edits. Each date includes the whole day.
 - **CityPlanning-7.** Without an opening day, or without an active event, placement is Closed. Without a closing day it stays Open once it has opened.
 - **CityPlanning-8.** A schedule whose days are out of order, or more than 366 days from the gate opening, is refused as a whole.
 - **CityPlanning-9.** Container placement has no schedule: it is open or closed when a map admin says so.

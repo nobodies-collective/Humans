@@ -1,9 +1,11 @@
 @model Humans.Shifts.Models.BuildStrikeRotaRowViewModel
+@inject IClock Clock
 @{
     var item = Model.Item;
     var es = Model.Es;
     var isFull = item.RemainingSlots <= 0;
     var understaffed = item.ConfirmedCount < item.Shift.MinVolunteers;
+    var ended = item.AbsoluteEnd <= Clock.GetCurrentInstant();
 }
 <tr class="@(isFull ? "table-secondary" : "")">
     <td>@es.GateOpeningDate.PlusDays(item.Shift.DayOffset).ToWeekdayDayMonth()</td>
@@ -28,7 +30,8 @@
                 IsSignedUp = Model.IsSignedUp,
                 Status = Model.SignupStatus,
                 IsFull = item.RemainingSlots <= 0,
-                EarlyEntryClosed = Model.EarlyEntrySignupsClosed && item.Shift.IsEarlyEntry
+                EarlyEntryClosed = Model.EarlyEntrySignupsClosed && item.Shift.IsEarlyEntry,
+                HasEnded = ended
             })
         }
         else
@@ -36,6 +39,10 @@
             @if (Model.IsSignedUp)
             {
                 <status-badge value="@MyShiftState.SignedUp" text="@Localizer["Shifts_SignedUp"].Value" />
+            }
+            else if (ended)
+            {
+                <span class="badge bg-secondary">@Localizer["Shifts_EndedBadge"]</span>
             }
             else if (isFull)
             {

@@ -40,7 +40,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Camps-10.** A camp can register or return only for an event whose registration is open.
 - **Camps-11.** Only a Pending season can be approved or rejected, and a rejected season stays rejected.
 - **Camps-12.** Only a Pending or Active season can be withdrawn, and only an Active season can be marked Full.
-- **Camps-13.** Reactivating a Full season makes it Active; reactivating a Withdrawn season makes it Pending, so it is reviewed again.
+- **Camps-13.** Reopen a full camp season to make it Active. Send a withdrawn season back for approval.
 - **Camps-14.** Full is only a label: people can still ask to join, because Humans does not know everyone who is in the camp.
 - **Camps-15.** From its name-lock date on, a season's name cannot change. Before that, renaming a season keeps the old name in the camp's name history.
 

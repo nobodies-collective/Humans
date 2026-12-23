@@ -41,8 +41,8 @@ Where it points them depends on what the association needs right now. The shifts
 
 ### Reaching the app
 
-- **Onboarding-1.** Only an account in the Active state reaches the app; filling in the burner name and the legal first and last name is what makes a new account Active.
-- **Onboarding-2.** No role opens the app for an account that is not Active.
+- **Onboarding-1.** A new account becomes Active when the person supplies their burner name and legal first and last names.
+- **Onboarding-2.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
 - **Onboarding-3.** Being in the Volunteers team never decides whether somebody reaches the app.
 - **Onboarding-4.** A signed-in person without the required names is sent to the name form, however their account was made; signing in itself is never refused for it.
 - **Onboarding-5.** An account that is not Active goes to one place for its state: the guided flow, the pending deletion, or the account status page.

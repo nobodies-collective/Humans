@@ -1,4 +1,5 @@
 @model Humans.Shifts.Models.BuildStrikeRotaTableViewModel
+@inject IClock Clock
 @if (Model.Interaction == ShiftSignupInteraction.InstantToggle)
 {
     var allDayShifts = Model.RotaGroup.Shifts
@@ -38,7 +39,8 @@ else
     var rotaGroup = Model.RotaGroup;
     var es = Model.EventSettings;
     var allDayShifts = rotaGroup.Shifts.Where(s => s.Shift.IsAllDay).OrderBy(s => s.Shift.DayOffset).ToList();
-    var availableShifts = allDayShifts.Where(s => s.RemainingSlots > 0 && !Model.UserSignupShiftIds.Contains(s.Shift.Id)).ToList();
+    var now = Clock.GetCurrentInstant();
+    var availableShifts = allDayShifts.Where(s => s.RemainingSlots > 0 && s.AbsoluteEnd > now && !Model.UserSignupShiftIds.Contains(s.Shift.Id)).ToList();
     // Strike shifts are never early-entry.
     var earlyEntryLocked = Model.EarlyEntrySignupsClosed && availableShifts.Any(s => s.Shift.IsEarlyEntry);
 @if (availableShifts.Count > 0)

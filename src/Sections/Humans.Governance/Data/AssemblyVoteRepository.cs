@@ -129,14 +129,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .Where(v => v.Status == AssemblyVoteStatus.Open && v.ClosesAt <= now)
             .ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyList<AssemblyVote>> GetOpenVotesClosingBetweenAsync(
-        Instant from, Instant to, CancellationToken ct = default) =>
-        await WithContextAsync(async ctx => await ctx.AssemblyVotes
-            .AsNoTracking()
-            .Include(v => v.Options)
-            .Where(v => v.Status == AssemblyVoteStatus.Open && v.ClosesAt > from && v.ClosesAt <= to)
-            .ToListAsync(ct), ct);
-
     public async Task<bool> OpenWithRosterAsync(
         AssemblyVote vote, IReadOnlyList<AssemblyVoteRoster> roster, CancellationToken ct = default)
     {
@@ -205,15 +197,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
 
         await ctx.SaveChangesAsync(ct);
     }
-
-    public async Task<IReadOnlyList<AssemblyVoteRoster>> GetRosterNeedingReminderAsync(
-        Guid voteId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.AssemblyVoteRosterEntries
-            .AsNoTracking()
-            .Where(r => r.VoteId == voteId
-                && r.ReminderSentAt == null
-                && !ctx.AssemblyBallots.Any(b => b.RosterId == r.Id))
-            .ToListAsync(ct), ct);
 
     /// <summary>
     /// Writes a member's ballot and its history row. Returns null when the vote is no longer

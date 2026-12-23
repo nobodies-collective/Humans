@@ -32,7 +32,7 @@ How work and alerts are divided is in [Notification board](features/notification
 ### Requests to act
 
 - **Notifications-6.** A request to act is shown only while the section that owns the work still lists it for that person.
-- **Notifications-7.** If a section cannot say what work is waiting, the page says it is incomplete; it never shows zero or marks anything read because of that.
+- **Notifications-7.** A failed read of a section’s waiting work never marks anything as read.
 - **Notifications-8.** Sending an open request again updates its text; it does not make it unread again or change its date.
 - **Notifications-9.** News follows the person's in-app choice for its category; a request to act is always shown.
 

@@ -32,13 +32,13 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 ### Personal data in events
 
-- **Calendar-5.** A human's data export lists every event and occurrence change they created, on any of their merged accounts, deleted events included.
+- **Calendar-5.** A personal data export lists every event and occurrence change the person created, including deleted events.
 - **Calendar-6.** Erasing a human's data keeps the events they created, because an event is a team's schedule; the creator then shows as a deleted user.
 
 ### Events
 
 - **Calendar-7.** Every event belongs to one team, and that team must be active and not hidden when the event is saved. If the current team becomes unavailable, editing keeps that selection visible and requires the member to choose an eligible team.
-- **Calendar-8.** A form that does not say whether the event is all-day, whether it repeats, or which time zone a timed event uses is refused; Humans never guesses.
+- **Calendar-8.** An event form requires an all-day choice, a repeat choice and a time zone for timed events.
 - **Calendar-9.** A timed event or occurrence never ends before it starts. An all-day event covers at least one whole day.
 - **Calendar-10.** An all-day event falls on the same dates for every viewer, whatever their time zone.
 - **Calendar-11.** A repeating timed event keeps its local clock time when the clocks change.

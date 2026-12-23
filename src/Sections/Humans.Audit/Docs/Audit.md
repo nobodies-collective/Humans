@@ -23,8 +23,8 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 ### What an entry is
 
 - **Audit-1.** Every entry has an actor: a person, or automation under its own name.
-- **Audit-2.** An entry is written only after the change it describes has been saved.
-- **Audit-3.** A failed audit write never undoes or blocks the change; the failure is logged with what the entry said.
+- **Audit-2.** The [shared audit rules](../../../../docs/architecture/design-rules.md#audit) govern when to write an entry.
+- **Audit-3.** When an audit write fails, the failure log includes what the entry said.
 - **Audit-4.** An audit description carries personal data only about the person the entry is about; anyone else is named by id.
 - **Audit-5.** An action is never renamed or dropped, so old entries always read back.
 
@@ -38,7 +38,7 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 
 - **Audit-9.** A history shows both sides together and marks temporary entries.
 - **Audit-10.** A person's history includes entries under every account merged into theirs; the entries themselves keep the account they were written for.
-- **Audit-11.** A history on a page is seen by exactly the people who may see that page.
+- **Audit-11.** The [shared audit rules](../../../../docs/architecture/design-rules.md#audit) govern who can read the history.
 
 ### Personal data
 

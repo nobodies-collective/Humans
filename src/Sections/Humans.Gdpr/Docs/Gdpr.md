@@ -25,7 +25,7 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 - **Gdpr-1.** A person exports only their own data.
 - **Gdpr-2.** An export is complete or it fails: if any section cannot answer, no file is given.
-- **Gdpr-3.** An export covers the person's account and every account merged into it, and names those accounts, whichever of them asked.
+- **Gdpr-3.** An export names all accounts it covers under the [shared personal data rules](../../../../docs/architecture/design-rules.md#personal-data), whichever of them asked.
 - **Gdpr-4.** A kind of data that does not exist for the person is left out; an empty list shows as empty.
 - **Gdpr-5.** An export is made fresh each time and never kept on the server or in a browser cache.
 
@@ -34,7 +34,7 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 - **Gdpr-6.** Every kind of personal data in an export is either erased in full or kept for a stated legal reason.
 - **Gdpr-7.** The person's identity is erased last, because outside services are reached through it.
 - **Gdpr-8.** If a section fails to erase its part, the erasure stops, stays pending, and is tried again the next day.
-- **Gdpr-9.** Accounts merged into a person's account are erased with it.
+- **Gdpr-9.** Erasure follows the [shared personal data rules](../../../../docs/architecture/design-rules.md#personal-data).
 
 ### Deletion grace period
 
