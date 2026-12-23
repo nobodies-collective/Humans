@@ -108,7 +108,7 @@ public sealed class BudgetAccessTests
     {
         SetCaller(caller);
 
-        var act = () => _service.CreateYearAsync("2027", "Budget 2027", Guid.NewGuid());
+        var act = () => _service.CreateYearAsync(Guid.NewGuid());
 
         await act.Should().ThrowAsync<AccessDeniedException>();
     }

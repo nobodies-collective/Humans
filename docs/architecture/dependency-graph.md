@@ -107,7 +107,6 @@ graph LR
     Budget --> Audit
     Budget --> Auth
     Budget --> Settings
-    Budget -.-> Camps
     Budget -.-> Finance
     Budget -.-> Teams
     Budget -.-> Tickets

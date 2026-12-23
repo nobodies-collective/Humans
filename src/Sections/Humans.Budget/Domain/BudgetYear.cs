@@ -6,8 +6,12 @@ namespace Humans.Budget.Domain;
 internal sealed class BudgetYear
 {
     public Guid Id { get; init; }
-    public string Year { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The year's own label and name, from before it took both from its event. Never written.</summary>
+    public string? Year { get; init; }
+
+    /// <inheritdoc cref="Year"/>
+    public string? Name { get; init; }
 
     /// <summary>Whose ticket orders count toward this year. Null only on a year made before the link existed.</summary>
     public Guid? EventSettingsId { get; set; }

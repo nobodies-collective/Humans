@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Humans.Budget.Data.Migrations
 {
     [DbContext(typeof(BudgetDbContext))]
-    [Migration("20261223121933_BudgetYearEventSettingsId")]
+    [Migration("20261223182752_BudgetYearEventSettingsId")]
     partial class BudgetYearEventSettingsId
     {
         /// <inheritdoc />
@@ -185,7 +185,6 @@ namespace Humans.Budget.Data.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
@@ -202,7 +201,6 @@ namespace Humans.Budget.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Year")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 

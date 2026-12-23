@@ -116,7 +116,7 @@ internal sealed class BudgetAdminController(
     [HttpPost("Years/Create")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateYear(string year, string name, [BindRequired] Guid eventSettingsId)
+    public async Task<IActionResult> CreateYear([BindRequired] Guid eventSettingsId)
     {
         if (!ModelState.IsValid)
         {
@@ -124,14 +124,14 @@ internal sealed class BudgetAdminController(
             return BadRequest(ModelState);
         }
 
-        var result = await budgetService.CreateYearAsync(year, name, eventSettingsId);
+        var result = await budgetService.CreateYearAsync(eventSettingsId);
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Budget CreateYear refused for {EntityId}, actor {ActorId}: {Reason}", year, CurrentUserId, refusal);
+            logger.LogWarning("Budget CreateYear refused for event {EntityId}, actor {ActorId}: {Reason}", eventSettingsId, CurrentUserId, refusal);
             SetError(refusal);
             return RedirectToAction(nameof(Admin));
         }
-        SetSuccess($"Budget year '{name}' created.");
+        SetSuccess($"Budget year '{result.Value?.Name}' created.");
         return RedirectToAction(nameof(Admin));
     }
 
@@ -160,7 +160,7 @@ internal sealed class BudgetAdminController(
     [HttpPost("Years/{id:guid}/Update")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateYear(Guid id, string year, string name, [BindRequired] Guid eventSettingsId)
+    public async Task<IActionResult> UpdateYear(Guid id, [BindRequired] Guid eventSettingsId)
     {
         if (!ModelState.IsValid)
         {
@@ -168,7 +168,7 @@ internal sealed class BudgetAdminController(
             return BadRequest(ModelState);
         }
 
-        var result = await budgetService.UpdateYearAsync(id, year, name, eventSettingsId);
+        var result = await budgetService.UpdateYearAsync(id, eventSettingsId);
         if (result.Succeeded)
             SetSuccess("Budget year updated.");
         else

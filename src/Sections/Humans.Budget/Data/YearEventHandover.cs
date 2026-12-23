@@ -53,7 +53,7 @@ internal static class YearEventHandover
         ],
         [BudgetAuditActions.BudgetChanged],
         [
-            new MigrationStep("Budget", "20261223121933_BudgetYearEventSettingsId"),
+            new MigrationStep("Budget", "20261223182752_BudgetYearEventSettingsId"),
             new MigrationStep("Settings", "20261112195820_RenameTablesToSectionPrefix"),
         ]);
 }

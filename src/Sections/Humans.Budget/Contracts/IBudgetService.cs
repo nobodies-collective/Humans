@@ -22,7 +22,10 @@ public interface IBudgetService : IApplicationService
     BudgetSummaryResult ComputeBudgetSummary(IReadOnlyList<BudgetGroupDetail> groups);
 }
 
-/// <summary><paramref name="EventSettingsId"/> is null only on a year made before the link to its event existed.</summary>
+/// <summary>
+/// <paramref name="Year"/> and <paramref name="Name"/> are the event's own. <paramref name="EventSettingsId"/> is null
+/// only on a year made before the link to its event existed.
+/// </summary>
 public sealed record BudgetYearDetail(
     Guid Id,
     string Year,

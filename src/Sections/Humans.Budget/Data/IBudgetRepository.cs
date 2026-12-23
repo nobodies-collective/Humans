@@ -26,11 +26,9 @@ internal interface IBudgetRepository : IRepository
     /// </summary>
     Task CreateYearWithScaffoldAsync(BudgetYearDraft draft, ICollection<BudgetAuditEntry> changes, CancellationToken ct = default);
 
-    /// <summary>Audits each changed field; returns a refusal when the year is missing or Closed.</summary>
+    /// <summary>Links the year to another event, audited when it changes; returns a refusal when the year is missing or Closed.</summary>
     Task<BudgetYearMutationResult> UpdateYearAsync(
         Guid yearId,
-        string year,
-        string name,
         BudgetYearEvent yearEvent,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
@@ -51,6 +49,7 @@ internal interface IBudgetRepository : IRepository
     /// </summary>
     Task<BudgetYearMutationResult> ArchiveYearAsync(
         Guid yearId,
+        string name,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default);
@@ -192,8 +191,6 @@ internal sealed record BudgetAuditEntry(Guid BudgetYearId, string EntityType, Gu
 
 internal sealed record BudgetYearDraft(
     Guid Id,
-    string Year,
-    string Name,
     BudgetYearEvent Event,
     IReadOnlyList<BudgetableTeamRef> BudgetableTeams,
     Instant Now);

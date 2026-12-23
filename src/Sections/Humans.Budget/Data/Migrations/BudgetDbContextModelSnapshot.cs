@@ -182,7 +182,6 @@ namespace Humans.Budget.Data.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
@@ -199,7 +198,6 @@ namespace Humans.Budget.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Year")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 

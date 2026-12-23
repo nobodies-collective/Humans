@@ -1,5 +1,4 @@
 using Humans.Budget.Contracts;
-using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using NodaTime;
@@ -10,9 +9,7 @@ internal sealed class DevelopmentBudgetSeeder(
     IBudgetManagement budgetService,
     ITeamService teamService,
     ITeamSeeding teamSeeding,
-    ICampService campService,
     ISettingsService settings,
-    IClock clock,
     ILogger<DevelopmentBudgetSeeder> logger) : IBudgetDemoSeeder
 {
     private static readonly BudgetTeamSeed[] TeamSeeds =
@@ -131,17 +128,8 @@ internal sealed class DevelopmentBudgetSeeder(
 
     public async Task<string> SeedAsync(CancellationToken cancellationToken = default)
     {
-        var now = clock.GetCurrentInstant();
-        var campSettings = await campService.GetSettingsAsync(cancellationToken);
-        var publicYear = campSettings.PublicYear;
-
-        if (publicYear <= 0)
-        {
-            publicYear = now.InUtc().Year;
-        }
-
-        var budgetYearCode = $"DEMO-{publicYear}";
-        var budgetYearName = $"Demo Budget {publicYear}";
+        var activeEvent = settings.GetActiveEventSettings()
+            ?? throw new InvalidOperationException("A budget year needs an event: make one active in Settings first.");
 
         var teamsCreated = 0;
         var teamsUpdated = 0;
@@ -151,14 +139,12 @@ internal sealed class DevelopmentBudgetSeeder(
         }
 
         var allYears = await budgetService.GetAllYearsAsync(includeArchived: true);
-        var budgetYearSummary = allYears.FirstOrDefault(y => string.Equals(y.Year, budgetYearCode, StringComparison.Ordinal));
+        var budgetYearSummary = allYears.FirstOrDefault(y => y.EventSettingsId == activeEvent.Id);
         Guid budgetYearId;
 
         if (budgetYearSummary is null)
         {
-            var activeEvent = settings.GetActiveEventSettings()
-                ?? throw new InvalidOperationException("A budget year needs an event: make one active in Settings first.");
-            var createdBudgetYear = await budgetService.CreateYearAsync(budgetYearCode, budgetYearName, activeEvent.Id);
+            var createdBudgetYear = await budgetService.CreateYearAsync(activeEvent.Id);
             budgetYearId = (createdBudgetYear.Value ?? throw new InvalidOperationException(createdBudgetYear.Refusal)).Id;
         }
         else
@@ -167,7 +153,7 @@ internal sealed class DevelopmentBudgetSeeder(
             if (budgetYearSummary.IsArchived)
             {
                 // An archived demo year is a deliberate operator state: don't resurrect it.
-                return $"Budget demo year '{budgetYearSummary.Name}' is archived; skipped budget seeding.";
+                return $"Budget year '{budgetYearSummary.Name}' is archived; skipped budget seeding.";
             }
         }
 
@@ -278,8 +264,8 @@ internal sealed class DevelopmentBudgetSeeder(
 
         var projection = await budgetService.UpdateTicketingProjectionAsync(
             ticketingGroup.Id,
-            startDate: new LocalDate(publicYear, 1, 15),
-            eventDate: new LocalDate(publicYear, 8, 24),
+            startDate: new LocalDate(activeEvent.Year, 1, 15),
+            eventDate: new LocalDate(activeEvent.Year, 8, 24),
             initialSalesCount: 550,
             dailySalesRate: 8.5m,
             averageTicketPrice: 250m,
@@ -291,8 +277,8 @@ internal sealed class DevelopmentBudgetSeeder(
             throw new InvalidOperationException(projection.Refusal);
 
         logger.LogInformation(
-            "Development budget seed completed for {BudgetYearCode}: teamsCreated={TeamsCreated}, teamsUpdated={TeamsUpdated}, categoriesCreated={CategoriesCreated}, lineItemsCreated={LineItemsCreated}",
-            budgetYearCode, teamsCreated, teamsUpdated, categoriesCreated, lineItemsCreated);
+            "Development budget seed completed for {EventName}: teamsCreated={TeamsCreated}, teamsUpdated={TeamsUpdated}, categoriesCreated={CategoriesCreated}, lineItemsCreated={LineItemsCreated}",
+            activeEvent.EventName, teamsCreated, teamsUpdated, categoriesCreated, lineItemsCreated);
 
         return $"Budget demo data seeded: {teamsCreated} teams created, {teamsUpdated} updated, {categoriesCreated} categories, {lineItemsCreated} line items.";
     }
