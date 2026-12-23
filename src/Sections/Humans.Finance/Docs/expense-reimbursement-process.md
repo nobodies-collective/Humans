@@ -65,12 +65,12 @@ Happy path. When something needs fixing it gets more complicated.
      Spain isn't fast.
 8. **The bank movements sync back to Holded** as individual transfers — visible in Holded's
    Treasury on the Sabadell account as soon as the bank posts them, waiting to be reconciled.
-9. **Humans reads the bank line through Holded, not from the bank.** It never mirrors bank
-   movements; `/Finance/Sepa` asks Holded's treasury feed for the outgoing Sabadell line that paid
+9. **Humans reads the bank line through Holded, not from the bank.** `/Finance/Sepa`
+   looks in Humans' copy of Holded's bank feed for the outgoing Sabadell line that paid
    each transfer, and pairs them on amount and date (Sabadell debits one line per transfer but
    drops the remittance text; a line whose text does name the creditor account is matched on that
-   too). Booking is driven by that line, never by a click alone. Humans mirrors only Holded's
-   *journal*, where the money doesn't appear until booked.
+   too). Booking is driven by that line, never by a click alone. The money doesn't
+   appear in Holded's *journal* until booked.
 10. **Humans tells Holded which creditor account each transfer settles.** Booking posts payments
     against the member's open purchase docs and one journal entry for anything else the balance was
     built from (a loan the member made, say), so the €123 lands on account `40000004` and the math

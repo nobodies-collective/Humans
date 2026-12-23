@@ -93,8 +93,8 @@ internal sealed record FinanceTodoRow(
 /// that counts the rows not shown.</summary>
 internal sealed record FinanceTodoLine(FinanceTodoGroup Group, FinanceTodoRow? Row);
 
-/// <summary>What /Finance/ToDo reads. <paramref name="CreditorsUnavailable"/> and <paramref name="CampsUnavailable"/>
-/// say why that source could not be read. <paramref name="Days"/> are the stored days of the year.</summary>
+/// <summary>What /Finance/ToDo reads. <paramref name="CreditorsUnavailable"/> says why the
+/// creditor accounts could not be read. <paramref name="Days"/> are the stored days of the year.</summary>
 internal sealed record FinanceTodoSources(
     FinanceLedgerCardsVm? Ledger,
     PleoReconcileVm Pleo,
@@ -102,7 +102,6 @@ internal sealed record FinanceTodoSources(
     IReadOnlyList<Contracts.CreditorAccountRow> Creditors,
     string? CreditorsUnavailable,
     IReadOnlyList<AccountingCampInvoicingDto> Camps,
-    string? CampsUnavailable,
     IReadOnlyList<ManualTodoItemVm> ManualItems,
     IReadOnlyList<DailyAccountDifferenceVm> Days);
 

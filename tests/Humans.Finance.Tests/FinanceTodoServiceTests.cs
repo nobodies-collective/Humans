@@ -19,7 +19,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Humans.Finance.Tests;
@@ -73,18 +72,6 @@ public class FinanceTodoServiceTests
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, decimal> { [PleoBooking.PleoTreasury] = 100m });
         _pleo.GetWalletBalanceAsync(Arg.Any<CancellationToken>()).Returns(new PleoWalletBalance(90m, Now));
-    }
-
-    [HumansFact]
-    public async Task GetAsync_StoreRefusesViewer_ListsCampsNotShown()
-    {
-        _store.GetCampInvoicingAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new AccessDeniedException("Only a Store Admin does this."));
-
-        var vm = await Make().GetAsync(2026);
-
-        vm.NotShown.Should().Contain(r => r.StartsWith("Store camps: ", StringComparison.Ordinal));
-        vm.Groups.Should().NotContain(g => g.Kind == FinanceTodoKind.CampsReadyToInvoice);
     }
 
     [HumansFact]

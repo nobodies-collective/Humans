@@ -3,11 +3,12 @@
 #
 # Validates docs/reforge-history.csv:
 #   1. Has at least one row per day for which a commit exists in the recent
-#      week (allow gaps for days with no commits).
+#      week (allow gaps for days with no commits, and for days the generator
+#      skipped because no commit loads: those lie before the last row).
 #   2. Header has the expected column count and the canonical first column
 #      (`commit_date`).
-#   3. No data row has empty cells, and every row has the same column count
-#      as the header.
+#   3. Every row has the same column count as the header, and a cell is empty
+#      only in rows older than the column's first value.
 
 set -euo pipefail
 
@@ -34,7 +35,7 @@ if [ "$FIRST_COL" != "commit_date" ]; then
 fi
 
 # 1. Recent-week coverage. For each of the last 7 days, if main has any commit
-# on that day, the CSV must have a row for that day.
+# on that day, the CSV must have a row for that day or for a later one.
 MAIN_REF=main
 if ! git rev-parse --verify 'main^{commit}' >/dev/null 2>&1; then
   MAIN_REF=origin/main
@@ -56,14 +57,15 @@ for OFFSET in 0 1 2 3 4 5 6; do
   if [ -z "$DAY" ]; then
     continue  # no commit on that day — gap allowed
   fi
-  if ! awk -F, -v day="$DAY" 'NR > 1 { split($1, date, "T"); if (date[1] == day) found = 1 } END { exit !found }' "$CSV"; then
+  if ! awk -F, -v day="$DAY" 'NR > 1 { split($1, date, "T"); if (date[1] >= day) found = 1 } END { exit !found }' "$CSV"; then
     MISSING_DAYS="${MISSING_DAYS}${DAY}
 "
     MISS_DAY_COUNT=$((MISS_DAY_COUNT + 1))
   fi
 done
 
-# 3. Row sanity. Each non-header row: same column count as header, no empty cells.
+# 3. Row sanity. Each non-header row: same column count as header, no empty cell in a column an
+# earlier row fills.
 BAD_ROWS=""
 BAD_ROW_COUNT=0
 LINE_NO=1
@@ -83,13 +85,18 @@ while IFS= read -r ROW || [ -n "$ROW" ]; do
     BAD_ROW_COUNT=$((BAD_ROW_COUNT + 1))
     continue
   fi
-  # Empty cell? (`,,` anywhere, or starts/ends with `,`)
-  if echo "$ROW" | grep -qE '(^,|,,|,$)'; then
-    BAD_ROWS="${BAD_ROWS}line ${LINE_NO}: empty cell — '$ROW'
-"
-    BAD_ROW_COUNT=$((BAD_ROW_COUNT + 1))
-  fi
 done <<< "$DATA_ROWS"
+
+if ! EMPTY_CELLS=$(awk -F, 'NR == 1 { for (i=1; i<=NF; i++) name[i] = $i; next }
+    { for (i=1; i<=NF; i++) if ($i != "") filled[i] = 1; else if (filled[i]) printf "line %d: empty %s\n", NR, name[i] }' "$CSV"); then
+  echo "FAIL [reforge-history]: could not read cells from $CSV"
+  exit 1
+fi
+if [ -n "$EMPTY_CELLS" ]; then
+  BAD_ROWS="${BAD_ROWS}${EMPTY_CELLS}
+"
+  BAD_ROW_COUNT=$((BAD_ROW_COUNT + $(echo "$EMPTY_CELLS" | wc -l)))
+fi
 
 FAIL=false
 

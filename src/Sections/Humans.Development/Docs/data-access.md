@@ -27,7 +27,6 @@
 | Tickets | `TicketAttendeeStatus` for sample table rows |
 | Budget | `IBudgetDemoSeeder` |
 | Cron | `ICronRunNow`: starts the demo run |
-| Cron | `ICronRunNow`: starts the demo run |
 | Audit | `IAuditLogService`: one entry per account the contact scrub changed |
 
 No section uses Development. The Shell reaches it twice, both by name: `/Account/Login` renders `_DevLoginPanel`, and `DevLoginControllerExclusionProvider` finds `DevLoginController`.

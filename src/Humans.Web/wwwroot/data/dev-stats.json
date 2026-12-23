@@ -1,23 +1,23 @@
 {
-  "generatedDate": "2026-11-05",
-  "totalCommits": 3002,
-  "mergedPrs": 1989,
-  "closedIssues": 822,
-  "testCount": 9155,
-  "analyzerRuleCount": 28,
-  "sectionCount": 49,
+  "generatedDate": "2026-12-23",
+  "totalCommits": 3984,
+  "mergedPrs": 2855,
+  "closedIssues": 910,
+  "testCount": 11373,
+  "analyzerRuleCount": 63,
+  "sectionCount": 60,
   "contributors": [
     {
       "name": "Peter Drier",
-      "commits": 2747,
-      "linesAdded": 2377954,
-      "linesDeleted": 1701687
+      "commits": 3606,
+      "linesAdded": 2943602,
+      "linesDeleted": 2068462
     },
     {
       "name": "Frank Fanteev",
-      "commits": 30,
-      "linesAdded": 70186,
-      "linesDeleted": 2174
+      "commits": 36,
+      "linesAdded": 72586,
+      "linesDeleted": 2309
     },
     {
       "name": "Jokin",
@@ -33,9 +33,15 @@
     },
     {
       "name": "David Nowinsky",
-      "commits": 13,
-      "linesAdded": 14901,
+      "commits": 14,
+      "linesAdded": 15184,
       "linesDeleted": 1136
+    },
+    {
+      "name": "Cupcake",
+      "commits": 7,
+      "linesAdded": 11391,
+      "linesDeleted": 355
     },
     {
       "name": "Aaron Ross",
@@ -50,12 +56,6 @@
       "linesDeleted": 473
     },
     {
-      "name": "Cupcake",
-      "commits": 2,
-      "linesAdded": 165,
-      "linesDeleted": 16
-    },
-    {
       "name": "Imanol",
       "commits": 1,
       "linesAdded": 29,
@@ -68,5 +68,5 @@
       "linesDeleted": 1
     }
   ],
-  "claudeCoauthoredCommitPercent": 77
+  "claudeCoauthoredCommitPercent": 78
 }
