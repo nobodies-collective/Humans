@@ -20,14 +20,13 @@ Commit: `fix(calendar): preserve unavailable event owners (CAL-9)`.
 
 Pre-approved contract changes: none.
 Needs Peter: none newly identified.
-Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 10. One rung-14 commit; rounds 9, 11 and 12 record three rejected batches.
+Hygiene: CAL-15 (D6 missing-coverage inventory), CAL-16 (stale comments). Substantive fixes: 11. One rung-14 commit; rounds 9, 11 and 12 record three rejected batches.
 
 Deferred: CENTRAL-114 retains Peter's January retirement condition;
-TicketOrder and TicketCheckoutOrder still exist. Remaining Calendar rows await
-later rounds; they are distinct corrections, not split selector instances.
+TicketOrder and TicketCheckoutOrder still exist. All Calendar rows are closed; none of their distinct corrections split selector instances.
 
 Discovery section: Backdoor (review complete; no confirmed defect).
-Removal section: Google (caller/suppression pass; broader removal work remains).
+Removal section: Shifts (duplicate department access helper; removal pass continues).
 
 ## Round 2 — Clear occurrence overrides
 
@@ -319,3 +318,32 @@ or rung is drained.
 Validation: 802 Google tests and 28 Monitor tests passed. YAML and diff checks
 passed. No score gate applies to this rung-13 removal.
 Commit: `refactor(google): use an empty sequence for stub activity`.
+
+
+## Round 15 — One department management access helper
+
+Removed ShiftAdminController.ResolveDepartmentApprovalAsync, whose body exactly
+matched ResolveDepartmentManagementAsync. All ten approval, bail, assignment and
+volunteer-search callers now use the retained helper. Every action still resolves
+the URL's department and requires Shifts.Manage on that team; this is the shared
+rule already stated in Shifts-1. No authorization check was removed or widened.
+Production removes five lines net, with no test changes.
+
+Discovery compared expression helpers throughout Shifts and checked the shared
+Teams base implementation and every changed caller. The index's read-access
+callback and the signup/shift/rota ownership probes serve different rules and
+remain intact. No compatible duplicate wrapper was split. No public contract,
+schema, strings, layout or member-visible behavior changed; Shifts' invariant
+remains accurate. Other identical expressions found across sections represent
+separate permissions or local formatting, so they were not combined into a new
+cross-section helper.
+
+Additional Finds checks found no TODO/HACK in source and no removable non-generated
+suppression beyond the already-fixed Google stub. Checked print views are
+operator-only, and Tour explicitly requires English. These are exclusions, not
+fixes or a claim that the remaining removal pass is drained.
+
+Validation: 1,152 Shifts tests passed. Exact parent-body comparison, no retired
+helper references, ledger YAML parsing and diff checks passed. No score gate
+applies to this rung-13 removal.
+Commit: `refactor(shifts): reuse department management access`.
