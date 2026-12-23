@@ -21,7 +21,8 @@ A year holds groups, a group holds categories, a category holds lines. Deleting 
 | Id | Guid | PK |
 | Year | string(50) | Label, such as "2026" or "2027-A" |
 | Name | string(256) | |
-| PlatformEventId | string(256)? | The event whose ticket orders count: a Ticket Tailor event id, or the Settings event id when sold through Humans. Null means the current event |
+| EventSettingsId | Guid? | The Settings event the year is for; its ticket orders count. Required when saving a year; null only on a year made before the link existed |
+| PlatformEventId | string(256)? | Replaced by EventSettingsId; read only by the `budget.year-event` handover |
 | Status | BudgetYearStatus (string) | |
 | IsArchived | bool | |
 | ArchivedAt | Instant? | |

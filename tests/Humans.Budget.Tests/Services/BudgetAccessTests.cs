@@ -4,6 +4,7 @@ using Humans.Auth.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Budget.Data;
 using Humans.Finance.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
@@ -34,7 +35,7 @@ public sealed class BudgetAccessTests
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _service = new BudgetServiceImpl(Substitute.For<IBudgetRepository>(), Substitute.For<IAuditLogService>(),
             Substitute.For<ITeamService>(),
-            _users, _caller, _roles, _permissions, new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
+            _users, _caller, _roles, _permissions, Substitute.For<ISettingsService>(), new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
     }
 
     public static TheoryData<string, string, bool, bool, bool, bool, bool> EditCases => new()
@@ -107,7 +108,7 @@ public sealed class BudgetAccessTests
     {
         SetCaller(caller);
 
-        var act = () => _service.CreateYearAsync("2027", "Budget 2027");
+        var act = () => _service.CreateYearAsync("2027", "Budget 2027", Guid.NewGuid());
 
         await act.Should().ThrowAsync<AccessDeniedException>();
     }
@@ -124,7 +125,7 @@ public sealed class BudgetAccessTests
             .Returns(new Humans.Budget.Domain.BudgetCategory { Id = categoryId, TeamId = OtherTeamId, Name = "Other" });
         var service = new BudgetServiceImpl(repository, Substitute.For<IAuditLogService>(),
             Substitute.For<ITeamService>(),
-            _users, _caller, _roles, _permissions, new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
+            _users, _caller, _roles, _permissions, Substitute.For<ISettingsService>(), new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
 
         var act = () => service.DeleteLineItemAsync(lineItemId);
 

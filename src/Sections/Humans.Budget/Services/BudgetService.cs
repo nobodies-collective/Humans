@@ -7,6 +7,7 @@ using Humans.Permissions.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Budget.Data;
 using Humans.Finance.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Budget.Domain;
 using NodaTime;
@@ -22,6 +23,7 @@ internal sealed class BudgetService(
     ICurrentUserContext caller,
     ISystemRoleService systemRoles,
     IPermissionService permissions,
+    ISettingsService settings,
     IClock clock,
     ILogger<BudgetService> logger) : IBudgetManagement
 {
@@ -487,7 +489,7 @@ internal sealed class BudgetService(
                     group.SortOrder,
                     group.IsRestricted,
                     group.IsDepartmentGroup))],
-            year.PlatformEventId))];
+            year.EventSettingsId))];
     }
 
     public async Task<BudgetYearDetail?> GetYearByIdAsync(Guid id, CancellationToken ct = default)
@@ -510,7 +512,7 @@ internal sealed class BudgetService(
             year.Status,
             year.IsArchived,
             [.. year.Groups.Select(ToGroupDetail)],
-            year.PlatformEventId);
+            year.EventSettingsId);
 
     internal static BudgetGroupDetail ToGroupDetail(BudgetGroup group) =>
         new(
@@ -627,12 +629,14 @@ internal sealed class BudgetService(
             .Sum(week => week.Tickets) ?? 0;
     }
 
-    public async Task<BudgetSaveResult<BudgetYearDetail>> CreateYearAsync(string year, string name)
+    public async Task<BudgetSaveResult<BudgetYearDetail>> CreateYearAsync(string year, string name, Guid eventSettingsId)
     {
         var actorUserId = await RequireFinanceAdminAsync();
         if ((TextRefusal(year, "Year identifier", 50)
              ?? TextRefusal(name, "Name", 256)) is { } textRefusal)
             return new(Refusal: textRefusal);
+        if (await FindEventAsync(eventSettingsId) is not { } yearEvent)
+            return new(Refusal: EventNotFound);
 
         var now = clock.GetCurrentInstant();
 
@@ -642,6 +646,7 @@ internal sealed class BudgetService(
             Id: Guid.NewGuid(),
             Year: year,
             Name: name,
+            Event: yearEvent,
             BudgetableTeams: teamRefs,
             Now: now);
 
@@ -659,7 +664,8 @@ internal sealed class BudgetService(
             name,
             BudgetYearStatus.Draft,
             IsArchived: false,
-            Groups: []));
+            Groups: [],
+            yearEvent.Id));
     }
 
     public async Task<BudgetYearMutationResult> UpdateYearStatusAsync(Guid yearId, BudgetYearStatus status)
@@ -678,21 +684,20 @@ internal sealed class BudgetService(
         return result;
     }
 
-    public async Task<BudgetYearMutationResult> UpdateYearAsync(Guid yearId, string year, string name, string? platformEventId)
+    public async Task<BudgetYearMutationResult> UpdateYearAsync(Guid yearId, string year, string name, Guid eventSettingsId)
     {
         var actorUserId = await RequireFinanceAdminAsync();
-        platformEventId = string.IsNullOrWhiteSpace(platformEventId) ? null : platformEventId.Trim();
-
         if ((TextRefusal(year, "Year identifier", 50)
-             ?? TextRefusal(name, "Name", 256)
-             ?? TextRefusal(platformEventId, "Ticketing platform event ID", 256, required: false)) is { } textRefusal)
+             ?? TextRefusal(name, "Name", 256)) is { } textRefusal)
             return new(Refusal: textRefusal);
+        if (await FindEventAsync(eventSettingsId) is not { } yearEvent)
+            return new(Refusal: EventNotFound);
 
         var now = clock.GetCurrentInstant();
 
         var changes = new List<BudgetAuditEntry>();
         var result = await repository.UpdateYearAsync(
-            yearId, year, name, platformEventId, changes, now);
+            yearId, year, name, yearEvent, changes, now);
         await AuditAsync(changes, actorUserId);
         return result;
     }
@@ -710,6 +715,13 @@ internal sealed class BudgetService(
         logger.LogInformation("Archived budget year {YearId}", yearId);
         return result;
     }
+
+    private const string EventNotFound = "Choose the event this budget is for.";
+
+    private async Task<BudgetYearEvent?> FindEventAsync(Guid eventSettingsId) =>
+        await settings.GetEventSettingsByIdAsync(eventSettingsId) is { } found
+            ? new BudgetYearEvent(found.Id, found.EventName)
+            : null;
 
     private async Task<List<BudgetableTeamRef>> GetBudgetableTeamsAsync() =>
         [.. (await teamService.GetTeamsAsync()).Values

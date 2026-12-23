@@ -1,5 +1,6 @@
 using Humans.Budget.Contracts;
 using Humans.Camps.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using NodaTime;
 
@@ -10,6 +11,7 @@ internal sealed class DevelopmentBudgetSeeder(
     ITeamService teamService,
     ITeamSeeding teamSeeding,
     ICampService campService,
+    ISettingsService settings,
     IClock clock,
     ILogger<DevelopmentBudgetSeeder> logger) : IBudgetDemoSeeder
 {
@@ -154,7 +156,9 @@ internal sealed class DevelopmentBudgetSeeder(
 
         if (budgetYearSummary is null)
         {
-            var createdBudgetYear = await budgetService.CreateYearAsync(budgetYearCode, budgetYearName);
+            var activeEvent = settings.GetActiveEventSettings()
+                ?? throw new InvalidOperationException("A budget year needs an event: make one active in Settings first.");
+            var createdBudgetYear = await budgetService.CreateYearAsync(budgetYearCode, budgetYearName, activeEvent.Id);
             budgetYearId = (createdBudgetYear.Value ?? throw new InvalidOperationException(createdBudgetYear.Refusal)).Id;
         }
         else

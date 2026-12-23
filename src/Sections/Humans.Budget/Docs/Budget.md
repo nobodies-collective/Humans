@@ -46,7 +46,7 @@ Budget is where the association plans its money for a year: what it expects to e
 
 ### Ticketing
 
-- **Budget-13.** Ticket sales reach only the Active year, and only from paid orders of that year's event, or of the current event when the year names none.
+- **Budget-13.** Ticket sales reach only the Active year, and only from paid orders of the event it is linked to.
 - **Budget-14.** The ticket sales sync and the projection never change or remove a line item someone entered by hand.
 - **Budget-15.** A week whose orders were all refunded drops to zero but keeps its rows.
 - **Budget-16.** If the year's event has no orders at all, the sync changes nothing.

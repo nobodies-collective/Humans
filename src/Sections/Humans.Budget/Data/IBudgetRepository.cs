@@ -31,7 +31,7 @@ internal interface IBudgetRepository : IRepository
         Guid yearId,
         string year,
         string name,
-        string? platformEventId,
+        BudgetYearEvent yearEvent,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default);
@@ -194,8 +194,12 @@ internal sealed record BudgetYearDraft(
     Guid Id,
     string Year,
     string Name,
+    BudgetYearEvent Event,
     IReadOnlyList<BudgetableTeamRef> BudgetableTeams,
     Instant Now);
+
+/// <summary>The event a year is linked to, with its name for the audit entry.</summary>
+internal sealed record BudgetYearEvent(Guid Id, string Name);
 
 internal sealed record BudgetableTeamRef(Guid Id, string Name);
 

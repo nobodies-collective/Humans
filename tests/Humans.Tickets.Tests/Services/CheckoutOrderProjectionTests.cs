@@ -60,7 +60,7 @@ public sealed class CheckoutOrderProjectionTests
         {
             order.Id,
             BuyerEmail = "ana@example.com",
-            VendorEventId = EventId.ToString(),
+            EventSettingsId = EventId,
             PurchasedAt = PaidAt,
             MatchedUserId = order.BuyerUserId,
             IsCurrentEvent = true,
@@ -69,9 +69,9 @@ public sealed class CheckoutOrderProjectionTests
             FeeTax = (decimal?)null,
             IsCheckout = true,
         });
-        info.IsForEvent(EventId.ToString(), paidOnly: true).Should().BeTrue();
-        info.IsForEvent(null, paidOnly: true).Should().BeTrue();
-        info.IsForEvent("ev_2026").Should().BeFalse();
+        info.IsForEvent(EventId, paidOnly: true).Should().BeTrue();
+        info.IsForEvent(null, paidOnly: true).Should().BeFalse();
+        info.IsForEvent(Guid.NewGuid()).Should().BeFalse();
     }
 
     [HumansFact]

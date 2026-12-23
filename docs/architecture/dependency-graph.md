@@ -106,6 +106,7 @@ graph LR
     BoxOffice -.-> Tickets
     Budget --> Audit
     Budget --> Auth
+    Budget --> Settings
     Budget -.-> Camps
     Budget -.-> Finance
     Budget -.-> Teams

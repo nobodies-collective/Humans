@@ -77,6 +77,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             Id = draft.Id,
             Year = draft.Year,
             Name = draft.Name,
+            EventSettingsId = draft.Event.Id,
             Status = BudgetYearStatus.Draft,
             CreatedAt = draft.Now,
             UpdatedAt = draft.Now,
@@ -138,7 +139,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         AddDefaultTicketingCategories(ctx, ticketingGroup.Id, draft.Now);
 
         changes.Add(new BudgetAuditEntry(budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-            $"Created budget year '{draft.Name}' ({draft.Year})"));
+            $"Created budget year '{draft.Name}' ({draft.Year}) for {draft.Event.Name}"));
 
         await ctx.SaveChangesAsync(ct);
     }
@@ -147,7 +148,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         Guid yearId,
         string year,
         string name,
-        string? platformEventId,
+        BudgetYearEvent yearEvent,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default)
@@ -175,11 +176,11 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             budgetYear.Name = name;
         }
 
-        if (!string.Equals(budgetYear.PlatformEventId, platformEventId, StringComparison.Ordinal))
+        if (budgetYear.EventSettingsId != yearEvent.Id)
         {
-            AddFieldAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-                nameof(BudgetYear.PlatformEventId), budgetYear.PlatformEventId, platformEventId);
-            budgetYear.PlatformEventId = platformEventId;
+            changes.Add(new BudgetAuditEntry(budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
+                $"Linked budget year '{name}' to {yearEvent.Name}"));
+            budgetYear.EventSettingsId = yearEvent.Id;
         }
 
         budgetYear.UpdatedAt = now;

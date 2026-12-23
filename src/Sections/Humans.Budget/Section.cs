@@ -26,6 +26,7 @@ public sealed class Section :
     SectionBase,
     IIssueQueueOwner,
     ISectionAdminNav,
+    ISectionHandovers,
     ISectionJobs,
     ISectionNav,
     ISectionPermissions
@@ -59,6 +60,8 @@ public sealed class Section :
 
         services.AddScoped<IAuthorizationHandler, BudgetAuthorizationHandler>();
     }
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [YearEventHandover.Handover];
 
     string IIssueQueueOwner.QueueKey => "Budget";
 
