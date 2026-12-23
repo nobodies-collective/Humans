@@ -15,6 +15,7 @@ using Humans.Cantina.Contracts;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Issues.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Users.Authorization;
 using Humans.Users.Contracts;
@@ -54,6 +55,7 @@ public sealed class Section :
     ISectionJobs,
     ISectionMemberDashboard,
     ISectionPolicies,
+    ISectionSettings,
     ISectionThingsToDo,
     ISearchContributor,
     IUserPart
@@ -167,11 +169,13 @@ public sealed class Section :
 
         services.AddScoped<AccountDeletionService>();
         services.AddScoped<IAccountDeletionService>(sp => sp.GetRequiredService<AccountDeletionService>());
+        services.AddScoped<UnfinishedSignupService>();
         services.AddScoped<IExternalLoginService, ExternalLoginService>();
         services.AddScoped<IUserSignInService, UserSignInService>();
 
         services.AddScoped<ProcessAccountDeletionsJob>();
         services.AddScoped<SuspendNonCompliantMembersJob>();
+        services.AddScoped<FollowUpUnfinishedSignupsJob>();
     }
 
     // "Profiles", not "Users": stored rows still carry the merged-in section's old key.
@@ -287,7 +291,16 @@ public sealed class Section :
         yield return new RecurringJobDescriptor(
             "users-suspend-non-compliant", typeof(SuspendNonCompliantMembersJob), "30 4 * * *",
             "Suspends members who still haven't signed a required document after the grace period.");
+
+        yield return new RecurringJobDescriptor(
+            "users-unfinished-signups", typeof(FollowUpUnfinishedSignupsJob), "0 10 * * *",
+            "Reminds people who never finished signing up, then requests the deletion of their account.");
     }
+
+    IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
+    [
+        new SettingsTab("users", "Settings_TabUsers", typeof(UsersSettingsTabViewComponent), UsersPolicies.Manage),
+    ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {

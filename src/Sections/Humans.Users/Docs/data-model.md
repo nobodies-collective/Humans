@@ -48,6 +48,32 @@ One account. Extends ASP.NET's `IdentityUser<Guid>`.
 
 **Indexes:** `Email`; `(ContactSource, ExternalSourceId)` where the id is set; `MergedToUserId` where set.
 
+## SignupReminder
+
+The last reminder sent to somebody who never finished signing up. It counts only while it is later than their last sign-in. Removed when a deletion is cancelled, and when the account is erased or merged away.
+
+**Table:** `user_signup_reminders`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| UserId | Guid | PK, FK → User (Cascade) |
+| Stage | SignupReminderStage | `First`, `Second` or `FinalWarning`; stored as string (50) |
+| SentAt | Instant | |
+
+## SignupReminderSettings
+
+One row, made on the first save; until then the defaults apply. Days since the last sign-in.
+
+**Table:** `user_signup_reminder_settings`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | int | PK, always 1 |
+| FirstReminderDays | int | Default 7 |
+| SecondReminderDays | int | Default 30 |
+| FinalWarningDays | int | Default 55 |
+| DeletionDays | int | Default 60; when the deletion is requested, not the erasure |
+
 ## Identity tables
 
 `user_claims`, `user_logins`, `user_tokens`, `roles`, `user_roles`, `role_claims`: ASP.NET Identity's own tables, managed through `UserManager` and `SignInManager`. `user_logins` ties a Google login to its account.

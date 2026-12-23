@@ -38,6 +38,14 @@ internal sealed class UsersEmailPreviews(UsersEmails emails, IOptions<EmailSetti
 
             new EmailPreviewSample("deletion-requested", "Account Deletion Requested",
                 emails.AccountDeletionRequested(Guid.Empty, email, name, SampleDeletionDate, culture)),
+            new EmailPreviewSample("signup-reminder-first", "Unfinished Signup: First Reminder",
+                emails.FirstSignupReminder(Guid.Empty, email, name, culture)),
+            new EmailPreviewSample("signup-reminder-second", "Unfinished Signup: Second Reminder",
+                emails.SecondSignupReminder(Guid.Empty, email, name, culture)),
+            new EmailPreviewSample("signup-final-warning", "Unfinished Signup: Final Warning",
+                emails.FinalSignupWarning(Guid.Empty, email, name, SampleDeletionDate.InUtc().Date, culture)),
+            new EmailPreviewSample("unfinished-signup-deletion", "Unfinished Signup: Deletion Scheduled",
+                emails.UnfinishedSignupDeletion(Guid.Empty, email, name, SampleDeletionDate, culture)),
             new EmailPreviewSample("account-deleted", "Account Deleted",
                 emails.AccountDeleted(Guid.Empty, email, name, culture)),
         ];

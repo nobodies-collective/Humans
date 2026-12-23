@@ -39,7 +39,10 @@ internal interface IUserRepository : IRepository
     /// <returns>false if the user does not exist or is already rejected, erased or merged.</returns>
     Task<bool> SetRejectedAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>False if the user does not exist or is erased or merged.</summary>
+    /// <summary>
+    /// False if the user does not exist or is erased or merged. Also forgets any signup reminder, so an unfinished
+    /// signup that cancels its deletion gets every reminder again before the next one.
+    /// </summary>
     Task<bool> ClearDeletionAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>
@@ -209,6 +212,18 @@ internal interface IUserRepository : IRepository
 
     /// <summary>False when the fingerprint wasn't listed.</summary>
     Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default);
+
+    /// <summary>The last reminder of everyone who got one, read-only.</summary>
+    Task<IReadOnlyList<SignupReminder>> GetSignupRemindersAsync(CancellationToken ct = default);
+
+    /// <summary>Replaces the user's previous reminder.</summary>
+    Task SetSignupReminderAsync(
+        Guid userId, SignupReminderStage stage, Instant sentAt, CancellationToken ct = default);
+
+    /// <summary>The defaults until settings are first saved.</summary>
+    Task<SignupReminderSettings> GetSignupReminderSettingsAsync(CancellationToken ct = default);
+
+    Task SaveSignupReminderSettingsAsync(SignupReminderSettings settings, CancellationToken ct = default);
 
     Task<bool> MarkUserEmailVerifiedAsync(
         Guid emailId, Instant now, CancellationToken ct = default);

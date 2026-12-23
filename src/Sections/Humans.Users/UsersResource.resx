@@ -354,10 +354,35 @@
 &lt;p&gt;&lt;a href="{2}/Gdpr/Deletion"&gt;Cancel Deletion Request&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Once erased, your account cannot be restored.&lt;/p&gt;
 &lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = formatted deletion date, {2} = base URL</comment></data>
+  <data name="Users_Email_SignupReminderFirst_Subject" xml:space="preserve"><value>Finish signing up to Humans</value></data>
+  <data name="Users_Email_SignupReminderFirst_Body" xml:space="preserve"><value>&lt;h2&gt;Finish signing up to Humans&lt;/h2&gt;
+&lt;p&gt;Hello,&lt;/p&gt;
+&lt;p&gt;You started signing up to Humans but haven’t finished yet. Come back to fill in your details and sign the required documents.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Finish signing up&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = link to finish signing up</comment></data>
+  <data name="Users_Email_SignupReminderSecond_Subject" xml:space="preserve"><value>Your account is still incomplete</value></data>
+  <data name="Users_Email_SignupReminderSecond_Body" xml:space="preserve"><value>&lt;h2&gt;Your account is still incomplete&lt;/h2&gt;
+&lt;p&gt;Hello,&lt;/p&gt;
+&lt;p&gt;You started signing up to Humans a while ago, and your account is still incomplete. It only needs your names and your signature on the required documents.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Finish signing up&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = link to finish signing up</comment></data>
+  <data name="Users_Email_SignupFinalWarning_Subject" xml:space="preserve"><value>Your account will be deleted unless you finish signing up</value></data>
+  <data name="Users_Email_SignupFinalWarning_Body" xml:space="preserve"><value>&lt;h2&gt;Your account will be deleted unless you finish signing up&lt;/h2&gt;
+&lt;p&gt;Hello,&lt;/p&gt;
+&lt;p&gt;Your account is still incomplete. Unless you sign in before then, on &lt;strong&gt;{1}&lt;/strong&gt; we will schedule it for deletion.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Finish signing up&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = link to finish signing up, {1} = date the deletion gets scheduled</comment></data>
+  <data name="Users_Email_UnfinishedSignupDeletion_Subject" xml:space="preserve"><value>Your account is scheduled for deletion</value></data>
+  <data name="Users_Email_UnfinishedSignupDeletion_Body" xml:space="preserve"><value>&lt;h2&gt;Your account is scheduled for deletion&lt;/h2&gt;
+&lt;p&gt;Hello,&lt;/p&gt;
+&lt;p&gt;You never finished signing up to Humans, so your account will be deleted on &lt;strong&gt;{0}&lt;/strong&gt;. A ticket can delay this date, even one you get later.&lt;/p&gt;
+&lt;p&gt;To keep your account, &lt;a href="{1}/Gdpr/Deletion"&gt;cancel the deletion&lt;/a&gt; before that date and finish signing up.&lt;/p&gt;
+&lt;p&gt;Once erased, your account cannot be restored.&lt;/p&gt;
+&lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = formatted deletion date, {1} = base URL</comment></data>
   <data name="Users_Email_AccountDeleted_Subject" xml:space="preserve"><value>Your Account Has Been Deleted</value></data>
   <data name="Users_Email_AccountDeleted_Body" xml:space="preserve"><value>&lt;h2&gt;Account Deleted&lt;/h2&gt;
 &lt;p&gt;Dear {0},&lt;/p&gt;
-&lt;p&gt;We have deleted your Humans account as requested. Some records are retained, including accounting and audit records.&lt;/p&gt;
+&lt;p&gt;We have deleted your Humans account. Some records are retained, including accounting and audit records.&lt;/p&gt;
 &lt;p&gt;Thank you for being part of our community.&lt;/p&gt;
 &lt;p&gt;Best wishes,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name</comment></data>
   <data name="Users_ProfilePopover_ImportedNoProfile" xml:space="preserve"><value>Imported · no profile yet</value></data>

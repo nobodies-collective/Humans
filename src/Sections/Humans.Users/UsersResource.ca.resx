@@ -701,13 +701,58 @@
 &lt;p&gt;L’equip de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = formatted deletion date, {2} = base URL</comment>
   </data>
+  <data name="Users_Email_SignupReminderFirst_Subject" xml:space="preserve">
+    <value>Acaba de registrar-te a Humans</value>
+  </data>
+  <data name="Users_Email_SignupReminderFirst_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Acaba de registrar-te a Humans&lt;/h2&gt;
+&lt;p&gt;Hola,&lt;/p&gt;
+&lt;p&gt;Vas començar a registrar-te a Humans, però encara no has acabat. Torna per completar les teves dades i signar els documents obligatoris.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Acaba el registre&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;L’equip de Humans&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up</comment>
+  </data>
+  <data name="Users_Email_SignupReminderSecond_Subject" xml:space="preserve">
+    <value>El teu compte encara està incomplet</value>
+  </data>
+  <data name="Users_Email_SignupReminderSecond_Body" xml:space="preserve">
+    <value>&lt;h2&gt;El teu compte encara està incomplet&lt;/h2&gt;
+&lt;p&gt;Hola,&lt;/p&gt;
+&lt;p&gt;Fa un temps vas començar a registrar-te a Humans i el teu compte encara està incomplet. Només hi falten els teus noms i la teva signatura als documents obligatoris.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Acaba el registre&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;L’equip de Humans&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up</comment>
+  </data>
+  <data name="Users_Email_SignupFinalWarning_Subject" xml:space="preserve">
+    <value>El teu compte s’eliminarà si no acabes el registre</value>
+  </data>
+  <data name="Users_Email_SignupFinalWarning_Body" xml:space="preserve">
+    <value>&lt;h2&gt;El teu compte s’eliminarà si no acabes el registre&lt;/h2&gt;
+&lt;p&gt;Hola,&lt;/p&gt;
+&lt;p&gt;El teu compte encara està incomplet. Si no inicies sessió abans, el &lt;strong&gt;{1}&lt;/strong&gt; en programarem l’eliminació.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Acaba el registre&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;L’equip de Humans&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up, {1} = date the deletion gets scheduled</comment>
+  </data>
+  <data name="Users_Email_UnfinishedSignupDeletion_Subject" xml:space="preserve">
+    <value>L’eliminació del teu compte està programada</value>
+  </data>
+  <data name="Users_Email_UnfinishedSignupDeletion_Body" xml:space="preserve">
+    <value>&lt;h2&gt;L’eliminació del teu compte està programada&lt;/h2&gt;
+&lt;p&gt;Hola,&lt;/p&gt;
+&lt;p&gt;No vas acabar de registrar-te a Humans, així que el teu compte s’eliminarà el &lt;strong&gt;{0}&lt;/strong&gt;. Una entrada pot endarrerir la data, encara que la rebis més tard.&lt;/p&gt;
+&lt;p&gt;Per conservar el teu compte, &lt;a href="{1}/Gdpr/Deletion"&gt;cancel·la l’eliminació&lt;/a&gt; abans d’aquesta data i acaba el registre.&lt;/p&gt;
+&lt;p&gt;Un cop eliminat, el compte no es podrà recuperar.&lt;/p&gt;
+&lt;p&gt;L’equip de Humans&lt;/p&gt;</value>
+    <comment>{0} = formatted deletion date, {1} = base URL</comment>
+  </data>
   <data name="Users_Email_AccountDeleted_Subject" xml:space="preserve">
     <value>El teu compte ha estat eliminat</value>
   </data>
   <data name="Users_Email_AccountDeleted_Body" xml:space="preserve">
     <value>&lt;h2&gt;Compte eliminat&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;Hem eliminat el teu compte de Humans tal com vas demanar. Es conserven alguns registres, com ara els de comptabilitat i auditoria.&lt;/p&gt;
+&lt;p&gt;Hem eliminat el teu compte de Humans. Es conserven alguns registres, com ara els de comptabilitat i auditoria.&lt;/p&gt;
 &lt;p&gt;Gràcies per haver format part de la nostra comunitat.&lt;/p&gt;
 &lt;p&gt;Una salutació,&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
     <comment>{0} = user name</comment>

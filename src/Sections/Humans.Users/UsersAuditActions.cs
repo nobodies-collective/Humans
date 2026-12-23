@@ -15,6 +15,12 @@ internal sealed class UsersAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition MembershipsRevokedOnDeletionRequest = new("MembershipsRevokedOnDeletionRequest", AuditKept.Forever);
 
+    public static readonly AuditActionDefinition UnfinishedSignupDeletionRequested = new("UnfinishedSignupDeletionRequested", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition SignupReminderSent = new("SignupReminderSent", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition SignupReminderSettingsUpdated = new("SignupReminderSettingsUpdated", AuditKept.Forever);
+
     public static readonly AuditActionDefinition AccountMergeAccepted = new("AccountMergeAccepted", AuditKept.Forever);
 
     public static readonly AuditActionDefinition AccountMergeRejected = new("AccountMergeRejected", AuditKept.Forever);

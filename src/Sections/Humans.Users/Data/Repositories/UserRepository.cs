@@ -104,6 +104,7 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         if (user is null || !UserStateTransitions.CancelDeletion(user, await ReadProfileAsync(ctx, userId, ct)))
             return false;
 
+        await RemoveSignupReminderAsync(ctx, userId, ct);
         await ctx.SaveChangesAsync(ct);
         return true;
     }
@@ -175,6 +176,7 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         user.LockoutEnd = DateTimeOffset.MaxValue;
         user.SecurityStamp = Guid.NewGuid().ToString();
 
+        await RemoveSignupReminderAsync(ctx, sourceUserId, ct);
         await ctx.SaveChangesAsync(ct);
         return true;
     }
@@ -307,6 +309,7 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         user.LockoutEnd = DateTimeOffset.MaxValue;
         user.SecurityStamp = Guid.NewGuid().ToString();
 
+        await RemoveSignupReminderAsync(ctx, userId, ct);
         UserStateTransitions.Erase(user);
         await ctx.SaveChangesAsync(ct);
         return true;
@@ -1013,5 +1016,46 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         }
 
         await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<SignupReminder>> GetSignupRemindersAsync(CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.SignupReminders.AsNoTracking().ToListAsync(ct), ct);
+
+    public async Task SetSignupReminderAsync(
+        Guid userId, SignupReminderStage stage, Instant sentAt, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var row = await ctx.SignupReminders.FindAsync([userId], ct);
+        if (row is null)
+            ctx.SignupReminders.Add(row = new SignupReminder { UserId = userId });
+        row.Stage = stage;
+        row.SentAt = sentAt;
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<SignupReminderSettings> GetSignupReminderSettingsAsync(CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.SignupReminderSettings.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == SignupReminderSettings.SingletonId, ct), ct)
+        ?? new SignupReminderSettings();
+
+    public async Task SaveSignupReminderSettingsAsync(
+        SignupReminderSettings settings, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var row = await ctx.SignupReminderSettings
+            .FirstOrDefaultAsync(s => s.Id == SignupReminderSettings.SingletonId, ct);
+        if (row is null)
+            ctx.SignupReminderSettings.Add(row = new SignupReminderSettings());
+        row.FirstReminderDays = settings.FirstReminderDays;
+        row.SecondReminderDays = settings.SecondReminderDays;
+        row.FinalWarningDays = settings.FinalWarningDays;
+        row.DeletionDays = settings.DeletionDays;
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    private static async Task RemoveSignupReminderAsync(UsersDbContext ctx, Guid userId, CancellationToken ct)
+    {
+        if (await ctx.SignupReminders.FindAsync([userId], ct) is { } reminder)
+            ctx.SignupReminders.Remove(reminder);
     }
 }

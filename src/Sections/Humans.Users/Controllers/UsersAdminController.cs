@@ -194,6 +194,29 @@ internal sealed class UsersAdminController(
         return RedirectToAction(nameof(AdminDetail), new { id });
     }
 
+    /// <summary>Posted from the Users tab on /Settings.</summary>
+    [HttpPost("Settings")]
+    [Authorize(Policy = UsersPolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSettings(
+        SignupReminderSettingsViewModel model, [FromServices] UnfinishedSignupService unfinishedSignups)
+    {
+        var refusal = ModelState.IsValid
+            ? await unfinishedSignups.SaveSettingsAsync(new SignupReminderSettings
+            {
+                FirstReminderDays = model.FirstReminderDays,
+                SecondReminderDays = model.SecondReminderDays,
+                FinalWarningDays = model.FinalWarningDays,
+                DeletionDays = model.DeletionDays,
+            })
+            : UnfinishedSignupService.SettingsRefused;
+        if (refusal is null)
+            SetSuccess("Users settings saved.");
+        else
+            SetError(refusal);
+        return Redirect("/Settings#users");
+    }
+
     // Dev/QA only.
     [HttpPost("{id:guid}/Purge")]
     [Authorize(Policy = PolicyNames.AdminOnly)]

@@ -701,13 +701,58 @@
 &lt;p&gt;El equipo de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = formatted deletion date, {2} = base URL</comment>
   </data>
+  <data name="Users_Email_SignupReminderFirst_Subject" xml:space="preserve">
+    <value>Termina de registrarte en Humans</value>
+  </data>
+  <data name="Users_Email_SignupReminderFirst_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Termina de registrarte en Humans&lt;/h2&gt;
+&lt;p&gt;Hola:&lt;/p&gt;
+&lt;p&gt;Empezaste a registrarte en Humans, pero aún no has terminado. Vuelve para completar tus datos y firmar los documentos obligatorios.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Terminar el registro&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;El equipo de Humans&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up</comment>
+  </data>
+  <data name="Users_Email_SignupReminderSecond_Subject" xml:space="preserve">
+    <value>Tu cuenta sigue incompleta</value>
+  </data>
+  <data name="Users_Email_SignupReminderSecond_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Tu cuenta sigue incompleta&lt;/h2&gt;
+&lt;p&gt;Hola:&lt;/p&gt;
+&lt;p&gt;Hace un tiempo empezaste a registrarte en Humans y tu cuenta sigue incompleta. Solo faltan tus nombres y tu firma en los documentos obligatorios.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Terminar el registro&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;El equipo de Humans&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up</comment>
+  </data>
+  <data name="Users_Email_SignupFinalWarning_Subject" xml:space="preserve">
+    <value>Tu cuenta se eliminará si no terminas el registro</value>
+  </data>
+  <data name="Users_Email_SignupFinalWarning_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Tu cuenta se eliminará si no terminas el registro&lt;/h2&gt;
+&lt;p&gt;Hola:&lt;/p&gt;
+&lt;p&gt;Tu cuenta sigue incompleta. Si no inicias sesión antes, el &lt;strong&gt;{1}&lt;/strong&gt; programaremos su eliminación.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Terminar el registro&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;El equipo de Humans&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up, {1} = date the deletion gets scheduled</comment>
+  </data>
+  <data name="Users_Email_UnfinishedSignupDeletion_Subject" xml:space="preserve">
+    <value>La eliminación de tu cuenta está programada</value>
+  </data>
+  <data name="Users_Email_UnfinishedSignupDeletion_Body" xml:space="preserve">
+    <value>&lt;h2&gt;La eliminación de tu cuenta está programada&lt;/h2&gt;
+&lt;p&gt;Hola:&lt;/p&gt;
+&lt;p&gt;No terminaste de registrarte en Humans, así que tu cuenta se eliminará el &lt;strong&gt;{0}&lt;/strong&gt;. Una entrada puede retrasar la fecha, incluso si la recibes después.&lt;/p&gt;
+&lt;p&gt;Para conservar tu cuenta, &lt;a href="{1}/Gdpr/Deletion"&gt;cancela la eliminación&lt;/a&gt; antes de esa fecha y termina el registro.&lt;/p&gt;
+&lt;p&gt;Una vez eliminada, tu cuenta no se podrá recuperar.&lt;/p&gt;
+&lt;p&gt;El equipo de Humans&lt;/p&gt;</value>
+    <comment>{0} = formatted deletion date, {1} = base URL</comment>
+  </data>
   <data name="Users_Email_AccountDeleted_Subject" xml:space="preserve">
     <value>Su cuenta ha sido eliminada</value>
   </data>
   <data name="Users_Email_AccountDeleted_Body" xml:space="preserve">
     <value>&lt;h2&gt;Cuenta eliminada&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;Hemos eliminado tu cuenta de Humans tal como pediste. Se conservan algunos registros, incluidos los de contabilidad y auditoría.&lt;/p&gt;
+&lt;p&gt;Hemos eliminado tu cuenta de Humans. Se conservan algunos registros, incluidos los de contabilidad y auditoría.&lt;/p&gt;
 &lt;p&gt;Gracias por formar parte de nuestra comunidad.&lt;/p&gt;
 &lt;p&gt;Un saludo,&lt;br/&gt;El equipo de Humans&lt;/p&gt;</value>
     <comment>{0} = user name</comment>

@@ -153,6 +153,15 @@ public class AccountProvisioningServiceTests
         public Task EraseUserEmailsAsync(
             Guid userId, IReadOnlyCollection<byte[]> fingerprints, LocalDate erasedOn, CancellationToken ct = default) =>
             throw new NotSupportedException();
+        public Task<IReadOnlyList<SignupReminder>> GetSignupRemindersAsync(CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task SetSignupReminderAsync(
+            Guid userId, SignupReminderStage stage, Instant sentAt, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<SignupReminderSettings> GetSignupReminderSettingsAsync(CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task SaveSignupReminderSettingsAsync(SignupReminderSettings settings, CancellationToken ct = default) =>
+            throw new NotSupportedException();
         public Task<IReadOnlyList<Humans.Users.Domain.ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) =>
             throw new NotSupportedException();
         public Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default) =>

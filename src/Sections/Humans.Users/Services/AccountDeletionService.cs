@@ -49,6 +49,31 @@ internal sealed class AccountDeletionService(
     internal async Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, Guid caller, CancellationToken ct)
     {
         Guid? actorId = caller == userId ? null : caller;
+        return await ScheduleDeletionAsync(userId,
+            (memberships, roles) => auditLogService.LogAsync(
+                UsersAuditActions.MembershipsRevokedOnDeletionRequest, AuditSubjectTypes.User, userId,
+                actorId is null
+                    ? $"Revoked {memberships} team membership(s) and {roles} role assignment(s) on deletion request"
+                    : $"Revoked {memberships} team membership(s) and {roles} role assignment(s) on deletion request made by an admin on their behalf",
+                actorId ?? userId),
+            emailMessages.AccountDeletionRequested, ct);
+    }
+
+    /// <summary>The same deletion, asked for by the app: nobody finished this signup after every reminder.</summary>
+    internal Task<DeletionRequestResult> RequestForUnfinishedSignupAsync(Guid userId, CancellationToken ct) =>
+        ScheduleDeletionAsync(userId,
+            (memberships, roles) => auditLogService.LogAsync(
+                UsersAuditActions.UnfinishedSignupDeletionRequested, AuditSubjectTypes.User, userId,
+                $"Deletion requested because the signup was never finished; revoked {memberships} team membership(s) and {roles} role assignment(s)",
+                nameof(FollowUpUnfinishedSignupsJob)),
+            emailMessages.UnfinishedSignupDeletion, ct);
+
+    private async Task<DeletionRequestResult> ScheduleDeletionAsync(
+        Guid userId,
+        Func<int, int, Task> auditAsync,
+        Func<Guid, string, string, Instant, string?, EmailMessage> notice,
+        CancellationToken ct)
+    {
         var user = await userService.GetRawUserInfoAsync(userId, ct);
         if (user is null)
             return new DeletionRequestResult(false, "NotFound");
@@ -97,17 +122,12 @@ internal sealed class AccountDeletionService(
             throw;
         }
 
-        await auditLogService.LogAsync(
-            UsersAuditActions.MembershipsRevokedOnDeletionRequest, AuditSubjectTypes.User, userId,
-            actorId is null
-                ? $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request"
-                : $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request made by an admin on their behalf",
-            actorId ?? userId);
+        await auditAsync(endedMemberships, endedRoles);
 
         logger.LogWarning(
-            "User {UserId} requested account deletion (actor {ActorId}). Scheduled for {DeletionDate} (eligibleAfter {EligibleAfter}). " +
+            "Account deletion requested for user {UserId}. Scheduled for {DeletionDate} (eligibleAfter {EligibleAfter}). " +
             "Revoked {MembershipCount} memberships and {RoleCount} roles immediately",
-            userId, actorId ?? userId, deletionDate, eligibleAfter, endedMemberships, endedRoles);
+            userId, deletionDate, eligibleAfter, endedMemberships, endedRoles);
 
         // The request and access revocations are committed; confirmation cannot undo them.
         try
@@ -116,7 +136,7 @@ internal sealed class AccountDeletionService(
             var notificationEmail = notificationEmails.GetValueOrDefault(userId) ?? user.Email;
             if (!string.IsNullOrWhiteSpace(notificationEmail))
             {
-                await emailService.SendAsync(emailMessages.AccountDeletionRequested(
+                await emailService.SendAsync(notice(
                     userId,
                     notificationEmail,
                     user.BurnerName,

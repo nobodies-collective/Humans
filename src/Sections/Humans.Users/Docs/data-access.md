@@ -144,8 +144,8 @@ to publish `humans.humans_total` (by status), `humans.pending_volunteers` and
 No repository. Pure builder — reads `UsersResource` (via
 `IStringLocalizer<UsersResource>`) and `EmailSettings`, writes nothing.
 Returns `EmailMessage` values for `ProfileEmailsController`,
-`AccountDeletionService`, `NonCompliantMemberSuspension` and
-`ProcessAccountDeletionsJob` to pass to `IEmailService.SendAsync`. No DB
+`AccountDeletionService`, `UnfinishedSignupService`,
+`NonCompliantMemberSuspension` and `ProcessAccountDeletionsJob` to pass to `IEmailService.SendAsync`. No DB
 access, no cache.
 
 ### UsersEmailPreviews (Scoped)
@@ -276,6 +276,19 @@ No repository. GDPR right-to-deletion orchestrator. Fans out over
 `IEmailService` (messages built by `UsersEmails`). Refreshes `UserInfo` via
 `IUserInfoSliceRefresher`. No cache, no
 direct DB access — all writes go through owning services.
+
+### UnfinishedSignupService (Scoped, internal)
+
+Repository: `IUserRepository`.
+
+| Table | R/W |
+|-------|-----|
+| SignupReminders | R/W |
+| SignupReminderSettings | R/W |
+
+The body of `FollowUpUnfinishedSignupsJob`, and the Users tab on `/Settings`. Reads people through `IUserManagement`,
+and who has signed or was ever reviewed through `IConsentService`. Requests deletions through `AccountDeletionService`.
+Mail goes out through `UsersEmails` and `IEmailService`, audit through `IAuditLogService`. No cache.
 
 ### AccountMergeService (Scoped)
 

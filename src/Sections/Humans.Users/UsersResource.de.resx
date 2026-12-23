@@ -701,13 +701,58 @@
 &lt;p&gt;Das Humans-Team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = formatted deletion date, {2} = base URL</comment>
   </data>
+  <data name="Users_Email_SignupReminderFirst_Subject" xml:space="preserve">
+    <value>Schließe deine Anmeldung bei Humans ab</value>
+  </data>
+  <data name="Users_Email_SignupReminderFirst_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Schließe deine Anmeldung bei Humans ab&lt;/h2&gt;
+&lt;p&gt;Hallo,&lt;/p&gt;
+&lt;p&gt;Du hast angefangen, dich bei Humans anzumelden, bist aber noch nicht fertig. Komm zurück, ergänze deine Angaben und unterschreibe die erforderlichen Dokumente.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Anmeldung abschließen&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Das Humans-Team&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up</comment>
+  </data>
+  <data name="Users_Email_SignupReminderSecond_Subject" xml:space="preserve">
+    <value>Dein Konto ist noch unvollständig</value>
+  </data>
+  <data name="Users_Email_SignupReminderSecond_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Dein Konto ist noch unvollständig&lt;/h2&gt;
+&lt;p&gt;Hallo,&lt;/p&gt;
+&lt;p&gt;Du hast vor einiger Zeit angefangen, dich bei Humans anzumelden, und dein Konto ist noch unvollständig. Es fehlen nur deine Namen und deine Unterschrift unter den erforderlichen Dokumenten.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Anmeldung abschließen&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Das Humans-Team&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up</comment>
+  </data>
+  <data name="Users_Email_SignupFinalWarning_Subject" xml:space="preserve">
+    <value>Dein Konto wird gelöscht, wenn du die Anmeldung nicht abschließt</value>
+  </data>
+  <data name="Users_Email_SignupFinalWarning_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Dein Konto wird gelöscht, wenn du die Anmeldung nicht abschließt&lt;/h2&gt;
+&lt;p&gt;Hallo,&lt;/p&gt;
+&lt;p&gt;Dein Konto ist noch unvollständig. Wenn du dich bis dahin nicht einloggst, planen wir am &lt;strong&gt;{1}&lt;/strong&gt; seine Löschung ein.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Anmeldung abschließen&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Das Humans-Team&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up, {1} = date the deletion gets scheduled</comment>
+  </data>
+  <data name="Users_Email_UnfinishedSignupDeletion_Subject" xml:space="preserve">
+    <value>Die Löschung deines Kontos ist geplant</value>
+  </data>
+  <data name="Users_Email_UnfinishedSignupDeletion_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Die Löschung deines Kontos ist geplant&lt;/h2&gt;
+&lt;p&gt;Hallo,&lt;/p&gt;
+&lt;p&gt;Du hast deine Anmeldung bei Humans nie abgeschlossen, deshalb wird dein Konto am &lt;strong&gt;{0}&lt;/strong&gt; gelöscht. Ein Ticket kann den Termin verschieben, auch wenn du es erst später bekommst.&lt;/p&gt;
+&lt;p&gt;Wenn du dein Konto behalten möchtest, &lt;a href="{1}/Gdpr/Deletion"&gt;storniere die Löschung&lt;/a&gt; vor diesem Datum und schließe die Anmeldung ab.&lt;/p&gt;
+&lt;p&gt;Ein gelöschtes Konto lässt sich nicht wiederherstellen.&lt;/p&gt;
+&lt;p&gt;Das Humans-Team&lt;/p&gt;</value>
+    <comment>{0} = formatted deletion date, {1} = base URL</comment>
+  </data>
   <data name="Users_Email_AccountDeleted_Subject" xml:space="preserve">
     <value>Ihr Konto wurde gelöscht</value>
   </data>
   <data name="Users_Email_AccountDeleted_Body" xml:space="preserve">
     <value>&lt;h2&gt;Konto gelöscht&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
-&lt;p&gt;Wir haben dein Humans-Konto wie gewünscht gelöscht. Einige Unterlagen bleiben erhalten, etwa Buchhaltungs- und Prüfunterlagen.&lt;/p&gt;
+&lt;p&gt;Wir haben dein Humans-Konto gelöscht. Einige Unterlagen bleiben erhalten, etwa Buchhaltungs- und Prüfunterlagen.&lt;/p&gt;
 &lt;p&gt;Danke, dass du Teil unserer Gemeinschaft warst.&lt;/p&gt;
 &lt;p&gt;Alles Gute,&lt;br/&gt;Das Humans-Team&lt;/p&gt;</value>
     <comment>{0} = user name</comment>

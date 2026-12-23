@@ -701,13 +701,58 @@
 &lt;p&gt;Het Humans-team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = formatted deletion date, {2} = base URL</comment>
   </data>
+  <data name="Users_Email_SignupReminderFirst_Subject" xml:space="preserve">
+    <value>Maak je aanmelding bij Humans af</value>
+  </data>
+  <data name="Users_Email_SignupReminderFirst_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Maak je aanmelding bij Humans af&lt;/h2&gt;
+&lt;p&gt;Hallo,&lt;/p&gt;
+&lt;p&gt;Je bent begonnen met je aanmelding bij Humans, maar je bent nog niet klaar. Kom terug om je gegevens in te vullen en de vereiste documenten te ondertekenen.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Aanmelding afmaken&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Het Humans-team&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up</comment>
+  </data>
+  <data name="Users_Email_SignupReminderSecond_Subject" xml:space="preserve">
+    <value>Je account is nog niet compleet</value>
+  </data>
+  <data name="Users_Email_SignupReminderSecond_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Je account is nog niet compleet&lt;/h2&gt;
+&lt;p&gt;Hallo,&lt;/p&gt;
+&lt;p&gt;Je bent een tijd geleden begonnen met je aanmelding bij Humans en je account is nog niet compleet. Alleen je namen en je handtekening onder de vereiste documenten ontbreken nog.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Aanmelding afmaken&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Het Humans-team&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up</comment>
+  </data>
+  <data name="Users_Email_SignupFinalWarning_Subject" xml:space="preserve">
+    <value>Je account wordt verwijderd als je je aanmelding niet afmaakt</value>
+  </data>
+  <data name="Users_Email_SignupFinalWarning_Body" xml:space="preserve">
+    <value>&lt;h2&gt;Je account wordt verwijderd als je je aanmelding niet afmaakt&lt;/h2&gt;
+&lt;p&gt;Hallo,&lt;/p&gt;
+&lt;p&gt;Je account is nog niet compleet. Als je voor die tijd niet inlogt, plannen we op &lt;strong&gt;{1}&lt;/strong&gt; de verwijdering in.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{0}"&gt;Aanmelding afmaken&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Het Humans-team&lt;/p&gt;</value>
+    <comment>{0} = link to finish signing up, {1} = date the deletion gets scheduled</comment>
+  </data>
+  <data name="Users_Email_UnfinishedSignupDeletion_Subject" xml:space="preserve">
+    <value>De verwijdering van je account is gepland</value>
+  </data>
+  <data name="Users_Email_UnfinishedSignupDeletion_Body" xml:space="preserve">
+    <value>&lt;h2&gt;De verwijdering van je account is gepland&lt;/h2&gt;
+&lt;p&gt;Hallo,&lt;/p&gt;
+&lt;p&gt;Je hebt je aanmelding bij Humans nooit afgemaakt. Daarom wordt je account op &lt;strong&gt;{0}&lt;/strong&gt; verwijderd. Een ticket kan die datum uitstellen, ook als je het pas later krijgt.&lt;/p&gt;
+&lt;p&gt;Wil je je account houden, &lt;a href="{1}/Gdpr/Deletion"&gt;annuleer dan de verwijdering&lt;/a&gt; vóór die datum en maak je aanmelding af.&lt;/p&gt;
+&lt;p&gt;Na verwijdering kan je account niet worden hersteld.&lt;/p&gt;
+&lt;p&gt;Het Humans-team&lt;/p&gt;</value>
+    <comment>{0} = formatted deletion date, {1} = base URL</comment>
+  </data>
   <data name="Users_Email_AccountDeleted_Subject" xml:space="preserve">
     <value>Je account is verwijderd</value>
   </data>
   <data name="Users_Email_AccountDeleted_Body" xml:space="preserve">
     <value>&lt;h2&gt;Account verwijderd&lt;/h2&gt;
 &lt;p&gt;Beste {0},&lt;/p&gt;
-&lt;p&gt;We hebben je Humans-account op je verzoek verwijderd. Sommige gegevens blijven bewaard, waaronder de boekhouding en auditlogboeken.&lt;/p&gt;
+&lt;p&gt;We hebben je Humans-account verwijderd. Sommige gegevens blijven bewaard, waaronder de boekhouding en auditlogboeken.&lt;/p&gt;
 &lt;p&gt;Bedankt dat je deel uitmaakte van onze gemeenschap.&lt;/p&gt;
 &lt;p&gt;Hartelijke groet,&lt;br/&gt;Het Humans-team&lt;/p&gt;</value>
     <comment>{0} = user name</comment>

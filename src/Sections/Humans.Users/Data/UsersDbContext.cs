@@ -16,6 +16,8 @@ internal sealed class UsersDbContext(DbContextOptions<UsersDbContext> options)
     public DbSet<AccountMergeRequest> AccountMergeRequests => Set<AccountMergeRequest>();
     public DbSet<ProfileLanguage> ProfileLanguages => Set<ProfileLanguage>();
     public DbSet<ErasedAddress> ErasedAddresses => Set<ErasedAddress>();
+    public DbSet<SignupReminder> SignupReminders => Set<SignupReminder>();
+    public DbSet<SignupReminderSettings> SignupReminderSettings => Set<SignupReminderSettings>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -29,6 +31,8 @@ internal sealed class UsersDbContext(DbContextOptions<UsersDbContext> options)
         builder.ApplyConfiguration(new UserEmailConfiguration());
         builder.ApplyConfiguration(new VolunteerHistoryEntryConfiguration());
         builder.ApplyConfiguration(new ErasedAddressConfiguration());
+        builder.ApplyConfiguration(new SignupReminderConfiguration());
+        builder.ApplyConfiguration(new SignupReminderSettingsConfiguration());
 
         builder.Entity<User>().ToTable("users");
         builder.Entity<IdentityRole<Guid>>().ToTable("roles");

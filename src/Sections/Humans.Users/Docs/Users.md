@@ -52,6 +52,9 @@ Users is the register of people. It knows who each human is, how they sign in, w
 - **Users-13.** An erased person's confirmed addresses never come back through a sign-up, a Google sign-in, an import, an added address or an admin, until an Admin takes the address off the erased list.
 - **Users-14.** Nobody can use the sign-in page to find out whether someone else's address was erased: the link is always sent, and only someone who controls the address is told.
 - **Users-15.** An account row is emptied, never deleted, so history still points at something; the one exception is a sign-up that fails part-way.
+- **Users-33.** Someone who signed up themselves and never finished gets two reminders and a final warning before the app requests their deletion, however old the account is. Signing in, or cancelling that deletion, starts the count over.
+- **Users-34.** Once somebody has filled in their names and signed what the Volunteers team requires, they are never reminded or deleted for being unfinished, not even when a new document version comes out.
+- **Users-35.** An account that came from an import, or that was already here when an import matched it, is never reminded or deleted for being unfinished. Neither is a fake account.
 
 ### Merging accounts
 
@@ -91,7 +94,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 | Active member | Search for people, see profiles, popovers, the birthday calendar and the map, and message someone |
 | Coordinator, or a role that approves shift signups | On someone else's profile, also see the messages sent to them through Humans |
 | Users Admin, Board, Admin | See the human list and each person's admin page, their addresses and preferred language included |
-| Users Admin, Admin | Suspend, unsuspend, reject a signup, and change someone's addresses |
+| Users Admin, Admin | Suspend, unsuspend, reject a signup, change someone's addresses, and set after how many days unfinished signups are reminded and deleted |
 | Teams Admin, Board, Admin | On a profile, see the legal name, emergency contact and notes to the Board. A Consent Admin sees the same for someone in the consent review |
 | Board, Admin | Read medical conditions, which is always recorded |
 | Admin | Add or confirm an address without the link, merge two accounts, start a deletion for someone, take an address off the erased list, repair email problems. Outside production: purge an account |
@@ -129,6 +132,7 @@ The rules per page are in [`authorization.md`](authorization.md).
 - **Lifting a suspension** is audited and clears the notice. Signing the missing consents lifts a consent suspension, never one by an admin.
 - **A deletion request** ends all teams and roles at once and emails the date and a cancel link. Both the request and who made it are audited.
 - **Every night** due deletions are carried out: the account is erased, audited without a name, and a last email goes out. A ticket taken after the request moves the date, which is audited.
+- **Every morning** unfinished signups get the [reminder, warning or deletion request](features/account-lifecycle.md#unfinished-signups) that is due. Each one is emailed and audited.
 - **A merge** is audited, finished or not. When someone merges their own accounts, every confirmed address of both gets a notice.
 - **Two accounts sharing an address** are flagged once in the audit log when an Admin opens the merge page.
 - **Changes to an address** by a member, an admin or a Google sign-in are audited. Confirming through the emailed link is not, unless it merges two accounts.
@@ -138,11 +142,11 @@ The rules per page are in [`authorization.md`](authorization.md).
 
 **Owning services:**
 
-- Accounts: `UserService` (all storage, export, erasure), `CachingUserService` (cache in front of it), `AccountProvisioningService` (new accounts), `ExternalLoginService` (Google sign-in), `UserSignInService`, `HumanLifecycleService` and `NonCompliantMemberSuspension` (suspensions), `AccountDeletionService`, `AccountMergeService`, `DuplicateAccountService`, `ErasedAddressService`
+- Accounts: `UserService` (all storage, export, erasure), `CachingUserService` (cache in front of it), `AccountProvisioningService` (new accounts), `ExternalLoginService` (Google sign-in), `UserSignInService`, `HumanLifecycleService` and `NonCompliantMemberSuspension` (suspensions), `AccountDeletionService`, `UnfinishedSignupService` (reminders to finish), `AccountMergeService`, `DuplicateAccountService`, `ErasedAddressService`
 - Profiles: `ProfileEditorService`, `ProfileService` (pictures), `ContactFieldService`, `MedicalConditionsService`
 - Addresses: `UserEmailService`, `EmailConfirmationService`, `EmailProblemsService`
 
-**Owned tables:** `users`, `user_claims`, `user_logins`, `user_tokens`, `roles`, `user_roles`, `role_claims`, `user_emails`, `user_profiles`, `user_contact_fields`, `user_profile_languages`, `user_volunteer_history_entries`, `user_account_merge_requests`, `erased_addresses`
+**Owned tables:** `users`, `user_claims`, `user_logins`, `user_tokens`, `roles`, `user_roles`, `role_claims`, `user_emails`, `user_profiles`, `user_contact_fields`, `user_profile_languages`, `user_volunteer_history_entries`, `user_account_merge_requests`, `user_signup_reminders`, `user_signup_reminder_settings`, `erased_addresses`
 **Caching:** every account with its profile and addresses is held in memory as `UserInfo`, the only cache. Medical conditions are left out of it.
 
 | Public interface | For |

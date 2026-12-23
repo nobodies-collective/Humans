@@ -69,6 +69,34 @@ public sealed class UsersEmailsTests
         msg.HtmlBody.Should().Contain($"href=\"{TestUsersEmails.BaseUrl}/Gdpr/Deletion\"");
     }
 
+    [HumansTheory]
+    [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
+    public void SignupFollowUps_Rendered_LinkTheNextStep(string culture)
+    {
+        using var callerCulture = new CultureScope("en");
+        string expectedDate;
+        using (new CultureScope(culture))
+            expectedDate = DeletionDate.InUtc().Date.ToDate();
+
+        var localizer = new StringLocalizer<UsersResource>(new ResourceManagerStringLocalizerFactory(
+            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
+        var emails = new UsersEmails(
+            Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }),
+            localizer, NullLogger<UsersEmails>.Instance);
+
+        var first = emails.FirstSignupReminder(Guid.NewGuid(), "a@x.com", "Alice", culture);
+        var second = emails.SecondSignupReminder(Guid.NewGuid(), "a@x.com", "Alice", culture);
+        var warning = emails.FinalSignupWarning(
+            Guid.NewGuid(), "a@x.com", "Alice", DeletionDate.InUtc().Date, culture);
+        var deletion = emails.UnfinishedSignupDeletion(Guid.NewGuid(), "a@x.com", "Alice", DeletionDate, culture);
+
+        foreach (var reminder in new[] { first, second, warning })
+            reminder.HtmlBody.Should().Contain($"href=\"{TestUsersEmails.BaseUrl}/OnboardingWidget\"");
+        warning.HtmlBody.Should().Contain(expectedDate);
+        deletion.HtmlBody.Should().Contain(expectedDate)
+            .And.Contain($"href=\"{TestUsersEmails.BaseUrl}/Gdpr/Deletion\"");
+    }
+
     [HumansFact]
     public void AccountDeleted_IsNeverPersisted()
     {
@@ -144,6 +172,7 @@ public sealed class UsersEmailsTests
         if (type == typeof(string)) return string.Equals(parameter.Name, "culture", StringComparison.Ordinal) ? "en" : "sample";
         if (type == typeof(bool)) return false;
         if (type == typeof(Instant)) return DeletionDate;
+        if (type == typeof(LocalDate)) return DeletionDate.InUtc().Date;
         throw new NotSupportedException(
             $"UsersEmails.{parameter.Member.Name} takes a {type.Name}; teach this test how to sample one.");
     }

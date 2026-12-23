@@ -53,6 +53,7 @@ public class EndpointAuthorizationTests
     {
         { typeof(UsersAdminController), "PurgeHuman", "AdminOnly" },
         { typeof(UsersAdminController), "RequestDeletionOnBehalf", "AdminOnly" },
+        { typeof(UsersAdminController), "SaveSettings", UsersPolicies.Manage },
         { SectionType("Humans.Debug.Controllers.DebugController"), "Logs", "BoardOrAdmin" },
         { SectionType("Humans.Debug.Controllers.DebugController"), "Configuration", "BoardOrAdmin" },
         { SectionType("Humans.Debug.Controllers.DebugController"), "DbStats", "BoardOrAdmin" },

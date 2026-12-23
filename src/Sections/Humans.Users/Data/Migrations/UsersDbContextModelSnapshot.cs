@@ -18,7 +18,7 @@ namespace Humans.Users.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -448,6 +448,46 @@ namespace Humans.Users.Data.Migrations
                     b.ToTable("user_profile_languages", (string)null);
                 });
 
+            modelBuilder.Entity("Humans.Users.Domain.SignupReminder", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("user_signup_reminders", (string)null);
+                });
+
+            modelBuilder.Entity("Humans.Users.Domain.SignupReminderSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DeletionDays")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FinalWarningDays")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FirstReminderDays")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SecondReminderDays")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("user_signup_reminder_settings", (string)null);
+                });
+
             modelBuilder.Entity("Humans.Users.Domain.VolunteerHistoryEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -680,6 +720,15 @@ namespace Humans.Users.Data.Migrations
                     b.HasOne("Humans.Users.Contracts.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Humans.Users.Domain.SignupReminder", b =>
+                {
+                    b.HasOne("Humans.Users.Contracts.User", null)
+                        .WithOne()
+                        .HasForeignKey("Humans.Users.Domain.SignupReminder", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

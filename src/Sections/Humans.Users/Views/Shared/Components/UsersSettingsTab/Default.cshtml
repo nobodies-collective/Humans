@@ -1,0 +1,37 @@
+@model SignupReminderSettingsViewModel
+
+@* Explicit asp-controller/asp-action: inside /Settings, ambient route data would resolve against the wrong controller. *@
+<form class="mw-540" method="post" asp-controller="UsersAdmin" asp-action="SaveSettings">
+    <h2 class="h5">Unfinished signups</h2>
+    <p class="text-muted">
+        People who signed up but never filled in their names or signed the required documents get two reminders
+        and a warning, then their account is deleted. All numbers are days since they last signed in; signing in
+        starts the count again. Imported contacts are never included.
+    </p>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="FirstReminderDays">First reminder (days)</label>
+        <input class="form-control w-auto" type="number" min="1" asp-for="FirstReminderDays" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="SecondReminderDays">Second reminder (days)</label>
+        <input class="form-control w-auto" type="number" min="1" asp-for="SecondReminderDays" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="FinalWarningDays">Final warning (days)</label>
+        <input class="form-control w-auto" type="number" min="1" asp-for="FinalWarningDays" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="DeletionDays">Schedule deletion (days)</label>
+        <input class="form-control w-auto" type="number" min="1" asp-for="DeletionDays" />
+        <div class="form-text">
+            The account is erased @Humans.Gdpr.Contracts.DeletionGracePeriod.Days days later, or after the event if
+            they have a ticket. Until then they can cancel.
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save settings</button>
+</form>

@@ -58,6 +58,22 @@ If one account fails, the job goes on with the others, and the failed one is tri
 
 The account row stays, empty and locked, under the name "Deleted User". The person's confirmed addresses go on the erased list as fingerprints.
 
+## Unfinished signups
+
+Somebody who signed up themselves and never got through the [guided flow](../../../Humans.Onboarding/Docs/Onboarding.md#the-guided-flow) is reminded, warned and then deleted. The days count from the last sign-in and are set on the Users tab of `/Settings`:
+
+| Default | What happens |
+|---|---|
+| Day 7 | First reminder |
+| Day 30 | Second reminder |
+| Day 55 | Final warning, with the date the deletion will be requested |
+| Day 60 | Deletion requested, with the usual grace period, ticket hold and cancel link |
+
+- Nobody skips a step, and the gaps between steps always hold. An account that was already older than that when this began starts with the first reminder and is deleted no sooner than 53 days later, plus the grace period.
+- Only an account that is Active or Bare takes part, and only when it has a recorded sign-in.
+- A sign-in is counted when somebody signs in, not when they open a page with a session that is still valid.
+- The links in the reminders open the guided flow on the step that is missing.
+
 ## What a merge keeps
 
 - Every section moves its own rows to the survivor.

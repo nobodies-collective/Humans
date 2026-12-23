@@ -24,6 +24,7 @@ Who may use them: [authorization](authorization.md). Sign-in pages are the Shell
 | `/Profile/{id}/Admin/Emails` | Someone's addresses, for admins |
 | `/Users/Admin/AccountMerges?a=&b=` | Accounts to merge, detected or picked by hand, and recent merges |
 | `/Users/Admin/ErasedAddresses` | The erased list |
+| `/Settings#users` | When unfinished signups are reminded and deleted; saved through `POST /Users/Admin/Settings` |
 | `/Profile/Admin/EmailProblems` | Addresses and logins that break a rule or cannot receive mail |
 
 | API | Returns |

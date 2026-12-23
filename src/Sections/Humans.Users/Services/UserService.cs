@@ -355,6 +355,8 @@ internal sealed class UserService(
             .Where(e => e.IsVerified)
             .MaxBy(e => e.IsPrimary)?.Email ?? user.IdentityEmailColumn;
 
+        var signupReminder = (await repo.GetSignupRemindersAsync(ct)).FirstOrDefault(r => r.UserId == userId);
+
         var shaped = new
         {
             user.Id,
@@ -369,6 +371,8 @@ internal sealed class UserService(
             DeletionEligibleAfter = user.DeletionEligibleAfter.ToIso8601(),
             CreatedAt = user.CreatedAt.ToIso8601(),
             LastSignInAt = user.LastSignInAt.ToIso8601(),
+            SignupReminder = signupReminder?.Stage.ToString(),
+            SignupReminderSentAt = signupReminder?.SentAt.ToIso8601(),
         };
 
         var profile = await repo.GetByUserIdReadOnlyAsync(userId, ct);

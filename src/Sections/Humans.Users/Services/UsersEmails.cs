@@ -49,6 +49,40 @@ internal sealed class UsersEmails(
             localizer["Users_Email_AccountDeletionRequested_Body", WebUtility.HtmlEncode(userName), deletionDate.InUtc().Date.ToDate(), _settings.BaseUrl],
             "deletion_requested"));
 
+    // The guided flow, not the profile page: it opens on whichever step is missing, names or documents.
+    private string FinishSignupUrl => $"{_settings.BaseUrl}/OnboardingWidget";
+
+    public EmailMessage FirstSignupReminder(Guid userId, string userEmail, string userName, string? culture = null)
+        => Localized(culture, () => new EmailMessage(
+            userEmail, userName, userId,
+            localizer["Users_Email_SignupReminderFirst_Subject"].Value,
+            localizer["Users_Email_SignupReminderFirst_Body", FinishSignupUrl],
+            "signup_reminder_first"));
+
+    public EmailMessage SecondSignupReminder(Guid userId, string userEmail, string userName, string? culture = null)
+        => Localized(culture, () => new EmailMessage(
+            userEmail, userName, userId,
+            localizer["Users_Email_SignupReminderSecond_Subject"].Value,
+            localizer["Users_Email_SignupReminderSecond_Body", FinishSignupUrl],
+            "signup_reminder_second"));
+
+    /// <summary><paramref name="deletionRequestDate"/> is when the deletion gets scheduled, not the erasure.</summary>
+    public EmailMessage FinalSignupWarning(
+        Guid userId, string userEmail, string userName, LocalDate deletionRequestDate, string? culture = null)
+        => Localized(culture, () => new EmailMessage(
+            userEmail, userName, userId,
+            localizer["Users_Email_SignupFinalWarning_Subject"].Value,
+            localizer["Users_Email_SignupFinalWarning_Body", FinishSignupUrl, deletionRequestDate.ToDate()],
+            "signup_final_warning"));
+
+    /// <summary>For an account nobody asked to delete, so it says why.</summary>
+    public EmailMessage UnfinishedSignupDeletion(Guid userId, string userEmail, string userName, Instant deletionDate, string? culture = null)
+        => Localized(culture, () => new EmailMessage(
+            userEmail, userName, userId,
+            localizer["Users_Email_UnfinishedSignupDeletion_Subject"].Value,
+            localizer["Users_Email_UnfinishedSignupDeletion_Body", deletionDate.InUtc().Date.ToDate(), _settings.BaseUrl],
+            "unfinished_signup_deletion"));
+
     /// <summary>
     /// Erasure confirmation. <c>DoNotPersist</c>: the recipient has just been erased, so an
     /// outbox row would re-create their address and name after Article 17 removed them.
