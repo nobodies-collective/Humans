@@ -26,7 +26,7 @@ Deferred: CENTRAL-114 retains Peter's January retirement condition;
 TicketOrder and TicketCheckoutOrder still exist. All Calendar rows are closed; none of their distinct corrections split selector instances.
 
 Discovery section: Backdoor (review complete; no confirmed defect).
-Removal section: Shifts (unused all-day aliases; broader removal pass continues).
+Removal section: YoungAdult (full section pass complete; no further eligible removal).
 
 ## Round 2 — Clear occurrence overrides
 
@@ -377,3 +377,56 @@ no IDE0051, IDE0052, CS0169 or CS0414 finding. 1,152 Shifts tests passed against
 the completed alias removal. No alias references remain; YAML and diff checks
 passed. No score gate applies to this rung-13 removal.
 Commit: `refactor(shifts): remove unused all-day aliases`.
+
+
+## Round 17 — Stop audit
+
+No production change this round. The inbox remains 10 → 1 for the run, with only
+CENTRAL-114 deferred by Peter's TicketTailor retirement condition. No new row or
+contract proposal was added. Substantive fixes remain 12; this report-only commit
+is hygiene.
+
+The configured Finds produced no further eligible batch:
+
+- No root cluster, actionable dead/duplicate inbox row, display-sort baseline
+  entry or Calendar/Tickets TODO/HACK remains. The full source TODO/HACK pass was
+  empty too.
+- Checked flash/view string hits are operator-only, explicit English test/marketing
+  surfaces or non-rendered imports. Existing resource-key exceptions were retained;
+  standalone naming changes do not meet the substantive-fix bar.
+- The cancellation pass retained committed-write completion, sync checkpoints,
+  timeout reporting and cache/startup behavior. No remaining read-only production
+  cancellation simplification was verified. Standalone name/coverage work was not
+  substituted for production debt.
+- Rung 11 is triage only. Its reviewed issue set (limit 100) contains nobodies-collective/Humans#1434's demo
+  inventory, already partly implemented. No issue was closed; missing stories
+  retain their accounting/caller prerequisites described in round 16.
+- Backdoor's discovery review is complete. Rung 14 stopped after ten unworkable
+  candidates and its three rejected batches remain reverted.
+- The removal pass reached YoungAdult. Whole-source method/type/member censuses,
+  duplicate-body comparisons, caller checks and the compiler diagnostic census
+  found no further eligible deletion. Framework overrides, reflection-discovered
+  DbContext factories, controller/attribute types, live extension methods and
+  domain/test seams stay. The final zero-call method-chain results were framework
+  authorization overrides and OAuth store interface members, not dead APIs.
+
+Optional ReSharper inspection was stopped after repeated SDK assembly-loading
+errors (System.Composition.AttributedModel and Microsoft.Bcl.AsyncInterfaces
+10.0.0.1); it produced no usable SARIF report. Its log is outside the checkout at
+/home/drierp/.humans-debt-runner/logs/inspect-2026-12-23.log. No tool or analyzer
+configuration was changed, and the resharper-warnings theme was neither retired
+nor marked zero. The required rung-13 compiler/suppression/caller checks were
+completed independently; this optional diagnostic was not used as drain evidence.
+The inspection and its child processes have ended.
+
+Validation: report claims checked against source and recorded results, YAML parsing
+and diff checks passed. The full solution build passed in round 16; the latest
+production change passed all 1,152 Shifts tests. The wrapper owns the final full
+build/non-integration gate and publication. No integration tests, push or PR writes.
+
+Discovery section: Backdoor (review complete; no confirmed defect).
+Removal section: YoungAdult (full section pass complete).
+
+Time used at the stop audit: 1h 20m 38s.
+
+Stop: ledger drained
