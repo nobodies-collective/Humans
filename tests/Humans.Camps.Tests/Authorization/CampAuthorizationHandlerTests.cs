@@ -1,4 +1,3 @@
-using Humans.Users.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Constants;
@@ -12,7 +11,6 @@ namespace Humans.Camps.Tests.Authorization;
 
 public sealed class CampAuthorizationHandlerTests
 {
-    private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly ICampService _campService = Substitute.For<ICampService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly CampAuthorizationHandler _handler;
@@ -27,9 +25,7 @@ public sealed class CampAuthorizationHandlerTests
 
     public CampAuthorizationHandlerTests()
     {
-        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new CampAuthorizationHandler(_campService, _users, _permissions);
+        _handler = new CampAuthorizationHandler(_campService, _permissions);
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new CampSettingsInfo(2026, []) { ActiveEventSettingsId = ActiveEventId });
         _campService.GetCampsForEventAsync(ActiveEventId, Arg.Any<CancellationToken>())
@@ -38,25 +34,6 @@ public sealed class CampAuthorizationHandlerTests
                 CreateCampInfo("lead"),
                 CreateCampInfo("other"),
             });
-
-    }
-
-    [HumansTheory]
-    [InlineData(true, true)]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    public async Task SubmitEvent_MissingAccount_IsDenied(bool accountExists, bool survivorAuthorized)
-    {
-        var cookieId = survivorAuthorized ? Guid.NewGuid() : WorkshopUserId;
-        var survivorId = survivorAuthorized ? WorkshopUserId : Guid.NewGuid();
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(accountExists
-            ? UserInfo.Create(new User { Id = survivorId }, [], [], null)
-            : null);
-
-        var allowed = await EvaluateAsync(CreateUserWithId(cookieId), CreateCampInfo("lead"),
-            CampOperationRequirement.SubmitEvent);
-
-        allowed.Should().Be(accountExists && survivorAuthorized);
     }
 
     [HumansTheory]

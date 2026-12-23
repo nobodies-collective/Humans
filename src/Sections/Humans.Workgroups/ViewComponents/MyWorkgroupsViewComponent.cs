@@ -1,6 +1,5 @@
 using Humans.Base.Extensions;
 using Humans.Workgroups.Services;
-using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 
@@ -10,17 +9,14 @@ namespace Humans.Workgroups.ViewComponents;
 /// Internal: invoked by Type through the Shell's slot renderer, never as a tag helper. Public wouldn't compile:
 /// the constructor takes the internal <c>IWorkgroupService</c>.
 /// </summary>
-internal sealed class MyWorkgroupsViewComponent(IWorkgroupService workgroups, IClock clock, IUserService users) : ViewComponent
+internal sealed class MyWorkgroupsViewComponent(IWorkgroupService workgroups, IClock clock) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
         if (UserClaimsPrincipal.GetUserId() is not { } userId)
             return Content(string.Empty);
 
-        var user = await users.GetUserInfoAsync(userId);
-        if (user is null) return Content(string.Empty);
-
-        var mine = await workgroups.GetForMemberAsync(user.Id);
+        var mine = await workgroups.GetForMemberAsync(userId);
         return View(new MyWorkgroupsViewModel(mine, clock.GetCurrentInstant()));
     }
 }

@@ -169,8 +169,7 @@ internal sealed class Service(
     internal async Task<MutationResult> AddLineAsync(
         Guid orderId, Guid productId, int qty, Guid? seededActorUserId, Guid? plannedId, CancellationToken ct)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await storeCaller.RequireUserIdAsync(actor, ct) : await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = seededActorUserId ?? storeCaller.RequireUserId();
         if (qty <= 0)
             return RefuseMutation("Store_QuantityPositive", orderId, actorUserId);
 
@@ -228,7 +227,7 @@ internal sealed class Service(
 
     public async Task<MutationResult> RemoveLineAsync(Guid orderId, Guid lineId, CancellationToken ct = default)
     {
-        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = storeCaller.RequireUserId();
         var ctx = await repo.GetLineAsync(lineId, ct);
         if (ctx is null) return RefuseMutation("Store_LineMissing", orderId, actorUserId, lineId);
 
@@ -257,7 +256,7 @@ internal sealed class Service(
 
     public async Task<MutationResult> UpdateCounterpartyAsync(Guid orderId, OrderCounterpartyInput input, CancellationToken ct = default)
     {
-        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = storeCaller.RequireUserId();
         var order = await repo.GetOrderByIdAsync(orderId, ct);
         if (order is null) return RefuseMutation("Store_OrderMissing", orderId, actorUserId);
         if (order.TeamId is not null)
@@ -362,8 +361,7 @@ internal sealed class Service(
 
     internal async Task<AdminMutationResult> DeleteOrderAsync(Guid orderId, Guid? seededActorUserId, CancellationToken ct)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await storeCaller.RequireUserIdAsync(actor, ct) : await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = seededActorUserId ?? storeCaller.RequireUserId();
         // Checkout creation and webhook recording must finish before deletion checks their retained state.
         using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
@@ -420,7 +418,7 @@ internal sealed class Service(
         CancellationToken ct = default,
         Guid? productId = null)
     {
-        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = storeCaller.RequireUserId();
         if (method is not (PaymentMethod.BankTransfer or PaymentMethod.DepositReturn or PaymentMethod.Refund
             or PaymentMethod.WriteOff))
             return RefuseAdminMutation(orderId, actorUserId,
@@ -512,7 +510,7 @@ internal sealed class Service(
     public async Task<AdminMutationResult> DeletePaymentAsync(
         Guid orderId, Guid paymentId, CancellationToken ct = default)
     {
-        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = storeCaller.RequireUserId();
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null) return RefuseAdminMutation(orderId, actorUserId, "Order not found.");
         await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.DeletePayment, ct);
@@ -563,7 +561,7 @@ internal sealed class Service(
     /// <summary>Every counterparty for Store admins and Teams Admins; otherwise the caller's own camps and teams.</summary>
     public async Task<IndexData> GetIndexDataAsync(CancellationToken ct = default)
     {
-        var userId = await storeCaller.RequireUserIdAsync(ct);
+        var userId = storeCaller.RequireUserId();
         var allCounterparties = await storeCaller.ReadsAllOrdersAsync(userId, ct);
         var key = storeEvents.Current();
         var products = await repo.GetAllProductsForEventAsync(key, ct);
@@ -1204,7 +1202,7 @@ internal sealed class Service(
     public async Task<StripeRefundCheckResult> RecordStripeRefundsAsync(
         Guid orderId, CancellationToken ct = default)
     {
-        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = storeCaller.RequireUserId();
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null) return RefuseRefundCheck(orderId, "Order not found.");
         if (order.TeamId is not null) return RefuseRefundCheck(orderId, "Team orders are non-billable.");

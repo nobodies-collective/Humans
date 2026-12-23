@@ -296,6 +296,8 @@ A web request carries no cancel signal: controllers, view components, authorizat
 
 **A person's identity comes only from ASP.NET authentication.** Cookie, API key and MCP token all end as the same principal. Nothing in code can install a person's identity; there is no `RunAs(userId)`. Jobs, start-up tasks and verified webhooks run as a named system caller, which may do everything and is named in the audit trail.
 
+**The signed-in id is the current user's; check roles against it as it is.** Roles only apply to current users, never to merged or deleted accounts ([Auth-19](../../src/Sections/Humans.Auth/Docs/Auth.md#invariants)). A caller check never looks the id up to follow a merge.
+
 **The permission rule lives once, in the service:** a throwing `Require…` for actions, a non-throwing `Can…` for views.
 
 - **Route-level `[Authorize(Policy = PolicyNames.X)]` stays** as a cheap gate: `<Section>Policies.Read` on the class, `.Manage` on each write. Never raw `[Authorize(Roles = "...")]` strings. Section policies are registered through `ISectionPolicies`; `PolicyNames` in the base holds only those no single section owns.

@@ -57,7 +57,7 @@ public sealed class EventServiceTests
         ActAsManager(Guid.NewGuid());
     }
 
-    private EventsCaller NewCaller() => new(_caller, _roles, _userService);
+    private EventsCaller NewCaller() => new(_caller, _roles);
 
     private void ActAsManager(Guid userId)
     {

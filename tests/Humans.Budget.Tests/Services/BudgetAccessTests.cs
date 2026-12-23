@@ -7,7 +7,6 @@ using Humans.Finance.Contracts;
 using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime.Testing;
 using NSubstitute;
@@ -25,16 +24,12 @@ public sealed class BudgetAccessTests
     private readonly FakeCurrentUserContext _caller = new();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
-    private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly BudgetServiceImpl _service;
 
     public BudgetAccessTests()
     {
-        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _service = new BudgetServiceImpl(Substitute.For<IBudgetRepository>(), Substitute.For<IAuditLogService>(),
-            Substitute.For<ITeamService>(),
-            _users, _caller, _roles, _permissions, new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
+            Substitute.For<ITeamService>(), _caller, _roles, _permissions, new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
     }
 
     public static TheoryData<string, string, bool, bool, bool, bool, bool> EditCases => new()
@@ -86,19 +81,6 @@ public sealed class BudgetAccessTests
         allowed.Should().Be(expected);
     }
 
-    [HumansFact]
-    public async Task CanEditCategoryAsync_MergedAwayFinanceAdmin_UsesSurvivor()
-    {
-        var cookieId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = survivorId }, [], [], null));
-        _roles.HasActiveRoleAsync(survivorId, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>()).Returns(true);
-        _caller.AsUser(cookieId);
-
-        (await _service.CanEditCategoryAsync(Category("other"))).Should().BeTrue();
-    }
-
     [HumansTheory]
     [InlineData("nobody")]
     [InlineData("system")]
@@ -123,8 +105,7 @@ public sealed class BudgetAccessTests
         repository.GetCategoryByIdAsync(categoryId, Arg.Any<CancellationToken>())
             .Returns(new Humans.Budget.Domain.BudgetCategory { Id = categoryId, TeamId = OtherTeamId, Name = "Other" });
         var service = new BudgetServiceImpl(repository, Substitute.For<IAuditLogService>(),
-            Substitute.For<ITeamService>(),
-            _users, _caller, _roles, _permissions, new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
+            Substitute.For<ITeamService>(), _caller, _roles, _permissions, new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
 
         var act = () => service.DeleteLineItemAsync(lineItemId);
 

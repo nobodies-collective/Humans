@@ -492,7 +492,7 @@ internal sealed partial class TicketCheckoutService(
 
     public async Task<BuyOrder?> GetBuyOrderAsync(Guid orderId, CancellationToken ct = default)
     {
-        if (await ticketsCaller.GetUserIdAsync(ct) is not { } viewerId)
+        if (ticketsCaller.UserId is not { } viewerId)
             return null;
         var order = await repository.GetOrderAsync(orderId, ct);
         if (order is null)

@@ -1187,7 +1187,7 @@ public class AgentServiceTests
         var store = new AgentSettingsStore();
         var repo = new AgentRepository(db, clock);
         var settingsService = new AgentSettingsService(repo, store, clock, Substitute.For<Humans.Audit.Contracts.IAuditLogService>(),
-            new FakeCurrentUserContext(), Substitute.For<IUserService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
+            new FakeCurrentUserContext(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
         await settingsService.LoadAsync(CancellationToken.None);
         var ratelimit = rateLimitStore ?? new AgentRateLimitStore();
         var distressCheck = new AgentDistressCheck();

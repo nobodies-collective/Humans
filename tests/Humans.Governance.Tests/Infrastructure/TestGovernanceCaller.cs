@@ -17,7 +17,7 @@ internal sealed class TestGovernanceCaller
         users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => ValueTask.FromResult(RecordOf(call.Arg<Guid>())));
         _roles = roles;
-        Caller = new GovernanceCaller(Context, users, roles);
+        Caller = new GovernanceCaller(Context, roles);
     }
 
     public readonly FakeCurrentUserContext Context = new();

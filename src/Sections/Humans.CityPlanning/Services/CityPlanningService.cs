@@ -66,7 +66,7 @@ internal sealed class CityPlanningService(
         Guid campSeasonId, string geoJson, double areaSqm,
         string? note = null, CancellationToken cancellationToken = default)
     {
-        var userId = await caller.RequireUserIdAsync(cancellationToken);
+        var userId = caller.RequireUserId();
         if (!await caller.IsMapAdminAsync(cancellationToken) && !await CanUserEditAsync(userId, campSeasonId, cancellationToken))
             throw new AccessDeniedException("Only a map admin or the camp's lead during placement does this.");
         return await SavePolygonAsync(campSeasonId, geoJson, areaSqm, userId, note ?? "Saved", cancellationToken);

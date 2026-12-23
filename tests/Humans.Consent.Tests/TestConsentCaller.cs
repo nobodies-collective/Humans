@@ -1,6 +1,5 @@
 using Humans.Auth.Contracts;
 using Humans.Consent.Services;
-using Humans.Users.Contracts;
 using NSubstitute;
 
 namespace Humans.Consent.Tests;
@@ -13,9 +12,6 @@ internal static class TestConsentCaller
         isAdmin ??= () => true;
         var roles = Substitute.For<ISystemRoleService>();
         roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => isAdmin());
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
-        return new ConsentCaller(caller, users, roles);
+        return new ConsentCaller(caller, roles);
     }
 }

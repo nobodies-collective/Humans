@@ -50,7 +50,7 @@ public sealed class DemoStoryTests : IDisposable
     public DemoStoryTests()
     {
         _settings.GetEventSettingsByIdAsync(_event.Id, Arg.Any<CancellationToken>()).Returns(_event);
-        _caller = new EventsCaller(_current, _roles, _users);
+        _caller = new EventsCaller(_current, _roles);
         foreach (var id in new[] { _actor, _person, _lead })
             _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
                 UserFixtures.MakeUserInfo(id) with { IsFake = id != _actor }));

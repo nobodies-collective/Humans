@@ -67,7 +67,7 @@ public sealed class DemoStoryTests
             _camps.GetCampSeasonByIdAsync(season.Id, Arg.Any<CancellationToken>()).Returns(season);
         }
         var permissions = Substitute.For<IPermissionService>();
-        var caller = new StoreCaller(_current, _users, _roles, _camps, permissions, _settings, clock);
+        var caller = new StoreCaller(_current, _roles, _camps, permissions, _settings, clock);
         var repository = new Repository(_factory);
         var storeEvents = new StoreEvents(_settings, clock);
         _catalog = new CatalogService(repository, _audit, clock, _holded, storeEvents, caller, NullLogger<CatalogService>.Instance);

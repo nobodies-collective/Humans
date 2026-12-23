@@ -1244,7 +1244,7 @@ internal sealed class AssemblyVoteService(
     public async Task<IReadOnlyList<AssemblyVoteListItem>> GetVotesForMemberAsync(
         CancellationToken ct = default)
     {
-        var userId = await caller.RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         var votes = await SettleAllAsync(ct);
         var items = new List<AssemblyVoteListItem>(votes.Count);
 
@@ -1280,7 +1280,7 @@ internal sealed class AssemblyVoteService(
     public async Task<AssemblyVoteDetail?> GetVoteForMemberAsync(
         Guid voteId, CancellationToken ct = default)
     {
-        var userId = await caller.RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         var vote = await SettleAsync(voteId, ct);
         if (vote is null) return null;
         // Same rule as the list: a draft's id is not a back door to its official text.
@@ -1351,7 +1351,7 @@ internal sealed class AssemblyVoteService(
         IReadOnlyList<string>? ranking,
         CancellationToken ct = default)
     {
-        var userId = await caller.RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         var vote = await SettleAsync(voteId, ct);
         if (vote is null) return BallotSubmissionOutcome.NotFound;
 

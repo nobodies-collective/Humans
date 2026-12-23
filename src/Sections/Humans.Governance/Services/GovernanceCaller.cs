@@ -7,21 +7,18 @@ namespace Humans.Governance.Services;
 /// <summary>
 /// Who the caller is to Governance. Every rule reads Auth's role cache, never claims; a system caller holds no role.
 /// </summary>
-internal sealed class GovernanceCaller(ICurrentUserContext caller, IUserService users, ISystemRoleService roles)
+internal sealed class GovernanceCaller(ICurrentUserContext caller, ISystemRoleService roles)
 {
-    /// <summary>The caller's account, the survivor for a merged-away cookie; null for the system or nobody.</summary>
-    public async Task<Guid?> GetUserIdAsync(CancellationToken ct = default) =>
-        caller.UserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
+    public Guid? UserId => caller.UserId;
 
-    public async Task<Guid> RequireUserIdAsync(CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) ?? throw new AccessDeniedException("Only a signed-in member does this.");
+    public Guid RequireUserId() => caller.RequireUserId();
 
     public async Task<bool> IsBoardOrAdminAsync(CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) is { } userId && await IsBoardOrAdminAsync(userId, ct);
+        UserId is { } userId && await IsBoardOrAdminAsync(userId, ct);
 
     public async Task<Guid> RequireBoardOrAdminAsync(CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = RequireUserId();
         return await IsBoardOrAdminAsync(userId, ct)
             ? userId : throw new AccessDeniedException("Only Board or Admin does this.");
     }
@@ -35,7 +32,7 @@ internal sealed class GovernanceCaller(ICurrentUserContext caller, IUserService 
 
     public async Task<Guid> RequireAdminAsync(CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = RequireUserId();
         return await roles.IsUserAdminAsync(userId, ct)
             ? userId : throw new AccessDeniedException("Only Admin does this.");
     }
@@ -43,7 +40,7 @@ internal sealed class GovernanceCaller(ICurrentUserContext caller, IUserService 
     /// <summary>Board only: an Admin who is not on the Board has no Board vote.</summary>
     public async Task<Guid> RequireBoardMemberAsync(CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = RequireUserId();
         return await roles.IsUserBoardMemberAsync(userId, ct)
             ? userId : throw new AccessDeniedException("Only a Board member does this.");
     }
@@ -54,7 +51,7 @@ internal sealed class GovernanceCaller(ICurrentUserContext caller, IUserService 
     /// </summary>
     public async Task<Guid> RequireSeatManagerAsync(CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = RequireUserId();
         return await roles.IsUserAdminAsync(userId, ct) || await roles.HasActiveRoleAsync(userId, UsersRoles.UsersAdmin, ct)
             ? userId : throw new AccessDeniedException("Only Users Admin or Admin does this.");
     }

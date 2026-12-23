@@ -202,7 +202,7 @@ internal sealed class ApplicationDecisionService(
         MembershipTier tier, string motivation,
         string? additionalInfo, string? significantContribution, string? roleUnderstanding,
         AsociadoCriteria criteria, string language, CancellationToken ct = default) =>
-        await SubmitAsync(await caller.RequireUserIdAsync(ct), tier, motivation, additionalInfo, significantContribution,
+        await SubmitAsync(caller.RequireUserId(), tier, motivation, additionalInfo, significantContribution,
             roleUnderstanding, criteria, language, null, ct);
 
     /// <summary>Unchecked, for the demo story, which runs as a job.</summary>
@@ -274,7 +274,7 @@ internal sealed class ApplicationDecisionService(
     }
 
     public async Task<ApplicationDecisionResult> WithdrawAsync(Guid applicationId, CancellationToken ct = default) =>
-        await WithdrawAsync(applicationId, await caller.RequireUserIdAsync(ct), ct);
+        await WithdrawAsync(applicationId, caller.RequireUserId(), ct);
 
     /// <summary>Unchecked, for the demo story, which runs as a job.</summary>
     internal async Task<ApplicationDecisionResult> WithdrawAsync(
@@ -557,7 +557,7 @@ internal sealed class ApplicationDecisionService(
 
     /// <summary>The caller's own, newest first.</summary>
     public async Task<IReadOnlyList<UserApplicationSnapshot>> GetOwnApplicationsAsync(CancellationToken ct = default) =>
-        await GetUserApplicationsAsync(await caller.RequireUserIdAsync(ct), ct);
+        await GetUserApplicationsAsync(caller.RequireUserId(), ct);
 
     public async Task<IReadOnlyList<UserApplicationSnapshot>> GetUserApplicationsAsync(
         Guid userId, CancellationToken ct = default)
@@ -576,7 +576,7 @@ internal sealed class ApplicationDecisionService(
     public async Task<ApplicationUserDetailDto?> GetUserApplicationDetailAsync(
         Guid applicationId, CancellationToken ct = default)
     {
-        var userId = await caller.RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         var application = await repository.GetByIdAsync(applicationId, ct);
         if (application is null || application.UserId != userId)
             return null;

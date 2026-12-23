@@ -1,6 +1,5 @@
 using Humans.Events.Services.Dtos;
 using Humans.Events.Services;
-using Humans.Users.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Events.Contracts;
@@ -25,14 +24,10 @@ namespace Humans.Events.Tests.ViewComponents;
 public class EventsCardViewComponentTests
 {
     private readonly IEventManagement _events = Substitute.For<IEventManagement>();
-    private readonly IUserService _users = Substitute.For<IUserService>();
 
     private EventsCardViewComponent BuildSut(
         Guid? viewerId, bool eventsEnabled = true)
     {
-        if (viewerId is { } knownViewer)
-            _users.GetUserInfoAsync(knownViewer, Arg.Any<CancellationToken>())
-                .Returns(UserInfo.Create(new User { Id = knownViewer }, [], [], null));
         var identity = viewerId is null
             ? new ClaimsIdentity()
             : new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, viewerId.Value.ToString())], "Test");
@@ -40,46 +35,13 @@ public class EventsCardViewComponentTests
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal) { ["Features:Events"] = eventsEnabled ? "true" : "false" })
             .Build();
-        return new EventsCardViewComponent(_events, config, _users, NullLogger<EventsCardViewComponent>.Instance)
+        return new EventsCardViewComponent(_events, config, NullLogger<EventsCardViewComponent>.Instance)
         {
             ViewComponentContext = new ViewComponentContext
             {
                 ViewContext = new ViewContext { HttpContext = http },
             },
         };
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(AccountScenario.Merged)]
-    [Xunit.InlineData(AccountScenario.Missing)]
-    public async Task FavouriteViewer_CardLoad_ResolvesFirst(AccountScenario account)
-    {
-        var cookieId = Guid.NewGuid();
-        var survivor = Guid.NewGuid();
-        var campId = Guid.NewGuid();
-        var component = BuildSut(cookieId);
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(_ =>
-        {
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
-                UserInfo.Create(new User { Id = survivor }, [], [], null));
-        });
-        var ev = Approved(Guid.NewGuid(), "Event", Instant.FromUtc(2026, 8, 1, 10, 0));
-        _events.GetApprovedEventsAsync(campId, null, null, null, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns([ev]);
-        _events.GetFavouriteEventIdsAsync(survivor, Arg.Any<CancellationToken>()).Returns(new HashSet<Guid> { ev.Id });
-        var invoke = () => component.InvokeAsync(campId: campId);
-
-        if (account == AccountScenario.Missing)
-            (await invoke()).Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
-        else
-        {
-            var model = (await invoke()).Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model
-                .Should().BeAssignableTo<IReadOnlyList<EventsCardRow>>().Subject;
-            model.Should().ContainSingle().Which.IsFavourited.Should().BeTrue();
-            await _events.Received(1).GetFavouriteEventIdsAsync(survivor, Arg.Any<CancellationToken>());
-            return;
-        }
-        _events.ReceivedCalls().Should().BeEmpty();
     }
 
     private static ApprovedEventView Approved(Guid id, string title, Instant startAt, string description = "", Guid? submitterUserId = null, bool isPersonal = false) => new(
