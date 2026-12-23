@@ -11,7 +11,7 @@
 
 # Paying suppliers before the invoice arrives
 
-**Proposed on 22 December 2026 · Awaiting a trial with Production and Finance**
+**Proposal · Updated 23 December 2026 · Awaiting a trial with Production and Finance**
 
 ## For production coordinators
 
@@ -45,7 +45,7 @@ flowchart TD
     A["Who got the invoice?"] --> B["You"]
     A --> C["Finance"]
     B --> D["Forward it to Finance once"]
-    D --> E["Finance enters the invoice once in Holded<br/>Humans matches it to the bank debit"]
+    D --> E["Finance enters the invoice once in Holded<br/>Humans automatically matches it to the bank debit"]
     C --> E
     E --> F["Done · No second payment request"]
 ```
@@ -64,7 +64,7 @@ If Finance receives it directly, **you do nothing**. Finance follows up on missi
 | Per week | Send transfers individually alongside the reimbursement run | Review, upload and sign one file, then confirm bank matches together |
 | Exceptions | Count actual calls, messages and checks | Count questions, corrections and matches that need Finance review |
 
-Rehearse the same week both ways with fictional documents. Start in the phone’s mail app. Include finding the file, switching apps, checking bank details and confirming the weekly run with two suppliers and a reimbursement. Ask “Has it been paid?” Then jump to September, with one invoice sent to Production and one directly to Finance. Count a manual reconciliation if the invoice needs one.
+Rehearse the same week both ways with fictional documents. Start in the phone’s mail app. Include finding the file, switching apps, checking bank details and confirming the weekly run with two suppliers and a reimbursement. Ask “Has it been paid?” Then jump to September, with one invoice sent to Production and one directly to Finance. For a matching invoice, Finance should be done as soon as it is entered in Holded.
 
 | Trial results · pending | Today | Proposed |
 |---|---|---|
@@ -98,7 +98,7 @@ flowchart TD
     D --> E["Humans matches the debit to the transfer<br/>Paid · awaiting invoice"]
     E --> F["Finance enters the final invoice in Holded"]
     F --> G["Humans matches the invoice to the request<br/>Actual replaces the commitment"]
-    G --> H["Reconcile the original debit with the invoice<br/>Close when verified"]
+    G --> H["Humans automatically reconciles the debit<br/>directly with the invoice in Holded"]
 ```
 
 This shows the usual order. If the invoice arrives first, match it to the request and wait for the bank debit. Neither a file download nor an invoice proves payment.
@@ -124,15 +124,29 @@ For supplier transfers the scheduled sweep, **Book file** and **Process** all us
 
 **Paid in Humans and booked in Holded are separate facts.** A matched supplier row is complete for the run. Exclude it and its debit from rematching, file retries and payout selection. Member reimbursements post immediately. Their separate bank lines reconcile as usual.
 
-**If one debit covers the entire file**, keep the member payment IDs and leave that debit pending. Once all invoices are settled, reconcile the shared movement once with all member and supplier payment IDs covering its total. Never reconcile just the member portion.
+**Shared debit exception.** If a debit covers several transfers including a supplier, post any member payments immediately and keep their IDs. Leave the shared debit pending for Finance to reconcile as a whole when the invoices arrive. Neither the file action nor the scheduled sweep may reconcile just the member portion or apply the full debit to one purchase.
 
 ### September · Reconcile the original debit
 
 **Find the invoice.** Finance enters the final invoice once in Holded. On sync, extend [supplier reconciliation](../../../src/Sections/Humans.Finance/Services/SupplierRecon.cs) to match one unused approved purchase to one open request for the same supplier contact, gross amount, category and budget year. Exclude quotes, drafts, Pleo and member claims. Accept only a unique match in both directions. No reference to copy and no invoice age cutoff. Send competing candidates and differences to Finance.
 
-**Use the saved bank movement.** [Refresh the bank feed](../../../src/Sections/Humans.Holded/Contracts/IHoldedService.cs) for the saved date and treasury, even beyond the 90-day matching window. Retrieve the movement by ID and recheck the invoice, outstanding balance and prior payments. If the debit is untouched and the matching invoice fully unpaid, automatically record settlement of that exact purchase using the original bank date and treasury. Reconcile the debit with the resulting payment ID, following the shared-debit rule above when applicable. Reuse [the existing Holded operations](../../../src/Sections/Humans.Holded/Contracts/IHoldedWrite.cs). This never sends money.
+**Check the amounts.** Immediately before the call, [refresh the purchase and bank feed](../../../src/Sections/Humans.Holded/Contracts/IHoldedService.cs). Look up the original debit by ID in the saved treasury on the saved date. Require one pending, unshared debit whose absolute amount equals both the approved invoice total and its current outstanding balance. Skip the write if the refresh fails or the balance is unknown.
 
-**Recover safely.** Save the attempt before writing and the confirmed payment ID before reconciliation. After a transient reconciliation failure, recheck the bank line and retry only reconciliation with the saved IDs. If someone already reconciled in Holded, verify the existing match. A refusal, uncertain result, partial settlement or conflicting evidence goes to Finance without another write. A zero balance alone cannot identify the payment. Show covered invoices as paid in Humans once cash is confirmed, even if reconciliation is pending. Never send the request back to the payment queue.
+**Reconcile automatically in one call.** Pass the treasury and movement IDs to [ReconcileBankMovementAsync](../../../src/Sections/Humans.Holded/Contracts/IHoldedWrite.cs) with one [Holded purchase reference](https://api.holded.com/openapi/api2.json). The example uses a fictional purchase ID.
+
+```json
+{
+  "documents": [
+    { "document_type": "purchase", "document_id": "0123456789abcdef01234567" }
+  ]
+}
+```
+
+Holded records the payment as part of reconciliation. Humans sends no payment date, creates no separate payment and requests no further approval. The 90-day window applies only to finding the bank debit. A September invoice for an April debit follows the same automatic path.
+
+**Existing payments.** Holded applies the entire bank line to a purchase. Where a payment already exists, keep the [payment-ID rule](../../../src/Sections/Humans.Holded/Contracts/HoldedTreasuryDtos.cs) to avoid creating a duplicate. At implementation, narrow the contract comments and [SEPA booking guidance](../../../src/Sections/Humans.Finance/Docs/features/sepa-payout.md#posting-and-recovery) accordingly. The existing document reference accepts `purchase`. Adding a public `HoldedReconcileDocumentType.Purchase` constant needs Peter’s approval.
+
+**Verify the result.** Record the movement and purchase IDs before the call. Keep purchase references out of the [SEPA sweep’s automatic retries](../../../src/Sections/Humans.Finance/Services/Service.cs). After a lost response, refresh both sides. Close a confirmed match without another write. Retry only if the previous attempt is confirmed unapplied and the same checks still pass. Surface a refusal with its reason to Finance, without resubmitting on each sync. Keep partial, conflicting or uncertain results open for investigation. A zero balance alone cannot identify the payment. A confirmed debit stays paid in Humans throughout. Never queue another transfer.
 
 If no debit was matched within 90 days, Finance can link the actual bank line manually or confirm non-execution before withdrawal. The commitment stays until covered by the invoice or the order is cancelled.
 
@@ -154,5 +168,5 @@ Replace the commitment when its matched invoice contributes to Actual, even whil
 
 - **Access proposal.** Confirm the Production permission with Peter before granting it. Scope to assigned requesters, their own requests and eligible categories assigned for requests, without granting budget editing. Exclude restricted and ticketing groups. Offer Finance submission for other categories. Never expose restricted figures, the member creditor directory or unrelated contacts. Limit suggestions to known suppliers excluding member contacts and accounts. Keep [Finance Manage and Board read-only](../../../src/Sections/Humans.Finance/Docs/authorization.md) on Finance pages. Enforce access on reads, actions and downloads. Restrict source documents and raw bank files to authorized handlers. Mask IBANs and keep them out of messages, audit descriptions and logs.
 - **Ownership.** Finance retains versions, allocations, bank evidence and settlement links. Keep the budget category and period. For an event purchase use the event’s ID to distinguish events in the same year. Audit changes, decisions, downloads and automation. Export personal data, retain fiscal records and sever person links on erasure. Reach Holded through its contracts only. The [purchase mirror](../../../src/Sections/Humans.Holded/Contracts/HoldedPurchaseDocInfo.cs) lacks payment allocations. Obtain contract approval for any required readback and the Finance summary for Budget. Update Finance’s scope, access, member-specific eligibility and booking rules, plus Budget terminology, with implementation.
-- **Controls.** Add Supplier payments to Finance navigation. Show outstanding amounts by supplier, age, category, approver, expected invoice date and next action. Run [scheduled reconciliation](../../../memory/architecture/financial-reconciliation.md) nightly by period across instructions, bank movements, Holded payments and invoices. Compare counts and totals, carrying open requests forward. A confirmed debit awaiting its invoice should still be pending in Holded. Flag it if it disappears or changes status. Include open items in the [year-end review](../../../src/Sections/Humans.Finance/Docs/features/reconciliation.md#to-do-before-the-year-closes). Show overdue invoices separately from missing, extra, duplicate, returned and mismatched records. Log imbalances, expose details and mark incomplete sources unavailable. Pause dependent automation. Close only with verified cash, posting, invoice and settlement.
-- **Acceptance.** Test the walkthrough, denied access, self-approval, changed accounts, overrides, racing confirmations, rejected files, mixed batches, uncertain writes, differences, reversals and failed syncs. Before enabling automatic settlement, use test records to check whether Holded accepts the April bank date on a September invoice, including a closed period. On refusal, refer to Finance without redating or retrying. Assert zero supplier accounting writes before the invoice, one original debit, one settlement and no second payout after a retry. Also test invoice first and a debit already reconciled in Holded. Verify an outstanding supplier invoice cannot hold up an unrelated reimbursement in the same file. Check budget arithmetic and retention. Use section-owned EF migrations and tests, seeded examples, localized coordinator screens in all seven cultures, phone and desktop review and the cross-section test gate.
+- **Controls.** Add Supplier payments to Finance navigation. Show outstanding amounts by supplier, age, category, approver, expected invoice date and next action. Run [scheduled reconciliation](../../../memory/architecture/financial-reconciliation.md) nightly by period across instructions, bank movements, Holded payments and invoices. Compare counts and totals, carrying open requests forward. A confirmed debit awaiting its invoice should still be pending in Holded. Flag it if it disappears or changes status. Include open items in the [year-end review](../../../src/Sections/Humans.Finance/Docs/features/reconciliation.md#to-do-before-the-year-closes). Show overdue invoices separately from missing, extra, duplicate, returned and mismatched records. Log imbalances, expose details and mark incomplete sources unavailable. Pause dependent automation. Close only when the original debit and the invoice reconcile.
+- **Acceptance.** Test the walkthrough, denied access, self-approval, changed accounts, overrides, racing confirmations, rejected files, mixed batches, uncertain writes, differences, reversals and failed syncs. For an April debit and September invoice, assert zero supplier accounting writes before the invoice, one automatic reconciliation by purchase ID, no separate payment call, no date argument and no manual step. Replaying a sync must create no duplicate. Also test invoice first, a shared debit, a changed or unknown balance, an existing payment, refusal and a lost response. Verify an outstanding supplier invoice cannot hold up an unrelated reimbursement in the same file. Check budget arithmetic and retention. Use section-owned EF migrations and tests, seeded examples, localized coordinator screens in all seven cultures, phone and desktop review and the cross-section test gate.
