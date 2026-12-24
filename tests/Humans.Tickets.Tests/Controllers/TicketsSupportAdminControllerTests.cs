@@ -68,7 +68,7 @@ public class TicketsSupportAdminControllerTests
             .Returns(new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = actorId }, [], [], null)));
         Controller controller = voiding
             ? new TicketsSupportAdminController(_checkout, Substitute.For<ISettingsService>(), SystemClock.Instance, users, NullLogger<TicketsSupportAdminController>.Instance)
-            : new TicketsSalesAdminController(_checkout, _recon, null!, Substitute.For<ISettingsService>(),
+            : new TicketsSalesAdminController(_checkout, _recon, null!, null!, Substitute.For<ISettingsService>(),
                 Substitute.For<IGrantService>(), Substitute.For<IOrgTimeZone>(), SystemClock.Instance, users, NullLogger<TicketsSalesAdminController>.Instance);
         var http = new DefaultHttpContext
         {
@@ -302,7 +302,7 @@ public class TicketsSupportAdminControllerTests
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var zone = Substitute.For<IOrgTimeZone>();
         zone.Zone.Returns(DateTimeZone.Utc);
-        var controller = new TicketsSalesAdminController(_checkout, _recon, null!, Substitute.For<ISettingsService>(),
+        var controller = new TicketsSalesAdminController(_checkout, _recon, null!, null!, Substitute.For<ISettingsService>(),
             Substitute.For<IGrantService>(), zone, SystemClock.Instance, users, NullLogger<TicketsSalesAdminController>.Instance);
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -409,7 +409,7 @@ public class TicketsSupportAdminControllerTests
         _checkout.RefreshOrderAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         _checkout.GetOrderDetailAsync(order.Id, Arg.Any<CancellationToken>())
             .Returns(new OrderDetail(order, [newer, older], [], [child, adult]));
-        var controller = new TicketsSalesAdminController(_checkout, _recon, null!, Substitute.For<ISettingsService>(),
+        var controller = new TicketsSalesAdminController(_checkout, _recon, null!, null!, Substitute.For<ISettingsService>(),
             Substitute.For<IGrantService>(), Substitute.For<IOrgTimeZone>(), SystemClock.Instance, Substitute.For<IUserService>(), NullLogger<TicketsSalesAdminController>.Instance);
 
         var result = (ViewResult)await controller.Order(order.Id);
@@ -451,7 +451,7 @@ public class TicketsSupportAdminControllerTests
     public async Task Platforms_PresentsKeysInOrdinalOrder()
     {
         _recon.Platforms.Returns([new("z", false, null!), new("a", true, null!)]);
-        var controller = new TicketsSalesAdminController(_checkout, _recon, null!, Substitute.For<ISettingsService>(),
+        var controller = new TicketsSalesAdminController(_checkout, _recon, null!, null!, Substitute.For<ISettingsService>(),
             Substitute.For<IGrantService>(), Substitute.For<IOrgTimeZone>(), SystemClock.Instance, Substitute.For<IUserService>(), NullLogger<TicketsSalesAdminController>.Instance);
 
         var result = (ViewResult)await controller.Platforms();
@@ -490,7 +490,7 @@ public class TicketsSupportAdminControllerTests
         var newer = new TicketCheckoutOrder { Id = Guid.NewGuid(), CreatedAt = Now + Duration.FromHours(1) };
         _checkout.GetOrdersForSettingsAsync(_sale.Id, Arg.Any<CancellationToken>()).Returns([older, newer]);
         _checkout.GetTicketingSettingsAsync(_sale.Id, Arg.Any<CancellationToken>()).Returns(_sale);
-        var controller = new TicketsSalesAdminController(_checkout, _recon, null!, Substitute.For<ISettingsService>(),
+        var controller = new TicketsSalesAdminController(_checkout, _recon, null!, null!, Substitute.For<ISettingsService>(),
             Substitute.For<IGrantService>(), Substitute.For<IOrgTimeZone>(), SystemClock.Instance, Substitute.For<IUserService>(), NullLogger<TicketsSalesAdminController>.Instance);
 
         var result = (ViewResult)await controller.Orders(_sale.Id);

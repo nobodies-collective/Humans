@@ -19,13 +19,14 @@
 | `TicketsOnsiteAdminController` | Class | `TicketsAdmin, Admin, Board` OR the gate-terminal shared account (by well-known id) | `PolicyNames.ScannerAccess` (gate staff check the onsite roster from the door alongside the scanner) |
 | `TicketsGateAdminController` (`/Tickets/Admin/Gate`) | Class | `TicketsAdmin, Board, Admin` | `TicketsPolicies.Read` (gate-terminal credential status); `SetPassword` carries `TicketsPolicies.Manage` |
 | `TicketsSupportAdminController` (`/Tickets/Admin/Sales/...` support pages) | Class | `TicketsAdmin, Board, Admin` | `TicketsPolicies.Read`; writes (`SetResaleOpen`, `WithdrawOffer`, `DecideCompanion`, `Rename`, `Void`, `Companion`) carry `TicketsPolicies.Manage`; `Restore`, `OverrideRename`, `OverrideCompanion` and `Cancel` POST carry `PolicyNames.AdminOnly` |
-| `TicketsSalesAdminController` (`/Tickets/Admin/Sales`) | Class | `TicketsAdmin, Board, Admin` | `TicketsPolicies.Read` (`Index`, `Platforms`, `Edit` GET, `Orders`, `Order`, `Recon` inherit) |
-| `TicketsSalesAdminController.Edit` (POST) / `Refund` / `Resend` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` |
+| `TicketsSalesAdminController` (`/Tickets/Admin/Sales`) | Class | `TicketsAdmin, Board, Admin` | `TicketsPolicies.Read` (`Index`, `Platforms`, `Edit` GET, `Orders`, `Order`, `Forecast`, `Recon` inherit) |
+| `TicketsSalesAdminController.Edit` (POST) / `SetForecast` / `RemoveForecast` / `Refund` / `Resend` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` |
 | `TicketsPlatformAdminController` (`/Tickets/Admin/Platforms/{key}`) | Class | `TicketsAdmin, Board, Admin` | `TicketsPolicies.Read` |
 | `TicketsPlatformAdminController.Check` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` |
 | `TicketBuyController` (`/Tickets/Buy`) | Class | `[Authorize]` (authenticated) | Own orders only: `Resale/{token}`, `Start` POST, `Mine/{ticketId}/*` POSTs, `Order/{id}` and `Order/{id}/Cancel` act on the signed-in buyer only; the service returns not-found for anyone else's order or ticket |
 | `TicketBuyController.Index` / `Public` / `SendLink` (`Public` POST) | Action | `AllowAnonymous` | Override (signed-out visitors see the public-price page; `SendLink` mails a sign-in or sign-up link) |
 | `TicketBuyController.Mine` | Action | `[AllowBeforeActiveMembership]` | Own tickets, reachable before the account is active |
+| `TicketForecastController.Index` (`/Tickets/Forecast/{id}`) | Action | `AllowAnonymous` | No class-level `[Authorize]`: the id is an unguessable link, and the page holds no personal data |
 | `TicketCodeController` (`/Tickets/Code/{token}`) | Class | No class-level `[Authorize]` | — |
 | `TicketCodeController.Code` | Action | `AllowAnonymous` | Override (mail clients fetch the QR image without a session; only a token Humans minted renders) |
 
