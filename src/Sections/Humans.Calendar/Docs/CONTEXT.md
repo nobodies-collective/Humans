@@ -9,6 +9,10 @@ Example: Kitchen adds "Planning call", every Tuesday.
 **Calendar event**:
 Something a team puts on the calendar, once or repeating ("Planning call"). Calendar's own pages say "event"; everywhere else says "calendar event", because Event alone means the yearly event.
 
+**Repeating event**:
+A calendar event that happens on more than one date, under one repeat rule. Editing it changes every date except those changed on their own.
+_Avoid_: series, recurring event, parent event
+
 **Date**:
 One day a repeating calendar event happens on (Tuesday the 5th). It can be changed or cancelled without touching the others.
 _Avoid_: occurrence (on screens), instance
@@ -23,6 +27,10 @@ _Avoid_: recurrence, RRULE (on screens)
 **Team** (of a calendar event):
 The team it belongs to.
 _Avoid_: owning team (on screens)
+
+**Item**:
+Anything shown on the community calendar or in an iCal feed: a calendar event, or something another section put there, such as a workgroup's **meeting** or a General **Assembly**. Those keep their own names, are never called calendar events, and are changed on their own pages.
+_Avoid_: community item, contribution
 
 ## Views
 
