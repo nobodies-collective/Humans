@@ -1,6 +1,6 @@
 # Debt sweep — 2026-12-24
 
-Ledger: 3 → 2 open rows. Closed GOVERNANCE-19; added none.
+Ledger: 3 → 1 open row. Closed GOVERNANCE-19, TEAMS-18; added none.
 
 ## Round 1 — Remove unreachable inline ballot
 
@@ -23,12 +23,35 @@ Commit: refactor(governance): remove unreachable ballot layout (GOVERNANCE-19).
 
 Pre-approved contract changes: none (the form model is internal, D2).
 Needs Peter: no new proposals.
-Hygiene: none. Substantive fixes: 1. No rung-14 work or reverted batches.
+Hygiene: none. Substantive fixes: 2. No rung-14 work or reverted batches.
 
 Deferred: CENTRAL-114 still has TicketCheckoutOrder and its siblings in Tickets;
-Peter's January TicketTailor retirement condition remains. TEAMS-18 is confirmed
-by Teams' access matrix and Roles' CanManageAsync; it is a distinct content
-correction for a later round, not a split of this ballot-layout batch.
+Peter's January TicketTailor retirement condition remains. TEAMS-18 is closed
+in round 2. Its access-matrix correction is distinct from round 1's dead ballot
+layout, not a split of compatible instances.
 
 Discovery section: not reached (ledger work).
 Removal section: not reached (ledger work).
+
+## Round 2 — Correct Teams role-management access
+
+TEAMS-18: the Teams help dialog now shows role management as denied to Teams
+Admins, and the Assistant's preload no longer lists it as their capability.
+The shared contribution now matches RoleService.CanManageAsync and Roles-5:
+only Admin, Roles Admin or an owner's coordinator may manage named roles.
+Authorization itself is unchanged. Teams' negative-access doc now states the
+boundary explicitly; the existing matrix assertion was corrected, not expanded.
+
+Discovery covered Teams' role-management claims, Roles' authorization and card,
+and both shared consumers. One matrix cell was wrong. CanManageRoles in the
+members page controls membership additions/removals, not named roles, so it is
+not a sibling correction. No compatible candidate was excluded or split.
+The corrected existing matrix test failed before the production change.
+
+Validation: 630 Teams tests, 3 Base access-matrix tests and 3 Agent preload
+matrix tests passed. YAML parsing, diff and suppression checks passed.
+Integration tests were not run.
+Commit: fix(teams): correct role-management access matrix (TEAMS-18).
+
+No new public contract, localization, schema, audit, GDPR or navigation changes.
+The help dialog's existing English-only content exemption applies.
