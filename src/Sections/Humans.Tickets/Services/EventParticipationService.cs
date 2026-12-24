@@ -22,9 +22,9 @@ internal sealed class EventParticipationService(
 
     public async Task<bool> DeclareNotAttendingAsync(Guid userId, Guid eventSettingsId, CancellationToken ct = default)
     {
-        var (_, key) = await KeyForAsync(eventSettingsId, ct);
+        await FindEventAsync(eventSettingsId, ct);
         var written = await repo.UpsertAsync(
-            userId, key, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared,
+            userId, eventSettingsId, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared,
             declaredAt: clock.GetCurrentInstant(), checkedInAt: null, ct);
 
         if (!written)
@@ -41,9 +41,9 @@ internal sealed class EventParticipationService(
 
     public async Task<bool> UndoNotAttendingAsync(Guid userId, Guid eventSettingsId, CancellationToken ct = default)
     {
-        var (_, key) = await KeyForAsync(eventSettingsId, ct);
+        await FindEventAsync(eventSettingsId, ct);
         var current = (await repo.GetByUserIdAsync(userId, ct))
-            .FirstOrDefault(p => p.EventSettingsId == key.EventSettingsId);
+            .FirstOrDefault(p => p.EventSettingsId == eventSettingsId);
         if (current is not { Status: ParticipationStatus.NotAttending, Source: ParticipationSource.UserDeclared })
         {
             logger.LogWarning(
@@ -52,7 +52,7 @@ internal sealed class EventParticipationService(
             return false;
         }
 
-        var removed = await repo.ClearAsync(userId, key, ParticipationSource.UserDeclared, ct);
+        var removed = await repo.ClearAsync(userId, eventSettingsId, ParticipationSource.UserDeclared, ct);
         if (removed)
             logger.LogInformation(
                 "User {UserId} undid NotAttending declaration for event {EventSettingsId}", userId, eventSettingsId);
@@ -63,30 +63,30 @@ internal sealed class EventParticipationService(
         Guid userId, Guid eventSettingsId, ParticipationStatus status, Instant? checkedInAt,
         CancellationToken ct = default)
     {
-        var (_, key) = await KeyForAsync(eventSettingsId, ct);
+        await FindEventAsync(eventSettingsId, ct);
         await repo.UpsertAsync(
-            userId, key, status, ParticipationSource.TicketSync,
+            userId, eventSettingsId, status, ParticipationSource.TicketSync,
             declaredAt: null, checkedInAt, ct);
     }
 
     public async Task<bool> UndoCheckInAsync(Guid userId, Guid eventSettingsId, CancellationToken ct = default)
     {
-        var (_, key) = await KeyForAsync(eventSettingsId, ct);
-        return await repo.UndoCheckInAsync(userId, key, ct);
+        await FindEventAsync(eventSettingsId, ct);
+        return await repo.UndoCheckInAsync(userId, eventSettingsId, ct);
     }
 
     public async Task RemoveTicketSyncParticipationAsync(Guid userId, Guid eventSettingsId, CancellationToken ct = default)
     {
-        var (_, key) = await KeyForAsync(eventSettingsId, ct);
-        await repo.ClearAsync(userId, key, ParticipationSource.TicketSync, ct);
+        await FindEventAsync(eventSettingsId, ct);
+        await repo.ClearAsync(userId, eventSettingsId, ParticipationSource.TicketSync, ct);
     }
 
     public async Task<int> BackfillParticipationsAsync(
         Guid eventSettingsId, IReadOnlyList<(Guid UserId, ParticipationStatus Status)> entries, Guid actorUserId,
         CancellationToken ct = default)
     {
-        var (evt, key) = await KeyForAsync(eventSettingsId, ct);
-        var changed = await repo.BackfillAsync(key, entries, ct);
+        var evt = await FindEventAsync(eventSettingsId, ct);
+        var changed = await repo.BackfillAsync(eventSettingsId, entries, ct);
         foreach (var (userId, status) in changed)
         {
             await audit.LogAsync(TicketsAuditActions.ParticipationBackfilled, AuditSubjectTypes.User, userId,
@@ -98,13 +98,12 @@ internal sealed class EventParticipationService(
         return changed.Count;
     }
 
-    private async Task<(EventSettingsInfo Event, ParticipationEventKey Key)> KeyForAsync(
-        Guid eventSettingsId, CancellationToken ct)
+    /// <summary>Throws when the event does not exist: callers pass an event they already resolved.</summary>
+    private async Task<EventSettingsInfo> FindEventAsync(Guid eventSettingsId, CancellationToken ct)
     {
         var events = await settingsService.GetAllEventSettingsAsync(ct);
-        var evt = events.FirstOrDefault(e => e.Id == eventSettingsId)
+        return events.FirstOrDefault(e => e.Id == eventSettingsId)
             ?? throw new InvalidOperationException($"Event {eventSettingsId} does not exist.");
-        return (evt, new ParticipationEventKey(evt.Id, evt.Year));
     }
 
     public async Task ReassignAsync(
@@ -118,11 +117,13 @@ internal sealed class EventParticipationService(
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
         var rows = await tickets.GetParticipationsAsync(userId, ct);
+        var events = (await settingsService.GetAllEventSettingsAsync(ct)).ToDictionary(e => e.Id);
         return
         [
-            new UserDataSlice(EventParticipationsSlice, rows.OrderBy(ep => ep.Year).Select(ep => new
+            new UserDataSlice(EventParticipationsSlice, rows.OrderBy(ep => events[ep.EventSettingsId].GateOpeningDate).Select(ep => new
             {
-                ep.Year,
+                events[ep.EventSettingsId].Year,
+                Event = events[ep.EventSettingsId].EventName,
                 ep.EventSettingsId,
                 Status = ep.Status.ToString(),
                 Source = ep.Source.ToString(),

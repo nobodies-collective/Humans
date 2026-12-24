@@ -329,7 +329,7 @@ internal sealed class AgentService(
 
             List<LLMToolResult> results;
             (results, toolCallCount, handoff) = await DispatchToolCallsAsync(
-                pendingToolCalls, request.UserId, conversation.Id, toolCallCount, fetchedDocs, cancellationToken);
+                pendingToolCalls, request.UserId, toolCallCount, fetchedDocs, cancellationToken);
 
             sdkMessages.Add(new LLMMessage("tool", Text: null, ToolCalls: null, ToolResults: results));
 
@@ -414,7 +414,7 @@ internal sealed class AgentService(
     private static readonly System.Resources.ResourceManager ReplyResources = new(typeof(AgentResource));
 
     private async Task<(List<LLMToolResult> Results, int Count, AgentHandoff? Handoff)> DispatchToolCallsAsync(
-        IReadOnlyList<LLMToolCall> pendingToolCalls, Guid userId, Guid conversationId,
+        IReadOnlyList<LLMToolCall> pendingToolCalls, Guid userId,
         int toolCallCount, List<string> fetchedDocs, CancellationToken cancellationToken)
     {
         var results = new List<LLMToolResult>();
@@ -435,25 +435,13 @@ internal sealed class AgentService(
             var result = await _tools.DispatchAsync(call, userId, cancellationToken);
             results.Add(result);
 
+            if (result.IsError) continue;
+
             if (string.Equals(call.Name, AgentToolNames.Handoff, StringComparison.Ordinal))
-            {
-                var proposal = result.IsError ? null : ParseHandoffArgs(call.JsonArguments, conversationId);
-                if (proposal is not null)
-                {
-                    handoff = proposal;
-                    // The Handoff tool name in FetchedDocs marks the turn as a handoff
-                    // (AgentRepository handoffsOnly / AgentMessageSnapshot.IsHandoff),
-                    // so record it only when the proposal actually reaches the user —
-                    // failed dispatches must not inflate handoff counts.
-                    fetchedDocs.Add(NormalizeFetchedDocSlug(call.Name, call.JsonArguments, _logger));
-                }
-            }
-            else if (!result.IsError)
-            {
-                // Successful dispatches only: a truncated call would otherwise be recorded under its bare tool name
-                // and inflate "Top fetched docs" with lookups that returned nothing.
-                fetchedDocs.Add(NormalizeFetchedDocSlug(call.Name, call.JsonArguments, _logger));
-            }
+                handoff = ParseHandoffArgs(call.JsonArguments);
+
+            // Successful dispatches only: malformed calls never produce a document or a handoff proposal.
+            fetchedDocs.Add(NormalizeFetchedDocSlug(call.Name, call.JsonArguments));
         }
         return (results, toolCallCount, handoff);
     }
@@ -518,13 +506,12 @@ internal sealed class AgentService(
     /// A low-cardinality slug so "Top fetched docs" groups identical fetches: <c>tool:argument</c> for doc tools, the
     /// bare tool name otherwise.
     /// </summary>
-    private static string NormalizeFetchedDocSlug(string toolName, string jsonArguments, ILogger<AgentService> logger)
+    private static string NormalizeFetchedDocSlug(string toolName, string jsonArguments)
     {
         switch (toolName)
         {
             case AgentToolNames.FetchSectionDoc:
             case AgentToolNames.FetchFeatureSpec:
-                try
                 {
                     using var doc = System.Text.Json.JsonDocument.Parse(jsonArguments);
                     var root = doc.RootElement;
@@ -537,44 +524,29 @@ internal sealed class AgentService(
                         slug = n.GetString();
                     return string.IsNullOrEmpty(slug) ? toolName : $"{toolName}:{slug}";
                 }
-                catch (System.Text.Json.JsonException ex)
-                {
-                    logger.LogWarning(ex, "Failed to parse JSON args for tool {ToolName}; FetchedDocs slug falls back to bare tool name", toolName);
-                    return toolName;
-                }
             default:
                 return toolName;
         }
     }
 
-    private AgentHandoff? ParseHandoffArgs(string jsonArguments, Guid conversationId)
+    private static AgentHandoff ParseHandoffArgs(string jsonArguments)
     {
-        try
-        {
-            using var doc = System.Text.Json.JsonDocument.Parse(jsonArguments);
-            var root = doc.RootElement;
-            var title = root.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "";
-            var description = root.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "";
-            var categoryRaw = root.TryGetProperty("category", out var c) ? c.GetString() : null;
-            var category = Enum.TryParse<IssueCategory>(categoryRaw, ignoreCase: true, out var parsed)
-                && Enum.IsDefined(parsed)
-                ? parsed
-                : IssueCategory.Question;
+        using var doc = System.Text.Json.JsonDocument.Parse(jsonArguments);
+        var root = doc.RootElement;
+        var title = root.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "";
+        var description = root.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "";
+        var categoryRaw = root.TryGetProperty("category", out var c) ? c.GetString() : null;
+        var category = Enum.TryParse<IssueCategory>(categoryRaw, ignoreCase: true, out var parsed)
+            && Enum.IsDefined(parsed)
+            ? parsed
+            : IssueCategory.Question;
 
-            // Trim to the same caps the issues form enforces; the agent's
-            // suggestion sometimes runs over.
-            title = title.Truncate(200);
-            description = description.Truncate(5000);
+        // Trim to the same caps the issues form enforces; the agent's
+        // suggestion sometimes runs over.
+        title = title.Truncate(200);
+        description = description.Truncate(5000);
 
-            return new AgentHandoff(title, category, description);
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            _logger.LogWarning(
-                "handoff args could not be parsed for conversation {ConversationId}; proposal dropped. Args: {Args}",
-                conversationId, jsonArguments);
-            return null;
-        }
+        return new AgentHandoff(title, category, description);
     }
 
 

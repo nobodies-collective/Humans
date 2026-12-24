@@ -25,12 +25,12 @@ public class AudienceSegmentationServiceTests
         tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>()).Returns(new List<TicketOrderInfo>
         {
             new(Guid.NewGuid(), null, 100m,
-                TicketPaymentStatus.Paid, "event", Instant.FromUtc(2025, 1, 1, 0, 0), null, false,
+                TicketPaymentStatus.Paid, null, Instant.FromUtc(2025, 1, 1, 0, 0), null, false,
                 [new(Guid.NewGuid(), null, null, null, TicketAttendeeStatus.Valid, attendeeId)]),
             new(Guid.NewGuid(), null, 100m,
-                TicketPaymentStatus.Paid, "event", Instant.FromUtc(2026, 1, 1, 0, 0), buyerId, true, []),
+                TicketPaymentStatus.Paid, null, Instant.FromUtc(2026, 1, 1, 0, 0), buyerId, true, []),
             new(Guid.NewGuid(), null, 100m,
-                TicketPaymentStatus.Paid, "event", Instant.FromUtc(2024, 1, 1, 0, 0), null, false, []),
+                TicketPaymentStatus.Paid, null, Instant.FromUtc(2024, 1, 1, 0, 0), null, false, []),
         });
         var service = new AudienceSegmentationService(users, tickets);
 

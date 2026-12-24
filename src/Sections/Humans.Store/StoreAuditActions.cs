@@ -50,10 +50,10 @@ internal sealed class StoreAuditActions : AuditActionContributor
     // A Backdoor key pulled a year's order history, which names members.
     public static readonly AuditActionDefinition StoreOrderHistoryExported = new("StoreOrderHistoryExported", AuditKept.Forever);
 
-    // A Store correction path resolved a legacy order's persisted year from its camp season.
+    // Retired: nothing writes it since orders lost their year; declared so stored rows keep resolving.
     public static readonly AuditActionDefinition StoreOrderYearBackfilled = new("StoreOrderYearBackfilled", AuditKept.Forever);
 
-    // The store.event-ids handover filed a product or order without an event id under the event of its year.
+    // The store.event-ids handover filed a product or order written before orders had events under one.
     public static readonly AuditActionDefinition StoreEventIdStamped = new("StoreEventIdStamped", AuditKept.Forever);
 
     // Retired: nothing writes it since the int Method column was dropped; declared so stored rows keep resolving.

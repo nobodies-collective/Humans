@@ -257,9 +257,9 @@ public class ScannerControllerTests
         tickets.GetParticipationsAsync(userId, Arg.Any<CancellationToken>()).Returns(
         [
             // A prior event's check-in must not leak into the current card.
-            new EventParticipationInfo(userId, Guid.NewGuid(), 2025, ParticipationStatus.Attended, ParticipationSource.TicketSync,
+            new EventParticipationInfo(userId, Guid.NewGuid(), ParticipationStatus.Attended, ParticipationSource.TicketSync,
                 null, Instant.FromUtc(2025, 6, 18, 9, 0)),
-            new EventParticipationInfo(userId, burn.Id, 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync,
+            new EventParticipationInfo(userId, burn.Id, ParticipationStatus.Attended, ParticipationSource.TicketSync,
                 null, checkedInAt),
         ]);
 

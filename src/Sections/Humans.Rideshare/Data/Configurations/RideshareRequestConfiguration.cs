@@ -12,7 +12,8 @@ internal sealed class RideshareRequestConfiguration : IEntityTypeConfiguration<R
         builder.HasKey(r => r.Id);
 
         builder.Property(r => r.UserId).IsRequired();
-        builder.Property(r => r.Year).IsRequired();
+        // The default the migration gave the column when it became required.
+        builder.Property(r => r.EventSettingsId).HasDefaultValue(Guid.Empty);
         builder.Property(r => r.Direction).IsRequired().HasConversion<string>().HasMaxLength(50);
         builder.Property(r => r.PickupPlaceLabel).HasMaxLength(256).IsRequired();
         builder.Property(r => r.PickupLatitude).IsRequired();
@@ -28,7 +29,6 @@ internal sealed class RideshareRequestConfiguration : IEntityTypeConfiguration<R
         builder.Property(r => r.UpdatedAt).IsRequired();
 
         builder.HasIndex(r => r.UserId);
-        builder.HasIndex(r => r.Year);
         builder.HasIndex(r => r.EventSettingsId);
     }
 }

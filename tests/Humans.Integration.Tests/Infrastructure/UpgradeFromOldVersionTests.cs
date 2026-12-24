@@ -29,6 +29,10 @@ public sealed class UpgradeFromOldVersionTests(HumansTestDatabase database) : In
     private static readonly Guid ClosedRole = Guid.NewGuid();
     private static readonly Guid BudgetYear = Guid.NewGuid();
     private static readonly Guid BudgetChange = Guid.NewGuid();
+    private static readonly Guid Burn = Guid.NewGuid();
+    private static readonly Guid YearRow = Guid.NewGuid();
+
+    private const string EmptyJson = "{}";
 
     private readonly HumansTestDatabase _database = database;
     private string _connectionString = string.Empty;
@@ -44,6 +48,9 @@ public sealed class UpgradeFromOldVersionTests(HumansTestDatabase database) : In
         _connectionString = await _database.CreateEmptyDatabaseAsync(name, ct);
         await MigrateToAsync(version, ct);
         await SeedAsync(profiles);
+        // Settings has the events only on the newer version; the copy that filled it there is long gone.
+        var hasEvents = await ScalarAsync("SELECT to_regclass('public.settings_events')::text") is not null;
+        if (hasEvents) await SeedYearRowsAsync();
 
         await using (var upgraded = new HumansWebApplicationFactory(_connectionString))
         {
@@ -55,6 +62,7 @@ public sealed class UpgradeFromOldVersionTests(HumansTestDatabase database) : In
         (await ScalarAsync($"""SELECT "ProfilePictureStorageKey" FROM user_profiles WHERE "UserId" = '{Ana}'"""))
             .Should().Be($"uploads/profile-pictures/{AnaProfile}.png", "the file is still named by the profile's id");
         await AssertRolesAsync();
+        if (hasEvents) await AssertYearRowsAsync();
         (await ScalarAsync($"""
             SELECT "Action" || '|' || "SubjectType" || '|' || "Description" || '|' || "ActorUserId" || '|' || "TargetId"
             FROM audit_log_temporary_entries WHERE "Id" = '{BudgetChange}'
@@ -62,6 +70,46 @@ public sealed class UpgradeFromOldVersionTests(HumansTestDatabase database) : In
         (await ScalarAsync("SELECT to_regclass('public.budget_audit_logs')::text")).Should().BeNull();
 
         await _database.DropDatabaseAsync(name, CancellationToken.None);
+    }
+
+    /// <summary>One row per section that filed by year, with no event.</summary>
+    private async Task SeedYearRowsAsync()
+    {
+        await InsertAsync("settings_events", $"""
+            "Id" = '{Burn}', "EventName" = 'Burn', "Year" = 2026, "TimeZoneId" = 'Europe/Madrid',
+            "GateOpeningDate" = '2026-07-07', "Status" = 'Active', "EarlyEntryCapacity" = '{EmptyJson}'
+            """);
+        await InsertAsync("camps", $""" "Id" = '{YearRow}', "Slug" = 'old-barrio' """);
+        await InsertAsync("containers", $""" "Id" = '{YearRow}', "Name" = 'Old box' """);
+        await InsertAsync("camp_seasons", $"""
+            "Id" = '{YearRow}', "CampId" = '{YearRow}', "Year" = 2026, "Name" = 'Old barrio', "Status" = 'Active',
+            "AcceptingMembers" = 'Yes', "KidsWelcome" = 'Yes', "KidsVisiting" = 'Yes', "HasPerformanceSpace" = 'No',
+            "AdultPlayspace" = 'No'
+            """);
+        await InsertAsync("container_placements", $""" "ContainerId" = '{YearRow}', "Year" = 2026 """);
+        await InsertAsync("city_settings", $""" "Id" = '{YearRow}', "Year" = 2026 """);
+        await InsertAsync("store_products", $""" "Id" = '{YearRow}', "Year" = 2026, "Name" = 'Ice' """);
+        await InsertAsync("ticket_event_participations", $"""
+            "Id" = '{YearRow}', "UserId" = '{Ana}', "Year" = 2026, "Status" = 'Attended', "Source" = 'TicketSync'
+            """);
+        await InsertAsync("rideshare_settings", $""" "Id" = '{YearRow}', "Year" = 2026 """);
+        await InsertAsync("grant_programs", $"""
+            "Id" = '{YearRow}', "Year" = 2026, "Name" = 'Old grant', "Status" = 'Closed'
+            """);
+    }
+
+    private async Task AssertYearRowsAsync()
+    {
+        foreach (var (table, key) in new[]
+        {
+            ("camp_seasons", "Id"), ("container_placements", "ContainerId"), ("city_settings", "Id"),
+            ("store_products", "Id"), ("ticket_event_participations", "Id"), ("rideshare_settings", "Id"),
+            ("grant_programs", "Id"),
+        })
+        {
+            (await ScalarAsync($"""SELECT "EventSettingsId"::text FROM {table} WHERE "{key}" = '{YearRow}'"""))
+                .Should().Be(Burn.ToString(), $"{table} is filed under its year's event");
+        }
     }
 
     private async Task AssertEmailsAsync()
@@ -189,6 +237,9 @@ public sealed class UpgradeFromOldVersionTests(HumansTestDatabase database) : In
                         WHEN 'timestamp with time zone' THEN 'now()'
                         WHEN 'jsonb' THEN '''[]'''
                         WHEN 'integer' THEN '0'
+                        WHEN 'numeric' THEN '0'
+                        WHEN 'double precision' THEN '0'
+                        WHEN 'date' THEN 'current_date'
                         ELSE '''''' END), ';')
                 INTO filler
                 FROM information_schema.columns

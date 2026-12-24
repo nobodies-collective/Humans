@@ -431,14 +431,13 @@ internal sealed class ShiftManagementService(
             }
         }
 
-        // All-day rows store a 24h sentinel, so they count Shift.AllDayWindowHours instead.
         var totals = eventRotas
             .Where(r => filterRotaId is { } rid
                 ? r.Rota.Id == rid
                 : filterTeamIds is not { Count: > 0 } || filterTeamIds.Contains(r.Rota.TeamId))
             .SelectMany(r => r.Shifts.SelectMany(s => s.Signups
                 .Where(su => su.Status == SignupStatus.Confirmed)
-                .Select(su => (su.UserId, Hours: s.Shift.IsAllDay ? Shift.AllDayWindowHours : s.Shift.DurationHours))))
+                .Select(su => (su.UserId, Hours: s.Shift.WorkingHours))))
             .GroupBy(x => x.UserId)
             .Select(g => (UserId: g.Key, Hours: g.Sum(x => x.Hours), Count: g.Count()))
             .ToList();
@@ -1052,7 +1051,7 @@ internal sealed class ShiftManagementService(
                     if (toDate is { } to && shiftDate > to) continue;
                 }
 
-                var hours = shift.IsAllDay ? AllDayShiftHours : (decimal)shift.DurationHours;
+                var hours = (decimal)shift.WorkingHours;
                 requested[bucketId.Value] = requested.GetValueOrDefault(bucketId.Value)
                     + hours * shift.MaxVolunteers;
 
@@ -1719,8 +1718,6 @@ internal sealed class ShiftManagementService(
 
 
     private IUserService UserService => serviceProvider.GetRequiredService<IUserService>();
-
-    private static readonly decimal AllDayShiftHours = (decimal)Shift.AllDayWindowHours;
 
     /// <summary>All three periods when <paramref name="period"/> is null.</summary>
     private static List<int> BuildDayOffsetList(

@@ -1360,7 +1360,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var checkoutOrder = orders.Single(o => o.IsCheckout);
         checkoutOrder.Id.Should().Be(paid.Id);
         checkoutOrder.IsCurrentEvent.Should().BeTrue();
-        checkoutOrder.VendorEventId.Should().Be(ticketing.EventSettingsId.ToString());
+        checkoutOrder.EventSettingsId.Should().Be(ticketing.EventSettingsId);
         checkoutOrder.Attendees.Select(a => (a.Id, a.Status)).Should().BeEquivalentTo(
             [(tickets[0].Id, TicketAttendeeStatus.Valid), (tickets[1].Id, TicketAttendeeStatus.Void)]);
     }

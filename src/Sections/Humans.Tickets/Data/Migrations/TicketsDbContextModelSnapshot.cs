@@ -511,8 +511,10 @@ namespace Humans.Tickets.Data.Migrations
                     b.Property<Instant?>("DeclaredAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -526,15 +528,10 @@ namespace Humans.Tickets.Data.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
                     b.HasIndex("UserId", "EventSettingsId")
                         .IsUnique();
-
-                    b.HasIndex("UserId", "Year");
 
                     b.ToTable("ticket_event_participations", (string)null);
                 });

@@ -226,7 +226,6 @@ public sealed class ContainerAuthorizationHandlerTests
                 new CampSeasonInfo(
                     Guid.NewGuid(),
                     CampId,
-                    eventId == ActiveEventId ? 2027 : 2026,
                     null,
                     "Lead Camp",
                     string.Empty,

@@ -263,11 +263,11 @@ public sealed class UserSetMembershipCalculatorTests
 
     private static EventParticipationInfo Participation(
         UserInfo person, ParticipationStatus status, ParticipationSource source = ParticipationSource.TicketSync) =>
-        new(person.Id, Event.Id, Event.Year, status, source,
+        new(person.Id, Event.Id, status, source,
             DeclaredAt: source == ParticipationSource.UserDeclared ? Now : null, CheckedInAt: null);
 
     private static TicketOrderInfo Order(UserInfo? person = null) =>
-        new(Guid.NewGuid(), null, 50, TicketPaymentStatus.Paid, Event.Id.ToString(),
+        new(Guid.NewGuid(), null, 50, TicketPaymentStatus.Paid, Event.Id,
             Now - Duration.FromDays(1), person?.Id, IsCurrentEvent: true, Attendees: []);
 
     private static ShiftSignupSummary Signup(SignupStatus status) =>

@@ -33,23 +33,23 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .FirstOrDefaultAsync(b => b.Id == campId, ct);
     }
 
-    public async Task<IReadOnlyList<Camp>> GetCampsWithLeadsForYearAsync(
-        int year,
+    public async Task<IReadOnlyList<Camp>> GetCampsWithLeadsForEventAsync(
+        Guid eventSettingsId,
         IReadOnlyList<CampSeasonStatus>? statusFilter,
         CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var query = ctx.Camps
             .AsNoTracking()
-            .Include(c => c.Seasons.Where(s => s.Year == year))
+            .Include(c => c.Seasons.Where(s => s.EventSettingsId == eventSettingsId))
                 .ThenInclude(s => s.Members.Where(m => m.Status != CampMemberStatus.Removed))
             .Include(c => c.Images)
             .Include(c => c.HistoricalNames)
-            .Where(c => c.Seasons.Any(s => s.Year == year));
+            .Where(c => c.Seasons.Any(s => s.EventSettingsId == eventSettingsId));
 
         if (statusFilter is { Count: > 0 })
         {
-            query = query.Where(c => c.Seasons.Any(s => s.Year == year && statusFilter.Contains(s.Status)));
+            query = query.Where(c => c.Seasons.Any(s => s.EventSettingsId == eventSettingsId && statusFilter.Contains(s.Status)));
         }
 
         return await query.ToListAsync(ct);
@@ -188,15 +188,6 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .AnyAsync(s => s.CampId == campId
                 && s.EventSettingsId == eventSettingsId, ct), ct);
 
-    public Task<CampSeason?> GetLatestSeasonAsync(
-        Guid campId, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.CampSeasons
-            .AsNoTracking()
-            .Where(s => s.CampId == campId)
-            .OrderByDescending(s => s.Year) // arch:db-sort-ok latest-season selector by identity (FirstOrDefault)
-            .ThenByDescending(s => s.CreatedAt)
-            .FirstOrDefaultAsync(ct), ct);
-
     public async Task<bool> HasApprovedSeasonAsync(
         Guid campId, CancellationToken ct = default)
     {
@@ -232,24 +223,17 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return changed.Count;
     }
 
-    public async Task<IReadOnlyList<(int Year, Guid? EventSettingsId, LocalDate? LockDate)>> GetNameLockDatesAsync(
-        IReadOnlyCollection<int> years,
+    public async Task<IReadOnlyDictionary<Guid, LocalDate?>> GetNameLockDatesAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds,
         CancellationToken ct = default)
     {
-        if (years.Count == 0)
-        {
-            return [];
-        }
-
         await using var ctx = await CreateDbContextAsync(ct);
-        var rows = await ctx.CampSeasons
+        return await ctx.CampSeasons
             .AsNoTracking()
-            .Where(s => years.Contains(s.Year))
-            .GroupBy(s => new { s.Year, s.EventSettingsId })
-            .Select(g => new { g.Key.Year, g.Key.EventSettingsId, LockDate = g.Max(s => s.NameLockDate) })
-            .ToListAsync(ct);
-
-        return [.. rows.Select(r => (r.Year, r.EventSettingsId, r.LockDate))];
+            .Where(s => eventSettingsIds.Contains(s.EventSettingsId))
+            .GroupBy(s => s.EventSettingsId)
+            .Select(g => new { EventSettingsId = g.Key, LockDate = g.Max(s => s.NameLockDate) })
+            .ToDictionaryAsync(r => r.EventSettingsId, r => r.LockDate, ct);
     }
 
     public Task<CampSeason?> GetSeasonByIdAsync(
@@ -262,7 +246,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
     public async Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(
         CancellationToken ct = default)
     {
-        // No year filter: the Barrio Leads team is year-agnostic.
+        // No event filter: the Barrio Leads team spans events.
         await using var ctx = await CreateDbContextAsync(ct);
         return await ctx.CampRoleAssignments
             .AsNoTracking()
@@ -851,40 +835,39 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return assignments.Count + members.Count + plans.Count;
     }
 
-    public async Task<IReadOnlyList<(Guid CampSeasonId, Guid DefinitionId, int Count)>> GetAssignmentCountsForYearAsync(
-        int year, CancellationToken ct = default)
+    public async Task<IReadOnlyList<(Guid CampSeasonId, Guid DefinitionId, int Count)>> GetAssignmentCountsForEventAsync(
+        Guid eventSettingsId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var rows = await ctx.CampRoleAssignments.AsNoTracking()
-            .Where(a => a.CampSeason.Year == year)
+            .Where(a => a.CampSeason.EventSettingsId == eventSettingsId)
             .GroupBy(a => new { a.CampSeasonId, a.CampRoleDefinitionId })
             .Select(g => new { g.Key.CampSeasonId, g.Key.CampRoleDefinitionId, Count = g.Count() })
             .ToListAsync(ct);
         return rows.Select(r => (r.CampSeasonId, r.CampRoleDefinitionId, r.Count)).ToList();
     }
 
-    public async Task<IReadOnlyList<CampRoleAssignment>> GetAssignmentsForDefinitionInYearAsync(
-        Guid definitionId, int year, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CampRoleAssignment>> GetAssignmentsForDefinitionInEventAsync(
+        Guid definitionId, Guid eventSettingsId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         // Display sort happens in the service (CampRoleService.BuildDrillDownAsync).
         return await ctx.CampRoleAssignments.AsNoTracking()
             .Include(a => a.CampMember)
-            .Where(a => a.CampRoleDefinitionId == definitionId && a.CampSeason.Year == year)
+            .Where(a => a.CampRoleDefinitionId == definitionId && a.CampSeason.EventSettingsId == eventSettingsId)
             .ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<CampRoleAssignment>> GetActiveAssignmentsForYearsAsync(
-        IReadOnlyCollection<int> years, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CampRoleAssignment>> GetActiveAssignmentsForEventsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default)
     {
-        if (years.Count == 0) return [];
+        if (eventSettingsIds.Count == 0) return [];
         await using var ctx = await CreateDbContextAsync(ct);
-        var yearList = years.Distinct().ToList();
         return await ctx.CampRoleAssignments.AsNoTracking()
             .Include(a => a.CampMember)
             .Include(a => a.CampSeason)
             .Include(a => a.Definition)
-            .Where(a => yearList.Contains(a.CampSeason.Year)
+            .Where(a => eventSettingsIds.Contains(a.CampSeason.EventSettingsId)
                      && a.Definition.DeactivatedAt == null
                      && a.CampMember.Status == CampMemberStatus.Active)
             .ToListAsync(ct);

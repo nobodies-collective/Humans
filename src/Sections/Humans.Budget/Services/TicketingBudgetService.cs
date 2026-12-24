@@ -19,15 +19,23 @@ internal sealed class TicketingBudgetService(
             throw new InvalidOperationException(
                 "Ticketing actuals can only be synced into the active budget year.");
 
+        if (activeYear.EventSettingsId is null)
+        {
+            logger.LogWarning(
+                "Ticketing sync for budget year {YearId} skipped: the year has no event, choose it on /Budget/Admin/Years",
+                budgetYearId);
+            return 0;
+        }
+
         try
         {
             var orders = await ticketService.GetTicketOrdersAsync(ct);
 
-            // No orders of any status for the year's event means a moved PlatformEventId or missing
-            // sync state, not "everything refunded": write nothing rather than zero the year.
-            if (!orders.Any(o => o.IsForEvent(activeYear.PlatformEventId)))
+            // No orders of any status means sales haven't opened, not "everything refunded": write nothing
+            // rather than zero the year.
+            if (!orders.Any(o => o.IsForEvent(activeYear.EventSettingsId)))
             {
-                logger.LogWarning(
+                logger.LogInformation(
                     "Ticketing sync for budget year {YearId} found no orders for its event; stored actuals left untouched",
                     budgetYearId);
                 return 0;
@@ -42,7 +50,7 @@ internal sealed class TicketingBudgetService(
             using (new CultureScope("en"))
             {
                 weeklyActuals = [.. orders
-                    .Where(o => o.IsForEvent(activeYear.PlatformEventId, paidOnly: true))
+                    .Where(o => o.IsForEvent(activeYear.EventSettingsId, paidOnly: true))
                     .GroupBy(o => o.PurchasedAt.InUtc().Date.With(DateAdjusters.PreviousOrSame(IsoDayOfWeek.Monday)))
                     .Where(g => g.Key < currentWeekMonday)
                     .OrderBy(g => g.Key)

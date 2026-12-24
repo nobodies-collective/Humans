@@ -61,7 +61,7 @@ public class CampAdminControllerTests
     public async Task Roles_Definitions_OrderByPositionThenName()
     {
         var camps = Substitute.For<ICampManagement>();
-        camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026]));
+        camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo());
         var roles = Substitute.For<ICampRoleService>();
         CampRoleDefinitionInfo Definition(string name, int order, bool active) =>
             new(Guid.NewGuid(), name, "", null, 1, 1, order,
@@ -95,13 +95,17 @@ public class CampAdminControllerTests
         if (hasSeason)
             camp = camp with
             {
-                Seasons = [new CampSeasonInfo(Guid.NewGuid(), camp.Id, 2026, null,
+                Seasons = [new CampSeasonInfo(Guid.NewGuid(), camp.Id, null,
                     "Camp name", "", "en", [], CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.Yes,
                     AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { EventSettingsId = eventId, LeadUserIds = [leadId] }],
             };
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId, audit: audit);
         var ct = controller.HttpContext.RequestAborted;
-        camps.GetSettingsAsync(ct).Returns(new CampSettingsInfo(2026, []) { ActiveEventSettingsId = eventId });
+        camps.GetSettingsAsync(ct).Returns(new CampSettingsInfo
+        {
+            ActiveEventSettingsId = eventId,
+            Events = [new(eventId, "Summer Burn", 2026, true)],
+        });
         camps.GetCampsForEventAsync(eventId, ct).Returns(hasSeason ? [camp] : []);
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), ct)
             .Returns(new Dictionary<Guid, UserInfo>
@@ -115,9 +119,9 @@ public class CampAdminControllerTests
         csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(hasSeason ? 2 : 1);
         if (hasSeason)
             csv.Should().Contain("contact@example.org").And.Contain("Lead <lead@example.org>");
-        file.FileDownloadName.Should().Be("barrios-2026.csv");
+        file.FileDownloadName.Should().Be("barrios-summer-burn.csv");
         await audit.Received(1).LogAsync(CampsAuditActions.CampsExported, "Camps", Guid.Empty,
-            $"Camp contact and lead list exported for 2026: {(hasSeason ? 1 : 0)} rows", actorId);
+            $"Camp contact and lead list exported for Summer Burn: {(hasSeason ? 1 : 0)} rows", actorId);
     }
 
     [HumansFact]
@@ -522,7 +526,7 @@ public class CampAdminControllerTests
         var camps = Substitute.For<ICampManagement>();
         var roles = Substitute.For<ICampRoleService>();
         var users = Substitute.For<IUserService>();
-        camps.GetSettingsAsync().Returns(new CampSettingsInfo(2026, [2026])
+        camps.GetSettingsAsync().Returns(new CampSettingsInfo
         {
             ActiveEventSettingsId = active ? older.EventSettingsId : null,
             Events = [older, newer],

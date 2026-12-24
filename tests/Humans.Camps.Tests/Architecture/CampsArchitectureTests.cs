@@ -10,23 +10,25 @@ namespace Humans.Camps.Tests.Architecture;
 public class CampsArchitectureTests
 {
     [HumansFact]
-    public void CampInfo_Active_ReturnsLatestSeasonByYear()
+    public void CampInfo_Active_ReturnsLatestSeasonByEvent()
     {
-        // Smoke test: CampInfo.Active picks the highest-year season.
-        var season2024 = new CampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), 2024, null,
+        // Smoke test: CampInfo.Active picks the season of the latest event.
+        var season2024 = new CampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), null,
             "Camp 2024", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
             YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-            0, null, null, null, 0, null, null);
-        var season2026 = new CampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), 2026, null,
+            0, null, null, null, 0, null, null)
+        { EventSettingsId = Guid.NewGuid(), EventGateOpeningDate = new LocalDate(2024, 7, 1) };
+        var season2026 = new CampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), null,
             "Camp 2026", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
             YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-            0, null, null, null, 0, null, null);
+            0, null, null, null, 0, null, null)
+        { EventSettingsId = Guid.NewGuid(), EventGateOpeningDate = new LocalDate(2026, 7, 1) };
 
         var camp = new CampInfo(Guid.NewGuid(), "slug", "email@example.com", "+34 600 000 000",
             false, 0, [season2024, season2026]);
 
         camp.Active.Should().Be(season2026,
-            because: "Active returns the season with the highest Year");
+            because: "Active returns the season whose event opens last");
         camp.Active!.Name.Should().Be("Camp 2026");
     }
 

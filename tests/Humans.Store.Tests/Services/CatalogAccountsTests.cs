@@ -141,7 +141,7 @@ public class CatalogAccountsTests
     private static Product MakeProduct(string name, int? income = null) => new()
     {
         Id = Guid.NewGuid(),
-        Year = 2026,
+        EventSettingsId = StoreTestEvents.Active.Id,
         Name = name,
         UnitPriceEur = 10m,
         VatRatePercent = 21m,

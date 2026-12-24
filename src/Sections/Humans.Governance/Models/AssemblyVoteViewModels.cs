@@ -24,11 +24,7 @@ internal sealed class AssemblyVoteDetailViewModel
     public AssemblyBallotChoice? ChoiceToShow => SelectedChoice ?? Vote.OwnBallot?.Choice;
 }
 
-/// <summary>
-/// The ballot form partial: <paramref name="Flow"/> posts back into the assembly voting flow, with
-/// <paramref name="Submit"/> as its one large button.
-/// </summary>
-internal sealed record AssemblyBallotFormModel(AssemblyVoteDetailViewModel Detail, string Submit, bool Flow);
+internal sealed record AssemblyBallotFormModel(AssemblyVoteDetailViewModel Detail, string Submit);
 
 /// <summary><see cref="Selection"/> is the rank chosen in this row, or null when left unranked.</summary>
 internal sealed class AssemblyRankedBallotOptionRow

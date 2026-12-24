@@ -197,7 +197,6 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
             Id = Guid.NewGuid(),
             CampId = camp.Id,
             EventSettingsId = eventId,
-            Year = HumansWebApplicationFactory.ActiveEventYear,
             Name = $"{token} Camp{suffix}",
             Status = CampSeasonStatus.Active,
             CreatedAt = now,

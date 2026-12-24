@@ -4,9 +4,8 @@ using Humans.Base.Interfaces;
 namespace Humans.Tickets.Data;
 
 /// <summary>
-/// Gives each participation record written before events had ids the event of its year: the earliest by gate opening,
-/// deleted ones aside. Records of a year with no such event stay unstamped. Start-up runs it wherever rows are left
-/// to move.
+/// Gives each participation record without an event id the live event closest to its year: with one event, that one. Start-up runs
+/// it, before the year is dropped.
 /// </summary>
 internal static class EventIdsHandover
 {
@@ -14,20 +13,20 @@ internal static class EventIdsHandover
 
     // Reads Settings' events table: the one cross-section read the copy needs.
     private const string Targets = """
-        WITH year_event AS (
-            SELECT DISTINCT ON (e."Year") e."Year", e."Id", e."EventName"
-            FROM settings_events e
-            WHERE e."Status" <> 'Deleted'
-            ORDER BY e."Year", e."GateOpeningDate", e."Id"),
-        target AS (
+        WITH target AS (
             SELECT ep."Id", ep."UserId", ep."Year", y."Id" AS event_id, y."EventName"
             FROM ticket_event_participations ep
-            JOIN year_event y ON y."Year" = ep."Year"
+            CROSS JOIN LATERAL (
+                SELECT e."Id", e."EventName"
+                FROM settings_events e
+                WHERE e."Status" <> 'Deleted'
+                ORDER BY abs(e."Year" - ep."Year"), e."GateOpeningDate", e."Id"
+                LIMIT 1) y
             WHERE ep."EventSettingsId" IS NULL)
         """;
 
     internal static readonly Handover Handover = new(Key, "Tickets",
-        "Give every participation record the event of its year",
+        "Give every participation record its event",
         "Nothing: start-up runs it on every other deployment",
         $"""
         {Targets}
@@ -55,6 +54,7 @@ internal static class EventIdsHandover
             new MigrationStep("Settings", "20261112195820_RenameTablesToSectionPrefix"),
         ])
     {
+        Before = new MigrationStep("Tickets", "20261223122425_RequireParticipationEventDropYear"),
         Retired = true,
     };
 }

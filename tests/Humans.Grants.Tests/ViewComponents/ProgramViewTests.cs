@@ -46,9 +46,9 @@ public sealed class ProgramViewTests
                 UserInfo.Create(new User { Id = id, BurnerName = name }, [], [], null));
         var now = Instant.FromUtc(2027, 3, 1, 12, 0);
         var programId = Guid.NewGuid();
-        var grant = new GrantInfo(Guid.NewGuid(), programId, "Program", "Entitlement", 2027,
+        var grant = new GrantInfo(Guid.NewGuid(), programId, "Program", "Entitlement", "Event",
             Guid.NewGuid(), null, null, now, issuer, null, now, revoker, "Reason");
-        var program = new ProgramInfo(programId, "Program", "Entitlement", null, 2027, Guid.NewGuid(), "Event",
+        var program = new ProgramInfo(programId, "Program", "Entitlement", null, Guid.NewGuid(), "Event", new LocalDate(2027, 7, 1),
             GrantIssuer.Managers, null, null, GrantProgramStatus.Open,
             [first, second, missing], [grant]);
         object model = form ? ProgramFormViewModel.From(program) : new AdminProgramViewModel

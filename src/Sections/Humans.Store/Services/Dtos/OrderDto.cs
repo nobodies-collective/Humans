@@ -10,7 +10,7 @@ internal sealed record OrderDto(
     Guid? TeamId,
     OrderCounterpartyType CounterpartyType,
     string CounterpartyDisplayName,
-    int Year,
+    Guid EventSettingsId,
     OrderState State,
     string? CounterpartyName,
     string? CounterpartyVatId,
@@ -28,9 +28,6 @@ internal sealed record OrderDto(
     Instant CreatedAt)
 {
     public bool HasCheckoutAttempt { get; init; }
-
-    /// <summary>Null on orders written before orders carried an event.</summary>
-    public Guid? EventSettingsId { get; init; }
 
     public decimal PendingSettlementTotalEur => Payments
         .Where(p => p.Status == PaymentStatus.Pending && p.AmountEur > 0)
