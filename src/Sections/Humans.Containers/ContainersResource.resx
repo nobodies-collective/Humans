@@ -37,7 +37,7 @@
   <data name="Containers_DeleteConfirm" xml:space="preserve"><value>Delete container {0}?</value><comment>{0} = container name</comment></data>
   <data name="Containers_DescPlaceholder" xml:space="preserve"><value>Size, type, special requirements…</value></data>
   <data name="Containers_EditModal_Title" xml:space="preserve"><value>Edit Container</value></data>
-  <data name="Containers_Empty" xml:space="preserve"><value>No containers registered for this season yet.</value></data>
+  <data name="Containers_Empty" xml:space="preserve"><value>No containers registered yet.</value></data>
   <data name="Containers_FieldDescription" xml:space="preserve"><value>Description</value></data>
   <data name="Containers_FieldImages" xml:space="preserve"><value>Images — up to 5 (JPEG, PNG, or WebP — max 10 MB each)</value></data>
   <data name="Containers_FieldName" xml:space="preserve"><value>Name</value></data>

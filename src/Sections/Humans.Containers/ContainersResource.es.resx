@@ -48,7 +48,7 @@
     <value>Editar Contenedor</value>
   </data>
   <data name="Containers_Empty" xml:space="preserve">
-    <value>Aún no hay contenedores registrados para esta temporada.</value>
+    <value>Aún no hay contenedores registrados.</value>
   </data>
   <data name="Containers_FieldDescription" xml:space="preserve">
     <value>Descripción</value>
