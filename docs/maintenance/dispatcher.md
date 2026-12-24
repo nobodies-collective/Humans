@@ -28,7 +28,7 @@ Codex no longer reviews PRs on its own, so each PR gets one `@codex review` comm
 
 ## 2. Debt review
 
-The Codex runner opens its `codex/daily-debt/<date>` PR only when its run has finished. Start **Debt review** (`debt-review/README.md`) when all of these hold:
+The separately scheduled [nightly tech-debt sweep](nightly-debt.md) opens its `codex/daily-debt/<date>` PR only when its run has finished. Start **Debt review** (`debt-review/README.md`) when all of these hold:
 
 - an open `codex/daily-debt/*` PR exists;
 - it has no comment starting `## Debt review` and no commit with a `Review-round:` trailer (a review already owns it);

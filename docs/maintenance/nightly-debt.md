@@ -1,0 +1,22 @@
+# Nightly tech-debt sweep
+
+Do the sweep in the current T3 automation thread using its selected model. Use the thread's tools for repository work, measurement, tests, and PR delivery. Keep execution and progress in this thread. Do not start the legacy cron runner, a systemd unit, a nested Codex worker, or another agent or thread. T3 owns the schedule, execution environment, and model selection.
+
+## Prepare
+
+1. Read [AGENTS.md](../../AGENTS.md), the [debt sweep standing policy](../../.claude/skills/debt-sweep/SKILL.md), the [sweep policy](../../.codex/prompts/daily-debt.md), and the [debt ladder](../../.codex/prompts/debt-ladder.md). Use their work selection and quality rules. This job owns execution, quota checks, continuation, and publication in place of the legacy prompt's worker, wrapper, and delegation instructions.
+2. Use today's UTC date. Check for an existing PR, including closed and merged PRs, from `codex/daily-debt/YYYY-MM-DD`. If found, report it and stop. If that remote branch exists without a PR, verify its state before proceeding. Preserve existing work and never force-push it.
+3. Check quota before starting branch work. Fetch `origin/main`, start from it in a clean feature worktree per repo rules, and record the base commit, initial ledger count, and a work deadline at most 12 hours from the start.
+
+## Quota and progress
+
+Read live Codex quota before starting work and after each validated batch. Use a native account-quota tool when available. Otherwise, use a short-lived `codex app-server --stdio` process with a timeout for a read-only RPC. Send `initialize` with a client name and version, await the response, send `initialized`, then call `account/rateLimits/read` and close the probe. The probe only reads account quota.
+
+Apply `quota_stop_reason` in [run-goal.py](../../.codex/cron/run-goal.py) to the live result and current Unix time. Keep its policy state across checks. The cutoff is fixed at the first successful read and recalculated when the weekly reset changes. Post the reported weekly percentage remaining and cutoff after the first check and whenever either changes. When the check reports a stop reason, quota is unavailable, or the work deadline is reached, stop starting new batches and finish validation and publication of eligible completed work.
+
+## Work and publish
+
+1. Work actionable ledger rows first. Follow the ladder for Reforge and further discovery, using its limits and acceptance criteria. Baseline the base commit and measure the final head with Reforge. Use the defaults and reporting commands in [score-target.py](../../.codex/cron/score-target.py) and the [score configuration](../../.codex/cron/README.md#surface-score-target). Apply the ladder's per-batch measurements before committing score-motivated changes.
+2. Validate and commit each coherent batch. Continue while eligible work and quota remain and the deadline permits. Record skipped and rejected candidates with reasons. Report the `Stop: ledger drained` marker only if the ledger and configured discovery are drained.
+3. When there is substantive work to publish, post that final validation has started. Run the quiet solution build and standard suite per AGENTS.md. Once they pass, post that publication is starting, then push and open one nightly PR to `main` under `codex/daily-debt/YYYY-MM-DD`. Use the repository PR template and the cumulative report from the sweep policy. Include the ledger counts, Reforge delta and target, validation, and stop reason. Use the normal T3 PR tooling and link the PR to this thread.
+4. Report the result and PR URL, or the reason for a skip or no-change outcome, in this thread.
