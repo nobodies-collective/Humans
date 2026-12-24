@@ -56,6 +56,8 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-19.** Clearing or flagging changes neither app access nor team membership; rejecting is the only verdict that does.
 - **Consent-20.** A rejected signup cannot be cleared or rejected again.
 - **Consent-21.** Every verdict is audited with the reviewer's name.
+- **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason. The mark clears, flags, rejects and stores nothing.
+- **Consent-26.** Only an Admin sees or changes the hold list. A reviewer learns that a name matches, never what the list says, and the audit log records a change without the name.
 
 ### Personal data
 
@@ -73,6 +75,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 | Consent Admin | Reads the review queue; clears, flags and rejects |
 | Users Admin | Sees a member's review on the member's admin page |
 | Board, Admin | Everything above, and manages the legal documents |
+| Admin | Keeps the hold list |
 
 ## Negative Access Rules
 
@@ -80,6 +83,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - A member **cannot** see or sign another person's documents.
 - A member **cannot** manage documents or open the review queue.
 - A Consent Admin **cannot** manage documents.
+- A Consent Admin or the Board **cannot** open the hold list.
 - A Shifts Admin **cannot** open the review queue.
 - A Users Admin **cannot** open the review queue; they reject a signup from the member's admin page.
 
@@ -89,6 +93,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - A **version** is one revision of it, with the day it takes effect, its translations and a short summary of what changed.
 - A **consent record** is one person's signature on one version.
 - The **review** is the Consent Admin's note on a new member: pending, cleared, flagged or rejected.
+- The **hold list** is the names an Admin wants a reviewer to look at twice. The **name check** runs it and the fake-name patterns over everyone, cleared or not.
 - The **statutes** and the agent chat terms at `/Legal` are read straight from the repository. Nobody signs them here.
 
 ## Triggers
@@ -102,8 +107,8 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ## Architecture
 
-**Owning services:** `ConsentService`, `LegalDocumentSyncService`, `LegalDocumentSyncRunner`, `ConsentReviewService`, `ConsentReviewQueueService`, `ConsentReminderService`, `LegalDocumentService`
-**Owned tables:** `consent_legal_documents`, `consent_document_versions`, `consent_records`, `consent_reviews`, `consent_reminders`
+**Owning services:** `ConsentService`, `LegalDocumentSyncService`, `LegalDocumentSyncRunner`, `ConsentReviewService`, `ConsentReviewQueueService`, `ConsentReminderService`, `HoldListService`, `LegalDocumentService`
+**Owned tables:** `consent_legal_documents`, `consent_document_versions`, `consent_records`, `consent_reviews`, `consent_reminders`, `consent_hold_names`
 **Caching:** the documents in force and each person's signed versions are kept in memory; the statutes for one hour.
 
 | Public interface | Used by |

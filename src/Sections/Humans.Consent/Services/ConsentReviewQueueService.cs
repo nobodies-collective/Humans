@@ -9,6 +9,7 @@ internal sealed class ConsentReviewQueueService(
     IConsentService consentService,
     ConsentReviewService consentWrite,
     ConsentCaller consentCaller,
+    HoldListService holdList,
     ILogger<ConsentReviewQueueService> logger) : IConsentReviewQueueService
 {
     public async Task<ReviewQueueData> GetReviewQueueAsync(CancellationToken ct = default)
@@ -27,7 +28,33 @@ internal sealed class ConsentReviewQueueService(
             consentProgress[userId] = await consentService.GetConsentProgressAsync(userId, ct);
         }
 
-        return new ReviewQueueData(pending, flagged, consentProgress);
+        var screen = await holdList.GetScreenAsync(ct);
+        var concerns = new Dictionary<Guid, NameConcern>();
+        foreach (var user in flagged.Concat(pending))
+        {
+            if (screen.Check(user.FirstName, user.LastName) is { } concern)
+                concerns[user.Id] = concern;
+        }
+
+        return new ReviewQueueData(SuspiciousFirst(pending), SuspiciousFirst(flagged), consentProgress, concerns);
+
+        List<UserInfo> SuspiciousFirst(List<UserInfo> rows) => [.. rows.OrderByDescending(u => concerns.ContainsKey(u.Id))];
+    }
+
+    public async Task<IReadOnlyList<NameCheckRow>> GetNameCheckAsync(CancellationToken ct = default)
+    {
+        var screen = await holdList.GetScreenAsync(ct);
+        var reviews = await consentService.GetConsentReviewsAsync(ct);
+        var rows = new List<NameCheckRow>();
+        foreach (var user in await userService.GetAllUserInfosAsync(ct))
+        {
+            if (!user.IsActive || user.IsFake || screen.Check(user.FirstName, user.LastName) is not { } concern)
+                continue;
+            rows.Add(new NameCheckRow(user.Id, user.FullName, concern,
+                reviews.GetValueOrDefault(user.Id)?.Status, user.Profile!.CreatedAt));
+        }
+
+        return [.. rows.OrderBy(r => r.Concern).ThenByDescending(r => r.JoinedAt)];
     }
 
     // Bulk clear's eligibility is defined as "a row in the queue", so it partitions here too and the two can't
@@ -68,7 +95,8 @@ internal sealed class ConsentReviewQueueService(
                 info.LastName,
                 review.Status,
                 review.Notes,
-                profile.CreatedAt),
+                profile.CreatedAt,
+                (await holdList.GetScreenAsync(ct)).Check(info.FirstName, info.LastName)),
             progress.SignedCount,
             progress.RequiredCount);
     }
