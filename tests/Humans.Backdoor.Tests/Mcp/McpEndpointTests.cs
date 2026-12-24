@@ -56,6 +56,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     private readonly IBackdoorApiKeyService _keys = Substitute.For<IBackdoorApiKeyService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly InMemoryOAuthRepository _oauth = new();
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> _logs = new();
     private WebApplication? _app;
 
     public McpEndpointTests()
@@ -348,6 +349,21 @@ public sealed class McpEndpointTests : IAsyncDisposable
         refused.Message.Should().Contain("text");
     }
 
+    [HumansTheory]
+    [InlineData("describe_tool")]
+    [InlineData("read")]
+    [InlineData("write")]
+    public async Task Gateway_MissingToolArgument_NamesItWithoutLoggingError(string gateway)
+    {
+        await using var client = await ConnectAsync(TasksKey);
+
+        var result = await CallAsync(client, gateway);
+
+        result.IsError.Should().BeTrue();
+        ResultText(result).Should().Be($"Missing required argument 'tool' for tool '{gateway}'.");
+        _logs.Where(l => l.Level >= LogLevel.Warning).Select(l => l.Level).Should().Equal(LogLevel.Warning);
+    }
+
     [HumansFact]
     public async Task Write_Records_ReturnsMarkdownTable()
     {
@@ -587,6 +603,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
             options.AddPolicy(PolicyNames.AdminOnly, policy => policy.RequireRole(RoleNames.Admin));
             options.AddPolicy(PolicyNames.BoardOrAdmin, policy => policy.RequireRole(RoleNames.Admin, RoleNames.Board));
         });
+        builder.Logging.AddProvider(new LogCapture(_logs));
         builder.Services.AddSingleton(_keys).AddSingleton(_users);
         builder.Services.AddSingleton<IBackdoorOAuthRepository>(_oauth);
         builder.Services.AddSingleton<IClock>(NodaTime.SystemClock.Instance);
@@ -613,6 +630,23 @@ public sealed class McpEndpointTests : IAsyncDisposable
         Section.MapMcp(_app);
         await _app.StartAsync();
         return new Uri(_app.Urls.Single());
+    }
+
+    private sealed class LogCapture(System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> logs) : ILoggerProvider, ILogger
+    {
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            logs.Enqueue((logLevel, formatter(state, exception)));
+
+        public void Dispose()
+        {
+        }
     }
 
     private sealed record Tokens(string AccessToken, string RefreshToken);
