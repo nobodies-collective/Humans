@@ -18,7 +18,7 @@ skips its bump, so Last Run means the last run that left something behind.
 | Issue drain | 2026-12-23 | 2026-12-24 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-23: nightly E2E expectations, and older UI problems from the screen reviews (nobodies-collective/Humans#1484, nobodies-collective/Humans#1433). |
 | Debt review | 2026-12-23 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: nobodies-collective/Humans#1486 (14 kept, 3 repaired, 0 reverted). |
 | Questions for Peter | 2026-12-23 | 2026-12-24 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-23: upgrades work from any version with no stop versions, bounce reports are not read; year columns become required events today, rows never deleted; budget year gets linked to its event; Didit and Holded key scope left as to-dos. |
-| Debt sweep (Codex nightly) | 2026-12-22 | 2026-12-23 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
+| Debt sweep (Codex nightly) | 2026-12-24 | 2026-12-25 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
 | Prod triage | — | — | Every 6 hours | [`prod-triage.md`](../maintenance/prod-triage.md); production logs through the Humans MCP server. Files issues, opens no PR, so never bumps this row. |
 | Flaky tests | — | 2026-12-21 | Weekly (Mon) | [`flaky-tests.md`](../maintenance/flaky-tests.md); report in the open `flaky-tests` tracker issue. First run pending. |
 | Section docs trim | — | 2026-12-27 | Weekly (Sun) | [`section-docs.md`](../maintenance/section-docs.md); first run pending. |
