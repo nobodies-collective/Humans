@@ -12,6 +12,7 @@ internal sealed class UsersDemoStory(
     IUserManagement users,
     HumanLifecycleService lifecycle,
     AccountDeletionService deletion,
+    LegalNameService legalNames,
     IClock clock) : IDemoStory
 {
     private const string KeyPrefix = "users:state:";
@@ -21,7 +22,7 @@ internal sealed class UsersDemoStory(
 
     public async Task TellAsync(IDemoWorld world, CancellationToken ct)
     {
-        foreach (var state in new[] { "suspended", "deletion" })
+        foreach (var state in new[] { "suspended", "deletion", "name-change", "name-fix" })
             await world.EnsureAsync($"{KeyPrefix}{state}",
                 async (id, token) => (await users.GetRawUserInfoAsync(id, token)) is { IsTombstone: false },
                 (id, token) => CreateAsync(id, state, world, token), ct);
@@ -74,6 +75,10 @@ internal sealed class UsersDemoStory(
             if (!result.Success)
                 throw new InvalidOperationException($"Could not request {name}'s deletion: {result.ErrorKey}");
         }
+        else if (string.Equals(state, "name-change", StringComparison.Ordinal))
+            await legalNames.SaveRequestAsync(id, "Demo", "Renamed", ct);
+        else if (string.Equals(state, "name-fix", StringComparison.Ordinal))
+            await legalNames.AskForFixAsync(id, world.ActorUserId, ct);
         return id;
     }
 }

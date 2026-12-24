@@ -1,0 +1,45 @@
+@model Humans.Users.Models.LegalNamesViewModel
+@{
+    ViewData["Title"] = "Legal names";
+}
+
+<page-header title="Legal names" />
+
+<p>
+    A legal name locks once a consent reviewer clears the human. After that a change needs your approval here, and so
+    does a name you asked someone to fix.
+</p>
+
+@{
+    var table = TableModel.For(Model.Rows)
+        .Human("Human", r => r.Review.UserId, HumanLink.Admin)
+        .Column("Legal name now", r => r.CurrentName)
+        .Column("Status", r => r.Review.FixAsked
+            ? (r.NeedsReviewer ? $"Changed, was {r.Review.FirstName} {r.Review.LastName}" : "Asked to fix it, not changed yet")
+            : $"Change to {r.Review.FirstName} {r.Review.LastName}")
+        .Column("Since", r => r.Review.CreatedAt, c => c.Date())
+        .Template("Actions", @<text>
+            <div class="d-flex gap-2">
+                <form asp-action="Approve" asp-route-reviewId="@item.Review.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="shownName" value="@item.CurrentName" />
+                    <button type="submit" class="btn btn-sm btn-outline-primary">@(item.Review.FixAsked ? "Accept this name" : "Approve")</button>
+                </form>
+                @if (!item.Review.FixAsked)
+                {
+                    <form asp-action="Decline" asp-route-reviewId="@item.Review.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                data-confirm="Decline this change and tell the human?">Decline</button>
+                    </form>
+                }
+            </div>
+        </text>)
+        .Empty("No legal names are waiting.")
+        .Build();
+}
+<partial name="_Table" model="table" />
+
+<a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary mt-3">
+    <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Back to Admin
+</a>

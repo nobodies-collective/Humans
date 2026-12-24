@@ -59,7 +59,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             _storageUserService,
             _pictureStorage);
         _editor = new ProfileEditorService(
-            _userService, _contactFields,
+            _userService, _contactFields, TestLegalNames.Create(_userRepository, _userService),
             NullLogger<ProfileEditorService>.Instance);
 
         _userService.StubGetUserInfosFromContext(Db);
@@ -87,7 +87,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             Substitute.For<ITeamService>(), Substitute.For<ISystemRoleService>(),
             TestUsersCaller.Create(new FakeCurrentUserContext()), Substitute.For<IUserInfoSliceRefresher>(), Clock, NullLogger<ContactFieldService>.Instance,
             Substitute.For<IStringLocalizer<UsersResource>>().AddFormatting());
-        var editor = new ProfileEditorService(_userService, contacts, NullLogger<ProfileEditorService>.Instance);
+        var editor = new ProfileEditorService(_userService, contacts, TestLegalNames.Create(_userRepository, _userService), NullLogger<ProfileEditorService>.Instance);
         _userService.SaveProfileLanguagesAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<ProfileLanguageInfo>>(), Arg.Any<CancellationToken>())
             .Returns(call => _storageUserService.SaveProfileLanguagesAsync(call.Arg<Guid>(),
                 call.Arg<IReadOnlyList<ProfileLanguageInfo>>(), call.Arg<CancellationToken>()));
@@ -901,7 +901,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         try
         {
             await historyReached.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
-            var secondEditor = new ProfileEditorService(_userService, _contactFields, NullLogger<ProfileEditorService>.Instance);
+            var secondEditor = new ProfileEditorService(_userService, _contactFields, TestLegalNames.Create(_userRepository, _userService), NullLogger<ProfileEditorService>.Instance);
             var second = secondEditor.SaveProfileAsync(userId, MakeRequest() with
             {
                 NoPriorBurnExperience = false,

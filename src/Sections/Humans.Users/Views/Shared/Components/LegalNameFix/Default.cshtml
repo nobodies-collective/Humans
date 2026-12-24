@@ -1,0 +1,25 @@
+@model Humans.Users.Models.LegalNameFixViewModel
+
+<div class="card mb-4">
+    <div class="card-header">Legal name doesn't look right?</div>
+    <div class="card-body">
+        @if (Model.Asked)
+        {
+            <p class="mb-0">
+                They were asked to fix it, and it is unlocked until someone accepts it on
+                <a asp-controller="UsersAdminLegalNames" asp-action="Index">Legal names</a>.
+            </p>
+        }
+        else
+        {
+            <p>This sends them an email and a notification asking them to correct it. If the name is locked, it unlocks.</p>
+            <form asp-controller="UsersAdminLegalNames" asp-action="AskForFix" asp-route-userId="@Model.UserId" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-primary"
+                        data-confirm="Unlock this legal name and email the human to fix it?">
+                    Ask them to fix it
+                </button>
+            </form>
+        }
+    </div>
+</div>

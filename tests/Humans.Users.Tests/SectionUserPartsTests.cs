@@ -16,6 +16,7 @@ public sealed class SectionUserPartsTests
         [
             UserPartSlots.BoardVoteApplicant,
             UserPartSlots.ConsentReviewApplicant,
+            UserPartSlots.ConsentReviewApplicant,
         ]);
     }
 }

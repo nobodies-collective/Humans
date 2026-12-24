@@ -167,6 +167,8 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         // NormalizedEmail is a being-removed shadow column (HUM0010 forbids the C# property).
         ctx.Entry(user).Property("NormalizedEmail").CurrentValue = tombstoneAddress.ToUpperInvariant();
 
+        await RemoveLegalNameReviewAsync(ctx, sourceUserId, ct);
+
         user.HighContrast = null;
         user.PhoneNumber = null;
         user.PhoneNumberConfirmed = false;
@@ -450,6 +452,7 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var profile = await ctx.Profiles.FirstOrDefaultAsync(p => p.UserId == userId, ct);
+        await RemoveLegalNameReviewAsync(ctx, userId, ct);
 
         if (profile is not null)
         {
@@ -793,6 +796,47 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         await ctx.SaveChangesAsync(ct);
         return true;
     }
+
+    public Task<LegalNameReview?> GetLegalNameReviewAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.LegalNameReviews.AsNoTracking().FirstOrDefaultAsync(r => r.UserId == userId, ct), ct);
+
+    public Task<LegalNameReview?> GetLegalNameReviewByIdAsync(Guid reviewId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.LegalNameReviews.AsNoTracking().FirstOrDefaultAsync(r => r.Id == reviewId, ct), ct);
+
+    public async Task<IReadOnlyList<LegalNameReview>> GetLegalNameReviewsAsync(CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.LegalNameReviews.AsNoTracking().ToListAsync(ct), ct);
+
+    public async Task ReplaceLegalNameReviewAsync(LegalNameReview review, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        await RemoveLegalNameReviewAsync(ctx, review.UserId, ct);
+        ctx.LegalNameReviews.Add(review);
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<bool> CloseLegalNameReviewAsync(Guid reviewId, bool applyName, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var review = await ctx.LegalNameReviews.FirstOrDefaultAsync(r => r.Id == reviewId, ct);
+        if (review is null)
+            return false;
+
+        if (applyName)
+        {
+            var user = await ctx.Users.FindAsync([review.UserId], ct);
+            if (user is null)
+                return false;
+            user.FirstName = review.FirstName;
+            user.LastName = review.LastName;
+        }
+
+        ctx.LegalNameReviews.Remove(review);
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
+    private static async Task RemoveLegalNameReviewAsync(UsersDbContext ctx, Guid userId, CancellationToken ct) =>
+        ctx.LegalNameReviews.RemoveRange(await ctx.LegalNameReviews.Where(r => r.UserId == userId).ToListAsync(ct));
 
     public async Task ReassignUserEmailsToUserAsync(
         Guid sourceUserId, Guid targetUserId, Instant updatedAt,

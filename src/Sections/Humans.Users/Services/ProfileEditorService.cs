@@ -7,11 +7,13 @@ namespace Humans.Users.Services;
 internal sealed class ProfileEditorService(
     IUserManagement userService,
     IContactFieldService contactFieldService,
+    LegalNameService legalNames,
     ILogger<ProfileEditorService> logger) : IProfileEditorService
 {
     /// <summary>Refusal key for a CV payload with no entries and no "no prior experience" tick.</summary>
     internal const string BurnerCvRequiredErrorKey = "Users_Profile_BurnerCVRequired";
     internal const string InvalidLocationErrorKey = "Users_Profile_InvalidLocation";
+    internal const string LegalNameLockedErrorKey = "Users_LegalName_LockedError";
 
     private const int MaxProfilePictureUploadBytes = 20 * 1024 * 1024;
     private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -68,6 +70,9 @@ internal sealed class ProfileEditorService(
             return new(false);
         }
         userId = person.Id;
+
+        if (!LegalNameService.IsName(person, request.FirstName, request.LastName) && await legalNames.IsLockedAsync(person, ct))
+            return Refuse(new(false, ErrorKey: LegalNameLockedErrorKey));
 
         var picture = PreparePicture(request);
         if (picture.ErrorKey is { } pictureError)

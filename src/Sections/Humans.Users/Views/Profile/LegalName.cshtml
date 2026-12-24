@@ -1,0 +1,48 @@
+@model Humans.Users.Models.LegalNameChangeViewModel
+@{
+    ViewData["Title"] = Localizer["Users_LegalName_Title"].Value;
+}
+
+@section Crumbs {
+    <a asp-action="Index">@SharedLocalizer["Nav_MyProfile"]</a>
+    <a asp-action="Edit">@Localizer["Users_ProfileEdit_Title"]</a>
+    <span>@Localizer["Users_LegalName_Title"]</span>
+}
+
+<div class="row">
+    <div class="col-12 mw-720">
+        <page-header title="@(Localizer["Users_LegalName_Title"].Value)" />
+
+        <p>@Localizer["Users_LegalName_Current"] <strong>@Model.CurrentName</strong></p>
+        @if (Model.RequestedName is not null)
+        {
+            <div class="alert alert-info" role="status">
+                @Localizer["Users_LegalName_Pending", Model.RequestedName]
+            </div>
+        }
+        else
+        {
+            <p>@Localizer["Users_LegalName_Intro"]</p>
+        }
+
+        <form asp-action="LegalName" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label asp-for="FirstName" class="form-label">@Localizer["Users_Profile_LegalFirstNames"]</label>
+                <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
+                <span asp-validation-for="FirstName" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="LastName" class="form-label">@Localizer["Users_Profile_LegalLastNames"]</label>
+                <input asp-for="LastName" class="form-control" autocomplete="family-name" />
+                <span asp-validation-for="LastName" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">@Localizer["Users_LegalName_Send"]</button>
+            <a asp-action="Edit" class="btn btn-link">@SharedLocalizer["Common_Cancel"]</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

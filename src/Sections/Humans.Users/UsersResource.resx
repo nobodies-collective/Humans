@@ -527,4 +527,23 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Sample team</value>
   </data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Change your legal name</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>Your legal name is</value></data>
+  <data name="Users_LegalName_Intro" xml:space="preserve"><value>Your legal name has been checked, so you can't edit it yourself. Send us the new one and we'll look at it.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>You asked to change it to {0}. Someone will check it. If you send another name, it replaces this request.</value></data>
+  <data name="Users_LegalName_Send" xml:space="preserve"><value>Send request</value></data>
+  <data name="Users_LegalName_Sent" xml:space="preserve"><value>Request sent</value></data>
+  <data name="Users_LegalName_Locked" xml:space="preserve"><value>This name has been checked and is locked.</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Your legal name is locked. Use the link below it to ask for a change.</value></data>
+  <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Your legal name was changed</value></data>
+  <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>We approved the change you asked for.</value></data>
+  <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>Your legal name change was declined</value></data>
+  <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Your legal name stays as it was.</value></data>
+  <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Your legal name needs fixing</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID.</value></data>
+  <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Your legal name needs fixing&lt;/h2&gt;
+&lt;p&gt;Hi {0},&lt;/p&gt;
+&lt;p&gt;Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Edit your profile&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

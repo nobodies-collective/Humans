@@ -5,6 +5,7 @@ using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Humans.Base.Extensions;
+using Humans.Users.Tests.Infrastructure;
 using Humans.Users.Controllers;
 using Humans.Users.Services;
 using Humans.Users.Data.Repositories;
@@ -77,6 +78,7 @@ public class ProfileControllerEditTests
             localizer,
             sharedLocalizer,
             _consentService,
+            TestLegalNames.Create(_userRepository, _userService),
             new MedicalConditionsService(_userRepository, _userService, Substitute.For<IAuditLogService>(), TestUsersCaller.Create(new FakeCurrentUserContext())));
 
         var identity = new ClaimsIdentity([

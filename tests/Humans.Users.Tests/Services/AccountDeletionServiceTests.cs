@@ -14,6 +14,7 @@ using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Users.Contracts;
+using Humans.Users.Data.Repositories;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -109,7 +110,8 @@ public class AccountDeletionServiceTests
         var notices = Substitute.For<INotificationEmitter>();
         var lifecycle = new HumanLifecycleService(_userService, notices, Substitute.For<INotificationAutoResolve>(),
             _auditLogService, TestUsersCaller.Create(Caller), NullLogger<HumanLifecycleService>.Instance);
-        var story = new UsersDemoStory(provisioning, _userEmailService, profiles, _userService, lifecycle, _service, _clock);
+        var story = new UsersDemoStory(provisioning, _userEmailService, profiles, _userService, lifecycle, _service,
+            TestLegalNames.Create(Substitute.For<IUserRepository>(), _userService), _clock);
         var world = Substitute.For<IDemoWorld>();
         var actor = Guid.NewGuid();
         world.ActorUserId.Returns(actor);
@@ -143,7 +145,7 @@ public class AccountDeletionServiceTests
         await story.TellAsync(world, CancellationToken.None);
         await story.TellAsync(world, CancellationToken.None);
 
-        people.Should().HaveCount(2);
+        people.Should().HaveCount(4);
         made.Values.Should().BeEquivalentTo(people.Keys);
         people[made["users:state:suspended"]].IsSuspended.Should().BeTrue();
         people[made["users:state:deletion"]].IsDeletionPending.Should().BeTrue();

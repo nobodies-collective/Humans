@@ -23,7 +23,7 @@ namespace Humans.Web.Tests.Authorization;
 public sealed class BoardReadsEverythingTests : IDisposable
 {
     /// <summary>
-    /// Writes Board makes by design (Governance, workgroups, legal documents), the onboarding review queue (left as it
+    /// Writes Board makes by design (Governance, workgroups, legal documents, legal name changes), the onboarding review queue (left as it
     /// stands until it is retired), audited reveals that hand out data and change nothing, and the read-only sync
     /// preview. Preapprovals' and Grants' class gates admit Board to read; their per-program checks deny Board every
     /// write (their own tests prove that).
@@ -44,6 +44,7 @@ public sealed class BoardReadsEverythingTests : IDisposable
         "GoogleController.SyncPreview",
         "GrantsAdminController",
         "PreapprovalsAdminController",
+        "UsersAdminLegalNamesController",
     };
 
     private readonly ServiceProvider _serviceProvider;

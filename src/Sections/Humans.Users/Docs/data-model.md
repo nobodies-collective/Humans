@@ -156,6 +156,20 @@ One address of an erased account, with nothing that ties it back to the account.
 
 Confirmed addresses and the old `users.Email` value are recorded. Unconfirmed addresses, `@nobodies.team` mailboxes, `.local` addresses and those of fake accounts are not.
 
+## LegalNameReview
+
+The one open question about a person's legal name. The row goes once a reviewer settles it; the audit log keeps the history.
+
+**Table:** `user_legal_name_reviews`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | PK; a new request gets a new one, so a reviewer never approves a name they did not see |
+| UserId | Guid | FK → User (Cascade); unique |
+| FixAsked | bool | True when a reviewer asked for a fix, which unlocks the name; false for a member's request |
+| FirstName, LastName | string (100) | The requested name, or the name that needs fixing |
+| CreatedAt | Instant | |
+
 ## AccountMergeRequest
 
 Old merge requests, from when an admin had to approve a merge. Nothing creates new rows.
