@@ -30,6 +30,7 @@ public class TicketingBudgetServiceTests
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 11, 9, 0)); // Wed 11 Mar 2026
 
     private readonly Guid _yearId = Guid.NewGuid();
+    private readonly Guid _eventId = Guid.NewGuid();
 
     [HumansFact]
     public void Section_ScopedDi_ResolvesTicketingJob()
@@ -48,7 +49,7 @@ public class TicketingBudgetServiceTests
     public TicketingBudgetServiceTests()
     {
         _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(
-            new BudgetYearDetail(_yearId, "2026", "2026", BudgetYearStatus.Active, false, []));
+            new BudgetYearDetail(_yearId, "2026", "2026", BudgetYearStatus.Active, false, [], _eventId));
     }
 
     private TicketingBudgetService CreateSut() =>
@@ -318,14 +319,13 @@ public class TicketingBudgetServiceTests
     }
 
     [HumansFact]
-    public async Task SyncActualsAsync_NoOrders_WritesNothing()
+    public async Task SyncActualsAsync_NoOrdersForEvent_WritesNothing()
     {
-        // Only another event's orders: the year's event has none (moved platform event id / missing state).
         _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TicketOrderInfo>
             {
                 BuildOrder(Instant.FromUtc(2026, 3, 3, 10, 0), 100m, 2m, 1m, TicketAttendeeStatus.Valid)
-                    with { IsCurrentEvent = false, },
+                    with { EventSettingsId = Guid.NewGuid(), },
             });
 
         var result = await CreateSut().SyncActualsAsync(_yearId);
@@ -335,21 +335,28 @@ public class TicketingBudgetServiceTests
             default, default!);
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task SyncActualsAsync_CheckoutEvent_CountsOnlyItsPaidOrders(bool configured)
+    [HumansFact]
+    public async Task SyncActualsAsync_YearWithoutEvent_WritesNothing()
     {
-        var eventId = Guid.NewGuid();
-        if (configured)
-            _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(
-                new BudgetYearDetail(_yearId, "2027", "2027", BudgetYearStatus.Active, false, [], eventId.ToString()));
+        _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(
+            new BudgetYearDetail(_yearId, "2026", "2026", BudgetYearStatus.Active, false, []));
+        var order = BuildOrder(Instant.FromUtc(2026, 3, 3, 10, 0), 100m, 2m, 1m, TicketAttendeeStatus.Valid);
+        _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
+            .Returns(new List<TicketOrderInfo> { order, order with { EventSettingsId = null } });
+
+        (await CreateSut().SyncActualsAsync(_yearId)).Should().Be(0);
+
+        await _budgetService.DidNotReceiveWithAnyArgs().SyncTicketingActualsAsync(default, default!);
+    }
+
+    [HumansFact]
+    public async Task SyncActualsAsync_CheckoutEvent_CountsOnlyItsPaidOrders()
+    {
         var at = Instant.FromUtc(2026, 3, 3, 10, 0);
         _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TicketOrderInfo>
             {
-                // Last year's mirror stops being current once the active event sells through checkout.
-                BuildOrder(at, 999m, 9m, 9m, TicketAttendeeStatus.Valid) with { IsCurrentEvent = false },
+                BuildOrder(at, 999m, 9m, 9m, TicketAttendeeStatus.Valid) with { EventSettingsId = Guid.NewGuid() },
                 Checkout(BuildOrder(at, 220m, 4m, null, TicketAttendeeStatus.Valid, TicketAttendeeStatus.Void)),
                 Checkout(BuildOrder(at, 0m, 4m, null, TicketPaymentStatus.Refunded, TicketAttendeeStatus.Valid)),
                 Checkout(BuildOrder(at, 225m, null, null, TicketPaymentStatus.Pending)),
@@ -371,8 +378,6 @@ public class TicketingBudgetServiceTests
 
         TicketOrderInfo Checkout(TicketOrderInfo order) => order with
         {
-            VendorEventId = eventId.ToString(),
-            IsCurrentEvent = true,
             IsCheckout = true,
         };
     }
@@ -417,33 +422,9 @@ public class TicketingBudgetServiceTests
         _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TicketOrderInfo>
             {
-                BuildOrder(purchasedAt, 100m, 2m, 1m, TicketAttendeeStatus.Valid),
-                BuildOrder(purchasedAt, 999m, 10m, 5m, TicketAttendeeStatus.Valid) with { IsCurrentEvent = false },
-            });
-
-        List<TicketingWeeklyActualsInput>? capturedActuals = null;
-        _budgetService.SyncTicketingActualsAsync(
-                Arg.Any<Guid>(),
-                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = [.. a]),
-                Arg.Any<CancellationToken>())
-            .Returns(1);
-
-        await CreateSut().SyncActualsAsync(_yearId);
-
-        capturedActuals.Should().ContainSingle().Which.Revenue.Should().Be(100m);
-    }
-
-    [HumansFact]
-    public async Task SyncActualsAsync_ConfiguredVendorEvent_CountsOnlyThatEventsOrders()
-    {
-        _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(
-            new BudgetYearDetail(_yearId, "2026", "2026", BudgetYearStatus.Active, false, [], PlatformEventId: "event-2026"));
-        var purchasedAt = Instant.FromUtc(2026, 3, 3, 10, 0);
-        _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
-            .Returns(new List<TicketOrderInfo>
-            {
-                BuildOrder(purchasedAt, 100m, 2m, 1m, TicketAttendeeStatus.Valid) with { VendorEventId = "event-2026", IsCurrentEvent = false },
-                BuildOrder(purchasedAt, 999m, 10m, 5m, TicketAttendeeStatus.Valid) with { VendorEventId = "event-2025", IsCurrentEvent = true },
+                // The event need not be the current one: a past year still counts its own orders.
+                BuildOrder(purchasedAt, 100m, 2m, 1m, TicketAttendeeStatus.Valid) with { IsCurrentEvent = false },
+                BuildOrder(purchasedAt, 999m, 10m, 5m, TicketAttendeeStatus.Valid) with { EventSettingsId = Guid.NewGuid() },
             });
 
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
@@ -495,7 +476,7 @@ public class TicketingBudgetServiceTests
             refreshProjections: true);
     }
 
-    private static TicketOrderInfo BuildOrder(
+    private TicketOrderInfo BuildOrder(
         Instant purchasedAt,
         decimal totalAmount,
         decimal? stripeFee,
@@ -511,7 +492,7 @@ public class TicketingBudgetServiceTests
             attendeeStatuses);
     }
 
-    private static TicketOrderInfo BuildOrder(
+    private TicketOrderInfo BuildOrder(
         Instant purchasedAt,
         decimal totalAmount,
         decimal? stripeFee,
@@ -524,7 +505,7 @@ public class TicketingBudgetServiceTests
             BuyerEmail: null,
             TotalAmount: totalAmount,
             PaymentStatus: paymentStatus,
-            VendorEventId: "event",
+            EventSettingsId: _eventId,
             PurchasedAt: purchasedAt,
             MatchedUserId: null,
             IsCurrentEvent: true,

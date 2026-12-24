@@ -395,9 +395,6 @@
   <data name="Governance_Votes_TranslationNotice" xml:space="preserve">
     <value>Dies wird als Übersetzung angezeigt. Der Text in {0} ist die verbindliche Version.</value>
   </data>
-  <data name="Governance_Votes_YourBallotHeading" xml:space="preserve">
-    <value>Gib deine Stimme ab</value>
-  </data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve">
     <value>Ja</value>
   </data>
@@ -428,9 +425,6 @@
   <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>Keine Kandidaturen bei dieser Wahl. Der Vorstand fügt sie vor Beginn der Abstimmung hinzu.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Ohne Rang</value>
-  </data>
-  <data name="Governance_Votes_Submit" xml:space="preserve">
-    <value>Stimme abgeben</value>
   </data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve">
     <value>Diese Abstimmung wählt 1 Person.</value>

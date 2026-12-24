@@ -116,7 +116,7 @@ const signals: Record<string, Signal> = {
   'GrantsAdmin/Edit': control('input[name=Name]', 'Screen entitlement'),
   'StoreAdmin/Edit': control('input[name=Name]', 'Screen bottle'),
   'Store/Order': shows('Barrio 1'),
-  'BudgetAdmin/YearDetail': shows('Demo Budget'),
+  'BudgetAdmin/YearDetail': shows('Demo Build Crew'),
   'BudgetAdmin/CategoryDetail': heading('Demo Build Crew'),
   'Budget/CategoryDetail': heading('Demo Build Crew'),
   'Holded/Entry': shows('Screen supplies'),

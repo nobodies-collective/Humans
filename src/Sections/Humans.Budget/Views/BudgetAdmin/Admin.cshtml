@@ -1,4 +1,4 @@
-@model IReadOnlyList<Humans.Budget.Services.BudgetYearSummarySnapshot>
+@model Humans.Budget.Models.BudgetYearsViewModel
 @{
     ViewData["Title"] = "Budget admin";
 }
@@ -18,12 +18,14 @@
         <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="CreateYear" method="post" class="row g-3 align-items-end">
             @Html.AntiForgeryToken()
             <div class="col-auto">
-                <label for="budgetadmin-year-new" class="form-label">Year Identifier</label>
-                <input id="budgetadmin-year-new" type="text" name="year" class="form-control" placeholder="e.g. 2026" required />
-            </div>
-            <div class="col-auto">
-                <label for="budgetadmin-name-new" class="form-label">Name</label>
-                <input id="budgetadmin-name-new" type="text" name="name" class="form-control" size="30" placeholder="e.g. Budget 2026" required />
+                <label for="budgetadmin-event-new" class="form-label">Event</label>
+                <select id="budgetadmin-event-new" name="eventSettingsId" class="form-select" required>
+                    <option value="">Choose an event</option>
+                    @foreach (var e in Model.Choices(null))
+                    {
+                        <option value="@e.Id">@e.EventName</option>
+                    }
+                </select>
             </div>
             <div class="col-auto">
                 <button type="submit" class="btn btn-primary">
@@ -34,7 +36,7 @@
     </div>
 </div>
 
-@if (!Model.Any())
+@if (!Model.Years.Any())
 {
     <div class="card">
         <div class="card-body text-center py-4 text-muted">
@@ -43,7 +45,7 @@
     </div>
 }
 
-@foreach (var budgetYear in Model.OrderByDescending(y => y.Year, StringComparer.Ordinal))
+@foreach (var budgetYear in Model.Years.OrderByDescending(y => y.Year, StringComparer.Ordinal))
 {
     var yearEditId = $"year-edit-{budgetYear.Id.ToString("N")}";
     var yearGroupsId = $"year-groups-{budgetYear.Id.ToString("N")}";
@@ -53,6 +55,10 @@
             <div>
                 <h2 class="card-title h6 mb-0 d-inline">@budgetYear.Name</h2>
                 <status-badge value="@budgetYear.Status" class="ms-2" />
+                @if (budgetYear.EventSettingsId is null)
+                {
+                    <span class="text-danger small ms-1">No event chosen, so ticket sales don't count</span>
+                }
                 @if (budgetYear.IsArchived)
                 {
                     <span class="badge bg-secondary ms-1">Archived</span>
@@ -127,16 +133,14 @@
                     <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateYear" asp-route-id="@budgetYear.Id" method="post" class="row g-2 align-items-end p-3 rounded">
                         @Html.AntiForgeryToken()
                         <div class="col-auto">
-                            <label for="budgetadmin-year-@budgetYear.Id.ToString("N")" class="form-label form-label-sm">Year Identifier</label>
-                            <input id="budgetadmin-year-@budgetYear.Id.ToString("N")" type="text" name="year" class="form-control form-control-sm" value="@budgetYear.Year" required />
-                        </div>
-                        <div class="col-auto">
-                            <label for="budgetadmin-name-@budgetYear.Id.ToString("N")" class="form-label form-label-sm">Name</label>
-                            <input id="budgetadmin-name-@budgetYear.Id.ToString("N")" type="text" name="name" size="30" class="form-control form-control-sm" value="@budgetYear.Name" required />
-                        </div>
-                        <div class="col-auto">
-                            <label for="budgetadmin-platform-event-id-@budgetYear.Id.ToString("N")" class="form-label form-label-sm">Ticketing platform event ID</label>
-                            <input id="budgetadmin-platform-event-id-@budgetYear.Id.ToString("N")" type="text" name="platformEventId" size="30" class="form-control form-control-sm" value="@budgetYear.PlatformEventId" maxlength="256" placeholder="blank = current event" />
+                            <label for="budgetadmin-event-@budgetYear.Id.ToString("N")" class="form-label form-label-sm">Event</label>
+                            <select id="budgetadmin-event-@budgetYear.Id.ToString("N")" name="eventSettingsId" class="form-select form-select-sm" required>
+                                <option value="">Choose an event</option>
+                                @foreach (var e in Model.Choices(budgetYear.EventSettingsId))
+                                {
+                                    <option value="@e.Id" selected="@(e.Id == budgetYear.EventSettingsId)">@e.EventName</option>
+                                }
+                            </select>
                         </div>
                         <div class="col-auto">
                             <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>

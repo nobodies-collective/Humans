@@ -46,7 +46,7 @@ internal static class CheckoutOrderProjection
         BuyerEmail: order.BuyerEmail,
         TotalAmount: Euros(order.TotalMinor - ReturnedMinor(order)),
         PaymentStatus: PaymentStatus(order),
-        VendorEventId: eventSettingsId.ToString(),
+        EventSettingsId: eventSettingsId,
         PurchasedAt: PurchasedAt(order),
         MatchedUserId: order.BuyerUserId,
         IsCurrentEvent: eventSettingsId == activeEventId,
