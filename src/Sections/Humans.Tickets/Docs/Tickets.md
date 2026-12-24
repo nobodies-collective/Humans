@@ -88,7 +88,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-41.** Only paid orders count in the sales totals. Refunded orders appear in the accountant's report with what went back and the fees we still paid.
 - **Tickets-42.** Money taken on a payment platform is compared with Humans' orders every day, and a difference is mailed to the ticketing team until it is settled.
 - **Tickets-44.** The attendance forecast gains one day a night while an event sells, and a past day never changes, whatever model comes later.
-- **Tickets-45.** Anyone with its link sees the forecast's expected range. Tickets sold are never public: only people who may read ticket administration see them beside it.
+- **Tickets-45.** Anyone with its link sees the forecast's expected range, rounded to hundreds. Tickets sold are never public: only people who may read ticket administration see them beside it.
 
 ## Actors & Roles
 

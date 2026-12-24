@@ -197,14 +197,16 @@ public sealed class TicketForecastServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetByLink_LeavesOutTicketsSold()
+    public async Task GetByLink_HidesTicketsSold()
     {
         Sell(5);
+        UseModel("one", new ForecastRange(829, 2137));
         await NewService().TakeSnapshotsAsync();
         var admin = await HistoryAsync();
 
-        (await NewService().GetByLinkAsync(admin.Forecast.Id))!.Days.Should().OnlyContain(d => d.Sold == null);
-        admin.Latest.Sold.Should().Be(5);
+        (await NewService().GetByLinkAsync(admin.Forecast.Id))!.Days.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new { Low = 800, High = 2100, Sold = (int?)null });
+        admin.Latest.Should().BeEquivalentTo(new { Low = 829, High = 2137, Sold = 5 });
     }
 
     [HumansFact]

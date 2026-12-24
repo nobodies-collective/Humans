@@ -36,13 +36,13 @@ internal sealed class TicketForecastService(
         return taken;
     }
 
-    /// <summary>For anyone with the link, so without the tickets sold. Null when the link names no forecast, or its event was deleted.</summary>
+    /// <summary>For anyone with the link, so without the tickets sold and rounded to hundreds. Null when the link names no forecast, or its event was deleted.</summary>
     public async Task<ForecastHistory?> GetByLinkAsync(Guid forecastId, CancellationToken ct = default) =>
-        await repository.GetAsync(forecastId, ct) is { } forecast ? await HistoryAsync(forecast, withSold: false, ct) : null;
+        await repository.GetAsync(forecastId, ct) is { } forecast ? await HistoryAsync(forecast, forPublic: true, ct) : null;
 
     /// <summary>With the tickets sold, which only ticket administrators may see. Null until the event has its first day.</summary>
     public async Task<ForecastHistory?> GetForEventAsync(Guid eventSettingsId, CancellationToken ct = default) =>
-        await repository.GetForEventAsync(eventSettingsId, ct) is { } forecast ? await HistoryAsync(forecast, withSold: true, ct) : null;
+        await repository.GetForEventAsync(eventSettingsId, ct) is { } forecast ? await HistoryAsync(forecast, forPublic: false, ct) : null;
 
     /// <summary>True when an event with a forecast gets no more days, so its range can no longer be set.</summary>
     public async Task<bool> HasEndedAsync(TicketingSettings ticketing, CancellationToken ct = default) =>
@@ -122,7 +122,7 @@ internal sealed class TicketForecastService(
         };
     }
 
-    private async Task<ForecastHistory?> HistoryAsync(TicketForecast forecast, bool withSold, CancellationToken ct)
+    private async Task<ForecastHistory?> HistoryAsync(TicketForecast forecast, bool forPublic, CancellationToken ct)
     {
         if (await settings.GetEventSettingsByIdAsync(forecast.EventSettingsId, ct) is not { } eventInfo
             || eventInfo.Status == EventSettingsStatus.Deleted)
@@ -130,8 +130,13 @@ internal sealed class TicketForecastService(
         return new ForecastHistory(
             forecast, eventInfo.EventName, eventInfo.GateOpeningDate,
             [.. (await repository.GetSnapshotsAsync(forecast.EventSettingsId, ct)).OrderBy(s => s.Date)
-                .Select(s => new ForecastDay(s.Date, s.Low, s.High, s.ModelKey, withSold ? s.Sold : null))]);
+                .Select(s => forPublic
+                    ? new ForecastDay(s.Date, Hundreds(s.Low), Hundreds(s.High), s.ModelKey, null)
+                    : new ForecastDay(s.Date, s.Low, s.High, s.ModelKey, s.Sold))]);
     }
+
+    // The formula is public, so an exact range would give the tickets sold away.
+    private static int Hundreds(int people) => (int)Math.Round(people / 100.0, MidpointRounding.AwayFromZero) * 100;
 }
 
 /// <summary>An event's forecast with every day it has, oldest first and never empty.</summary>
