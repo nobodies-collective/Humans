@@ -57,7 +57,7 @@ internal sealed class UsersAdminLegalNamesController(
     public async Task<IActionResult> AskForFix(Guid userId)
     {
         if (await legalNames.AskForFixAsync(userId))
-            SetSuccess("Asked them to fix their legal name. The name is unlocked until someone accepts it.");
+            SetSuccess("Asked them to fix their legal name.");
         else
             SetInfo("They were already asked, or have no legal name to fix.");
         return RedirectToAction("Detail", "ConsentReviewQueue", new { userId });

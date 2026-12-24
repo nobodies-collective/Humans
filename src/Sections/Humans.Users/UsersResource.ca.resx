@@ -211,7 +211,7 @@
     <value>Hi ha {0} humans més amb el nom '{1}' — assegura't que puguem distingir quin ets tu.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
-    <value>El guardem per als registres oficials, els documents que signes i les emergències. No apareix al teu perfil públic; només el veieu tu i les poques persones que el necessiten.</value>
+    <value>Necessari per a documents oficials i signatures.</value>
   </data>
   <data name="Users_ProfileEdit_City" xml:space="preserve">
     <value>Ciutat</value>
@@ -901,23 +901,22 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Equip d’exemple</value>
   </data>
-  <data name="Users_LegalName_Title" xml:space="preserve"><value>Canvia el teu nom legal</value></data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Canvia el nom</value></data>
   <data name="Users_LegalName_Current" xml:space="preserve"><value>El teu nom legal és</value></data>
-  <data name="Users_LegalName_Intro" xml:space="preserve"><value>Hem comprovat el teu nom legal, així que no el pots editar directament. Envia'ns el nou i el revisarem.</value></data>
-  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Has demanat canviar-lo a {0}. Algú ho revisarà. Si envies un altre nom, substituirà aquesta sol·licitud.</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Els canvis necessiten aprovació.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Pendent d'aprovació: {0}</value></data>
   <data name="Users_LegalName_Send" xml:space="preserve"><value>Envia la sol·licitud</value></data>
-  <data name="Users_LegalName_Sent" xml:space="preserve"><value>Sol·licitud enviada</value></data>
-  <data name="Users_LegalName_Locked" xml:space="preserve"><value>Aquest nom està comprovat i bloquejat.</value></data>
-  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>El teu nom legal està bloquejat. Fes servir l'enllaç de sota per demanar un canvi.</value></data>
+  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Canvia'l a:</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Canviar el teu nom legal necessita aprovació.</value></data>
   <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>El teu nom legal ha canviat</value></data>
   <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Hem aprovat el canvi que vas demanar.</value></data>
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>S'ha rebutjat el canvi del teu nom legal</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>El teu nom legal continua com estava.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Has de corregir el teu nom legal</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>El teu nom legal no sembla correcte. Obre el teu perfil i escriu el teu nom tal com apareix al teu document d'identitat. Ha de ser correcte per als registres oficials, els documents que signes i les emergències.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>El teu nom legal no sembla correcte. Obre el teu perfil i escriu el teu nom tal com apareix al teu document d'identitat.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Has de corregir el teu nom legal&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;El teu nom legal no sembla correcte. Obre el teu perfil i escriu el teu nom tal com apareix al teu document d'identitat. Ha de ser correcte per als registres oficials, els documents que signes i les emergències.&lt;/p&gt;
+&lt;p&gt;El teu nom legal no sembla correcte. Obre el teu perfil i escriu el teu nom tal com apareix al teu document d'identitat.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Edita el teu perfil&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;L'equip de Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

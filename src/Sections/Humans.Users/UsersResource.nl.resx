@@ -211,7 +211,7 @@
     <value>Er zijn {0} andere humans met de naam '{1}' — zorg ervoor dat we kunnen zien welke jij bent.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
-    <value>We bewaren hem voor officiële administratie, de documenten die je ondertekent en noodgevallen. Hij staat niet op je openbare profiel; alleen jij en de paar mensen die hem nodig hebben kunnen hem zien.</value>
+    <value>Vereist voor officiële documenten en ondertekening.</value>
   </data>
   <data name="Users_ProfileEdit_City" xml:space="preserve">
     <value>Stad</value>
@@ -901,23 +901,22 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Voorbeeldteam</value>
   </data>
-  <data name="Users_LegalName_Title" xml:space="preserve"><value>Je officiële naam wijzigen</value></data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Naam wijzigen</value></data>
   <data name="Users_LegalName_Current" xml:space="preserve"><value>Je officiële naam is</value></data>
-  <data name="Users_LegalName_Intro" xml:space="preserve"><value>Je officiële naam is gecontroleerd, dus je kunt hem niet zelf aanpassen. Stuur ons de nieuwe naam en we kijken ernaar.</value></data>
-  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Je hebt gevraagd om hem te wijzigen in {0}. Iemand gaat dit controleren. Als je een andere naam stuurt, vervangt die dit verzoek.</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Wijzigingen moeten worden goedgekeurd.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Wacht op goedkeuring: {0}</value></data>
   <data name="Users_LegalName_Send" xml:space="preserve"><value>Verzoek versturen</value></data>
-  <data name="Users_LegalName_Sent" xml:space="preserve"><value>Verzoek verstuurd</value></data>
-  <data name="Users_LegalName_Locked" xml:space="preserve"><value>Deze naam is gecontroleerd en vergrendeld.</value></data>
-  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Je officiële naam is vergrendeld. Vraag een wijziging aan via de link eronder.</value></data>
+  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Wijzigen in:</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Een wijziging van je officiële naam moet worden goedgekeurd.</value></data>
   <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Je officiële naam is gewijzigd</value></data>
   <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>We hebben de gevraagde wijziging goedgekeurd.</value></data>
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>De wijziging van je officiële naam is afgewezen</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Je officiële naam blijft zoals hij was.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Je officiële naam moet worden aangepast</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Je officiële naam lijkt niet te kloppen. Open je profiel en vul je naam in zoals die op je identiteitsbewijs staat. Hij moet kloppen voor officiële administratie, de documenten die je ondertekent en noodgevallen.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Je officiële naam lijkt niet te kloppen. Open je profiel en vul je naam in zoals die op je identiteitsbewijs staat.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Je officiële naam moet worden aangepast&lt;/h2&gt;
 &lt;p&gt;Beste {0},&lt;/p&gt;
-&lt;p&gt;Je officiële naam lijkt niet te kloppen. Open je profiel en vul je naam in zoals die op je identiteitsbewijs staat. Hij moet kloppen voor officiële administratie, de documenten die je ondertekent en noodgevallen.&lt;/p&gt;
+&lt;p&gt;Je officiële naam lijkt niet te kloppen. Open je profiel en vul je naam in zoals die op je identiteitsbewijs staat.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Je profiel bewerken&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Het Humans-team&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

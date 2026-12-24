@@ -211,7 +211,7 @@
     <value>Ci sono {0} altri humans con il nome '{1}' — assicurati che si possa capire quale sei tu.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
-    <value>Lo conserviamo per i registri ufficiali, i documenti che firmi e le emergenze. Non compare nel tuo profilo pubblico; lo vedete solo tu e le poche persone che ne hanno bisogno.</value>
+    <value>Richiesto per documenti ufficiali e firme.</value>
   </data>
   <data name="Users_ProfileEdit_City" xml:space="preserve">
     <value>Città</value>
@@ -901,23 +901,22 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Team di esempio</value>
   </data>
-  <data name="Users_LegalName_Title" xml:space="preserve"><value>Cambia il tuo nome legale</value></data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Cambia nome</value></data>
   <data name="Users_LegalName_Current" xml:space="preserve"><value>Il tuo nome legale è</value></data>
-  <data name="Users_LegalName_Intro" xml:space="preserve"><value>Il tuo nome legale è stato verificato, quindi non puoi modificarlo direttamente. Inviaci quello nuovo e lo controlleremo.</value></data>
-  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Hai chiesto di cambiarlo in {0}. Qualcuno lo controllerà. Se invii un altro nome, sostituirà questa richiesta.</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Le modifiche richiedono approvazione.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>In attesa di approvazione: {0}</value></data>
   <data name="Users_LegalName_Send" xml:space="preserve"><value>Invia richiesta</value></data>
-  <data name="Users_LegalName_Sent" xml:space="preserve"><value>Richiesta inviata</value></data>
-  <data name="Users_LegalName_Locked" xml:space="preserve"><value>Questo nome è stato verificato ed è bloccato.</value></data>
-  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Il tuo nome legale è bloccato. Usa il link qui sotto per chiedere una modifica.</value></data>
+  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Cambialo in:</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>La modifica del tuo nome legale richiede approvazione.</value></data>
   <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Il tuo nome legale è stato cambiato</value></data>
   <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Abbiamo approvato la modifica che hai chiesto.</value></data>
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>La modifica del tuo nome legale è stata rifiutata</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Il tuo nome legale resta com'era.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Il tuo nome legale va corretto</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Il tuo nome legale non sembra corretto. Apri il tuo profilo e inserisci il nome come appare sul tuo documento d'identità. Deve essere corretto per i registri ufficiali, i documenti che firmi e le emergenze.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Il tuo nome legale non sembra corretto. Apri il tuo profilo e inserisci il nome come appare sul tuo documento d'identità.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Il tuo nome legale va corretto&lt;/h2&gt;
 &lt;p&gt;Ciao {0},&lt;/p&gt;
-&lt;p&gt;Il tuo nome legale non sembra corretto. Apri il tuo profilo e inserisci il nome come appare sul tuo documento d'identità. Deve essere corretto per i registri ufficiali, i documenti che firmi e le emergenze.&lt;/p&gt;
+&lt;p&gt;Il tuo nome legale non sembra corretto. Apri il tuo profilo e inserisci il nome come appare sul tuo documento d'identità.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Modifica il tuo profilo&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Il team di Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

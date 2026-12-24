@@ -211,7 +211,7 @@
     <value>Il y a {0} autres humans portant le nom '{1}' — assurez-vous que l'on puisse savoir lequel est vous.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
-    <value>Nous le conservons pour les registres officiels, les documents que vous signez et les urgences. Il n'apparaît pas sur votre profil public ; seuls vous et les quelques personnes qui en ont besoin peuvent le voir.</value>
+    <value>Requis pour les documents officiels et les signatures.</value>
   </data>
   <data name="Users_ProfileEdit_City" xml:space="preserve">
     <value>Ville</value>
@@ -901,23 +901,22 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Exemple d’équipe</value>
   </data>
-  <data name="Users_LegalName_Title" xml:space="preserve"><value>Modifier votre nom légal</value></data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Modifier le nom</value></data>
   <data name="Users_LegalName_Current" xml:space="preserve"><value>Votre nom légal est</value></data>
-  <data name="Users_LegalName_Intro" xml:space="preserve"><value>Votre nom légal a été vérifié, vous ne pouvez donc pas le modifier directement. Envoyez-nous le nouveau et nous l'examinerons.</value></data>
-  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Vous avez demandé à le remplacer par {0}. Quelqu'un va vérifier. Si vous envoyez un autre nom, il remplacera cette demande.</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Les modifications doivent être approuvées.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>En attente d'approbation : {0}</value></data>
   <data name="Users_LegalName_Send" xml:space="preserve"><value>Envoyer la demande</value></data>
-  <data name="Users_LegalName_Sent" xml:space="preserve"><value>Demande envoyée</value></data>
-  <data name="Users_LegalName_Locked" xml:space="preserve"><value>Ce nom a été vérifié et est verrouillé.</value></data>
-  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Votre nom légal est verrouillé. Utilisez le lien en dessous pour demander une modification.</value></data>
+  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Le remplacer par :</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>La modification de votre nom légal doit être approuvée.</value></data>
   <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Votre nom légal a été modifié</value></data>
   <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Nous avons approuvé la modification que vous avez demandée.</value></data>
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>La modification de votre nom légal a été refusée</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Votre nom légal reste inchangé.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Votre nom légal doit être corrigé</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Votre nom légal ne semble pas correct. Ouvrez votre profil et saisissez votre nom tel qu'il figure sur votre pièce d'identité. Il doit être exact pour les registres officiels, les documents que vous signez et les urgences.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Votre nom légal ne semble pas correct. Ouvrez votre profil et saisissez votre nom tel qu'il figure sur votre pièce d'identité.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Votre nom légal doit être corrigé&lt;/h2&gt;
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
-&lt;p&gt;Votre nom légal ne semble pas correct. Ouvrez votre profil et saisissez votre nom tel qu'il figure sur votre pièce d'identité. Il doit être exact pour les registres officiels, les documents que vous signez et les urgences.&lt;/p&gt;
+&lt;p&gt;Votre nom légal ne semble pas correct. Ouvrez votre profil et saisissez votre nom tel qu'il figure sur votre pièce d'identité.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Modifier votre profil&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;L'équipe Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

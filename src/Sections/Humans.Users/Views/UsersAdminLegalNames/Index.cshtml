@@ -5,11 +5,6 @@
 
 <page-header title="Legal names" />
 
-<p>
-    A legal name locks once a consent reviewer clears the human. After that a change needs your approval here, and so
-    does a name you asked someone to fix.
-</p>
-
 @{
     var table = TableModel.For(Model.Rows)
         .Human("Human", r => r.Review.UserId, HumanLink.Admin)

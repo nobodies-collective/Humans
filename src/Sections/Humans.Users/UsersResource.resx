@@ -96,7 +96,7 @@
   <data name="Users_ProfileEdit_BurnerNameMatchesLegalName" xml:space="preserve"><value>Your burner name appears to match your legal name. Consider using a different name to protect your privacy — this name is visible to all humans.</value></data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve"><value>There is 1 other human with the name '{1}' — make sure we can tell which one is you.</value></data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve"><value>There are {0} other humans with the name '{1}' — make sure we can tell which one is you.</value></data>
-  <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve"><value>We keep it for official records, the documents you sign and emergencies. It isn't on your public profile; only you and the few people who need it can see it.</value></data>
+  <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve"><value>Required for official documents and signing.</value></data>
   <data name="Users_ProfileEdit_City" xml:space="preserve"><value>City</value></data>
   <data name="Users_ProfileEdit_CityHelp" xml:space="preserve"><value>Search for your city to set your location.</value></data>
   <data name="Users_ProfileEdit_CurrentLocation" xml:space="preserve"><value>Current location:</value></data>
@@ -527,23 +527,22 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Sample team</value>
   </data>
-  <data name="Users_LegalName_Title" xml:space="preserve"><value>Change your legal name</value></data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Change name</value></data>
   <data name="Users_LegalName_Current" xml:space="preserve"><value>Your legal name is</value></data>
-  <data name="Users_LegalName_Intro" xml:space="preserve"><value>Your legal name has been checked, so you can't edit it yourself. Send us the new one and we'll look at it.</value></data>
-  <data name="Users_LegalName_Pending" xml:space="preserve"><value>You asked to change it to {0}. Someone will check it. If you send another name, it replaces this request.</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Changes need approval.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Waiting for approval: {0}</value></data>
   <data name="Users_LegalName_Send" xml:space="preserve"><value>Send request</value></data>
-  <data name="Users_LegalName_Sent" xml:space="preserve"><value>Request sent</value></data>
-  <data name="Users_LegalName_Locked" xml:space="preserve"><value>This name has been checked and is locked.</value></data>
-  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Your legal name is locked. Use the link below it to ask for a change.</value></data>
+  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Change it to:</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Changing your legal name needs approval.</value></data>
   <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Your legal name was changed</value></data>
   <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>We approved the change you asked for.</value></data>
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>Your legal name change was declined</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Your legal name stays as it was.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Your legal name needs fixing</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID. It has to be right for official records, the documents you sign and emergencies.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Your legal name needs fixing&lt;/h2&gt;
 &lt;p&gt;Hi {0},&lt;/p&gt;
-&lt;p&gt;Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID. It has to be right for official records, the documents you sign and emergencies.&lt;/p&gt;
+&lt;p&gt;Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Edit your profile&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

@@ -265,7 +265,6 @@ internal sealed class ProfileController(
         if (!await legalNames.RequestChangeAsync(model.FirstName, model.LastName))
             return RedirectToAction(nameof(Edit));
 
-        SetSuccess(localizer["Users_LegalName_Sent"].Value);
         return RedirectToAction(nameof(LegalName));
     }
 
