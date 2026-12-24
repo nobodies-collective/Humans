@@ -23,7 +23,7 @@
 # citing its id in the PR. Shape, `status:` values and `root:` linking:
 # memory/process/debt-ledger-additions.md.
 version: 1
-next_id: 128
+next_id: 129
 recent_sections: [Campaigns, Feedback, Governance]
 themes:
   - id: grandfathered-hum0028-invalidators
@@ -247,3 +247,7 @@ inbox:
     id: CENTRAL-114
     what: "src/Sections/Humans.Tickets: the 2027 ticketing types keep the TicketCheckout prefix (TicketCheckoutOrder, TicketCheckoutTicket, TicketCheckoutRefund, TicketCheckoutOrderEvent, TicketCheckoutService, TicketCheckoutRepository, ITicketCheckoutService, ITicketCheckoutRepository, TicketCheckoutConfiguration and their siblings) because TicketTailor's TicketOrder holds the plain name; the glossary words are order, ticket, refund (CONTEXT.md, Ticketing). Peter chose (2026-11-22) to rename them when the TicketTailor code retires, about January 2027. Table names stay through EF mapping."
     review: standard
+  - added: 2026-12-24
+    id: CENTRAL-128
+    what: "Container rows in the cross-section docs are stale. docs/authorization-inventory.md describes RequireContainerPlacementAsync, GetAuthorizedContainerAsync and ContainerAuthorizationTarget.For, which no longer exist, and a Year on the target where there is now an event; Containers' own service checks its writes. docs/architecture/service-data-access-map.md says no service consumes ICityPlanningService, but ContainersCaller does. docs/README.md says containers belong to a barrio or the org level, when the owner is a camp or a department. Found by the Containers section-doctor run."
+    review: light
