@@ -13,6 +13,8 @@ internal sealed class SalesWindowForecastModel : ITicketForecastModel
 
     public ForecastRange Predict(ForecastInput input)
     {
+        if (input.WindowElapsed >= 1)
+            return new(input.Sold, input.Sold);
         var most = Math.Max(input.Capacity, input.Sold);
         if (input.Sold == 0 || input.WindowElapsed <= 0)
             return new(Math.Min(Math.Max(input.Sold, 1), most), most);

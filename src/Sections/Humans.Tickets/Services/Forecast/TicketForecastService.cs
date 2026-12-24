@@ -44,6 +44,10 @@ internal sealed class TicketForecastService(
     public async Task<ForecastHistory?> GetForEventAsync(Guid eventSettingsId, CancellationToken ct = default) =>
         await repository.GetForEventAsync(eventSettingsId, ct) is { } forecast ? await HistoryAsync(forecast, ct) : null;
 
+    /// <summary>True when an event with a forecast gets no more days, so its range can no longer be set.</summary>
+    public async Task<bool> HasEndedAsync(TicketingSettings ticketing, CancellationToken ct = default) =>
+        await PredictTodayAsync(ticketing, null, ct) is null;
+
     /// <summary>The range set by hand shows from today until it is removed.</summary>
     public Task<CheckoutMutationResult> SetOverrideAsync(Guid settingsId, int low, int high, CancellationToken ct = default) =>
         ChangeOverrideAsync(settingsId, low, high, FormattableString.Invariant($"Attendance forecast set by hand to {low}-{high}."), ct);
@@ -84,8 +88,8 @@ internal sealed class TicketForecastService(
 
         var zone = eventInfo.TimeZone;
         var today = clock.GetCurrentInstant().InZone(zone).Date;
-        var tickets = (await checkout.GetTicketsForSettingsAsync(ticketing.Id, ct))
-            .Where(t => t.State != TicketCheckoutTicketState.Void).ToList();
+        var issued = await checkout.GetTicketsForSettingsAsync(ticketing.Id, ct);
+        var tickets = issued.Where(t => t.State != TicketCheckoutTicketState.Void).ToList();
         if (today > eventInfo.GateOpeningDate || (tickets.Count == 0 && ticketing.Mode != TicketSalesMode.Open))
             return null;
 
@@ -93,7 +97,10 @@ internal sealed class TicketForecastService(
         var salesEnd = ticketing.SalesCloseAt?.InZone(zone).Date is { } close && close < eventInfo.GateOpeningDate
             ? close
             : eventInfo.GateOpeningDate;
-        var salesStart = tickets.Count == 0 ? today : tickets.Min(t => t.IssuedAt).InZone(zone).Date;
+        // Stored days and voided tickets count too, so a first sale or a refund never moves the start.
+        var salesStart = (await repository.GetSnapshotsAsync(ticketing.EventSettingsId, ct)).Select(s => s.Date)
+            .Concat(issued.Select(t => t.IssuedAt.InZone(zone).Date))
+            .Append(today).Min();
 
         // Resale moves tickets between people, so nobody is added once only resale sells.
         var elapsed = ticketing.Mode == TicketSalesMode.ResaleOnly || today >= salesEnd

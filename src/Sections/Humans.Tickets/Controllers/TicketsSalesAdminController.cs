@@ -98,11 +98,9 @@ internal sealed class TicketsSalesAdminController(
         if (await checkout.GetTicketingSettingsAsync(id) is not { } ticketing)
             return NotFound();
         var eventInfo = await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId);
-        var ended = ticketing.CancelledAt is not null || eventInfo is null
-            || clock.GetCurrentInstant().InZone(eventInfo.TimeZone).Date > eventInfo.GateOpeningDate;
         var history = await forecasts.GetForEventAsync(ticketing.EventSettingsId);
         return View("~/Views/Tickets/Admin/Sales/Forecast.cshtml", new ForecastAdminViewModel(
-            id, eventInfo?.EventName ?? ticketing.EventSettingsId.ToString(), history, ended,
+            id, eventInfo?.EventName ?? ticketing.EventSettingsId.ToString(), history, await forecasts.HasEndedAsync(ticketing),
             low ?? history?.Latest.Low, high ?? history?.Latest.High));
     }
 

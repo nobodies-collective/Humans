@@ -15,7 +15,7 @@
 
 @if (Model.History is null)
 {
-    <empty-state>@(Model.Ended ? "This event has no forecast." : "The first day is added the night after ticket sales open.")</empty-state>
+    <empty-state>No forecast for this event. One starts the night after ticket sales open.</empty-state>
     return;
 }
 

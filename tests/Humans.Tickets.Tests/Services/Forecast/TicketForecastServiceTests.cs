@@ -23,7 +23,10 @@ public sealed class TicketForecastServiceTests : TicketsTestHarness
     private readonly List<TicketCheckoutTicket> _tickets = [];
     private readonly TicketingSettings _ticketing = new()
     {
-        Id = Guid.NewGuid(), EventSettingsId = Guid.NewGuid(), Mode = TicketSalesMode.Open, Capacity = 3000,
+        Id = Guid.NewGuid(),
+        EventSettingsId = Guid.NewGuid(),
+        Mode = TicketSalesMode.Open,
+        Capacity = 3000,
     };
 
     public TicketForecastServiceTests() : base(Instant.FromUtc(2027, 2, 1, 3, 20))
@@ -99,6 +102,20 @@ public sealed class TicketForecastServiceTests : TicketsTestHarness
         _model.Received().Predict(new ForecastInput(10, 3000, 0.5));
     }
 
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TakeSnapshots_FirstSaleLateOrRefunded_KeepsStart(bool refunded)
+    {
+        if (refunded) Sell(1, TicketCheckoutTicketState.Void);
+        else await NewService().TakeSnapshotsAsync();
+        Clock.AdvanceDays(75);
+        Sell(10);
+        await NewService().TakeSnapshotsAsync();
+
+        _model.Received().Predict(new ForecastInput(10, 3000, 0.5));
+    }
+
     [HumansFact]
     public async Task TakeSnapshots_SalesCloseBeforeGates_EndsTheWindowThere()
     {
@@ -124,13 +141,14 @@ public sealed class TicketForecastServiceTests : TicketsTestHarness
     [InlineData("closed")]
     [InlineData("cancelled")]
     [InlineData("gates")]
-    public async Task TakeSnapshots_NotSelling_AddsNothing(string state)
+    public async Task TakeSnapshots_NotSelling_HasEnded(string state)
     {
         if (string.Equals(state, "closed", StringComparison.Ordinal)) _ticketing.Mode = TicketSalesMode.Closed;
         if (string.Equals(state, "cancelled", StringComparison.Ordinal)) _ticketing.CancelledAt = Clock.GetCurrentInstant();
         if (string.Equals(state, "gates", StringComparison.Ordinal)) Clock.AdvanceDays(151);
 
         (await NewService().TakeSnapshotsAsync()).Should().Be(0);
+        (await NewService().HasEndedAsync(_ticketing)).Should().BeTrue();
     }
 
     [HumansFact]

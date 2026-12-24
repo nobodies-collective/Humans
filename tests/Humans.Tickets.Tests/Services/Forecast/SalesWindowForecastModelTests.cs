@@ -36,6 +36,14 @@ public class SalesWindowForecastModelTests
         widths.Should().BeInDescendingOrder().And.EndWith(0);
     }
 
+    [HumansTheory]
+    [InlineData(0)]
+    [InlineData(200)]
+    public void Predict_SalesOver_IsTheNumberSold(int sold)
+    {
+        _model.Predict(new ForecastInput(sold, 3000, 1)).Should().Be(new ForecastRange(sold, sold));
+    }
+
     [HumansFact]
     public void Predict_SoldPastCapacity_NeverGoesBelowSold()
     {
