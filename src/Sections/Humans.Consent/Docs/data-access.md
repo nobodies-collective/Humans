@@ -158,7 +158,7 @@ for writes. No cache.
 
 No repository. The Consent Admin review queue: reads reviews through `IConsentService`, people
 through `IUserService`, signed/required counts
-through `IConsentService.GetConsentProgressAsync`, and clears or flags through the section's internal `ConsentReviewService`. No cache.
+through `IConsentService.GetConsentProgressAsync`, name marks through `HoldListService.GetScreenAsync`, and clears or flags through the section's internal `ConsentReviewService`. No cache.
 
 ### ConsentReminderService (Scoped, internal; implements `IUserDataContributor`)
 
@@ -172,6 +172,18 @@ The re-consent reminder cooldown stamp. Serves `SendReConsentReminderJob`'s
 read (`GetLastSentAsync`), stamp (`RecordSentAsync`) and `ConsentReminder`
 export/erasure slice. Reads only Consent-owned rows; `IUserService` resolves the
 exported human's merge chain. No cache.
+
+### HoldListService (Scoped, internal; implements `IUserDataContributor`)
+
+Repository: `IHoldNameRepository` (Singleton, `IDbContextFactory<LegalDbContext>`).
+
+| Table | R/W |
+|-------|-----|
+| consent_hold_names | R/W |
+
+The Admin-only hold list, and the `NameScreen` built from it that marks legal names for reviewers. Marks are
+worked out on each read and never stored. Audits through `IAuditLogService`, without the name. The `HoldList`
+export/erasure slice finds entries by the legal name `IUserService` returns. No cache.
 
 ### ConsentEmails (Scoped, internal)
 

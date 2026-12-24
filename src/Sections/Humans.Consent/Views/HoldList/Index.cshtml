@@ -1,0 +1,46 @@
+@using Microsoft.AspNetCore.Html
+@using Humans.Consent.Services
+@model HoldListViewModel
+@{
+    ViewData["Title"] = "Hold list";
+}
+
+<page-header title="Hold list">
+    <a asp-controller="ConsentReviewQueue" asp-action="Names" class="btn btn-outline-secondary">Name check</a>
+</page-header>
+
+<form asp-action="Add" method="post" class="mb-4">
+    @Html.AntiForgeryToken()
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label">Name</label>
+        <input asp-for="Name" class="form-control" size="40" autocomplete="off" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Note" class="form-label">Note (optional)</label>
+        <input asp-for="Note" class="form-control" size="60" autocomplete="off" />
+        <span asp-validation-for="Note" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Add name</button>
+</form>
+
+@{
+    Func<HoldListEntry, IHtmlContent> removeCell = @<form asp-action="Remove" asp-route-id="@item.Id" method="post">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Remove @item.Name"
+                data-confirm="Remove @item.Name and its note from the hold list? Neither can be recovered.">Remove</button>
+    </form>;
+    var table = TableModel.For(Model.Entries)
+        .Column("Name", r => r.Name)
+        .Column("Note", r => r.Note)
+        .Column("Added", r => r.AddedAt, c => c.Date())
+        .Template("Actions", removeCell, c => c.NoSort())
+        .Empty("No names on the hold list. Add one above.")
+        .Build();
+}
+<partial name="_Table" model="table" />
+
+<p class="text-muted small mt-3">
+    A legal name matches when it contains every word of an entry, in any order. Accents and capitals don't matter.
+    Reviewers see that a name matches the hold list, but only an Admin sees the list and its notes.
+</p>

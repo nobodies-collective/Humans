@@ -18,7 +18,7 @@ namespace Humans.Consent.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -175,6 +175,28 @@ namespace Humans.Consent.Data.Migrations
                     b.HasIndex("LegalDocumentId");
 
                     b.ToTable("consent_document_versions", (string)null);
+                });
+
+            modelBuilder.Entity("Humans.Consent.Domain.HoldName", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("consent_hold_names", (string)null);
                 });
 
             modelBuilder.Entity("Humans.Consent.Domain.LegalDocument", b =>
