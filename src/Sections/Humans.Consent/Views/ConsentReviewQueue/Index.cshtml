@@ -1,3 +1,4 @@
+@using Humans.Consent.Services
 @model ConsentReviewQueueIndexViewModel
 @{
     ViewData["Title"] = Localizer["Consent_Queue_Title"].Value;
@@ -7,6 +8,7 @@
 }
 
 <page-header title="@(Localizer["Consent_Queue_Title"].Value)">
+    <a asp-action="Names" class="btn btn-outline-secondary">Name check</a>
     <vc:access-matrix section="ConsentReview" />
 </page-header>
 
@@ -48,6 +50,7 @@
                                 @if (hasLegalName)
                                 {
                                     <span class="ms-2 text-muted"> - @item.LegalName</span>
+                                    <status-badge value="@item.NameConcern" text="@item.NameConcern?.Label()" class="mx-2" />
                                 }
                                 else if (!string.IsNullOrWhiteSpace(item.Email))
                                 {
@@ -101,6 +104,7 @@
                                 @if (hasLegalName)
                                 {
                                     <span class="ms-2 text-muted"> - @item.LegalName</span>
+                                    <status-badge value="@item.NameConcern" text="@item.NameConcern?.Label()" class="mx-2" />
                                 }
                                 else if (!string.IsNullOrWhiteSpace(item.Email))
                                 {

@@ -4,7 +4,10 @@ using Humans.Consent.Contracts;
 
 namespace Humans.Consent.Services;
 
-/// <summary>Who may change legal documents (Board, Admin) and review consent checks (Consent Admin, Board, Admin).</summary>
+/// <summary>
+/// Who may change legal documents (Board, Admin), review consent checks (Consent Admin, Board, Admin) and see or
+/// change the hold list (Admin).
+/// </summary>
 internal sealed class ConsentCaller(ICurrentUserContext caller, ISystemRoleService roles)
 {
     public Task<Guid> RequireBoardOrAdminAsync(CancellationToken ct = default) =>
@@ -14,6 +17,16 @@ internal sealed class ConsentCaller(ICurrentUserContext caller, ISystemRoleServi
     {
         if (!await IsBoardOrAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin or the Board does this.");
+        return userId;
+    }
+
+    public Task<Guid> RequireAdminAsync(CancellationToken ct = default) =>
+        RequireAdminAsync(caller.RequireUserId(), ct);
+
+    internal async Task<Guid> RequireAdminAsync(Guid userId, CancellationToken ct)
+    {
+        if (!await roles.IsUserAdminAsync(userId, ct))
+            throw new AccessDeniedException("Only an Admin does this.");
         return userId;
     }
 

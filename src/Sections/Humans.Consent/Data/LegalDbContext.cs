@@ -11,6 +11,7 @@ internal sealed class LegalDbContext(DbContextOptions<LegalDbContext> options)
     public DbSet<ConsentRecord> ConsentRecords => Set<ConsentRecord>();
     public DbSet<ConsentReview> ConsentReviews => Set<ConsentReview>();
     public DbSet<ConsentReminder> ConsentReminders => Set<ConsentReminder>();
+    public DbSet<HoldName> HoldNames => Set<HoldName>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -21,5 +22,6 @@ internal sealed class LegalDbContext(DbContextOptions<LegalDbContext> options)
         builder.ApplyConfiguration(new ConsentRecordConfiguration());
         builder.ApplyConfiguration(new ConsentReviewConfiguration());
         builder.ApplyConfiguration(new ConsentReminderConfiguration());
+        builder.ApplyConfiguration(new HoldNameConfiguration());
     }
 }
