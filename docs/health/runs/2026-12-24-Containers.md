@@ -3,7 +3,7 @@
 - Invocation: unattended, started by the maintenance dispatcher (cloud)
 - Anchor commit: `df431696b` (origin/main at branch point); branch `section-doctor/2026-12-24T061151Z`.
 - Budget: 2.5h.
-- PR: pending
+- PR: nobodies-collective/Humans#1506
 
 ## Assessment summary
 
