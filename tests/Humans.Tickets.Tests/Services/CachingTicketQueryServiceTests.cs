@@ -1,5 +1,6 @@
 using Xunit;
 using AwesomeAssertions;
+using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Services.Stores;
 using Microsoft.Extensions.DependencyInjection;
@@ -70,6 +71,17 @@ public sealed class CachingTicketQueryServiceTests
 
         if (found) result.Should().BeSameAs(hit);
         else result.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GetVendorTicketOrdersAsync_EventSettingsChanged_ReadsAgain()
+    {
+        await _decorator.GetVendorTicketOrdersAsync();
+
+        ((IEventSettingsChangeListener)_decorator).EventSettingsChanged(Guid.NewGuid());
+        await _decorator.GetVendorTicketOrdersAsync();
+
+        await _inner.Received(2).GetVendorTicketOrdersAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -329,7 +341,7 @@ public sealed class CachingTicketQueryServiceTests
             BuyerEmail: "buyer@example.com",
             TotalAmount: 100m,
             PaymentStatus: TicketPaymentStatus.Paid,
-            VendorEventId: "ev_test",
+            EventSettingsId: null,
             PurchasedAt: Instant.FromUtc(2026, 5, 1, 0, 0),
             MatchedUserId: matchedUserId,
             IsCurrentEvent: true,

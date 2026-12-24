@@ -30,8 +30,7 @@ public abstract class EventIdsHandoverTestBase(HumansTestDatabase database) : In
     private static readonly Guid WithdrawnOnly = Guid.NewGuid();
 
     /// <summary>
-    /// Takes the section back to the migration before its year drop, then seeds two live events in <see cref="Year"/>
-    /// and an earlier deleted one, which must lose, and one deleted event in <see cref="DeletedOnlyYear"/>.
+    /// Takes the section back to the migration before its year drop, then seeds the events.
     /// </summary>
     protected async Task RevertDropAsync<TContext>(string key) where TContext : DbContext
     {
@@ -43,15 +42,21 @@ public abstract class EventIdsHandoverTestBase(HumansTestDatabase database) : In
             await db.GetService<IMigrator>().MigrateAsync(previous, TestContext.Current.CancellationToken);
         }
 
-        await ExecuteAsync($"""
-            INSERT INTO settings_events ("Id", "EventName", "Year", "TimeZoneId", "GateOpeningDate", "BuildStartOffset",
-                "EventEndOffset", "StrikeEndOffset", "EarlyEntryCapacity", "Status", "CreatedAt", "UpdatedAt") VALUES
-                ('{Later}', 'Burn {Year} B', {Year}, 'Europe/Madrid', '{Year}-08-01', -7, 6, 9, '{EmptyJson}', 'Inactive', now(), now()),
-                ('{Earliest}', 'Burn {Year} A', {Year}, 'Europe/Madrid', '{Year}-07-01', -7, 6, 9, '{EmptyJson}', 'Inactive', now(), now()),
-                ('{Withdrawn}', 'Burn {Year} withdrawn', {Year}, 'Europe/Madrid', '{Year}-06-01', -7, 6, 9, '{EmptyJson}', 'Deleted', now(), now()),
-                ('{WithdrawnOnly}', 'Burn {DeletedOnlyYear}', {DeletedOnlyYear}, 'Europe/Madrid', '{DeletedOnlyYear}-07-01', -7, 6, 9, '{EmptyJson}', 'Deleted', now(), now());
-            """);
+        await SeedEventsAsync();
     }
+
+    /// <summary>
+    /// Two live events in <see cref="Year"/> and an earlier deleted one, which must lose, and one deleted event in
+    /// <see cref="DeletedOnlyYear"/>.
+    /// </summary>
+    protected Task SeedEventsAsync() => ExecuteAsync($"""
+        INSERT INTO settings_events ("Id", "EventName", "Year", "TimeZoneId", "GateOpeningDate", "BuildStartOffset",
+            "EventEndOffset", "StrikeEndOffset", "EarlyEntryCapacity", "Status", "CreatedAt", "UpdatedAt") VALUES
+            ('{Later}', 'Burn {Year} B', {Year}, 'Europe/Madrid', '{Year}-08-01', -7, 6, 9, '{EmptyJson}', 'Inactive', now(), now()),
+            ('{Earliest}', 'Burn {Year} A', {Year}, 'Europe/Madrid', '{Year}-07-01', -7, 6, 9, '{EmptyJson}', 'Inactive', now(), now()),
+            ('{Withdrawn}', 'Burn {Year} withdrawn', {Year}, 'Europe/Madrid', '{Year}-06-01', -7, 6, 9, '{EmptyJson}', 'Deleted', now(), now()),
+            ('{WithdrawnOnly}', 'Burn {DeletedOnlyYear}', {DeletedOnlyYear}, 'Europe/Madrid', '{DeletedOnlyYear}-07-01', -7, 6, 9, '{EmptyJson}', 'Deleted', now(), now());
+        """);
 
     /// <summary>Runs start-up's database step again on the same database: migrations, held drops and handovers.</summary>
     protected Task RestartAsync() => Factory.Services.GetServices<IHostedService>()

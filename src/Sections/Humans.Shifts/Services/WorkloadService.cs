@@ -1,7 +1,6 @@
 using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Shifts.Domain;
 using Humans.Shifts.Data;
 using Humans.Users.Contracts;
 using Humans.Roles.Contracts;
@@ -17,8 +16,6 @@ internal sealed class WorkloadService(
     IUserService userService,
     EventCalendarResolver calendarResolver) : IWorkloadService
 {
-    private static readonly decimal AllDayShiftHours = (decimal)Shift.AllDayWindowHours;
-
     public async Task<WorkloadReport?> GetForActiveEventAsync(CancellationToken ct = default)
     {
         var calendar = await calendarResolver.GetActiveAsync(ct);
@@ -49,9 +46,6 @@ internal sealed class WorkloadService(
             ByDepartment: byDepartment);
     }
 
-    private static decimal HoursOf(ShiftInfo shift) =>
-        shift.IsAllDay ? AllDayShiftHours : (decimal)shift.DurationHours;
-
     private static (int PlannedSlots, int FilledSlots, int Pending, decimal PlannedHours, decimal FilledHours)
         SumShiftWorkload(IEnumerable<EventShift> shifts)
     {
@@ -60,7 +54,7 @@ internal sealed class WorkloadService(
         {
             foreach (var shift in shifts)
             {
-                var hours = HoursOf(shift.Shift);
+                var hours = (decimal)shift.Shift.WorkingHours;
                 var filled = Math.Min(shift.ConfirmedCount, shift.Shift.MaxVolunteers);
                 totals.PlannedSlots += shift.Shift.MaxVolunteers;
                 totals.FilledSlots += filled;
@@ -152,7 +146,7 @@ internal sealed class WorkloadService(
         var perUser = new Dictionary<Guid, (int Confirmed, int Pending, decimal YearRound, decimal Build, decimal Event, decimal Strike)>();
         foreach (var shift in entries)
         {
-            var hours = HoursOf(shift.Shift);
+            var hours = (decimal)shift.Shift.WorkingHours;
             var period = shift.Shift.GetShiftPeriod(es);
             foreach (var signup in shift.Signups)
             {

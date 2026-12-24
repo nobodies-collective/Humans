@@ -395,9 +395,6 @@
   <data name="Governance_Votes_TranslationNotice" xml:space="preserve">
     <value>Questa è una traduzione. Il testo in {0} è la versione vincolante.</value>
   </data>
-  <data name="Governance_Votes_YourBallotHeading" xml:space="preserve">
-    <value>Esprimi il tuo voto</value>
-  </data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve">
     <value>Sì</value>
   </data>
@@ -428,9 +425,6 @@
   <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>Nessuna candidatura in questa elezione. Il Consiglio le aggiunge prima dell'apertura del voto.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Senza posizione</value>
-  </data>
-  <data name="Governance_Votes_Submit" xml:space="preserve">
-    <value>Invia voto</value>
   </data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve">
     <value>Questa votazione elegge 1 persona.</value>
