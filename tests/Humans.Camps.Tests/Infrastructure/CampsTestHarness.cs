@@ -63,7 +63,7 @@ public abstract class CampsTestHarness : IDisposable
         // Season-scoped writes find the season's camp before asking for Camp.Manage on it.
         CampReads.GetCampSeasonByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(async call => await new CampRepository(CampsDbFactory).GetSeasonByIdAsync(call.Arg<Guid>()) is { } season
-                ? CampService.CreateCampSeasonInfo(season)
+                ? CampService.CreateCampSeasonInfo(season, BurnFixtures.Burn(id: season.EventSettingsId))
                 : null);
     }
 

@@ -3,7 +3,7 @@
   src/Sections/Humans.Camps.Contracts/**
 -->
 <!-- freshness:flag-on-change
-  Camp/Season lifecycle, lead/membership authorization, public-year settings, and notification triggers — review when Camp services/entities/controllers/auth handlers change.
+  Camp/Season lifecycle, lead/membership authorization, event settings, and notification triggers — review when Camp services/entities/controllers/auth handlers change.
 -->
 
 # Camps
@@ -105,7 +105,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Writing to a camp** emails its contact address and notifies the leads of the season shown. A human can write to the same camp once every ten minutes.
 - **Changes** to camps, seasons, members, roles, Early Entry and registration, and every download of the export, write an audit entry.
 - **Early Entry** grants join the gate's list once the event has an Early Entry start.
-- **A role with a short name** keeps a Google Group for its holders in each year. A camp with nobody in the role is represented by its leads.
+- **A role with a short name** keeps a Google Group for its holders in each year; events of one year share it. A camp with nobody in the role is represented by its leads.
 - **Merging accounts** moves memberships and roles to the surviving account. Its own camping plan wins, and a plan that moves becomes private.
 - **A data export** includes every membership, role and camping plan. **Erasure** deletes them all.
 
@@ -118,7 +118,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 | Public interface | For |
 |---|---|
 | `ICampService` | Camps, seasons and leads (City Planning, Containers, Events and others) |
-| `ICampLeadDirectory` | Who leads any camp in any year (the Barrio Leads team) |
+| `ICampLeadDirectory` | Who leads any camp at any event (the Barrio Leads team) |
 | `ICampRoleService`, `ICampContactService` | Roles, and messages to a camp |
 | `ICampPart` | Other sections' panels on the camp page |
 | `ICampDeletionListener` | Sections that delete their own data when a camp goes |
@@ -129,11 +129,11 @@ What the code does on purpose, and a change could easily break:
 
 - **Lead checks need the camp with all its seasons.** A renewed season starts without leads, so looking at that season alone locks its leads out.
 - **Membership is not where someone camps.** Showing a human's camp to others must go through `GetVisibleCampingAsync`, or it leaks a private plan.
-- **Reads go by event, not by year.** A year can hold several events. `PublicYear`, `OpenSeasons` and `GetCampsForYearAsync` remain only for sections that still work by year.
-- **Old seasons may have no event.** They are left out of event pages but kept for history and data exports.
+- **Reads go by event, not by year.** A year can hold several events. Only the public `/api/camps/{year}` and the `camps` tool take a year, and turn it into that year's events.
 - **A camp can end up without a lead** if the system roles were never created: registration still succeeds and logs a warning.
 - **An image file is deleted only after a fresh check** that no row points to it. A failed save must not lose a picture that was stored.
 - **Removing a member removes their roles in the same save**, so nobody keeps a role in a camp they left.
+- **Every season has an event.** Start-up files an older install's seasons under the closest one before it drops their year.
 - **Camps reads City Planning's settings table once, in a handover**, to take over the Register page text. Nothing else may.
 
 ## Reference

@@ -144,7 +144,7 @@ public abstract class CheckoutServiceFixture
     private async Task<IReadOnlyList<EventParticipationInfo>> ReadParticipationsAsync() =>
         [.. (await _participationRepo.GetAllAsync())
             .Where(p => p.Status is not null)
-            .Select(p => new EventParticipationInfo(p.UserId, p.EventSettingsId, p.Year, p.Status!.Value, p.Source, p.DeclaredAt, p.CheckedInAt))];
+            .Select(p => new EventParticipationInfo(p.UserId, p.EventSettingsId, p.Status!.Value, p.Source, p.DeclaredAt, p.CheckedInAt))];
 
     /// <summary>The member's participation in the fixture's event, null when there is none.</summary>
     private protected async Task<EventParticipationInfo?> ParticipationOfAsync(Guid userId) =>

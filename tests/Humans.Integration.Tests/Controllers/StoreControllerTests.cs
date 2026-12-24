@@ -1,4 +1,3 @@
-using Humans.Camps.Contracts;
 using Humans.Camps.Data;
 using Humans.Camps.Domain;
 using Humans.Audit.Contracts;
@@ -109,7 +108,6 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
             {
                 Id = Guid.NewGuid(),
                 CampSeasonId = seasonId,
-                Year = product.Year,
                 EventSettingsId = product.EventSettingsId,
                 State = OrderState.Open,
                 CreatedAt = orderCreatedAt,
@@ -153,44 +151,41 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
             $"GET {url}: the seeded price-change row must reach the panel");
     }
 
-    private async Task<int> SeedActiveProductAsync(string name)
+    private async Task SeedActiveProductAsync(string name)
     {
         var eventId = await Factory.SeedActiveEventAsync();
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
         var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
-        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync()).PublicYear;
 
-        if (await storeDb.Products.AnyAsync(p => p.Year == year && p.Name == name))
-            return year;
+        if (await storeDb.Products.AnyAsync(p => p.EventSettingsId == eventId && p.Name == name))
+            return;
 
         storeDb.Products.Add(new Product
         {
             Id = Guid.NewGuid(),
-            Year = year,
             EventSettingsId = eventId,
             Name = name,
             Description = "Description for integration test",
             UnitPriceEur = 25m,
             VatRatePercent = 21m,
             DepositAmountEur = null,
-            OrderableUntil = new LocalDate(year, 12, 31),
+            OrderableUntil = new LocalDate(HumansWebApplicationFactory.ActiveEventYear, 12, 31),
             IsActive = true,
             CreatedAt = SystemClock.Instance.GetCurrentInstant(),
             UpdatedAt = SystemClock.Instance.GetCurrentInstant(),
         });
         await storeDb.SaveChangesAsync();
-        return year;
     }
 
     private async Task<Guid> GetBarrioOneCampSeasonIdAsync()
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
-        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync()).PublicYear;
+        var eventId = await Factory.SeedActiveEventAsync();
         var season = await db.Set<CampSeason>()
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Year == year && s.Camp.Slug == "barrio-1");
+            .FirstOrDefaultAsync(s => s.EventSettingsId == eventId && s.Camp.Slug == "barrio-1");
         return season?.Id ?? Guid.Empty;
     }
 

@@ -184,12 +184,8 @@ internal sealed class RideshareService(
         // Recompute on a geometry change, and retry when the provider was down at save time.
         if (routeChanged || trip.RouteGeoJson is null)
         {
-            var evt = await FindEventAsync(trip.EventSettingsId, ct);
-            var settings = evt is null
-                ? null
-                : await repository.GetSettingsAsync(evt.Id, ct);
-            if (settings is null)
-                return new(Refusal: evt is null ? NotSetUp(trip.Year) : new("Rideshare_Error_NotSetUp", evt.EventName));
+            if (await repository.GetSettingsAsync(trip.EventSettingsId, ct) is not { } settings)
+                return new(Refusal: new("Rideshare_Error_NotSetUp", await EventNameAsync(trip.EventSettingsId, ct)));
             var destination = new GeoPoint(settings.DestinationLatitude, settings.DestinationLongitude);
             trip.RouteGeoJson = await RouteAsync(trip.Direction, member, waypoints, destination, ct);
         }
@@ -242,7 +238,6 @@ internal sealed class RideshareService(
         {
             Id = plannedId ?? Guid.NewGuid(),
             UserId = userId,
-            Year = evt.Year,
             EventSettingsId = evt.Id,
             Status = RequestStatus.Active,
             CreatedAt = now,
@@ -292,13 +287,10 @@ internal sealed class RideshareService(
         request.Status = RequestStatus.Cancelled;
         request.UpdatedAt = clock.GetCurrentInstant();
         await repository.UpdateRequestAsync(request, ct);
-        if (request.EventSettingsId is { } eventId)
-        {
-            var graph = await repository.GetEventGraphAsync(eventId, CancellationToken.None);
-            foreach (var interest in graph.Trips.SelectMany(t => t.Interests)
-                .Where(i => i.RequestId == request.Id && i.Status == InterestStatus.Pending))
-                await ResolveInterestAsync(interest.Id, userId);
-        }
+        var graph = await repository.GetEventGraphAsync(request.EventSettingsId, CancellationToken.None);
+        foreach (var interest in graph.Trips.SelectMany(t => t.Interests)
+            .Where(i => i.RequestId == request.Id && i.Status == InterestStatus.Pending))
+            await ResolveInterestAsync(interest.Id, userId);
         return new();
     }
 
@@ -317,8 +309,7 @@ internal sealed class RideshareService(
             return new(Refusal: new("Rideshare_Error_WindowOrder"));
 
         var settings = await repository.GetSettingsAsync(evt.Id, ct)
-            ?? new RideshareSettings { Id = Guid.NewGuid(), Year = evt.Year };
-        settings.EventSettingsId = evt.Id;
+            ?? new RideshareSettings { Id = Guid.NewGuid(), EventSettingsId = evt.Id };
         settings.DestinationLabel = save.DestinationLabel.Trim();
         settings.DestinationLatitude = save.DestinationLatitude;
         settings.DestinationLongitude = save.DestinationLongitude;
@@ -345,6 +336,7 @@ internal sealed class RideshareService(
         var trips = await repository.GetTripsForUserAsync(userId, ct);
         var requests = await repository.GetRequestsForUserAsync(userId, ct);
         var interests = await repository.GetInterestsForUserAsync(userId, ct);
+        var eventNames = (await settingsService.GetAllEventSettingsAsync(ct)).ToDictionary(e => e.Id, e => e.EventName);
 
         // Collection sections are always lists, never null. RouteGeoJson is left out: it is
         // derived from the exported place + waypoints and is provider output, not their data.
@@ -355,7 +347,7 @@ internal sealed class RideshareService(
                 .Select(t => new
                 {
                     t.Id,
-                    t.Year,
+                    Event = eventNames[t.EventSettingsId],
                     t.EventSettingsId,
                     Direction = t.Direction.ToString(),
                     t.MemberPlaceLabel,
@@ -383,7 +375,7 @@ internal sealed class RideshareService(
                 .Select(r => new
                 {
                     r.Id,
-                    r.Year,
+                    Event = eventNames[r.EventSettingsId],
                     r.EventSettingsId,
                     Direction = r.Direction.ToString(),
                     r.PickupPlaceLabel,
@@ -421,8 +413,13 @@ internal sealed class RideshareService(
         return events.FirstOrDefault(e => e.Id == id);
     }
 
-    private RideshareRefusal NotSetUp(int? year = null) =>
-        new("Rideshare_Error_NotSetUp", year ?? clock.GetCurrentInstant().InUtc().Year);
+    private async Task<string> EventNameAsync(Guid eventSettingsId, CancellationToken ct) =>
+        (await FindEventAsync(eventSettingsId, ct))?.EventName
+        ?? throw new InvalidOperationException($"Event {eventSettingsId} does not exist.");
+
+    /// <summary>For before any event exists: the current year stands in for its name.</summary>
+    private RideshareRefusal NotSetUp() =>
+        new("Rideshare_Error_NotSetUp", clock.GetCurrentInstant().InUtc().Year);
 
     public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
         repository.DeleteUserRowsAsync(userId, ct);
@@ -463,7 +460,6 @@ internal sealed class RideshareService(
         {
             Id = plannedId ?? Guid.NewGuid(),
             UserId = userId,
-            Year = evt.Year,
             EventSettingsId = evt.Id,
             Direction = direction,
             DepartureDate = departureDate,
@@ -681,7 +677,7 @@ internal sealed class RideshareService(
     {
         if (request.Status != RequestStatus.Active)
             return new("Rideshare_Error_RequestClosed");
-        if (trip.EventSettingsId is null || trip.EventSettingsId != request.EventSettingsId)
+        if (trip.EventSettingsId != request.EventSettingsId)
             return new("Rideshare_Error_RideUnavailable");
         if (trip.Direction != request.Direction || !RideshareTrip.CoversDate(trip.DepartureDate, trip.ExpectedDurationDays, request.DesiredDate))
             return new("Rideshare_Error_RideNotOnRequestDate");

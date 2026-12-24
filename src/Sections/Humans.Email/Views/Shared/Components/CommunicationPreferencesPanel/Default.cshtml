@@ -6,8 +6,8 @@
 <div class="card mb-4">
     @if (Model.Categories.Count > 0)
     {
-        string CategoryName(CategoryPreferenceItem row) => row.Category == MessageCategory.Ticketing
-            ? Localizer["Email_CommPrefs_TicketingYear", Model.TicketingYear].Value
+        string CategoryName(CategoryPreferenceItem row) => row.Category == MessageCategory.Ticketing && Model.TicketingEventName is { } eventName
+            ? Localizer["Email_CommPrefs_TicketingEvent", eventName].Value
             : Localizer[$"Email_CommPrefs_Name_{row.Category}"].Value;
 
         Func<CategoryPreferenceItem, IHtmlContent> categoryCell = @<text>

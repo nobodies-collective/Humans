@@ -473,9 +473,9 @@ internal sealed class CampRoleService(
             return new Dictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>();
 
         // Same shape as BuildComplianceMatrixAsync but over all active definitions,
-        // with SlotCount as the denominator. Counts cover the event's year; only its seasons are read.
+        // with SlotCount as the denominator.
         var seasons = await campAccess.GetCampSeasonsForComplianceAsync(eventSettingsId, ct);
-        var counts = await repo.GetAssignmentCountsForYearAsync(targetEvent.Year, ct);
+        var counts = await repo.GetAssignmentCountsForEventAsync(eventSettingsId, ct);
         var countLookup = counts.ToLookup(c => c.CampSeasonId);
 
         return seasons.ToDictionary(
@@ -500,7 +500,7 @@ internal sealed class CampRoleService(
         var seasons = await campAccess.GetCampSeasonsForComplianceAsync(eventSettingsId, ct);
         // Already filtered to active definitions and Active camp members; joins by
         // CampRoleDefinitionId so definition renames cannot empty the matrix.
-        var assignments = await repo.GetActiveAssignmentsForYearsAsync([targetEvent.Year], ct);
+        var assignments = await repo.GetActiveAssignmentsForEventsAsync([eventSettingsId], ct);
         var assigneesBySeasonAndDefinition = assignments
             .GroupBy(a => (a.CampSeasonId, a.CampRoleDefinitionId))
             .ToDictionary(
@@ -540,7 +540,7 @@ internal sealed class CampRoleService(
 
         var seasons = await campAccess.GetCampSeasonsForComplianceAsync(eventSettingsId, ct);
         var seasonIds = seasons.Select(s => s.CampSeasonId).ToHashSet();
-        var assignments = (await repo.GetAssignmentsForDefinitionInYearAsync(def.Id, targetEvent.Year, ct))
+        var assignments = (await repo.GetAssignmentsForDefinitionInEventAsync(def.Id, eventSettingsId, ct))
             .Where(a => seasonIds.Contains(a.CampSeasonId))
             .ToList();
 
@@ -573,10 +573,12 @@ internal sealed class CampRoleService(
     {
         var requestedKey = string.IsNullOrWhiteSpace(groupKey) ? null : groupKey.Trim();
 
-        // In-scope years: the public year + every open season year. This matches
-        // the years users can currently interact with via the UI.
+        // In scope: the active event and every event open for registration, the ones users can currently work
+        // with in the UI.
         var settings = await campAccess.GetSettingsAsync(ct);
-        var inScopeYears = new HashSet<int>(settings.OpenSeasons) { settings.PublicYear };
+        var inScopeEvents = settings.Events
+            .Where(e => e.RegistrationOpen || e.EventSettingsId == settings.ActiveEventSettingsId)
+            .ToList();
 
         // Empty Slug => the definition does not get a Google Group and is not
         // listed in expected claims. Admins set the slug via the role-edit form
@@ -587,52 +589,38 @@ internal sealed class CampRoleService(
         if (activeDefs.Count == 0)
             return new Dictionary<string, Guid[]>(StringComparer.OrdinalIgnoreCase);
 
-        // GetActiveAssignmentsForYearsAsync already excludes deactivated definitions.
-        var assignments = await repo.GetActiveAssignmentsForYearsAsync(inScopeYears, ct);
-        var assignmentsBySlugAndYear = assignments
-            .Where(a => !string.IsNullOrWhiteSpace(a.Definition.Slug))
-            .GroupBy(a => (a.Definition.Slug, a.CampSeason.Year))
-            .ToDictionary(
-                g => g.Key,
-                g => g.Select(a => a.CampMember.UserId).Distinct().ToArray());
-
-        // Feeds the lead-fallback below.
-        var assignmentsByCampSlugYear = assignments
-            .Where(a => !string.IsNullOrWhiteSpace(a.Definition.Slug))
-            .GroupBy(a => (a.CampSeason.CampId, a.Definition.Slug, a.CampSeason.Year))
-            .ToDictionary(g => g.Key, g => g.Select(a => a.CampMember.UserId).Distinct().ToArray());
-
-        var leadsByCampAndYear = assignments
-            .Where(a => a.Definition.SpecialRole == CampSpecialRole.Lead)
-            .GroupBy(a => (a.CampSeason.CampId, a.CampSeason.Year))
-            .ToDictionary(g => g.Key, g => g.Select(a => a.CampMember.UserId).Distinct().ToArray());
+        // GetActiveAssignmentsForEventsAsync already excludes deactivated definitions.
+        var assignmentsByEvent = (await repo.GetActiveAssignmentsForEventsAsync(
+                [.. inScopeEvents.Select(e => e.EventSettingsId)], ct))
+            .ToLookup(a => a.CampSeason.EventSettingsId);
 
         var result = new Dictionary<string, Guid[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var def in activeDefs)
         {
-            foreach (var year in inScopeYears)
+            foreach (var inScopeEvent in inScopeEvents)
             {
-                var key = BuildGroupKey(year, def.Slug);
+                var key = BuildGroupKey(inScopeEvent.Year, def.Slug);
                 if (requestedKey is not null
                     && !string.Equals(key, requestedKey, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
-                var directIds = assignmentsBySlugAndYear.GetValueOrDefault((def.Slug, year), []);
 
                 // For non-Lead roles: any camp that has a lead but no direct
                 // assignee for this role contributes its lead(s) as a stand-in.
-                Guid[] fallbackIds = [];
-                if (def.SpecialRole != CampSpecialRole.Lead)
-                {
-                    fallbackIds = [.. leadsByCampAndYear.Keys
-                        .Where(k => k.Year == year
-                            && !assignmentsByCampSlugYear.ContainsKey((k.CampId, def.Slug, year)))
-                        .SelectMany(k => leadsByCampAndYear[k])
-                        .Distinct()];
-                }
+                var userIds = assignmentsByEvent[inScopeEvent.EventSettingsId]
+                    .GroupBy(a => a.CampSeasonId)
+                    .SelectMany(season =>
+                    {
+                        var direct = season.Where(a => a.CampRoleDefinitionId == def.Id).ToList();
+                        return direct.Count > 0
+                            ? direct
+                            : season.Where(a => a.Definition.SpecialRole == CampSpecialRole.Lead);
+                    })
+                    .Select(a => a.CampMember.UserId);
 
-                result[key] = [.. directIds.Concat(fallbackIds).Distinct()];
+                // The address carries the event's year, so events of one year share the group.
+                result[key] = [.. result.GetValueOrDefault(key, []).Concat(userIds).Distinct()];
             }
         }
 
