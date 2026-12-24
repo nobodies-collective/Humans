@@ -1342,7 +1342,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Voor de boekhouding van de vereniging (voor terugbetalingen van declaraties: officiële naam, burnernaam, IBAN, declaratiegegevens en bonnen; voor winkelfacturen: naam, fiscaal identificatienummer, adres en e-mailadres van de koper)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Voor ticketverkoop en het uitgeven van tickets (naam van de tickethouder, e-mailadres en check-ins)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Voor mailinglijsten (e-mailadres en lijstlidmaatschap, zoals tickethouder of dienstvrijwilliger; wordt niet gedeeld als je je hebt afgemeld voor marketingmails)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Voor de hulpassistent in de app, alleen wanneer je deze gebruikt (je berichten plus je burnernaam, taal, lidmaatschapsniveau, rollen, teams en aankomende diensten)</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Voor de hulpassistent in de app, alleen wanneer je deze gebruikt (je berichten plus je burnernaam, taal, lidmaatschapsniveau, rollen, teams en aankomende diensten); en je officiële naam, wanneer je die invoert of wijzigt, om te controleren of het een echte naam lijkt</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Privacybeleid</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burnernaam</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Officiële voornaam</value></data>

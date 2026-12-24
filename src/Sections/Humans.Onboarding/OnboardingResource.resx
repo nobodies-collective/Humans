@@ -42,7 +42,7 @@
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continue</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>We couldn't load the next document you need to sign. Try again shortly, or contact us if it keeps happening.</value></data>
   <data name="Onboarding_LegalNameExplainerEmphasis" xml:space="preserve"><value>not</value></data>
-  <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>export this information, and would only disclose it if required by law or a formal audit.</value></data>
+  <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>export this information, and would only disclose it if required by law or a formal audit. The one exception is an automatic check by Claude (Anthropic) that the name looks like a real one.</value></data>
   <data name="Onboarding_LegalNameExplainerPre" xml:space="preserve"><value>Kept internally, visible only to Admins, and used only where Spanish law requires it — for example, our audit record that you agreed to the Volunteer Agreement on a specific date and time. We explicitly do</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Legal name</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Two short steps before you pick a shift.</value></data>

@@ -36,7 +36,7 @@
                     var hasLegalName = !string.IsNullOrWhiteSpace(item.LegalName);
                     <div class="list-group-item">
                         <div class="d-flex justify-content-between align-items-center">
-                            <div class="d-flex align-items-center">
+                            <div class="d-flex align-items-center me-3">
                                 @if (hasLegalName)
                                 {
                                     <input class="form-check-input me-3" type="checkbox" name="selectedUserIds"
@@ -58,7 +58,7 @@
                                     <small class="ms-2 text-muted">@item.Email</small>
                                 }
                             </div>
-                            <div class="text-end">
+                            <div class="text-end flex-shrink-0">
                                 <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@item.UserId" view-mode="@ProfileCardViewMode.Admin" />
                                 @if (item.RequiredConsentCount > 0)
                                 {
@@ -91,7 +91,7 @@
                     var hasLegalName = !string.IsNullOrWhiteSpace(item.LegalName);
                     <div class="list-group-item list-group-item-danger">
                         <div class="d-flex justify-content-between align-items-center">
-                            <div class="d-flex align-items-center">
+                            <div class="d-flex align-items-center me-3">
                                 @if (hasLegalName)
                                 {
                                     <input class="form-check-input me-3" type="checkbox" name="selectedUserIds"
@@ -113,7 +113,7 @@
                                     <small class="ms-2 text-muted">@item.Email</small>
                                 }
                             </div>
-                            <div class="text-end">
+                            <div class="text-end flex-shrink-0">
                                 <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@item.UserId" view-mode="@ProfileCardViewMode.Admin" />
                                 <status-badge value="ConsentCheckStatus.Flagged" text="@(Localizer["Consent_Queue_FlaggedBadge"].Value)" />
                                 @if (item.RequiredConsentCount > 0)
