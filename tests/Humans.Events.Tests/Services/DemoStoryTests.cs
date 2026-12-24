@@ -55,7 +55,7 @@ public sealed class DemoStoryTests : IDisposable
             _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
                 UserFixtures.MakeUserInfo(id) with { IsFake = id != _actor }));
         _roles.IsUserAdminAsync(_actor, Arg.Any<CancellationToken>()).Returns(true);
-        var season = new CampSeasonInfo(Guid.NewGuid(), _campId, _event.Year, null, "Demo barrio", "", "en", [],
+        var season = new CampSeasonInfo(Guid.NewGuid(), _campId, null, "Demo barrio", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         { EventSettingsId = _event.Id, LeadUserIds = [_lead] };
         var camp = new CampInfo(_campId, "demo-barrio", "demo@localhost", "", false, 0, [season]);

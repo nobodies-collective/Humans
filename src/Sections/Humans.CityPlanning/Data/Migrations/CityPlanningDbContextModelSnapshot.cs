@@ -102,8 +102,10 @@ namespace Humans.CityPlanning.Data.Migrations
                     b.Property<Instant?>("ContainerPlacementOpenedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<bool>("IsContainerPlacementOpen")
                         .HasColumnType("boolean");
@@ -133,15 +135,10 @@ namespace Humans.CityPlanning.Data.Migrations
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
                     b.HasIndex("EventSettingsId")
                         .IsUnique();
-
-                    b.HasIndex("Year");
 
                     b.ToTable("city_settings", (string)null);
                 });

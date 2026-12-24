@@ -44,9 +44,9 @@ public class OrderAuthorizationHandlerTests
 
     public OrderAuthorizationHandlerTests()
     {
-        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        var storeBurn = StoreTestEvents.Active;
         _shifts.GetActiveEventSettings().Returns(storeBurn);
-        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn, StoreTestEvents.LastYear]);
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _handler = new OrderAuthorizationHandler(new StoreCaller(Caller, _users, _roles, _campService, _permissions, _shifts, _clock));
@@ -79,7 +79,6 @@ public class OrderAuthorizationHandlerTests
             var camp = MakeCampInfo(Guid.NewGuid(), order.CampSeasonId!.Value, ownerId);
             _campService.GetCampSeasonByIdAsync(order.CampSeasonId.Value, Arg.Any<CancellationToken>())
                 .Returns(camp.Seasons[0]);
-            _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([camp]);
         }
         var context = new AuthorizationHandlerContext(
             [OrderOperationRequirement.AddLine], Principal(role: null, cookieId), order);
@@ -103,7 +102,6 @@ public class OrderAuthorizationHandlerTests
         var other = MakeCampInfo(campId, Guid.NewGuid(), userId).Seasons[0] with { EventSettingsId = Guid.NewGuid() };
         var camp = MakeCampInfo(campId, target.Id, userId) with { Seasons = [target, other] };
         _campService.GetCampSeasonByIdAsync(target.Id, Arg.Any<CancellationToken>()).Returns(target);
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([camp]);
         var resources = new (object Resource, OrderOperationRequirement[] Operations)[]
         {
             (order, [OrderOperationRequirement.View, OrderOperationRequirement.Pay, OrderOperationRequirement.EditCounterparty]),
@@ -329,8 +327,6 @@ public class OrderAuthorizationHandlerTests
         var camp = MakeCampInfo(Guid.NewGuid(), seasonId, leadUserId: otherCampsLead);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(camp.Seasons[0]);
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
-            .Returns([camp]);
 
         var context = new AuthorizationHandlerContext([requirement], Principal(role: null, Guid.NewGuid()), order);
 
@@ -389,8 +385,6 @@ public class OrderAuthorizationHandlerTests
         var camp = MakeCampInfo(campId, seasonId, userId);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(camp.Seasons[0]);
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
-            .Returns([camp]);
 
         var context = new AuthorizationHandlerContext(
             [OrderOperationRequirement.AddLine],
@@ -411,8 +405,6 @@ public class OrderAuthorizationHandlerTests
         var camp = MakeCampInfo(Guid.NewGuid(), seasonId, userId);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(camp.Seasons[0]);
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
-            .Returns([camp]);
 
         var context = new AuthorizationHandlerContext([requirement], Principal(role: null, userId), order);
 
@@ -451,7 +443,6 @@ public class OrderAuthorizationHandlerTests
                 new CampSeasonInfo(
                     seasonId,
                     campId,
-                    2026,
                     null,
                     "Camp Alpha",
                     string.Empty,
@@ -469,6 +460,7 @@ public class OrderAuthorizationHandlerTests
                     EeGrantedCount: null,
                     JoinedMemberCount: null)
                 {
+                    EventSettingsId = StoreTestEvents.Active.Id,
                     LeadUserIds = [leadUserId],
                 },
             ]);
@@ -480,7 +472,7 @@ public class OrderAuthorizationHandlerTests
             TeamId: team ? Guid.NewGuid() : null,
             CounterpartyType: team ? OrderCounterpartyType.Team : OrderCounterpartyType.Camp,
             CounterpartyDisplayName: "x",
-            Year: 2026,
+            EventSettingsId: StoreTestEvents.Active.Id,
             State: state,
             CounterpartyName: null,
             CounterpartyVatId: null,

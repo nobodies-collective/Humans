@@ -343,9 +343,9 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
             .ToListAsync();
 
         targetEvents.Should().HaveCount(3);
-        targetEvents.Single(ep => ep.Year == 2024).Status.Should().Be(ParticipationStatus.Attended);
-        targetEvents.Single(ep => ep.Year == 2025).Status.Should().Be(ParticipationStatus.Ticketed);
-        targetEvents.Single(ep => ep.Year == 2023).Status.Should().Be(ParticipationStatus.Attended);
+        targetEvents.Single(ep => ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2024)).Status.Should().Be(ParticipationStatus.Attended);
+        targetEvents.Single(ep => ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2025)).Status.Should().Be(ParticipationStatus.Ticketed);
+        targetEvents.Single(ep => ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2023)).Status.Should().Be(ParticipationStatus.Attended);
 
         var sourceEvents = await db.EventParticipations
             .AsNoTracking()
