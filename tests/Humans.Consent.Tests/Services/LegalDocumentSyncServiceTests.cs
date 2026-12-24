@@ -27,6 +27,7 @@ using NSubstitute;
 using Humans.Base.Configuration;
 using Humans.Teams.Contracts;
 using Humans.Consent.Services;
+using Humans.LLMs.Contracts;
 using Humans.Consent.Domain;
 using Humans.Consent.Data;
 using Humans.Email.Contracts;
@@ -159,7 +160,11 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
     private ConsentDemoStory DemoStory(ConsentCaller caller) => new(new LegalDocumentSyncService(
         _repository, _gitHub, Notifier, _teamService, _userService, caller, _cache, _audit,
         Options.Create(new GitHubSettings()), Clock, NullLogger<LegalDocumentSyncService>.Instance),
-        new HoldListService(new HoldNameRepository(LegalDbFactory), caller, _audit, _userService, Clock));
+        new HoldListService(new HoldNameRepository(LegalDbFactory), caller, _audit, _userService, Clock),
+        new NameCheckService(new NameCheckRepository(LegalDbFactory), _userService,
+            new HoldListService(new HoldNameRepository(LegalDbFactory), caller, _audit, _userService, Clock),
+            Substitute.For<ILLMsService>(), _audit, Clock, NullLogger<NameCheckService>.Instance),
+        _userService);
 
     private IDemoWorld DemoWorld(Guid plannedId, bool interrupt)
     {

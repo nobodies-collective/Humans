@@ -15,7 +15,7 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 **Deliberate choices.** The record says who called, how much and how it ended, and never what was asked or answered. What each section may send is written down here, so anyone can check it. The default is a family of models, not one exact model, so Humans moves along when Anthropic releases a new one. Prices and models are a list in the code, because Anthropic publishes none that a program can read.
 
-**Out of scope.** What is asked and who may ask: the Assistant (Agent) and the wording check for surveys (Surveys) decide that themselves.
+**Out of scope.** What is asked and who may ask: the Assistant (Agent) and the wording check for surveys (Surveys) and the weekly name check (Consent) decide that themselves.
 
 ## Invariants
 
@@ -32,6 +32,7 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 | Caller | Sends |
 |---|---|
 | Agent | The Assistant's instructions, the conversation, and the member's context and lookups: see [Agent-16 to Agent-18](../../Humans.Agent/Docs/Agent.md#personal-data) |
+| Consent | New and changed legal names of active people, numbered, once a week. No user ids, no hold list, no reviewer notes: see [Consent-27](../../Humans.Consent/Docs/Consent.md#the-consent-admins-review) |
 | Surveys | One survey draft in its default language, and its audience as counts and facts: recipients, teams, how many people read named answers and how many of those coordinate recipients, and languages. No names, no user ids, no answers |
 
 ## Actors & Roles
@@ -67,7 +68,7 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 | Public interface | For |
 |---|---|
-| `ILLMsService` | Agent and Surveys: ask the model, count tokens, look up a price |
+| `ILLMsService` | Agent, Consent and Surveys: ask the model, count tokens, look up a price |
 
 What the code does on purpose, and a change could easily break:
 

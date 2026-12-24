@@ -56,14 +56,16 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-19.** Clearing or flagging changes neither app access nor team membership; rejecting is the only verdict that does.
 - **Consent-20.** A rejected signup cannot be cleared or rejected again.
 - **Consent-21.** Every verdict is audited with the reviewer's name.
-- **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason. The mark clears, flags, rejects and stores nothing.
+- **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason. No mark clears, flags or rejects anyone, or contacts them.
 - **Consent-26.** Only an Admin sees or changes the hold list. A reviewer learns that a name matches, never what the list says, and the audit log records a change without the name.
+- **Consent-27.** Once a week Claude Haiku is asked which new or changed legal names of active people look made up. It gets the names and nothing else, and its answer is a mark for the reviewer.
+- **Consent-28.** The same name of a person is not asked about twice, and a mark by the model disappears when the name changes.
 
 ### Personal data
 
 - **Consent-22.** Signatures survive the erasure of an account, as proof that the consent was given (GDPR Articles 7(1) and 17(3)(e)).
-- **Consent-23.** Erasing an account blanks the review's notes and rejection reason, keeps its verdict, dates and reviewer, and deletes the reminder stamp and any hold-list entry of two or more words that matches the person's legal name.
-- **Consent-24.** A personal data export includes the person’s signatures, review and reminder dates, and any hold-list entry, with its note, that the erasure would delete.
+- **Consent-23.** Erasing an account blanks the review's notes and rejection reason, keeps its verdict, dates and reviewer, and deletes the reminder stamp, the model's answer about the name and any hold-list entry of two or more words that matches the person's legal name.
+- **Consent-24.** A personal data export includes the person’s signatures, review and reminder dates, the model's answer about the name, and any hold-list entry, with its note, that the erasure would delete.
 
 ## Actors & Roles
 
@@ -93,7 +95,8 @@ Consent is where the association proves, to a regulator or a court, that every m
 - A **version** is one revision of it, with the day it takes effect, its translations and a short summary of what changed.
 - A **consent record** is one person's signature on one version.
 - The **review** is the Consent Admin's note on a new member: pending, cleared, flagged or rejected.
-- The **hold list** is the names an Admin wants a reviewer to look at twice. The **name check** runs it and the fake-name patterns over everyone, cleared or not.
+- The **hold list** is the names an Admin wants a reviewer to look at twice. The **name check** page lists every active person with a mark, cleared or not.
+- An **AI hint** is a mark by the model. It is the weakest kind, and shows only where the hold list and the patterns say nothing.
 - The **statutes** and the agent chat terms at `/Legal` are read straight from the repository. Nobody signs them here.
 
 ## Triggers
@@ -103,12 +106,13 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Signing the last Volunteers document:** a suspension for missing consents is lifted, and the review becomes pending. The next team sync adds the person to Volunteers.
 - **Nightly reminder (04:05):** people near or past the deadline get an email.
 - **Nightly suspension (04:30, Users):** people past the deadline are suspended.
+- **Weekly name check (Monday 05:00):** new and changed legal names go to Claude Haiku in batches of 100. Names that got no answer are asked again the next week, and the job shows as failed.
 - **Rejecting from the queue:** Onboarding closes the account's access and tells the person.
 
 ## Architecture
 
-**Owning services:** `ConsentService`, `LegalDocumentSyncService`, `LegalDocumentSyncRunner`, `ConsentReviewService`, `ConsentReviewQueueService`, `ConsentReminderService`, `HoldListService`, `LegalDocumentService`
-**Owned tables:** `consent_legal_documents`, `consent_document_versions`, `consent_records`, `consent_reviews`, `consent_reminders`, `consent_hold_names`
+**Owning services:** `ConsentService`, `LegalDocumentSyncService`, `LegalDocumentSyncRunner`, `ConsentReviewService`, `ConsentReviewQueueService`, `ConsentReminderService`, `HoldListService`, `NameCheckService`, `LegalDocumentService`
+**Owned tables:** `consent_legal_documents`, `consent_document_versions`, `consent_records`, `consent_reviews`, `consent_reminders`, `consent_hold_names`, `consent_name_checks`
 **Caching:** the documents in force and each person's signed versions are kept in memory; the statutes for one hour.
 
 | Public interface | Used by |

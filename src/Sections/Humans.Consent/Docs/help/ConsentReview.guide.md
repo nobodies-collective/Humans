@@ -9,7 +9,7 @@ Consent Admin, Board and Admin can open `/Consent/ReviewQueue`. A human in the q
 3. **Flag** records a concern for follow-up. Neither action changes access.
 4. **Reject** blocks access. Give the reason when rejecting a signup.
 
-A mark beside a legal name, such as "Fictional name" or "Hold list", means it deserves a second look. Real names can look unusual: a mark decides nothing. **Name check** lists every marked name, cleared ones included.
+A mark beside a legal name, such as "Fictional name" or "Hold list", means it deserves a second look. Real names can look unusual: a mark decides nothing and contacts nobody. **AI hint** is the weakest mark: once a week Claude Haiku reads new and changed names and says why one looks made up. **Name check** lists every marked name, cleared ones included.
 
 ### What Happens Automatically
 

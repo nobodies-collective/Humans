@@ -901,6 +901,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Your account has no email address to send to.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>This field is required.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Enter no more than {1} characters.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Enter at least 2 letters, not just an initial.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Enter a value between {1} and {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>This field contains invalid characters.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Enter a valid email address.</value></data>

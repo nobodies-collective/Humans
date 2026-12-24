@@ -64,7 +64,7 @@ internal sealed class ConsentReviewQueueController(
             UserId = userId,
             FirstName = profile.FirstName,
             LastName = profile.LastName,
-            NameConcern = profile.NameConcern,
+            NameMark = profile.NameMark,
             ConsentCheckStatus = profile.ConsentCheckStatus,
             ConsentCheckNotes = profile.ConsentCheckNotes,
             ProfileCreatedAt = profile.CreatedAt,
@@ -177,7 +177,7 @@ internal sealed class ConsentReviewQueueController(
         {
             UserId = info.Id,
             LegalName = info.FullName,
-            NameConcern = data.NameConcerns.TryGetValue(info.Id, out var concern) ? concern : null,
+            NameMark = data.NameMarks.GetValueOrDefault(info.Id),
             Email = info.Email ?? string.Empty,
             ProfileCreatedAt = info.Profile!.CreatedAt,
             ConsentCount = progress?.SignedCount ?? 0,

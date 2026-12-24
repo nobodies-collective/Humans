@@ -14,7 +14,7 @@ internal sealed class ConsentReviewQueueItemViewModel
 {
     public Guid UserId { get; set; }
     public string LegalName { get; set; } = string.Empty;
-    public NameConcern? NameConcern { get; set; }
+    public NameMark? NameMark { get; set; }
     public string Email { get; set; } = string.Empty;
     public Instant ProfileCreatedAt { get; set; }
     public int ConsentCount { get; set; }
@@ -26,7 +26,7 @@ internal sealed class ConsentReviewQueueDetailViewModel
     public Guid UserId { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
-    public NameConcern? NameConcern { get; set; }
+    public NameMark? NameMark { get; set; }
     public ConsentCheckStatus? ConsentCheckStatus { get; set; }
     public string? ConsentCheckNotes { get; set; }
     public Instant ProfileCreatedAt { get; set; }

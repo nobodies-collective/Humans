@@ -136,6 +136,7 @@ graph LR
     CityPlanning -.-> Teams
     Consent --> Auth
     Consent --> Email
+    Consent --> LLMs
     Consent --> Notifications
     Consent -.-> Onboarding
     Consent -.-> Teams

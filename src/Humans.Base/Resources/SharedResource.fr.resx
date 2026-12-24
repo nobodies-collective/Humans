@@ -1406,6 +1406,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Votre compte n'a aucune adresse e-mail où envoyer.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Ce champ est obligatoire.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Saisissez au maximum {1} caractères.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Saisissez au moins 2 lettres, pas seulement une initiale.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Saisissez une valeur comprise entre {1} et {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Ce champ contient des caractères non valides.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Saisissez une adresse e-mail valide.</value></data>

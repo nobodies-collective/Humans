@@ -10,7 +10,10 @@
 </page-header>
 
 @{
-    Func<NameCheckRow, IHtmlContent> concernCell = @<status-badge value="@item.Concern" text="@item.Concern.Label()" />;
+    Func<NameCheckRow, IHtmlContent> concernCell = @<text>
+        <status-badge value="@item.Mark.Concern" text="@item.Mark.Concern.Label()" />
+        <small class="text-muted">@item.Mark.Reason</small>
+    </text>;
     Func<NameCheckRow, IHtmlContent> reviewCell = @<text>
         @if (item.Status is { } status)
         {
@@ -37,5 +40,6 @@
 
 <p class="text-muted small mt-3">
     Humans whose legal name matches the hold list or looks made up, cleared ones included. Rejected signups are left out. A mark is a hint:
-    real names can look unusual. Nothing happens to anyone unless a reviewer acts.
+    real names can look unusual. "AI hint" comes from a weekly check by Claude Haiku and is the weakest. Nobody is
+    contacted and nothing changes unless a reviewer acts.
 </p>

@@ -50,7 +50,8 @@
                                 @if (hasLegalName)
                                 {
                                     <span class="ms-2 text-muted"> - @item.LegalName</span>
-                                    <status-badge value="@item.NameConcern" text="@item.NameConcern?.Label()" class="mx-2" />
+                                    <status-badge value="@item.NameMark?.Concern" text="@item.NameMark?.Concern.Label()" class="mx-2" />
+                                    <small class="text-muted">@item.NameMark?.Reason</small>
                                 }
                                 else if (!string.IsNullOrWhiteSpace(item.Email))
                                 {
@@ -104,7 +105,8 @@
                                 @if (hasLegalName)
                                 {
                                     <span class="ms-2 text-muted"> - @item.LegalName</span>
-                                    <status-badge value="@item.NameConcern" text="@item.NameConcern?.Label()" class="mx-2" />
+                                    <status-badge value="@item.NameMark?.Concern" text="@item.NameMark?.Concern.Label()" class="mx-2" />
+                                    <small class="text-muted">@item.NameMark?.Reason</small>
                                 }
                                 else if (!string.IsNullOrWhiteSpace(item.Email))
                                 {
