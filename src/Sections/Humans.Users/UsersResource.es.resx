@@ -913,10 +913,10 @@
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>Tu cambio de nombre legal ha sido rechazado</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Tu nombre legal sigue como estaba.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Tienes que corregir tu nombre legal</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Tu nombre legal no parece correcto. Abre tu perfil y escribe tu nombre tal como aparece en tu documento de identidad.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Tu nombre legal no parece correcto. Escribe tu nombre tal como aparece en tu documento de identidad.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Tienes que corregir tu nombre legal&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;Tu nombre legal no parece correcto. Abre tu perfil y escribe tu nombre tal como aparece en tu documento de identidad.&lt;/p&gt;
-&lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Editar tu perfil&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Tu nombre legal no parece correcto. Escribe tu nombre tal como aparece en tu documento de identidad.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Cambiar nombre&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;El equipo de Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

@@ -229,12 +229,8 @@ public sealed class Section :
         ]),
     ];
 
-    private static async ValueTask<int?> LegalNamesPillCountAsync(IServiceProvider sp)
-    {
-        var reviews = await sp.GetRequiredService<LegalNameService>().GetReviewsAsync();
-        var people = await sp.GetRequiredService<IUserService>().GetUserInfosAsync([.. reviews.Select(r => r.UserId)]);
-        return reviews.Count(r => people.TryGetValue(r.UserId, out var person) && LegalNameService.NeedsReviewer(r, person));
-    }
+    private static async ValueTask<int?> LegalNamesPillCountAsync(IServiceProvider sp) =>
+        (await sp.GetRequiredService<LegalNameService>().GetRequestsAsync()).Count;
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [

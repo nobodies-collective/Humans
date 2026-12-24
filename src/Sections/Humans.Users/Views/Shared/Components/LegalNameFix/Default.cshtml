@@ -1,23 +1,14 @@
-@model Humans.Users.Models.LegalNameFixViewModel
+@model Guid
 
 <div class="card mb-4">
     <div class="card-header">Legal name doesn't look right?</div>
     <div class="card-body">
-        @if (Model.Asked)
-        {
-            <p class="mb-0">
-                Asked to fix it. <a asp-controller="UsersAdminLegalNames" asp-action="Index">Legal names</a>
-            </p>
-        }
-        else
-        {
-            <form asp-controller="UsersAdminLegalNames" asp-action="AskForFix" asp-route-userId="@Model.UserId" method="post">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-primary"
-                        data-confirm="Unlock this legal name and email the human to fix it?">
-                    Ask them to fix it
-                </button>
-            </form>
-        }
+        <form asp-controller="UsersAdminLegalNames" asp-action="AskForFix" asp-route-userId="@Model" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-primary"
+                    data-confirm="Email the human to fix their legal name?">
+                Ask them to fix it
+            </button>
+        </form>
     </div>
 </div>

@@ -191,7 +191,7 @@ internal sealed class UserService(
                 "(legitimate interest, Art. 6(1)(f)). An Admin removes one on request.",
             [VolunteerHistory] = null,
             [Languages] = null,
-            [LegalNameReviews] = null,
+            [LegalNameRequests] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -330,7 +330,7 @@ internal sealed class UserService(
     internal const string UserEmails = "UserEmails";
     internal const string VolunteerHistory = "VolunteerHistory";
     internal const string Languages = "Languages";
-    internal const string LegalNameReviews = "LegalNameReviews";
+    internal const string LegalNameRequests = "LegalNameRequests";
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
@@ -383,7 +383,7 @@ internal sealed class UserService(
             .ToList() ?? (IReadOnlyList<VolunteerHistoryEntry>)[];
 
         var profileLanguages = await repo.GetLanguagesAsync(userId, ct);
-        var nameReview = await repo.GetLegalNameReviewAsync(userId, ct);
+        var nameRequest = await repo.GetLegalNameRequestAsync(userId, ct);
 
         var profileSlice = profile is null
             ? new UserDataSlice(Profile, null)
@@ -458,12 +458,11 @@ internal sealed class UserService(
             userEmailsSlice,
             volunteerHistorySlice,
             languagesSlice,
-            new UserDataSlice(LegalNameReviews, nameReview is null ? null : new
+            new UserDataSlice(LegalNameRequests, nameRequest is null ? null : new
             {
-                nameReview.FirstName,
-                nameReview.LastName,
-                nameReview.FixAsked,
-                CreatedAt = nameReview.CreatedAt.ToIso8601(),
+                nameRequest.FirstName,
+                nameRequest.LastName,
+                CreatedAt = nameRequest.CreatedAt.ToIso8601(),
             }),
         ];
     }

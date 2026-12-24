@@ -7,30 +7,24 @@
 
 @{
     var table = TableModel.For(Model.Rows)
-        .Human("Human", r => r.Review.UserId, HumanLink.Admin)
+        .Human("Human", r => r.Request.UserId, HumanLink.Admin)
         .Column("Legal name now", r => r.CurrentName)
-        .Column("Status", r => r.Review.FixAsked
-            ? (r.NeedsReviewer ? $"Changed, was {r.Review.FirstName} {r.Review.LastName}" : "Asked to fix it, not changed yet")
-            : $"Change to {r.Review.FirstName} {r.Review.LastName}")
-        .Column("Since", r => r.Review.CreatedAt, c => c.Date())
+        .Column("Change to", r => $"{r.Request.FirstName} {r.Request.LastName}")
+        .Column("Since", r => r.Request.CreatedAt, c => c.Date())
         .Template("Actions", @<text>
             <div class="d-flex gap-2">
-                <form asp-action="Approve" asp-route-reviewId="@item.Review.Id" method="post">
+                <form asp-action="Approve" asp-route-requestId="@item.Request.Id" method="post">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="shownName" value="@item.CurrentName" />
-                    <button type="submit" class="btn btn-sm btn-outline-primary">@(item.Review.FixAsked ? "Accept this name" : "Approve")</button>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Approve</button>
                 </form>
-                @if (!item.Review.FixAsked)
-                {
-                    <form asp-action="Decline" asp-route-reviewId="@item.Review.Id" method="post">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm btn-outline-danger"
-                                data-confirm="Decline this change and tell the human?">Decline</button>
-                    </form>
-                }
+                <form asp-action="Decline" asp-route-requestId="@item.Request.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                            data-confirm="Decline this change and tell the human?">Decline</button>
+                </form>
             </div>
         </text>)
-        .Empty("No legal names are waiting.")
+        .Empty("No name changes are waiting.")
         .Build();
 }
 <partial name="_Table" model="table" />

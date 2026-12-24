@@ -913,10 +913,10 @@
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>La modifica del tuo nome legale è stata rifiutata</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Il tuo nome legale resta com'era.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Il tuo nome legale va corretto</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Il tuo nome legale non sembra corretto. Apri il tuo profilo e inserisci il nome come appare sul tuo documento d'identità.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Il tuo nome legale non sembra corretto. Inserisci il nome come appare sul tuo documento d'identità.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Il tuo nome legale va corretto&lt;/h2&gt;
 &lt;p&gt;Ciao {0},&lt;/p&gt;
-&lt;p&gt;Il tuo nome legale non sembra corretto. Apri il tuo profilo e inserisci il nome come appare sul tuo documento d'identità.&lt;/p&gt;
-&lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Modifica il tuo profilo&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Il tuo nome legale non sembra corretto. Inserisci il nome come appare sul tuo documento d'identità.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Cambia nome&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Il team di Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

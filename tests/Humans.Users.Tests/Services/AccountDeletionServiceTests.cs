@@ -145,7 +145,7 @@ public class AccountDeletionServiceTests
         await story.TellAsync(world, CancellationToken.None);
         await story.TellAsync(world, CancellationToken.None);
 
-        people.Should().HaveCount(4);
+        people.Should().HaveCount(3);
         made.Values.Should().BeEquivalentTo(people.Keys);
         people[made["users:state:suspended"]].IsSuspended.Should().BeTrue();
         people[made["users:state:deletion"]].IsDeletionPending.Should().BeTrue();

@@ -913,10 +913,10 @@
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>Die Änderung deines bürgerlichen Namens wurde abgelehnt</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Dein bürgerlicher Name bleibt, wie er war.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Dein bürgerlicher Name muss korrigiert werden</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Dein bürgerlicher Name scheint nicht zu stimmen. Öffne dein Profil und gib deinen Namen so ein, wie er in deinem Ausweis steht.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Dein bürgerlicher Name scheint nicht zu stimmen. Gib deinen Namen so ein, wie er in deinem Ausweis steht.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Dein bürgerlicher Name muss korrigiert werden&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
-&lt;p&gt;Dein bürgerlicher Name scheint nicht zu stimmen. Öffne dein Profil und gib deinen Namen so ein, wie er in deinem Ausweis steht.&lt;/p&gt;
-&lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Profil bearbeiten&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Dein bürgerlicher Name scheint nicht zu stimmen. Gib deinen Namen so ein, wie er in deinem Ausweis steht.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Namen ändern&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Das Humans-Team&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

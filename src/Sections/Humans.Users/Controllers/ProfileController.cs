@@ -239,7 +239,7 @@ internal sealed class ProfileController(
         if (!await legalNames.IsLockedAsync(info))
             return RedirectToAction(nameof(Edit));
 
-        var pending = await legalNames.GetReviewAsync(info.Id);
+        var pending = await legalNames.GetRequestAsync(info.Id);
         return View(new LegalNameChangeViewModel
         {
             CurrentName = info.FullName,

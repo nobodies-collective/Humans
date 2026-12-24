@@ -539,10 +539,10 @@
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>Your legal name change was declined</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Your legal name stays as it was.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Your legal name needs fixing</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Your legal name doesn't look right. Enter your name as it is on your official ID.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Your legal name needs fixing&lt;/h2&gt;
 &lt;p&gt;Hi {0},&lt;/p&gt;
-&lt;p&gt;Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID.&lt;/p&gt;
-&lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Edit your profile&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Your legal name doesn't look right. Enter your name as it is on your official ID.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Change name&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

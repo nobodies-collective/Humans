@@ -913,10 +913,10 @@
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>S'ha rebutjat el canvi del teu nom legal</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>El teu nom legal continua com estava.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Has de corregir el teu nom legal</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>El teu nom legal no sembla correcte. Obre el teu perfil i escriu el teu nom tal com apareix al teu document d'identitat.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>El teu nom legal no sembla correcte. Escriu el teu nom tal com apareix al teu document d'identitat.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Has de corregir el teu nom legal&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;El teu nom legal no sembla correcte. Obre el teu perfil i escriu el teu nom tal com apareix al teu document d'identitat.&lt;/p&gt;
-&lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Edita el teu perfil&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;El teu nom legal no sembla correcte. Escriu el teu nom tal com apareix al teu document d'identitat.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Canvia el nom&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;L'equip de Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

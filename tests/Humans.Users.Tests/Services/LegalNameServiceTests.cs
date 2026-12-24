@@ -93,15 +93,15 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
         var service = Service();
         _caller.AsUser(_member);
         (await service.RequestChangeAsync(" Anna ", "Lopez", Ct)).Should().BeTrue();
-        var request = (await service.GetReviewAsync(_member, Ct))!;
+        var request = (await service.GetRequestAsync(_member, Ct))!;
         (await StoredAsync()).FirstName.Should().Be("Ana");
 
         _caller.AsUser(_reviewer);
-        (await service.ApproveAsync(request.Id, null, Ct)).Should().BeTrue();
+        (await service.ApproveAsync(request.Id, Ct)).Should().BeTrue();
 
         var stored = await StoredAsync();
         (stored.FirstName, stored.LastName).Should().Be(("Anna", "Lopez"));
-        (await service.GetReviewAsync(_member, Ct)).Should().BeNull();
+        (await service.GetRequestAsync(_member, Ct)).Should().BeNull();
         await AuditLog.Received(1).LogAsync(UsersAuditActions.LegalNameApproved, Arg.Any<string>(), _member,
             Arg.Is<string>(t => !t.Contains("Anna")), _reviewer);
     }
@@ -112,11 +112,11 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
         var service = Service();
         _caller.AsUser(_member);
         await service.RequestChangeAsync("Anna", "Garcia", Ct);
-        var seen = (await service.GetReviewAsync(_member, Ct))!.Id;
+        var seen = (await service.GetRequestAsync(_member, Ct))!.Id;
         await service.RequestChangeAsync("Batman", "Garcia", Ct);
 
         _caller.AsUser(_reviewer);
-        (await service.ApproveAsync(seen, null, Ct)).Should().BeFalse();
+        (await service.ApproveAsync(seen, Ct)).Should().BeFalse();
 
         (await StoredAsync()).FirstName.Should().Be("Ana");
     }
@@ -129,10 +129,10 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
         await service.RequestChangeAsync("Anna", "Garcia", Ct);
         _caller.AsUser(_reviewer);
 
-        (await service.DeclineAsync((await service.GetReviewAsync(_member, Ct))!.Id, Ct)).Should().BeTrue();
+        (await service.DeclineAsync((await service.GetRequestAsync(_member, Ct))!.Id, Ct)).Should().BeTrue();
 
         (await StoredAsync()).FirstName.Should().Be("Ana");
-        (await service.GetReviewsAsync(Ct)).Should().BeEmpty();
+        (await service.GetRequestsAsync(Ct)).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -142,35 +142,20 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
 
         (await Service(cleared: false).RequestChangeAsync("Anna", "Garcia", Ct)).Should().BeFalse();
 
-        Db.LegalNameReviews.Should().BeEmpty();
+        Db.LegalNameRequests.Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task AskForFixAsync_PressedTwice_TellsOnce()
+    public async Task AskForFixAsync_ClearedMember_NameStaysLocked()
     {
         var service = Service();
         _caller.AsUser(_reviewer);
 
         (await service.AskForFixAsync(_member, Ct)).Should().BeTrue();
-        (await service.AskForFixAsync(_member, Ct)).Should().BeFalse();
-
-        (await service.IsLockedAsync((await _users.GetUserInfoAsync(_member, Ct))!, Ct)).Should().BeFalse();
-        await _email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "legal_name_fix"), Arg.Any<CancellationToken>());
-        await Notifier.ReceivedWithAnyArgs(1).SendAsync(default!, default, default, default!, default!);
-    }
-
-    [HumansFact]
-    public async Task ApproveAsync_FixedNameNotTheOneShown_StaysUnlocked()
-    {
-        var service = Service();
-        _caller.AsUser(_reviewer);
-        await service.AskForFixAsync(_member, Ct);
-        var id = (await service.GetReviewAsync(_member, Ct))!.Id;
-
-        (await service.ApproveAsync(id, "Someone Else", Ct)).Should().BeFalse();
-        (await service.ApproveAsync(id, "Ana Garcia", Ct)).Should().BeTrue();
 
         (await service.IsLockedAsync((await _users.GetUserInfoAsync(_member, Ct))!, Ct)).Should().BeTrue();
+        await _email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "legal_name_fix"), Arg.Any<CancellationToken>());
+        await Notifier.ReceivedWithAnyArgs(1).SendAsync(default!, default, default, default!, default!);
     }
 
     [HumansFact]
@@ -180,7 +165,7 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
         _caller.AsUser(_member);
 
         await service.Invoking(s => s.AskForFixAsync(_member, Ct)).Should().ThrowAsync<AccessDeniedException>();
-        await service.Invoking(s => s.ApproveAsync(Guid.NewGuid(), null, Ct)).Should().ThrowAsync<AccessDeniedException>();
+        await service.Invoking(s => s.ApproveAsync(Guid.NewGuid(), Ct)).Should().ThrowAsync<AccessDeniedException>();
         await service.Invoking(s => s.DeclineAsync(Guid.NewGuid(), Ct)).Should().ThrowAsync<AccessDeniedException>();
     }
 
@@ -191,7 +176,7 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
 
         await _repo.EraseProfileExtrasForUserAsync(_member, Ct);
 
-        Db.LegalNameReviews.Should().BeEmpty();
+        Db.LegalNameRequests.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -201,6 +186,6 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
 
         await _repo.AnonymizeForMergeAsync(_member, Guid.NewGuid(), Clock.GetCurrentInstant(), Ct);
 
-        Db.LegalNameReviews.Should().BeEmpty();
+        Db.LegalNameRequests.Should().BeEmpty();
     }
 }

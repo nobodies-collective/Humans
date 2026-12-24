@@ -7,45 +7,43 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Users.Controllers;
 
-/// <summary>Legal name changes humans asked for, and names a reviewer asked them to fix.</summary>
+/// <summary>Legal name changes waiting for approval, and the button that asks someone to fix theirs.</summary>
 [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
 [Route("Users/Admin/LegalNames")]
 internal sealed class UsersAdminLegalNamesController(
     IUserManagement userService,
     LegalNameService legalNames) : HumansControllerBase(userService)
 {
-    private const string StaleMessage = "That name has changed or was already handled. Check the list again.";
+    private const string StaleMessage = "That request was replaced or already handled. Check the list again.";
     private readonly IUserManagement _userService = userService;
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var reviews = await legalNames.GetReviewsAsync();
-        var people = await _userService.GetUserInfosAsync([.. reviews.Select(r => r.UserId)]);
-        return View(new LegalNamesViewModel([.. reviews
+        var requests = await legalNames.GetRequestsAsync();
+        var people = await _userService.GetUserInfosAsync([.. requests.Select(r => r.UserId)]);
+        return View(new LegalNamesViewModel([.. requests
             .Where(r => people.ContainsKey(r.UserId))
-            .Select(r => new LegalNameRow(r, people[r.UserId].FullName,
-                LegalNameService.NeedsReviewer(r, people[r.UserId])))
-            .OrderByDescending(r => r.NeedsReviewer)
-            .ThenBy(r => r.Review.CreatedAt)]));
+            .Select(r => new LegalNameRow(r, people[r.UserId].FullName))
+            .OrderBy(r => r.Request.CreatedAt)]));
     }
 
-    [HttpPost("{reviewId:guid}/Approve")]
+    [HttpPost("{requestId:guid}/Approve")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(Guid reviewId, string? shownName)
+    public async Task<IActionResult> Approve(Guid requestId)
     {
-        if (await legalNames.ApproveAsync(reviewId, shownName))
-            SetSuccess("Name approved and locked.");
+        if (await legalNames.ApproveAsync(requestId))
+            SetSuccess("Name change approved.");
         else
             SetError(StaleMessage);
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost("{reviewId:guid}/Decline")]
+    [HttpPost("{requestId:guid}/Decline")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Decline(Guid reviewId)
+    public async Task<IActionResult> Decline(Guid requestId)
     {
-        if (await legalNames.DeclineAsync(reviewId))
+        if (await legalNames.DeclineAsync(requestId))
             SetSuccess("Name change declined. The name stays as it was.");
         else
             SetError(StaleMessage);
@@ -59,7 +57,7 @@ internal sealed class UsersAdminLegalNamesController(
         if (await legalNames.AskForFixAsync(userId))
             SetSuccess("Asked them to fix their legal name.");
         else
-            SetInfo("They were already asked, or have no legal name to fix.");
+            SetInfo("They have no legal name to fix.");
         return RedirectToAction("Detail", "ConsentReviewQueue", new { userId });
     }
 }

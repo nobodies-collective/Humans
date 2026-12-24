@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Humans.Users.Data.Migrations
 {
     [DbContext(typeof(UsersDbContext))]
-    [Migration("20261224104305_LegalNameReviews")]
-    partial class LegalNameReviews
+    [Migration("20261224233452_LegalNameRequests")]
+    partial class LegalNameRequests
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -334,7 +334,7 @@ namespace Humans.Users.Data.Migrations
                     b.ToTable("erased_addresses", (string)null);
                 });
 
-            modelBuilder.Entity("Humans.Users.Domain.LegalNameReview", b =>
+            modelBuilder.Entity("Humans.Users.Domain.LegalNameRequest", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -347,9 +347,6 @@ namespace Humans.Users.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
-
-                    b.Property<bool>("FixAsked")
-                        .HasColumnType("boolean");
 
                     b.Property<string>("LastName")
                         .IsRequired()
@@ -364,7 +361,7 @@ namespace Humans.Users.Data.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("user_legal_name_reviews", (string)null);
+                    b.ToTable("user_legal_name_requests", (string)null);
                 });
 
             modelBuilder.Entity("Humans.Users.Domain.Profile", b =>
@@ -702,7 +699,7 @@ namespace Humans.Users.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Humans.Users.Domain.LegalNameReview", b =>
+            modelBuilder.Entity("Humans.Users.Domain.LegalNameRequest", b =>
                 {
                     b.HasOne("Humans.Users.Contracts.User", null)
                         .WithMany()

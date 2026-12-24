@@ -1,5 +1,4 @@
 using Humans.Users.Contracts;
-using Humans.Users.Models;
 using Humans.Users.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,6 +14,6 @@ internal sealed class LegalNameFixViewComponent(IUserService users, LegalNameSer
             || await users.GetUserInfoAsync(userId) is not { IsTombstone: false, HasRequiredNameFields: true } person)
             return Content(string.Empty);
 
-        return View(new LegalNameFixViewModel(person.Id, await legalNames.GetReviewAsync(person.Id) is { FixAsked: true }));
+        return View(person.Id);
     }
 }

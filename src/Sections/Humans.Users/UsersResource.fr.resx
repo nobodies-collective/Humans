@@ -913,10 +913,10 @@
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>La modification de votre nom légal a été refusée</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Votre nom légal reste inchangé.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Votre nom légal doit être corrigé</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Votre nom légal ne semble pas correct. Ouvrez votre profil et saisissez votre nom tel qu'il figure sur votre pièce d'identité.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Votre nom légal ne semble pas correct. Saisissez votre nom tel qu'il figure sur votre pièce d'identité.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Votre nom légal doit être corrigé&lt;/h2&gt;
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
-&lt;p&gt;Votre nom légal ne semble pas correct. Ouvrez votre profil et saisissez votre nom tel qu'il figure sur votre pièce d'identité.&lt;/p&gt;
-&lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Modifier votre profil&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Votre nom légal ne semble pas correct. Saisissez votre nom tel qu'il figure sur votre pièce d'identité.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Modifier le nom&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;L'équipe Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

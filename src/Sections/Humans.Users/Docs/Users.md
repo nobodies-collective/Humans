@@ -81,8 +81,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 - **Users-31.** A profile edit that is refused changes nothing, not even the valid parts.
 - **Users-32.** Humans keeps a birthday (day and month), never a year or a date of birth, and calls it a birthday.
-- **Users-33.** A legal name is locked once the consent review clears its owner. After that it changes only when a Consent Admin, the Board or an Admin approves the member's request.
-- **Users-34.** Only a person pressing the button asks a member to fix their legal name; that unlocks it until a reviewer marks the new name as good. No job ever does this.
+- **Users-33.** Once we've checked a member's legal name, changing it needs our OK. The consent review is the check; a Consent Admin, the Board or an Admin gives the OK.
 
 ## Actors & Roles
 
@@ -136,7 +135,7 @@ The rules per page are in [`authorization.md`](authorization.md).
 - **A merge** is audited, finished or not. When someone merges their own accounts, every confirmed address of both gets a notice.
 - **Two accounts sharing an address** are flagged once in the audit log when an Admin opens the merge page.
 - **Changes to an address** by a member, an admin or a Google sign-in are audited. Confirming through the emailed link is not, unless it merges two accounts.
-- **Asking someone to fix their legal name** emails them and tells them in the app, once until it is settled.
+- **Asking someone to fix their legal name** emails them and tells them in the app. Only a person pressing the button does this, never a job.
 - **A legal name request** is audited, and so is the answer, which the member gets in the app. The audit log never quotes a name.
 - **Also audited**: a new imported contact, reading medical conditions (seeing only that something is on file is not), and taking an address off the erased list, by fingerprint and never by address.
 
@@ -148,7 +147,7 @@ The rules per page are in [`authorization.md`](authorization.md).
 - Profiles: `ProfileEditorService`, `ProfileService` (pictures), `LegalNameService` (the lock and its requests), `ContactFieldService`, `MedicalConditionsService`
 - Addresses: `UserEmailService`, `EmailConfirmationService`, `EmailProblemsService`
 
-**Owned tables:** `users`, `user_claims`, `user_logins`, `user_tokens`, `roles`, `user_roles`, `role_claims`, `user_emails`, `user_profiles`, `user_contact_fields`, `user_profile_languages`, `user_volunteer_history_entries`, `user_account_merge_requests`, `user_legal_name_reviews`, `erased_addresses`
+**Owned tables:** `users`, `user_claims`, `user_logins`, `user_tokens`, `roles`, `user_roles`, `role_claims`, `user_emails`, `user_profiles`, `user_contact_fields`, `user_profile_languages`, `user_volunteer_history_entries`, `user_account_merge_requests`, `user_legal_name_requests`, `erased_addresses`
 **Caching:** every account with its profile and addresses is held in memory as `UserInfo`, the only cache. Medical conditions are left out of it.
 
 | Public interface | For |

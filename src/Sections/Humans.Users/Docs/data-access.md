@@ -44,7 +44,7 @@ Repository: `IUserRepository`.
 
 | Table | R/W |
 |-------|-----|
-| LegalNameReviews | R/W |
+| LegalNameRequests | R/W |
 | Users | W (`FirstName`, `LastName`, when a change is approved) |
 
 Reads whether the person is cleared through `IConsentService`. Sends through `IEmailService` and
