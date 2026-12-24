@@ -289,7 +289,7 @@ public sealed class UserSetMembershipCalculatorTests
             DeclaredAt: source == ParticipationSource.UserDeclared ? Now : null, CheckedInAt: null);
 
     private static TicketOrderInfo Order(UserInfo? person = null) =>
-        new(Guid.NewGuid(), null, 50, TicketPaymentStatus.Paid, Event.Id.ToString(),
+        new(Guid.NewGuid(), null, 50, TicketPaymentStatus.Paid, Event.Id,
             Now - Duration.FromDays(1), person?.Id, IsCurrentEvent: true, Attendees: []);
 
     private static ShiftSignupSummary Signup(SignupStatus status) =>

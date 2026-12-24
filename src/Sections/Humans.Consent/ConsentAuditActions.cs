@@ -18,4 +18,8 @@ internal sealed class ConsentAuditActions : AuditActionContributor
     public static readonly AuditActionDefinition LegalDocumentVersionPublished = new("LegalDocumentVersionPublished", AuditKept.Forever);
 
     public static readonly AuditActionDefinition LegalDocumentVersionSummaryUpdated = new("LegalDocumentVersionSummaryUpdated", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition HoldNameAdded = new("HoldNameAdded", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition HoldNameRemoved = new("HoldNameRemoved", AuditKept.Forever);
 }
