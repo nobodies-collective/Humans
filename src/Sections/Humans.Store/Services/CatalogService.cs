@@ -53,6 +53,9 @@ internal sealed class CatalogService(
             return CatalogSaveResult.Failure(null, refusal);
         }
 
+        if (await events.ForEventAsync(draft.EventSettingsId, ct) is not { Event: var evt })
+            return CatalogSaveResult.Failure(nameof(draft.EventSettingsId), "Choose an event.");
+
         var now = clock.GetCurrentInstant();
         var product = new Product
         {
@@ -64,7 +67,7 @@ internal sealed class CatalogService(
         await repo.AddProductAsync(product, ct);
         await audit.LogAsync(
             StoreAuditActions.StoreProductCreated, StoreAuditSubjectTypes.Product, product.Id,
-            $"Created store product '{product.Name}' for year {product.Year}",
+            $"Created store product '{product.Name}' for {evt.EventName}",
             actorUserId);
         return CatalogSaveResult.Success(created: true);
     }
@@ -116,7 +119,7 @@ internal sealed class CatalogService(
 
         var dto = new ProductDto(
             request.Id ?? Guid.Empty,
-            selected.Event.Year,
+            selected.Event.Id,
             request.Name ?? string.Empty,
             request.Description ?? string.Empty,
             request.UnitPriceEur,
@@ -126,8 +129,7 @@ internal sealed class CatalogService(
             request.IsActive,
             request.HoldedRevenueAccountNum,
             request.HoldedExpenseAccountNum,
-            request.HoldedTransferAccountNum)
-        { EventSettingsId = selected.Event.Id };
+            request.HoldedTransferAccountNum);
 
         try
         {
@@ -177,7 +179,6 @@ internal sealed class CatalogService(
 
     private static void ApplyProductFields(Product product, ProductDto draft)
     {
-        product.Year = draft.Year;
         product.EventSettingsId = draft.EventSettingsId;
         product.Name = draft.Name.Trim();
         product.Description = draft.Description;
@@ -331,8 +332,7 @@ internal sealed class CatalogService(
     private const int TeamUsageBlockEnd = 62_999_999;
 
     internal static ProductDto MapProduct(Product p) =>
-        new(p.Id, p.Year, p.Name, p.Description, p.UnitPriceEur, p.VatRatePercent,
+        new(p.Id, p.EventSettingsId, p.Name, p.Description, p.UnitPriceEur, p.VatRatePercent,
             p.DepositAmountEur, p.OrderableUntil, p.IsActive, p.HoldedRevenueAccountNum,
-            p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum)
-        { EventSettingsId = p.EventSettingsId };
+            p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum);
 }

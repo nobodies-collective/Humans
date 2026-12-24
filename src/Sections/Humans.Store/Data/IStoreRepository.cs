@@ -9,11 +9,12 @@ internal interface IStoreRepository : IRepository
     Task<IReadOnlyList<Product>> GetActiveProductsForEventAsync(StoreEventKey key, CancellationToken ct = default);
     /// <summary>Includes inactive products.</summary>
     Task<IReadOnlyList<Product>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default);
-    /// <summary>Includes inactive products. By fiscal year, for the accounting reads.</summary>
-    Task<IReadOnlyList<Product>> GetAllProductsForYearAsync(int year, CancellationToken ct = default);
+    /// <summary>Includes inactive products.</summary>
+    Task<IReadOnlyList<Product>> GetAllProductsForEventsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default);
     Task<Product?> GetProductByIdAsync(Guid productId, CancellationToken ct = default);
     /// <summary>
-    /// Includes inactive and other-year products, so historical lines keep their real product name.
+    /// Includes inactive and other events' products, so historical lines keep their real product name.
     /// </summary>
     Task<IReadOnlyList<Product>> GetProductsByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
     Task AddProductAsync(Product product, CancellationToken ct = default);
@@ -23,8 +24,6 @@ internal interface IStoreRepository : IRepository
     Task<Order?> GetOrderByIdAsync(Guid orderId, CancellationToken ct = default);
     /// <summary>With lines and payments.</summary>
     Task<Order?> GetOrderWithLinesAsync(Guid orderId, CancellationToken ct = default);
-    /// <summary>Legacy camp orders whose persisted year is unresolved.</summary>
-    Task<IReadOnlyList<Order>> GetOrdersWithMissingYearAsync(CancellationToken ct = default);
     /// <summary>With lines and payments. Empty input returns an empty list without a round trip.</summary>
     Task<IReadOnlyList<Order>> GetOrdersForCampSeasonsAsync(
         IReadOnlyCollection<Guid> campSeasonIds,
@@ -42,12 +41,11 @@ internal interface IStoreRepository : IRepository
         CancellationToken ct = default);
 
     /// <summary>
-    /// With lines and payments. By persisted <see cref="Order.Year"/>, plus legacy <c>Year = 0</c> rows in <paramref name="campSeasonIds"/>. Not
-    /// selected through the counterparty, so the accounting export never loses a row that carries money.
+    /// With lines and payments. By the order's own event, not through the counterparty, so the accounting export never
+    /// loses a row that carries money.
     /// </summary>
-    Task<IReadOnlyList<Order>> GetOrdersForYearAsync(
-        int year,
-        IReadOnlyCollection<Guid> campSeasonIds,
+    Task<IReadOnlyList<Order>> GetOrdersForEventsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds,
         CancellationToken ct = default);
 
     Task AddOrderAsync(Order order, CancellationToken ct = default);

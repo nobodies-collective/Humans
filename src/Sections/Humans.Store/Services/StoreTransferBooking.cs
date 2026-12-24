@@ -78,6 +78,7 @@ internal sealed partial class StoreTransferBooking(
     IHoldedWrite write,
     IAuditLogService audit,
     IClock clock,
+    StoreEvents storeEvents,
     StoreCaller storeCaller,
     ILogger<StoreTransferBooking> logger) : IApplicationService
 {
@@ -309,7 +310,7 @@ internal sealed partial class StoreTransferBooking(
     private async Task<IReadOnlyDictionary<Guid, int?>> CatalogAccountsAsync(
         int year, IReadOnlyList<AccountingOrderLineDto> lines, CancellationToken ct)
     {
-        var accounts = (await repo.GetAllProductsForYearAsync(year, ct))
+        var accounts = (await repo.GetAllProductsForEventsAsync(await storeEvents.IdsForYearAsync(year, ct), ct))
             .ToDictionary(p => p.Id, p => p.HoldedTransferAccountNum);
         foreach (var l in lines.Where(l => l.TeamId is not null))
             accounts.TryAdd(l.ProductId, l.HoldedTransferAccountNum);

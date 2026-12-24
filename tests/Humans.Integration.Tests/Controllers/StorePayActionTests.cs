@@ -1,4 +1,3 @@
-using Humans.Camps.Contracts;
 using Humans.Camps.Data;
 using Humans.Camps.Domain;
 using Humans.Store.Contracts;
@@ -97,7 +96,6 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
         var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
         var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
 
-        var year = (await scope.ServiceProvider.GetRequiredService<ICampService>().GetSettingsAsync()).PublicYear;
         var seasonId = await db.Set<CampSeason>().AsNoTracking()
             .Where(s => s.Camp.Slug == "barrio-1")
             .Select(s => s.Id).FirstAsync();
@@ -105,14 +103,13 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
         var product = new Product
         {
             Id = Guid.NewGuid(),
-            Year = year,
             EventSettingsId = await Factory.SeedActiveEventAsync(),
             Name = "Pay test product",
             Description = "Used by Pay action integration tests",
             UnitPriceEur = 25m,
             VatRatePercent = 21m,
             DepositAmountEur = null,
-            OrderableUntil = new LocalDate(year, 12, 31),
+            OrderableUntil = new LocalDate(HumansWebApplicationFactory.ActiveEventYear, 12, 31),
             IsActive = true,
             CreatedAt = SystemClock.Instance.GetCurrentInstant(),
             UpdatedAt = SystemClock.Instance.GetCurrentInstant(),
@@ -125,6 +122,7 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
         {
             Id = orderId,
             CampSeasonId = seasonId,
+            EventSettingsId = product.EventSettingsId,
             State = OrderState.Open,
             Lines = new List<OrderLine>
             {

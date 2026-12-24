@@ -3,6 +3,7 @@ using Humans.Users.Contracts;
 using Humans.Email.Contracts;
 using Humans.Email.Controllers;
 using Humans.Email.Services;
+using Humans.Settings.Contracts;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Localization;
-using NodaTime;
 using NSubstitute;
 using Xunit;
 
@@ -28,7 +28,7 @@ public class GuestAccountControllerTests
     private readonly ICommunicationPreferenceManagement _commPrefService = Substitute.For<ICommunicationPreferenceManagement>();
     private readonly ICommunicationPreferenceLock _lock = Substitute.For<ICommunicationPreferenceLock>();
     private readonly IDataProtectionProvider _dataProtection = new EphemeralDataProtectionProvider();
-    private readonly IClock _clock = Substitute.For<IClock>();
+    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly IStringLocalizer<EmailResource> _localizer = Substitute.For<IStringLocalizer<EmailResource>>().AddFormatting();
 
     [HumansFact]
@@ -58,7 +58,7 @@ public class GuestAccountControllerTests
             _commPrefService,
             [_lock],
             new UnsubscribeService(_userService, _commPrefService, _dataProtection, NullLogger<UnsubscribeService>.Instance),
-            _clock,
+            _settings,
             NullLogger<GuestAccountController>.Instance,
             _localizer);
 

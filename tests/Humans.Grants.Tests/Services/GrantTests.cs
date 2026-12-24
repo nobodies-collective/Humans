@@ -123,24 +123,13 @@ public sealed class GrantTests : GrantsTestHarness
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false, true, 2028)]
-    [Xunit.InlineData(true, true, 2028)]
-    [Xunit.InlineData(false, false, 2027)]
-    [Xunit.InlineData(true, false, 2027)]
-    public async Task GrantAudits_ProgramHasEvent_UseEventYear(
-        bool source, bool eventAvailable, int expectedYear)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task GrantAudits_Program_NameItsEvent(bool source)
     {
         var actor = SeedUser("Manager");
         var person = SeedUser("Holder");
         var program = await SeedProgramAsync(source ? GrantIssuer.Source : GrantIssuer.Managers, "low-income");
-        await using (var db = OpenContext())
-        {
-            (await db.Programs.SingleAsync()).EventSettingsId = Event2027.Id;
-            await db.SaveChangesAsync();
-        }
-        var movedEvent = BurnFixtures.Burn(year: 2028) with { Id = Event2027.Id };
-        Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(eventAvailable ? [movedEvent] : []);
         var service = NewService();
 
         ActAs(actor);
@@ -155,7 +144,7 @@ public sealed class GrantTests : GrantsTestHarness
 
         foreach (var action in new[] { GrantsAuditActions.GrantIssued, GrantsAuditActions.GrantNoticeResent, GrantsAuditActions.GrantRevoked })
             await AuditLog.Received(1).LogAsync(action, GrantsAuditSubjectTypes.Grant, grantId,
-                Arg.Is<string>(d => d.Contains($"({expectedYear})", StringComparison.Ordinal)),
+                Arg.Is<string>(d => d.Contains($"({Event2027.EventName})", StringComparison.Ordinal)),
                 actor, person, AuditSubjectTypes.User);
     }
 

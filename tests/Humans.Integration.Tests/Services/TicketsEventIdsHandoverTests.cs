@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Tickets.Data;
 using Humans.Integration.Tests.Infrastructure;
 
 namespace Humans.Integration.Tests.Services;
@@ -7,30 +8,25 @@ namespace Humans.Integration.Tests.Services;
 public class TicketsEventIdsHandoverTests(HumansTestDatabase database) : EventIdsHandoverTestBase(database)
 {
     [HumansFact(Timeout = 180000)]
-    public async Task Apply_UnstampedRecords_GetTheirYearsEarliestLiveEvent()
+    public async Task Startup_YearsStillThere_GivesParticipationsTheirEvent()
     {
-        await SeedEventsAsync();
+        await RevertDropAsync<TicketsDbContext>("tickets.event-ids");
         var user = Guid.NewGuid();
         var record = Guid.NewGuid();
         var cleared = Guid.NewGuid();
         var deletedOnly = Guid.NewGuid();
-        var noEvent = Guid.NewGuid();
         await ExecuteAsync($"""
             INSERT INTO ticket_event_participations ("Id", "UserId", "Year", "EventSettingsId", "Status", "Source") VALUES
                 ('{record}', '{user}', {Year}, NULL, 'Attended', 'TicketSync'),
                 ('{cleared}', '{Guid.NewGuid()}', {Year}, NULL, NULL, 'UserDeclared'),
-                ('{deletedOnly}', '{user}', {DeletedOnlyYear}, NULL, 'Attended', 'AdminBackfill'),
-                ('{noEvent}', '{user}', {NoEventYear}, NULL, 'Ticketed', 'TicketSync');
+                ('{deletedOnly}', '{Guid.NewGuid()}', {DeletedOnlyYear}, NULL, 'Attended', 'AdminBackfill');
             """);
 
-        (await PendingFirstColumnAsync("tickets.event-ids")).Should().BeEquivalentTo([record.ToString(), cleared.ToString()]);
-        (await ApplyAsync("tickets.event-ids")).Should().Be(2);
+        await RestartAsync();
 
-        (await EventIdAsync("ticket_event_participations", "Id", record)).Should().Be(Earliest.ToString());
-        (await EventIdAsync("ticket_event_participations", "Id", cleared)).Should().Be(Earliest.ToString());
-        (await EventIdAsync("ticket_event_participations", "Id", deletedOnly)).Should().BeNull();
-        (await EventIdAsync("ticket_event_participations", "Id", noEvent)).Should().BeNull();
+        foreach (var id in new[] { record, cleared, deletedOnly })
+            (await EventIdAsync("ticket_event_participations", "Id", id)).Should().Be(Earliest.ToString());
         (await AuditAsync("ParticipationEventStamped", user)).Should().Be($"Participation of {Year} given the event Burn {Year} A");
-        (await ApplyAsync("tickets.event-ids")).Should().Be(0);
+        (await LeftoversAsync("ticket_event_participations")).Should().BeNull();
     }
 }

@@ -152,24 +152,24 @@ internal sealed class CityPlanningRepository(IDbContextFactory<CityPlanningDbCon
         return history.Count + polygons.Count;
     }
 
-    public async Task<CityPlanningSettings?> GetSettingsAsync(CityPlanningEventKey key, CancellationToken ct = default)
+    public async Task<CityPlanningSettings?> GetSettingsAsync(Guid eventSettingsId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        return await FindSettingsAsync(ctx.CityPlanningSettings.AsNoTracking(), key, ct);
+        return await FindSettingsAsync(ctx.CityPlanningSettings.AsNoTracking(), eventSettingsId, ct);
     }
 
     public async Task<Guid> MutateSettingsAsync(
-        CityPlanningEventKey key,
+        Guid eventSettingsId,
         Action<CityPlanningSettings> mutate,
         Instant now,
         CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        var settings = await FindSettingsAsync(ctx.CityPlanningSettings, key, ct);
+        var settings = await FindSettingsAsync(ctx.CityPlanningSettings, eventSettingsId, ct);
 
         if (settings is null)
         {
-            settings = new CityPlanningSettings { Year = key.Year, EventSettingsId = key.EventSettingsId, UpdatedAt = now };
+            settings = new CityPlanningSettings { EventSettingsId = eventSettingsId, UpdatedAt = now };
             ctx.CityPlanningSettings.Add(settings);
         }
 
@@ -180,6 +180,6 @@ internal sealed class CityPlanningRepository(IDbContextFactory<CityPlanningDbCon
     }
 
     private static Task<CityPlanningSettings?> FindSettingsAsync(
-        IQueryable<CityPlanningSettings> settings, CityPlanningEventKey key, CancellationToken ct) =>
-        settings.FirstOrDefaultAsync(s => s.EventSettingsId == key.EventSettingsId, ct);
+        IQueryable<CityPlanningSettings> settings, Guid eventSettingsId, CancellationToken ct) =>
+        settings.FirstOrDefaultAsync(s => s.EventSettingsId == eventSettingsId, ct);
 }

@@ -17,7 +17,7 @@ public sealed class CampsNotificationMetersTests : IDisposable
 
     public CampsNotificationMetersTests()
     {
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026])
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo
         {
             ActiveEventSettingsId = CurrentEventId,
             Events = [new(CurrentEventId, "Current event", 2026, true)],
@@ -65,7 +65,7 @@ public sealed class CampsNotificationMetersTests : IDisposable
         var leadId = Guid.NewGuid();
         var otherOpenId = Guid.NewGuid();
         var closedId = Guid.NewGuid();
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026])
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo
         {
             ActiveEventSettingsId = CurrentEventId,
             Events = [new(CurrentEventId, "Active", 2026, activeRegistrationOpen),
@@ -95,7 +95,7 @@ public sealed class CampsNotificationMetersTests : IDisposable
             Seasons:
             [
                 new CampSeasonInfo(
-                    Guid.NewGuid(), campId, 2026, null, "Lead Camp",
+                    Guid.NewGuid(), campId, null, "Lead Camp",
                     string.Empty, string.Empty, [], CampSeasonStatus.Active,
                     YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                     0, null, null, null, 0, null, null)

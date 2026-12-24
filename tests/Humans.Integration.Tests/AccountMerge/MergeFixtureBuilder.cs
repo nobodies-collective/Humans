@@ -233,13 +233,16 @@ public sealed class MergeFixtureBuilder
     public MergeFixtureBuilder WithTargetEventParticipation(int year, ParticipationStatus status)
         => AddEventParticipation(TargetUserId, year, status);
 
+    /// <summary>A made-up event id per year: the fold compares ids and reads no event.</summary>
+    internal static Guid EventIdOf(int year) => new(year, 0, 0, new byte[8]);
+
     private MergeFixtureBuilder AddEventParticipation(Guid userId, int year, ParticipationStatus status)
     {
         _pendingTickets.Add(db => db.EventParticipations.Add(new Tickets.Domain.EventParticipation
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            Year = year,
+            EventSettingsId = EventIdOf(year),
             Status = status,
             Source = ParticipationSource.UserDeclared,
             DeclaredAt = status == ParticipationStatus.NotAttending ? _now : null,
