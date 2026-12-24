@@ -834,9 +834,7 @@ public class AgentServiceTests
 
         tokens.Last().Finalizer!.StopReason.Should().Be("end_turn");
 
-        // Dispatching the truncated call must not inflate the admin "Top fetched docs" panel:
-        // NormalizeFetchedDocSlug can't parse the truncated args, so it would fall back to the
-        // bare tool name and record a lookup that never returned a document.
+        // A failed lookup must not inflate the admin "Top fetched docs" panel.
         var rows = await svc.ListConversationsWithMessagesAsync(
             unansweredOnly: false, handoffsOnly: false, userId: userId, take: 50, skip: 0);
         rows.SelectMany(r => r.Messages).SelectMany(m => m.FetchedDocs)

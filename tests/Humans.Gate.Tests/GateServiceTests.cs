@@ -137,7 +137,7 @@ public class GateServiceTests
             BuyerEmail: "jane@example.com",
             TotalAmount: 100m,
             PaymentStatus: TicketPaymentStatus.Paid,
-            VendorEventId: "evt",
+            EventSettingsId: null,
             PurchasedAt: _clock.GetCurrentInstant(),
             MatchedUserId: matchedUserId,
             IsCurrentEvent: true,
@@ -723,7 +723,7 @@ public class GateServiceTests
             GuestId, Barcode: IssuedBarcode);
         _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>()).Returns(new List<TicketOrderInfo>
         {
-            new(Guid.NewGuid(), "ana@example.com", 225m, TicketPaymentStatus.Paid, _activeEvent.Id.ToString(),
+            new(Guid.NewGuid(), "ana@example.com", 225m, TicketPaymentStatus.Paid, _activeEvent.Id,
                 _clock.GetCurrentInstant(), GuestId, IsCurrentEvent: true, [attendee], IsCheckout: true),
         });
 

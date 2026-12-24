@@ -1,6 +1,5 @@
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
-using Humans.Shifts.Domain;
 using NodaTime;
 
 namespace Humans.Shifts.Services;
@@ -21,7 +20,6 @@ internal static class ShiftUrgencyRanking
         if (remainingSlots == 0) return 0;
 
         var priorityWeight = PriorityWeights.GetValueOrDefault(priority, 1);
-        var durationHours = shift.IsAllDay ? Shift.AllDayWindowHours : shift.DurationHours;
         var understaffedMultiplier = confirmedCount < shift.MinVolunteers ? 2 : 1;
 
         // Proximity boost 1 + 10/(1+days): today 11x, tomorrow 6x, a week 2.25x, a month 1.32x.
@@ -30,7 +28,7 @@ internal static class ShiftUrgencyRanking
         var daysUntilStart = Math.Max(0, (shiftStart - now).TotalDays);
         var proximityBoost = 1.0 + (10.0 / (1.0 + daysUntilStart));
 
-        return remainingSlots * priorityWeight * durationHours * understaffedMultiplier * proximityBoost;
+        return remainingSlots * priorityWeight * shift.WorkingHours * understaffedMultiplier * proximityBoost;
     }
 
     /// <summary>Top-N with period diversity: one slot per non-Build period if eligible, rest from top scorers.</summary>

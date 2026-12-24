@@ -17,16 +17,18 @@ public sealed record TicketAttendeeInfo(
 
 /// <summary>
 /// <paramref name="FeeTax"/> (VAT on Stripe's fees) is null on orders enriched before that bucket was captured.
-/// <paramref name="IsCheckout"/> marks an order Humans' own checkout took (2027 on): its <paramref name="VendorEventId"/>
-/// is the Settings event id, <paramref name="TotalAmount"/> is net of refunds and chargebacks, and its attendees are the
-/// issued tickets (Valid while held, Void once resold or voided).
+/// <paramref name="IsCheckout"/> marks an order Humans' own checkout took (2027 on): its
+/// <paramref name="TotalAmount"/> is net of refunds and chargebacks, and its attendees are the issued tickets (Valid while
+/// held, Void once resold or voided).
+/// <paramref name="EventSettingsId"/> is the Settings event the order bought into; null only when no event matches a
+/// historical order.
 /// </summary>
 public sealed record TicketOrderInfo(
     Guid Id,
     string? BuyerEmail,
     decimal TotalAmount,
     TicketPaymentStatus PaymentStatus,
-    string VendorEventId,
+    Guid? EventSettingsId,
     Instant PurchasedAt,
     Guid? MatchedUserId,
     bool IsCurrentEvent,
@@ -37,12 +39,11 @@ public sealed record TicketOrderInfo(
     bool IsCheckout = false)
 {
     /// <summary>
-    /// Matches a configured vendor event exactly, or the current event when no event is configured.
+    /// A null <paramref name="eventSettingsId"/> matches no order.
     /// With <paramref name="paidOnly"/>, only paid orders count toward revenue and ticketing actuals.
     /// </summary>
-    public bool IsForEvent(string? vendorEventId, bool paidOnly = false) =>
+    public bool IsForEvent(Guid? eventSettingsId, bool paidOnly = false) =>
         (!paidOnly || PaymentStatus == TicketPaymentStatus.Paid)
-        && (vendorEventId is not null
-            ? string.Equals(VendorEventId, vendorEventId, StringComparison.Ordinal)
-            : IsCurrentEvent);
+        && eventSettingsId is not null
+        && EventSettingsId == eventSettingsId;
 }
