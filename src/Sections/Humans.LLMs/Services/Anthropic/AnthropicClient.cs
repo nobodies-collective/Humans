@@ -268,7 +268,7 @@ internal sealed class AnthropicClient : IAnthropicClient
         }
     }
 
-    /// <summary>A short code, never the message: provider messages can quote the prompt.</summary>
+    /// <summary>Logs the failure and returns a short code for it, never the message: provider messages can quote the prompt.</summary>
     private LLMFailure ReportFailure(Exception ex)
     {
         if (ex is AnthropicServiceException or AnthropicIOException or HttpRequestException

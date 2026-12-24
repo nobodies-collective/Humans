@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -38,7 +39,35 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
         }
 
         options.ToolCollection = gateway;
+        options.Filters.Request.CallToolFilters.Add(next => async (context, ct) =>
+            context.MatchedPrimitive is McpServerTool tool && Names.Contains(tool.ProtocolTool.Name)
+            && MissingArgument(tool, context.Params.Arguments) is { } missing
+                ? RefuseMissing(context, tool, missing)
+                : await next(context, ct));
     }
+
+    /// <summary>
+    /// A result rather than an exception: the SDK logs every exception from a tool call as an Error, and a caller's
+    /// slip is not one.
+    /// </summary>
+    private static CallToolResult RefuseMissing(RequestContext<CallToolRequestParams> context, McpServerTool tool, string argument)
+    {
+        context.Services!.GetRequiredService<ILogger<McpGateway>>()
+            .LogWarning("MCP call to {ToolName} is missing its required argument {ArgumentName}", tool.ProtocolTool.Name, argument);
+        return new CallToolResult
+        {
+            IsError = true,
+            Content = [new TextContentBlock { Text = MissingMessage(tool, argument) }],
+        };
+    }
+
+    private static string MissingMessage(McpServerTool tool, string argument) =>
+        $"Missing required argument '{argument}' for tool '{tool.ProtocolTool.Name}'.";
+
+    private static string? MissingArgument(McpServerTool tool, IDictionary<string, JsonElement>? args) =>
+        tool.ProtocolTool.InputSchema.TryGetProperty("required", out var required)
+            ? required.EnumerateArray().Select(name => name.GetString()!).FirstOrDefault(name => args?.ContainsKey(name) != true)
+            : null;
 
     [McpServerTool(Name = "find_tools", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Start here: the Humans tools you may use, read or write, and what each does.")]
@@ -130,16 +159,8 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
                 read ? $"'{name}' changes data: run it with write." : $"'{name}' only reads: run it with read.",
                 McpErrorCode.InvalidParams);
 
-        if (tool.ProtocolTool.InputSchema.TryGetProperty("required", out var required))
-        {
-            foreach (var parameter in required.EnumerateArray())
-            {
-                var parameterName = parameter.GetString()!;
-                if (args?.ContainsKey(parameterName) != true)
-                    throw new McpProtocolException(
-                        $"Missing required argument '{parameterName}' for tool '{name}'.", McpErrorCode.InvalidParams);
-            }
-        }
+        if (MissingArgument(tool, args) is { } missing)
+            throw new McpProtocolException(MissingMessage(tool, missing), McpErrorCode.InvalidParams);
 
         return McpMarkdown.Render(await DispatchAsync(context, tool, args, tool.InvokeAsync, ct));
     }
