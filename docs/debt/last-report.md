@@ -22,16 +22,16 @@ were not run.
 Commit: refactor(governance): remove unreachable ballot layout (GOVERNANCE-19).
 
 Pre-approved contract changes: none (the form model is internal, D2).
-Needs Peter: no new proposals.
-Hygiene: none. Substantive fixes: 3. One rung-14 commit; one rejected batch (round 3).
+Needs Peter: issue 1496 needs an SDK-level resolution; see round 4.
+Hygiene: none. Substantive fixes: 4. One rung-14 commit; two rejected score batches (rounds 3–4).
 
 Deferred: CENTRAL-114 still has TicketCheckoutOrder and its siblings in Tickets;
 Peter's January TicketTailor retirement condition remains. TEAMS-18 is closed
 in round 2. Its access-matrix correction is distinct from round 1's dead ballot
 layout, not a split of compatible instances.
 
-Discovery section: not reached (ledger work).
-Removal section: not reached (ledger work).
+Discovery section: BoxOffice (read complete; no confirmed defect).
+Removal section: Agent.
 
 ## Round 2 — Correct Teams role-management access
 
@@ -68,7 +68,8 @@ type, contract or test. LLMs' existing invariants remain true.
 Score: methodComplexity — move the failure-reporting decision out of the
 stream event loop into the existing classifier.
 StreamAsync: 71 points / CC 42 → 51 points / CC 33.
-Classify → ReportFailure: no priced entry before or after.
+Classify → ReportFailure: 5 points / CC 5 → 10 points / CC 10.
+Verified in uncapped output; LLMs' source is unchanged since round 3.
 Measured against parent edd99820a: total drop 15; verdict improved;
 suspiciousImprovements empty. The named method's own complexity entry fell.
 No nightly total is asserted here; the wrapper measures it.
@@ -98,3 +99,57 @@ UpdateTeamCoreAsync couples sensitivity authorization to tracked mutations;
 MailerLiteImportService.ApplyAsync carries per-user/address deduplication and
 outcome counters across its branches. No safe simplification was established
 for these during this round; they were not edited.
+
+## Round 4 — Remove duplicate post-dispatch recovery
+
+Rung 13: AgentService no longer catches malformed JSON after a successful
+AgentToolDispatcher call. The dispatcher is the sole registered implementation
+and already rejects malformed/non-object input and incorrectly typed string
+fields. Removed both unreachable recovery branches (handoff and fetched-doc
+slug), their unused conversation/logger parameters and the nullable handoff
+result. Successful lookup recording now has one shared path.
+
+Discovery covered both parsers, every caller, the dispatcher registration and
+argument validation, and replay handling. Malformed tool results still stop at
+the dispatcher, and replay still repairs truncated arguments. No compatible
+instance was split. No behavior, public contract, schema, GDPR, audit,
+localization or navigation change; Agent's invariants stay true. The internal
+dispatcher contract now states the guarantee its callers already rely on.
+
+Validation: all 238 Agent tests passed, including existing malformed arguments,
+failed handoffs, successful proposals, fetched-doc counts and replay cases.
+No test cases added. Production plus tests: 28 lines added, 57 removed.
+Diff and suppression checks passed. Integration tests were not run.
+Commit: refactor(agent): remove unreachable post-dispatch recovery.
+
+Rejected and reverted: extracting the pending-reconciliation and new-booking
+loops from Finance.RunSepaBookingSweepAsync left both bodies unchanged, but
+reforge returned regressed (+4). No Finance changes remain. Rung 14 is drained
+for tonight after ten unworkable candidates: the eight already recorded plus
+this sweep and Tickets.ApplyStatusAsync, whose paid-claim, refund/chargeback,
+fulfilment and terminal-order side effects require separate transaction judgment.
+
+Rung 12: BoxOffice's adapter, webhook, settings and registration were read;
+no confirmed defect. The localization finds' controller hits checked were
+operator-only, and the checked non-operator views without Localizer calls only
+compose localized/data-driven content. DisplaySort's baseline is empty, the
+resource-prefix check found no non-exempt keys, and Calendar/Tickets TODO/HACK
+finds were empty. No claim that all removal rungs are drained.
+
+Issue triage listed at most 100 open issues and checked open PR claims.
+nobodies-collective/Humans#1496 is by peterdrier, with no comments or claiming
+PR. All three missing-tool regressions failed before the proposed filter.
+With the filter they returned InvalidParams and one structured Warning, but
+the SDK also logged an Error; the full trial was 225 passed / 3 failed.
+The attempted fix and its tests/doc changes were reverted in full.
+
+Needs Peter — nobodies-collective/Humans#1496: today a missing gateway tool
+argument produces a generic SDK failure and Error log. The proposed filter
+fixes the response, but SDK 2.4.1 logs even McpProtocolException from its tool
+pipeline as an unhandled Error. A complete fix needs SDK error handling to
+recognize that protocol refusal, preserving the app's Warning. Approve a
+dedicated SDK fix/dependency update to exclude McpProtocolException from
+ToolCallError in McpServerImpl.LogToolCallLifecycles(
+RequestContext<CallToolRequestParams>, IReadOnlyList<ToolCallLifecycle>)?
+Yes/no. No log filter, weakened assertion or partial fix was kept.
+SDK source: https://github.com/modelcontextprotocol/csharp-sdk/blob/668a3f817e379f3b74353328ea75b9ac476c56eb/src/ModelContextProtocol.Core/Server/McpServerImpl.cs
