@@ -102,7 +102,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
                 };
             });
         services.Configure<McpServerOptions>(McpToolScopeGate.Install);
-        services.PostConfigure<McpServerOptions>(McpGateway.Install);
+        services.AddOptions<McpServerOptions>().PostConfigure<ILogger<McpGateway>>(McpGateway.Install);
         services.AddHttpContextAccessor();
 
         // Stateless: nothing is kept between calls, so every call is signed in and scoped afresh.

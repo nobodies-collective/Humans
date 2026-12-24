@@ -56,6 +56,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     private readonly IBackdoorApiKeyService _keys = Substitute.For<IBackdoorApiKeyService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly InMemoryOAuthRepository _oauth = new();
+    private readonly CapturingLogger<McpEndpointTests> _log = new();
     private WebApplication? _app;
 
     public McpEndpointTests()
@@ -348,6 +349,22 @@ public sealed class McpEndpointTests : IAsyncDisposable
         refused.Message.Should().Contain("text");
     }
 
+    [HumansTheory]
+    [InlineData("describe_tool")]
+    [InlineData("read")]
+    [InlineData("write")]
+    public async Task GatewayTool_MissingToolArgument_AnswersInvalidParams(string gatewayTool)
+    {
+        await using var client = await ConnectAsync(TasksKey);
+
+        var refused = await RefusalAsync(() => CallAsync(client, gatewayTool));
+
+        refused.ErrorCode.Should().Be(McpErrorCode.InvalidParams);
+        refused.Message.Should().Contain($"Missing required argument 'tool' for tool '{gatewayTool}'");
+        _log.Entries.Should().NotContain(e => e.Level >= LogLevel.Error);
+        _log.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning).Which.Message.Should().Contain(gatewayTool);
+    }
+
     [HumansFact]
     public async Task Write_Records_ReturnsMarkdownTable()
     {
@@ -580,6 +597,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.AddProvider(new CapturingLoggerProvider(_log));
         builder.Services.AddAuthentication(BrowserSession.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, BrowserSession>(BrowserSession.SchemeName, null);
         builder.Services.AddAuthorization(options =>
@@ -720,6 +738,15 @@ public sealed class McpEndpointTests : IAsyncDisposable
             Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(
                 new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, UserId.ToString())], SchemeName)),
                 SchemeName)));
+    }
+
+    private sealed class CapturingLoggerProvider(ILogger logger) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => logger;
+
+        public void Dispose()
+        {
+        }
     }
 
     [McpServerToolType]

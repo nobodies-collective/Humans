@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -26,8 +27,13 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
     /// <summary>
     /// Leaves only the gateway in the server's own collection, so <c>tools/list</c> shows nothing else and a direct
     /// call to any other name is refused as unknown by the SDK itself.
+    /// <para>
+    /// A gateway call without a required argument is refused before the SDK's tool pipeline: binding would fail without
+    /// naming the argument, and the pipeline logs every refusal inside it as an unhandled exception. The endpoint's own
+    /// policy has already admitted the caller.
+    /// </para>
     /// </summary>
-    internal static void Install(McpServerOptions options)
+    internal static void Install(McpServerOptions options, ILogger<McpGateway> logger)
     {
         options.ServerInstructions = Instructions;
         var gateway = new McpServerPrimitiveCollection<McpServerTool>();
@@ -38,6 +44,23 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
         }
 
         options.ToolCollection = gateway;
+
+        options.Filters.Message.IncomingFilters.Add(next => async (context, ct) =>
+        {
+            if (context.JsonRpcMessage is JsonRpcRequest { Method: RequestMethods.ToolsCall, Params: JsonObject call }
+                && gateway.FirstOrDefault(t => string.Equals(t.ProtocolTool.Name, call["name"]?.ToString(), StringComparison.Ordinal)) is { } tool)
+            {
+                var args = call["arguments"] as JsonObject;
+                if (MissingArgument(tool, name => args?.ContainsKey(name) == true) is { } missing)
+                {
+                    logger.LogWarning("MCP call to {Tool} refused: required argument {Argument} is missing",
+                        tool.ProtocolTool.Name, missing);
+                    throw Missing(tool, missing);
+                }
+            }
+
+            await next(context, ct);
+        });
     }
 
     [McpServerTool(Name = "find_tools", ReadOnly = true, Idempotent = true, OpenWorld = false)]
@@ -130,19 +153,19 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
                 read ? $"'{name}' changes data: run it with write." : $"'{name}' only reads: run it with read.",
                 McpErrorCode.InvalidParams);
 
-        if (tool.ProtocolTool.InputSchema.TryGetProperty("required", out var required))
-        {
-            foreach (var parameter in required.EnumerateArray())
-            {
-                var parameterName = parameter.GetString()!;
-                if (args?.ContainsKey(parameterName) != true)
-                    throw new McpProtocolException(
-                        $"Missing required argument '{parameterName}' for tool '{name}'.", McpErrorCode.InvalidParams);
-            }
-        }
+        if (MissingArgument(tool, parameter => args?.ContainsKey(parameter) == true) is { } missing)
+            throw Missing(tool, missing);
 
         return McpMarkdown.Render(await DispatchAsync(context, tool, args, tool.InvokeAsync, ct));
     }
+
+    private static string? MissingArgument(McpServerTool tool, Func<string, bool> has) =>
+        tool.ProtocolTool.InputSchema.TryGetProperty("required", out var required)
+            ? required.EnumerateArray().Select(parameter => parameter.GetString()!).FirstOrDefault(name => !has(name))
+            : null;
+
+    private static McpProtocolException Missing(McpServerTool tool, string argument) =>
+        new($"Missing required argument '{argument}' for tool '{tool.ProtocolTool.Name}'.", McpErrorCode.InvalidParams);
 
     private IEnumerable<McpServerTool> Inner() => tools.Where(t => !Names.Contains(t.ProtocolTool.Name));
 
