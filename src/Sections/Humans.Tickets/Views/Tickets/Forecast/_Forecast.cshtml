@@ -1,12 +1,11 @@
 @using System.Globalization
 @using System.Text.Json
-@using Humans.Tickets.Domain.Forecast
 @using Humans.Tickets.Services.Forecast
 @using NodaTime
 @model ForecastHistory
 @{
     var culture = CultureInfo.CurrentUICulture;
-    string Range(TicketForecastSnapshot day) => day.Low == day.High
+    string Range(ForecastDay day) => day.Low == day.High
         ? day.Low.ToString("N0", culture)
         : $"{day.Low.ToString("N0", culture)} – {day.High.ToString("N0", culture)}";
     StatTileViewModel[] tiles =
@@ -15,6 +14,9 @@
             Subline: Localizer["Tickets_Forecast_AsOf", Model.Latest.Date.ToDate()].Value),
         new(Localizer["Tickets_Forecast_GatesOpen"].Value, Model.GateOpeningDate.ToDate()),
     ];
+
+    // Null for the public: tickets sold is internal, so its line, column and data are left out.
+    var showsSold = Model.Latest.Sold is not null;
 
     // Every day up to the gates, so the empty part shows how long there is still to go.
     var byDate = Model.Days.ToDictionary(d => d.Date);
@@ -26,18 +28,20 @@
         labels = dates.Select(d => d.ToMonthDay()),
         low = dates.Select(d => byDate.GetValueOrDefault(d)?.Low),
         high = dates.Select(d => byDate.GetValueOrDefault(d)?.High),
-        sold = dates.Select(d => byDate.GetValueOrDefault(d)?.Sold),
+        sold = showsSold ? dates.Select(d => byDate.GetValueOrDefault(d)?.Sold) : null,
         rangeName = Localizer["Tickets_Forecast_Expected"].Value,
         soldName = Localizer["Tickets_Forecast_Sold"].Value,
         locale = culture.Name,
     });
 
-    var daysTable = TableModel.For(Model.Days.Reverse().ToList())
+    var days = TableModel.For(Model.Days.Reverse().ToList())
         .Column(Localizer["Tickets_Forecast_Date"].Value, d => d.Date, o => o.Date())
-        .Column(Localizer["Tickets_Forecast_Expected"].Value, Range, o => o.NoSort().End())
-        .Column(Localizer["Tickets_Forecast_Sold"].Value, d => d.Sold, o => o.Number().End())
-        .Empty(Localizer["Tickets_Forecast_NoDays"].Value)
-        .Build();
+        .Column(Localizer["Tickets_Forecast_Expected"].Value, Range, o => o.NoSort().End());
+    if (showsSold)
+    {
+        days = days.Column(Localizer["Tickets_Forecast_Sold"].Value, d => d.Sold, o => o.Number().End());
+    }
+    var daysTable = days.Empty(Localizer["Tickets_Forecast_NoDays"].Value).Build();
 }
 
 <div class="stats" style="--stats-cols: 2">
@@ -88,15 +92,16 @@
             }, extra);
         };
         var range = token('--h-gold');
+        var datasets = [
+            line(data.rangeName, data.low, range),
+            line('', data.high, range, { fill: { target: 0 }, backgroundColor: range + '55' })
+        ];
+        if (data.sold) datasets.push(line(data.soldName, data.sold, token('--h-aged-ink')));
         new Chart(canvas, {
             type: 'line',
             data: {
                 labels: data.labels,
-                datasets: [
-                    line(data.soldName, data.sold, token('--h-aged-ink')),
-                    line(data.rangeName, data.low, range),
-                    line('', data.high, range, { fill: { target: 1 }, backgroundColor: range + '55' })
-                ]
+                datasets: datasets
             },
             options: {
                 responsive: true,
@@ -109,11 +114,11 @@
                 plugins: {
                     legend: { labels: { filter: function (item) { return item.text !== ''; } }, onClick: null },
                     tooltip: {
-                        filter: function (item) { return item.datasetIndex !== 2; },
+                        filter: function (item) { return item.datasetIndex !== 1; },
                         callbacks: {
                             label: function (item) {
                                 var value = number.format(item.parsed.y);
-                                if (item.datasetIndex === 1) value += ' – ' + number.format(data.high[item.dataIndex]);
+                                if (item.datasetIndex === 0) value += ' – ' + number.format(data.high[item.dataIndex]);
                                 return item.dataset.label + ': ' + value;
                             }
                         }

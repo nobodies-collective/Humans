@@ -20,6 +20,7 @@ Other organisers ask how sales are going. A bare count alarms them early on, whe
 
 - A day is added every night from the opening of general sales, or the first ticket sold if that is earlier, until the gates open. A cancelled event gets no more days.
 - People are counted by tickets held: adults, children and companions. Voided and resold tickets do not count.
+- The public page shows the expected range only. Tickets sold are internal: their line and column are on the administration page alone.
 - A range never ends below the tickets already sold, also when set by hand.
 - Setting or removing a range changes today and the days after it, never an earlier day.
 

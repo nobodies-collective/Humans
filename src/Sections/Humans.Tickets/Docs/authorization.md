@@ -26,7 +26,7 @@
 | `TicketBuyController` (`/Tickets/Buy`) | Class | `[Authorize]` (authenticated) | Own orders only: `Resale/{token}`, `Start` POST, `Mine/{ticketId}/*` POSTs, `Order/{id}` and `Order/{id}/Cancel` act on the signed-in buyer only; the service returns not-found for anyone else's order or ticket |
 | `TicketBuyController.Index` / `Public` / `SendLink` (`Public` POST) | Action | `AllowAnonymous` | Override (signed-out visitors see the public-price page; `SendLink` mails a sign-in or sign-up link) |
 | `TicketBuyController.Mine` | Action | `[AllowBeforeActiveMembership]` | Own tickets, reachable before the account is active |
-| `TicketForecastController.Index` (`/Tickets/Forecast/{id}`) | Action | `AllowAnonymous` | No class-level `[Authorize]`: the id is an unguessable link, and the page holds no personal data |
+| `TicketForecastController.Index` (`/Tickets/Forecast/{id}`) | Action | `AllowAnonymous` | No class-level `[Authorize]`: the id is an unguessable link, and the page holds no personal data and no count of tickets sold |
 | `TicketCodeController` (`/Tickets/Code/{token}`) | Class | No class-level `[Authorize]` | — |
 | `TicketCodeController.Code` | Action | `AllowAnonymous` | Override (mail clients fetch the QR image without a session; only a token Humans minted renders) |
 

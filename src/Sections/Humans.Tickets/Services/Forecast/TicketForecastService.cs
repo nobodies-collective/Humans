@@ -36,13 +36,13 @@ internal sealed class TicketForecastService(
         return taken;
     }
 
-    /// <summary>Null when the link names no forecast, or its event was deleted.</summary>
+    /// <summary>For anyone with the link, so without the tickets sold. Null when the link names no forecast, or its event was deleted.</summary>
     public async Task<ForecastHistory?> GetByLinkAsync(Guid forecastId, CancellationToken ct = default) =>
-        await repository.GetAsync(forecastId, ct) is { } forecast ? await HistoryAsync(forecast, ct) : null;
+        await repository.GetAsync(forecastId, ct) is { } forecast ? await HistoryAsync(forecast, withSold: false, ct) : null;
 
-    /// <summary>Null until the event has its first day.</summary>
+    /// <summary>With the tickets sold, which only ticket administrators may see. Null until the event has its first day.</summary>
     public async Task<ForecastHistory?> GetForEventAsync(Guid eventSettingsId, CancellationToken ct = default) =>
-        await repository.GetForEventAsync(eventSettingsId, ct) is { } forecast ? await HistoryAsync(forecast, ct) : null;
+        await repository.GetForEventAsync(eventSettingsId, ct) is { } forecast ? await HistoryAsync(forecast, withSold: true, ct) : null;
 
     /// <summary>True when an event with a forecast gets no more days, so its range can no longer be set.</summary>
     public async Task<bool> HasEndedAsync(TicketingSettings ticketing, CancellationToken ct = default) =>
@@ -122,20 +122,24 @@ internal sealed class TicketForecastService(
         };
     }
 
-    private async Task<ForecastHistory?> HistoryAsync(TicketForecast forecast, CancellationToken ct)
+    private async Task<ForecastHistory?> HistoryAsync(TicketForecast forecast, bool withSold, CancellationToken ct)
     {
         if (await settings.GetEventSettingsByIdAsync(forecast.EventSettingsId, ct) is not { } eventInfo
             || eventInfo.Status == EventSettingsStatus.Deleted)
             return null;
         return new ForecastHistory(
             forecast, eventInfo.EventName, eventInfo.GateOpeningDate,
-            [.. (await repository.GetSnapshotsAsync(forecast.EventSettingsId, ct)).OrderBy(s => s.Date)]);
+            [.. (await repository.GetSnapshotsAsync(forecast.EventSettingsId, ct)).OrderBy(s => s.Date)
+                .Select(s => new ForecastDay(s.Date, s.Low, s.High, s.ModelKey, withSold ? s.Sold : null))]);
     }
 }
 
 /// <summary>An event's forecast with every day it has, oldest first and never empty.</summary>
 internal sealed record ForecastHistory(
-    TicketForecast Forecast, string EventName, LocalDate GateOpeningDate, IReadOnlyList<TicketForecastSnapshot> Days)
+    TicketForecast Forecast, string EventName, LocalDate GateOpeningDate, IReadOnlyList<ForecastDay> Days)
 {
-    public TicketForecastSnapshot Latest => Days[^1];
+    public ForecastDay Latest => Days[^1];
 }
+
+/// <summary><paramref name="ModelKey"/> is null for a range set by hand; <paramref name="Sold"/> is null for the public.</summary>
+internal sealed record ForecastDay(LocalDate Date, int Low, int High, string? ModelKey, int? Sold);

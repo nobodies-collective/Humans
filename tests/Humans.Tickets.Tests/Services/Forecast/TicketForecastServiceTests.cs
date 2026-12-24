@@ -197,6 +197,17 @@ public sealed class TicketForecastServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
+    public async Task GetByLink_LeavesOutTicketsSold()
+    {
+        Sell(5);
+        await NewService().TakeSnapshotsAsync();
+        var admin = await HistoryAsync();
+
+        (await NewService().GetByLinkAsync(admin.Forecast.Id))!.Days.Should().OnlyContain(d => d.Sold == null);
+        admin.Latest.Sold.Should().Be(5);
+    }
+
+    [HumansFact]
     public async Task GetByLink_UnknownId_IsNull()
     {
         await NewService().TakeSnapshotsAsync();

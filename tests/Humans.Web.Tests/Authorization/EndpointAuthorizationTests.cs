@@ -323,7 +323,7 @@ public class EndpointAuthorizationTests
             "TicketBuyController.Index",
             "TicketBuyController.Public",
             "TicketBuyController.SendLink",
-            // The attendance forecast shared by link: predicted range and tickets sold per day, no personal data.
+            // The attendance forecast shared by link: the predicted range per day, never the tickets sold.
             "TicketForecastController.Index",
             // What a browser sees at the MCP address: instructions only, no data.
             "BackdoorController.McpAddress",
