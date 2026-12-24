@@ -70,6 +70,10 @@ internal sealed class NameScreen(IEnumerable<string> holdNames)
         return null;
     }
 
+    /// <summary>The entry names this person: one word, such as a surname, names nobody in particular.</summary>
+    public static bool Identifies(string entry, string? firstName, string? lastName) =>
+        Words(entry) is { Length: > 1 } words && Matches(words, [.. Words(firstName), .. Words(lastName)]);
+
     /// <summary>Every word of the entry is in the name, in any order, or both read the same without spaces.</summary>
     private static bool Matches(string[] entry, string[] name) =>
         entry.Length > 0

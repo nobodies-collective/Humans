@@ -173,7 +173,7 @@ read (`GetLastSentAsync`), stamp (`RecordSentAsync`) and `ConsentReminder`
 export/erasure slice. Reads only Consent-owned rows; `IUserService` resolves the
 exported human's merge chain. No cache.
 
-### HoldListService (Scoped, internal)
+### HoldListService (Scoped, internal; implements `IUserDataContributor`)
 
 Repository: `IHoldNameRepository` (Singleton, `IDbContextFactory<LegalDbContext>`).
 
@@ -182,7 +182,8 @@ Repository: `IHoldNameRepository` (Singleton, `IDbContextFactory<LegalDbContext>
 | consent_hold_names | R/W |
 
 The Admin-only hold list, and the `NameScreen` built from it that marks legal names for reviewers. Marks are
-worked out on each read and never stored. Audits through `IAuditLogService`, without the name. No cache.
+worked out on each read and never stored. Audits through `IAuditLogService`, without the name. The `HoldList`
+export/erasure slice finds entries by the legal name `IUserService` returns. No cache.
 
 ### ConsentEmails (Scoped, internal)
 

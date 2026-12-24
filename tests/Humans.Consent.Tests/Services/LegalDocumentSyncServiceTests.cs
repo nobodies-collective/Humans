@@ -159,7 +159,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
     private ConsentDemoStory DemoStory(ConsentCaller caller) => new(new LegalDocumentSyncService(
         _repository, _gitHub, Notifier, _teamService, _userService, caller, _cache, _audit,
         Options.Create(new GitHubSettings()), Clock, NullLogger<LegalDocumentSyncService>.Instance),
-        new HoldListService(new HoldNameRepository(LegalDbFactory), caller, _audit, Clock));
+        new HoldListService(new HoldNameRepository(LegalDbFactory), caller, _audit, _userService, Clock));
 
     private IDemoWorld DemoWorld(Guid plannedId, bool interrupt)
     {

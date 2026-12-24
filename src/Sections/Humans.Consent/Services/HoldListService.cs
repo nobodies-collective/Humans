@@ -1,7 +1,10 @@
 using Humans.Audit.Contracts;
+using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Consent.Data;
 using Humans.Consent.Domain;
+using Humans.Gdpr.Contracts;
+using Humans.Users.Contracts;
 using NodaTime;
 
 namespace Humans.Consent.Services;
@@ -11,8 +14,11 @@ internal sealed class HoldListService(
     IHoldNameRepository repo,
     ConsentCaller caller,
     IAuditLogService auditLog,
-    IClock clock) : IApplicationService
+    IUserService users,
+    IClock clock) : IApplicationService, IUserDataContributor
 {
+    internal const string HoldListSlice = "HoldList";
+
     private const string SubjectType = "HoldName";
 
     public async Task<IReadOnlyList<HoldListEntry>> GetEntriesAsync(CancellationToken ct = default)
@@ -59,6 +65,34 @@ internal sealed class HoldListService(
         await auditLog.LogAsync(ConsentAuditActions.HoldNameRemoved, SubjectType, id, "Name removed from the hold list", actorUserId);
         return true;
     }
+
+    public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
+    [
+        new(HoldListSlice, (await GetEntriesNamingAsync(userId, ct))
+            .Select(h => new { h.Name, h.Note, AddedAt = h.AddedAt.ToIso8601() })
+            .ToList()),
+    ];
+
+    private static readonly IReadOnlyDictionary<string, string?> Erasure =
+        new Dictionary<string, string?>(StringComparer.Ordinal) { [HoldListSlice] = null };
+
+    public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
+
+    public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
+    {
+        foreach (var entry in await GetEntriesNamingAsync(userId, ct))
+        {
+            if (await repo.DeleteAsync(entry.Id, ct))
+                await auditLog.LogAsync(ConsentAuditActions.HoldNameRemoved, SubjectType, entry.Id,
+                    "Name removed from the hold list (account deletion)", jobName: nameof(HoldListService));
+        }
+    }
+
+    // Entries have no account id, so the legal name is the only link. Users erases it last, so it is still there.
+    private async Task<IReadOnlyList<HoldName>> GetEntriesNamingAsync(Guid userId, CancellationToken ct) =>
+        await users.GetUserInfoAsync(userId, ct) is { } info
+            ? [.. (await repo.GetAllAsync(ct)).Where(h => NameScreen.Identifies(h.Name, info.FirstName, info.LastName))]
+            : [];
 
     internal async Task<bool> ExistsAsync(Guid id, CancellationToken ct) =>
         (await repo.GetAllAsync(ct)).Any(h => h.Id == id);

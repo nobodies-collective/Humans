@@ -143,6 +143,7 @@ public sealed class Section :
 
         services.AddSingleton<IHoldNameRepository, HoldNameRepository>();
         services.AddScoped<HoldListService>();
+        services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<HoldListService>());
 
         services.AddSingleton<IConsentReminderRepository, ConsentReminderRepository>();
         services.AddScoped<ConsentReminderService>();

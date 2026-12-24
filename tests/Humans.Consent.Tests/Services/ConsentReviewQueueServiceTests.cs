@@ -54,7 +54,7 @@ public sealed class ConsentReviewQueueServiceTests
             _consentWrite,
             TestConsentCaller.Create(_caller, () => _callerIsAdmin),
             new HoldListService(_holdNames, TestConsentCaller.Create(_caller, () => _callerIsAdmin),
-                Substitute.For<IAuditLogService>(), new FakeClock(Instant.FromUnixTimeSeconds(1))),
+                Substitute.For<IAuditLogService>(), _userService, new FakeClock(Instant.FromUnixTimeSeconds(1))),
             NullLogger<ConsentReviewQueueService>.Instance);
 
     [HumansFact]
