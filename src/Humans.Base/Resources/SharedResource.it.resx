@@ -887,7 +887,7 @@
     <value>Cognome legale</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>Ti chiediamo il tuo nome legale per sapere chi è chi dietro i nomi burner e per permetterti di firmare l'accordo di volontariato in seguito. È visibile solo agli amministratori all'interno di Humans, viene controllato automaticamente da Claude (Anthropic) per verificare che sembri un nome reale e ovunque altro verrai mostrato solo con il tuo nome burner.</value>
+    <value>Il tuo nome legale ci serve per i registri richiesti dalle autorità, per i documenti che firmi e in caso di emergenza. Non viene mostrato pubblicamente sul tuo profilo: possono vederlo solo il Consiglio, gli amministratori e le persone che ne hanno bisogno per il loro lavoro, come il team all'ingresso. Lo condividiamo solo dove serve, per esempio sul tuo biglietto. Claude (Anthropic) verifica automaticamente se sembra un nome reale.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Leggi la nostra informativa sulla privacy</value>
@@ -1038,6 +1038,9 @@
   </data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve">
     <value>Per mantenere i registri di conformità legale</value>
+  </data>
+  <data name="Privacy_Use_LegalName" xml:space="preserve">
+    <value>Per conservare il tuo nome legale per i registri richiesti dalle autorità, per i documenti che firmi e in caso di emergenza. Non viene mostrato pubblicamente sul tuo profilo: possono vederlo solo il Consiglio, gli amministratori e le persone che ne hanno bisogno per il loro lavoro, come il team all'ingresso</value>
   </data>
   <data name="Privacy_Use_Connections" xml:space="preserve">
     <value>Per facilitare connessioni tra humans (in base alle tue impostazioni di visibilità)</value>

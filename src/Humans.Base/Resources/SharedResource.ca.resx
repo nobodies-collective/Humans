@@ -887,7 +887,7 @@
     <value>Cognoms legals</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>Et demanem el teu nom legal per saber qui és qui darrere dels noms burner, i perquè puguis signar l'acord de voluntariat més endavant. Només és visible per als administradors dins de Humans, una comprovació automàtica amb Claude (Anthropic) mira si sembla un nom real, i a la resta de llocs sempre se't mostrarà amb el teu nom burner.</value>
+    <value>Necessitem el teu nom legal per als registres que exigeixen les autoritats, per als documents que signes i per si hi ha una emergència. No es mostra públicament al teu perfil: només el poden veure la Junta, els administradors i les persones que el necessiten per a la seva feina, com l'equip de la porta. Només el compartim quan cal, per exemple, a la teva entrada. Claude (Anthropic) comprova automàticament si sembla un nom real.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Llegeix la nostra política de privacitat</value>
@@ -1038,6 +1038,9 @@
   </data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve">
     <value>Per mantenir registres de compliment legal</value>
+  </data>
+  <data name="Privacy_Use_LegalName" xml:space="preserve">
+    <value>Per conservar el teu nom legal per als registres que exigeixen les autoritats, per als documents que signes i per si hi ha una emergència. No es mostra públicament al teu perfil: només el poden veure la Junta, els administradors i les persones que el necessiten per a la seva feina, com l'equip de la porta</value>
   </data>
   <data name="Privacy_Use_Connections" xml:space="preserve">
     <value>Per facilitar connexions entre humans (segons la teva configuració de visibilitat)</value>

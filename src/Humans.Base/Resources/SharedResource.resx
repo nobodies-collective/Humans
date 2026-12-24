@@ -559,7 +559,7 @@
   <data name="CompleteSignup_BurnerNameHelp" xml:space="preserve"><value>This is the name everyone in Humans sees. Use whatever you go by in the community.</value></data>
   <data name="CompleteSignup_FirstNameLabel" xml:space="preserve"><value>Legal first name</value></data>
   <data name="CompleteSignup_LastNameLabel" xml:space="preserve"><value>Legal last name</value></data>
-  <data name="CompleteSignup_LegalNameNote" xml:space="preserve"><value>We ask for your legal name so we can tell who's who behind everyone's burner names, and so you can sign the volunteer agreement later. It is visible only to admins inside Humans, is checked automatically by Claude (Anthropic) to see whether it looks like a real name, and everywhere else you'll only ever be shown by your burner name.</value></data>
+  <data name="CompleteSignup_LegalNameNote" xml:space="preserve"><value>We need your legal name for records the authorities require, for the documents you sign, and in case of an emergency. It is not shown publicly on your profile: only the Board, admins and people who need it for their work, such as the gate team, can see it. We pass it on only where it is needed, for example on your ticket. Claude (Anthropic) checks automatically whether it looks like a real name.</value></data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve"><value>Read our privacy policy</value></data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve"><value>Enter your burner name and your legal first and last names.</value></data>
   <data name="CompleteSignup_Submit" xml:space="preserve"><value>Create account</value></data>
@@ -639,6 +639,7 @@
   <data name="Privacy_Use_Membership" xml:space="preserve"><value>To manage your membership and team participation</value></data>
   <data name="Privacy_Use_Communicate" xml:space="preserve"><value>To communicate with you about organizational activities</value></data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve"><value>To maintain legal compliance records</value></data>
+  <data name="Privacy_Use_LegalName" xml:space="preserve"><value>To keep your legal name for records the authorities require, for the documents you sign, and in case of an emergency. It is not shown publicly on your profile: only the Board, admins and people who need it for their work, such as the gate team, can see it</value></data>
   <data name="Privacy_Use_Connections" xml:space="preserve"><value>To facilitate connections between humans (based on your visibility settings)</value></data>
   <data name="Privacy_DataRetentionTitle" xml:space="preserve"><value>Data Retention</value></data>
   <data name="Privacy_DataRetentionIntro" xml:space="preserve"><value>We retain your data according to the following policies:</value></data>

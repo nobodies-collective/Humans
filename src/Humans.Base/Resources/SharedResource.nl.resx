@@ -887,7 +887,7 @@
     <value>Officiële achternaam</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>We vragen je officiële naam zodat we weten wie er achter de burnernamen zit en je later de vrijwilligersovereenkomst kunt ondertekenen. Deze naam is alleen zichtbaar voor beheerders binnen Humans en wordt automatisch door Claude (Anthropic) gecontroleerd om te zien of het een echte naam lijkt. Overal elders word je alleen met je burnernaam weergegeven.</value>
+    <value>We hebben je officiële naam nodig voor registraties die de overheid vereist, voor de documenten die je ondertekent en voor noodgevallen. Hij staat niet openbaar op je profiel: alleen het bestuur, beheerders en mensen die hem nodig hebben voor hun werk, zoals het team bij de ingang, kunnen hem zien. We geven hem alleen door waar dat nodig is, bijvoorbeeld op je ticket. Claude (Anthropic) controleert automatisch of het een echte naam lijkt.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Lees ons privacybeleid</value>
@@ -1038,6 +1038,9 @@
   </data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve">
     <value>Om registraties bij te houden voor naleving van wet- en regelgeving</value>
+  </data>
+  <data name="Privacy_Use_LegalName" xml:space="preserve">
+    <value>Om je officiële naam te bewaren voor registraties die de overheid vereist, voor de documenten die je ondertekent en voor noodgevallen. Hij staat niet openbaar op je profiel: alleen het bestuur, beheerders en mensen die hem nodig hebben voor hun werk, zoals het team bij de ingang, kunnen hem zien</value>
   </data>
   <data name="Privacy_Use_Connections" xml:space="preserve">
     <value>Om contact tussen humans mogelijk te maken (op basis van je zichtbaarheidsinstellingen)</value>

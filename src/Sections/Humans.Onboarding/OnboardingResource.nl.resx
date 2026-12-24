@@ -50,7 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>De naam waaronder iedereen je zal kennen.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Doorgaan</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>We konden het volgende document dat je moet ondertekenen niet laden. Probeer het zo opnieuw, of neem contact met ons op als het blijft gebeuren.</value></data>
-  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Alleen zichtbaar voor beheerders en gebruikt voor officiële registraties, bijvoorbeeld onze auditregistratie dat je op een specifieke datum en tijd akkoord bent gegaan met de vrijwilligersovereenkomst. Claude (Anthropic) controleert automatisch of het een echte naam lijkt.</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>We hebben je officiële naam nodig voor registraties die de overheid vereist, voor de documenten die je ondertekent en voor noodgevallen. Hij staat niet openbaar op je profiel: alleen het bestuur, beheerders en mensen die hem nodig hebben voor hun werk, zoals het team bij de ingang, kunnen hem zien. We geven hem alleen door waar dat nodig is, bijvoorbeeld op je ticket. Claude (Anthropic) controleert automatisch of het een echte naam lijkt.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Officiële naam</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Twee korte stappen voordat je een dienst kiest.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Welkom — laten we beginnen met je naam</value></data>

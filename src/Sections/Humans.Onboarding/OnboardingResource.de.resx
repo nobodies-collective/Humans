@@ -50,7 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>Der Name, unter dem dich alle kennen werden.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Weiter</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>Das nächste zu unterzeichnende Dokument konnte nicht geladen werden. Versuche es gleich noch einmal oder melde dich bei uns, wenn es weiterhin auftritt.</value></data>
-  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Nur für Admins sichtbar und für offizielle Aufzeichnungen verwendet, zum Beispiel für unseren Prüfnachweis, dass du der Volunteer-Vereinbarung zu einem bestimmten Datum und einer bestimmten Uhrzeit zugestimmt hast. Claude (Anthropic) prüft automatisch, ob er wie ein echter Name aussieht.</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Wir brauchen deinen rechtlichen Namen für Aufzeichnungen, die Behörden verlangen, für die Dokumente, die du unterschreibst, und für Notfälle. Er wird nicht öffentlich in deinem Profil angezeigt: Nur der Vorstand, Admins und Personen, die ihn für ihre Aufgabe brauchen, zum Beispiel das Team am Einlass, können ihn sehen. Wir geben ihn nur weiter, wo es nötig ist, zum Beispiel auf deinem Ticket. Claude (Anthropic) prüft automatisch, ob er wie ein echter Name aussieht.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Bürgerlicher Name</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Zwei kurze Schritte, bevor du eine Schicht auswählst.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Willkommen — fangen wir mit deinem Namen an</value></data>

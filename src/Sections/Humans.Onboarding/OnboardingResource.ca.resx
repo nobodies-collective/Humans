@@ -50,7 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>El nom amb què tothom et coneixerà.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continua</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>No hem pogut carregar el següent document que has de signar. Torna-ho a provar d'aquí a una estona o escriu-nos si continua passant.</value></data>
-  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Només és visible per als administradors i s'utilitza per a registres oficials, per exemple, el nostre registre d'auditoria que vas acceptar l'acord de voluntariat en una data i hora concretes. Una comprovació automàtica amb Claude (Anthropic) mira si sembla un nom real.</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Necessitem el teu nom legal per als registres que exigeixen les autoritats, per als documents que signes i per si hi ha una emergència. No es mostra públicament al teu perfil: només el poden veure la Junta, els administradors i les persones que el necessiten per a la seva feina, com l'equip de la porta. Només el compartim quan cal, per exemple, a la teva entrada. Claude (Anthropic) comprova automàticament si sembla un nom real.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Nom legal</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Dos passos breus abans de triar un torn.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Benvingut/da — comencem pel teu nom</value></data>

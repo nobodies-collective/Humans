@@ -50,7 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>Le nom sous lequel tout le monde vous connaîtra.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continuer</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>Nous n'avons pas pu charger le prochain document à signer. Réessayez dans un instant ou contactez-nous si le problème persiste.</value></data>
-  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Visible uniquement par les Admins et utilisé pour les registres officiels, par exemple notre enregistrement d'audit attestant que vous avez accepté l'Accord de bénévolat à une date et une heure précises. Une vérification automatique par Claude (Anthropic) regarde s'il ressemble à un vrai nom.</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Nous avons besoin de votre nom légal pour les registres exigés par les autorités, pour les documents que vous signez et en cas d'urgence. Il n'est pas affiché publiquement sur votre profil : seuls le Conseil, les administrateurs et les personnes qui en ont besoin pour leur travail, comme l'équipe à l'entrée, peuvent le voir. Nous ne le transmettons que lorsque c'est nécessaire, par exemple sur votre billet. Claude (Anthropic) vérifie automatiquement s'il ressemble à un vrai nom.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Nom légal</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Deux courtes étapes avant de choisir un quart.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Bienvenue — commençons par votre nom</value></data>

@@ -41,7 +41,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>The name everyone will know you by.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continue</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>We couldn't load the next document you need to sign. Try again shortly, or contact us if it keeps happening.</value></data>
-  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Visible only to Admins, and used for official records, for example our audit record that you agreed to the Volunteer Agreement on a specific date and time. An automatic check by Claude (Anthropic) looks at whether it seems to be a real name.</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>We need your legal name for records the authorities require, for the documents you sign, and in case of an emergency. It is not shown publicly on your profile: only the Board, admins and people who need it for their work, such as the gate team, can see it. We pass it on only where it is needed, for example on your ticket. Claude (Anthropic) checks automatically whether it looks like a real name.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Legal name</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Two short steps before you pick a shift.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Welcome — let's start with your name</value></data>

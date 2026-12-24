@@ -887,7 +887,7 @@
     <value>Rechtlicher Nachname</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>Wir fragen nach deinem rechtlichen Namen, damit wir wissen, wer hinter den Burner-Namen steht, und damit du später die Freiwilligenvereinbarung unterschreiben kannst. Er ist nur für Administratoren innerhalb von Humans sichtbar, wird automatisch von Claude (Anthropic) darauf geprüft, ob er wie ein echter Name aussieht, und überall sonst wirst du nur mit deinem Burner-Namen angezeigt.</value>
+    <value>Wir brauchen deinen rechtlichen Namen für Aufzeichnungen, die Behörden verlangen, für die Dokumente, die du unterschreibst, und für Notfälle. Er wird nicht öffentlich in deinem Profil angezeigt: Nur der Vorstand, Admins und Personen, die ihn für ihre Aufgabe brauchen, zum Beispiel das Team am Einlass, können ihn sehen. Wir geben ihn nur weiter, wo es nötig ist, zum Beispiel auf deinem Ticket. Claude (Anthropic) prüft automatisch, ob er wie ein echter Name aussieht.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Datenschutzerklärung lesen</value>
@@ -1038,6 +1038,9 @@
   </data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve">
     <value>Zur Führung gesetzlich vorgeschriebener Aufzeichnungen</value>
+  </data>
+  <data name="Privacy_Use_LegalName" xml:space="preserve">
+    <value>Um deinen rechtlichen Namen für Aufzeichnungen, die Behörden verlangen, für die Dokumente, die du unterschreibst, und für Notfälle aufzubewahren. Er wird nicht öffentlich in deinem Profil angezeigt: Nur der Vorstand, Admins und Personen, die ihn für ihre Aufgabe brauchen, zum Beispiel das Team am Einlass, können ihn sehen</value>
   </data>
   <data name="Privacy_Use_Connections" xml:space="preserve">
     <value>Um Verbindungen zwischen humans zu ermöglichen (basierend auf deinen Sichtbarkeitseinstellungen)</value>
