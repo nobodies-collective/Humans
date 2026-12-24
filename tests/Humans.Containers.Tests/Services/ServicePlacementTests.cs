@@ -267,6 +267,20 @@ public sealed class ServicePlacementTests
     }
 
     [HumansFact]
+    public async Task UpdatePlacementNotesAsync_RemoveWithNewImage_KeepsNew()
+    {
+        var container = await SeedPlacedContainerAsync();
+        var first = (await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, null, Sketch("first.jpg"), removeImage: false)).Value!;
+
+        await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, null, Sketch("second.jpg"), removeImage: true);
+
+        var saved = await GetPlacementAsync(container.Id);
+        saved.PlacementImageFileName.Should().Be("second.jpg");
+        await _fileStorage.Received(1).DeleteAsync(first.PlacementImageUrl!.TrimStart('/'), Arg.Any<CancellationToken>());
+        await _fileStorage.DidNotReceive().DeleteAsync(saved.PlacementImageUrl!.TrimStart('/'), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task UpdatePlacementNotesAsync_FailedReplacementSavePreservesTheOldImage()
     {
         var container = await SeedPlacedContainerAsync();

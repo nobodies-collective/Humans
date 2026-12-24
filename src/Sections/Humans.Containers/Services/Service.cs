@@ -339,18 +339,18 @@ internal sealed class Service(
 
         var previousImagePath = placement.PlacementImageStoragePath;
         string? newImagePath = null;
-        if (removeImage && previousImagePath is not null)
-        {
-            placement.PlacementImageStoragePath = null;
-            placement.PlacementImageContentType = null;
-            placement.PlacementImageFileName = null;
-        }
-        else if (image is not null)
+        if (image is not null)
         {
             newImagePath = await SaveImageAsync(containerId, image, ct);
             placement.PlacementImageStoragePath = newImagePath;
             placement.PlacementImageContentType = image.ContentType;
             placement.PlacementImageFileName = DisplayFileName(image.FileName);
+        }
+        else if (removeImage)
+        {
+            placement.PlacementImageStoragePath = null;
+            placement.PlacementImageContentType = null;
+            placement.PlacementImageFileName = null;
         }
 
         placement.UpdatedAt = clock.GetCurrentInstant();
