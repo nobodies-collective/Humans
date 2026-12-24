@@ -23,7 +23,7 @@ Commit: refactor(governance): remove unreachable ballot layout (GOVERNANCE-19).
 
 Pre-approved contract changes: none (the form model is internal, D2).
 Needs Peter: no new proposals.
-Hygiene: none. Substantive fixes: 2. No rung-14 work or reverted batches.
+Hygiene: none. Substantive fixes: 3. One rung-14 commit; one rejected batch (round 3).
 
 Deferred: CENTRAL-114 still has TicketCheckoutOrder and its siblings in Tickets;
 Peter's January TicketTailor retirement condition remains. TEAMS-18 is closed
@@ -55,3 +55,46 @@ Commit: fix(teams): correct role-management access matrix (TEAMS-18).
 
 No new public contract, localization, schema, audit, GDPR or navigation changes.
 The help dialog's existing English-only content exemption applies.
+
+## Round 3 — Keep stream failure handling together
+
+AnthropicClient.StreamAsync delegates exception logging and classification to
+its existing helper, now named ReportFailure. The loop retains its original
+catch filter, finalizer, usage accounting and enumerator disposal. ReportFailure
+logs the same warning/error before returning the same public failure code.
+This keeps the provider-failure decision in one place without adding a method,
+type, contract or test. LLMs' existing invariants remain true.
+
+Score: methodComplexity — move the failure-reporting decision out of the
+stream event loop into the existing classifier.
+StreamAsync: 71 points / CC 42 → 51 points / CC 33.
+Classify → ReportFailure: no priced entry before or after.
+Measured against parent edd99820a: total drop 15; verdict improved;
+suspiciousImprovements empty. The named method's own complexity entry fell.
+No nightly total is asserted here; the wrapper measures it.
+
+Validation: all 96 LLMs tests passed after measurement; diff and suppression
+checks passed. Integration tests were not run.
+Commit: refactor(llms): centralize stream failure reporting.
+
+Rejected and reverted: Finance.BookOneTransferAsync's three preparation-step
+extractions lowered its entry 127 / CC 64 → 98 / CC 53, but reforge reported
+regressed (+24 overall). Finance's source was restored exactly; no part of that
+batch remains. Its rejected measurement is outside the checkout in the logs.
+
+Discovery covered StreamAsync, the existing classifier and the token-counting
+path. CountTokensAsync deliberately throws translated transport exceptions,
+rather than emitting stream finalizers, so it is not the same correction.
+No compatible instance was split. No behavior, authorization, schema, GDPR,
+audit, localization or navigation change.
+
+Inspected score candidates retained for later judgment: ProfileEmailsController
+needs IUserManagement's internal external-login read through its builder;
+ShiftManagerTool.ManageAsync binds action-specific fields in one MCP endpoint;
+StartCheckoutAsync couples recipient validation to pricing and resale allocation;
+StatementLedger.Build tracks opening/closing state while applying ordered entries;
+TaxWorksheet.Build shares quarter-availability state across classifications;
+UpdateTeamCoreAsync couples sensitivity authorization to tracked mutations;
+MailerLiteImportService.ApplyAsync carries per-user/address deduplication and
+outcome counters across its branches. No safe simplification was established
+for these during this round; they were not edited.
