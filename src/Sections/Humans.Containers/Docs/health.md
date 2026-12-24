@@ -5,123 +5,115 @@ Scores live on the run's PR (surface report), never here.
 
 ## 1. What the section does
 
-A camp or department owns each container across events. Map admins manage registration numbers
-and ownership in the full inventory at `/Containers/Admin`. A camp lead keeps the
-camp's list current — name, description, up to five photos — from the camp's own page, any time.
-Each year, while City Planning has the container placement phase open, the lead drags each
-container onto the city map, and can attach notes and a sketch to that year's placement. Map
-Admins (CampAdmin role or the city-planning team) do all of this for every camp, in or out of
-phase, from City Planning's admin pages. Every write is audited.
+Camps and departments keep their gear in shipping containers that outlast any one event. The
+section remembers each box: its owner, painted number, description and photos, and where it stands
+at each event. A camp lead looks after their own camp's boxes from the camp's page, all year. While
+placement is open for an event, the lead also puts each box on that event's map and leaves notes and
+a sketch for the crew that moves it. The people who run the map do the same for every box at any
+time, and they alone keep the full inventory: department boxes, owners and numbers.
 
 ## 2. The shapes
 
 | Shape | Question it answers | Surface |
 |---|---|---|
-| Container list | which containers does this camp / everyone have; this one? | `GetByCampAsync`, `GetAllAsync`, `GetByIdAsync` |
-| Container write | add / change / remove a container and its gallery | `CreateAsync`, `UpdateAsync`, `DeleteAsync` over `ContainerData` |
-| Placement for a year | where is it this year; put it there; take it off; annotate it | `GetPlacementsByYearAsync`, `SavePlacementAsync`, `ClearPlacementAsync`, `UpdatePlacementNotesAsync` |
-| Admin overview | every camp with a season this year, with its containers and placements | `GetAdminOverviewAsync` |
-| May this user? | Manage (CRUD, year-round) vs Place (phase-gated for leads) on a camp | `ContainerOperationRequirement` × `ContainerAuthorizationTarget(CampId)` → handler |
-| Card rendering | one row + its modals + its form, hosted by two pages | `_ContainerCardRow`, `_ContainerCardModals`, `_ContainerFormFields` over `ContainerCardModel` |
+| Container list | which containers does this camp, or everyone, have; this one? | `GetByCampAsync`, `GetAllAsync`, `GetByIdAsync` |
+| Container write | add, change or remove a container and its photos | `CreateAsync`, `UpdateAsync`, `DeleteAsync` over `ContainerData` |
+| Inventory edit | whose box is it, and what number is on it? | the same writes carrying an `InventoryEdit`, plus `Service.GetOwnersAsync` for the owner list |
+| Placement at an event | where is it; put it there; take it off; annotate it | `GetPlacementsForEventAsync`, `SavePlacementAsync`, `ClearPlacementAsync`, `UpdatePlacementNotesAsync` |
+| Event overview | every camp at the event with its containers and places | `GetAdminOverviewAsync` |
+| Export | the placed containers I may see, as map data | `ExportPlacementsAsGeoJsonAsync` |
+| May this person? | Manage, or Place at an event, on a camp's containers | `ContainersCaller`, reached by pages through `ContainerOperationRequirement` and `ContainerAuthorizationTarget` |
+| Card rendering | one row, its dialogs and its form, on two pages | `_ContainerCardRow`, `_ContainerCardModals`, `_ContainerFormFields` over `ContainerCardModel` |
 
-Routes owned: `/Camp/{slug}/Containers` (GET), `…/Create`, `…/{id}/Edit`, `…/{id}/Delete`
-(POST). No jobs, no events, no config keys. City Planning hosts the map page, the admin CRUD
-page and the placement JSON API over this section's service.
+Pages owned: `/Camp/{slug}/Containers` with its create, edit and delete posts, and
+`/Containers/Admin` with its editor. City Planning hosts the map, the event's admin page, the
+printed sheets and the placement API over this section's service. No jobs and no config keys.
 
 ## 3. Structure
 
-The shapes imply: one contract folder (service interface, the DTOs the shapes return, the
-`ContainerData` write input, the two authorization types, the form model, and the card model the
-two hosts fill in), one controller for the camp page, one service, one repository over three
-tables, one handler, three partials plus the page view, one resource set.
+One contract folder, a controller for the camp page and one for the inventory, one service, one
+class that knows who may do what, one repository over the section's tables, one resource set, a demo
+story, and a start-up handover that will leave with the year column.
 
-**Expected refusals are values, not exceptions.** Every write a user can get wrong returns
-`ContainerMutationResult<T>` — the DTO, or a `Containers_*` resource key plus its arguments — and
-the host controller localizes it. Missing rows and dependency faults still throw.
+**One rule for who may do what.** `ContainersCaller` decides; the service asks it before a write,
+and the authorization handler only adapts it for pages. A page asks what the person may do and
+shows the answer. It does not work the answer out again from the placement switch.
 
-**View models exist only where they hold something the DTO does not.** The page model (host
-composition), the card model (host routing), and the form model (binding) each do. A container,
-a placement, and a container-with-placement do not: the DTO *is* the display shape, the two
-computed booleans (`IsPlaced`, `HasPlacementInfo`) live on the records that carry the data, and
-the two host controllers hand DTOs straight to the views. Nothing copies a DTO field-for-field
-into a second type.
+**Expected refusals are values, not exceptions.** A write a person can get wrong returns
+`ContainerMutationResult<T>`: the DTO, or a refusal key with its arguments, which the page
+localizes. Missing rows, refused access and failed dependencies throw.
 
-A DTO field carrying a URL is named as a URL (`PlacementImageUrl`).
+**The inventory is the same write with more in it.** Only `InventoryEdit`, which other sections
+cannot construct, moves a container to another owner or changes its number.
 
-**One way to drop a file after a commit.** Every file the service deletes once its database write
-is in — superseded gallery, legacy and placement images, and staged uploads of a failed batch —
-goes through one best-effort helper that tries each path without request cancellation and logs a
-failure instead of throwing.
+**View models exist only where they hold something the DTO does not.** The page, card and form
+models each do. A container and its placement go to the views as DTOs.
+
+**One way to drop a file.** Files are deleted only once nothing in the database points at them,
+through one best-effort helper that ignores request cancellation and logs a failure.
 
 ## 4. Invariants
 
-- A container write needs Manage or Place on its camp; anyone who is neither a Map Admin nor a
-  lead of that camp in the target year gets 403 on every write and on the camp's container page —
-  `Authorization/ContainerAuthorizationHandler.cs:49`, `Controllers/ContainerController.cs:34`,
-  `Controllers/ContainerController.cs:145`.
-- `Manage` is never phase-gated; `Place` is, for the lead branch only, and Map Admins return
-  before either gate — `Authorization/ContainerAuthorizationHandler.cs:54`,
-  `Authorization/ContainerAuthorizationHandler.cs:25`, `Authorization/ContainerAuthorizationHandler.cs:37`.
-- At most five images per container, counting the legacy column-backed one; removals in the same
-  request free room first — `Services/Service.cs:104`, `Services/Service.cs:343`.
-- Every image is checked for content type, 10 MB size, a basename of at most 256 characters and
-  an allowed extension before any file or row is written — `Services/Service.cs:349`.
-- The gallery is one uniform list; `Guid.Empty` addresses the legacy image; nothing outside
-  `Service.ToDto` and `Service.UpdateAsync` knows the legacy columns exist — `Services/Service.cs:438`,
-  `Services/Service.cs:102`.
-- Every container create/edit POST carries the 55 MB request-size limit, so a legitimate
-  multi-image upload reaches the per-image check instead of Kestrel's default 413 —
-  `Controllers/ContainerController.cs:77`, `Controllers/ContainerController.cs:103`, and City
-  Planning's two container actions.
-- A placement's GeoJSON is a closed Polygon Feature with finite in-range coordinates and the
-  `center_lng` / `center_lat` / `rotation_degrees` properties; anything else is refused before any
-  write or audit — `Services/Service.cs:182`.
-- A placement row survives `Clear` iff it holds notes or an image — `Services/Service.cs:241`.
-  `Save` upserts geometry and never touches notes or image — `Data/Repository.cs:171`. Annotating
-  requires an existing row — `Services/Service.cs:274`.
-- Deleting a container removes its `container_images` rows and every year's placement row in one
-  save — `Data/Repository.cs:70` — then its gallery and legacy files — `Services/Service.cs:139`.
-  Placement-image files are not deleted (accepted).
-- Every write is audited under the literal entity types `Container` / `ContainerPlacement`,
-  related to `Camp` / `Container` — `Services/ContainersAuditSubjectTypes.cs:22`.
-- Names never contain `<`, `>` or `$` — `Services/Service.cs:340`.
+- Nothing is written before `ContainersCaller` has passed the caller. A change to an existing
+  container is judged on its stored camp, never a submitted one; a new one on the camp it is for.
+  Admin, Camps Admin and the City Planning team pass; a lead passes for a camp they lead in the
+  event; a department's container has no lead branch: `ContainersCaller.RequireAsync`,
+  `Service.UpdateAsync`.
+- Placement being open gates Place for leads, and never gates Manage: `ContainersCaller.cs#AllowsAsync`.
+- A container has exactly one owner, a camp or a department, and a newly chosen department is an
+  active, non-system top-level team: `Service.cs#SetInventoryAsync`.
+- A registration number is unique, uppercase letters and digits: `Service.cs#SetInventoryAsync`.
+- A container has at most five photos, counting the old column-held one; photos removed in the same
+  request free their room first: `Service.cs#ValidateImageCount`, `Service.UpdateAsync`.
+- An image's type, size, file name and extension are checked before any file is stored:
+  `Service.cs#ValidateImage`.
+- Every multi-photo post here raises the request size limit, so the per-image check answers rather
+  than the server: `ContainerController.Create`, `ContainerController.Edit`, `InventoryController.Edit`.
+- A placement's shape is a closed polygon with in-range coordinates, a centre and a rotation:
+  `Service.cs#IsValidContainerPlacementGeoJson`.
+- Saving a place leaves notes and sketch alone: `Repository.SavePlacementGeometryAsync`. Clearing
+  one keeps the row while it has either: `Service.ClearPlacementAsync`. Annotating needs an existing
+  row: `Service.UpdatePlacementNotesAsync`.
+- Deleting a container deletes its photo rows and every event's placement in one save, then the
+  files of both: `Repository.DeleteAsync`, `Service.DeleteAsync`.
+- Every write is audited under a persisted literal type: `ContainersAuditSubjectTypes.cs#ContainersAuditSubjectTypes`.
+- A name never holds `<`, `>` or `$`: `Service.cs#ValidateName`.
 
 ## 5. Seams
 
-- Retiring the legacy image columns (`ImageStoragePath`, `ImageContentType`, `ImageFileName` on
-  `containers`) is specified (admin migration screen, then a
-  column-drop PR) and unbuilt. The `Guid.Empty` convention and the two legacy branches in
-  `Service` are shaped by it; leave them until it lands.
+- **Placements keyed by event instead of year.** The key still holds the year, so two events in one
+  year would share a row. The change is under way outside this run.
+- **Retiring the old photo columns** on `containers`. Specified, not built. The empty-id photo and
+  its branches in `Service` stay until then.
+- **An inventory view that says which containers are at this event**, asked for in
+  nobodies-collective/Humans#1333. Not built.
 
 ## 6. Deliberately not done
 
-- **No caching decorator** — small dataset, lead-facing, rare writes.
-- **No separate read contract** — both external consumers (City Planning's two
-  controllers) also write, so there is one public face, not a read/write pair.
-- **Placement API and admin pages stay in City Planning** — their URLs are City Planning's
-  (`/api/city-planning/containers/*`, `/CityPlanning/BarrioMap/Admin/Containers/*`), and moving
-  them is a URL change, out of scope.
-- **Lead CRUD is not phase-gated** — Peter, 2026-08-16: intended; re-evaluate December 2026.
-- **Department ownership** — assign the responsible department directly in inventory.
-- **No `Contracts` project** — the only consumer references this project directly.
+- **No caching decorator.** Small data, rare writes.
+- **No separate read interface.** City Planning, the only consumer, also writes.
+- **No `Contracts` project.** City Planning references this project directly.
+- **Placement API and event admin page stay in City Planning.** Their addresses are City Planning's.
+- **Lead editing is not tied to the placement switch.** Peter, 2026-08-16: intended; re-evaluate
+  December 2026.
+- **Department members get no rights over their department's containers.** The map admins hold them.
 
 ## Load-bearing weirdness
 
-- `container_images.ContainerId` has a real cascading FK; `container_placements.ContainerId` has
-  none and is deleted by the repository. Adding the FK is a schema change nobody has asked for.
-- The `Contracts/` folder is wide (form model, card model, page models) because City Planning
-  drives container CRUD from its own pages and renders this section's partials.
-- The three partials live in this section, not Base, so they can localize from
-  `ContainersResource`; the `Containers_Map*` keys live here too because the map page is City
-  Planning's URL over Containers' vocabulary.
-- Audit entity types are persisted literals, not `nameof` — `Camp` is not even nameable here.
-- `Service.ValidateName` and `ContainerFormModel`'s regex enforce the same character ban on
-  purpose: the form gives the user a message, the service protects every caller.
-- The handler decides who is a lead from the target's year; a target with no year (the camp page)
-  uses the year of City Planning's current settings, which is the active event's year. With no
-  active event that target is denied, and the camp's container page answers 404.
-- `ClearPlacementAsync` keeps a row with notes; `SavePlacementAsync` upserts geometry only — the
-  "unplaced but annotated" state is real and the UI shows it.
+- `container_images` has a real cascading key to its container; `container_placements` has none, so
+  the repository deletes placements itself.
+- `Contracts/` carries form and card models because City Planning hosts container forms and renders
+  this section's partials, which live here to use `ContainersResource`.
+- Audit entity types are literals, not `nameof`: they are stored on audit rows.
+- `Service.cs#ValidateName` and the pattern on `ContainerFormModel` ban the same characters on
+  purpose: the form explains, the service protects every caller.
+- A target with no event means the active one. With none active, a lead is refused and a map admin
+  gets a 404 on the camp page.
+- "Annotated but not on the map" is a real state, and the pages show it.
+- Inventory refusals that only a map admin can meet are English sentences used as their own key;
+  operator pages are exempt from translation.
+- The demo story passes its actor and planned id into internal overloads, because it runs with no
+  signed-in caller.
 
 ## History
 
