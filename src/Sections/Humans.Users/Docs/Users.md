@@ -32,7 +32,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 ### Account access
 
 - **Users-1.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
-- **Users-2.** Everyone can edit their own profile, email addresses and medical conditions whatever their account state, unless the account is erased or merged away. Their legal name is the one exception (Users-33).
+- **Users-2.** Everyone can edit their own profile, email addresses and medical conditions whatever their account state, unless the account is erased or merged away. Their legal name is the one exception (Users-34).
 - **Users-3.** By hand, only the person, a Users Admin or an Admin can change someone's email addresses, and only an Admin can add or confirm one without the emailed link.
 - **Users-4.** Someone still signed in to an erased or merged-away account reaches only the account-status page and pages open to the public.
 
@@ -81,7 +81,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 - **Users-31.** A profile edit that is refused changes nothing, not even the valid parts.
 - **Users-32.** Humans keeps a birthday (day and month), never a year or a date of birth, and calls it a birthday.
-- **Users-33.** Once we've checked a member's legal name, changing it needs our OK. The consent review is the check; a Consent Admin, the Board or an Admin gives the OK.
+- **Users-34.** Once we've checked a member's legal name, changing it needs our OK. The consent review is the check; a Consent Admin, the Board or an Admin gives the OK.
 
 ## Actors & Roles
 
