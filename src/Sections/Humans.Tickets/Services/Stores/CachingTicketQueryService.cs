@@ -1,6 +1,7 @@
 using Humans.Base.Caching;
 using Humans.Base.Interfaces.Caching;
 using Humans.Gdpr.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +18,7 @@ namespace Humans.Tickets.Services.Stores;
 /// </summary>
 internal sealed class CachingTicketQueryService
     : ITicketManagement, IAttendeeContactImportService,
-        IUserDataContributor, IUserMerge, IHostedService
+        IUserDataContributor, IUserMerge, IEventSettingsChangeListener, IHostedService
 {
     public const string InnerServiceKey = "ticket-query-inner";
 
@@ -166,6 +167,9 @@ internal sealed class CachingTicketQueryService
         AttendeeImportPlan plan, IReadOnlySet<Guid> selectedAttendeeIds, CancellationToken ct = default) =>
         MutateAsync<IAttendeeContactImportService, AttendeeImportResult>(
             inner => inner.ApplyAsync(plan, selectedAttendeeIds, ct), ClearAll);
+
+    // Cached orders carry the event they were matched to, which an event's dates or deletion can change.
+    void IEventSettingsChangeListener.EventSettingsChanged(Guid eventSettingsId) => _orders.Clear();
 
     async Task IHostedService.StartAsync(CancellationToken ct)
     {

@@ -13,6 +13,7 @@ using System.Security.Claims;
 using Humans.Budget.Controllers;
 using Humans.Budget.Models;
 using Humans.Finance.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authorization;
@@ -56,7 +57,9 @@ public sealed class BudgetServiceTests
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly IUserService _userService;
     private readonly ISystemRoleService _systemRoles = Substitute.For<ISystemRoleService>();
+    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly BudgetServiceImpl _service;
+    private static readonly Guid EventId = Guid.NewGuid();
 
     /// <summary>The signed-in person the service reads; Admin unless a test says otherwise.</summary>
     private FakeCurrentUserContext Caller { get; } = new FakeCurrentUserContext().AsUser(Guid.NewGuid());
@@ -71,13 +74,18 @@ public sealed class BudgetServiceTests
         _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _systemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        _settings.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((EventSettingsInfo?)null);
+        var elsewhere = new EventSettingsInfo(EventId, "Elsewhere 2026", 2026, "Europe/Madrid",
+            new LocalDate(2026, 7, 7), -14, 6, 9, new Dictionary<int, int>(), null, null);
+        _settings.GetEventSettingsByIdAsync(EventId, Arg.Any<CancellationToken>()).Returns(elsewhere);
+        _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([elsewhere]);
 
         _service = new BudgetServiceImpl(
             _repository,
             _audit,
             _teamService,
             _userService,
-            Caller, _systemRoles, _permissions,
+            Caller, _systemRoles, _permissions, _settings,
             _clock,
             NullLogger<BudgetServiceImpl>.Instance);
     }
@@ -257,7 +265,7 @@ public sealed class BudgetServiceTests
     public async Task YearStatus_InvalidBinding_KeepsActiveYear(bool malformed, bool missingStatus)
     {
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
-        var createdYear = await _service.As(Caller, Guid.NewGuid()).CreateYearAsync("2026", "Budget 2026");
+        var createdYear = await _service.As(Caller, Guid.NewGuid()).CreateYearAsync(EventId);
         var year = createdYear.Value!;
         await _service.As(Caller, Guid.NewGuid()).UpdateYearStatusAsync(year.Id, BudgetYearStatus.Active);
         var (controller, _, _) = CreateAdminController(_service);
@@ -425,7 +433,7 @@ public sealed class BudgetServiceTests
             .Options);
         var seeded = await SeedTicketingYearAsync(factory);
         var repository = new BudgetRepository(factory, NullLogger<BudgetRepository>.Instance);
-        var budget = new BudgetServiceImpl(repository, _audit, _teamService, _userService, Caller, _systemRoles, _permissions, _clock, NullLogger<BudgetServiceImpl>.Instance);
+        var budget = new BudgetServiceImpl(repository, _audit, _teamService, _userService, Caller, _systemRoles, _permissions, _settings, _clock, NullLogger<BudgetServiceImpl>.Instance);
         var ticketing = new TicketingBudgetService(Substitute.For<ITicketService>(), budget, _clock,
             NullLogger<TicketingBudgetService>.Instance);
         var command = new TicketingProjectionUpdateCommand(seeded.GroupId, _yearId,
@@ -511,7 +519,7 @@ public sealed class BudgetServiceTests
     private static readonly Dictionary<string, Func<BudgetServiceTests, BudgetAdminController, Task<IActionResult>>> ControllerYearMutations = new(StringComparer.Ordinal)
     {
         ["status"] = (t, c) => c.UpdateYearStatus(t._yearId, BudgetYearStatus.Active),
-        ["update"] = (t, c) => c.UpdateYear(t._yearId, "2026", "Budget", null),
+        ["update"] = (t, c) => c.UpdateYear(t._yearId, EventId),
         ["archive"] = (t, c) => c.ArchiveYear(t._yearId),
     };
 
@@ -530,7 +538,7 @@ public sealed class BudgetServiceTests
             ? Task.FromResult(new BudgetYearMutationResult("Budget year not found"))
             : Task.FromException<BudgetYearMutationResult>(failure);
         budget.As(Caller, actor).UpdateYearStatusAsync(_yearId, BudgetYearStatus.Active).Returns(_ => OutcomeAsync());
-        budget.As(Caller, actor).UpdateYearAsync(_yearId, "2026", "Budget", null).Returns(_ => OutcomeAsync());
+        budget.As(Caller, actor).UpdateYearAsync(_yearId, EventId).Returns(_ => OutcomeAsync());
         budget.As(Caller, actor).ArchiveYearAsync(_yearId).Returns(_ => OutcomeAsync());
         Task<IActionResult> ActAsync() => ControllerYearMutations[action](this, controller);
 
@@ -564,7 +572,7 @@ public sealed class BudgetServiceTests
         };
         var controller = new BudgetAdminController(budgetOverride ?? budget, _teamService,
             new TicketingBudgetService(tickets, budgetOverride ?? budget, _clock, NullLogger<TicketingBudgetService>.Instance),
-            users, Substitute.For<IFinanceService>(),
+            users, Substitute.For<IFinanceService>(), _settings,
             NullLogger<BudgetAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
@@ -1214,11 +1222,11 @@ public sealed class BudgetServiceTests
         };
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
 
-        var createdYear = await _service.As(Caller, Guid.NewGuid()).CreateYearAsync("2026", "Budget 2026");
+        var createdYear = await _service.As(Caller, Guid.NewGuid()).CreateYearAsync(EventId);
         var year = createdYear.Value!;
 
         year.Year.Should().Be("2026");
-        year.Name.Should().Be("Budget 2026");
+        year.Name.Should().Be("Elsewhere 2026");
         year.Status.Should().Be(BudgetYearStatus.Draft);
 
         await using var ctx = await _budgetDbFactory.CreateDbContextAsync();
@@ -1329,7 +1337,7 @@ public sealed class BudgetServiceTests
     private static readonly Dictionary<string, Func<BudgetServiceTests, Guid, Guid, Task<BudgetYearMutationResult>>> ServiceYearMutations = new(StringComparer.Ordinal)
     {
         ["status"] = (t, id, actor) => t._service.As(t.Caller, actor).UpdateYearStatusAsync(id, BudgetYearStatus.Active),
-        ["update"] = (t, id, actor) => t._service.As(t.Caller, actor).UpdateYearAsync(id, "2026", "Budget", null),
+        ["update"] = (t, id, actor) => t._service.As(t.Caller, actor).UpdateYearAsync(id, EventId),
         ["archive"] = (t, id, actor) => t._service.As(t.Caller, actor).ArchiveYearAsync(id),
     };
 
@@ -1349,31 +1357,58 @@ public sealed class BudgetServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateYearAsync_UnchangedFields_AreNotAudited()
+    public async Task UpdateYearAsync_SameEvent_IsNotAudited()
     {
-        await using (var ctx = await _budgetDbFactory.CreateDbContextAsync())
-        {
-            ctx.BudgetYears.Add(new BudgetYear
-            {
-                Id = _yearId,
-                Year = "2026",
-                Name = "Budget 2026",
-                Status = BudgetYearStatus.Draft,
-            });
-            await ctx.SaveChangesAsync();
-        }
+        await AddYearAsync(EventId);
 
-        await _service.As(Caller, Guid.NewGuid()).UpdateYearAsync(_yearId, "2026", "Budget Twenty Twenty Six", null);
+        await _service.As(Caller, Guid.NewGuid()).UpdateYearAsync(_yearId, EventId);
 
-        await using var ctx2 = await _budgetDbFactory.CreateDbContextAsync();
-        var auditEntries = _audit.Entries.Where(a => a.BudgetYearId == _yearId).ToList();
-
-        auditEntries.Should().ContainSingle(a => a.Description.StartsWith("Changed BudgetYear.Name ", StringComparison.Ordinal));
-        auditEntries.Should().NotContain(a => a.Description.StartsWith("Changed BudgetYear.Year ", StringComparison.Ordinal));
+        _audit.Entries.Should().NotContain(a => a.BudgetYearId == _yearId);
     }
 
     [HumansFact]
-    public async Task UpdateYearAsync_VendorEventId_IsPersisted()
+    public async Task Reads_LinkedYear_ShowTheEventsName()
+    {
+        await AddYearAsync(EventId);
+        var categoryId = Guid.NewGuid();
+        await using (var ctx = await _budgetDbFactory.CreateDbContextAsync())
+        {
+            var group = new BudgetGroup { Id = Guid.NewGuid(), BudgetYearId = _yearId, Name = "Departments" };
+            ctx.BudgetGroups.Add(group);
+            ctx.BudgetCategories.Add(new BudgetCategory { Id = categoryId, BudgetGroupId = group.Id, Name = "Kitchen" });
+            await ctx.SaveChangesAsync();
+        }
+
+        var detail = (await _service.GetYearByIdAsync(_yearId))!;
+        var summary = (await _service.GetAllYearsAsync()).Single();
+        var category = (await _service.GetCategoryByIdAsync(categoryId))!;
+
+        (detail.Year, detail.Name).Should().Be(("2026", "Elsewhere 2026"));
+        (summary.Year, summary.Name).Should().Be(("2026", "Elsewhere 2026"));
+        category.BudgetGroup!.BudgetYear!.Name.Should().Be("Elsewhere 2026");
+    }
+
+    [HumansFact]
+    public async Task Reads_UnlinkedYear_KeepItsOldName()
+    {
+        await AddYearAsync(null);
+
+        var detail = (await _service.GetYearByIdAsync(_yearId))!;
+        var summary = (await _service.GetAllYearsAsync()).Single();
+
+        (detail.Year, detail.Name).Should().Be(("2025", "Old name"));
+        (summary.Year, summary.Name).Should().Be(("2025", "Old name"));
+    }
+
+    private async Task AddYearAsync(Guid? eventId)
+    {
+        await using var ctx = await _budgetDbFactory.CreateDbContextAsync();
+        ctx.BudgetYears.Add(new BudgetYear { Id = _yearId, Year = "2025", Name = "Old name", EventSettingsId = eventId });
+        await ctx.SaveChangesAsync();
+    }
+
+    [HumansFact]
+    public async Task UpdateYearAsync_NewEvent_IsAudited()
     {
         await using (var ctx = await _budgetDbFactory.CreateDbContextAsync())
         {
@@ -1387,12 +1422,27 @@ public sealed class BudgetServiceTests
             await ctx.SaveChangesAsync();
         }
 
-        await _service.As(Caller, Guid.NewGuid()).UpdateYearAsync(_yearId, "2026", "Budget 2026", " event-2026 ");
+        await _service.As(Caller, Guid.NewGuid()).UpdateYearAsync(_yearId, EventId);
 
         var detail = await _service.GetYearByIdAsync(_yearId);
-        detail!.PlatformEventId.Should().Be("event-2026");
-        await using var ctx2 = await _budgetDbFactory.CreateDbContextAsync();
-        _audit.Entries.Count(a => a.BudgetYearId == _yearId && a.Description.StartsWith("Changed BudgetYear.PlatformEventId ", StringComparison.Ordinal)).Should().Be(1);
+        detail!.EventSettingsId.Should().Be(EventId);
+        _audit.Entries.Count(a => a.BudgetYearId == _yearId && string.Equals(a.Description, "Linked budget year to Elsewhere 2026", StringComparison.Ordinal)).Should().Be(1);
+    }
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveYear_UnknownEvent_IsRefused(bool update)
+    {
+        var service = _service.As(Caller, Guid.NewGuid());
+
+        var refusal = update
+            ? (await service.UpdateYearAsync(_yearId, Guid.NewGuid())).Refusal
+            : (await service.CreateYearAsync(Guid.NewGuid())).Refusal;
+
+        refusal.Should().Be("Choose the event this budget is for.");
+        await using var ctx = await _budgetDbFactory.CreateDbContextAsync();
+        (await ctx.BudgetYears.AnyAsync()).Should().BeFalse();
     }
 
     [HumansFact]
@@ -2320,7 +2370,7 @@ public sealed class BudgetServiceTests
     {
         var targets = await SeedClosedYearAsync();
 
-        var result = await _repository.UpdateYearAsync(_yearId, "2027", "Renamed", null, targets.Changes, targets.Now);
+        var result = await _repository.UpdateYearAsync(_yearId, new BudgetYearEvent(EventId, "Elsewhere 2026"), targets.Changes, targets.Now);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Be("Cannot modify a closed budget year.");
@@ -2328,11 +2378,6 @@ public sealed class BudgetServiceTests
     }
 
     [HumansTheory]
-    [InlineData("Year", false, 50)]
-    [InlineData("Year", true, 50)]
-    [InlineData("YearName", false, 256)]
-    [InlineData("YearName", true, 256)]
-    [InlineData("PlatformEventId", true, 256)]
     [InlineData("Group", false, 256)]
     [InlineData("Group", true, 256)]
     [InlineData("Category", false, 256)]
@@ -2344,22 +2389,18 @@ public sealed class BudgetServiceTests
     public async Task ManualText_Invalid_IsRefused(string field, bool update, int limit)
     {
         var repository = Substitute.For<IBudgetRepository>();
-        var service = new BudgetServiceImpl(repository, _audit, _teamService, _userService, Caller, _systemRoles, _permissions, _clock,
+        var service = new BudgetServiceImpl(repository, _audit, _teamService, _userService, Caller, _systemRoles, _permissions, _settings, _clock,
             NullLogger<BudgetServiceImpl>.Instance);
-        var inputs = field is "Notes" or "PlatformEventId"
+        var inputs = field is "Notes"
             ? new[] { new string('x', limit + 1) }
             : ["", "   ", new string('x', limit + 1)];
         foreach (var text in inputs)
         {
-            var year = field is "Year" ? text : "2026";
-            var name = field is "YearName" or "Group" or "Category" ? text : "Valid";
+            var name = field is "Group" or "Category" ? text : "Valid";
             var description = field is "Description" ? text : "Valid";
             var notes = field is "Notes" ? text : null;
             var refusal = field switch
             {
-                "Year" or "YearName" or "PlatformEventId" => update
-                    ? (await service.As(Caller, _yearId).UpdateYearAsync(_yearId, year, name, field is "PlatformEventId" ? text : null)).Refusal
-                    : (await service.As(Caller, _yearId).CreateYearAsync(year, name)).Refusal,
                 "Group" => update
                     ? (await service.As(Caller, _yearId).UpdateGroupAsync(_yearId, name, 0, false)).Refusal
                     : (await service.As(Caller, _yearId).CreateGroupAsync(_yearId, name, false)).Refusal,
@@ -2380,11 +2421,10 @@ public sealed class BudgetServiceTests
     public async Task ManualText_AtStorageLimit_IsKept()
     {
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
-        var identifier = new string('y', 50);
         var name = new string('n', 256);
         var description = string.Concat(Enumerable.Repeat("😀", 500));
         var notes = new string('t', 2000);
-        var createdYear = await _service.As(Caller, _yearId).CreateYearAsync(identifier, name);
+        var createdYear = await _service.As(Caller, _yearId).CreateYearAsync(EventId);
         createdYear.Refusal.Should().BeNull();
         var yearId = createdYear.Value!.Id;
         var createdGroup = await _service.As(Caller, _yearId).CreateGroupAsync(yearId, name, false);
@@ -2398,14 +2438,9 @@ public sealed class BudgetServiceTests
         var line = await db.BudgetLineItems.AsNoTracking().SingleAsync();
         line.Description.Should().Be(description);
         line.Notes.Should().Be(notes);
-        (await _service.As(Caller, _yearId).UpdateYearAsync(yearId, identifier, name, "  " + name + "  ")).Refusal.Should().BeNull();
         (await _service.As(Caller, _yearId).UpdateGroupAsync(groupId, name, 0, false)).Refusal.Should().BeNull();
         (await _service.As(Caller, _yearId).UpdateCategoryAsync(categoryId, name, 2m, ExpenditureType.OpEx)).Refusal.Should().BeNull();
         (await _service.As(Caller, _yearId).UpdateLineItemAsync(line.Id, description, 2m, null, notes, null, 0)).Refusal.Should().BeNull();
-        var savedYear = await db.BudgetYears.AsNoTracking().SingleAsync();
-        savedYear.Year.Should().Be(identifier);
-        savedYear.Name.Should().Be(name);
-        savedYear.PlatformEventId.Should().Be(name);
         (await db.BudgetGroups.AsNoTracking().SingleAsync(g => g.Id == groupId)).Name.Should().Be(name);
         (await db.BudgetCategories.AsNoTracking().SingleAsync(c => c.Id == categoryId)).Name.Should().Be(name);
         (await db.BudgetLineItems.AsNoTracking().SingleAsync()).Amount.Should().Be(2m);
@@ -2418,12 +2453,12 @@ public sealed class BudgetServiceTests
     {
         var (controller, budget, userId) = CreateAdminController();
         const string reason = "Name must be at most 256 characters.";
-        budget.As(Caller, userId).CreateYearAsync("2026", "Too long").Returns(new BudgetSaveResult<BudgetYearDetail>(Refusal: reason));
+        budget.As(Caller, userId).CreateYearAsync(EventId).Returns(new BudgetSaveResult<BudgetYearDetail>(Refusal: reason));
         budget.As(Caller, userId).CreateGroupAsync(_yearId, "Too long", false).Returns(new BudgetSaveResult<BudgetGroupDetail>(Refusal: reason));
 
         var response = group
             ? await controller.CreateGroup(_yearId, "Too long", false)
-            : await controller.CreateYear("2026", "Too long");
+            : await controller.CreateYear(EventId);
 
         response.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(BudgetAdminController.Admin));
         controller.TempData.Values.Should().Contain(reason);

@@ -346,9 +346,9 @@ accountant recap and Who Hasn't Bought, alongside historical Ticket Tailor order
 
 - An order counts once it took money or is taking it: Paid, or Processing (read as Pending). Open, failed, expired and
   cancelled orders are excluded.
-- Its event is its ticketing settings' Settings event: `VendorEventId` holds that id, so a budget year selects it by
-  leaving `PlatformEventId` blank while it is the active event, or by setting it to the Settings event id. It is current
-  while that event is the active one. Ticket Tailor orders are always historical, even before checkout is configured.
+- Its event is its ticketing settings' Settings event, and `EventSettingsId` holds that id. A Ticket Tailor event is
+  matched to the first Settings event still to end when its sales started. A checkout order is current while its event is the
+  active one. Ticket Tailor orders are always historical, even before checkout is configured.
 - Money is net of what went back: `TotalAmount` is the total less refunds and chargebacks. A refunded order stays Paid
   while anything is left (donations are never refunded) and reads Refunded once nothing is. Refunds and chargebacks come
   off the ticket lines first. The fee is the platform's recorded fee (`StripeFee`); checkout records no application fee

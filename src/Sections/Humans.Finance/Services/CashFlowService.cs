@@ -21,12 +21,9 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
         return Build(year, period, grossTicketRevenue);
     }
 
-    /// <summary>
-    /// A year with a configured <c>PlatformEventId</c> counts only that event's orders, otherwise the current event's.
-    /// </summary>
     internal async Task<decimal> GetGrossTicketRevenueAsync(BudgetYearDetail year, CancellationToken ct = default) =>
         (await ticketService.GetTicketOrdersAsync(ct))
-            .Where(o => o.IsForEvent(year.PlatformEventId, paidOnly: true))
+            .Where(o => o.IsForEvent(year.EventSettingsId, paidOnly: true))
             .Sum(o => o.TotalAmount);
 
     /// <summary>An unknown period falls back to monthly.</summary>
