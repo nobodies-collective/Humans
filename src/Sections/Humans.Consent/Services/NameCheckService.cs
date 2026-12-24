@@ -21,10 +21,13 @@ internal sealed class NameCheckService(
     HoldListService holdList,
     ILLMsService llms,
     IAuditLogService auditLog,
+    ConsentCaller caller,
+    ICronRunNow cron,
     IClock clock,
     ILogger<NameCheckService> logger) : IApplicationService, IUserDataContributor
 {
     internal const string NameCheckSlice = "NameCheck";
+    internal const string JobId = "consent-name-check";
     internal const string Caller = "Consent";
     internal const string Model = "claude-haiku-5-5";
 
@@ -32,6 +35,34 @@ internal sealed class NameCheckService(
     internal const int BatchSize = 100;
 
     private const int MaxOutputTokens = 16000;
+
+    /// <summary>
+    /// False until an Admin's first run has saved an answer. Only a real run saves a name without a mark; the demo
+    /// story saves marks alone.
+    /// </summary>
+    public async Task<bool> HasStartedAsync(CancellationToken ct = default) =>
+        (await repo.GetAllAsync(ct)).Any(c => c.Reason is null);
+
+    /// <summary>Starts the first run, over every active member. False when it has already run.</summary>
+    public async Task<bool> StartFirstRunAsync(CancellationToken ct = default)
+    {
+        var actorUserId = await caller.RequireAdminAsync(ct);
+        if (await HasStartedAsync(ct))
+            return false;
+        cron.Run<NameCheckService>(JobId, (names, token) => names.RunAsync(token));
+        await auditLog.LogAsync(ConsentAuditActions.NameCheckStarted, NameCheckSlice, Guid.Empty,
+            "Started the first name check by Claude Haiku", actorUserId);
+        return true;
+    }
+
+    /// <summary>The scheduled run. It sends nothing until an Admin has done the first run.</summary>
+    public async Task RunWeeklyAsync(CancellationToken ct = default)
+    {
+        if (await HasStartedAsync(ct))
+            await RunAsync(ct);
+        else
+            logger.LogInformation("Name check skipped: an Admin has not started the first run");
+    }
 
     /// <summary>
     /// Checks every new or changed name. A batch that gets no usable answer is asked again next time; the run then

@@ -58,7 +58,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-21.** Every verdict is audited with the reviewer's name.
 - **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason. No mark clears, flags or rejects anyone, or contacts them.
 - **Consent-26.** Only an Admin sees or changes the hold list. A reviewer learns that a name matches, never what the list says, and the audit log records a change without the name.
-- **Consent-27.** Once a week Claude Haiku is asked which new or changed legal names of active people look made up. It gets the names and nothing else, and its answer is a mark for the reviewer.
+- **Consent-27.** Once a week Claude Haiku is asked which new or changed legal names of active people look made up. It gets the names and nothing else, and its answer is a mark for the reviewer. Nothing is sent until an Admin starts the first run, which covers every active person.
 - **Consent-28.** The same name of a person is not asked about twice, and a mark by the model disappears when the name changes.
 
 ### Personal data
@@ -106,7 +106,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Signing the last Volunteers document:** a suspension for missing consents is lifted, and the review becomes pending. The next team sync adds the person to Volunteers.
 - **Nightly reminder (04:05):** people near or past the deadline get an email.
 - **Nightly suspension (04:30, Users):** people past the deadline are suspended.
-- **Weekly name check (Monday 05:00):** new and changed legal names go to Claude Haiku in batches of 100. Names that got no answer are asked again the next week, and the job shows as failed.
+- **Weekly name check (Monday 05:00):** does nothing until an Admin has pressed "Run the first AI check" on Name check. Then new and changed legal names go to Claude Haiku in batches of 100. Names that got no answer are asked again the next week, and the job shows as failed.
 - **Rejecting from the queue:** Onboarding closes the account's access and tells the person.
 
 ## Architecture

@@ -32,7 +32,7 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 | Caller | Sends |
 |---|---|
 | Agent | The Assistant's instructions, the conversation, and the member's context and lookups: see [Agent-16 to Agent-18](../../Humans.Agent/Docs/Agent.md#personal-data) |
-| Consent | New and changed legal names of active people, numbered, once a week. No user ids, no hold list, no reviewer notes: see [Consent-27](../../Humans.Consent/Docs/Consent.md#the-consent-admins-review) |
+| Consent | New and changed legal names of active people, numbered, once a week after an Admin starts the first run. No user ids, no hold list, no reviewer notes: see [Consent-27](../../Humans.Consent/Docs/Consent.md#the-consent-admins-review) |
 | Surveys | One survey draft in its default language, and its audience as counts and facts: recipients, teams, how many people read named answers and how many of those coordinate recipients, and languages. No names, no user ids, no answers |
 
 ## Actors & Roles

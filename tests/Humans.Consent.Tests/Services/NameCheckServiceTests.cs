@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Base.Authorization;
+using Humans.Base.Interfaces;
 using Humans.Consent.Data;
 using Humans.Consent.Domain;
 using Humans.Consent.Services;
@@ -20,6 +22,7 @@ public sealed class NameCheckServiceTests
     private readonly IHoldNameRepository _holdNames = Substitute.For<IHoldNameRepository>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+    private readonly ICronRunNow _cron = Substitute.For<ICronRunNow>();
     private readonly ScriptedModel _model = new();
     private readonly List<NameCheck> _saved = [];
 
@@ -30,12 +33,12 @@ public sealed class NameCheckServiceTests
         _holdNames.GetAllAsync(Arg.Any<CancellationToken>()).Returns([new HoldName { Name = "Zelda Quux", Note = "a private note" }]);
     }
 
-    private NameCheckService BuildSut()
+    private NameCheckService BuildSut(bool isAdmin = false)
     {
         var clock = new FakeClock(Instant.FromUnixTimeSeconds(1));
         return new(_repo, _users,
             new HoldListService(_holdNames, TestConsentCaller.Create(new FakeCurrentUserContext(), () => false), _audit, _users, clock),
-            _model, _audit, clock, NullLogger<NameCheckService>.Instance);
+            _model, _audit, TestConsentCaller.Create(new FakeCurrentUserContext().AsUser(Guid.NewGuid()), () => isAdmin), _cron, clock, NullLogger<NameCheckService>.Instance);
     }
 
     [HumansFact]
@@ -100,6 +103,40 @@ public sealed class NameCheckServiceTests
         await BuildSut().Invoking(s => s.RunAsync()).Should().ThrowAsync<InvalidOperationException>().WithMessage("*100 names*");
 
         _saved.Should().ContainSingle();
+    }
+
+    /// <summary>A mark alone is the demo story's, so it does not count as a first run.</summary>
+    [HumansTheory]
+    [InlineData(null, 1)]
+    [InlineData("Demo mark", 0)]
+    public async Task RunWeeklyAsync_BeforeTheFirstRun_SendsNothing(string? earlierReason, int expectedRequests)
+    {
+        StubPeople(Person("Ana", "Blorp"));
+        _repo.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
+            [new NameCheck { UserId = Guid.NewGuid(), Name = "Bo Earlier", Reason = earlierReason }]);
+        _model.Answers.Enqueue(Answered("""{"marked":[]}"""));
+
+        await BuildSut().RunWeeklyAsync();
+
+        _model.Requests.Should().HaveCount(expectedRequests);
+    }
+
+    [HumansFact]
+    public async Task StartFirstRunAsync_Admin_StartsItOnce()
+    {
+        (await BuildSut(isAdmin: true).StartFirstRunAsync()).Should().BeTrue();
+        _repo.GetAllAsync(Arg.Any<CancellationToken>()).Returns([new NameCheck { UserId = Guid.NewGuid(), Name = "Bo Earlier" }]);
+        (await BuildSut(isAdmin: true).StartFirstRunAsync()).Should().BeFalse();
+
+        _cron.ReceivedWithAnyArgs(1).Run<NameCheckService>(default!, default!);
+    }
+
+    [HumansFact]
+    public async Task StartFirstRunAsync_NotAdmin_IsRefused()
+    {
+        await BuildSut().Invoking(s => s.StartFirstRunAsync()).Should().ThrowAsync<AccessDeniedException>();
+
+        _cron.DidNotReceiveWithAnyArgs().Run<NameCheckService>(default!, default!);
     }
 
     [HumansFact]

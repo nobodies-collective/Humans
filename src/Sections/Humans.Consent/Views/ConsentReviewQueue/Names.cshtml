@@ -1,11 +1,18 @@
 @using Microsoft.AspNetCore.Html
 @using Humans.Consent.Services
-@model IReadOnlyList<NameCheckRow>
+@using Humans.Base.Authorization
+@model NameCheckViewModel
 @{
     ViewData["Title"] = "Name check";
 }
 
 <page-header title="Name check">
+    @if (!Model.HasStarted)
+    {
+        <form asp-action="StartFirstRun" method="post" authorize-policy="@PolicyNames.AdminOnly">
+            <button type="submit" class="btn btn-primary" data-confirm="Send every active member's legal name to Claude Haiku?">Run the first AI check</button>
+        </form>
+    }
     <a asp-action="Index" class="btn btn-outline-secondary">@Localizer["Consent_Queue_Title"]</a>
 </page-header>
 
@@ -26,7 +33,7 @@
     </text>;
     Func<NameCheckRow, IHtmlContent> openCell = @<a asp-action="Detail" asp-route-userId="@item.UserId"
         class="btn btn-sm btn-outline-primary" aria-label="Review @item.LegalName">Review</a>;
-    var table = TableModel.For(Model)
+    var table = TableModel.For(Model.Rows)
         .Human("Human", r => r.UserId)
         .Column("Legal name", r => r.LegalName)
         .Template("Why", concernCell, c => c.NoSort())
@@ -42,4 +49,8 @@
     Humans whose legal name matches the hold list or looks made up, cleared ones included. Rejected signups are left out. A mark is a hint:
     real names can look unusual. "AI hint" comes from a weekly check by Claude Haiku and is the weakest. Nobody is
     contacted and nothing changes unless a reviewer acts.
+    @if (!Model.HasStarted)
+    {
+        <text>The weekly check starts after an Admin runs the first one.</text>
+    }
 </p>

@@ -242,8 +242,8 @@ public sealed class Section :
             "Pulls the legal documents from GitHub, so a new version shows up in Humans.");
 
         yield return new RecurringJobDescriptor(
-            "consent-name-check", typeof(CheckNamesJob), "0 5 * * 1",
-            "Asks Claude Haiku which new or changed legal names look made up, and marks them for a reviewer. Contacts nobody.");
+            NameCheckService.JobId, typeof(CheckNamesJob), "0 5 * * 1",
+            "Asks Claude Haiku which new or changed legal names look made up, and marks them for a reviewer. Contacts nobody. Does nothing until an Admin starts the first run on the Name check page.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

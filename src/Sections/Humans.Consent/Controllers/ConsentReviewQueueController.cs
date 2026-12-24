@@ -16,6 +16,7 @@ namespace Humans.Consent.Controllers;
 internal sealed class ConsentReviewQueueController(
     IUserService userService,
     IConsentReviewQueueService reviewQueue,
+    NameCheckService nameCheck,
     IOnboardingIntake onboarding,
     IStringLocalizer<ConsentResource> localizer,
     IStringLocalizer<SharedResource> sharedLocalizer) : HumansControllerBase(userService)
@@ -38,7 +39,20 @@ internal sealed class ConsentReviewQueueController(
     }
 
     [HttpGet("Names")]
-    public async Task<IActionResult> Names() => View(await reviewQueue.GetNameCheckAsync());
+    public async Task<IActionResult> Names() => View(new NameCheckViewModel(
+        await reviewQueue.GetNameCheckAsync(), await nameCheck.HasStartedAsync()));
+
+    [HttpPost("Names/FirstRun")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> StartFirstRun()
+    {
+        if (await nameCheck.StartFirstRunAsync())
+            SetSuccess("Started the name check. Its marks show here when it finishes.");
+        else
+            SetInfo("The first name check has already run.");
+        return RedirectToAction(nameof(Names));
+    }
 
     [HttpGet("{userId:guid}")]
     public async Task<IActionResult> Detail(Guid userId)

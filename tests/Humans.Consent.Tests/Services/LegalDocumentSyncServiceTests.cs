@@ -1,6 +1,7 @@
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Demo;
+using Humans.Base.Interfaces;
 using Humans.Consent.Services.Demo;
 using Humans.Consent.Jobs;
 using System.Globalization;
@@ -163,7 +164,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         new HoldListService(new HoldNameRepository(LegalDbFactory), caller, _audit, _userService, Clock),
         new NameCheckService(new NameCheckRepository(LegalDbFactory), _userService,
             new HoldListService(new HoldNameRepository(LegalDbFactory), caller, _audit, _userService, Clock),
-            Substitute.For<ILLMsService>(), _audit, Clock, NullLogger<NameCheckService>.Instance),
+            Substitute.For<ILLMsService>(), _audit, caller, Substitute.For<ICronRunNow>(), Clock, NullLogger<NameCheckService>.Instance),
         _userService);
 
     private IDemoWorld DemoWorld(Guid plannedId, bool interrupt)

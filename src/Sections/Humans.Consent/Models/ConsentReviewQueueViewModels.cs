@@ -33,3 +33,5 @@ internal sealed class ConsentReviewQueueDetailViewModel
     public int ConsentCount { get; set; }
     public int RequiredConsentCount { get; set; }
 }
+
+internal sealed record NameCheckViewModel(IReadOnlyList<NameCheckRow> Rows, bool HasStarted);

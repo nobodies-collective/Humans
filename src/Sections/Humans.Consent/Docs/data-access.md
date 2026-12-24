@@ -193,7 +193,7 @@ Repository: `INameCheckRepository` (Singleton, `IDbContextFactory<LegalDbContext
 |-------|-----|
 | consent_name_checks | R/W |
 
-The body of `CheckNamesJob`. Reads people through `IUserService`, asks Claude Haiku through `ILLMsService`, and
+The body of `CheckNamesJob`, and its first run by hand through `ICronRunNow`. Reads people through `IUserService`, asks Claude Haiku through `ILLMsService`, and
 audits each run through `IAuditLogService` as counts, without names. Serves the `NameCheck` export/erasure slice.
 No cache.
 

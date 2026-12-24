@@ -1,6 +1,7 @@
 using Humans.Base.Authorization;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Base.Interfaces;
 using Humans.Consent.Contracts;
 using Humans.Consent.Data;
 using Humans.Consent.Domain;
@@ -61,7 +62,8 @@ public sealed class ConsentReviewQueueServiceTests
             TestConsentCaller.Create(_caller, () => _callerIsAdmin),
             HoldList(),
             new NameCheckService(_nameChecks, _userService, HoldList(), Substitute.For<ILLMsService>(),
-                Substitute.For<IAuditLogService>(), new FakeClock(Instant.FromUnixTimeSeconds(1)), NullLogger<NameCheckService>.Instance),
+                Substitute.For<IAuditLogService>(), TestConsentCaller.Create(_caller, () => _callerIsAdmin), Substitute.For<ICronRunNow>(),
+                new FakeClock(Instant.FromUnixTimeSeconds(1)), NullLogger<NameCheckService>.Instance),
             NullLogger<ConsentReviewQueueService>.Instance);
 
     [HumansFact]

@@ -50,9 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>El nombre por el que todos te conocerán.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continuar</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>No hemos podido cargar el siguiente documento que debes firmar. Vuelve a intentarlo en un momento o escríbenos si sigue ocurriendo.</value></data>
-  <data name="Onboarding_LegalNameExplainerEmphasis" xml:space="preserve"><value>no</value></data>
-  <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>exportamos esta información, y solo la revelaríamos si lo exigiera la ley o una auditoría formal. Una excepción es una comprobación automática con Claude (Anthropic) de que el nombre parece real.</value></data>
-  <data name="Onboarding_LegalNameExplainerPre" xml:space="preserve"><value>Se guarda internamente, solo es visible para los administradores y se usa únicamente donde la ley española lo exige — por ejemplo, en nuestro registro de auditoría de que aceptaste el Acuerdo de Voluntariado en una fecha y hora concretas. Explícitamente</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Solo es visible para los administradores y se usa para registros oficiales, por ejemplo, nuestro registro de auditoría de que aceptaste el Acuerdo de Voluntariado en una fecha y hora concretas. Una comprobación automática con Claude (Anthropic) mira si parece un nombre real.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Nombre legal</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Dos pasos cortos antes de que elijas un turno.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Bienvenido — empecemos por tu nombre</value></data>

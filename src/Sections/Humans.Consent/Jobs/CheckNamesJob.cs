@@ -5,5 +5,5 @@ namespace Humans.Consent.Jobs;
 
 internal sealed class CheckNamesJob(NameCheckService names) : IRecurringJob
 {
-    public Task ExecuteAsync(CancellationToken cancellationToken = default) => names.RunAsync(cancellationToken);
+    public Task ExecuteAsync(CancellationToken cancellationToken = default) => names.RunWeeklyAsync(cancellationToken);
 }
