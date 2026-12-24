@@ -39,7 +39,11 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
         (user.BurnerName, user.FirstName, user.LastName) = ("Sparkle", "Ana", "Garcia");
         Db.UserEmails.Add(new UserEmail
         {
-            Id = Guid.NewGuid(), UserId = _member, Email = "ana@example.com", IsVerified = true, IsPrimary = true,
+            Id = Guid.NewGuid(),
+            UserId = _member,
+            Email = "ana@example.com",
+            IsVerified = true,
+            IsPrimary = true,
         });
         Db.Profiles.Add(new Profile { Id = Guid.NewGuid(), UserId = _member });
         Db.SaveChanges();
