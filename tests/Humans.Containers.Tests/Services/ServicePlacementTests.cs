@@ -441,6 +441,36 @@ public sealed class ServicePlacementTests
     }
 
     [HumansFact]
+    public async Task ClearPlacementAsync_PlacedContainer_IsAudited()
+    {
+        var container = await SeedPlacedContainerAsync();
+
+        await _sut.ClearPlacementAsync(container.Id, TestEvents.Event.Id);
+
+        await _auditLog.Received(1).LogAsync(
+            ContainersAuditActions.ContainerPlacementCleared, ContainersAuditSubjectTypes.ContainerPlacement, container.Id,
+            Arg.Any<string>(), ActorUserId, container.Id, ContainersAuditSubjectTypes.Container);
+    }
+
+    [HumansFact]
+    public async Task Placements_TwoEvents_StaySeparate()
+    {
+        var container = await SeedPlacedContainerAsync();
+        var moved = GeoJson.Replace("-0.137", "-0.138", StringComparison.Ordinal);
+        await _sut.SavePlacementAsync(container.Id, TestEvents.NextEvent.Id, moved);
+        await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.NextEvent.Id, "by the gate", null, false);
+
+        var first = await GetPlacementAsync(container.Id);
+        first.LocationGeoJson.Should().Be(GeoJson);
+        first.PlacementNotes.Should().BeNull();
+
+        await _sut.ClearPlacementAsync(container.Id, TestEvents.Event.Id);
+        var next = (await _sut.GetPlacementsForEventAsync(TestEvents.NextEvent.Id)).Should().ContainSingle().Which;
+        next.LocationGeoJson.Should().Be(moved);
+        next.PlacementNotes.Should().Be("by the gate");
+    }
+
+    [HumansFact]
     public async Task ClearPlacementAsync_PreservesRowWhenNotesPresent()
     {
         var container = await SeedPlacedContainerAsync();

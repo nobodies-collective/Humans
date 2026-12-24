@@ -246,6 +246,41 @@ public sealed class ServiceImageTests
     }
 
     [HumansTheory]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    public async Task UpdateAsync_IneligibleDepartment_Refuses(bool active, bool system, bool child)
+    {
+        var container = await SeedContainerAsync();
+        var team = new TeamInfo(Guid.NewGuid(), "Site", null, "site", active, system,
+            SystemTeamType.None, false, false, false, false, StartTime, [], child ? Guid.NewGuid() : null);
+        _teams.GetTeamAsync(team.Id, Arg.Any<CancellationToken>()).Returns(team);
+
+        var result = await _sut.UpdateAsync(container.Id, new ContainerData(null, "Tools", null)
+        { Inventory = new(team.Id, null) });
+
+        result.ErrorKey.Should().Be("Choose an active department.");
+        (await _sut.GetByIdAsync(container.Id))!.CampId.Should().Be(CampId);
+    }
+
+    [HumansTheory]
+    [InlineData("BB-73")]
+    [InlineData("BÑ73")]
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    [InlineData("bb01")]
+    public async Task UpdateAsync_UnusableNumber_ChangesNothing(string number)
+    {
+        await _sut.CreateAsync(new ContainerData(CampId, "One", null) { Inventory = new(null, "BB01") });
+        var second = (await _sut.CreateAsync(new ContainerData(CampId, "Two", null) { Inventory = new(null, "BB02") })).Value!;
+
+        var result = await _sut.UpdateAsync(second.Id, new ContainerData(CampId, "Renamed", null)
+        { Inventory = new(null, number) });
+
+        result.ErrorField.Should().Be(nameof(ContainerDto.RegistrationNumber));
+        (await _sut.GetByIdAsync(second.Id)).Should().BeEquivalentTo(second);
+    }
+
+    [HumansTheory]
     [InlineData(false, false)]
     [InlineData(true, true)]
     [InlineData(false, true)]
