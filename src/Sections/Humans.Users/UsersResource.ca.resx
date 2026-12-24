@@ -63,7 +63,7 @@
     <value>Nom legal</value>
   </data>
   <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve">
-    <value>només visible per a tu i la junta</value>
+    <value>només visible per a tu, la Junta i les poques persones que ho necessiten</value>
   </data>
   <data name="Users_Profile_Phone" xml:space="preserve">
     <value>Telèfon</value>
@@ -211,7 +211,7 @@
     <value>Hi ha {0} humans més amb el nom '{1}' — assegura't que puguem distingir quin ets tu.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
-    <value>Necessari per a documents oficials i signatures.</value>
+    <value>El guardem per als registres oficials, els documents que signes i les emergències. No apareix al teu perfil públic; només el veieu tu i les poques persones que el necessiten.</value>
   </data>
   <data name="Users_ProfileEdit_City" xml:space="preserve">
     <value>Ciutat</value>
@@ -914,10 +914,10 @@
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>S'ha rebutjat el canvi del teu nom legal</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>El teu nom legal continua com estava.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Has de corregir el teu nom legal</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>El teu nom legal no sembla correcte. Obre el teu perfil i escriu el teu nom tal com apareix al teu document d'identitat.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>El teu nom legal no sembla correcte. Obre el teu perfil i escriu el teu nom tal com apareix al teu document d'identitat. Ha de ser correcte per als registres oficials, els documents que signes i les emergències.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Has de corregir el teu nom legal&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;El teu nom legal no sembla correcte. Obre el teu perfil i escriu el teu nom tal com apareix al teu document d'identitat.&lt;/p&gt;
+&lt;p&gt;El teu nom legal no sembla correcte. Obre el teu perfil i escriu el teu nom tal com apareix al teu document d'identitat. Ha de ser correcte per als registres oficials, els documents que signes i les emergències.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Edita el teu perfil&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;L'equip de Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

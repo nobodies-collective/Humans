@@ -63,7 +63,7 @@
     <value>Bürgerlicher Name</value>
   </data>
   <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve">
-    <value>nur für Sie und den Vorstand sichtbar</value>
+    <value>nur sichtbar für dich, den Vorstand und die wenigen Personen, die es brauchen</value>
   </data>
   <data name="Users_Profile_Phone" xml:space="preserve">
     <value>Telefon</value>
@@ -211,7 +211,7 @@
     <value>Es gibt {0} weitere Humans mit dem Namen '{1}' — sorgen Sie dafür, dass man erkennen kann, welcher Sie sind.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
-    <value>Erforderlich für offizielle Dokumente und Unterschriften.</value>
+    <value>Wir brauchen ihn für offizielle Unterlagen, für Dokumente, die du unterschreibst, und für Notfälle. Er steht nicht in deinem öffentlichen Profil; nur du und die wenigen Personen, die ihn brauchen, können ihn sehen.</value>
   </data>
   <data name="Users_ProfileEdit_City" xml:space="preserve">
     <value>Stadt</value>
@@ -914,10 +914,10 @@
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>Die Änderung deines bürgerlichen Namens wurde abgelehnt</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Dein bürgerlicher Name bleibt, wie er war.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Dein bürgerlicher Name muss korrigiert werden</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Dein bürgerlicher Name scheint nicht zu stimmen. Öffne dein Profil und gib deinen Namen so ein, wie er in deinem Ausweis steht.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Dein bürgerlicher Name scheint nicht zu stimmen. Öffne dein Profil und gib deinen Namen so ein, wie er in deinem Ausweis steht. Er muss für offizielle Unterlagen, für Dokumente, die du unterschreibst, und für Notfälle stimmen.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Dein bürgerlicher Name muss korrigiert werden&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
-&lt;p&gt;Dein bürgerlicher Name scheint nicht zu stimmen. Öffne dein Profil und gib deinen Namen so ein, wie er in deinem Ausweis steht.&lt;/p&gt;
+&lt;p&gt;Dein bürgerlicher Name scheint nicht zu stimmen. Öffne dein Profil und gib deinen Namen so ein, wie er in deinem Ausweis steht. Er muss für offizielle Unterlagen, für Dokumente, die du unterschreibst, und für Notfälle stimmen.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Profil bearbeiten&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Das Humans-Team&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

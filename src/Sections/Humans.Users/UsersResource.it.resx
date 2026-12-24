@@ -63,7 +63,7 @@
     <value>Nome legale</value>
   </data>
   <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve">
-    <value>visibile solo a Lei e al Consiglio</value>
+    <value>visibile solo a te, al Consiglio e alle poche persone che ne hanno bisogno</value>
   </data>
   <data name="Users_Profile_Phone" xml:space="preserve">
     <value>Telefono</value>
@@ -211,7 +211,7 @@
     <value>Ci sono {0} altri humans con il nome '{1}' — assicurati che si possa capire quale sei tu.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
-    <value>Richiesto per documenti ufficiali e firme.</value>
+    <value>Lo conserviamo per i registri ufficiali, i documenti che firmi e le emergenze. Non compare nel tuo profilo pubblico; lo vedete solo tu e le poche persone che ne hanno bisogno.</value>
   </data>
   <data name="Users_ProfileEdit_City" xml:space="preserve">
     <value>Città</value>
@@ -914,10 +914,10 @@
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>La modifica del tuo nome legale è stata rifiutata</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Il tuo nome legale resta com'era.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Il tuo nome legale va corretto</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Il tuo nome legale non sembra corretto. Apri il tuo profilo e inserisci il nome come appare sul tuo documento d'identità.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Il tuo nome legale non sembra corretto. Apri il tuo profilo e inserisci il nome come appare sul tuo documento d'identità. Deve essere corretto per i registri ufficiali, i documenti che firmi e le emergenze.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Il tuo nome legale va corretto&lt;/h2&gt;
 &lt;p&gt;Ciao {0},&lt;/p&gt;
-&lt;p&gt;Il tuo nome legale non sembra corretto. Apri il tuo profilo e inserisci il nome come appare sul tuo documento d'identità.&lt;/p&gt;
+&lt;p&gt;Il tuo nome legale non sembra corretto. Apri il tuo profilo e inserisci il nome come appare sul tuo documento d'identità. Deve essere corretto per i registri ufficiali, i documenti che firmi e le emergenze.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Modifica il tuo profilo&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Il team di Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

@@ -40,7 +40,7 @@
   <data name="Users_Profile_ReviewNow" xml:space="preserve"><value>Review now</value></data>
   <data name="Users_Profile_Information" xml:space="preserve"><value>Profile Information</value></data>
   <data name="Users_Profile_LegalName" xml:space="preserve"><value>Legal Name</value></data>
-  <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve"><value>only visible to you and board</value></data>
+  <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve"><value>only visible to you, the Board and the few people who need it</value></data>
   <data name="Users_Profile_Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="Users_Profile_Bio" xml:space="preserve"><value>Bio</value></data>
   <data name="Users_Profile_ChooseVisibility" xml:space="preserve"><value>-- Choose visibility --</value></data>
@@ -96,7 +96,7 @@
   <data name="Users_ProfileEdit_BurnerNameMatchesLegalName" xml:space="preserve"><value>Your burner name appears to match your legal name. Consider using a different name to protect your privacy — this name is visible to all humans.</value></data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve"><value>There is 1 other human with the name '{1}' — make sure we can tell which one is you.</value></data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve"><value>There are {0} other humans with the name '{1}' — make sure we can tell which one is you.</value></data>
-  <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve"><value>Required for official documents and signing.</value></data>
+  <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve"><value>We keep it for official records, the documents you sign and emergencies. It isn't on your public profile; only you and the few people who need it can see it.</value></data>
   <data name="Users_ProfileEdit_City" xml:space="preserve"><value>City</value></data>
   <data name="Users_ProfileEdit_CityHelp" xml:space="preserve"><value>Search for your city to set your location.</value></data>
   <data name="Users_ProfileEdit_CurrentLocation" xml:space="preserve"><value>Current location:</value></data>
@@ -540,10 +540,10 @@
   <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>Your legal name change was declined</value></data>
   <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Your legal name stays as it was.</value></data>
   <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Your legal name needs fixing</value></data>
-  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID.</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID. It has to be right for official records, the documents you sign and emergencies.</value></data>
   <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Your legal name needs fixing&lt;/h2&gt;
 &lt;p&gt;Hi {0},&lt;/p&gt;
-&lt;p&gt;Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID.&lt;/p&gt;
+&lt;p&gt;Your legal name doesn't look right. Open your profile and enter your name as it is on your official ID. It has to be right for official records, the documents you sign and emergencies.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{1}/Profile/Me/Edit"&gt;Edit your profile&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

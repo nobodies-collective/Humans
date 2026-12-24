@@ -14,6 +14,7 @@
         <page-header title="@(Localizer["Users_LegalName_Title"].Value)" />
 
         <p>@Localizer["Users_LegalName_Current"] <strong>@Model.CurrentName</strong></p>
+        <p>@Localizer["Users_ProfileEdit_LegalNameHelp"]</p>
         @if (Model.RequestedName is not null)
         {
             <div class="alert alert-info" role="status">
