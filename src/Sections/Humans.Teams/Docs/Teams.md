@@ -81,7 +81,7 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 - Coordinators and Sub-team Managers **cannot** create or deactivate teams, or change a team's name, approval, parent, group address or marks.
 - A Sub-team Manager **cannot** manage the department, its other sub-teams or any Google resources.
 - Board **cannot** change anything in Teams.
-- A Teams Admin **cannot** use Deactivate or Erase members, set the sensitive mark, or open the roster with legal names.
+- A Teams Admin **cannot** use Deactivate or Erase members, set the sensitive mark, or open the roster with legal names. The Teams Admin role alone does not grant management of named roles; [Roles](../../Humans.Roles/Docs/Roles.md) owns that access.
 - An Early Entry Admin **cannot** do anything else on a team.
 - A signed-in person without a profile **cannot** see more than an anonymous visitor, except every department in the tree.
 

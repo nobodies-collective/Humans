@@ -37,6 +37,9 @@ internal sealed class ConsentReviewQueueController(
         return View(viewModel);
     }
 
+    [HttpGet("Names")]
+    public async Task<IActionResult> Names() => View(await reviewQueue.GetNameCheckAsync());
+
     [HttpGet("{userId:guid}")]
     public async Task<IActionResult> Detail(Guid userId)
     {
@@ -61,6 +64,7 @@ internal sealed class ConsentReviewQueueController(
             UserId = userId,
             FirstName = profile.FirstName,
             LastName = profile.LastName,
+            NameConcern = profile.NameConcern,
             ConsentCheckStatus = profile.ConsentCheckStatus,
             ConsentCheckNotes = profile.ConsentCheckNotes,
             ProfileCreatedAt = profile.CreatedAt,
@@ -173,6 +177,7 @@ internal sealed class ConsentReviewQueueController(
         {
             UserId = info.Id,
             LegalName = info.FullName,
+            NameConcern = data.NameConcerns.TryGetValue(info.Id, out var concern) ? concern : null,
             Email = info.Email ?? string.Empty,
             ProfileCreatedAt = info.Profile!.CreatedAt,
             ConsentCount = progress?.SignedCount ?? 0,
