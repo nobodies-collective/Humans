@@ -39,7 +39,7 @@
     <value>Contenidors</value>
   </data>
   <data name="Containers_DeleteConfirm" xml:space="preserve">
-    <value>Eliminar el contenidor {0}?</value>
+    <value>Eliminar el contenidor {0}? També s'eliminaran les fotos i les ubicacions a tots els esdeveniments. No es pot desfer.</value>
   </data>
   <data name="Containers_DescPlaceholder" xml:space="preserve">
     <value>Mida, tipus, requisits especials…</value>

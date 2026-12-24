@@ -39,7 +39,7 @@
     <value>Contenedores</value>
   </data>
   <data name="Containers_DeleteConfirm" xml:space="preserve">
-    <value>¿Eliminar el contenedor {0}?</value>
+    <value>¿Eliminar el contenedor {0}? También se eliminarán sus fotos y sus ubicaciones en todos los eventos. No se puede deshacer.</value>
   </data>
   <data name="Containers_DescPlaceholder" xml:space="preserve">
     <value>Tamaño, tipo, requisitos especiales…</value>

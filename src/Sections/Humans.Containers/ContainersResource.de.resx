@@ -39,7 +39,7 @@
     <value>Container</value>
   </data>
   <data name="Containers_DeleteConfirm" xml:space="preserve">
-    <value>Container {0} löschen?</value>
+    <value>Container {0} löschen? Seine Fotos und seine Plätze bei allen Events werden ebenfalls gelöscht. Das lässt sich nicht rückgängig machen.</value>
   </data>
   <data name="Containers_DescPlaceholder" xml:space="preserve">
     <value>Größe, Typ, besondere Anforderungen…</value>

@@ -17,7 +17,7 @@ decides access.
 - Cache bypass: no cache.
 - In flight: nobodies-collective/Humans#1499 (placements keyed by event) and
   nobodies-collective/Humans#1500 (account lookup) change lines here. The run kept off those lines.
-- 2026-12-24: no strike was checked in a live page. The views were checked by the build and the razor lint.
+- 2026-12-24: the camp page was captured on local demo data after the PR was opened. The map dialog was not opened live.
 
 ## Findings
 
@@ -47,6 +47,10 @@ decides access.
 14. `InventoryController` refuses a malformed owner beside the service's own rule, and the request size
     limit is written out on each action.
 15. `Service.UpdateAsync` checks the name and photos before the caller; `Service.CreateAsync` does the reverse.
+16. The question before deleting a container did not say that its photos and its places at every event
+    go too (screen rule R49).
+17. A refused add or edit on the camp page closes the dialog, loses what was typed, and shows no error
+    at its field (screen rules R36 and R43).
 
 ## Debt verified
 
@@ -68,6 +72,8 @@ No open rows in Docs/debt.yml (preflight skipped 3f).
 - 10: filed as CITY-12 and CITY-13.
 - 11: filed as CENTRAL-128.
 - 12: commented on nobodies-collective/Humans#1333.
+- 16: the question now says so, in every language.
+- 17: filed as CONTAINERS-4; the fix reworks how the form answers, on City Planning's page too.
 
 ## Skipped
 
@@ -134,7 +140,7 @@ None.
 | `src/Sections/Humans.Containers/Docs/authorization.md` | changed |
 | `src/Sections/Humans.Containers/Docs/data-access.md` | changed |
 | `src/Sections/Humans.Containers/Docs/data-model.md` | changed |
-| `src/Sections/Humans.Containers/Docs/debt.yml` | reviewed |
+| `src/Sections/Humans.Containers/Docs/debt.yml` | changed |
 | `src/Sections/Humans.Containers/Docs/health.md` | changed |
 | `src/Sections/Humans.Containers/Domain/Container.cs` | reviewed |
 | `src/Sections/Humans.Containers/Domain/ContainerImage.cs` | reviewed |

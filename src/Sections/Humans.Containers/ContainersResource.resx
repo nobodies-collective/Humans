@@ -34,7 +34,7 @@
 
   <data name="Containers_AddModal_Title" xml:space="preserve"><value>Add Container</value></data>
   <data name="Containers_Breadcrumb" xml:space="preserve"><value>Containers</value></data>
-  <data name="Containers_DeleteConfirm" xml:space="preserve"><value>Delete container {0}?</value><comment>{0} = container name</comment></data>
+  <data name="Containers_DeleteConfirm" xml:space="preserve"><value>Delete container {0}? Its photos and its places at every event are deleted too. This cannot be undone.</value><comment>{0} = container name</comment></data>
   <data name="Containers_DescPlaceholder" xml:space="preserve"><value>Size, type, special requirements…</value></data>
   <data name="Containers_EditModal_Title" xml:space="preserve"><value>Edit Container</value></data>
   <data name="Containers_Empty" xml:space="preserve"><value>No containers registered yet.</value></data>
