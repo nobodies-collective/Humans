@@ -74,7 +74,6 @@ public sealed class ContainerAuthorizationHandlerTests
     [HumansFact]
     public async Task Manage_CampLead_AllowedEvenWhenPlacementIsClosed()
     {
-        // Container CRUD (Manage) is not phase-gated; only Place is.
         _cityPlanningService.IsContainerPlacementOpenAsync(ActiveEventId, Arg.Any<CancellationToken>()).Returns(false);
         _campService.GetCampsForEventAsync(ActiveEventId, Arg.Any<CancellationToken>())
             .Returns([CreateCampInfo(ActiveEventId, isLead: true)]);
@@ -159,7 +158,7 @@ public sealed class ContainerAuthorizationHandlerTests
         var result = await EvaluateAsync(LeadUserId, ContainerOperationRequirement.Place, OtherEventId);
 
         result.Should().Be(allowed);
-        // Settings for a request-supplied event are read (and so created) only for its camp lead.
+        // Only the event's camp lead gets as far as the placement switch.
         await _cityPlanningService.Received(lead ? 1 : 0).IsContainerPlacementOpenAsync(OtherEventId, Arg.Any<CancellationToken>());
         await _campService.DidNotReceive().GetCampsForEventAsync(ActiveEventId, Arg.Any<CancellationToken>());
     }

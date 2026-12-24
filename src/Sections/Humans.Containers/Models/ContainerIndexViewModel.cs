@@ -2,7 +2,6 @@ using Humans.Containers.Contracts;
 
 namespace Humans.Containers.Models;
 
-/// <summary>A container already on the city map, shown with <c>&lt;status-badge&gt;</c>.</summary>
 internal enum ContainerPlacementState
 {
     Placed,

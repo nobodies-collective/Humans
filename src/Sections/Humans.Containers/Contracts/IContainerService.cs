@@ -34,7 +34,6 @@ public interface IContainerService : IApplicationService
 
     /// <summary>Includes every camp with a season in the event, even one with no containers.</summary>
     Task<IReadOnlyList<ContainerCampGroup>> GetAdminOverviewAsync(Guid eventSettingsId, CancellationToken ct = default);
-
 }
 
 public record ContainerCampGroup(
@@ -94,7 +93,7 @@ public record ContainerData(
 
 internal sealed record InventoryEdit(Guid? DepartmentId, string? RegistrationNumber);
 
-/// <summary>Successful owner DTO or a refusal key and arguments for caller localization.</summary>
+/// <summary>The DTO, or a refusal key with its arguments for the caller to localize.</summary>
 public sealed record ContainerMutationResult<T>(T? Value, string? ErrorKey = null, object[]? ErrorArgs = null)
     where T : class
 {
