@@ -77,7 +77,7 @@
     <value>Totes les àrees</value>
   </data>
   <data name="Issue_AllReporters" xml:space="preserve">
-    <value>Tots els reporters</value>
+    <value>Tots els informadors</value>
   </data>
   <data name="Issue_SearchPlaceholder" xml:space="preserve">
     <value>Cerca títol o descripció…</value>
@@ -113,7 +113,7 @@
     <value>Encara no hi ha activitat.</value>
   </data>
   <data name="Issue_Reporter" xml:space="preserve">
-    <value>Reporter</value>
+    <value>Informador/a</value>
   </data>
   <data name="Issue_ComposerPlaceholder" xml:space="preserve">
     <value>Afegir un comentari…</value>

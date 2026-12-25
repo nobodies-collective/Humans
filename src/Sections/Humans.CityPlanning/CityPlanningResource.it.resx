@@ -300,7 +300,7 @@
     <value>Salvare &amp; modificare in seguito</value>
   </data>
   <data name="CityPlanning_Help_SavingBody" xml:space="preserve">
-    <value>Soddisfatto? Clicca Save. Poi clicca sul tuo barrio sulla mappa per vederne la dimensione, poi Edit per tornare in modalità modifica. Ogni salvataggio crea una voce nella cronologia — usa il pulsante History per sfogliare e ripristinare versioni precedenti. Nessuno stress, non puoi rompere nulla!</value>
+    <value>Ti piace? Clicca «Salva». Poi clicca sul tuo barrio sulla mappa per vederne la dimensione, e su «Modifica» per tornare in modalità modifica. Ogni salvataggio crea una voce nella cronologia: usa il pulsante «Cronologia» per sfogliare e ripristinare le versioni precedenti. Clicca «Anteprima» per vedere una versione, poi salva quella che vuoi ripristinare. Niente stress, non puoi rompere nulla.</value>
   </data>
   <data name="CityPlanning_Help_ZonesTitle" xml:space="preserve">
     <value>Rimani nelle zone tratteggiate</value>
