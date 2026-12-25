@@ -25,7 +25,6 @@
 | City Planning | `CityPlanningOptions` - the dev city-planning team slug |
 | Email | `MessageCategory` for the sample composer |
 | Tickets | `TicketAttendeeStatus` for sample table rows |
-| Budget | `IBudgetDemoSeeder` |
 | Cron | `ICronRunNow`: starts the demo run |
 | Audit | `IAuditLogService`: one entry per account the contact scrub changed |
 

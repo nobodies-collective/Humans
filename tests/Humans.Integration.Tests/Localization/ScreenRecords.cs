@@ -1,5 +1,6 @@
 using System.Globalization;
 using Humans.Budget.Contracts;
+using Humans.Budget.Services;
 using Humans.Consent.Services;
 using Humans.Finance.Contracts;
 using Humans.Google.Contracts;
@@ -102,10 +103,19 @@ internal sealed record ScreenRecords(
         var product = (await sp.GetRequiredService<CatalogService>().GetAllProductsForEventAsync(current)).Single();
         var order = await lead.PostAsync($"/Store/Order/Create/{f.SeasonId}");
 
-        await admin.PostAsync("/Development/Seed/budget");
-        var budget = await sp.GetRequiredService<IBudgetService>().GetActiveYearAsync()
-            ?? throw new InvalidOperationException("No demo budget.");
-        var category = budget.Groups.SelectMany(group => group.Categories).OrderBy(c => c.Name, StringComparer.Ordinal).First();
+        await admin.PostAsync("/Budget/Admin/Years/Create", ("eventSettingsId", f.EventId.ToString()));
+        var budgets = sp.GetRequiredService<IBudgetManagement>();
+        var yearId = (await budgets.GetAllYearsAsync()).Single().Id;
+        await admin.PostAsync($"/Budget/Admin/Years/{yearId}/UpdateStatus", ("status", "Active"));
+        // Restricted, with money in and out and a VAT rate: the labels that depend on what a budget holds.
+        await admin.PostAsync("/Budget/Admin/Groups/Create", ("budgetYearId", yearId.ToString()), ("name", "Screen services"), ("isRestricted", "true"));
+        var groupId = (await budgets.GetActiveYearAsync())!.Groups.Single(g => g.IsRestricted).Id;
+        await admin.PostAsync("/Budget/Admin/Categories/Create", ("budgetGroupId", groupId.ToString()), ("name", "Screen insurance"),
+            ("allocatedAmount", "-500"), ("expenditureType", "OpEx"), ("budgetYearId", yearId.ToString()));
+        var category = (await budgets.GetActiveYearAsync())!.Groups.Single(g => g.IsRestricted).Categories.Single();
+        foreach (var (description, amount) in new[] { ("Screen policy", "-300"), ("Screen refund", "40") })
+            await admin.PostAsync("/Budget/Admin/LineItems/Create", ("budgetCategoryId", category.Id.ToString()),
+                ("description", description), ("amount", amount), ("vatRate", "21"), ("expectedDate", day));
         await sp.GetRequiredService<IFinanceWrite>().CreateOrLinkExpenseAccountAsync("Screen supplies", Supplies);
         var account = Supplies.ToString(CultureInfo.InvariantCulture);
         var program = await admin.PostAsync("/Preapprovals/Admin/New", ("Name", "Screen support"),
@@ -118,7 +128,7 @@ internal sealed record ScreenRecords(
             ("LineType", "Invoice"), ("Amount", "5"));
 
         static Guid Id(string redirect) => Guid.Parse(redirect.Split('/').Last());
-        return new(budget.Id, category.Id, Id(grant), Id(campaign), Id(program), expenseId,
+        return new(yearId, category.Id, Id(grant), Id(campaign), Id(program), expenseId,
             Guid.Parse(line.Split('/')[4]), product.Id, Id(order), Id(application), document.Id,
             Guid.Parse(issue.Split('=').Last()), resource.Id);
     }

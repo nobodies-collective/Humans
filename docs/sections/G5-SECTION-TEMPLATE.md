@@ -992,11 +992,11 @@ Git Bash.)
      public on the leaf to serve one dev button. Same answer as step 6b's job: one method on the
      leaf returning what the caller actually uses (`Task<string>`, the operator-facing success
      message), the seeder internal in the section, registered from `Section.Register`. The
-     ten-field result record it built stays internal (proven: Budget, `IBudgetDemoSeeder`).
+     result record it built stays internal.
    - **…and the seeder can be in *another section*, in which case the leaf takes the verbs and
-     the class implements them explicitly.** Budget's rule carves one method when a *Shell* dev
-     seeder drives the section's write surface. Three seeders drive Teams' — two in
-     `Humans.Development`, one in `Humans.Budget` — and they build multi-section fixtures, so
+     the class implements them explicitly.** The rule above carves one method when a *Shell* dev
+     seeder drives the section's write surface. Several seeders drive Teams' — in
+     `Humans.Development` and `Humans.Budget` — and they build multi-section fixtures, so
      taking the seeding in would steal three sections' fixtures. `ITeamSeeding` on the leaf
      carries `CreateTeamAsync` / `UpdateTeamAsync` / `AddSeededMemberAsync` returning DTOs;
      each collides with the section's entity-returning member of the same name and parameters,

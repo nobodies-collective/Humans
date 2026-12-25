@@ -1,7 +1,5 @@
-using Humans.Finance.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Base.Configuration;
-using Humans.Budget.Contracts;
 using Humans.Development.Services;
 using Humans.Base.Controllers;
 using Humans.Base.Interfaces;
@@ -62,22 +60,6 @@ internal sealed class DevSeedController(
         }
 
         return RedirectToAction(nameof(Index));
-    }
-
-    [Authorize(Policy = FinancePolicies.Manage)]
-    [HttpPost("budget")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SeedBudget()
-    {
-        if (!IsDevSeedEnabled())
-        {
-            return NotFound();
-        }
-
-        var seeder = serviceProvider.GetRequiredService<IBudgetDemoSeeder>();
-        SetSuccess(await seeder.SeedAsync());
-
-        return RedirectToAction("Index", "Admin");
     }
 
     [Authorize(Policy = CampsPolicies.Manage)]

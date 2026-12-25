@@ -1,7 +1,7 @@
 // Screenshots named pages at desktop and phone width, with measured facts, for looking at a change.
 // Usage: LOOK_AUDIT_BASE_URL=http://localhost:<port> node shoot.mjs [--seed] <outName> <persona|anon> <name=/path>... [<persona> <name=/path>...]
 // Signs in through /dev/login/<persona> (previews and local Development only). Writes out/<outName>/.
-// --seed signs in as admin and runs the demo, budget and camp-role seeds first (localhost only).
+// --seed signs in as admin and runs the demo and camp-role seeds first (localhost only).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,7 +91,7 @@ fs.writeFileSync(path.join(out, 'index.md'), indexMarkdown(report));
 for (const r of report.pages) console.log(r.name, r.label, r.status, r.landed, 'overflow', r.overflow, 'facts', r.facts.length);
 console.log(`Wrote ${out}`);
 
-// Budget and camp roles are separate seeds. Shifts and tasks need an active event, which a fresh database lacks.
+// Camp roles are a separate seed. Shifts, tasks and the budget need an active event, which a fresh database lacks.
 async function runSeeds() {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
@@ -102,16 +102,13 @@ async function runSeeds() {
     event = await createEvent(page);
     demo = await runDemo(page);
   }
-  const single = { event };
-  for (const what of ['budget', 'camp-roles']) {
-    await page.goto(`${BASE}${SEED}`, { waitUntil: 'load' });
-    await page.locator(`form[action="${SEED}/${what}"] button`).click();
-    await page.waitForLoadState('load');
-    single[what] = (await page.locator('.alert').allTextContents()).map(t => t.trim()).filter(Boolean);
-  }
+  await page.goto(`${BASE}${SEED}`, { waitUntil: 'load' });
+  await page.locator(`form[action="${SEED}/camp-roles"] button`).click();
+  await page.waitForLoadState('load');
+  const campRoles = (await page.locator('.alert').allTextContents()).map(t => t.trim()).filter(Boolean);
   await context.close();
   console.log('Seeded:', demo.join(' | '));
-  return { ran: true, at: new Date().toISOString(), demo, ...single };
+  return { ran: true, at: new Date().toISOString(), demo, event, 'camp-roles': campRoles };
 }
 
 // The demo build runs as a background job; wait for its report.

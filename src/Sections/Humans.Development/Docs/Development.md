@@ -54,7 +54,6 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 |-------|--------------|
 | Any signed-in person, before their names are filled in too | Reads the reference pages, in every environment |
 | Anyone, outside Production with dev sign-in on | Signs in as a persona or an existing person |
-| Finance Admin | Seeds the demo budget |
 | Camps Admin | Seeds the camp roles |
 | Admin | Both, and builds or resets the demo and scrubs contacts at `/Development/Seed` |
 
@@ -94,7 +93,7 @@ Nothing here runs on a schedule or at start-up.
 | `/dev/login/{persona}` | Signs in as a persona |
 | `/dev/login/users`, `/dev/login/users/{id}` | Lists the first 100 people; signs in as one |
 | `/Development/Seed` | Demo controls |
-| `POST /Development/Seed/demo?reset=`, `/budget`, `/camp-roles`, `/scrub-contacts` | Runs that one |
+| `POST /Development/Seed/demo?reset=`, `/camp-roles`, `/scrub-contacts` | Runs that one |
 
 It has no public interface: no section uses Development.
 

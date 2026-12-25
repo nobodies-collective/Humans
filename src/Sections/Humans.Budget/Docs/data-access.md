@@ -26,6 +26,12 @@ Holds no personal data, so no `IUserDataContributor`. No `IMemoryCache`.
 Cash flow (`/Finance/CashFlow`) is not Budget's: Finance's `CashFlowService`
 computes it from `IBudgetService.GetActiveYearAsync`.
 
+### BudgetSeeding (Scoped, non-production only)
+
+Repository: `IBudgetRepository`. The demo story's writer: the same repository operations and audit entries as
+`BudgetService`, for the admin who started the demo run. The story also calls `ITeamSeeding`, which marks its demo
+teams as having a budget.
+
 ### TicketingBudgetService (Scoped)
 
 No repository, no DB access of its own, no cache. The Tickets→Budget bridge:

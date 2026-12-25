@@ -1,5 +1,6 @@
 using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
+using Humans.Base.Demo;
 using Humans.Base.Models.Tables;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
@@ -9,6 +10,7 @@ using Humans.Budget.Data;
 using Humans.Budget.Jobs;
 using Humans.Budget.Models;
 using Humans.Budget.Services;
+using Humans.Budget.Services.Demo;
 using Humans.Finance.Contracts;
 using Humans.Issues.Contracts;
 using Humans.Permissions.Contracts;
@@ -17,8 +19,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Budget.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Budget;
 
@@ -54,9 +54,10 @@ public sealed class Section :
         services.AddScoped<ITicketingBudgetService>(sp => sp.GetRequiredService<TicketingBudgetService>());
         services.AddScoped<TicketingBudgetSyncJob>();
 
-        // Development drives this through the Contracts/ interface, which keeps Budget's write methods off the
-        // public surface.
-        services.AddScoped<IBudgetDemoSeeder, DevelopmentBudgetSeeder>();
+        // Its writes check no permission, so Production cannot even resolve it.
+        if (DemoRegistration.IsDemoEnvironment(configuration))
+            services.AddScoped<BudgetSeeding>();
+        services.AddDemoStory<BudgetDemoStory>(configuration);
 
         services.AddScoped<IAuthorizationHandler, BudgetAuthorizationHandler>();
     }
