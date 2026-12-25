@@ -19,7 +19,7 @@ using NSubstitute;
 
 namespace Humans.Integration.Tests.Governance;
 
-/// <summary>An app whose clock the test moves, with an Admin, a Board member and a volunteer signed in.</summary>
+/// <summary>An app whose clock the test moves, with its emails caught and the steps Governance tests share.</summary>
 public abstract class GovernanceTestBase(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     private const string AnyPage = "/Governance";
