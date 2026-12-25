@@ -63,7 +63,7 @@
             {
                 <details class="mt-1">
                     <summary class="text-danger">Exception</summary>
-                    <pre class="mb-0 text-wrap small">@item.Exception</pre>
+                    <pre class="mb-0 text-wrap small">@PiiRedactionEnricher.MaskAddresses(item.Exception.ToString())</pre>
                 </details>
             }
         </text>;

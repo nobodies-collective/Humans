@@ -1,6 +1,8 @@
 using System.Net;
 using AwesomeAssertions;
 using Humans.Integration.Tests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Humans.Integration.Tests.Controllers;
 
@@ -46,6 +48,18 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
             // ReSharper can rewrite <vc:name> to <name-view-component>, which also renders inert.
             html.Should().NotContain("-view-component", $"GET {url} has a rewritten vc tag");
         }
+    }
+
+    [HumansFact(Timeout = 120000)]
+    public async Task Logs_AddressInException_IsMasked()
+    {
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+        Factory.Services.GetRequiredService<ILogger<DebugPageRenderTests>>().LogError(
+            new InvalidOperationException("No mailbox for quartermaster@example.org"), "The mail bounced");
+
+        var html = await Client.GetStringAsync("/Debug/Logs");
+
+        html.Should().Contain("No mailbox for qu***@example.org").And.NotContain("quartermaster@example.org");
     }
 
     [HumansFact(Timeout = 120000)]
