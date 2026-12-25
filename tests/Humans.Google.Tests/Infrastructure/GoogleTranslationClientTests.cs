@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Google.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Humans.Google.Services.Workspace;
 
 namespace Humans.Google.Tests.Infrastructure;
@@ -16,6 +17,7 @@ public sealed class GoogleTranslationClientTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
             {
+                [HostDefaults.EnvironmentKey] = Environments.Development,
                 ["GoogleWorkspace:ServiceAccountKeyPath"] = hasCredentials ? "/unused/service-account.json" : null,
             }).Build();
         var services = new ServiceCollection();

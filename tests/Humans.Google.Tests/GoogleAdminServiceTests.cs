@@ -127,6 +127,21 @@ public class GoogleAdminServiceTests
     }
 
     [HumansFact]
+    public async Task DetectEmailRenamesAsync_NoAccountReadable_ReportsFailure()
+    {
+        var userId = Guid.NewGuid();
+        _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
+            .Returns([UserInfo.Create(new User { Id = userId }, [], [], null)]);
+        _workspaceIdentities.GetWorkspaceIdentitiesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, WorkspaceIdentity> { [userId] = new("one@nobodies.team", GoogleEmailStatus.Valid) });
+        _teamService.GetUserTeamMembershipsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
+        _workspaceUserService.GetAccountAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("credentials not configured"));
+
+        (await _service.DetectEmailRenamesAsync()).ErrorMessage.Should().NotBeNull();
+    }
+
+    [HumansFact]
     public async Task GetWorkspaceAccountListAsync_DependencyCancellation_ReturnsError()
     {
         var failure = new OperationCanceledException();

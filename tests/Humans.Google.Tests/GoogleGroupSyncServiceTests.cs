@@ -5,8 +5,10 @@ using Humans.Audit.Contracts;
 using Humans.Users.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Google.Services;
+using Humans.Base.Configuration;
 using Humans.Base.Enums;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
@@ -1291,6 +1293,25 @@ public sealed class GoogleGroupSyncServiceTests
         Options.Create(new GoogleWorkspaceOptions()),
         _clock,
         _logger);
+
+    [HumansFact]
+    public async Task ReconcileAll_ClientWithoutKey_ChangesNothing()
+    {
+        const string groupKey = "team@nobodies.team";
+        StageResource(groupKey);
+        var keyless = new GoogleGroupProvisioningClient(
+            Options.Create(new GoogleWorkspaceSettings()), NullLogger<GoogleGroupProvisioningClient>.Instance);
+        _provisioningClient.LookupGroupIdAsync(groupKey, Arg.Any<CancellationToken>())
+            .Returns(_ => keyless.LookupGroupIdAsync(groupKey));
+
+        var act = () => CreateService(new StaticSource(groupKey)).ReconcileAllAsync(SyncAction.Execute);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*GoogleWorkspace:ServiceAccountKeyJson*");
+        _membershipClient.ReceivedCalls().Should().BeEmpty();
+        _removalNotifications.ReceivedCalls().Should().BeEmpty();
+        _auditLogService.ReceivedCalls().Should().BeEmpty();
+        await _teamResourceService.DidNotReceiveWithAnyArgs().MarkResourceSyncedAsync(default, default);
+    }
 
     [HumansFact]
     public async Task ReconcileOneAsync_MergedAwayClaim_IsSkipped()
