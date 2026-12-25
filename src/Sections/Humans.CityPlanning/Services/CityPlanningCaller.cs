@@ -3,7 +3,6 @@ using Humans.Base.Authorization;
 using Humans.Camps.Contracts;
 using Humans.CityPlanning.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Users.Contracts;
 using Microsoft.Extensions.Options;
 
 namespace Humans.CityPlanning.Services;
@@ -11,33 +10,24 @@ namespace Humans.CityPlanning.Services;
 /// <summary>Who the caller is to City Planning: a map admin (Admin, Camps Admin, the city-planning team) or not.</summary>
 internal sealed class CityPlanningCaller(
     ICurrentUserContext caller,
-    IUserService users,
     ISystemRoleService roles,
     ITeamService teams,
     IOptions<CityPlanningOptions> options)
 {
-    /// <summary>The caller's account, the survivor for a merged-away cookie; null for nobody and system callers.</summary>
-    public Task<Guid?> GetUserIdAsync(CancellationToken ct = default) => GetUserIdAsync(caller.UserId, ct);
-
-    private async Task<Guid?> GetUserIdAsync(Guid? actorUserId, CancellationToken ct) =>
-        actorUserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
-
     public async Task<bool> IsMapAdminAsync(CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) is { } userId && await IsMapAdminAsync(userId, ct);
+        caller.UserId is { } userId && await IsMapAdminAsync(userId, ct);
 
     public Task<Guid> RequireMapAdminAsync(CancellationToken ct = default) =>
-        RequireMapAdminAsync(caller.UserId, ct);
+        RequireMapAdminAsync(caller.RequireUserId(), ct);
 
-    internal async Task<Guid> RequireMapAdminAsync(Guid? actorUserId, CancellationToken ct)
+    internal async Task<Guid> RequireMapAdminAsync(Guid userId, CancellationToken ct)
     {
-        var userId = await GetUserIdAsync(actorUserId, ct) ?? throw new AccessDeniedException("Only a signed-in member does this.");
         if (!await IsMapAdminAsync(userId, ct))
             throw new AccessDeniedException("Only a map admin does this.");
         return userId;
     }
 
-    public async Task<Guid> RequireUserIdAsync(CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) ?? throw new AccessDeniedException("Only a signed-in member does this.");
+    public Guid RequireUserId() => caller.RequireUserId();
 
     public async Task<bool> IsTeamMemberAsync(Guid userId, CancellationToken ct = default)
     {

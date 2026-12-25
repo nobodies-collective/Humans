@@ -117,7 +117,7 @@ public sealed class GoogleSyncLogActivityLogTests
         var resources = Substitute.For<ITeamResourceManagement>();
         resources.GetResourceNamesByIdsAsync(default!).ReturnsForAnyArgs(
             new Dictionary<Guid, string> { [docs] = "Board Docs", [other] = "Camp Group" });
-        var sut = new GoogleSyncLogService(repo, resources, Substitute.For<IUserService>(),
+        var sut = new GoogleSyncLogService(repo, Substitute.For<IGoogleSyncOutboxRepository>(), resources, Substitute.For<IUserService>(),
             Substitute.For<IServiceProvider>(),
             new FakeClock(T0), NullLogger<GoogleSyncLogService>.Instance);
 
@@ -170,7 +170,7 @@ public sealed class GoogleSyncLogActivityLogTests
         repo.GetResourceIdsAsync().ReturnsForAnyArgs([Guid.NewGuid()]);
         var resources = Substitute.For<ITeamResourceManagement>();
         resources.GetResourceNamesByIdsAsync(default!).ReturnsForAnyArgs(new Dictionary<Guid, string>());
-        var sut = new GoogleSyncLogService(repo, resources, Substitute.For<IUserService>(),
+        var sut = new GoogleSyncLogService(repo, Substitute.For<IGoogleSyncOutboxRepository>(), resources, Substitute.For<IUserService>(),
             Substitute.For<IServiceProvider>(),
             new FakeClock(T0), NullLogger<GoogleSyncLogService>.Instance);
 

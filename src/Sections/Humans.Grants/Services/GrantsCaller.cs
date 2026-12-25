@@ -1,7 +1,6 @@
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Grants.Authorization;
-using Humans.Users.Contracts;
 
 namespace Humans.Grants.Services;
 
@@ -9,37 +8,28 @@ namespace Humans.Grants.Services;
 /// Grants Admin or Admin changes every program; a program's managers issue, revoke and resend on it. Board only
 /// reads, so it is never admitted here.
 /// </summary>
-internal sealed class GrantsCaller(ICurrentUserContext caller, IUserService users, ISystemRoleService roles)
+internal sealed class GrantsCaller(ICurrentUserContext caller, ISystemRoleService roles)
 {
     public Task<Guid> RequireAdministratorAsync(CancellationToken ct = default) =>
-        RequireAdministratorAsync(caller.UserId, ct);
+        RequireAdministratorAsync(caller.RequireUserId(), ct);
 
-    internal async Task<Guid> RequireAdministratorAsync(Guid? actorUserId, CancellationToken ct)
+    internal async Task<Guid> RequireAdministratorAsync(Guid userId, CancellationToken ct)
     {
-        var person = await RequirePersonAsync(actorUserId, ct);
-        if (!await AdministersAsync(person.Id, ct))
+        if (!await AdministersAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin or a Grants Admin changes grant programs.");
-        return person.Id;
+        return userId;
     }
 
-    /// <summary>A merged-away id still counts as a manager of the programs it was named on.</summary>
     public Task<Guid> RequireManagerAsync(IEnumerable<Guid> managerIds, CancellationToken ct = default) =>
-        RequireManagerAsync(managerIds, caller.UserId, ct);
+        RequireManagerAsync(managerIds, caller.RequireUserId(), ct);
 
-    internal async Task<Guid> RequireManagerAsync(IEnumerable<Guid> managerIds, Guid? actorUserId, CancellationToken ct)
+    internal async Task<Guid> RequireManagerAsync(IEnumerable<Guid> managerIds, Guid userId, CancellationToken ct)
     {
-        var person = await RequirePersonAsync(actorUserId, ct);
-        if (!person.AllUserIds.Any(managerIds.Contains) && !await AdministersAsync(person.Id, ct))
+        if (!managerIds.Contains(userId) && !await AdministersAsync(userId, ct))
             throw new AccessDeniedException("Only this program's managers, a Grants Admin or an Admin act on its grants.");
-        return person.Id;
+        return userId;
     }
 
     private async Task<bool> AdministersAsync(Guid userId, CancellationToken ct) =>
         await roles.IsUserAdminAsync(userId, ct) || await roles.HasActiveRoleAsync(userId, GrantsRoles.GrantsAdmin, ct);
-
-    /// <summary>The caller's account, the survivor for a merged-away cookie.</summary>
-    private async Task<UserInfo> RequirePersonAsync(Guid? actorUserId, CancellationToken ct) =>
-        actorUserId is { } id && await users.GetUserInfoAsync(id, ct) is { } person
-            ? person
-            : throw new AccessDeniedException("Only a signed-in member does this.");
 }

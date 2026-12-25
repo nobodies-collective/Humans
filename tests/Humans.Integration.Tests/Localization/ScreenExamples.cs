@@ -145,7 +145,6 @@ internal sealed class ScreenExamples(ScreenFixture f, ScreenScenarios s)
         "GovernanceVotes/Summary" => Participant("board", s.States.VotingAssembly),
         "GovernanceVotesAdmin/Peek" => Operator("admin", s.States.OpenVote),
         "GovernanceVotes/Details" => Member(s.States.OpenVote),
-        "GovernanceVotes/Results" => Member(s.States.ClosedVote),
         "TicketBuy/Resale" => Participant("board", s.States.ResaleToken),
 
         "Expenses/Attachment" or "Expenses/AttachmentView" => Download("volunteer", s.States.Attachment),

@@ -317,11 +317,16 @@ session IDs, with a separate breakdown for each root and its linked subagents.
 The estimate uses Standard API list rates; it is not subscription billing.
 Reporting failures are logged and never block publishing validated fixes.
 
-Install the Codex `spend` skill from
-[`peterdrier/skills`](https://github.com/peterdrier/skills/tree/main/plugins/pd-codex/skills/spend)
-into `${CODEX_HOME:-~/.codex}/skills/spend`, using the Skill Installer with repo
-`peterdrier/skills` and path `plugins/pd-codex/skills/spend`. For a plugin install
-or another location, set `SPEND_SCRIPT` to its `scripts/spend.py` path.
+The Codex `spend` skill comes from the `pd-codex` plugin, which should already be
+installed and updates itself. Do not copy it into `~/.codex/skills`; a copy never
+updates. Only if `codex plugin list` does not show `pd-codex` as installed, add it:
+
+```bash
+codex plugin marketplace add peterdrier/skills
+codex plugin add pd-codex@peterdrier
+```
+
+For this wrapper, set `SPEND_SCRIPT` to the installed plugin's `scripts/spend.py` path.
 A missing calculator is reported visibly in the PR comment.
 
 ## Logs

@@ -1130,6 +1130,9 @@ internal sealed class TeamService(
         team.Name = name;
         team.Description = description;
         team.RequiresApproval = requiresApproval;
+        var flagChanges = new List<string>();
+        if (team.IsActive != isActive)
+            flagChanges.Add($"IsActive={isActive}");
         team.IsActive = isActive;
         team.ParentTeamId = parentTeamId;
         team.GoogleGroupPrefix = googleGroupPrefix;
@@ -1150,9 +1153,11 @@ internal sealed class TeamService(
         }
         if (isPromotedToDirectory.HasValue)
             team.IsPromotedToDirectory = isPromotedToDirectory.Value;
-        var earlyEntryChanged = earlyEntryEnabled.HasValue && earlyEntryEnabled.Value != team.EarlyEntryEnabled;
-        if (earlyEntryEnabled is { } eeFlag)
+        if (earlyEntryEnabled is { } eeFlag && eeFlag != team.EarlyEntryEnabled)
+        {
+            flagChanges.Add($"EarlyEntryEnabled={eeFlag}");
             team.EarlyEntryEnabled = eeFlag;
+        }
         if (team.IsSystemTeam || parentTeamId.HasValue)
         {
             team.IsPublicPage = false;
@@ -1165,13 +1170,12 @@ internal sealed class TeamService(
         if (sensitivityActor is { } sensitivityActorId)
             await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId,
                 $"IsSensitive={team.IsSensitive}", sensitivityActorId);
-        if (earlyEntryChanged)
+        foreach (var flagChange in flagChanges)
         {
-            var flagDescription = $"EarlyEntryEnabled={team.EarlyEntryEnabled}";
-            if ((actorUserId ?? caller.UserId) is { } earlyEntryActor)
-                await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagDescription, earlyEntryActor);
+            if ((actorUserId ?? caller.UserId) is { } flagActor)
+                await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagChange, flagActor);
             else
-                await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagDescription);
+                await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagChange);
         }
         if (!isActive) await ResolveTeamPromptsAsync(teamId, actorUserId ?? caller.UserId);
 
@@ -1363,6 +1367,9 @@ internal sealed class TeamService(
         CancellationToken cancellationToken = default)
     {
         var actorUserId = await RequireAsync(TeamsPermissions.Manage, teamId, cancellationToken);
+        // Checked here, not in AddMemberAsync: an account merge must still move memberships of inactive teams.
+        if (await repo.GetByIdAsync(teamId, cancellationToken) is { IsActive: false })
+            return new(Refusal: "This team isn't active.");
         return await AddMemberAsync(teamId, targetUserId, actorUserId, cancellationToken);
     }
 

@@ -2,7 +2,6 @@ using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Grants.Contracts;
-using Humans.Users.Contracts;
 
 namespace Humans.LowIncome.Services;
 
@@ -12,7 +11,6 @@ namespace Humans.LowIncome.Services;
 internal sealed class LowIncomeService(
     IGrantWrite grants,
     ICurrentUserContext caller,
-    IUserService users,
     ISystemRoleService roles) : IApplicationService
 {
     public async Task<GrantIssueResult> GiveAsync(Guid userId, CancellationToken ct = default) =>
@@ -23,8 +21,7 @@ internal sealed class LowIncomeService(
 
     private async Task<Guid> RequireAdminAsync(CancellationToken ct)
     {
-        var userId = caller.RequireUserId();
-        var adminId = (await users.GetUserInfoAsync(userId, ct))?.Id ?? userId;
+        var adminId = caller.RequireUserId();
         if (!await roles.IsUserAdminAsync(adminId, ct))
             throw new AccessDeniedException("Only an Admin gives or removes a Low Income grant.");
         return adminId;

@@ -334,7 +334,6 @@
   <data name="Workgroups_Error_MembershipPending" xml:space="preserve"><value>Deine Beitrittsanfrage wartet bereits auf die Koordination.</value></data>
   <data name="Workgroups_Error_NoPendingRequest" xml:space="preserve"><value>Von dieser Person liegt keine offene Anfrage vor.</value></data>
   <data name="Workgroups_Error_MembersOnly" xml:space="preserve"><value>Diese Gruppe ist sensibel; das können nur ihre Mitglieder.</value></data>
-  <data name="Workgroups_Notice_MembershipRequested" xml:space="preserve"><value>Jemand möchte beitreten</value></data>
   <data name="Workgroups_Notice_MembershipApproved" xml:space="preserve"><value>Deine Beitrittsanfrage wurde angenommen</value></data>
   <data name="Workgroups_Notice_MembershipDeclined" xml:space="preserve"><value>Deine Beitrittsanfrage wurde abgelehnt</value></data>
   <data name="Workgroups_Notice_MemberAdded" xml:space="preserve"><value>Du wurdest zur Gruppe hinzugefügt</value></data>

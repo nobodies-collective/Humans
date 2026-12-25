@@ -125,6 +125,36 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansTheory]
+    [Xunit.InlineData("J.", "Blorp", "FirstName")]
+    [Xunit.InlineData("Zelda", "B", "LastName")]
+    [Xunit.InlineData("Zelda", "É", "LastName")]
+    [Xunit.InlineData("Zelda", "王", null)]
+    [Xunit.InlineData("Bo", "Ek", null)]
+    public async Task SaveProfileAsync_NewName_NeedsTwoLetters(string first, string last, string? refusedField)
+    {
+        var userId = Guid.NewGuid();
+        await SeedUserAsync(userId);
+
+        var result = await _editor.SaveProfileAsync(userId, MakeRequest(firstName: first, lastName: last));
+
+        result.Succeeded.Should().Be(refusedField is null);
+        result.ErrorField.Should().Be(refusedField);
+        (await Db.Profiles.CountAsync()).Should().Be(refusedField is null ? 1 : 0);
+    }
+
+    [HumansFact]
+    public async Task SaveProfileAsync_StoredInitial_CanStaySaved()
+    {
+        var userId = Guid.NewGuid();
+        await SeedUserAsync(userId);
+        var user = await Db.Users.SingleAsync(u => u.Id == userId);
+        (user.FirstName, user.LastName) = ("J", "Blorp");
+        await Db.SaveChangesAsync();
+
+        (await _editor.SaveProfileAsync(userId, MakeRequest(firstName: "J", lastName: "Blorp"))).Succeeded.Should().BeTrue();
+    }
+
+    [HumansTheory]
     [Xunit.InlineData("size", "Users_Profile_PictureTooLarge")]
     [Xunit.InlineData("type", "Users_Profile_PictureInvalidFormat")]
     [Xunit.InlineData("bytes", "Users_Profile_PictureInvalidFormat")]

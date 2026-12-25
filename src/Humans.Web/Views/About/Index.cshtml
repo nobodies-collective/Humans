@@ -2,7 +2,7 @@
 @using Microsoft.AspNetCore.Html
 @using Humans.Base.Models.Tables
 @{
-    ViewData["Title"] = "About";
+    ViewData["Title"] = Localizer["About_Title"].Value;
 }
 @functions {
     private sealed record Package(string? Category, string Name, string Url, string Version, string License);

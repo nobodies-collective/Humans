@@ -1,5 +1,9 @@
 # Section debt ledger for Humans.Containers. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 4
-inbox: []
+next_id: 5
+inbox:
+  - added: 2026-12-24
+    id: CONTAINERS-4
+    what: "ContainerController.Create and Edit redirect to the camp page when a write is refused, so the dialog closes, everything typed is lost, and the field errors in _ContainerFormFields.cshtml never show (docs/design/screen-rules.md R36, R43). City Planning's event page posts the same form the same way. Found by reading the code during the section-doctor screen check."
+    review: standard

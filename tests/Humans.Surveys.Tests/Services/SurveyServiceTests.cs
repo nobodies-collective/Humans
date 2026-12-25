@@ -57,14 +57,11 @@ public class SurveyServiceTests
     private readonly IFileStorage _fileStorage = Substitute.For<IFileStorage>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly FakeCurrentUserContext _caller = new();
-    private readonly IUserService _callerUsers = Substitute.For<IUserService>();
     private readonly HashSet<Guid> _managers = [];
     private readonly HashSet<Guid> _seers = [];
 
     public SurveyServiceTests()
     {
-        _callerUsers.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => new ValueTask<UserInfo?>(UserFixtures.MakeUserInfo(call.Arg<Guid>())));
         _roles.HasActiveRoleAsync(Arg.Any<Guid>(), SurveysRoles.SurveysAdmin, Arg.Any<CancellationToken>())
             .Returns(call => _managers.Contains(call.Arg<Guid>()));
         _roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -113,7 +110,7 @@ public class SurveyServiceTests
 
     private SurveyInvitationDelivery CreateReminderSender() => CreateInvitationDelivery(_repo, CreateAudience());
 
-    private SurveysCaller NewCaller() => new(_caller, _callerUsers, _roles, _permissions, []);
+    private SurveysCaller NewCaller() => new(_caller, _roles, _permissions, []);
 
     /// <summary>Signs <paramref name="userId"/> in; a Surveys Admin unless <paramref name="manages"/> says not.</summary>
     private void ActAs(Guid userId, bool manages = true, bool sees = true)
@@ -6873,6 +6870,21 @@ public class SurveyServiceTests
 
         result.Should().Contain(s => s.Id == mine.Id);
         result.Should().Contain(s => s.Id == someoneElses.Id);
+    }
+
+    [HumansFact]
+    public async Task GetAdminSummaries_OutsideAnswers_DoNotRaiseRate()
+    {
+        var survey = SurveyWith(SurveyStatus.Open, null, null);
+        _repo.GetAllSummariesAsync(Arg.Any<CancellationToken>()).Returns(new List<Survey> { survey });
+        _repo.GetInvitedCountsBySurveyAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int> { [survey.Id] = 4 });
+        _repo.GetCompletedInvitationCountsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int> { [survey.Id] = 2 });
+        _repo.GetResponseCountsBySurveyAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int> { [survey.Id] = 9 });
+
+        var row = (await CreateService().GetAdminSummariesAsync()).Single();
+
+        row.ResponseCount.Should().Be(9);
+        row.ResponseRatePercent.Should().Be(50);
     }
 
     [HumansFact]

@@ -88,8 +88,8 @@ internal sealed class CommunicationPreferenceService(
 
     public Task<PreferenceUpdateOutcome> UpdatePreferenceAsync(
         Guid userId, MessageCategory category, bool optedOut, bool inboxEnabled, string source,
-        CancellationToken cancellationToken = default) =>
-        UpdatePreferenceCoreAsync(userId, category, optedOut, inboxEnabled, source, actorUserId: null, cancellationToken);
+        CancellationToken cancellationToken = default, bool renew = false) =>
+        UpdatePreferenceCoreAsync(userId, category, optedOut, inboxEnabled, source, actorUserId: null, cancellationToken, renew);
 
     public Task<PreferenceUpdateOutcome> UpdateOwnPreferenceAsync(
         MessageCategory category, bool optedOut, bool inboxEnabled, string source,
@@ -111,7 +111,7 @@ internal sealed class CommunicationPreferenceService(
 
     private async Task<PreferenceUpdateOutcome> UpdatePreferenceCoreAsync(
         Guid userId, MessageCategory category, bool optedOut, bool? inboxEnabled, string source,
-        Guid? actorUserId, CancellationToken cancellationToken)
+        Guid? actorUserId, CancellationToken cancellationToken, bool renew = false)
     {
         if (category.IsAlwaysOn())
         {
@@ -136,7 +136,7 @@ internal sealed class CommunicationPreferenceService(
         var now = clock.GetCurrentInstant();
         var current = await CurrentAsync(userId, category, cancellationToken);
         var nextInbox = inboxEnabled ?? current?.InboxEnabled ?? true;
-        if (current is not null && current.OptedOut == optedOut && current.InboxEnabled == nextInbox)
+        if (!renew && current is not null && current.OptedOut == optedOut && current.InboxEnabled == nextInbox)
             return PreferenceUpdateOutcome.Success;
 
         var next = new CommunicationPreference

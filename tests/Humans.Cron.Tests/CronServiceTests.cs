@@ -1,4 +1,3 @@
-using Humans.Users.Contracts;
 using Humans.Base.Authorization;
 using Humans.Auth.Contracts;
 using AwesomeAssertions;
@@ -56,7 +55,7 @@ public sealed class CronServiceTests
             Substitute.For<IHostApplicationLifetime>(),
             new CronSettings(true), NullLogger<CronRunner>.Instance);
         return new CronService(_repo, new CronJobs([new Contributor()], services), runner, _audit, new FakeClock(Now),
-            FixedOrgTimeZone.Madrid, _caller, Substitute.For<IUserService>(), _roles);
+            FixedOrgTimeZone.Madrid, _caller, _roles);
     }
 
     [HumansFact]
@@ -78,7 +77,6 @@ public sealed class CronServiceTests
 
         result.Should().Be(RunNowResult.Started);
         await _audit.Received(1).LogAsync(
-            CronAuditActions.CronJobRunByHand, "CronRun", Arg.Any<Guid>(), Arg.Any<string>(), actor,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            CronAuditActions.CronJobRunByHand, "CronRun", Arg.Any<Guid>(), Arg.Any<string>());
     }
 }

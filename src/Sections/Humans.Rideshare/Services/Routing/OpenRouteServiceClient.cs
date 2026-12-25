@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Humans.Base.Http;
 using Microsoft.Extensions.Options;
 
 namespace Humans.Rideshare.Services.Routing;
@@ -8,10 +9,12 @@ namespace Humans.Rideshare.Services.Routing;
 internal sealed class OpenRouteServiceClient(
     HttpClient httpClient,
     IOptions<RouteProviderOptions> options,
-    ILogger<OpenRouteServiceClient> logger) : IRouteProvider
+    ILogger<OpenRouteServiceClient> logger) : ApiClientBase(httpClient, options.Value.BaseUrl), IRouteProvider
 {
     private const int BodyLogLimit = 500;
     private bool _missingKeyWarned;
+
+    protected override string ApiName => "OpenRouteService";
 
     public async Task<GeoPoint?> GeocodeAsync(string query, CancellationToken ct = default)
     {
@@ -21,7 +24,8 @@ internal sealed class OpenRouteServiceClient(
         var url = $"{options.Value.BaseUrl.TrimEnd('/')}/geocode/search?api_key={Uri.EscapeDataString(key)}&text={Uri.EscapeDataString(query)}&size=1";
         try
         {
-            using var response = await httpClient.GetAsync(url, ct);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            using var response = await SendRawAsync(request, ct);
             if (!await IsSuccessAsync(response, "geocode", ct)) return null;
 
             using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
@@ -61,7 +65,7 @@ internal sealed class OpenRouteServiceClient(
                 Coordinates = points.Select(p => new[] { p.Longitude, p.Latitude }).ToArray(),
             });
 
-            using var response = await httpClient.SendAsync(request, ct);
+            using var response = await SendRawAsync(request, ct);
             if (!await IsSuccessAsync(response, "directions", ct)) return null;
 
             using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
