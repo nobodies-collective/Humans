@@ -1,3 +1,5 @@
+using Humans.Settings.Contracts;
+
 namespace Humans.MailingList.Models;
 
 /// <summary>Total accounts, with tickets, with profiles, both, or neither.</summary>
@@ -9,8 +11,8 @@ internal sealed class AudienceSegmentationViewModel
     public int WithBoth { get; set; }
     public int WithNeither { get; set; }
 
-    public List<int> AvailableYears { get; set; } = [];
+    public List<EventSettingsInfo> Events { get; set; } = [];
 
     /// <summary>Null for all time.</summary>
-    public int? SelectedYear { get; set; }
+    public EventSettingsInfo? SelectedEvent { get; set; }
 }

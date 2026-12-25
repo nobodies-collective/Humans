@@ -1,24 +1,27 @@
+using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
-using NodaTime;
 
 namespace Humans.MailingList.Services;
 
 internal sealed class AudienceSegmentationService(
     IUserService userService,
-    ITicketService ticketQueryService) : IAudienceSegmentationService
+    ITicketService ticketQueryService,
+    ISettingsService settingsService) : IAudienceSegmentationService
 {
-    public async Task<AudienceSegmentation> GetAudienceSegmentationAsync(int? year, CancellationToken ct = default)
+    public async Task<AudienceSegmentation> GetAudienceSegmentationAsync(Guid? eventId, CancellationToken ct = default)
     {
         var allUsers = await userService.GetAllUserInfosAsync(ct).ConfigureAwait(false);
         var ticketOrders = await ticketQueryService.GetTicketOrdersAsync(ct);
         var matchedOrders = ticketOrders
             .Where(o => o.MatchedUserId.HasValue || o.Attendees.Any(a => a.MatchedUserId.HasValue))
             .ToList();
-        var start = year.HasValue ? Instant.FromUtc(year.Value, 1, 1, 0, 0) : default;
-        var end = year.HasValue ? Instant.FromUtc(year.Value + 1, 1, 1, 0, 0) : default;
+        var events = (await settingsService.GetAllEventSettingsAsync(ct))
+            .Where(e => matchedOrders.Exists(o => o.IsForEvent(e.Id)))
+            .ToList();
+        var selected = events.Find(e => e.Id == eventId);
         IReadOnlySet<Guid> ticketUserIds = matchedOrders
-            .Where(o => !year.HasValue || (o.PurchasedAt >= start && o.PurchasedAt < end))
+            .Where(o => selected is null || o.IsForEvent(selected.Id))
             .SelectMany(o => o.Attendees.Select(a => a.MatchedUserId).Append(o.MatchedUserId))
             .Where(id => id.HasValue)
             .Select(id => id!.Value)
@@ -40,18 +43,13 @@ internal sealed class AudienceSegmentationService(
             if (!hasProfile && !hasTicket) withNeither++;
         }
 
-        var years = matchedOrders
-            .Select(o => o.PurchasedAt.InUtc().Year)
-            .Distinct()
-            .ToList();
-
         return new AudienceSegmentation(
             TotalAccounts: allUsers.Count,
             WithTicket: withTicket,
             WithProfile: withProfile,
             WithBoth: withBoth,
             WithNeither: withNeither,
-            AvailableYears: years,
-            SelectedYear: year);
+            Events: events,
+            SelectedEvent: selected);
     }
 }

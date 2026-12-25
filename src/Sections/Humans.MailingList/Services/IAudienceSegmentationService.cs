@@ -1,11 +1,12 @@
 using Humans.Base.Interfaces;
+using Humans.Settings.Contracts;
 
 namespace Humans.MailingList.Services;
 
-/// <summary>Account/profile/ticket coverage, optionally scoped to one ticket-purchase year.</summary>
+/// <summary>Account/profile/ticket coverage, optionally scoped to one event's tickets.</summary>
 internal interface IAudienceSegmentationService : IApplicationService
 {
-    Task<AudienceSegmentation> GetAudienceSegmentationAsync(int? year, CancellationToken ct = default);
+    Task<AudienceSegmentation> GetAudienceSegmentationAsync(Guid? eventId, CancellationToken ct = default);
 }
 
 internal sealed record AudienceSegmentation(
@@ -14,5 +15,5 @@ internal sealed record AudienceSegmentation(
     int WithProfile,
     int WithBoth,
     int WithNeither,
-    IReadOnlyList<int> AvailableYears,
-    int? SelectedYear);
+    IReadOnlyList<EventSettingsInfo> Events,
+    EventSettingsInfo? SelectedEvent);
