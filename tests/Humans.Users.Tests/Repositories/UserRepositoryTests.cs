@@ -150,11 +150,10 @@ public sealed class UserRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ApplyExpiredDeletionAnonymizationAsync_OutsideIdentifiers_AreCleared()
+    public async Task ApplyExpiredDeletionAnonymizationAsync_ExternalSourceId_IsCleared()
     {
         var user = await SeedUserAsync();
         user.ExternalSourceId = "subscriber-1";
-        _dbContext.Entry(user).Property("GoogleEmail").CurrentValue = "nova@example.org";
         await _dbContext.SaveChangesAsync();
 
         await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
@@ -162,7 +161,6 @@ public sealed class UserRepositoryTests : IDisposable
         _dbContext.ChangeTracker.Clear();
         var reloaded = await _dbContext.Users.FirstAsync(u => u.Id == user.Id);
         reloaded.ExternalSourceId.Should().BeNull();
-        _dbContext.Entry(reloaded).Property("GoogleEmail").CurrentValue.Should().BeNull();
     }
 
     [HumansFact]

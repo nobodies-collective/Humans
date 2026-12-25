@@ -213,7 +213,7 @@ internal static class TeamRolesHandover
             new MigrationStep("Auth", "20261113002711_RenameRoleAssignmentsToAuthPrefix"),
             new MigrationStep("Roles", "20261217123908_AddRoleGoogleGroup"),
             new MigrationStep("Teams", "20260811151411_BaselineTeams"),
-            new MigrationStep("Users", "20261206153347_DropUserProfilePictureUrl"),
+            new MigrationStep("Users", "20261225170116_DropUsersGoogleEmail"),
         ])
     {
         // Until it has run, a deleted account can still look like a live one here.

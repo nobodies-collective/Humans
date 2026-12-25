@@ -18,7 +18,7 @@ namespace Humans.Users.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -75,11 +75,6 @@ namespace Humans.Users.Data.Migrations
                     b.Property<string>("FirstName")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
-
-                    b.Property<string>("GoogleEmail")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
-                        .HasColumnName("GoogleEmail");
 
                     b.Property<bool?>("HighContrast")
                         .HasColumnType("boolean");

@@ -31,7 +31,7 @@ internal static class TombstoneStateHandover
             FROM resolved r)
         """;
 
-    private static readonly MigrationStep UsersHead = new("Users", "20261206153347_DropUserProfilePictureUrl");
+    private static readonly MigrationStep UsersHead = new("Users", "20261225170116_DropUsersGoogleEmail");
 
     internal static readonly Handover Handover = new(Key, "Users",
         "Store Deleted or Merged on accounts whose columns record that tombstone but whose state doesn't",
