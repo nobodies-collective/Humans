@@ -40,7 +40,9 @@ public class EventsSearchResultViewComponentTests
     {
         var pending = new Event
         {
-            Id = Guid.NewGuid(), Title = "Fire Circle", Status = EventStatus.Pending,
+            Id = Guid.NewGuid(),
+            Title = "Fire Circle",
+            Status = EventStatus.Pending,
             Category = new EventCategory { Id = Guid.NewGuid(), Name = "Music", Slug = "music" },
         };
         _events.GetApprovedEventByIdAsync(pending.Id, Arg.Any<CancellationToken>()).Returns((ApprovedEventView?)null);
