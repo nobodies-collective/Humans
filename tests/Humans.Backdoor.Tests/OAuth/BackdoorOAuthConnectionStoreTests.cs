@@ -34,7 +34,9 @@ public sealed class BackdoorOAuthConnectionStoreTests
         var id = Guid.NewGuid();
         await _repository.AddConnectionAsync(new BackdoorOAuthConnection
         {
-            Id = id, UserId = Guid.NewGuid(), CreatedAt = at,
+            Id = id,
+            UserId = Guid.NewGuid(),
+            CreatedAt = at,
             Status = OpenIddictConstants.Statuses.Valid,
             Type = OpenIddictConstants.AuthorizationTypes.Permanent, // what BackdoorConnectionService makes
         });
