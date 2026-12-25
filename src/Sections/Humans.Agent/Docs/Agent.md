@@ -34,7 +34,7 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 - **Agent-9.** A conversation is deleted for good once its last message is older than the retention period an Admin set.
 - **Agent-11.** A turn never ends with an empty reply.
 - **Agent-14.** A turn that breaks off still counts toward the member's limits, with everything it had used.
-- **Agent-15.** A question with one of the known phrases about self-harm is never sent to Anthropic, and gets the fixed distress reply unless the member is over a limit.
+- **Agent-15.** A question with one of the known phrases about self-harm is never sent to Anthropic, and always gets the fixed distress reply, even when the member is over a limit.
 
 ### Personal data
 
@@ -92,7 +92,7 @@ What the code does on purpose, and a change could easily break:
 - **The Assistant reads section docs from GitHub's `main`, not from the deployed app.** It gets `Docs/<Section>.md` whole and can also read `Docs/features/*.md`. It cannot open the other files in `Docs/`.
 - **Limits are checked twice**: before the stream starts, where a refusal is a plain error and nothing is saved, and again inside the turn, where Agent-6 applies.
 - **The counters are lost on a restart.** They are not worth a table at this size.
-- **The self-harm phrases are a short list in English, Spanish, French, Italian and German.** Catalan and Dutch have none. The limits are checked first.
+- **The self-harm phrases are a short list in every supported language.** They are checked before the limits.
 - **One question per member at a time.** The next one waits, so two questions cannot both slip under a limit.
 - **At most three lookups per turn.** After that the model must answer with what it has.
 - **A reply cut off in the middle of a lookup continues the turn**, with the broken arguments replaced by an empty object. Anthropic refuses a lookup that is never answered.
