@@ -83,7 +83,7 @@ internal static class SectionDbContexts
         }
     }
 
-    private static IEnumerable<INamedTypeSymbol> DeclaredTypes(INamespaceSymbol ns)
+    public static IEnumerable<INamedTypeSymbol> DeclaredTypes(INamespaceSymbol ns)
     {
         foreach (var type in ns.GetTypeMembers())
             yield return type;

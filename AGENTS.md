@@ -96,7 +96,7 @@ The most common defect here is a change that works on the path you tested and is
 - **Migrations.** Schema changes get an EF-generated migration in that section's own context ([`no-hand-edited-migrations`](memory/architecture/no-hand-edited-migrations.md)).
 - **Navigation.** A feature nobody can find is a dead end: the page needs a link that reaches it and a way back out.
 - **The look.** A new or reshaped page follows [`docs/design/DESIGN.md`](docs/design/DESIGN.md) and passes [`docs/design/screen-rules.md`](docs/design/screen-rules.md), checked with the `screen-review` skill at desktop and phone widths (desktop only for the actual admin shell, independent of audience) ([`DESIGN.md`, *Check your work by looking*](docs/design/DESIGN.md#check-your-work-by-looking)).
-- **Demo data.** New data or a new state the UI shows goes into the section's demo story ([`every-data-section-has-a-demo-story`](memory/architecture/every-data-section-has-a-demo-story.md)).
+- **Demo data.** New data or a new state the UI shows goes into [`tests/Humans.DemoData`](tests/Humans.DemoData/README.md), or the section's demo story while its area hasn't moved there ([`every-data-section-has-a-demo-story`](memory/architecture/every-data-section-has-a-demo-story.md)).
 - **Tests.** Under the section's own test project (`tests/Humans.<Section>.Tests`), covering the invariant you changed — not a screenshot of the happy path.
 
 ## Designing
