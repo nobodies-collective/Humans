@@ -1,11 +1,13 @@
 using System.Globalization;
 using Humans.Tickets.Contracts;
+using Humans.Base.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Gate.Contracts;
 using Humans.Gate.Data;
 using Humans.Gate.Domain;
 using Humans.Gate.Services;
+using Humans.Gate.Services.Demo;
 using Humans.Gate.Services.Stores;
 using Humans.Gate.ViewComponents;
 using Humans.Gdpr.Contracts;
@@ -16,8 +18,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Base.Models.Tables;
 using Humans.Gate.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Gate;
 
@@ -40,6 +40,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<GateService>());
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<GateService>());
         services.AddScoped<IGateAdmissions, GateAdmissionReads>();
+        services.AddScoped<IGateDemoWrites, GateDemoWrites>();
+        services.AddDemoStory<GateDemoStory>(configuration);
 
         // Only admit verdicts reach the arrivals report's badge column today; the map must still cover every verdict.
         EnumBadgeMap.Register(new Dictionary<Enum, string>
