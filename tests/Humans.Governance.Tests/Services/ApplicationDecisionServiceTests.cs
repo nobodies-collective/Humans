@@ -494,6 +494,34 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
+    public async Task EraseForUserAsync_OpenApplication_WithdrawsIt()
+    {
+        var userId = Guid.NewGuid();
+        var boardMemberId = Guid.NewGuid();
+        var decided = await SeedSubmittedApplicationAsync(userId);
+        decided.Approve(boardMemberId, null, _clock);
+        var open = await SeedSubmittedApplicationAsync(userId);
+        await SeedBoardVoteAsync(open.Id);
+        var somebodyElses = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        PrimeVotingBadges(boardMemberId);
+
+        await _service.EraseForUserAsync(userId, CancellationToken.None);
+
+        ClearAllTrackers();
+        (await _governanceDb.Applications.ToDictionaryAsync(a => a.Id, a => a.Status)).Should().BeEquivalentTo(
+            new Dictionary<Guid, ApplicationStatus>
+            {
+                [decided.Id] = ApplicationStatus.Approved,
+                [open.Id] = ApplicationStatus.Withdrawn,
+                [somebodyElses.Id] = ApplicationStatus.Submitted,
+            });
+        (await _governanceDb.BoardVotes.CountAsync()).Should().Be(0);
+        VotingBadgeCached(boardMemberId).Should().BeFalse();
+        await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierApplicationWithdrawn,
+            GovernanceAuditSubjectTypes.Application, open.Id, Arg.Any<string>());
+    }
+
+    [HumansFact]
     public async Task WithdrawAsync_NotSubmitted_ReturnsError()
     {
         var userId = Guid.NewGuid();
