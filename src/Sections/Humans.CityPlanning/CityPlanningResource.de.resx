@@ -300,7 +300,7 @@
     <value>Speichern &amp; später bearbeiten</value>
   </data>
   <data name="CityPlanning_Help_SavingBody" xml:space="preserve">
-    <value>Zufrieden? Klicke auf Save. Danach klicke auf dein Barrio auf der Karte, um die Größe zu sehen, dann Edit, um in den Bearbeitungsmodus zurückzukehren. Jedes Speichern erstellt einen Verlaufseintrag — nutze die Schaltfläche History, um frühere Versionen zu durchsuchen und wiederherzustellen. Kein Stress, du kannst nichts kaputtmachen!</value>
+    <value>Zufrieden? Klicke auf Speichern. Klicke danach auf der Karte auf dein Barrio, um seine Größe zu sehen, und dann auf Bearbeiten, um in den Bearbeitungsmodus zurückzukehren. Jedes Speichern erstellt einen Eintrag im Verlauf. Über die Schaltfläche Verlauf kannst du frühere Versionen ansehen und wiederherstellen: Klicke auf Vorschau, um eine Version anzuzeigen, und speichere dann die, die du wiederherstellen möchtest. Kein Stress, du kannst nichts kaputtmachen.</value>
   </data>
   <data name="CityPlanning_Help_ZonesTitle" xml:space="preserve">
     <value>Bleib innerhalb der gestrichelten Zonen</value>

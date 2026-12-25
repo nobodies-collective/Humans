@@ -300,7 +300,7 @@
     <value>Desar &amp; editar més tard</value>
   </data>
   <data name="CityPlanning_Help_SavingBody" xml:space="preserve">
-    <value>Satisfet? Prem Save. Després, fes clic al teu barrio al mapa per veure la mida, i Edit per tornar al mode d'edició. Cada desat crea una entrada a l'historial — usa el botó History per navegar i restaurar versions anteriors. Sense estrès, no pots trencar res!</value>
+    <value>T'agrada com queda? Prem Desar. Després, fes clic al teu barrio al mapa per veure'n la mida, i a Edita per tornar al mode d'edició. Cada desat crea una entrada a l'historial: fes servir el botó Historial per veure i restaurar versions anteriors. Prem Vista prèvia per mostrar una versió i desa la que vulguis restaurar. Sense estrès, no pots trencar res.</value>
   </data>
   <data name="CityPlanning_Help_ZonesTitle" xml:space="preserve">
     <value>Queda't dins les zones discontínues</value>

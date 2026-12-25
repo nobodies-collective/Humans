@@ -300,7 +300,7 @@
     <value>Guardar y editar después</value>
   </data>
   <data name="CityPlanning_Help_SavingBody" xml:space="preserve">
-    <value>¿Satisfecho? Dale a Save. Después, haz clic en tu barrio en el mapa para ver su tamaño, luego Edit para volver al modo edición. Cada guardado crea una entrada en el historial — usa el botón History para ver y restaurar versiones anteriores: haz clic en el botón de vista previa para mostrarla y guarda la que quieras restaurar. ¡Sin estrés, no puedes romper nada!</value>
+    <value>¿Te gusta cómo queda? Dale a Guardar. Después, haz clic en tu barrio en el mapa para ver su tamaño, y luego en Editar para volver al modo edición. Cada guardado crea una entrada en el historial: usa el botón Historial para ver y restaurar versiones anteriores. Haz clic en Vista previa para mostrar una versión y guarda la que quieras restaurar. Sin estrés, no puedes romper nada.</value>
   </data>
   <data name="CityPlanning_Help_ZonesTitle" xml:space="preserve">
     <value>Quédate dentro de las zonas discontinuas</value>
