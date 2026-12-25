@@ -101,8 +101,7 @@ themes:
       IAccountProvisioningService rows (unscanned since G5 lane 3b dropped its
       IApplicationService marker; its results now carry the user id, not User)
       and ISignInLinkService.VerifyLoginTokenAsync (returns `bool` now). The
-      marker cannot return (Base -> Users.Contracts cycle), so that interface
-      stays review-guarded.
+      marker is back since 2026-12-25, so the ratchet scans that interface again.
       Convert to DTO/Info returns (read-model pattern, design-rules.md, *Section caching pattern*).
       Remove each fixed locator line from the baseline file — never add lines.
   - id: baseline-display-sort

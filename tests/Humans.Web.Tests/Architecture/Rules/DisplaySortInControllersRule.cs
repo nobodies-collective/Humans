@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using AwesomeAssertions;
 using Humans.Web.Tests.Architecture.Ratchet;
 
 namespace Humans.Web.Tests.Architecture.Rules;
@@ -30,7 +31,11 @@ public class DisplaySortInControllersRule
 
     internal static IEnumerable<string> Scan(string repoRoot)
     {
-        foreach (var path in RepositoryFiles(repoRoot))
+        var files = RepositoryFiles(repoRoot).ToList();
+        files.Should().NotBeEmpty(
+            "the scan reads src/Sections/*/Data/**.cs; finding none means the repositories moved, not that no one sorts");
+
+        foreach (var path in files)
         {
             var content = File.ReadAllText(path);
             if (!SortRegex.IsMatch(content)) continue;
