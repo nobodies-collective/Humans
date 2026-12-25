@@ -1,0 +1,16 @@
+@* Links to the moderation tab that lists it: the guide has no unapproved events. *@
+@model Humans.Events.ViewComponents.EventsSearchResultViewModel
+
+<a href="/Events/Moderate?tab=@Model.Status" class="list-group-item list-group-item-action" authorize-policy="@EventsPolicies.Manage">
+    <div class="d-flex align-items-start gap-3">
+        <i class="fa-solid fa-calendar-day fa-fw text-muted" aria-hidden="true"></i>
+        <div class="flex-grow-1">
+            <strong>@Model.Title</strong>
+            <status-badge value="@Model.Status" localizer="@Localizer" class="ms-1" />
+            @if (!string.IsNullOrEmpty(Model.CategoryName))
+            {
+                <div class="small text-muted">@Model.CategoryName</div>
+            }
+        </div>
+    </div>
+</a>

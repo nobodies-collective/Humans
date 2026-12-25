@@ -106,6 +106,36 @@ internal sealed class EventService(
             "indicates a DI registration mistake — IEventService must resolve to " +
             "the caching decorator.");
 
+    private static readonly EventStatus[] SearchableUnapprovedStatuses =
+        [EventStatus.Pending, EventStatus.ResubmitRequested, EventStatus.Rejected, EventStatus.Withdrawn];
+
+    public async Task<IReadOnlyList<EventSearchHit>> SearchUnapprovedAsync(string query, CancellationToken ct = default)
+    {
+        if (!await caller.IsManagerAsync(ct)) return [];
+
+        var guideEventId = await GetGuideEventIdAsync(ct);
+        var byId = Guid.TryParse(query, out var id);
+        var hits = new List<EventSearchHit>();
+        foreach (var status in SearchableUnapprovedStatuses)
+            foreach (var e in (await repo.GetEventsByStatusAsync(status, ct)).Where(e => e.IsInEvent(guideEventId)))
+            {
+                var score = !byId ? ScoreMatch(e.Title, e.Description, query)
+                    : e.Id == id ? StringSearchExtensions.ExactNameScore : 0;
+                if (score > 0) hits.Add(new EventSearchHit(e.Id, e.Title, score));
+            }
+        return hits;
+    }
+
+    /// <summary>
+    /// Title: 100/80/60 (exact/prefix/contains). Description only: half that, so it ranks below every Title match
+    /// while description-only rows still order sensibly instead of tying.
+    /// </summary>
+    internal static int ScoreMatch(string title, string description, string query)
+    {
+        var titleScore = title.NameMatchScore(query);
+        return titleScore > 0 ? titleScore : description.NameMatchScore(query) / 2;
+    }
+
     public async Task<Dictionary<EventStatus, int>> GetEventStatusCountsAsync(CancellationToken ct = default)
         => await repo.GetModerationStatusCountsAsync(await GetGuideEventIdAsync(ct), ct);
 

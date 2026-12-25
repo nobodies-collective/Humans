@@ -94,7 +94,7 @@ on every read.
 - **Account-merge fold** — two-phase save; Active beats Pending, Early Entry is OR-ed in.
 - **Camp delete crosses into City Planning** inside one ambient transaction, through its
   service.
-- **Search on the inner service throws** — search is cache-only by design.
+- **Search on the inner service throws** — public camps are searched in the cache. Only `SearchHiddenAsync`, for Camps Admin and Admin, reads the database.
 - **Reserved slug `create`** for role definitions.
 
 ## History

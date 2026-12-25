@@ -19,8 +19,9 @@ public sealed class CampsSearchResultViewComponent(ICampService camps) : ViewCom
 
         var activeEventId = (await camps.GetSettingsAsync()).ActiveEventSettingsId;
         var season = activeEventId is { } eventId ? camp.GetSeasonForEvent(eventId) : null;
-        return View(new CampsSearchResultViewModel(season?.Name ?? camp.Slug, camp.Slug));
+        return View(new CampsSearchResultViewModel(
+            season?.Name ?? camp.Slug, camp.Slug, season is { IsPublic: false } ? season.Status : null));
     }
 }
 
-internal sealed record CampsSearchResultViewModel(string Name, string Slug);
+internal sealed record CampsSearchResultViewModel(string Name, string Slug, CampSeasonStatus? HiddenStatus = null);

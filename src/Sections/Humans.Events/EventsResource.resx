@@ -179,7 +179,7 @@
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Choose an active venue. The selected venue is no longer available.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Events</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>One event-search result row ({0}), keyed by event ID. Events builds the {1} link because there is no single-event page. Callers, including this gallery and {2}, check {3}; the component has no feature check of its own. Renders nothing if the ID is not an approved event.</value>
+    <value>One event-search result row ({0}), keyed by event ID. Events builds the {1} link because there is no single-event page. Callers, including this gallery and {2}, check {3}; the component has no feature check of its own. Events Admin and Admin also see unapproved events, with their status.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>The matched approved event.</value>

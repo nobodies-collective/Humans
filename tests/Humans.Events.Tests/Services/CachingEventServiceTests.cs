@@ -13,8 +13,8 @@ using Xunit;
 namespace Humans.Events.Tests.Services;
 
 /// <summary>
-/// <see cref="CachingEventService.SearchAsync"/> is served entirely from the approved-event cache
-/// warmed off the substitute inner <see cref="IEventManagement"/>; no DB involved.
+/// <see cref="CachingEventService.SearchAsync"/> serves approved events from the cache
+/// warmed off the substitute inner <see cref="IEventManagement"/>, which adds the unapproved ones.
 /// </summary>
 public sealed class CachingEventServiceTests
 {
@@ -29,6 +29,7 @@ public sealed class CachingEventServiceTests
             .Returns(Task.FromResult<IReadOnlyList<EventVenueView>>([]));
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<EventGuideSettingsView?>(null));
+        _inner.SearchUnapprovedAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
 
         var services = new ServiceCollection();
         services.AddKeyedScoped<IEventManagement>(
@@ -141,6 +142,29 @@ public sealed class CachingEventServiceTests
         var results = await _service.GetApprovedEventsAsync(null, null, null, query, []);
 
         results.Should().ContainSingle().Which.Id.Should().Be(expected.Id);
+    }
+
+    [HumansFact]
+    public async Task SearchAsync_UnapprovedHits_RankAmongApproved()
+    {
+        var approved = Approved("Morning Sunset");
+        SeedApproved(approved);
+        var pending = new EventSearchHit(Guid.NewGuid(), "Sunset", StringSearchExtensions.ExactNameScore);
+        _inner.SearchUnapprovedAsync("Sunset", Arg.Any<CancellationToken>()).Returns([pending]);
+
+        var hits = await _service.SearchAsync(" Sunset ", 10);
+
+        hits.Select(hit => hit.EventId).Should().Equal(pending.EventId, approved.Id);
+    }
+
+    [HumansFact]
+    public async Task SearchAsync_UnapprovedId_FindsIt()
+    {
+        SeedApproved();
+        var pending = new EventSearchHit(Guid.NewGuid(), "Sunset", StringSearchExtensions.ExactNameScore);
+        _inner.SearchUnapprovedAsync(pending.EventId.ToString(), Arg.Any<CancellationToken>()).Returns([pending]);
+
+        (await _service.SearchAsync(pending.EventId.ToString(), 10)).Should().Equal(pending);
     }
 
     [HumansFact]

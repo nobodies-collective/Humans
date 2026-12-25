@@ -1,3 +1,4 @@
+using Humans.Base.Constants;
 using Humans.Base.Demo;
 using Humans.Camps.Services.Demo;
 using System.Globalization;
@@ -1180,6 +1181,47 @@ public sealed class CampServiceTests : CampsTestHarness
             .ContainSingle().Which.Id.Should().NotBe(result.Value.Id);
         (await _service.As(Caller, TestActorId).OptInToSeasonAsync(camp.Id, autumn.Id)).ErrorKey
             .Should().Be("Camps_Flash_SeasonAlreadyExists");
+    }
+
+    [HumansTheory]
+    [InlineData(CampsRoles.CampsAdmin, true)]
+    [InlineData(RoleNames.Admin, true)]
+    [InlineData("ShiftsAdmin", false)]
+    [InlineData(null, false)]
+    public async Task SearchHidden_Caller_OnlyCampsAdminsFindIt(string? role, bool found)
+    {
+        await SeedSettingsAsync();
+        var (campId, seasonId) = await SeedCampWithSeasonAsync();
+        var name = (await CampsDb.CampSeasons.SingleAsync(s => s.Id == seasonId)).Name;
+        SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
+        SystemRoles.HasActiveRoleAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => string.Equals(role, call.Arg<string>(), StringComparison.Ordinal));
+
+        var hits = await _service.As(Caller, Guid.NewGuid()).SearchHiddenAsync(name);
+
+        hits.Select(hit => hit.CampId).Should().Equal(found ? [campId] : []);
+    }
+
+    [HumansFact]
+    public async Task SearchHidden_SignedOut_FindsNothing()
+    {
+        await SeedSettingsAsync();
+        await SeedCampWithSeasonAsync();
+        Caller.AsNobody();
+
+        (await _service.SearchHiddenAsync("camp")).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task SearchHidden_PublicSeason_LeavesItOut()
+    {
+        await SeedSettingsAsync();
+        var (campId, seasonId) = await SeedCampWithSeasonAsync();
+        var name = (await CampsDb.CampSeasons.SingleAsync(s => s.Id == seasonId)).Name;
+        await ApproveLatestSeasonAsync(campId);
+
+        (await _service.As(Caller, TestActorId).SearchHiddenAsync(name)).Should().BeEmpty();
     }
 
     [HumansFact]

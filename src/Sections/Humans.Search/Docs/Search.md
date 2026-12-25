@@ -48,7 +48,7 @@ Search is the magnifying glass in the menu. A member types a name and finds the 
 
 **What good looks like.** The member finds what they remember in one try, and opens it with one click. Nothing turns up that the member would not find by browsing.
 
-**Deliberate choices.** Each section decides what can be found in it and how well it matches; Search only puts the answers side by side. Every match is shown, because a cut-off list hid people. Results are grouped by kind and not ranked against each other. Pasting the id of a hidden camp or rota still finds it, because whoever has the id already knows about it; the page it opens decides who may look.
+**Deliberate choices.** Each section decides what can be found in it and how well it matches; Search only puts the answers side by side. Every match is shown, because a cut-off list hid people. Results are grouped by kind and not ranked against each other. Admins find the hidden items of their own section here too, marked, so they need no second search. Pasting the id of a hidden camp or rota still finds it for anyone, because whoever has the id already knows about it; the page it opens decides who may look.
 
 **Out of scope.** The person pickers inside forms (Users), and the filters on each section's own lists.
 
@@ -56,9 +56,9 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 
 ## Invariants
 
-- **Search-1.** Searching by text never finds a hidden team, a camp that is not public, or a rota meant for admins, whoever searches.
+- **Search-1.** Searching by text never finds a hidden team, whoever searches. A camp that is not public, a rota hidden from volunteers and an event that is not approved are found only by that section's own admin and Admin, and marked with their state.
 - **Search-2.** Members find people by name and public profile text only; Users Admin, Board and Admin also find them by email address, legal name and private contact details.
-- **Search-3.** Searching by id may find a camp or rota the searcher cannot open; a hidden team is found by its id only by Teams Admin, Board and Admin.
+- **Search-3.** Searching by id may find a camp or rota the searcher cannot open, without saying that it is hidden; a hidden team is found by its id only by Teams Admin, Board and Admin.
 - **Search-4.** Every match is listed; no list is cut off.
 - **Search-5.** Less than two characters searches nothing and shows a hint.
 - **Search-6.** Search follows the [shared rule for unavailable data](../../../../docs/architecture/design-rules.md#unavailable-data).
@@ -70,13 +70,16 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 |-------|--------------|
 | Active member | Search everything, people by public details |
 | Users Admin, Board, Admin | Also find people by private details |
+| Camps Admin, Admin | Also find camps that are not public |
+| Shifts Admin, Admin | Also find rotas hidden from volunteers |
+| Events Admin, Admin | Also find events that were sent in but not approved |
 | Agent tool `search` | The same search with its owner's rights |
 
 ## Negative Access Rules
 
 - Someone who is not signed in **cannot** search.
 - An admin role other than Users Admin, Board or Admin **cannot** find people by private details.
-- Nobody **can** find an event that is not approved, not even by its id.
+- Nobody but Events Admin and Admin **can** find an event that is not approved, not even by its id. A draft is found by nobody.
 - Nobody **can** find a person whose profile was rejected.
 
 ## Concepts
@@ -93,7 +96,7 @@ None.
 
 **Owning services:** `SearchService` (asks every contributed category)
 **Owned tables:** None: orchestrator over `ISearchContributor`.
-**Caching:** none; the sections answer from their own memory, except Shifts, which asks its database.
+**Caching:** none; the sections answer from their own memory, except Shifts and the unapproved events and hidden camps shown to admins, which come from the database.
 
 Search has no public interface. A section joins by implementing `ISearchContributor`, which lives in Base.
 

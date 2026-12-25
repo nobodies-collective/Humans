@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Humans.Base.Authorization;
 using Humans.Camps.Contracts;
@@ -60,6 +61,54 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
 
         html.Should().Contain($"{token} Event", because: "Events' component fetched the event by id");
         html.Should().Contain("/Events/Browse?q=", because: "Events' component built the Browse link");
+    }
+
+    /// <summary>Each admin finds the hidden items of their own section, marked; members find none.</summary>
+    [HumansFact(Timeout = 180000)]
+    public async Task Search_HiddenItems_ShownToOwnSectionAdmins()
+    {
+        var token = $"Zqx{Guid.NewGuid():N}"[..12];
+        var eventId = await Factory.SeedActiveEventAsync();
+        await SeedOneRowPerBucketAsync(token, 0, eventId, Factory.Services, hidden: true);
+
+        foreach (var (persona, camp, rota, guideEvent) in new[]
+                 {
+                     ("volunteer", false, false, false),
+                     ("camps-admin", true, false, false),
+                     ("shifts-admin", false, true, false),
+                     ("events-admin", false, false, true),
+                     ("admin", true, true, true),
+                 })
+        {
+            using var client = Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+            await Factory.SignInAsFullyOnboardedAsync(client, persona);
+            var html = await (await client.GetAsync($"/Search?q={token}")).Content.ReadAsStringAsync();
+
+            html.Contains($"<strong>{token} Camp</strong>", StringComparison.Ordinal).Should().Be(camp, persona);
+            html.Contains($"<strong>{token} Rota</strong>", StringComparison.Ordinal).Should().Be(rota, persona);
+            html.Contains($"<strong>{token} Event</strong>", StringComparison.Ordinal).Should().Be(guideEvent, persona);
+            html.Contains("/Events/Moderate?tab=Pending", StringComparison.Ordinal).Should().Be(guideEvent, persona);
+            Regex.Count(html, @"class=""badge [^""]*"">(Pending|Hidden)</span>", RegexOptions.None, TimeSpan.FromSeconds(5))
+                .Should().Be(new[] { camp, rota, guideEvent }.Count(shown => shown), persona);
+        }
+    }
+
+    /// <summary>A hidden camp or rota is found by its id, and only its section's admins learn its state.</summary>
+    [HumansFact(Timeout = 180000)]
+    public async Task Search_HiddenItemIdAsMember_ShowsNoBadge()
+    {
+        var token = $"Zqx{Guid.NewGuid():N}"[..12];
+        var eventId = await Factory.SeedActiveEventAsync();
+        var seeded = await SeedOneRowPerBucketAsync(token, 0, eventId, Factory.Services, hidden: true);
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
+
+        foreach (var (id, name) in new[] { (seeded.CampId, "Camp"), (seeded.RotaId, "Rota") })
+        {
+            var html = await (await Client.GetAsync($"/Search?q={id}")).Content.ReadAsStringAsync();
+
+            html.Should().Contain($"<strong>{token} {name}</strong>");
+            html.Should().NotContain(">Pending</span>").And.NotContain(">Hidden</span>");
+        }
     }
 
     [HumansFact(Timeout = 180000)]
@@ -151,14 +200,14 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
         public void Dispose() { }
     }
 
-    private sealed record SeededRows(string TeamSlug, Guid TeamId, string CampSlug);
+    private sealed record SeededRows(string TeamSlug, Guid TeamId, string CampSlug, Guid CampId, Guid RotaId);
 
     /// <summary>
     /// <paramref name="index"/> distinguishes repeat seedings under one token; row 0 keeps the bare names the bind test
-    /// asserts on.
+    /// asserts on. <paramref name="hidden"/> seeds the camp, rota and event as members don't see them.
     /// </summary>
     private static async Task<SeededRows> SeedOneRowPerBucketAsync(
-        string token, int index, Guid eventId, IServiceProvider rootServices)
+        string token, int index, Guid eventId, IServiceProvider rootServices, bool hidden = false)
     {
         var suffix = index == 0 ? string.Empty : $" {index}";
         var slugSuffix = index == 0 ? string.Empty : $"-{index}";
@@ -198,7 +247,7 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
             CampId = camp.Id,
             EventSettingsId = eventId,
             Name = $"{token} Camp{suffix}",
-            Status = CampSeasonStatus.Active,
+            Status = hidden ? CampSeasonStatus.Pending : CampSeasonStatus.Active,
             CreatedAt = now,
             UpdatedAt = now,
         });
@@ -211,7 +260,7 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
         await shiftSeeding.SetShiftBrowsingOpenAsync(eventId, isOpen: true);
         var rotaId = await shiftSeeding.CreateRotaAsync(new CreateRotaInput(
             team.Id, eventId, $"{token} Rota{suffix}", ShiftPriority.Normal, SignupPolicy.Public, RotaPeriod.Event,
-            IsVisibleToVolunteers: true));
+            IsVisibleToVolunteers: !hidden));
         var shift = await shiftSeeding.CreateShiftAsync(new CreateShiftInput(
             rotaId, team.Id, Description: null, DayOffset: 0, new LocalTime(10, 0), DurationHours: 4,
             MinVolunteers: 1, MaxVolunteers: 4, AdminOnly: false, IsAllDay: false));
@@ -239,7 +288,7 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
             Description = "Seeded for the global-search render test.",
             StartAt = now,
             DurationMinutes = 60,
-            Status = EventStatus.Approved,
+            Status = hidden ? EventStatus.Pending : EventStatus.Approved,
             SubmittedAt = now,
             LastUpdatedAt = now,
         });
@@ -251,6 +300,6 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
         sp.GetRequiredService<CachingCampService>().Clear();
         await sp.GetRequiredService<IEventManagement>().UpdateCategoryAsync(category, CancellationToken.None);
 
-        return new SeededRows(team.Slug, team.Id, camp.Slug);
+        return new SeededRows(team.Slug, team.Id, camp.Slug, camp.Id, rotaId);
     }
 }

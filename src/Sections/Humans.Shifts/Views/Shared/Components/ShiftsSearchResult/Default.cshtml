@@ -6,6 +6,10 @@
         <i class="fa-solid fa-clock fa-fw text-muted" aria-hidden="true"></i>
         <div class="flex-grow-1">
             <strong>@Model.Name</strong>
+            @if (Model.IsHidden)
+            {
+                <span authorize-policy="@ShiftsPolicies.Manage" class="ms-1"><status-badge value="@RotaVisibility.Hidden" text="@Localizer["Shifts_HiddenBadge"].Value" /></span>
+            }
             @if (!string.IsNullOrEmpty(Model.TeamName))
             {
                 <div class="small text-muted">@Model.TeamName</div>

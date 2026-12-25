@@ -184,7 +184,7 @@
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Scegli uno spazio attivo. Lo spazio selezionato non è più disponibile.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Eventi</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>Una riga dei risultati di ricerca degli eventi ({0}), identificata dall’ID dell’evento. Events crea il collegamento {1} perché non esiste una pagina per il singolo evento. Chi richiama il componente, inclusi questa galleria e {2}, controlla {3}; il componente non verifica autonomamente la funzione. Non mostra nulla se l’ID non corrisponde a un evento approvato.</value>
+    <value>Una riga dei risultati di ricerca degli eventi ({0}), identificata dall’ID dell’evento. Events crea il collegamento {1} perché non esiste una pagina per il singolo evento. Chi richiama il componente, inclusi questa galleria e {2}, controlla {3}; il componente non verifica autonomamente la funzione. Events Admin e Admin vedono anche gli eventi non approvati, con il loro stato.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>L’evento approvato trovato.</value>
