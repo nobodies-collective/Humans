@@ -61,7 +61,7 @@ Then detail, most used first. Reference text, explanations and rarely used actio
 | A person | `<vc:human>` | a name string |
 | Money | `amount.ToEuro()` | a local `Eur()` helper, `ToString("C")` |
 | A date or time | `DateFormattingExtensions` | an inline format string |
-| An icon | Font Awesome 7 (`fa-solid`) | Bootstrap Icons |
+| An icon | Font Awesome 7 (`fa-solid`): a plain `<i>`, which `IconTagHelper` hides from screen readers; one that alone carries a meaning (a tick in a table cell) has `role="img"` and an `aria-label` | Bootstrap Icons, a hand-written `aria-hidden` in a view |
 | A colour, radius, shadow | a `--h-*` token | a hex value |
 | A technical value (key, URL, id) | `<code>` styled from tokens | Bootstrap's default pink |
 

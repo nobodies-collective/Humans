@@ -37,7 +37,7 @@
         Func<HoldedEntryLine, IHtmlContent> checkedCell = @<span title="Holded's manual tick in its ledger view. Not bank reconciliation.">
             @if (item.Checked == true)
             {
-                <i class="fa-solid fa-check text-success"></i>
+                <i class="fa-solid fa-check text-success" role="img" aria-label="Checked"></i>
             }
         </span>;
         var legsTable = TableModel.For(Model.Lines.OrderBy(l => l.Line).ToList())

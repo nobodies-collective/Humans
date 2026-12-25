@@ -27,6 +27,12 @@ test('an open details is measured', async () => {
   assert.deepEqual(await facts(disclosure(true)), ['R33 no visible label tied to it', 'R82 icon-only control with no accessible name']);
 });
 
+test('a button takes its name from a labelled icon inside, not from a hidden one', async () => {
+  assert.deepEqual(await facts('<button><i role="img" aria-label="Remove"></i></button><button><i title="Remove"></i></button>'), []);
+  assert.deepEqual(await facts('<button><i aria-hidden="true"></i></button><button><i title="Remove" aria-hidden="true"></i></button>'),
+    ['R82 icon-only control with no accessible name', 'R82 icon-only control with no accessible name']);
+});
+
 test('a label on screen but not tied is named as that', async () => {
   assert.deepEqual(await facts('<div><label>Person</label><input name="userId"></div>'),
     ['R33 label "Person" is on screen but not tied to it (no for)']);

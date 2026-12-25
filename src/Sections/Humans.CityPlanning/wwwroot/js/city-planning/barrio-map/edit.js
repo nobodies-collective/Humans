@@ -42,7 +42,7 @@ export function onCampPolygonClick(e) {
     })();
     const soundZoneWarn = props.soundZoneOutOfRange ? `<div class="text-warning small">⚠️ ${Humans.escapeHtml(CONFIG.SOUND_ZONE_MISMATCH)}</div>` : '';
     const editBtn      = canEdit ? `<button class="btn btn-primary btn-sm js-edit-barrio-btn">${Humans.escapeHtml(CONFIG.EDIT)}</button>` : '';
-    const historyBtn   = `<button class="btn btn-outline-secondary btn-sm js-history-barrio-btn"><i class="fa fa-history me-1"></i>${Humans.escapeHtml(CONFIG.HISTORY)}</button>`;
+    const historyBtn   = `<button class="btn btn-outline-secondary btn-sm js-history-barrio-btn"><i class="fa fa-history me-1" aria-hidden="true"></i>${Humans.escapeHtml(CONFIG.HISTORY)}</button>`;
 
     if (appState.currentPopup) appState.currentPopup.remove();
     const nameHtml = props.campSlug
