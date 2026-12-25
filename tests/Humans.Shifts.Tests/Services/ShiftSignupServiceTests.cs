@@ -2900,6 +2900,52 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     }
 
     [HumansTheory]
+    [InlineData(SignupStatus.Confirmed, SignupStatus.Bailed, true)]
+    [InlineData(SignupStatus.Confirmed, SignupStatus.Pending, true)]
+    [InlineData(SignupStatus.Pending, SignupStatus.Refused, true)]
+    [InlineData(SignupStatus.Pending, SignupStatus.Confirmed, false)]
+    [InlineData(SignupStatus.Bailed, SignupStatus.Refused, false)]
+    public async Task Reassign_SameShift_KeepsTheStrongerSignup(
+        SignupStatus source, SignupStatus target, bool sourceMoves)
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.Public);
+        var sourceId = Guid.NewGuid();
+        var targetId = Guid.NewGuid();
+        var sourceSignup = SeedSignup(sourceId, shift.Id, source);
+        var targetSignup = SeedSignup(targetId, shift.Id, target);
+        await SaveAllAsync();
+
+        await _service.ReassignAsync(sourceId, targetId, Guid.NewGuid(), TestNow, CancellationToken.None);
+
+        await using var stored = await ShiftsDbFactory.CreateDbContextAsync();
+        var rows = await stored.ShiftSignups.ToListAsync();
+        rows.Should().OnlyContain(row => row.UserId == targetId);
+        rows.Any(row => row.Id == sourceSignup.Id).Should().Be(sourceMoves);
+        rows.Count(row => row.Status is SignupStatus.Confirmed or SignupStatus.Pending)
+            .Should().Be(sourceMoves || target == SignupStatus.Confirmed ? 1 : 0);
+        // A place still in play gives way; a bailed or refused row stays as history.
+        rows.Any(row => row.Id == targetSignup.Id).Should().Be(target != SignupStatus.Pending);
+    }
+
+    [HumansTheory]
+    [InlineData(SignupStatus.Confirmed, -20, SignupStatus.Confirmed)]
+    [InlineData(SignupStatus.Pending, -20, SignupStatus.Cancelled)]
+    [InlineData(SignupStatus.Confirmed, 1, SignupStatus.Cancelled)]
+    public async Task Erase_WorkedShift_StaysConfirmed(SignupStatus status, int dayOffset, SignupStatus expected)
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.Public);
+        shift.DayOffset = dayOffset;
+        var userId = Guid.NewGuid();
+        SeedSignup(userId, shift.Id, status);
+        await SaveAllAsync();
+
+        await _service.EraseForUserAsync(userId, CancellationToken.None);
+
+        await using var stored = await ShiftsDbFactory.CreateDbContextAsync();
+        (await stored.ShiftSignups.SingleAsync()).Status.Should().Be(expected);
+    }
+
+    [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Reassign_MovesActorReferences(bool ownsDuplicateSignup)

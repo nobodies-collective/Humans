@@ -208,11 +208,23 @@ internal sealed class GovernanceVotesController(
         return RedirectToAction(nameof(GovernanceController.Assembly), "Governance", new { assemblyId = voting.Agenda.Id });
     }
 
+    /// <summary>
+    /// A closed vote's result, on its assembly's results page. Only an older vote shows it here: one outside any
+    /// assembly, or an election counted in rounds, whose rounds the assembly's page leaves out.
+    /// </summary>
     [HttpGet("{voteId:guid}/Results")]
     public async Task<IActionResult> Results(Guid voteId)
     {
         var results = await voteService.GetResultsAsync(voteId);
         if (results is null) return NotFound();
+
+        if (results.Result.Method != AssemblyVoteMethod.InstantRunoff
+            && results.Vote.GeneralAssemblyId is { } assemblyId
+            && await voteService.GetAgendaAsync(assemblyId) is { } agenda)
+        {
+            var number = agenda.Items.Index().First(i => i.Item.VoteId == voteId).Index + 1;
+            return RedirectToAction(nameof(GovernanceController.Results), "Governance", new { assemblyId }, $"item-{number}");
+        }
 
         return View("~/Views/Governance/Votes/Results.cshtml", results);
     }

@@ -7,6 +7,7 @@ using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Base.Enums;
+using Humans.Base.Interfaces;
 using Humans.Agent.Services;
 using NodaTime;
 using NodaTime.Testing;
@@ -128,16 +129,27 @@ public class AgentUserContextProviderTests
     }
 
     [HumansFact]
-    public async Task Load_PopulatesOpenTicketIds()
+    public async Task Load_TicketEventIds_NeedATicket()
     {
         var userId = Guid.NewGuid();
-        var ev = MakeEventSettings();
-        var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
-        var provider = MakeProvider(userId, ev, [], openTicketIds: ids);
+        var ticketed = MakeParticipation(userId, ParticipationStatus.Ticketed);
+        var notComing = MakeParticipation(userId, ParticipationStatus.NotAttending);
+        var provider = MakeProvider(userId, MakeEventSettings(), [], participations: [ticketed, notComing]);
 
         var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
 
-        snapshot.OpenTicketIds.Should().BeEquivalentTo(ids);
+        snapshot.TicketEventIds.Should().Equal(ticketed.EventSettingsId);
+    }
+
+    [HumansFact]
+    public async Task Load_LateEvening_UsesOrganisationDate()
+    {
+        var userId = Guid.NewGuid();
+        var provider = MakeProvider(userId, MakeEventSettings(), [], now: Instant.FromUtc(2026, 6, 1, 23, 0));
+
+        var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
+
+        snapshot.Today.Should().Be(new LocalDate(2026, 6, 2));
     }
 
     [HumansFact]
@@ -161,9 +173,10 @@ public class AgentUserContextProviderTests
         Guid userId,
         EventSettingsInfo? activeEvent,
         IReadOnlyList<ShiftSignupSummary> signups,
-        IReadOnlyList<Guid>? openTicketIds = null,
+        IReadOnlyList<EventParticipationInfo>? participations = null,
         IReadOnlyList<TeamMembership>? teamMemberships = null,
-        UserState state = UserState.Bare)
+        UserState state = UserState.Bare,
+        Instant? now = null)
     {
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -199,11 +212,7 @@ public class AgentUserContextProviderTests
             .Returns([]);
 
         var tickets = Substitute.For<ITicketService>();
-        tickets.GetUserTicketHoldingsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new UserTicketHoldings(0, [])
-            {
-                OpenTicketOrderIds = openTicketIds ?? [],
-            });
+        tickets.GetParticipationsAsync(userId, Arg.Any<CancellationToken>()).Returns(participations ?? []);
 
         var shiftView = Substitute.For<IShiftView>();
         // Pre-built view: the inner ShiftViewService filters Signups to the
@@ -213,12 +222,20 @@ public class AgentUserContextProviderTests
         shiftView.GetUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<ShiftUserSummary>(view));
 
-        var clock = new FakeClock(Instant.FromUtc(2026, 6, 1, 0, 0));
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetActiveEventSettings().Returns(activeEvent);
+        var timeZone = Substitute.For<IOrgTimeZone>();
+        timeZone.Zone.Returns(DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
+
+        var clock = new FakeClock(now ?? Instant.FromUtc(2026, 6, 1, 0, 0));
 
         return new AgentUserContextProvider(
             users, roles, teams, Substitute.For<IGovernanceService>(), consents, tickets,
-            shiftView, clock);
+            shiftView, settings, timeZone, clock);
     }
+
+    private static EventParticipationInfo MakeParticipation(Guid userId, ParticipationStatus status) =>
+        new(userId, EventSettingsId: Guid.NewGuid(), status, ParticipationSource.TicketSync, DeclaredAt: null, CheckedInAt: null);
 
     private static EventSettingsInfo MakeEventSettings() => new(
         Id: Guid.NewGuid(),

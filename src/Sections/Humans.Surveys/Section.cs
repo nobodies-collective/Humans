@@ -3,6 +3,7 @@ using Humans.Surveys.Services.Demo;
 using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
+using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -16,6 +17,7 @@ using Humans.Surveys.Models;
 using Humans.Surveys.Jobs;
 using Humans.Surveys.Services;
 using Humans.Surveys.Services.WordingCheck;
+using Humans.Surveys.ViewComponents;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -27,7 +29,7 @@ using Humans.Surveys.Controllers;
 namespace Humans.Surveys;
 
 public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, ISectionJobs,
-    ISectionThingsToDo, ISectionPermissions
+    ISectionThingsToDo, ISectionPermissions, ISearchContributor
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -83,6 +85,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddScoped<IEmailPreviewContributor, SurveysEmailPreviews>();
 
         services.AddScoped<SurveysCaller>();
+        services.AddScoped<SurveySearch>();
         services.AddScoped<IAuthorizationHandler, SurveyAuthorizationHandler>();
     }
 
@@ -129,14 +132,29 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
                 $"survey-{s.SurveyId}",
                 localizer["Surveys_Todo_Title"].Value,
                 "fa-solid fa-square-poll-vertical",
-                RawHref: s.Link.InvitationToken is { } token
-                    ? $"/Survey/Answer?t={Uri.EscapeDataString(token)}"
-                    : $"/Survey/{Uri.EscapeDataString(s.Link.PublicSlug!)}",
+                RawHref: s.Link.Path,
                 Weight: 30)
             {
                 Description = localizer["Surveys_Todo_Pending", s.Title].Value,
                 ActionText = localizer["Surveys_Todo_Action"].Value,
             })];
+    }
+
+    IEnumerable<SearchCategory> ISearchContributor.Categories() =>
+    [
+        new("Survey",
+            sp => sp.GetRequiredService<IStringLocalizer<SurveysResource>>()["Surveys_Admin_Index_Title"].Value,
+            "fa-solid fa-square-poll-vertical", typeof(SurveysSearchResultViewComponent), SearchSurveysAsync, Weight: 70),
+    ];
+
+    private static async Task<IReadOnlyList<SearchHit>> SearchSurveysAsync(
+        IServiceProvider sp, string query, CancellationToken ct)
+    {
+        _ = Guid.TryParse(query, out var id);
+        return [.. (await sp.GetRequiredService<SurveySearch>().GetRowsAsync(ct))
+            .Select(s => new SearchHit(s.Key, s.Value.Title,
+                s.Key == id ? StringSearchExtensions.ExactNameScore : s.Value.Title.NameMatchScore(query)))
+            .Where(h => h.Score > 0)];
     }
 }
 

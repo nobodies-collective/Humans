@@ -211,7 +211,7 @@ internal sealed class CampaignService(
 
     /// <summary>A grant is a user-to-code link and nothing else, so it is hard-deleted.</summary>
     public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.DeleteGrantsForUserAsync(userId, ct);
+        repository.DeleteGrantsForUserAsync(userId, clock.GetCurrentInstant(), ct);
 
     public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct) =>
@@ -370,7 +370,8 @@ internal sealed class CampaignService(
             campaign.Title,
             campaign.Status,
             campaign.Codes.Count,
-            campaign.Grants.Select(g => g.CampaignCodeId).Distinct().Count(),
+            campaign.Codes.Count(code => code.SpentAt is not null)
+                + campaign.Grants.Select(g => g.CampaignCodeId).Distinct().Count(),
             campaign.CreatedAt))];
     }
 
@@ -382,7 +383,7 @@ internal sealed class CampaignService(
 
         var totalCodes = campaign.Codes.Count;
         var assignedCodeIds = campaign.Grants.Select(g => g.CampaignCodeId).ToHashSet();
-        var availableCodes = totalCodes - assignedCodeIds.Count;
+        var availableCodes = campaign.Codes.Count(code => code.SpentAt is null && !assignedCodeIds.Contains(code.Id));
         var codesRedeemed = campaign.Grants.Count(g => g.RedeemedAt is not null);
         var totalGrants = campaign.Grants.Count;
 
@@ -583,11 +584,13 @@ internal sealed class CampaignService(
         return new CampaignSendWaveResult(SentCount: eligibleUserIds.Count, EnqueueFailedCount: failedCount);
     }
 
-    public async Task ResendToGrantAsync(Guid grantId, CancellationToken ct = default)
+    public async Task<bool> ResendToGrantAsync(Guid grantId, CancellationToken ct = default)
     {
         var actorUserId = await caller.RequireAdminAsync(ct);
         var grant = await repository.GetGrantForResendAsync(grantId, ct)
             ?? throw new InvalidOperationException($"Grant {grantId} not found.");
+        if (grant.CampaignStatus != CampaignStatus.Active)
+            return false;
 
         await audit.LogAsync(CampaignsAuditActions.CampaignGrantResent, "CampaignGrant", grantId,
             $"Started resend for campaign {grant.CampaignId}.", actorUserId,
@@ -617,6 +620,7 @@ internal sealed class CampaignService(
         }
 
         logger.LogInformation("Resent campaign email for grant {GrantId}", grantId);
+        return true;
     }
 
     private async Task<(IReadOnlyDictionary<Guid, UserInfo> Recipients, int AlreadyGrantedCount)> GetWaveRecipientsAsync(

@@ -28,7 +28,8 @@ internal interface IGoogleSyncManagement : IGoogleSyncService, IGoogleSyncWrite
     [ExternalWrite]
     Task SetInheritedPermissionsDisabledAsync(string googleFileId, bool restrict, CancellationToken cancellationToken = default);
 
-    /// <summary>For folders with RestrictInheritedAccess on. Returns how many were corrected.</summary>
+    /// <summary>For folders with RestrictInheritedAccess on: logs drift in every Drive sync mode, corrects it only in
+    /// AddAndRemove. Returns how many were corrected.</summary>
     [ExternalWrite]
     Task<int> EnforceInheritedAccessRestrictionsAsync(CancellationToken cancellationToken = default);
 

@@ -23,10 +23,10 @@ internal sealed class GateScanEvent
     /// <summary>Normalized.</summary>
     public string Barcode { get; init; } = string.Empty;
 
-    /// <summary>The Ticket Tailor attendee scanned; null when the barcode matched none for the current event.</summary>
+    /// <summary>The Ticket Tailor attendee scanned, on old scans only: the gate no longer admits Ticket Tailor tickets.</summary>
     public Guid? TicketAttendeeId { get; init; }
 
-    /// <summary>The ticket Humans' own checkout issued; null for a Ticket Tailor or unknown barcode.</summary>
+    /// <summary>The ticket Humans' own checkout issued; null for an old Ticket Tailor scan or an unknown barcode.</summary>
     public Guid? CheckoutTicketId { get; init; }
 
     /// <summary>Null when the ticket is unmatched. Settable only so account merge can re-point it.</summary>

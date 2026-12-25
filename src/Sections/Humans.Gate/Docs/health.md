@@ -71,8 +71,8 @@ and the PIN throttle. No caching decorator, no resx.
 
 ### Seams
 
-- **Ticket Tailor scanning**: kept until the 2027 ticketing is live; then the vendor lookup and the
-  vendor check-in undo refusal go.
+- **Old Ticket Tailor scans**: still counted in the arrivals report, and an undo is refused when the
+  vendor has the check-in too. Both go once no such scan is left.
 - **Demo story**: none yet (`Section.cs` carries `NoDemoStory`).
 
 ### Deliberately not done

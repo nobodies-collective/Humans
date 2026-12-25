@@ -58,7 +58,7 @@ public sealed class TicketCheckoutServiceTimeoutTests : CheckoutServiceFixture
         _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>()).Returns(
             Task.FromException<RefundResult>(TooSlow), Task.FromResult(new RefundResult(RefundState.Succeeded, "re_1", null)));
 
-        var result = await _service.As(Caller, Guid.NewGuid()).RefundAsync(order.Id, 5000, "can't come");
+        var result = await _service.As(Caller, Guid.NewGuid()).RefundAsync(order.Id, 5000, "can't come", Guid.NewGuid());
 
         result.Refusal.Should().BeNull();
         var refund = _repo.Refunds.Single().Refund;

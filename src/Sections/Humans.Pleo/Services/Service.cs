@@ -381,7 +381,7 @@ internal sealed class Service(
                 // Everything is fetched before anything is written, so a failed call leaves the mirror as it was.
                 var rawEntries = await client.SearchEntriesAsync(ct);
                 var accounts = await client.SearchAccountsAsync(ct);
-                var (pleoCategories, categoryError) = await TrySearchCategoriesAsync(ct);
+                var pleoCategories = await client.SearchCategoriesAsync(ct);
                 var employees = await client.ListEmployeesAsync(ct);
                 var balance = await client.GetBalanceAsync(ct);
 
@@ -425,13 +425,13 @@ internal sealed class Service(
                 state.StatusChangedAt = now;
                 state.LastCount = entries.Count;
                 state.SkippedCount = skipped;
-                state.LastError = categoryError;
+                state.LastError = null;
                 // The mirror committed; finish its outcome independently of caller shutdown.
                 await repo.SaveSyncStateAsync(state, CancellationToken.None);
                 logger.Log(skipped > 0 ? LogLevel.Warning : LogLevel.Information,
                     "Pleo sweep mirrored {Entries} entries ({Skipped} skipped), {Accounts} accounts, {Employees} cardholders",
                     entries.Count, skipped, accounts.Count, employees.Count);
-                return categoryError is null ? PleoSyncOutcome.Synced : PleoSyncOutcome.SyncedWithoutCategories;
+                return PleoSyncOutcome.Synced;
             }
             catch (Exception ex)
             {
@@ -455,26 +455,6 @@ internal sealed class Service(
         finally
         {
             SyncGate.Release();
-        }
-    }
-
-    /// <summary>
-    /// Categories only feed Pleo's own mapping, so a failed fetch (e.g. a key without <c>accountCategory:read</c>) must
-    /// not stop the sweep: <c>pleo_categories</c> stays as it is and the error is kept for the sync card.
-    /// </summary>
-    private async Task<(IReadOnlyList<PleoCategoryWire> Categories, string? Error)> TrySearchCategoriesAsync(CancellationToken ct)
-    {
-        try
-        {
-            return (await client.SearchCategoriesAsync(ct), null);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            if (ex is PleoApiException)
-                logger.LogWarning("Pleo category fetch failed; sweeping without refreshing categories: {Reason}", ex.Message);
-            else
-                logger.LogError(ex, "Pleo category fetch failed; sweeping without refreshing categories");
-            return ([], $"Categories not refreshed: {ex.Message}".Truncate(2000));
         }
     }
 

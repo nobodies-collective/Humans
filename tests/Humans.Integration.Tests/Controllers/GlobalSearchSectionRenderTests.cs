@@ -9,10 +9,22 @@ using Humans.Events.Data;
 using Humans.Events.Domain;
 using Humans.Events.Services;
 using Humans.Integration.Tests.Infrastructure;
+using Humans.Rideshare.Data;
+using Humans.Rideshare.Domain;
+using Humans.Rideshare.Services;
 using Humans.Shifts.Contracts;
+using Humans.Surveys.Contracts;
+using Humans.Surveys.Data;
+using Humans.Surveys.Domain;
+using Humans.Tasks.Data;
+using Humans.Tasks.Domain;
+using Humans.Teams.Contracts;
 using Humans.Teams.Data;
 using Humans.Teams.Domain;
 using Humans.Teams.Services;
+using Humans.Workgroups.Data;
+using Humans.Workgroups.Domain;
+using Humans.Workgroups.Services;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -25,7 +37,7 @@ using NodaTime;
 namespace Humans.Integration.Tests.Controllers;
 
 /// <summary>
-/// The four non-human <c>/Search</c> buckets render their section's own view component, invoked by the
+/// The non-human <c>/Search</c> buckets render their section's own view component, invoked by the
 /// <c>Type</c> its <c>ISearchContributor</c> declared with the entity's Guid only.
 /// </summary>
 /// <remarks>
@@ -60,6 +72,15 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
 
         html.Should().Contain($"{token} Event", because: "Events' component fetched the event by id");
         html.Should().Contain("/Events/Browse?q=", because: "Events' component built the Browse link");
+
+        html.Should().Contain($"{token} Task").And.Contain($"href=\"/Tasks/{seeded.TaskId}\"");
+        html.Should().Contain($"{token} Workgroup").And.Contain($"href=\"/Workgroups/{seeded.TeamSlug}\"",
+            because: "Workgroups' component fetched the slug off the id");
+        html.Should().Contain($"{token} Survey").And.Contain($"href=\"/Survey/Admin/Results/{seeded.SurveyId}\"",
+            because: "a closed survey with shared results opens on them");
+        html.Should().Contain($"{token} City").And.Contain("href=\"/Rideshare?date=2027-07-03&amp;direction=Inbound\"",
+            because: "Rideshare's component opens the board on the ride's day");
+        html.Should().NotContain("<status-badge", because: "the rows' tag helpers are imported in their own section");
     }
 
     [HumansFact(Timeout = 180000)]
@@ -151,7 +172,7 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
         public void Dispose() { }
     }
 
-    private sealed record SeededRows(string TeamSlug, Guid TeamId, string CampSlug);
+    private sealed record SeededRows(string TeamSlug, Guid TeamId, string CampSlug, Guid TaskId, Guid SurveyId);
 
     /// <summary>
     /// <paramref name="index"/> distinguishes repeat seedings under one token; row 0 keeps the bare names the bind test
@@ -251,6 +272,91 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
         sp.GetRequiredService<CachingCampService>().Clear();
         await sp.GetRequiredService<IEventManagement>().UpdateCategoryAsync(category, CancellationToken.None);
 
-        return new SeededRows(team.Slug, team.Id, camp.Slug);
+        var (taskId, surveyId) = await SeedMemberRowsAsync(sp, token, suffix, team, eventId, now);
+        return new SeededRows(team.Slug, team.Id, camp.Slug, taskId, surveyId);
+    }
+
+    /// <summary>A task, a workgroup, a closed survey that shares its results, and a ride with room.</summary>
+    private static async Task<(Guid TaskId, Guid SurveyId)> SeedMemberRowsAsync(
+        IServiceProvider sp, string token, string suffix, Team team, Guid eventId, Instant now)
+    {
+        var task = new TaskItem
+        {
+            Id = Guid.NewGuid(),
+            OwnerKind = TeamOwner.Kind,
+            OwnerId = team.Id,
+            Title = $"{token} Task{suffix}",
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        await SaveAsync<TasksDbContext>(sp, task);
+
+        await SaveAsync<WorkgroupsDbContext>(sp, new Workgroup
+        {
+            Id = Guid.NewGuid(),
+            Name = $"{token} Workgroup{suffix}",
+            Slug = team.Slug,
+            Purpose = "Seeded for the global-search render test.",
+            Deliverable = "Report",
+            Status = WorkgroupStatus.Active,
+            AppliedAt = now,
+            RegisteredAt = now,
+            CreatedAt = now,
+            UpdatedAt = now,
+        });
+        sp.GetRequiredService<CachingWorkgroupService>().Clear();
+
+        var survey = new Survey
+        {
+            Id = Guid.NewGuid(),
+            Title = new LocalizedText(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = $"{token} Survey{suffix}" }),
+            Status = SurveyStatus.Closed,
+            ShareResults = true,
+            CreatedByUserId = Guid.NewGuid(),
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        await SaveAsync<SurveysDbContext>(sp, survey);
+
+        var day = new LocalDate(2027, 7, 3);
+        if (suffix.Length == 0)
+        {
+            await SaveAsync<RideshareDbContext>(sp, new RideshareSettings
+            {
+                Id = Guid.NewGuid(),
+                EventSettingsId = eventId,
+                DestinationLabel = "Elsewhere",
+                InboundWindowStart = day,
+                InboundWindowEnd = day,
+                OutboundWindowStart = day.PlusDays(9),
+                OutboundWindowEnd = day.PlusDays(9),
+                UpdatedAt = now,
+            });
+        }
+
+        await SaveAsync<RideshareDbContext>(sp, new RideshareTrip
+        {
+            Id = Guid.NewGuid(),
+            UserId = Guid.NewGuid(),
+            EventSettingsId = eventId,
+            Direction = RideshareDirection.Inbound,
+            MemberPlaceLabel = $"{token} City{suffix}",
+            DepartureDate = day,
+            ExpectedDurationDays = 1,
+            SeatsOffered = 3,
+            Status = TripStatus.Active,
+            CreatedAt = now,
+            UpdatedAt = now,
+        });
+        sp.GetRequiredService<CachingRideshareService>().EventSettingsChanged(eventId);
+
+        return (task.Id, survey.Id);
+    }
+
+    private static async Task SaveAsync<TContext>(IServiceProvider sp, object entity) where TContext : DbContext
+    {
+        await using var db = await sp.GetRequiredService<IDbContextFactory<TContext>>().CreateDbContextAsync(CancellationToken.None);
+        db.Add(entity);
+        await db.SaveChangesAsync(CancellationToken.None);
     }
 }

@@ -83,7 +83,6 @@
   <data name="Preapprovals_Notice_Issued" xml:space="preserve"><value>Tens una preaprovació</value></data>
   <data name="Preapprovals_Notice_Released" xml:space="preserve"><value>La teva preaprovació torna a estar oberta</value></data>
   <data name="Preapprovals_Notice_DeadlineChanged" xml:space="preserve"><value>Ha canviat el termini de la teva preaprovació</value></data>
-  <data name="Preapprovals_Notice_Reminder" xml:space="preserve"><value>Presenta aviat el teu informe de despeses</value></data>
   <data name="Preapprovals_Notice_Declined" xml:space="preserve"><value>La teva sol·licitud ha estat rebutjada</value></data>
   <data name="Preapprovals_Notice_Revoked" xml:space="preserve"><value>La teva preaprovació ha estat revocada</value></data>
   <data name="Preapprovals_Notice_AmountChanged" xml:space="preserve"><value>Ha canviat l'import de la teva preaprovació</value></data>
