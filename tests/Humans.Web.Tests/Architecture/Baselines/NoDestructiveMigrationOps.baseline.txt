@@ -1090,3 +1090,13 @@ src/Sections/Humans.Grants/Data/Migrations/20261223122424_RequireGrantProgramEve
 # eventid across the board, and dropping the legacy year fields."
 src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventDropYear.cs:DropIndex(name=IX_camp_seasons_CampId_Year,table=camp_seasons)#1
 src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventDropYear.cs:DropColumn(name=Year,table=camp_seasons)#1
+
+# Governance: governance_assembly_votes.BallotDisclosure (varchar 30, required) — the per-vote setting
+# for who may see individual ballots after close: BoardOnly or RosterSeesNames.
+# Evidence: pickaxe over full history (git log -G 'BallotDisclosure'): the vote draft form was its only
+# writer, until nobodies-collective/Humans#1586 (82e933042, 2026-12-25). The ballot lists it controlled
+# went in peterdrier/Humans#3021 (24758d8fd, 2026-12-10); no reader since #1586. Rows hold the old
+# setting and nothing else. Down() re-adds it as "", which the old code cannot read as a setting.
+# Approval: Peter, 2026-12-25, T3 thread, asked "May I drop the BallotDisclosure column once #1586 is
+# merged?": "Yeah, there shouldn't be anything disclosing ballots that can go."
+src/Sections/Humans.Governance/Data/Migrations/20261225165436_DropAssemblyVoteBallotDisclosure.cs:DropColumn(name=BallotDisclosure,table=governance_assembly_votes)#1
