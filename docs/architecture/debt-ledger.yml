@@ -224,8 +224,8 @@ themes:
     title: ReSharper code-quality warnings (peterdrier/Humans#2582)
     detect: "jb inspectcode Humans.slnx --severity=WARNING -f=Sarif -o=insp.sarif; jq -r '.runs[].results[] | select(.level==\"warning\") | .ruleId' insp.sarif | grep -vc '^SLOP'"
     review: light
-    last_swept: 2026-12-11
-    remaining: 560
+    last_swept: 2026-12-25
+    remaining: 450
     notes: >-
       Not in the build, so agents never see them. Tooling, traps and per-PR
       counts on the issue. AccessToDisposedClosure is off under tests/ only

@@ -17,8 +17,7 @@ namespace Humans.Tickets.Tests.Controllers;
 
 public class TicketsContactsAdminControllerTests
 {
-    private static (TicketsContactsAdminController Ctrl, User CurrentUser)
-        NewController(IAttendeeContactImportService import)
+    private static TicketsContactsAdminController NewController(IAttendeeContactImportService import)
     {
         var users = Substitute.For<IUserService>();
         var currentUser = new User { Id = Guid.NewGuid() };
@@ -50,7 +49,7 @@ public class TicketsContactsAdminControllerTests
         };
         ctrl.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         ctrl.Url = Substitute.For<IUrlHelper>();
-        return (ctrl, currentUser);
+        return ctrl;
     }
 
     [HumansFact]
@@ -64,7 +63,7 @@ public class TicketsContactsAdminControllerTests
         ], 1);
         import.BuildPlanAsync(Arg.Any<CancellationToken>()).Returns(plan);
 
-        var (controller, _) = NewController(import);
+        var controller = NewController(import);
 
         var result = await controller.Index();
 
@@ -89,7 +88,7 @@ public class TicketsContactsAdminControllerTests
                 VanishedBetweenPlanAndApply: 0, Errors: 0,
                 Elapsed: Duration.FromSeconds(1)));
 
-        var (controller, _) = NewController(import);
+        var controller = NewController(import);
 
         var selectedId = Guid.NewGuid();
         var result = await controller.Apply([selectedId]);
@@ -108,7 +107,7 @@ public class TicketsContactsAdminControllerTests
     public async Task Apply_EmptySelection_SkipsService()
     {
         var import = Substitute.For<IAttendeeContactImportService>();
-        var (controller, _) = NewController(import);
+        var controller = NewController(import);
 
         var result = await controller.Apply([]);
 
