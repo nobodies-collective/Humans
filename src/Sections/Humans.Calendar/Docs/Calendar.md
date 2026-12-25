@@ -11,7 +11,7 @@
 
 ## Purpose
 
-Calendar shows everyone in the collective what is happening and when. Teams publish their meetings, workshops and gatherings in one shared calendar. Each member can also subscribe to a personal feed, so their own commitments appear in the calendar app they already use.
+Calendar shows everyone in the collective what is happening and when. Teams publish their meetings, workshops and gatherings in one shared calendar. Each member can also subscribe to a personal feed, so their own commitments appear in the calendar app they already use. Switching between the calendar grid and list keeps the selected month and team.
 
 **What good looks like.** A member looks in one place and sees every team's events at the right local time. A team can publish or correct an event in a minute, without asking an admin. A shift signup or a favourited event reaches the member's phone by itself.
 
