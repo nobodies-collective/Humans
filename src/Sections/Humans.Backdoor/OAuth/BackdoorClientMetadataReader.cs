@@ -10,6 +10,8 @@ namespace Humans.Backdoor.OAuth;
 /// the return addresses Humans may send a sign-in back to. Only public addresses are fetched, small and quickly, and a
 /// good document is kept an hour.
 /// </summary>
+/// <remarks>Not an <see cref="Humans.Base.Http.ApiClientBase"/>: that serves one vendor's address and reads the whole
+/// answer before anyone can measure it, and here an outsider picks the address.</remarks>
 internal sealed class BackdoorClientMetadataReader(IHttpClientFactory httpClients, IMemoryCache cache, ILogger<BackdoorClientMetadataReader> logger)
 {
     internal const string HttpClientName = "BackdoorClientMetadata";
