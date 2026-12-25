@@ -8,6 +8,7 @@ using Humans.Tickets.Contracts;
 using Humans.Tickets.Domain.Checkout;
 using Humans.Tickets.Services.Checkout;
 using Humans.Tickets.Services.Delivery;
+using Humans.Tickets.Services.Forecast;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,6 +25,7 @@ internal sealed class TicketsSalesAdminController(
     ITicketCheckoutService checkout,
     ITicketReconService reconService,
     TicketDeliveryService delivery,
+    TicketForecastService forecasts,
     ISettingsService settings,
     IGrantService grants,
     IOrgTimeZone orgTimeZone,
@@ -86,6 +88,54 @@ internal sealed class TicketsSalesAdminController(
         var eventName = (await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId))?.EventName
             ?? ticketing.EventSettingsId.ToString();
         return View("~/Views/Tickets/Admin/Sales/Orders.cshtml", (ticketing, eventName, orders));
+    }
+
+    [HttpGet("{id:guid}/Forecast")]
+    public Task<IActionResult> Forecast(Guid id) => ForecastViewAsync(id);
+
+    private async Task<IActionResult> ForecastViewAsync(Guid id, int? low = null, int? high = null)
+    {
+        if (await checkout.GetTicketingSettingsAsync(id) is not { } ticketing)
+            return NotFound();
+        var eventInfo = await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId);
+        var history = await forecasts.GetForEventAsync(ticketing.EventSettingsId);
+        return View("~/Views/Tickets/Admin/Sales/Forecast.cshtml", new ForecastAdminViewModel(
+            id, eventInfo?.EventName ?? ticketing.EventSettingsId.ToString(), history, await forecasts.HasEndedAsync(ticketing),
+            low ?? history?.Latest.Low, high ?? history?.Latest.High));
+    }
+
+    [HttpPost("{id:guid}/Forecast")]
+    [Authorize(Policy = TicketsPolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetForecast(Guid id, [BindRequired] int low, [BindRequired] int high)
+    {
+        if (!ModelState.IsValid)
+        {
+            logger.LogWarning("Rejected malformed forecast form for {SettingsId} by {UserId}", id, CurrentUserId);
+            SetError("Enter both numbers.");
+            return RedirectToAction(nameof(Forecast), new { id });
+        }
+        var result = await forecasts.SetOverrideAsync(id, low, high);
+        if (result.Succeeded)
+            return ForecastChanged(id, result, "Your range shows from today until you remove it.");
+        // Shown again without a redirect, so the typed numbers stay.
+        SetError(result.Refusal!);
+        return await ForecastViewAsync(id, low, high);
+    }
+
+    [HttpPost("{id:guid}/Forecast/Remove")]
+    [Authorize(Policy = TicketsPolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveForecast(Guid id) =>
+        ForecastChanged(id, await forecasts.RemoveOverrideAsync(id), "Today shows the calculated range again.");
+
+    private RedirectToActionResult ForecastChanged(Guid id, CheckoutMutationResult result, string done)
+    {
+        if (result.Succeeded)
+            SetSuccess(done);
+        else
+            SetError(result.Refusal!);
+        return RedirectToAction(nameof(Forecast), new { id });
     }
 
     [HttpGet("Order/{id:guid}")]
@@ -198,6 +248,11 @@ internal sealed record SalesAdminIndexViewModel(
 {
     public string EventName(Guid id) => Events.FirstOrDefault(e => e.Id == id)?.EventName ?? id.ToString();
 }
+
+/// <summary><paramref name="History"/> is null until the event has its first day; <paramref name="Low"/> and
+/// <paramref name="High"/> fill the form.</summary>
+internal sealed record ForecastAdminViewModel(
+    Guid TicketingSettingsId, string EventName, ForecastHistory? History, bool Ended, int? Low, int? High);
 
 internal sealed record PlatformsViewModel(
     IReadOnlyList<PlatformInfo> Platforms,

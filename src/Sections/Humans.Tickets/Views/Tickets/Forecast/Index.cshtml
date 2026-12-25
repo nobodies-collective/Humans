@@ -1,0 +1,9 @@
+@using Humans.Tickets.Services.Forecast
+@model ForecastHistory
+@{
+    ViewData["Title"] = Localizer["Tickets_Forecast_Title"].Value;
+}
+
+<page-header title="@(Localizer["Tickets_Forecast_Title"].Value)" subtitle="@Model.EventName" />
+
+<partial name="~/Views/Tickets/Forecast/_Forecast.cshtml" model="Model" />
