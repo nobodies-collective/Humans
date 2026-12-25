@@ -29,11 +29,9 @@ internal sealed class CampsNotificationMeters(
                 .Where(season => season.IsPublic && season.PendingMembers.Count > 0);
             foreach (var season in seasons)
             {
-                // A renewed season starts without leads, and the event read carries only that season.
-                var leads = season.LeadUserIds.Count > 0
-                    ? season.IsLead(viewerId)
-                    : (await campService.GetCampByIdAsync(season.CampId, ct))?.IsLead(viewerId) == true;
-                if (leads)
+                // The event read carries only this season.
+                var camp = await campService.GetCampByIdAsync(season.CampId, ct);
+                if (camp?.LeadsToAlert(season).Contains(viewerId) == true)
                     count += season.PendingMembers.Count;
             }
         }

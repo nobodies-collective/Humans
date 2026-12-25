@@ -31,8 +31,9 @@ public sealed class CampsNotificationMetersTests : IDisposable
     public async Task Lead_SeesTheirPendingRequests_SingularThenPluralReadLive()
     {
         var leadId = Guid.NewGuid();
-        _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>())
-            .Returns([CampWithPendingRequest(leadId)], [CampWithPendingRequest(leadId), CampWithPendingRequest(leadId)]);
+        IReadOnlyList<CampInfo> one = [CampWithPendingRequest(leadId)];
+        IReadOnlyList<CampInfo> two = [CampWithPendingRequest(leadId), CampWithPendingRequest(leadId)];
+        _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>()).Returns(one, two);
 
         var first = await _sut.GetMetersAsync(leadId);
         var second = await _sut.GetMetersAsync(leadId);
@@ -49,8 +50,8 @@ public sealed class CampsNotificationMetersTests : IDisposable
     [HumansFact]
     public async Task NotALead_GetsNoMeter()
     {
-        _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>())
-            .Returns([CampWithPendingRequest(Guid.NewGuid())]);
+        var camp = CampWithPendingRequest(Guid.NewGuid());
+        _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>()).Returns([camp]);
 
         var meters = await _sut.GetMetersAsync(Guid.NewGuid());
 
@@ -89,9 +90,10 @@ public sealed class CampsNotificationMetersTests : IDisposable
             Events = [new(CurrentEventId, "Active", 2026, activeRegistrationOpen),
                 new(otherOpenId, "Open", 2026, true), new(closedId, "Closed", 2026, false)],
         });
-        _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>()).Returns([CampWithPendingRequest(leadId)]);
-        _camps.GetCampsForEventAsync(otherOpenId, Arg.Any<CancellationToken>())
-            .Returns([CampWithPendingRequest(leadId, otherOpenId)]);
+        var active = CampWithPendingRequest(leadId);
+        var open = CampWithPendingRequest(leadId, otherOpenId);
+        _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>()).Returns([active]);
+        _camps.GetCampsForEventAsync(otherOpenId, Arg.Any<CancellationToken>()).Returns([open]);
 
         var meters = await _sut.GetMetersAsync(leadId);
 
@@ -101,14 +103,14 @@ public sealed class CampsNotificationMetersTests : IDisposable
         await _camps.DidNotReceive().GetCampsForEventAsync(closedId, Arg.Any<CancellationToken>());
     }
 
-    private static CampInfo CampWithPendingRequest(Guid leadUserId, Guid? eventSettingsId = null)
+    private CampInfo CampWithPendingRequest(Guid leadUserId, Guid? eventSettingsId = null)
     {
         var campId = Guid.NewGuid();
         var pendingMember = new CampSeasonMemberInfo(
             Guid.NewGuid(), Guid.NewGuid(), CampMemberStatus.Pending,
             Instant.FromUtc(2026, 3, 1, 0, 0), HasEarlyEntry: false);
 
-        return new CampInfo(
+        var camp = new CampInfo(
             campId, "lead-camp", "lead@example.com", "+34600000000", IsSwissCamp: false, TimesAtNowhere: 1,
             Seasons:
             [
@@ -123,5 +125,7 @@ public sealed class CampsNotificationMetersTests : IDisposable
                     Members = [pendingMember],
                 },
             ]);
+        _camps.GetCampByIdAsync(campId, Arg.Any<CancellationToken>()).Returns(camp);
+        return camp;
     }
 }
