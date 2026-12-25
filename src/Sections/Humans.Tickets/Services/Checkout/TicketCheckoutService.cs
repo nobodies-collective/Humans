@@ -662,6 +662,8 @@ internal sealed partial class TicketCheckoutService(
             order.UpdatedAt = now;
             await repository.UpdateOrderAsync(order, ct);
             await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.StateChanged, "Expired: never reached the platform", null, ct);
+            await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutClosed, AuditSubjectType, order.Id,
+                $"Order expired: it never reached the platform {order.PlatformKey}", JobName);
             await ReleaseOffersAsync(order, ct);
             return true;
         }
@@ -738,8 +740,15 @@ internal sealed partial class TicketCheckoutService(
                 (order.FeeMinor is { } fee ? $", fee {FormatMinor(fee)}" : string.Empty) +
                 (late ? $", after the order was {before.State}: the ticketing team should check capacity" : string.Empty), null, ct);
         if (before.RefundedMinor != order.RefundedMinor)
-            await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundedTotalChanged,
-                $"{order.PlatformKey} reports {FormatMinor(order.RefundedMinor)} {order.Currency} refunded in total", null, ct);
+        {
+            var detail = $"{order.PlatformKey} reports {FormatMinor(order.RefundedMinor)} {order.Currency} refunded in total";
+            await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundedTotalChanged, detail, null, ct);
+            // Refunds sent from Humans have their own entries; a total they don't explain changed at the platform.
+            var sentFromHumans = (await repository.GetRefundsAsync(order.Id, ct))
+                .Where(x => x.State == RefundState.Succeeded).Sum(x => x.AmountMinor);
+            if (order.RefundedMinor != sentFromHumans)
+                await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, detail, JobName);
+        }
         if (before.ChargedBackMinor != order.ChargedBackMinor)
         {
             var detail = order.ChargedBackMinor > 0
@@ -751,16 +760,7 @@ internal sealed partial class TicketCheckoutService(
                 await AlertChargebackAsync(order, ct);
         }
 
-        if (late)
-            logger.LogWarning("Order {OrderId} was paid after it was {State}; its tickets are issued anyway",
-                order.Id, before.State);
-        if (becamePaid)
-            await CompletePaidAsync(order, ct);
-        else if (before.State != order.State && !order.IsOpen)
-            await ReleaseOffersAsync(order, ct);
-        if (wasOpen && order.State is TicketCheckoutOrderState.Failed or TicketCheckoutOrderState.Expired)
-            await TellDeliveryAsync(d => d.PaymentEndedAsync(order.Id, ct), order.Id);
-
+        // Before the steps below: one that fails must not cost the payment its entry.
         if (before.State != order.State && !order.IsOpen)
         {
             var action = order.State == TicketCheckoutOrderState.Paid
@@ -771,6 +771,16 @@ internal sealed partial class TicketCheckoutService(
                 (order.PaymentMethod is { } method ? $" by {method}" : string.Empty) +
                 (late ? $" after it was {before.State}" : string.Empty), JobName);
         }
+
+        if (late)
+            logger.LogWarning("Order {OrderId} was paid after it was {State}; its tickets are issued anyway",
+                order.Id, before.State);
+        if (becamePaid)
+            await CompletePaidAsync(order, ct);
+        else if (before.State != order.State && !order.IsOpen)
+            await ReleaseOffersAsync(order, ct);
+        if (wasOpen && order.State is TicketCheckoutOrderState.Failed or TicketCheckoutOrderState.Expired)
+            await TellDeliveryAsync(d => d.PaymentEndedAsync(order.Id, ct), order.Id);
         return true;
     }
 
@@ -824,8 +834,9 @@ internal sealed partial class TicketCheckoutService(
                 continue;
             }
             await repository.UpdateRefundAsync(refund, CancellationToken.None);
-            await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundSettled,
-                $"Refund of {FormatMinor(refund.AmountMinor)} {order.Currency} {refund.State} per {order.PlatformKey}", null, CancellationToken.None);
+            var detail = $"Refund of {FormatMinor(refund.AmountMinor)} {order.Currency} {refund.State} per {order.PlatformKey}";
+            await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundSettled, detail, null, CancellationToken.None);
+            await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, detail, JobName);
             changed = true;
         }
         return changed;
@@ -2130,6 +2141,8 @@ internal sealed partial class TicketCheckoutService(
                 try
                 {
                     await CompletePaidAsync(order, ct);
+                    await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutPaid, AuditSubjectType, order.Id,
+                        "Finished a paid order that had stopped halfway", JobName);
                     repaired++;
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
