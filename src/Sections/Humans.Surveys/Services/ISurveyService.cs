@@ -222,7 +222,12 @@ internal interface ISurveyResults : ISurveyAnalysisRead
     Task<SurveyScopedResults?> GetSharedResultsAsync(Guid surveyId, CancellationToken ct = default);
 }
 
-internal sealed record SurveyOfficialLink(string? InvitationToken, string? PublicSlug);
+internal sealed record SurveyOfficialLink(string? InvitationToken, string? PublicSlug)
+{
+    public string Path => InvitationToken is { } token
+        ? $"/Survey/Answer?t={Uri.EscapeDataString(token)}"
+        : $"/Survey/{Uri.EscapeDataString(PublicSlug!)}";
+}
 
 internal sealed record SurveyToAnswer(Guid SurveyId, string Title, SurveyOfficialLink Link);
 

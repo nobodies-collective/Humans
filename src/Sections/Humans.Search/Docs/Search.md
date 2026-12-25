@@ -24,13 +24,20 @@
   src/Sections/Humans.Camps/ViewComponents/CampsSearchResultViewComponent.cs
   src/Sections/Humans.Shifts/ViewComponents/ShiftsSearchResultViewComponent.cs
   src/Sections/Humans.Events/ViewComponents/EventsSearchResultViewComponent.cs
+  src/Sections/Humans.Tasks/TasksSearch.cs
+  src/Sections/Humans.Tasks/Authorization/TasksAccess.cs
+  src/Sections/Humans.Workgroups/Section.cs
+  src/Sections/Humans.Surveys/Section.cs
+  src/Sections/Humans.Surveys/Services/SurveySearch.cs
+  src/Sections/Humans.Rideshare/Section.cs
+  src/Sections/Humans.Rideshare/Services/RideshareReadModels.cs
 -->
 <!-- freshness:flag-on-change
   The GUID-vs-text visibility split, the contributed-category seam, and the Search-vs-HumanSearchViewComponent naming boundary — review when a contributor's category changes or when a destination page's own visibility gate changes.
 
   The trigger list reaches outside the section because Search owns no logic of its own: every
   invariant below is implemented in someone else's file. Each category is its section's ISearchContributor
-  in that section's Section.cs (the field mask, the unbounded cap and the Events flag live there). The per-bucket visibility filters and GUID
+  in that section's Section.cs, or TasksSearch.cs for Tasks (the field mask, the unbounded cap and the Events flag live there). The per-bucket visibility filters and GUID
   branches live in the four Caching*Service classes and ShiftManagementService (whose text branch
   delegates the active-event, IsVisibleToVolunteers and ILike predicates to
   ShiftRepository.cs). The Humans score tiers live in PersonSearchMatcher. The
@@ -44,7 +51,7 @@
 
 ## Purpose
 
-Search is the magnifying glass in the menu. A member types a name and finds the person, team, camp, shift rota or event, without knowing which page it is on.
+Search is the magnifying glass in the menu. A member types a name and finds the person, team, camp, shift rota, event, task, workgroup or survey, or a lift from their city, without knowing which page it is on.
 
 **What good looks like.** The member finds what they remember in one try, and opens it with one click. Nothing turns up that the member would not find by browsing.
 
@@ -56,13 +63,16 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 
 ## Invariants
 
-- **Search-1.** Searching by text never finds a hidden team, a camp that is not public, or a rota meant for admins, whoever searches.
+- **Search-1.** Searching by text never finds a hidden team or task, a camp that is not public, or a rota meant for admins, whoever searches.
 - **Search-2.** Members find people by name and public profile text only; Users Admin, Board and Admin also find them by email address, legal name and private contact details.
-- **Search-3.** Searching by id may find a camp or rota the searcher cannot open; a hidden team is found by its id only by Teams Admin, Board and Admin.
+- **Search-3.** Searching by id may find a camp or rota the searcher cannot open; a hidden team is found by its id only by Teams Admin, Board and Admin, and a hidden task only by those who may see it.
 - **Search-4.** Every match is listed; no list is cut off.
 - **Search-5.** Less than two characters searches nothing and shows a hint.
 - **Search-6.** Search follows the [shared rule for unavailable data](../../../../docs/architecture/design-rules.md#unavailable-data).
 - **Search-7.** The agent tool returns only the kind, name and id of each match, never which private detail matched.
+- **Search-8.** A survey is found by the people it waits for, by its maker or work group, and by every member once it is closed with shared results; an admin role finds no more than that.
+- **Search-9.** A workgroup is found by its name only, a sensitive one included, and never by what is inside it.
+- **Search-10.** A ride is found by its place, only while it has free seats, and a request for one only while it is open; the result names nobody.
 
 ## Actors & Roles
 
@@ -78,10 +88,11 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 - An admin role other than Users Admin, Board or Admin **cannot** find people by private details.
 - Nobody **can** find an event that is not approved, not even by its id.
 - Nobody **can** find a person whose profile was rejected.
+- Nobody **can** find a full or cancelled ride, a cancelled request, or a finished task by its title.
 
 ## Concepts
 
-- **Category**: one kind of result, contributed by the section that owns it: humans, teams, camps, shifts, and events while the event guide is switched on.
+- **Category**: one kind of result, contributed by the section that owns it: humans, teams, camps, shifts, tasks, workgroups, surveys, rides, and events while the event guide is switched on.
 - **Hit**: one match, with a score its own section gave.
 - **Global search** and **person picker** are different things: `<vc:human-search>` belongs to Users.
 
@@ -93,7 +104,7 @@ None.
 
 **Owning services:** `SearchService` (asks every contributed category)
 **Owned tables:** None: orchestrator over `ISearchContributor`.
-**Caching:** none; the sections answer from their own memory, except Shifts, which asks its database.
+**Caching:** none; the sections answer from their own memory, except Shifts, Tasks and Surveys, which ask their database once per search.
 
 Search has no public interface. A section joins by implementing `ISearchContributor`, which lives in Base.
 
@@ -102,7 +113,8 @@ What the code does on purpose, and a change could easily break:
 - **Do not add a visibility check to the search by id.** Search-3 is a decision, not an oversight.
 - **Do not add one privileged mode for all categories.** Each section widens its own, because one admin role must not open every kind.
 - **A hit's `SortKey` is shown by the agent tool as its name**, so it must be the public name.
-- **A shift hit opens the department's shifts**, not the rota, so a rota from a past event leads to a list without it.
+- **A shift hit opens the department's shifts**, not the rota, so a rota from a past event leads to a list without it. A ride opens the board on its day.
+- **A result row must not cost a query.** Tasks draws its row from the match alone, and Surveys keeps the list for the request.
 
 ## Reference
 
