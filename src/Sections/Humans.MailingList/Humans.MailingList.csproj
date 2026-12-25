@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
+    <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />
     <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
     <!-- IShiftView/ShiftPeriod for the shift audiences; ICommunicationPreferenceService for the Marketing opt-in. -->
     <ProjectReference Include="..\Humans.Shifts\Humans.Shifts.csproj" />
