@@ -34,8 +34,7 @@ internal static class TeamScenes
         new(-130, "Site Operations writes its page", WriteSitePageAsync),
 
         // Hourly in the real app. Nobody in the story looks in between, so a few times is enough.
-        .. new[] { -690, -440, -119, -71 }.Select(day => new Scene(day, "The app sorts coordinators into their own team", world => world.AsAppAsync(
-            "SystemTeamSyncJob", services => services.GetRequiredService<ISystemTeamSync>().ExecuteAsync())) { Time = new LocalTime(23, 30) }),
+        .. new[] { -690, -440, -119, -71 }.Select(day => new Scene(day, "The app sorts coordinators into their own team", world => world.RunJobAsync("teams-system-sync")) { Time = new LocalTime(23, 30) }),
     ];
 
     /// <summary>
@@ -58,7 +57,8 @@ internal static class TeamScenes
     }
 
     /// <summary>Once the last of the coordinators has signed up, and at the earliest when the team exists.</summary>
-    private static int LeadDay(TeamPlan team) => team.Leads
+    /// <summary>The day the team gets its coordinators.</summary>
+    public static int LeadDay(TeamPlan team) => team.Leads
         .Select(lead => PeopleScenes.Of(lead).Joined + 1).Append(Founded + 40).Max();
 
     private static IEnumerable<Scene> Joining(TeamPlan team) => Members(team).SelectMany(person =>

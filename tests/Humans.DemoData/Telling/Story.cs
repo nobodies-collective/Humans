@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using System.Globalization;
+using Humans.DemoData.Budget;
 using Humans.DemoData.Events;
 using Humans.DemoData.Host;
 using Humans.DemoData.Legal;
 using Humans.DemoData.People;
 using Humans.DemoData.Shifts;
 using Humans.DemoData.Teams;
+using Humans.DemoData.Tickets;
 using Humans.Development.Services;
 using NodaTime;
 using NodaTime.Testing;
@@ -25,6 +27,8 @@ internal static class Story
         .. EventScenes.All,
         .. TeamScenes.All,
         .. ShiftScenes.All,
+        .. TicketScenes.All,
+        .. BudgetScenes.All,
     ];
 
     public static async Task TellAsync(string connectionString, DemoFiles files, StartingCase start)
@@ -46,9 +50,13 @@ internal static class Story
 
         var watch = Stopwatch.StartNew();
         var told = new HashSet<string>(StringComparer.Ordinal);
+        int? day = null;
         // OrderBy keeps scenes of one moment in the order they are written.
         foreach (var scene in Scenes.Where(s => s.Day <= start.Today).OrderBy(s => s.Day).ThenBy(s => s.Time))
         {
+            if (day is not null && day != scene.Day)
+                await world.RunJobAsync("email-outbox-process");
+            day = scene.Day;
             if (told.Add(scene.Name))
                 await Console.Out.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"  {scene.Day,5} days  {scene.Name}"));
             // Nothing may happen in the future of the person who opens the app.

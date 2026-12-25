@@ -9,12 +9,14 @@ namespace Humans.DemoData.Events;
 /// <summary>Four events: a small first one, last year's, the one everybody is working on, and next year's.</summary>
 internal static class EventScenes
 {
+    public const string First = "event:first";
     public const string LastYear = "event:last-year";
     public const string ThisYear = "event:this-year";
+    public const string NextYear = "event:next-year";
 
     public static readonly IReadOnlyList<Scene> All =
     [
-        new(-798, "The first event is planned", async world => await PlanAsync(world, "event:first",
+        new(-798, "The first event is planned", async world => await PlanAsync(world, First,
             world.Gate.PlusYears(-2), "Embers", build: -5, end: 2, strike: 4, isActive: true)),
 
         new(-660, "Last year's event is planned", async world =>
@@ -33,7 +35,7 @@ internal static class EventScenes
             await ActivateAsync(world, ThisYear);
         }),
 
-        new(-100, "Next year's dates are pencilled in", world => PlanAsync(world, "event:next-year",
+        new(-100, "Next year's dates are pencilled in", world => PlanAsync(world, NextYear,
             world.Gate.PlusYears(1), "Elsewhere", build: -25, end: 6, strike: 14, isActive: false)),
     ];
 

@@ -21,5 +21,7 @@ internal sealed class Cast
         ? id
         : throw new InvalidOperationException($"The story hasn't made {thing} yet.");
 
+    public bool IsKnown(Guid id) => _things.ContainsValue(id);
+
     public void Add(string thing, Guid id) => _things.Add(thing, id);
 }

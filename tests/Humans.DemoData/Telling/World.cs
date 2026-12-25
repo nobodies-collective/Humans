@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Humans.Base.Authorization;
+using Humans.Cron.Domain;
+using Humans.Cron.Services;
 using Humans.DemoData.Host;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authentication;
@@ -101,6 +103,7 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
         finally
         {
             accessor.HttpContext = null;
+            await FinishRunsAsync();
         }
     }
 
@@ -123,6 +126,32 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
         await using var scope = app.Services.CreateAsyncScope();
         using var caller = scope.ServiceProvider.GetRequiredService<ISystemCallerScope>().Enter(job);
         await act(scope.ServiceProvider);
+        await FinishRunsAsync();
+    }
+
+    /// <summary>Runs the scheduled job <paramref name="id"/> now, as its clock would, so /Cron shows the run too.</summary>
+    public async Task RunJobAsync(string id)
+    {
+        var job = app.Services.GetRequiredService<CronJobs>().FindRunnable(id)
+            ?? throw new InvalidOperationException($"The app has no job {id}.");
+        await FinishRunsAsync();
+        Require(app.Services.GetRequiredService<CronRunner>().TryStart(job, CronRunTrigger.Schedule) is not null, $"The job {id} was still running.");
+        await FinishRunsAsync();
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var last = (await scope.ServiceProvider.GetRequiredService<ICronService>().GetJobRunsAsync(id))?.Job.LastRun;
+        Require(last is { Result: CronRunResult.Succeeded }, $"The job {id} failed: {last?.ErrorType}.");
+    }
+
+    /// <summary>
+    /// Waits for what the app does after it answered, mostly mail, so it happens on the story's day and never meets the
+    /// next scene halfway. Twice, because delivering a ticket starts the mail run.
+    /// </summary>
+    private async Task FinishRunsAsync()
+    {
+        var runner = app.Services.GetRequiredService<CronRunner>();
+        await runner.WaitForRunsAsync(CancellationToken.None);
+        await runner.WaitForRunsAsync(CancellationToken.None);
     }
 
     public void Dispose()

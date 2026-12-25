@@ -6,7 +6,6 @@ using Humans.DemoData.Telling;
 using Humans.Onboarding.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
-using Humans.Users.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 
@@ -81,8 +80,7 @@ internal static class PeopleScenes
             await browser.SubmitAsync($"/Users/Admin/{world.Cast[NamedPeople.Suspended].Id}", "form[action$='/Suspend']",
                 ("notes", "Repeated complaints after the summer meet-up. The board talks to them first."));
         }),
-        new(-95, "People who didn't sign in time are suspended", world => world.AsAppAsync(
-            nameof(SuspendNonCompliantMembersJob), services => services.GetRequiredService<SuspendNonCompliantMembersJob>().ExecuteAsync())),
+        new(-95, "People who didn't sign in time are suspended", world => world.RunJobAsync("users-suspend-non-compliant")),
 
         new(-84, "Somebody asks to be forgotten", world => LeaveAsync(world, NamedPeople.Leaving)),
         new(-72, "Somebody else asks to be forgotten", world => LeaveAsync(world, NamedPeople.LeavingToo)),

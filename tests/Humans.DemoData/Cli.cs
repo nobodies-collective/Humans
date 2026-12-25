@@ -19,6 +19,17 @@ internal static class Cli
             return 1;
         }
 
+        var stop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Cancelled, so the database and files are cleaned up before the process ends.
+        void Stop(PosixSignalContext signal)
+        {
+            signal.Cancel = true;
+            stop.TrySetResult();
+        }
+
+        using var interrupted = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
+        using var terminated = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
+
         CutOff();
         // The host factory looks for its manifest in the current folder.
         Directory.SetCurrentDirectory(AppContext.BaseDirectory);
@@ -34,14 +45,22 @@ internal static class Cli
             if (fill)
             {
                 await database.StartFillingAsync();
-                await Story.TellAsync(database.FillingConnectionString, files, options.Start);
+                var told = Story.TellAsync(database.FillingConnectionString, files, options.Start);
+                if (await Task.WhenAny(told, stop.Task) != told)
+                    return 1;
+                await told;
                 await database.FinishFillingAsync();
             }
 
             await using var app = new DemoApp(database.ConnectionString, files, LegalTexts.Published());
             var url = app.Listen(options.Port ?? FreePort());
             await Console.Out.WriteLineAsync($"Open {url}\nSign in as anyone: {url}/dev/login/users\nPress Ctrl+C to stop.");
-            await StopAsync();
+            await stop.Task;
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync(ex.ToString());
+            return 1;
         }
         finally
         {
@@ -50,21 +69,6 @@ internal static class Cli
         }
 
         return 0;
-    }
-
-    private static async Task StopAsync()
-    {
-        var stop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        // Cancelled, so the database and files are cleaned up before the process ends.
-        void Stop(PosixSignalContext signal)
-        {
-            signal.Cancel = true;
-            stop.TrySetResult();
-        }
-
-        using var interrupted = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
-        using var terminated = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
-        await stop.Task;
     }
 
     /// <summary>
