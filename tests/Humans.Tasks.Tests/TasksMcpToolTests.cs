@@ -28,7 +28,7 @@ public sealed class TasksMcpToolTests
     private readonly Guid _me = Guid.NewGuid();
 
     /// <summary>Who may manage which teams, as <c>IPermissionService</c> answers it.</summary>
-    private IPermissionService _permissions => _kit.Permissions;
+    private IPermissionService Permissions => _kit.Permissions;
 
     public TasksMcpToolTests() =>
         _kit.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -99,7 +99,7 @@ public sealed class TasksMcpToolTests
     {
         var context = manages ? Manager(TaskTestKit.Art) : Human();
 
-        var result = await BuildAuthorization(_permissions).AuthorizeAsync(context.User!, TasksManagerPolicy.Name);
+        var result = await BuildAuthorization(Permissions).AuthorizeAsync(context.User!, TasksManagerPolicy.Name);
 
         result.Succeeded.Should().Be(admitted);
     }
@@ -107,9 +107,9 @@ public sealed class TasksMcpToolTests
     [HumansFact]
     public async Task ManagerPolicy_PermissionOnANonTeamOwner_Refused()
     {
-        _permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>()).Returns([new Owner("Camp", Guid.NewGuid())]);
+        Permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>()).Returns([new Owner("Camp", Guid.NewGuid())]);
 
-        var result = await BuildAuthorization(_permissions).AuthorizeAsync(Principal(_me), TasksManagerPolicy.Name);
+        var result = await BuildAuthorization(Permissions).AuthorizeAsync(Principal(_me), TasksManagerPolicy.Name);
 
         result.Succeeded.Should().BeFalse();
     }

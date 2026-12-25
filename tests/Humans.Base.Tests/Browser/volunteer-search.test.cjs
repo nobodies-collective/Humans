@@ -35,6 +35,7 @@ function page() {
         },
         setTimeout: callback => { const id = ++timerId; timers.set(id, callback); return id; },
         clearTimeout: id => timers.delete(id),
+        URLSearchParams,
         fetch: url => new Promise((resolveResponse, reject) => requests.push({ url, resolveResponse, reject })),
     }));
     return {
