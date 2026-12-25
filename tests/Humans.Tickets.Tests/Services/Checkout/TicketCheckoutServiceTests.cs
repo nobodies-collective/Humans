@@ -1957,7 +1957,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
             .Returns(new RefundResult(Enum.Parse<RefundState>(answer), "re_1", null));
         total += 5000;
 
-        await _service.As(Caller, Guid.NewGuid()).RefundAsync(order.Id, 5000, "can't come");
+        await _service.As(Caller, Guid.NewGuid()).RefundAsync(order.Id, 5000, "can't come", Guid.NewGuid());
 
         await _audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutRefunded, Arg.Any<string>(), order.Id,
             Arg.Is<string>(d => d.Contains("refunded in total", StringComparison.Ordinal)), Arg.Any<string>());
