@@ -306,8 +306,7 @@ public class GoogleAdminServiceTests
         await _auditLogService.Received(1).LogAsync(
             Arg.Any<AuditActionDefinition>(),
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), _actorUserId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansTheory]
@@ -328,8 +327,7 @@ public class GoogleAdminServiceTests
                 return Task.CompletedTask;
             });
         _auditLogService.LogAsync(GoogleAuditActions.WorkspaceAccountProvisioned,
-                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>())
             .ThrowsAsync(new InvalidOperationException("Audit unavailable"));
 
         var result = await _service.ProvisionStandaloneAccountAsync(
@@ -396,11 +394,7 @@ public class GoogleAdminServiceTests
         await _workspaceUserService.DidNotReceive().ProvisionAccountAsync(
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
-        await _auditLogService.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+        _auditLogService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -861,9 +855,7 @@ public class GoogleAdminServiceTests
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.WorkspaceAccountResetBlockedFor2Sv,
             "WorkspaceAccount", Guid.Empty,
-            Arg.Is<string>(s => s.Contains("alice@nobodies.team")),
-            _actorUserId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(s => s.Contains("alice@nobodies.team")));
     }
 
     [HumansFact]
@@ -881,8 +873,7 @@ public class GoogleAdminServiceTests
         _auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountResetBlockedFor2Sv,
                 Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>())
             .ThrowsAsync(new InvalidOperationException("Audit DB unavailable"));
 
         var result = await _service.IssueRecoveryCredentialsAsync(
@@ -950,8 +941,7 @@ public class GoogleAdminServiceTests
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.WorkspaceAccountLinked,
             "WorkspaceAccount", userId,
-            Arg.Any<string>(), _actorUserId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]

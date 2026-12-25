@@ -1301,8 +1301,7 @@ public class HoldedFinanceServiceTests
         result.ErrorMessage.Should().Contain("No Holded contact");
         await _repo.DidNotReceive().UpsertCreditorContactAsync(
             Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, default!, default, default!, Guid.Empty);
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -1525,8 +1524,7 @@ public class HoldedFinanceServiceTests
             userId);
 
         removed.Should().BeFalse();
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, default!, default, default!, Guid.Empty);
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -2241,8 +2239,7 @@ public class HoldedFinanceServiceTests
         line.OwedAfter.Should().Be(line.Owed - 12.34m);
         await _repo.DidNotReceive().AddSepaPayoutAsync(
             Arg.Any<SepaPayoutFile>(), Arg.Any<IReadOnlyList<SepaPayoutTransfer>>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

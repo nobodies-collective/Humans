@@ -104,8 +104,7 @@ internal sealed class GoogleAdminService(
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountProvisioned,
                 "WorkspaceAccount", Guid.Empty,
-                $"Provisioned @{NobodiesTeamDomain} account: {fullEmail}",
-                actorUserId);
+                $"Provisioned @{NobodiesTeamDomain} account: {fullEmail}");
         }
         catch (Exception ex)
         {
@@ -159,7 +158,7 @@ internal sealed class GoogleAdminService(
         string email,
         CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         try
         {
             // Resolved first: a failed lookup must not hide a reactivation Google already made.
@@ -170,8 +169,7 @@ internal sealed class GoogleAdminService(
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountReactivated,
                 "WorkspaceAccount", linkedUserId ?? Guid.Empty,
-                $"Reactivated @{NobodiesTeamDomain} account: {email}",
-                actorUserId);
+                $"Reactivated @{NobodiesTeamDomain} account: {email}");
 
             return new WorkspaceAccountActionResult(true,
                 Message: $"Account {email} reactivated.");
@@ -188,7 +186,7 @@ internal sealed class GoogleAdminService(
         string email, Guid userId,
         CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         try
         {
             var user = await userService.GetUserInfoAsync(userId, ct);
@@ -215,8 +213,7 @@ internal sealed class GoogleAdminService(
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountLinked,
                 "WorkspaceAccount", userId,
-                $"Linked @{NobodiesTeamDomain} account {email}",
-                actorUserId);
+                $"Linked @{NobodiesTeamDomain} account {email}");
 
             return new WorkspaceAccountActionResult(true,
                 Message: $"Linked {email} to {user.BurnerName}.");
@@ -603,8 +600,7 @@ internal sealed class GoogleAdminService(
                 await auditLogService.LogAsync(
                     GoogleAuditActions.WorkspaceAccountResetBlockedFor2Sv,
                     "WorkspaceAccount", await TryFindLinkedUserIdAsync(email, ct) ?? Guid.Empty,
-                    $"Refused Reset+2FA for @{NobodiesTeamDomain} account {email}: already enrolled in 2-Step Verification",
-                    actorUserId);
+                    $"Refused Reset+2FA for @{NobodiesTeamDomain} account {email}: already enrolled in 2-Step Verification");
             }
             catch (Exception ex)
             {
