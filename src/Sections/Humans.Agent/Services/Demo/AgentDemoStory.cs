@@ -60,7 +60,11 @@ internal sealed class AgentDemoStory(IAgentDemoWrites writes, IClock clock) : ID
             if (turn.Question is { } question)
                 messages.Add(new AgentMessage
                 {
-                    Id = Guid.NewGuid(), ConversationId = id, Role = AgentRole.User, Content = question, CreatedAt = at,
+                    Id = Guid.NewGuid(),
+                    ConversationId = id,
+                    Role = AgentRole.User,
+                    Content = question,
+                    CreatedAt = at,
                 });
 
             var calledModel = turn.Question is not null;
