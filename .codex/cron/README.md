@@ -317,8 +317,9 @@ session IDs, with a separate breakdown for each root and its linked subagents.
 The estimate uses Standard API list rates; it is not subscription billing.
 Reporting failures are logged and never block publishing validated fixes.
 
-Install the Codex `spend` skill as a plugin, so price updates arrive with it. Do not
-copy it into `~/.codex/skills`; a copy never updates.
+The Codex `spend` skill comes from the `pd-codex` plugin, which should already be
+installed and updates itself. Do not copy it into `~/.codex/skills`; a copy never
+updates. Only if `codex plugin list` does not show `pd-codex` as installed, add it:
 
 ```bash
 codex plugin marketplace add peterdrier/skills
