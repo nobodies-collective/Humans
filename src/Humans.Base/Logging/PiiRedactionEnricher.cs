@@ -99,7 +99,11 @@ public sealed partial class PiiRedactionEnricher : ILogEventEnricher
             ? value
             : new ScalarValue(masked);
 
-    private static string MaskAddresses(string text) =>
+    /// <summary>
+    /// Masks every email address inside free text (<c>al***@example.com</c>). For text no enricher sees: a log event's
+    /// exception is not a property, so whatever hands one out masks it here first.
+    /// </summary>
+    public static string MaskAddresses(string text) =>
         EmailAddress().Replace(text, match => MaskAddress(match.Value));
 
     /// <summary>

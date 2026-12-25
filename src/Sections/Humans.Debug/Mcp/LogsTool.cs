@@ -52,7 +52,8 @@ internal sealed class LogsTool(InMemoryLogSink sink)
                 At(g.Oldest),
                 At(g.Newest),
                 whole ? g.Newest.RenderMessage() : Cut(g.Newest.RenderMessage()),
-                g.Newest.Exception is not { } ex ? null : whole ? ex.ToString() : Cut($"{ex.GetType().Name}: {ex.Message}"),
+                g.Newest.Exception is not { } ex ? null
+                    : whole ? Masked(ex) : Cut(PiiRedactionEnricher.MaskAddresses($"{ex.GetType().Name}: {ex.Message}")),
                 !whole && stack && g.Newest.Exception?.StackTrace is { } trace ? Top(trace) : null))]);
     }
 
@@ -61,7 +62,9 @@ internal sealed class LogsTool(InMemoryLogSink sink)
 
     private static bool Matches(LogEvent e, string search) =>
         e.RenderMessage().Contains(search, StringComparison.OrdinalIgnoreCase)
-        || e.Exception?.ToString().Contains(search, StringComparison.OrdinalIgnoreCase) == true;
+        || (e.Exception is { } ex && Masked(ex).Contains(search, StringComparison.OrdinalIgnoreCase));
+
+    private static string Masked(Exception ex) => PiiRedactionEnricher.MaskAddresses(ex.ToString());
 
     private static string Cut(string text) => text.Length <= MaxText ? text : text[..MaxText] + "…";
 

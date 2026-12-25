@@ -44,7 +44,7 @@ internal sealed class BackdoorLogsController(InMemoryLogSink logSink) : Controll
             Timestamp = e.Timestamp.UtcDateTime,
             Level = e.Level.ToString(),
             Message = e.RenderMessage(),
-            Exception = e.Exception?.ToString(),
+            Exception = e.Exception is { } ex ? PiiRedactionEnricher.MaskAddresses(ex.ToString()) : null,
             UserId = CurrentUserEnricher.ExtractFromEvent(e),
         });
 

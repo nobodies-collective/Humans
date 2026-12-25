@@ -77,6 +77,26 @@ public class LogsToolTests
         rows.Select(r => r.Message).Should().BeEquivalentTo("Sync failed for \"Kitchen\"", "Sync failed for \"Gate\"");
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public void List_AddressInError_IsMasked(bool whole)
+    {
+        Emit(LogEventLevel.Error, "Mail bounced", 0, new InvalidOperationException("No mailbox nova@example.org"));
+        var tool = new LogsTool(_sink);
+        var at = tool.List().Groups.Single().Last;
+
+        tool.List(at: whole ? at : null).Groups.Single().Error.Should().Contain("no***@example.org").And.NotContain("nova@");
+    }
+
+    [HumansFact]
+    public void List_SearchForAddress_FindsNothing()
+    {
+        Emit(LogEventLevel.Error, "Mail bounced", 0, new InvalidOperationException("No mailbox nova@example.org"));
+
+        new LogsTool(_sink).List(search: "nova@example.org").Groups.Should().BeEmpty();
+    }
+
     private void Emit(LogEventLevel level, string template, int second, Exception? error = null) =>
         _sink.Emit(new LogEvent(DateTimeOffset.UtcNow.AddSeconds(second), level, error,
             new MessageTemplateParser().Parse(template),
