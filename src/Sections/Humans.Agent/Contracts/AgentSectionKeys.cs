@@ -25,7 +25,7 @@ public static class AgentSectionKeys
         ["Campaigns"] = "Distribute codes to eligible humans and follow delivery.",
         ["Google"] = "Understand Workspace accounts, Groups and shared drive access.",
         ["Events"] = "Submit, browse and manage events in the programme.",
-        ["Guide"] = "Find walkthroughs and answers to common questions.",
+        ["Guide"] = "Learn who can read which part of the in-app handbook; it holds no answers itself.",
         ["Store"] = "Order camp supplies and track payments and invoices.",
         ["Scanner"] = "Read barcodes and look up tickets without checking anyone in.",
         ["Gate"] = "Check tickets at the gate and record entry.",
