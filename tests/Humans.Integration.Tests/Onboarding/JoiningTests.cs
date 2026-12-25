@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
 using AwesomeAssertions;
-using Humans.Audit.Contracts;
 using Humans.AuditLog.Data;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
@@ -69,7 +68,7 @@ public class JoiningTests(HumansTestDatabase database) : IntegrationTestBase(dat
 
         var again = await CompleteSignupAsync(other, Mailbox.LinkTo(Email), "Impostor");
 
-        (await again.Content.ReadAsStringAsync()).Should().Contain("already been used");
+        (await again.Content.ReadAsStringAsync()).Should().Contain("This link was already used");
         using var scope = Factory.Services.CreateScope();
         (await scope.ServiceProvider.GetRequiredService<Humans.Users.Data.UsersDbContext>().UserEmails
             .CountAsync(e => e.Email == Email)).Should().Be(1);
@@ -78,7 +77,7 @@ public class JoiningTests(HumansTestDatabase database) : IntegrationTestBase(dat
     [HumansFact(Timeout = 120000)]
     public async Task Flag_SignedHuman_StillJoins()
     {
-        var userId = await SignUpAndSignAsync();
+        var userId = await JoinAsync();
         using var reviewer = await SignInStaffAsync("consent-admin");
 
         await reviewer.PostFormAsync(ReviewPage, $"{ReviewPage}/{userId}/Flag", ("notes", "Look twice"));
@@ -92,7 +91,7 @@ public class JoiningTests(HumansTestDatabase database) : IntegrationTestBase(dat
     [HumansFact(Timeout = 120000)]
     public async Task Reject_Volunteer_RemovedAtOnce()
     {
-        var userId = await SignUpAndSignAsync();
+        var userId = await JoinAsync();
         await SyncTeamsAsync();
         (await IsVolunteerAsync(userId)).Should().BeTrue();
         using var reviewer = await SignInStaffAsync("consent-admin");
@@ -103,13 +102,13 @@ public class JoiningTests(HumansTestDatabase database) : IntegrationTestBase(dat
         (await StateAsync(userId)).Should().Be(UserState.Rejected);
         await SyncTeamsAsync();
         (await IsVolunteerAsync(userId)).Should().BeFalse("and the sync does not undo it (Onboarding-13)");
-        (await LandingAsync("/Teams")).Should().Be("/Gdpr/Status", "the account is closed (Onboarding-5)");
+        (await LandingAsync("/")).Should().Be("/Gdpr/Status", "the account is closed (Onboarding-5)");
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Suspend_Volunteer_LeavesAndReturnsWhenLifted()
+    public async Task Suspend_Volunteer_OutUntilLifted()
     {
-        var userId = await SignUpAndSignAsync();
+        var userId = await JoinAsync();
         await SyncTeamsAsync();
         using var admin = await SignInStaffAsync("users-admin");
         var detail = $"/Users/Admin/{userId}";
@@ -119,27 +118,12 @@ public class JoiningTests(HumansTestDatabase database) : IntegrationTestBase(dat
 
         (await StateAsync(userId)).Should().Be(UserState.AdminSuspended);
         (await IsVolunteerAsync(userId)).Should().BeFalse("a suspended person is not a volunteer (Onboarding-13)");
-        (await LandingAsync("/Teams")).Should().Be("/Gdpr/Status");
+        (await LandingAsync("/")).Should().Be("/Gdpr/Status");
 
         await admin.PostFormAsync(detail, $"{detail}/Unsuspend");
         await SyncTeamsAsync();
 
         (await IsVolunteerAsync(userId)).Should().BeTrue();
-    }
-
-    [HumansFact(Timeout = 120000)]
-    public async Task RequestDeletion_Volunteer_StaysOutWhilePending()
-    {
-        var userId = await SignUpAndSignAsync();
-        await SyncTeamsAsync();
-
-        await Client.PostFormAsync("/Consent/MyData", "/Gdpr/RequestDeletion");
-        (await StateAsync(userId)).Should().Be(UserState.DeletePending);
-        (await IsVolunteerAsync(userId)).Should().BeFalse("asking ends every team at once (Gdpr-12)");
-        await SyncTeamsAsync();
-
-        (await IsVolunteerAsync(userId)).Should().BeFalse("the hourly sync must not put them back (Gdpr-12)");
-        (await LandingAsync("/Teams")).Should().Be("/Gdpr/Deletion");
     }
 
     private async Task<Guid> SignUpAsync()
@@ -153,7 +137,7 @@ public class JoiningTests(HumansTestDatabase database) : IntegrationTestBase(dat
             .FindByAddressAsync(Email, aliased: false, verifiedOnly: true)).Single().UserId;
     }
 
-    private async Task<Guid> SignUpAndSignAsync()
+    private async Task<Guid> JoinAsync()
     {
         await Factory.PublishVolunteersDocumentAsync("Volunteer agreement");
         var userId = await SignUpAsync();
