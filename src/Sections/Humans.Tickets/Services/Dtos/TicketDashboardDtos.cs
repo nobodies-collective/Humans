@@ -1,5 +1,6 @@
 using Humans.Governance.Contracts;
 using System.Text.Json.Serialization;
+using JetBrains.Annotations;
 using NodaTime;
 using Humans.Tickets.Contracts;
 
@@ -34,6 +35,7 @@ internal sealed class FeeBreakdownByMethod
     public decimal EffectiveRate { get; init; }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class DailySales
 {
     public string Date { get; init; } = string.Empty;
