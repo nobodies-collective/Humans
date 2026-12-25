@@ -83,7 +83,6 @@
   <data name="Preapprovals_Notice_Issued" xml:space="preserve"><value>Tienes una preaprobación</value></data>
   <data name="Preapprovals_Notice_Released" xml:space="preserve"><value>Tu preaprobación vuelve a estar abierta</value></data>
   <data name="Preapprovals_Notice_DeadlineChanged" xml:space="preserve"><value>Ha cambiado el plazo de tu preaprobación</value></data>
-  <data name="Preapprovals_Notice_Reminder" xml:space="preserve"><value>Presenta pronto tu informe de gastos</value></data>
   <data name="Preapprovals_Notice_Declined" xml:space="preserve"><value>Tu solicitud ha sido rechazada</value></data>
   <data name="Preapprovals_Notice_Revoked" xml:space="preserve"><value>Tu preaprobación ha sido revocada</value></data>
   <data name="Preapprovals_Notice_AmountChanged" xml:space="preserve"><value>Ha cambiado el importe de tu preaprobación</value></data>

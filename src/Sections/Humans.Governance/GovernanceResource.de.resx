@@ -362,12 +362,6 @@
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Geschlossen {0}</value>
   </data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve">
-    <value>Du stehst auf der offiziellen Wählerliste.</value>
-  </data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve">
-    <value>Du stehst auf der indikativen Wählerliste.</value>
-  </data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve">
     <value>Nicht auf der Wählerliste</value>
   </data>

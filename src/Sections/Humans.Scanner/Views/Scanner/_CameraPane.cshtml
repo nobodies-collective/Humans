@@ -4,11 +4,11 @@
         <div class="d-flex gap-2 mb-3">
             <button type="button" class="btn btn-primary" id="scanner-start">
                 <i class="fa-solid fa-play me-1" aria-hidden="true"></i>
-                @Localizer["Scanner_Barcode_Scan"]
+                Scan
             </button>
             <button type="button" class="btn btn-outline-secondary" id="scanner-stop" disabled>
                 <i class="fa-solid fa-stop me-1" aria-hidden="true"></i>
-                @Localizer["Scanner_Barcode_Stop"]
+                Stop
             </button>
         </div>
 
@@ -19,7 +19,7 @@
                    class="object-fit-cover rounded border"
                    playsinline
                    muted
-                   aria-label="@Localizer["Scanner_Barcode_VideoAria"]"></video>
+                   aria-label="Live camera preview"></video>
         </div>
 
         <div id="scanner-error" class="alert alert-danger mt-3 d-none" role="alert"></div>
