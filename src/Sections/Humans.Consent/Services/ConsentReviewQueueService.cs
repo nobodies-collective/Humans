@@ -10,6 +10,7 @@ internal sealed class ConsentReviewQueueService(
     ConsentReviewService consentWrite,
     ConsentCaller consentCaller,
     HoldListService holdList,
+    NameCheckService nameCheck,
     ILogger<ConsentReviewQueueService> logger) : IConsentReviewQueueService
 {
     public async Task<ReviewQueueData> GetReviewQueueAsync(CancellationToken ct = default)
@@ -28,33 +29,46 @@ internal sealed class ConsentReviewQueueService(
             consentProgress[userId] = await consentService.GetConsentProgressAsync(userId, ct);
         }
 
+        var marks = await GetNameMarksAsync([.. flagged, .. pending], ct);
+
+        return new ReviewQueueData(SuspiciousFirst(pending), SuspiciousFirst(flagged), consentProgress, marks);
+
+        List<UserInfo> SuspiciousFirst(List<UserInfo> rows) =>
+            [.. rows.OrderBy(u => marks.GetValueOrDefault(u.Id)?.Concern switch { null => 2, NameConcern.AiHint => 1, _ => 0 })];
+    }
+
+    /// <summary>The fixed rules first; the model's hint only where they are silent.</summary>
+    private async Task<Dictionary<Guid, NameMark>> GetNameMarksAsync(
+        IReadOnlyCollection<UserInfo> people, CancellationToken ct)
+    {
         var screen = await holdList.GetScreenAsync(ct);
-        var concerns = new Dictionary<Guid, NameConcern>();
-        foreach (var user in flagged.Concat(pending))
+        var reasons = await nameCheck.GetReasonsAsync(people, ct);
+        var marks = new Dictionary<Guid, NameMark>();
+        foreach (var person in people)
         {
-            if (screen.Check(user.FirstName, user.LastName) is { } concern)
-                concerns[user.Id] = concern;
+            if (screen.Check(person.FirstName, person.LastName) is { } concern)
+                marks[person.Id] = new NameMark(concern);
+            else if (reasons.TryGetValue(person.Id, out var reason))
+                marks[person.Id] = new NameMark(NameConcern.AiHint, reason);
         }
-
-        return new ReviewQueueData(SuspiciousFirst(pending), SuspiciousFirst(flagged), consentProgress, concerns);
-
-        List<UserInfo> SuspiciousFirst(List<UserInfo> rows) => [.. rows.OrderByDescending(u => concerns.ContainsKey(u.Id))];
+        return marks;
     }
 
     public async Task<IReadOnlyList<NameCheckRow>> GetNameCheckAsync(CancellationToken ct = default)
     {
-        var screen = await holdList.GetScreenAsync(ct);
         var reviews = await consentService.GetConsentReviewsAsync(ct);
-        var rows = new List<NameCheckRow>();
-        foreach (var user in await userService.GetAllUserInfosAsync(ct))
-        {
-            if (!user.IsActive || user.IsFake || screen.Check(user.FirstName, user.LastName) is not { } concern)
-                continue;
-            rows.Add(new NameCheckRow(user.Id, user.FullName, concern,
-                reviews.GetValueOrDefault(user.Id)?.Status, user.Profile!.CreatedAt));
-        }
+        var people = (await userService.GetAllUserInfosAsync(ct)).Where(u => u.IsActive && !u.IsFake).ToList();
+        var marks = await GetNameMarksAsync(people, ct);
 
-        return [.. rows.OrderBy(r => r.Concern).ThenByDescending(r => r.JoinedAt)];
+        return
+        [
+            .. people
+                .Where(u => marks.ContainsKey(u.Id))
+                .Select(u => new NameCheckRow(u.Id, u.FullName, marks[u.Id],
+                    reviews.GetValueOrDefault(u.Id)?.Status, u.Profile!.CreatedAt))
+                .OrderBy(r => r.Mark.Concern)
+                .ThenByDescending(r => r.JoinedAt),
+        ];
     }
 
     // Bulk clear's eligibility is defined as "a row in the queue", so it partitions here too and the two can't
@@ -96,7 +110,7 @@ internal sealed class ConsentReviewQueueService(
                 review.Status,
                 review.Notes,
                 profile.CreatedAt,
-                (await holdList.GetScreenAsync(ct)).Check(info.FirstName, info.LastName)),
+                (await GetNameMarksAsync([info], ct)).GetValueOrDefault(info.Id)),
             progress.SignedCount,
             progress.RequiredCount);
     }

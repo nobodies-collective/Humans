@@ -1,7 +1,6 @@
 using Humans.Base.Constants;
 using Humans.Camps.Contracts;
 using Humans.Email.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
@@ -13,9 +12,8 @@ namespace Humans.Debug.Services;
 
 internal sealed record CommunityEvent(
     EventSettingsInfo Settings,
-    IReadOnlyList<EventParticipationInfo> Participation,
-    IReadOnlyList<TicketOrderInfo> Orders,
     IReadOnlyDictionary<Guid, ShiftUserSummary> Shifts,
+    IReadOnlySet<Guid> OnTasks,
     IReadOnlyList<CampInfo> Camps);
 
 internal sealed record CommunityGroup(
@@ -31,7 +29,7 @@ internal sealed record RosterBreakdown(string Label, IReadOnlyList<RosterSlice> 
 internal sealed record UserSetMembership(
     string? EventName, CommunityGroup Accounts, CommunityGroup Roster, CommunityGroup Contacts,
     CommunityGroup Open, IReadOnlyList<CommunityGroup> Groups, IReadOnlyList<RosterBreakdown> Breakdowns,
-    IReadOnlyList<RosterSlice> Languages, int ShiftOnly, int Barrios, int BarriosWithShifts,
+    IReadOnlyList<RosterSlice> Languages, int Helping, int Barrios, int BarriosWithShifts,
     LocalDate Today, int[] AccountsByDay, int[] OrdersByDay);
 
 internal static class UserSetMembershipCalculator
@@ -40,9 +38,10 @@ internal static class UserSetMembershipCalculator
     private sealed record Person(
         UserInfo User, bool Volunteer, bool OnTeam, bool Contact, bool OptedIn, bool Recent,
         bool Holder, bool Buyer, bool Declined, bool KnownAbsent, bool Confirmed, bool Pending,
-        bool InBarrio)
+        bool InBarrio, bool OnTask, bool EverTicketed)
     {
         public bool SignedUp => Confirmed || Pending;
+        public bool Helping => SignedUp || OnTask;
         public bool Committed => Holder || SignedUp;
         public bool Open => Contact && !Committed && !KnownAbsent && !Buyer;
     }
@@ -50,8 +49,9 @@ internal static class UserSetMembershipCalculator
     public static UserSetMembership Build(
         IReadOnlyCollection<UserInfo> users,
         IReadOnlyDictionary<Guid, TeamInfo> teams,
-        IReadOnlyDictionary<Guid, MembershipTier> tiers,
         IReadOnlyDictionary<Guid, CommunicationPreferenceSnapshot> marketing,
+        IReadOnlyList<EventParticipationInfo> participation,
+        IReadOnlyList<TicketOrderInfo> orders,
         CommunityEvent? current,
         Instant now)
     {
@@ -59,11 +59,14 @@ internal static class UserSetMembershipCalculator
             .Select(m => m.UserId).ToHashSet() ?? [];
         var teamsByPerson = teams.Values.Where(t => t.IsActive && !t.IsSystemTeam)
             .SelectMany(t => t.Members).Select(m => m.UserId).ToHashSet();
-        var orders = current?.Orders.Where(o => o.IsCurrentEvent && o.PaymentStatus == TicketPaymentStatus.Paid).ToList() ?? [];
-        var buyers = orders.Where(o => o.TotalAmount > 0 && o.MatchedUserId.HasValue)
+        var paid = orders.Where(o => o.PaymentStatus == TicketPaymentStatus.Paid).ToList();
+        var everTicketed = participation.Where(p => p.HasTicket).Select(p => p.UserId)
+            .Concat(paid.Select(o => o.MatchedUserId).OfType<Guid>()).ToHashSet();
+        var currentOrders = current is null ? [] : paid.Where(o => o.IsCurrentEvent).ToList();
+        var buyers = currentOrders.Where(o => o.TotalAmount > 0 && o.MatchedUserId.HasValue)
             .Select(o => o.MatchedUserId!.Value).ToHashSet();
-        var participation = current?.Participation.Where(p => p.EventSettingsId == current.Settings.Id)
-            .ToLookup(p => p.UserId);
+        var currentParticipation = participation
+            .Where(p => current is not null && p.EventSettingsId == current.Settings.Id).ToLookup(p => p.UserId);
         var barrios = current?.Camps.Select(c => c.GetSeasonForEvent(current.Settings.Id))
             .OfType<CampSeasonInfo>().Where(s => s.IsPublic).Select(s => s.ActiveMembers).ToList() ?? [];
         var inBarrio = barrios.SelectMany(m => m).Select(m => m.UserId).ToHashSet();
@@ -71,7 +74,7 @@ internal static class UserSetMembershipCalculator
         var people = new List<Person>();
         foreach (var u in users.Where(u => !u.IsFake && !u.IsTombstone && !u.IsDeletionPending && u.State != UserState.DeletePending))
         {
-            var records = participation?[u.Id] ?? [];
+            var records = currentParticipation[u.Id];
             var shifts = current?.Shifts.GetValueOrDefault(u.Id)?.Signups
                 .Where(s => s.EventSettingsId == current.Settings.Id).ToList() ?? [];
             var confirmed = shifts.Any(s => s.Status == SignupStatus.Confirmed);
@@ -89,7 +92,9 @@ internal static class UserSetMembershipCalculator
                 KnownAbsent: absent,
                 Confirmed: confirmed,
                 Pending: !confirmed && shifts.Any(s => s.Status == SignupStatus.Pending),
-                InBarrio: inBarrio.Contains(u.Id)));
+                InBarrio: inBarrio.Contains(u.Id),
+                OnTask: current?.OnTasks.Contains(u.Id) ?? false,
+                EverTicketed: everTicketed.Contains(u.Id) || u.ContactSource == ContactSource.TicketTailor));
         }
 
         var volunteers = people.Where(p => p.Volunteer).ToList();
@@ -112,13 +117,12 @@ internal static class UserSetMembershipCalculator
             groups.Add(open);
         }
         groups.Add(Summarize("New accounts · 28 days", people.Where(p => p.User.CreatedAt >= start && p.User.CreatedAt < end)));
-        var shiftOnly = volunteers.Count(p => p.SignedUp && !p.OnTeam);
         return new UserSetMembership(current?.Settings.EventName, Summarize("All accounts", people),
-            roster, contacts, open, groups, Breakdowns(volunteers, tiers, current is not null, now),
+            roster, contacts, open, groups, Breakdowns(people, current is not null),
             [.. volunteers.GroupBy(p => p.User.PreferredLanguage, StringComparer.Ordinal)
                 .Select(g => new RosterSlice(g.Key, g.Count())).OrderByDescending(l => l.Count)],
-            shiftOnly, barrios.Count, barrios.Count(members => members.Any(m => confirmedIds.Contains(m.UserId))),
-            today, Daily(people.Select(p => p.User.CreatedAt), start), Daily(orders.Select(o => o.PurchasedAt), start));
+            people.Count(p => p.Helping), barrios.Count, barrios.Count(members => members.Any(m => confirmedIds.Contains(m.UserId))),
+            today, Daily(people.Select(p => p.User.CreatedAt), start), Daily(currentOrders.Select(o => o.PurchasedAt), start));
     }
 
     private static int[] Daily(IEnumerable<Instant> dates, Instant start)
@@ -142,38 +146,27 @@ internal static class UserSetMembershipCalculator
             people.Count(p => p.Declined), people.Count(p => p.Committed), people.Count(p => p.OptedIn));
     }
 
-    private static List<RosterBreakdown> Breakdowns(
-        List<Person> people, IReadOnlyDictionary<Guid, MembershipTier> tiers, bool inSeason, Instant now)
+    // Every person lands in exactly one slice of a breakdown; the last slice is the one to shrink.
+    private static List<RosterBreakdown> Breakdowns(List<Person> people, bool inSeason)
     {
-        var week = now - Duration.FromDays(7);
         RosterSlice Slice(string label, Func<Person, bool> predicate) => new(label, people.Count(predicate));
-        var breakdowns = new List<RosterBreakdown>();
-        if (inSeason)
-        {
-            breakdowns.Add(new("Teams and shifts", [
-                Slice("Team and shift", p => p.OnTeam && p.SignedUp),
-                Slice("Shift only", p => !p.OnTeam && p.SignedUp),
-                Slice("Team only", p => p.OnTeam && !p.SignedUp),
-                Slice("Neither", p => !p.OnTeam && !p.SignedUp)]));
-            breakdowns.Add(new("Event attendance", [
-                Slice("Ticket or arrival", p => p.Holder),
-                Slice("Said they aren’t coming", p => !p.Holder && p.Declined),
-                Slice("Other recorded absence", p => !p.Holder && p.KnownAbsent && !p.Declined),
-                Slice("Unknown", p => !p.Holder && !p.KnownAbsent)]));
-        }
-        else
-        {
-            breakdowns.Add(new("Teams", [Slice("On a team", p => p.OnTeam), Slice("Outside teams", p => !p.OnTeam)]));
-        }
-        breakdowns.Add(new("Membership tiers", [
-            Slice("Volunteer tier", p => tiers.GetValueOrDefault(p.User.Id) == MembershipTier.Volunteer),
-            Slice("Colaborador", p => tiers.GetValueOrDefault(p.User.Id) == MembershipTier.Colaborador),
-            Slice("Asociado", p => tiers.GetValueOrDefault(p.User.Id) == MembershipTier.Asociado)]));
-        breakdowns.Add(new("Last sign-in", [
-            Slice("Last 7 days", p => p.User.LastSignInAt >= week),
-            Slice("8–30 days ago", p => p.Recent && p.User.LastSignInAt < week),
-            Slice("Over 30 days ago", p => !p.Recent && p.User.LastSignInAt.HasValue),
-            Slice("No sign-in recorded", p => !p.User.LastSignInAt.HasValue)]));
-        return breakdowns;
+        bool Bare(Person p) => p.User.State == UserState.Bare;
+        bool MailingList(Person p) => p.User.ContactSource == ContactSource.MailerLite;
+        var accountType = new RosterBreakdown("Account type", [
+            Slice("Full users", p => p.User.State == UserState.Active),
+            Slice("Ticket, no profile yet", p => Bare(p) && p.EverTicketed),
+            Slice("Mailing list only", p => Bare(p) && !p.EverTicketed && MailingList(p)),
+            Slice("Suspended or rejected", p => p.User.State is UserState.Suspended or UserState.AdminSuspended or UserState.Rejected),
+            Slice("Unfinished signup", p => Bare(p) && !p.EverTicketed && !MailingList(p))]);
+        if (!inSeason)
+            return [accountType];
+
+        return [accountType, new("Participation", [
+            Slice("Shift and task", p => p.SignedUp && p.OnTask),
+            Slice("Shift, no task", p => p.SignedUp && !p.OnTask),
+            Slice("Task, no shift", p => !p.SignedUp && p.OnTask),
+            Slice("Team only", p => !p.Helping && p.OnTeam),
+            Slice("Ticket only", p => !p.Helping && !p.OnTeam && p.Holder),
+            Slice("None of these", p => !p.Helping && !p.OnTeam && !p.Holder)])];
     }
 }

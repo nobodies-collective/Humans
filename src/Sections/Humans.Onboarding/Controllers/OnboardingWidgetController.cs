@@ -1,4 +1,5 @@
 using Humans.Base.Attributes;
+using Humans.Base;
 using Humans.Base.Controllers;
 using Humans.Users.Contracts;
 using Humans.Settings.Contracts;
@@ -24,6 +25,7 @@ internal sealed class OnboardingWidgetController(
     ISettingsService settingsService,
     IOnboardingService onboardingService,
     IStringLocalizer<OnboardingResource> localizer,
+    IStringLocalizer<SharedResource> sharedLocalizer,
     ILogger<OnboardingWidgetController> logger) : HumansControllerBase(userService)
 {
     private readonly IUserService _userService = userService;
@@ -77,7 +79,10 @@ internal sealed class OnboardingWidgetController(
         var save = await profileEditorService.SaveProfileAsync(userId, request);
         if (!save.Succeeded)
         {
-            ModelState.AddModelError(string.Empty, localizer["Onboarding_ProfileSaveFailed"]);
+            if (save.ErrorKey is LegalNameRule.TooShortErrorKey)
+                ModelState.AddModelError(save.ErrorField!, sharedLocalizer[save.ErrorKey]);
+            else
+                ModelState.AddModelError(string.Empty, localizer["Onboarding_ProfileSaveFailed"]);
             return View(vm);
         }
         await onboardingService.ProfileSavedAsync(userId);

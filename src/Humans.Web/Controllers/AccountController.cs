@@ -254,16 +254,7 @@ public class AccountController(
             return SignInLinkError(check.Failure);
         }
 
-        foreach (var (value, field, label) in new[]
-        {
-            (burnerName, nameof(burnerName), "CompleteSignup_BurnerNameLabel"),
-            (firstName, nameof(firstName), "CompleteSignup_FirstNameLabel"),
-            (lastName, nameof(lastName), "CompleteSignup_LastNameLabel"),
-        })
-        {
-            if (value?.Trim().Length > 256)
-                ModelState.AddModelError(field, localizer["Validation_MaxLength", localizer[label].Value, 256]);
-        }
+        ValidateNameLengths(burnerName, firstName, lastName);
         if (string.IsNullOrWhiteSpace(burnerName) ||
             string.IsNullOrWhiteSpace(firstName) ||
             string.IsNullOrWhiteSpace(lastName))
@@ -330,6 +321,22 @@ public class AccountController(
         signInMethods.RecordSignInLink();
 
         return RedirectToLocal(returnUrl);
+    }
+
+    private void ValidateNameLengths(string burnerName, string firstName, string lastName)
+    {
+        foreach (var (value, field, label) in new[]
+        {
+            (burnerName, nameof(burnerName), "CompleteSignup_BurnerNameLabel"),
+            (firstName, nameof(firstName), "CompleteSignup_FirstNameLabel"),
+            (lastName, nameof(lastName), "CompleteSignup_LastNameLabel"),
+        })
+        {
+            if (value?.Trim().Length > 256)
+                ModelState.AddModelError(field, localizer["Validation_MaxLength", localizer[label].Value, 256]);
+            else if (!string.Equals(field, nameof(burnerName), StringComparison.Ordinal) && LegalNameRule.IsTooShort(value))
+                ModelState.AddModelError(field, $"{localizer[label].Value}: {localizer[LegalNameRule.TooShortErrorKey].Value}");
+        }
     }
 
     /// <summary>Signs in the account signup just provisioned; returns the error page's reason when that fails.</summary>
