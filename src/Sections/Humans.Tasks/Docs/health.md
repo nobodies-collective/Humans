@@ -73,7 +73,7 @@ Section.cs                 DI, the TasksAdmin role, the Tasks.Manage permission,
 - Blocked needs a note and leaving blocked clears it — `TaskService.SetStatusAsync`,
   `TaskServiceTests.SetStatus_BlockedNeedsANoteAndLeavingBlockedClearsIt`.
 - No task waits on itself and no circle of waits is stored — `TaskService.Reaches`,
-  `TaskBulkLoadTests.Dependencies_ACircleIsRefusedOnceAndNamesItsTasks`,
+  `TaskBulkLoadTests.Load_DependencyCircle_IsOneProblemNamingItsTasks`,
   `TaskServiceTests.Dependencies_RefuseSelfDuplicateAndCircles`.
 - A person is on a task at most once; only confirmed people fill slots; a claim on a full, done or
   cancelled task is refused, while approving and assigning may overfill — `TaskService.ClaimAsync`,
