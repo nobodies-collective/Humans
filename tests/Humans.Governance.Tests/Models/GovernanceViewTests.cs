@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Resources;
 using System.Text.Encodings.Web;
+using AngleSharp.Html.Parser;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Base.Extensions;
 using Humans.Base.ViewComponents;
 using Humans.Governance.Domain;
 using Humans.Governance.Data;
+using Humans.Governance.Models;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.Contracts;
@@ -132,6 +134,32 @@ public sealed class GovernanceViewTests
         html.Should().Contain(Text("Governance_Votes_RoundsHeading"))
             .And.Contain(Encode(Text("Governance_Votes_WinnerLabel", "Ana")))
             .And.NotContain(Text("Governance_Votes_HowCountedHeading"));
+    }
+
+    [HumansFact]
+    public async Task Ballot_StoredRanking_SelectsEachRank()
+    {
+        using var culture = new CultureScope("en");
+        var vote = RankedResults(new AssemblyVoteResult(new AssemblyVoteAudienceResult(0, 0, null, null, null, AssemblyVoteVerdict.Failed, []),
+            null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)), null).Vote;
+        var ballot = new AssemblyVoteDetailViewModel
+        {
+            Vote = vote,
+            RankedOptions =
+            [
+                new() { OptionKey = "ana", Label = "Ana", Selection = 2 },
+                new() { OptionKey = "ben", Label = "Ben", Selection = 1 },
+                new() { OptionKey = "cat", Label = "Cat" },
+            ],
+        };
+
+        var html = await RenderAsync("/Views/Governance/Votes/_Ballot.cshtml",
+            new AssemblyBallotFormModel(ballot, "Save"), Substitute.For<IUserService>());
+
+        var page = await new HtmlParser().ParseDocumentAsync(html);
+        page.QuerySelectorAll("#rank-fallback select").Select(select => string.Join('|', select.QuerySelectorAll("option")
+                .Select(option => option.GetAttribute("value") + (option.HasAttribute("selected") ? "*" : ""))))
+            .Should().Equal("|1|2*|3", "|1*|2|3", "|1|2|3");
     }
 
     private static AssemblyVoteResultsView RankedResults(AssemblyVoteResult result, AssemblyElections? elections)
