@@ -8,7 +8,8 @@ namespace Humans.Expenses.Services.Demo;
 
 /// <summary>
 /// Six claims by cast members: a draft, one sent back by its coordinator, two waiting for review, one endorsed and one
-/// withdrawn. Each has one receipt line with a small demo receipt file, so every claim can be submitted. Books to an active expense
+/// withdrawn. Two more are filed against pre-approvals from Preapprovals' story, one asking more than its pre-approval
+/// covers; that story later takes back the other's. Each has one receipt line with a small demo receipt file, so every claim can be submitted. Books to an active expense
 /// account from the Holded mirror, a budget category of the active year when there is one; with none, the report says
 /// so and nothing is made. Submitters without an IBAN get a test one. The admin who started the run reviews.
 /// </summary>
@@ -25,6 +26,9 @@ internal sealed class ExpensesDemoStory(
 {
     private const string ReportKeyPrefix = "expenses:report:";
 
+    // Preapprovals' story keys its grants this way.
+    private const string GrantKeyPrefix = "preapprovals:grant:";
+
     private static readonly DemoStoryKey StoryKey = new("expenses");
 
     // A published example IBAN with a valid checksum.
@@ -40,11 +44,13 @@ internal sealed class ExpensesDemoStory(
         new("submitted-meals", 34, Target.Submitted, "Gate training day", new("Lunch for the trainers", 64.20m)),
         new("endorsed", 36, Target.Endorsed, "Strike crew transport", new("Minibus hire", 210.00m)),
         new("withdrawn", 38, Target.Withdrawn, "Supplier visit", new("Train Madrid to Fraga", 88.30m)),
+        new("preapproved-over", 56, Target.Submitted, "Travel to the build", new("Train Bilbao to Zaragoza, return", 274.60m), "travel-claimed"),
+        new("preapproval-revoked", 68, Target.Submitted, "Mirror maze", new("Mirrors and frames", 480.00m), "art-mirror-maze"),
     ];
 
     public DemoStoryKey Key => StoryKey;
 
-    public IReadOnlyList<DemoStoryKey> After => [DemoCast.StoryKey];
+    public IReadOnlyList<DemoStoryKey> After => [DemoCast.StoryKey, new("preapprovals")];
 
     public async Task TellAsync(IDemoWorld world, CancellationToken ct)
     {
@@ -61,21 +67,25 @@ internal sealed class ExpensesDemoStory(
         }
 
         var crowd = await world.MadeAsync(DemoCast.HumanKeyPrefix, ct);
+        var grants = await world.MadeAsync(GrantKeyPrefix, ct);
         var existing = (await reports.GetAllAsync(ct)).Select(r => r.Id).ToHashSet();
         foreach (var spec in Claims)
         {
             if (!crowd.TryGetValue(DemoCast.HumanKey(spec.Human), out var submitter))
                 continue;
+            Guid? grantId = spec.Grant is { } slug && grants.TryGetValue(GrantKeyPrefix + slug, out var id) ? id : null;
+            if (spec.Grant is not null && grantId is null)
+                continue;
 
             var reportId = await world.EnsureAsync(
                 ReportKeyPrefix + spec.Slug,
-                (id, _) => Task.FromResult(existing.Contains(id)),
-                async (_, token) => await CreateAsync(spec, submitter, account, world.ActorUserId, token),
+                (made, _) => Task.FromResult(existing.Contains(made)),
+                async (_, token) => await CreateAsync(spec, submitter, account, grantId, world.ActorUserId, token),
                 ct);
             await SettleAsync(spec, reportId, submitter, world.ActorUserId, ct);
         }
 
-        world.Report("expenses: six demo claims, none approved.");
+        world.Report("expenses: demo claims made, none approved.");
     }
 
     public async Task RetireAsync(IDemoWorld world, CancellationToken ct)
@@ -121,9 +131,10 @@ internal sealed class ExpensesDemoStory(
         return null;
     }
 
-    private async Task<Guid> CreateAsync(ClaimSpec spec, Guid submitter, int account, Guid actorUserId, CancellationToken ct)
+    private async Task<Guid> CreateAsync(
+        ClaimSpec spec, Guid submitter, int account, Guid? grantId, Guid actorUserId, CancellationToken ct)
     {
-        var created = await reports.CreateDraftCoreAsync(submitter, actorUserId, account, spec.Subject, null, ct);
+        var created = await reports.CreateDraftCoreAsync(submitter, actorUserId, account, spec.Subject, grantId, ct);
         return created.ReportId
             ?? throw new InvalidOperationException($"Could not make demo claim '{spec.Slug}': {Describe(created.Error)}");
     }
@@ -192,5 +203,7 @@ internal sealed class ExpensesDemoStory(
 
     private sealed record DemoLine(string Description, decimal Amount);
 
-    private sealed record ClaimSpec(string Slug, int Human, Target Target, string Subject, DemoLine Line);
+    /// <summary><paramref name="Grant"/> names the pre-approval the claim is filed against.</summary>
+    private sealed record ClaimSpec(
+        string Slug, int Human, Target Target, string Subject, DemoLine Line, string? Grant = null);
 }

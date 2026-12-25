@@ -1,3 +1,4 @@
+using Humans.Base.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -10,6 +11,7 @@ using Humans.Preapprovals.Data;
 using Humans.Preapprovals.Domain;
 using Humans.Preapprovals.Jobs;
 using Humans.Preapprovals.Services;
+using Humans.Preapprovals.Services.Demo;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -17,8 +19,6 @@ using Humans.Notifications.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Preapprovals.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Preapprovals;
 
@@ -65,6 +65,12 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs, ISect
 
         services.AddScoped<PreapprovalsEmails>();
         services.AddScoped<IEmailPreviewContributor, PreapprovalsEmailPreviews>();
+
+        // Its writes check no permission, so Production cannot even resolve it.
+        if (DemoRegistration.IsDemoEnvironment(configuration))
+            services.AddScoped<PreapprovalSeeding>();
+        services.AddDemoStory<PreapprovalsDemoStory>(configuration);
+        services.AddDemoStory<HeldPreapprovalDemoStory>(configuration);
 
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {

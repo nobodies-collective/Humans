@@ -41,6 +41,11 @@ No repository. Shared by management and reminders; owns recipient resolution thr
 standing-notice completion through `INotificationAutoResolve`. Reuses
 `PreapprovalsEmails` and the existing `PreapprovalService` logging category.
 
+### PreapprovalSeeding (Scoped, non-production only)
+
+Repository: `IPreapprovalRepository`. The demo stories' writer: stores programs and grants with their past dates, and
+ends them at a reset. Calls `IAuditLogService` and nothing else, so nobody is emailed or notified.
+
 ### PreapprovalsEmails / PreapprovalsEmailPreviews (Scoped)
 
 No repository, no DB access, no cache. `PreapprovalsEmails` builds `EmailMessage` values from
