@@ -180,17 +180,14 @@ document.addEventListener('change', function (e) {
     if (other && box.checked === Boolean(box.dataset.view)) other.checked = box.checked;
 });
 
-// Clickable table rows: [data-href] goes there, a _Table row with a .Detail() row opens it
+// Clickable table rows via [data-href]
 document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (e.target.closest('a, button, input, select, textarea, label, summary, [role="button"], [role="link"], [contenteditable]')) return;
     var row = e.target.closest('tr[data-href]');
     if (row) {
         window.location = row.getAttribute('data-href');
-        return;
     }
-    row = e.target.closest('tr:has(+ tr[data-table-detail])');
-    if (row) row.querySelector('.table-detail-toggle button').click();
 });
 
 // Declarative client-side table sorting.

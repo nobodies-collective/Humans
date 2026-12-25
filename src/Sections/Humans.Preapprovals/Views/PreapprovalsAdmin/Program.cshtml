@@ -1,4 +1,3 @@
-@using System.Globalization
 @model AdminProgramViewModel
 @{
     var p = Model.Program;
@@ -6,91 +5,33 @@
     var fixedKind = p.Kind == ProgramKind.FixedPerPerson;
     var canCommit = p.Status == ProgramStatus.Open && !p.DeadlinePassed(Model.Today);
 
-    Func<GrantInfo, IHtmlContent> applicantCell =
-        @<text><vc:human user-id="@item.BeneficiaryUserId" layout="AvatarName" size="28" /></text>;
-    Func<GrantInfo, IHtmlContent> decideDetail = @<text>
-        <div class="d-flex flex-wrap align-items-end gap-5 py-3">
-            @if (canCommit)
-            {
-                <form method="post" asp-action="Approve" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-flex align-items-end gap-2">
-                    @if (!fixedKind)
-                    {
-                        <div>
-                            <label for="approve-amount-@item.Id" class="form-label">Amount</label>
-                            <input type="hidden" name="__Invariant" value="amount" />
-                            <div class="input-group input-group-sm">
-                                <input type="number" id="approve-amount-@item.Id" name="amount" step="0.01" min="0.01" class="form-control" value="@item.RequestedAmount?.ToString(CultureInfo.InvariantCulture)" />
-                                <span class="input-group-text">€</span>
-                            </div>
-                        </div>
-                    }
-                    <button type="submit" class="btn btn-sm btn-primary">Approve @(fixedKind ? p.PerPersonAmount!.Value.ToEuro() : "")</button>
-                </form>
-            }
-            <form method="post" asp-action="Decline" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-flex align-items-end gap-2"
-                  data-confirm="Decline this application for @item.MaxAmount.ToEuro()? They are told, and it cannot be undone.">
-                <div>
-                    <label for="decline-note-@item.Id" class="form-label">Reason (optional, they see it)</label>
-                    <input type="text" id="decline-note-@item.Id" name="note" class="form-control form-control-sm" size="40" maxlength="2000" />
-                </div>
-                <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
-            </form>
-        </div>
-    </text>;
-    var applicationsTable = TableModel.For(Model.Applications.ToList())
-        .Template("Who", applicantCell, o => o.Css("text-nowrap"))
-        .Column("Requested (€)", g => g.MaxAmount, o => o.Currency().End().HeaderCss("text-nowrap"))
-        .Column("Note", g => g.ApplicationNote, o => o.Css("small").NoSort())
-        .Column("Applied", g => g.CreatedAt, o => o.DateTime().Css("small text-muted"))
-        .Detail(g => Model.CanManage ? decideDetail(g) : null)
-        .Empty("No applications waiting. Members apply from the program page.")
-        .Css("align-middle")
-        .Build();
-
-    Func<GrantInfo, IHtmlContent> beneficiaryCell =
-        @<text><vc:human user-id="@item.BeneficiaryUserId" layout="AvatarName" size="28" /></text>;
+    @* Shrunk to the name, so a click beside it opens the grant like the rest of the row. *@
+    Func<GrantInfo, IHtmlContent> whoCell =
+        @<div class="d-inline-flex"><vc:human user-id="@item.BeneficiaryUserId" layout="AvatarName" size="28" /></div>;
+    Func<GrantInfo, IHtmlContent> forCell =
+        @<a href="#grant-@item.Id" class="d-inline-block align-middle text-truncate mw-540">@(item.Label ?? item.ApplicationNote ?? p.Name)</a>;
     Func<GrantInfo, IHtmlContent> statusCell = @<text>
         <status-badge value="@item.Status" />
         @if (item.DeadlinePassed(Model.Today))
         {
             <span class="badge bg-light text-dark border">deadline passed</span>
         }
-        @if (item.ExpenseReportId is { } reportId)
-        {
-            <a href="/Expenses/@reportId" class="small ms-1">report</a>
-        }
     </text>;
-    Func<GrantInfo, IHtmlContent> changeDetail = @<text>
-        <div class="d-flex flex-wrap align-items-end gap-5 py-3">
-            <form method="post" asp-action="Amount" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-flex align-items-end gap-2">
-                <div>
-                    <label for="grant-amount-@item.Id" class="form-label">Amount</label>
-                    <input type="hidden" name="__Invariant" value="amount" />
-                    <div class="input-group input-group-sm">
-                        <input type="number" id="grant-amount-@item.Id" name="amount" step="0.01" min="0.01" class="form-control" value="@item.MaxAmount.ToString(CultureInfo.InvariantCulture)" required />
-                        <span class="input-group-text">€</span>
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-sm btn-outline-primary">Change amount</button>
-            </form>
-            <form method="post" asp-action="Revoke" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-flex align-items-end gap-2"
-                  data-confirm="Revoke this pre-approval of @item.MaxAmount.ToEuro()? The amount stays on record as not claimed.">
-                <div>
-                    <label for="revoke-reason-@item.Id" class="form-label">Reason (optional, they see it)</label>
-                    <input type="text" id="revoke-reason-@item.Id" name="reason" class="form-control form-control-sm" size="40" maxlength="2000" />
-                </div>
-                <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
-            </form>
-        </div>
-    </text>;
+    var applicationsTable = TableModel.For(Model.Applications.ToList())
+        .Template("Who", whoCell)
+        .Template("For", forCell)
+        .Column("Requested (€)", g => g.MaxAmount, o => o.Currency().End().HeaderCss("text-nowrap"))
+        .Column("Applied", g => g.CreatedAt, o => o.Date())
+        .RowHref(g => $"#grant-{g.Id}")
+        .Empty("No applications waiting. Members apply from the program page.")
+        .Css("align-middle")
+        .Build();
     var grantsTable = TableModel.For(Model.Decided.ToList())
-        .Template("Who", beneficiaryCell)
-        .Column("Label", g => g.Label)
+        .Template("Who", whoCell)
+        .Template("For", forCell)
         .Column("Amount (€)", g => g.MaxAmount, o => o.Currency().End())
         .Template("Status", statusCell)
-        .Column("Decided", g => g.DecidedAt, o => o.DateTime().Css("small text-muted"))
-        .Human("By", g => g.DecidedByUserId ?? Guid.Empty, configure: o => o.Css("small text-muted"))
-        .Detail(g => Model.CanManage && !g.IsTerminal ? changeDetail(g) : null)
+        .RowHref(g => $"#grant-{g.Id}")
         .Empty("No grants yet. They appear once one is issued or an application is approved.")
         .RowData("status", g => g.Status.ToString())
         .Id("pre-grants")
@@ -155,7 +96,7 @@
 {
     <div class="row g-3 mb-4">
         <div class="col-lg-6">
-            <div class="card h-100">
+            <div class="card h-100 mb-0">
                 <div class="card-body">
                     <h2 class="h5 card-title">Issue a pre-approval</h2>
                     <form method="post" asp-action="Issue" asp-route-programId="@p.Id" class="d-flex flex-wrap align-items-end gap-3">
@@ -186,7 +127,7 @@
         @if (fixedKind)
         {
             <div class="col-lg-6">
-                <div class="card h-100">
+                <div class="card h-100 mb-0">
                     <div class="card-body">
                         <h2 class="h5 card-title">Issue to many</h2>
                         <p class="small text-muted">Add people one at a time, then issue @p.PerPersonAmount!.Value.ToEuro() to each. All or nothing.</p>
@@ -216,10 +157,6 @@ else if (!canCommit)
 {
     var applicationCount = Model.Applications.Count();
     <h2 class="h4 mt-4">Applications <span class="badge bg-warning text-dark">@applicationCount</span></h2>
-    @if (Model.CanManage)
-    {
-        <p class="small text-muted mb-2">Open a row to @(canCommit ? "approve or decline" : "decline") it.</p>
-    }
     <partial name="_Table" model="applicationsTable" />
 }
 
@@ -230,10 +167,6 @@ else if (!canCommit)
 }
 else
 {
-    if (Model.CanManage && Model.Decided.Any(g => !g.IsTerminal))
-    {
-        <p class="small text-muted mb-2">Open a row to change its amount or revoke it.</p>
-    }
     <div class="mb-2">
         <label for="pre-status-filter" class="small text-muted me-2">Status</label>
         <select class="form-select form-select-sm d-inline-block w-auto" id="pre-status-filter">
@@ -247,6 +180,11 @@ else
     <partial name="_Table" model="grantsTable" />
 }
 
+@foreach (var grant in p.Grants)
+{
+    <partial name="_Grant" model="(Model, grant)" />
+}
+
 @section Scripts {
 <script>
 (function () {
@@ -255,11 +193,27 @@ else
         filter.addEventListener('change', function () {
             var want = filter.value;
             document.querySelectorAll('#pre-grants tbody tr').forEach(function (row) {
-                var grant = row.hasAttribute('data-table-detail') ? row.previousElementSibling : row;
-                row.style.display = !want || grant.dataset.status === want ? '' : 'none';
+                row.style.display = !want || row.dataset.status === want ? '' : 'none';
             });
         });
     }
+
+    // A grant's rows link to its popup's id, so its address opens it too.
+    function openGrant() {
+        var popup = location.hash.startsWith('#grant-') && document.getElementById(location.hash.slice(1));
+        if (popup) bootstrap.Modal.getOrCreateInstance(popup).show();
+    }
+    window.addEventListener('hashchange', openGrant);
+    openGrant();
+    document.addEventListener('hidden.bs.modal', function (event) {
+        if ('#' + event.target.id !== location.hash) return;
+        history.replaceState(null, '', location.pathname + location.search);
+        event.target.querySelector('.show [data-grant-back]')?.click();
+    });
+    // The button that switches the popup's form is hidden with the old one, and Escape needs focus inside.
+    document.addEventListener('shown.bs.collapse', function (event) {
+        event.target.closest('.modal.show')?.querySelector('form.show').querySelector('textarea, input:not([type=hidden]), [type=submit]').focus();
+    });
 
     Humans.initHumanSelectionList({
         addId: 'pre-add-many', listId: 'pre-many-list',
