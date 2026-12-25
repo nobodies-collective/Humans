@@ -31,7 +31,7 @@
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel("Allocated (incl. VAT/IVA)", Model.AllocatedAmount.ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel("Planned", lineItemTotal.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel("Available", available.Describe(CultureInfo.InvariantCulture), Severity: available.Severity))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(available.IsIncome ? "Vs target" : "Available", available.Describe(CultureInfo.InvariantCulture), Severity: available.Severity))" />
 </div>
 
 <div class="card mb-4">

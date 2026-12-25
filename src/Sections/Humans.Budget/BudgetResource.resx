@@ -78,8 +78,9 @@
   <data name="Budget_Available" xml:space="preserve"><value>Available</value></data>
   <data name="Budget_BalanceLeft" xml:space="preserve"><value>{0} left</value></data>
   <data name="Budget_BalanceOver" xml:space="preserve"><value>{0} over</value></data>
-  <data name="Budget_BalanceAboveTarget" xml:space="preserve"><value>{0} above target</value></data>
-  <data name="Budget_BalanceBelowTarget" xml:space="preserve"><value>{0} below target</value></data>
+  <data name="Budget_BalanceAbove" xml:space="preserve"><value>{0} above</value></data>
+  <data name="Budget_BalanceBelow" xml:space="preserve"><value>{0} below</value></data>
+  <data name="Budget_VsTarget" xml:space="preserve"><value>Vs target</value></data>
   <data name="Budget_View" xml:space="preserve"><value>View</value></data>
   <data name="Budget_YourDepartment" xml:space="preserve"><value>Your department</value></data>
   <data name="Budget_Expenses" xml:space="preserve"><value>Expenses</value></data>

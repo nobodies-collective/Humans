@@ -37,7 +37,7 @@
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalAllocated"].Value, totalAllocated.ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Planned"].Value, totalLineItems.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Available"].Value, available.Describe(CultureInfo.CurrentUICulture), Severity: available.Severity))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer[available.IsIncome ? "Budget_VsTarget" : "Budget_Available"].Value, available.Describe(CultureInfo.CurrentUICulture), Severity: available.Severity))" />
 </div>
 
 @if (!groups.Any())
@@ -122,7 +122,7 @@
                     {
                         tableBuilder.Column(Localizer["Budget_Allocated"].Value, c => c.AllocatedAmount, c => c.Currency().End().Phone(PhonePriority.Key))
                         .Column(Localizer["Budget_ColPlanned"].Value, c => c.LineItemTotal, c => c.Currency().End().Phone(PhonePriority.Key))
-                        .Template(Localizer["Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key),
+                        .Template(Localizer[group.Categories.Any(c => c.AllocatedAmount > 0) ? "Budget_VsTarget" : "Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key),
                             sortBy: c => new BudgetBalance(c.AllocatedAmount, c.LineItemTotal).Amount);
                     }
                     var groupTable = tableBuilder.Template(Localizer["Budget_ColType"].Value, expenditureTypeCell, c => c.Phone(PhonePriority.Key))

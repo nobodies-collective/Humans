@@ -78,8 +78,9 @@
   <data name="Budget_Available" xml:space="preserve"><value>Disponible</value></data>
   <data name="Budget_BalanceLeft" xml:space="preserve"><value>Queden {0}</value></data>
   <data name="Budget_BalanceOver" xml:space="preserve"><value>Excés de {0}</value></data>
-  <data name="Budget_BalanceAboveTarget" xml:space="preserve"><value>{0} per sobre de l'objectiu</value></data>
-  <data name="Budget_BalanceBelowTarget" xml:space="preserve"><value>{0} per sota de l'objectiu</value></data>
+  <data name="Budget_BalanceAbove" xml:space="preserve"><value>{0} per sobre</value></data>
+  <data name="Budget_BalanceBelow" xml:space="preserve"><value>{0} per sota</value></data>
+  <data name="Budget_VsTarget" xml:space="preserve"><value>Respecte a l'objectiu</value></data>
   <data name="Budget_View" xml:space="preserve"><value>Mostra</value></data>
   <data name="Budget_YourDepartment" xml:space="preserve"><value>El teu departament</value></data>
   <data name="Budget_Expenses" xml:space="preserve"><value>Despeses</value></data>

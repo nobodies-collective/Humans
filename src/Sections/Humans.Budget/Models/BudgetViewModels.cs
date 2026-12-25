@@ -93,6 +93,8 @@ internal sealed record BudgetBalance(decimal Allocated, decimal Planned)
 
     public decimal Amount => Planned - Allocated;
 
+    public bool IsIncome => Allocated > 0 || (Allocated == 0 && Planned > 0);
+
     public TileSeverity Severity => Amount < 0 ? TileSeverity.Critical : TileSeverity.Normal;
 
     /// <summary>Such as "5,950.00 € over". Operator-only pages pass the invariant culture to stay English.</summary>
@@ -102,9 +104,8 @@ internal sealed record BudgetBalance(decimal Allocated, decimal Planned)
         if (Amount == 0)
             return size;
 
-        var isIncome = Allocated > 0 || (Allocated == 0 && Planned > 0);
-        var key = isIncome
-            ? Amount > 0 ? "Budget_BalanceAboveTarget" : "Budget_BalanceBelowTarget"
+        var key = IsIncome
+            ? Amount > 0 ? "Budget_BalanceAbove" : "Budget_BalanceBelow"
             : Amount > 0 ? "Budget_BalanceLeft" : "Budget_BalanceOver";
         return string.Format(CultureInfo.CurrentUICulture, Resources.GetString(key, language)!, size);
     }

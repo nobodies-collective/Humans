@@ -170,19 +170,20 @@ public class BudgetSummaryViewTests
         }
     }
 
-    public static readonly Xunit.TheoryData<decimal, decimal, string, bool> Balances = new()
+    public static readonly Xunit.TheoryData<decimal, decimal, string, string, bool> Balances = new()
     {
-        { -14500m, -10915.50m, "3,584.50 € left", false },
-        { -62000m, -67950m, "5,950.00 € over", true },
-        { -500m, -500m, "0.00 €", false },
-        { 0m, -500m, "500.00 € over", true },
-        { 24000m, 22550m, "1,450.00 € below target", true },
-        { 6000m, 6400m, "400.00 € above target", false },
+        { -14500m, -10915.50m, "Available", "3,584.50 € left", false },
+        { -62000m, -67950m, "Available", "5,950.00 € over", true },
+        { -500m, -500m, "Available", "0.00 €", false },
+        { 0m, -500m, "Available", "500.00 € over", true },
+        { 24000m, 22550m, "Vs target", "1,450.00 € below", true },
+        { 6000m, 6400m, "Vs target", "400.00 € above", false },
     };
 
     [HumansTheory]
     [Xunit.MemberData(nameof(Balances))]
-    public async Task Available_EveryPage_SaysLeftOrOver(decimal allocated, decimal planned, string expected, bool warns)
+    public async Task Available_EveryPage_SaysLeftOrOver(
+        decimal allocated, decimal planned, string label, string expected, bool warns)
     {
         using var culture = new CultureScope("en");
         var category = Category("Gate", allocated, planned);
@@ -192,10 +193,10 @@ public class BudgetSummaryViewTests
         var admin = await RenderDocumentAsync("CategoryDetail", Snapshot(category), "BudgetAdmin");
 
         using var assertions = new AwesomeAssertions.Execution.AssertionScope();
-        AvailableCells(index).Should().Equal((expected, warns));
-        AvailableTile(index).Should().Be((expected, warns));
-        AvailableTile(member).Should().Be((expected, warns));
-        AvailableTile(admin).Should().Be((expected, warns));
+        AvailableCells(index).Should().Equal((label, expected, warns));
+        AvailableTile(index).Should().Be((label, expected, warns));
+        AvailableTile(member).Should().Be((label, expected, warns));
+        AvailableTile(admin).Should().Be((label, expected, warns));
     }
 
     [HumansFact]
@@ -205,11 +206,14 @@ public class BudgetSummaryViewTests
 
         var index = await RenderDocumentAsync("Index", Department(
             Group("Departments", Category("Gate", -14500m, -10915.50m), Category("Infrastructure", -62000m, -67950m)),
-            Group("Other income", Category("Barrio contributions", 24000m, 22550m))));
+            Group("Other income", Category("Barrio contributions", 24000m, 22550m), Category("Bank fees", -300m, -200m))));
 
-        AvailableTile(index).Should().Be(("3,815.50 € over", true));
-        index.QuerySelectorAll("td[data-label=Available]").Select(cell => cell.GetAttribute("data-sort-value"))
-            .Should().Equal("3584.50", "-5950", "-1450");
+        AvailableTile(index).Should().Be(("Available", "3,715.50 € over", true));
+        AvailableCells(index).Should().Equal(
+            ("Available", "3,584.50 € left", false), ("Available", "5,950.00 € over", true),
+            ("Vs target", "1,450.00 € below", true), ("Vs target", "100.00 € left", false));
+        index.QuerySelectorAll(AvailableCell).Select(cell => cell.GetAttribute("data-sort-value"))
+            .Should().Equal("3584.50", "-5950", "-1450", "100");
     }
 
     [HumansFact]
@@ -264,15 +268,18 @@ public class BudgetSummaryViewTests
     private static async Task<IHtmlDocument> RenderDocumentAsync(string page, object model, string controller = "Budget") =>
         await new HtmlParser().ParseDocumentAsync(await RenderAsync(page, model, controller));
 
-    private static (string Text, bool Warns) AvailableTile(IHtmlDocument page)
+    private const string AvailableCell = "td[data-label='Available'], td[data-label='Vs target']";
+
+    private static (string Label, string Text, bool Warns) AvailableTile(IHtmlDocument page)
     {
-        var value = page.QuerySelectorAll(".stats .stat").Last().QuerySelector(".value")!;
-        return (value.TextContent.Trim(), value.ClassList.Contains("danger"));
+        var tile = page.QuerySelectorAll(".stats .stat").Last();
+        var value = tile.QuerySelector(".value")!;
+        return (tile.QuerySelector(".label")!.TextContent, value.TextContent.Trim(), value.ClassList.Contains("danger"));
     }
 
-    private static IEnumerable<(string Text, bool Warns)> AvailableCells(IHtmlDocument page) =>
-        page.QuerySelectorAll("td[data-label=Available] span")
-            .Select(cell => (cell.TextContent.Trim(), cell.ClassList.Contains("text-danger")));
+    private static IEnumerable<(string Label, string Text, bool Warns)> AvailableCells(IHtmlDocument page) =>
+        page.QuerySelectorAll(AvailableCell).Select(cell =>
+            (cell.GetAttribute("data-label")!, cell.TextContent.Trim(), cell.QuerySelector(".text-danger") is not null));
 
     [HumansFact]
     public async Task Index_PhoneCards_KeepCategoryActions()
