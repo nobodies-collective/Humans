@@ -9,7 +9,7 @@ namespace Humans.Expenses.Services.Demo;
 /// <summary>
 /// Six claims by cast members: a draft, one sent back by its coordinator, two waiting for review, one endorsed and one
 /// withdrawn. Each has one receipt line with a small demo receipt file, so every claim can be submitted. Books to an active expense
-/// account from the Holded mirror, a budget category of the active year when there is one; with none, the report says
+/// account from Finance's list, a budget category of the active year when there is one; with none, the report says
 /// so and nothing is made. Submitters without an IBAN get a test one. The admin who started the run reviews.
 /// </summary>
 /// <remarks>
@@ -44,7 +44,7 @@ internal sealed class ExpensesDemoStory(
 
     public DemoStoryKey Key => StoryKey;
 
-    public IReadOnlyList<DemoStoryKey> After => [DemoCast.StoryKey];
+    public IReadOnlyList<DemoStoryKey> After => [DemoCast.StoryKey, new("finance")];
 
     public async Task TellAsync(IDemoWorld world, CancellationToken ct)
     {
@@ -56,7 +56,7 @@ internal sealed class ExpensesDemoStory(
 
         if (await PickAccountAsync(ct) is not { } account)
         {
-            world.Report("expenses: no active expense account in the Holded mirror, so no demo claims.");
+            world.Report("expenses: Finance lists no active expense account, so no demo claims.");
             return;
         }
 

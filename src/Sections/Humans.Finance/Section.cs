@@ -1,6 +1,7 @@
 using Humans.Base.Caching;
 using Humans.Base.Configuration;
 using Humans.Base.Constants;
+using Humans.Base.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
@@ -12,6 +13,7 @@ using Humans.Finance.Jobs;
 using Humans.Finance.Mcp;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
+using Humans.Finance.Services.Demo;
 using Humans.Finance.ViewComponents;
 using Humans.Gdpr.Contracts;
 using Humans.Settings.Contracts;
@@ -21,8 +23,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Finance.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Finance;
 
@@ -120,6 +120,11 @@ public sealed class Section :
         services.AddSingleton<PleoBookingState>();
         services.AddSingleton<PleoBookingRunner>();
         services.AddSingleton<SepaBookingRunner>();
+
+        // Its writes check no permission, so Production cannot even resolve it.
+        if (DemoRegistration.IsDemoEnvironment(configuration))
+            services.AddScoped<FinanceSeeding>();
+        services.AddDemoStory<FinanceDemoStory>(configuration);
 
         services.AddMcpServer().WithTools<PleoEntriesTool>().WithTools<FinanceTool>();
     }
