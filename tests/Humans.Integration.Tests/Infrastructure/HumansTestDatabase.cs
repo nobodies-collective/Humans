@@ -24,7 +24,7 @@ public sealed class HumansTestDatabase : IAsyncLifetime
             return;
 
         // Parallel tests each hold an app host with its own pool, which on a big runner passes Postgres' default 100.
-        _postgres = new PostgreSqlBuilder("postgres:16-alpine")
+        _postgres = new PostgreSqlBuilder("postgres:18-alpine")
             .WithCommand("-c", "max_connections=500")
             .Build();
         await _postgres.StartAsync();

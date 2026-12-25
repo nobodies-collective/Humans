@@ -21,7 +21,7 @@ One repo word you will see everywhere: a **section**. A section is one self-cont
 | Thing | Notes |
 |---|---|
 | A server | CPU: 2 cores minimum, 4 recommended. RAM: 8 GB minimum, 16 GB recommended |
-| PostgreSQL | Version 16 or newer. The included compose file runs `postgres:16` for you |
+| PostgreSQL | Version 16 or newer. The included compose file runs `postgres:18` for you |
 | A domain name | With HTTPS, usually through a reverse proxy (a web server that sits in front of the app and handles HTTPS for it) |
 | Sign-in | Email magic links work on their own. Google sign-in is optional (see below) |
 | SMTP email | An outgoing mail account, for sign-in links, notifications and reminders |
@@ -313,6 +313,7 @@ One default worth knowing: every page requires a signed-in user unless it explic
 
 - **Dev login never goes near real data.** `DevAuth:Enabled` lets anyone sign in as a persona. It is for your laptop only.
 - **Back up two things, not one, and set it up yourself.** The database, and the `./uploads` folder (profile pictures and other uploaded files), which is mounted into the app at `/app/wwwroot/uploads`. Nothing in the compose file takes backups for you, and the pre-migration snapshot sits on the same server, so it does not count. `docs/database-restore-runbook.md` covers restoring. Its backup side describes the Nobodies hosting setup, so plan your own schedule, for example a nightly `pg_dump` copied off the server.
+- **Upgrading a compose install that ran `postgres:16`.** Its data does not open in 18: the `db` container stops with an error, and the old data stays untouched. Before you pull the new compose file, stop the app and dump the database: `docker-compose stop app`, then `docker-compose exec -T db pg_dump -U humans -Fc humans > humans.dump`. Check that `humans.dump` is not empty and copy it somewhere safe. Then pull, remove the old database with `docker-compose rm -sf db` and `docker volume rm <project>_postgres_data` (`docker volume ls` shows the name), start only the new one with `docker-compose up -d db`, and restore: `docker-compose exec -T db pg_restore -U humans -d humans --no-owner --exit-on-error < humans.dump`. Start the app last with `docker-compose up -d --build`; started earlier, it fills the empty database and the restore fails.
 - **Compose publishes the database port.** `docker-compose.yml` maps PostgreSQL's port 5432 onto the host, which is handy on a laptop. On a real server, remove the `ports:` lines under `db` or firewall the port, so your database is not open to the internet.
 - **Do not hand-edit the database.** The first Admin insert is the single exception. After that, changes made behind the app's back skip the audit trail and can break rules the app relies on. If something looks stuck, the fix belongs in code or configuration.
 - **A Volunteer is not an Application.** In the code, "Application" means only a Colaborador or Asociado tier application in Governance. Volunteers never go through it. Mixing the two up is the most common misunderstanding in this codebase.

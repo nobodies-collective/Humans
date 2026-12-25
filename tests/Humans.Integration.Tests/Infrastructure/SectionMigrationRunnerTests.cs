@@ -435,6 +435,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
                 rows.Add("index:" + reader.GetString(0));
         }
 
+        // Postgres 18 lists NOT NULL here too, under names that keep a renamed table's old name; is_nullable covers it.
         await using (var constraints = connection.CreateCommand())
         {
             constraints.CommandText = """
@@ -442,7 +443,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
                 FROM pg_constraint c
                 JOIN pg_class t ON t.oid = c.conrelid
                 JOIN pg_namespace n ON n.oid = t.relnamespace
-                WHERE n.nspname = 'public' AND t.relname = @table
+                WHERE n.nspname = 'public' AND t.relname = @table AND c.contype <> 'n'
                 """;
             constraints.Parameters.AddWithValue("table", table);
             await using var reader = await constraints.ExecuteReaderAsync();

@@ -7,7 +7,7 @@ loopback. There is no connection string or target URL argument.
 
 Use a development checkout with the repository .NET SDK, Docker, Node.js, npm
 and the Playwright Chromium build selected by `tests/e2e/package-lock.json`.
-Prime those dependencies and the `postgres:16-alpine` test image first. Start
+Prime those dependencies and the `postgres:18-alpine` test image first. Start
 with a clean environment without service credentials or connection overrides.
 Keep the temporary directory private. It contains synthetic sign-in state,
 screenshots, identifiers and logs.
