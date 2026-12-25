@@ -24,6 +24,10 @@
   src/Sections/Humans.Users/Section.cs
   src/Sections/Humans.Camps/Section.cs
   src/Sections/Humans.Shifts/Section.cs
+  src/Sections/Humans.Tasks/Section.cs
+  src/Sections/Humans.Workgroups/Section.cs
+  src/Sections/Humans.Surveys/Services/SurveySearch.cs
+  src/Sections/Humans.Rideshare/Section.cs
 -->
 <!-- freshness:flag-on-change
   Global search journeys, enabled categories or destination access behavior may have changed. The Search section owns the functional contract.
@@ -31,7 +35,7 @@
 
 # Global Search
 
-Members find a person, team, camp, rota or event without first choosing the right list page. The navigation search icon opens `/Search`, which groups results by their owning section.
+Members find a person, team, camp, rota, event, task, workgroup, survey or ride without first choosing the right list page. The navigation search icon opens `/Search`, which groups results by their owning section.
 
 ## User Stories
 
@@ -62,7 +66,7 @@ Members find a person, team, camp, rota or event without first choosing the righ
 
 **Acceptance Criteria:**
 - Human names and public profile text can find a person; Users Admin, Board and Admin viewers also match emails, legal names and private contact fields. Private notes and emergency information never match.
-- Team, camp-season and rota names find those entities; approved event titles and descriptions find events.
+- Team, camp-season, rota and workgroup names find those entities; approved event titles and descriptions find events; titles find tasks and surveys; a place finds rides and ride requests.
 - Results link to their owning section's normal surface.
 
 ### US-GS.4: Section admins also find their own hidden items

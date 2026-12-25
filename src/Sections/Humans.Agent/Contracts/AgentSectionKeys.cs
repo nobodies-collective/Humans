@@ -25,7 +25,7 @@ public static class AgentSectionKeys
         ["Campaigns"] = "Distribute codes to eligible humans and follow delivery.",
         ["Google"] = "Understand Workspace accounts, Groups and shared drive access.",
         ["Events"] = "Submit, browse and manage events in the programme.",
-        ["Guide"] = "Find walkthroughs and answers to common questions.",
+        ["Guide"] = "Learn who can read which part of the in-app handbook; it holds no answers itself.",
         ["Store"] = "Order camp supplies and track payments and invoices.",
         ["Scanner"] = "Read barcodes and look up tickets without checking anyone in.",
         ["Gate"] = "Check tickets at the gate and record entry.",
@@ -33,6 +33,18 @@ public static class AgentSectionKeys
         ["Cantina"] = "Plan meals using on-site rosters and dietary needs.",
         ["Containers"] = "Register camp and department containers and place them on the site map.",
         ["Issues"] = "Report problems, ask questions and follow replies.",
+        ["Expenses"] = "Get money back for something you paid, or invoice the association, and see where your report stands.",
+        ["Preapprovals"] = "See what the association promised to pay you for, such as art or travel, how to apply and until when you can claim it.",
+        ["Grants"] = "See what you are entitled to for an event, such as a cheaper ticket, and when it ends.",
+        ["YoungAdult"] = "Prove you are under 26 to get the cheaper ticket.",
+        ["EarlyEntry"] = "Learn who may enter the site before the gates open, from which day and why.",
+        ["Rideshare"] = "Offer a lift to the event and back, or find one.",
+        ["Roles"] = "See who is responsible for what in a team and which roles are open.",
+        ["Tasks"] = "Find a piece of work to take on, or plan a team's work.",
+        ["Workgroups"] = "Start, join or follow a workgroup and comment on its documents.",
+        ["Surveys"] = "Answer or make a survey and learn who can see the answers.",
+        ["Notifications"] = "Understand the bell, your alerts and the work waiting for you.",
+        ["Email"] = "Choose which emails you get, and message another human without sharing your address.",
     };
 
     private static readonly HashSet<string> Canonical = new(Summaries.Keys, StringComparer.OrdinalIgnoreCase);

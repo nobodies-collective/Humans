@@ -2,6 +2,7 @@ using Humans.Base.Demo;
 using Humans.Rideshare.Services.Demo;
 using Humans.Base.Configuration;
 using Humans.Base.Constants;
+using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
@@ -13,12 +14,14 @@ using Humans.Rideshare.Data;
 using Humans.Rideshare.Domain;
 using Humans.Rideshare.Services;
 using Humans.Rideshare.Services.Routing;
+using Humans.Rideshare.ViewComponents;
 using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Humans.Notifications.Contracts;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Humans.Audit.Contracts;
 using Humans.Rideshare.Controllers;
 
@@ -30,7 +33,8 @@ public sealed class Section :
     ISectionAdminNav,
     ISectionPolicies,
     ISectionConfiguration,
-    ISectionHandovers
+    ISectionHandovers,
+    ISearchContributor
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -111,5 +115,29 @@ public sealed class Section :
 
         options.AddPolicy(RidesharePolicies.Manage, policy =>
             policy.RequireRole(RideshareRoles.RideshareAdmin, RoleNames.Admin));
+    }
+
+    IEnumerable<SearchCategory> ISearchContributor.Categories() =>
+    [
+        new("Ride",
+            sp => sp.GetRequiredService<IStringLocalizer<RideshareResource>>()["Rideshare_Title"].Value,
+            "fa-solid fa-car", typeof(RideshareSearchResultViewComponent), SearchBoardAsync, Weight: 80),
+    ];
+
+    // What the board shows, by the member's place: rides with room and open requests of the active event.
+    private static async Task<IReadOnlyList<SearchHit>> SearchBoardAsync(
+        IServiceProvider sp, string query, CancellationToken ct)
+    {
+        var eventId = sp.GetRequiredService<ISettingsService>().GetActiveEventSettings()?.Id;
+        var snapshot = await sp.GetRequiredService<IRideshareService>().GetSnapshotAsync(eventId, ct);
+        if (snapshot.Settings is null)
+            return [];
+
+        _ = Guid.TryParse(query, out var id);
+        var rides = snapshot.Trips.Where(t => t.IsJoinable).Select(t => (t.Id, Place: t.MemberPlaceLabel));
+        var requests = snapshot.Requests.Where(r => r.Status == RequestStatus.Active).Select(r => (r.Id, Place: r.PickupPlaceLabel));
+        return [.. rides.Concat(requests)
+            .Select(r => new SearchHit(r.Id, r.Place, r.Id == id ? StringSearchExtensions.ExactNameScore : r.Place.NameMatchScore(query)))
+            .Where(h => h.Score > 0)];
     }
 }

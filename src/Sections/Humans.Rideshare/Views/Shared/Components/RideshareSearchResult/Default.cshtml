@@ -1,0 +1,27 @@
+@* Links to the board on the day and direction: a ride has no page of its own. Names nobody, as the row is no contact. *@
+@model Humans.Rideshare.ViewComponents.RideshareSearchResultViewModel
+@{
+    var (place, direction, date) = Model.Ride is { } ride
+        ? (ride.MemberPlaceLabel, ride.Direction, ride.DepartureDate)
+        : (Model.Request!.PickupPlaceLabel, Model.Request.Direction, Model.Request.DesiredDate);
+}
+
+<a href="/Rideshare?date=@date.ToInvariantDate()&amp;direction=@direction" class="list-group-item list-group-item-action">
+    <div class="d-flex align-items-start gap-3">
+        <i class="fa-solid @(Model.Ride is null ? "fa-hand" : "fa-car") fa-fw text-muted" aria-hidden="true"></i>
+        <div class="flex-grow-1">
+            <strong>@place</strong>
+            <div class="small text-muted">
+                @Localizer[Model.Ride is null ? "Rideshare_Legend_Request" : "Rideshare_Legend_Offer"] · @Localizer.EnumDisplay(direction) · @date.ToWeekdayDayMonth()
+                @if (Model.Ride is { } offer)
+                {
+                    <span> · @Localizer["Rideshare_SeatsLeft", offer.SeatsRemaining, offer.SeatsOffered]</span>
+                }
+                else
+                {
+                    <span> · @Localizer["Rideshare_PartySize"]: @Model.Request!.PartySize</span>
+                }
+            </div>
+        </div>
+    </div>
+</a>
