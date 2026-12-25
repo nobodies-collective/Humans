@@ -79,17 +79,17 @@ Ids of members are scalar: no table has a foreign key or navigation property to 
 
 ## NewsletterSignup
 
-**Table:** `email_newsletter_signups`. One row per form sent in: what was asked for, and the evidence of consent.
+**Table:** `email_newsletter_signups`. One row per confirmed signup: what was asked for, and the evidence of consent. Until then the request exists only inside the emailed link.
 
 | Property | Type | Purpose |
 |----------|------|---------|
-| Id | Guid | PK; the confirmation link carries it, protected |
+| Id | Guid | PK; set in the confirmation link, so a link counts once |
 | UserId | Guid | The contact or member the address belongs to |
 | Categories | MessageCategory[] | The boxes ticked, stored as names |
 | RequestedAt | Instant | When the form was sent in; the link counts its 7 days from here |
 | RequestIpAddress, RequestUserAgent | string (45, 500) | Where the form was sent from |
-| ConfirmedAt | Instant? | First Confirm; null means pending |
-| ConfirmIpAddress, ConfirmUserAgent | string? (45, 500) | Where it was confirmed from |
+| ConfirmedAt | Instant | When Confirm was pressed |
+| ConfirmIpAddress, ConfirmUserAgent | string (45, 500) | Where it was confirmed from |
 
 **Index:** `UserId`.
 

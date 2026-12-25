@@ -94,8 +94,7 @@ Repository: `INewsletterSignupRepository` (Singleton, `IDbContextFactory<EmailDb
 Writes preferences through `ICommunicationPreferenceManagement` and queues the
 confirmation through `IEmailService`. Also implements `IUserDataContributor` and
 `IUserMerge`. Cross-section calls via `IUserEmailService`, `IUserService`,
-`IUserWrite` and `IAccountProvisioningService` (finding or creating the contact),
-and `IAuditLogService`. No cache.
+`IUserWrite` and `IAccountProvisioningService` (finding or creating the contact). No cache.
 
 ### EmailMessageFactory (Scoped, internal)
 

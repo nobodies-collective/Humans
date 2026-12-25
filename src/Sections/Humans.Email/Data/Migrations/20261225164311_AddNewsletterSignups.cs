@@ -22,9 +22,9 @@ namespace Humans.Email.Data.Migrations
                     RequestedAt = table.Column<Instant>(type: "timestamp with time zone", nullable: false),
                     RequestIpAddress = table.Column<string>(type: "character varying(45)", maxLength: 45, nullable: false),
                     RequestUserAgent = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    ConfirmedAt = table.Column<Instant>(type: "timestamp with time zone", nullable: true),
-                    ConfirmIpAddress = table.Column<string>(type: "character varying(45)", maxLength: 45, nullable: true),
-                    ConfirmUserAgent = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                    ConfirmedAt = table.Column<Instant>(type: "timestamp with time zone", nullable: false),
+                    ConfirmIpAddress = table.Column<string>(type: "character varying(45)", maxLength: 45, nullable: false),
+                    ConfirmUserAgent = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false)
                 },
                 constraints: table =>
                 {

@@ -7,15 +7,15 @@ namespace Humans.Email.Services;
 internal interface INewsletterSignupService : IApplicationService
 {
     /// <summary>
-    /// Creates or finds the contact, stores the signup as pending and emails the confirmation link. Changes no
-    /// preference. Looks the same whatever happens to the address, so the form never says who has an account.
+    /// Only emails the confirmation link, which carries the whole request: nothing proves the address yet. Looks the
+    /// same whatever happens to the address, so the form never says who has an account.
     /// </summary>
     Task RequestAsync(NewsletterSignupRequest request, RequestOrigin origin, CancellationToken ct = default);
 
     /// <summary>Reads only: mail scanners open links.</summary>
     Task<NewsletterLinkResult> CheckAsync(string token, CancellationToken ct = default);
 
-    /// <summary>Applies the choices once. A category turned off after the signup was made stays off.</summary>
+    /// <summary>Finds or creates the contact and applies the choices once. A category turned off after the signup was made stays off.</summary>
     Task<NewsletterLinkResult> ConfirmAsync(string token, RequestOrigin origin, CancellationToken ct = default);
 }
 

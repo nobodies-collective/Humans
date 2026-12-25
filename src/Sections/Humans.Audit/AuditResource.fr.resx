@@ -509,5 +509,4 @@
   <data name="Audit_Gallery_ShowCard" xml:space="preserve">
     <value>Afficher dans une carte Bootstrap (par défaut : {0}).</value>
   </data>
-  <data name="Enum_AuditAction_NewsletterSignupRequested" xml:space="preserve"><value>Inscription à la newsletter saisie</value></data>
 </root>

@@ -1,7 +1,6 @@
 using Humans.Base.Data;
 using Humans.Email.Domain;
 using Microsoft.EntityFrameworkCore;
-using NodaTime;
 
 namespace Humans.Email.Data;
 
@@ -20,20 +19,6 @@ internal sealed class NewsletterSignupRepository(IDbContextFactory<EmailDbContex
 
     public async Task<IReadOnlyList<NewsletterSignup>> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.NewsletterSignups.AsNoTracking().Where(s => s.UserId == userId).ToListAsync(ct), ct);
-
-    public async Task MarkConfirmedAsync(
-        Guid id, Instant at, string ipAddress, string userAgent, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var signup = await ctx.NewsletterSignups.FirstOrDefaultAsync(s => s.Id == id && s.ConfirmedAt == null, ct);
-        if (signup is null)
-            return;
-
-        signup.ConfirmedAt = at;
-        signup.ConfirmIpAddress = ipAddress;
-        signup.ConfirmUserAgent = userAgent;
-        await ctx.SaveChangesAsync(ct);
-    }
 
     public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, CancellationToken ct = default)
     {

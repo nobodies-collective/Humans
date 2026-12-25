@@ -4,8 +4,8 @@ using NodaTime;
 namespace Humans.Email.Domain;
 
 /// <summary>
-/// One newsletter signup and the evidence of its consent. Pending until <see cref="ConfirmedAt"/> is set: a pending
-/// signup changes no <see cref="CommunicationPreference"/>, because a preference is what authorizes a send.
+/// One confirmed newsletter signup: the evidence of its consent. A signup nobody confirmed exists only in the link
+/// that was emailed, so an unproven address leaves no account and no row here.
 /// </summary>
 internal sealed class NewsletterSignup
 {
@@ -21,9 +21,9 @@ internal sealed class NewsletterSignup
 
     public string RequestUserAgent { get; init; } = string.Empty;
 
-    public Instant? ConfirmedAt { get; set; }
+    public Instant ConfirmedAt { get; init; }
 
-    public string? ConfirmIpAddress { get; set; }
+    public string ConfirmIpAddress { get; init; } = string.Empty;
 
-    public string? ConfirmUserAgent { get; set; }
+    public string ConfirmUserAgent { get; init; } = string.Empty;
 }

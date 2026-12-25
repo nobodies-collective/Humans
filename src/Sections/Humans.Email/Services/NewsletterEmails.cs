@@ -8,7 +8,7 @@ namespace Humans.Email.Services;
 internal sealed class NewsletterEmails(IStringLocalizer<EmailResource> localizer, ILogger<NewsletterEmails> logger)
 {
     /// <summary>System category: it must reach an address whose Marketing is still off.</summary>
-    public EmailMessage ConfirmSignup(Guid userId, string toEmail, string name, string url, string? culture)
+    public EmailMessage ConfirmSignup(Guid? userId, string toEmail, string name, string url, string? culture)
     {
         using var scope = new CultureScope(culture, logger);
         return new EmailMessage(

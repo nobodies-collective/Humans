@@ -41,11 +41,11 @@
 
 ### Newsletter signup
 
-- **Email-26.** A newsletter signup changes no preference until the person presses Confirm on the page its email links to; opening the link is not enough, because mail scanners open links.
+- **Email-26.** A newsletter signup creates no account and changes no preference until the person presses Confirm on the page its email links to, because only that proves the address; opening the link is not enough, because mail scanners open links.
 - **Email-27.** A category turned off after the signup was sent in stays off when it is confirmed, and confirming again changes nothing. The link works for 7 days.
-- **Email-28.** The form answers the same whether or not the address is known, and sends a new link each time. An erased address gets nothing.
+- **Email-28.** The form answers the same whether or not the address is known, and sends a new link each time. An erased address cannot be signed up.
 - **Email-29.** An address an account holds unconfirmed never signs that account up.
-- **Email-30.** When and from where each signup was sent in and confirmed is kept until the account is erased.
+- **Email-30.** When and from where each signup was sent in and confirmed is kept, once confirmed, until the account is erased. A signup never confirmed is kept only in the email that was sent.
 
 ### Messages between members
 
@@ -109,7 +109,7 @@ Each section writes its own emails; Email delivers them.
 - **Every minute** the outbox is sent, ten messages at a time. Urgent mail starts a run immediately.
 - **Every Sunday** sent mail past its keeping time is deleted. Daily totals per template are kept forever.
 - **Changing a preference** takes effect on the next email.
-- **"Send to me"**, **a message to a member** and **a newsletter signup** are audited.
+- **"Send to me"** and **a message to a member** are audited.
 - **A data export** holds the member's mail history, including mail from merged accounts, their preferences and their newsletter signups.
 - **Erasing a member** deletes all their mail records, whatever their state, their preferences and their newsletter signups.
 - **Merging accounts** moves the mail history and newsletter signups. For each category the later choice wins, and the surviving account keeps its first opt-in date.

@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
-using Humans.Audit.Contracts;
-using Humans.Base.Authorization;
+using System.Text.Json;
 using Humans.Base.Configuration;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
@@ -26,8 +25,6 @@ internal sealed class NewsletterSignupService(
     NewsletterEmails emails,
     IDataProtectionProvider dataProtection,
     IOptions<EmailSettings> emailSettings,
-    IAuditLogService audit,
-    ICurrentUserContext caller,
     IClock clock,
     ILogger<NewsletterSignupService> logger) : INewsletterSignupService, IUserDataContributor, IUserMerge
 {
@@ -43,56 +40,58 @@ internal sealed class NewsletterSignupService(
 
     public async Task RequestAsync(NewsletterSignupRequest request, RequestOrigin origin, CancellationToken ct = default)
     {
-        var actorUserId = caller.RequireUserId();
         var address = request.Email.Trim();
-
-        if (await ResolveContactAsync(address, request, ct) is not { } user)
-            return;
-
-        var signup = new NewsletterSignup
+        var (owners, claims) = await FindAddressAsync(address, ct);
+        if (owners.Count > 1 || (owners.Count == 0 && claims.Count > 1))
         {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            Categories = [.. request.Categories.Where(c => !c.IsAlwaysOn()).Distinct()],
-            RequestedAt = clock.GetCurrentInstant(),
-            RequestIpAddress = origin.IpAddress.Truncate(45),
-            RequestUserAgent = origin.UserAgent.Truncate(500),
-        };
-        await repository.AddAsync(signup, ct);
-        await audit.LogAsync(EmailAuditActions.NewsletterSignupRequested, AuditSubjectTypes.User, user.Id,
-            "Newsletter signup entered; waiting for confirmation", actorUserId);
+            logger.LogWarning("Newsletter signup skipped: the address is on more than one account");
+            return;
+        }
 
-        var token = _protector.Protect(signup.Id.ToString());
+        var link = new SignupLink(Guid.NewGuid(), address, request.Name, request.Language,
+            [.. request.Categories.Where(c => !c.IsAlwaysOn()).Distinct()],
+            clock.GetCurrentInstant().ToUnixTimeMilliseconds(),
+            origin.IpAddress.Truncate(45), origin.UserAgent.Truncate(500));
+        var token = _protector.Protect(JsonSerializer.Serialize(link));
         var url = $"{emailSettings.Value.BaseUrl.TrimEnd('/')}/Email/Newsletter/{Uri.EscapeDataString(token)}";
+
+        var owner = owners.Count == 1 ? await users.GetUserInfoAsync(owners[0], ct) : null;
+        var name = owner?.BurnerName ?? (string.IsNullOrWhiteSpace(request.Name) ? address.Split('@')[0] : request.Name);
         await emailService.SendAsync(
-            emails.ConfirmSignup(user.Id, address, user.BurnerName, url, user.PreferredLanguage), ct);
+            emails.ConfirmSignup(owner?.Id, address, name, url, owner?.PreferredLanguage ?? request.Language), ct);
+    }
+
+    private async Task<(List<Guid> Owners, List<UserEmailRowSnapshot> Claims)> FindAddressAsync(
+        string address, CancellationToken ct)
+    {
+        var rows = await userEmails.FindByAddressAsync(address, aliased: true, verifiedOnly: false, ct);
+        return ([.. rows.Where(r => r.IsVerified).Select(r => r.UserId).Distinct()], [.. rows.Where(r => !r.IsVerified)]);
     }
 
     /// <summary>
-    /// An unverified row proves nothing about who owns the address, so its account never takes the signup.
-    /// Null when the address cannot take one.
+    /// Only after the click, which proves the address. Another account's unverified claim to it proves nothing, so
+    /// that account never takes the signup. Null when the address cannot take one.
     /// </summary>
-    private async Task<UserInfo?> ResolveContactAsync(string address, NewsletterSignupRequest request, CancellationToken ct)
+    private async Task<UserInfo?> ResolveContactAsync(SignupLink link, CancellationToken ct)
     {
-        var rows = await userEmails.FindByAddressAsync(address, aliased: true, verifiedOnly: false, ct);
-        var owners = rows.Where(r => r.IsVerified).Select(r => r.UserId).Distinct().ToList();
+        var (owners, claims) = await FindAddressAsync(link.Email, ct);
         if (owners.Count == 1)
             return await users.GetUserInfoAsync(owners[0], ct);
-        if (owners.Count > 1 || rows.Count > 1)
+        if (owners.Count > 1 || claims.Count > 1)
         {
-            logger.LogWarning("Newsletter signup skipped: the address is on more than one account");
+            logger.LogWarning("Newsletter signup refused: the address is on more than one account");
             return null;
         }
 
-        var provisioned = rows.Count == 1
+        var provisioned = claims.Count == 1
             ? await provisioning.ReplaceUnverifiedEmailAsync(
-                rows[0].UserId, rows[0].Id, address, request.Name, ContactSource.SelfSignup, ct)
-            : await provisioning.FindOrCreateUserByEmailAsync(address, request.Name, ContactSource.SelfSignup, ct);
+                claims[0].UserId, claims[0].Id, link.Email, link.Name, ContactSource.SelfSignup, ct)
+            : await provisioning.FindOrCreateUserByEmailAsync(link.Email, link.Name, ContactSource.SelfSignup, ct);
         if (provisioned.UserId is not { } userId)
             return null;
 
-        if (provisioned.Created && request.Language.IsSupportedCultureCode())
-            await userWrite.SetPreferredLanguageAsync(userId, request.Language, ct);
+        if (provisioned.Created && link.Language.IsSupportedCultureCode())
+            await userWrite.SetPreferredLanguageAsync(userId, link.Language, ct);
         return await users.GetUserInfoAsync(userId, ct);
     }
 
@@ -101,18 +100,32 @@ internal sealed class NewsletterSignupService(
 
     public async Task<NewsletterLinkResult> ConfirmAsync(string token, RequestOrigin origin, CancellationToken ct = default)
     {
-        var (result, signup, user) = await ReadAsync(token, ct);
+        var (result, link) = await ReadAsync(token, ct);
         if (result.Status != NewsletterLinkStatus.Pending)
             return result;
+        if (await ResolveContactAsync(link!, ct) is not { } user)
+            return new(NewsletterLinkStatus.Invalid);
 
+        var requestedAt = Instant.FromUnixTimeMilliseconds(link!.RequestedAt);
         // Preferences first: a crash in between leaves the link usable, and applying them again changes nothing.
-        var signedUp = await ApplyChoicesAsync(signup!, user!, ct);
-        await repository.MarkConfirmedAsync(signup!.Id, clock.GetCurrentInstant(),
-            origin.IpAddress.Truncate(45), origin.UserAgent.Truncate(500), ct);
-        return Confirmed(user!.Id) with { SignedUp = signedUp };
+        var signedUp = await ApplyChoicesAsync(link.Categories, requestedAt, user, ct);
+        await repository.AddAsync(new NewsletterSignup
+        {
+            Id = link.Id,
+            UserId = user.Id,
+            Categories = [.. link.Categories],
+            RequestedAt = requestedAt,
+            RequestIpAddress = link.IpAddress,
+            RequestUserAgent = link.UserAgent,
+            ConfirmedAt = clock.GetCurrentInstant(),
+            ConfirmIpAddress = origin.IpAddress.Truncate(45),
+            ConfirmUserAgent = origin.UserAgent.Truncate(500),
+        }, ct);
+        return Confirmed(user.Id) with { SignedUp = signedUp };
     }
 
-    private async Task<bool> ApplyChoicesAsync(NewsletterSignup signup, UserInfo user, CancellationToken ct)
+    private async Task<bool> ApplyChoicesAsync(
+        List<MessageCategory> categories, Instant requestedAt, UserInfo user, CancellationToken ct)
     {
         var recorded = (await preferences.GetPreferencesReadOnlyAsync(user.Id, ct)).ToDictionary(p => p.Category);
         // Unticked boxes only mean something for a contact this form created. For anyone else they are the form's defaults.
@@ -122,45 +135,45 @@ internal sealed class NewsletterSignupService(
         foreach (var category in MessageCategoryExtensions.ActiveCategories.Where(c => !c.IsAlwaysOn()))
         {
             var current = recorded.GetValueOrDefault(category);
-            var chosen = signup.Categories.Contains(category);
+            var chosen = categories.Contains(category);
             var apply = chosen
-                ? current is not { OptedOut: true } || current.UpdatedAt <= signup.RequestedAt
+                ? current is not { OptedOut: true } || current.UpdatedAt <= requestedAt
                 : isNewContact && current is null;
             if (!apply)
                 continue;
 
             var outcome = await preferences.UpdatePreferenceAsync(
-                user.Id, category, optedOut: !chosen, inboxEnabled: current?.InboxEnabled ?? true, PreferenceSource, ct);
+                user.Id, category, optedOut: !chosen, inboxEnabled: current?.InboxEnabled ?? true, PreferenceSource, ct, renew: chosen);
             signedUp |= chosen && outcome == PreferenceUpdateOutcome.Success;
         }
 
         return signedUp;
     }
 
-    private async Task<(NewsletterLinkResult Result, NewsletterSignup? Signup, UserInfo? User)> ReadAsync(
-        string token, CancellationToken ct)
+    private async Task<(NewsletterLinkResult Result, SignupLink? Link)> ReadAsync(string token, CancellationToken ct)
     {
-        Guid signupId;
+        SignupLink link;
         try
         {
-            signupId = Guid.Parse(_protector.Unprotect(token));
+            link = JsonSerializer.Deserialize<SignupLink>(_protector.Unprotect(token))!;
         }
-        catch (Exception ex) when (ex is CryptographicException or FormatException)
+        catch (CryptographicException)
         {
             logger.LogWarning("Unreadable newsletter signup link");
-            return (new(NewsletterLinkStatus.Invalid), null, null);
+            return (new(NewsletterLinkStatus.Invalid), null);
         }
 
-        // An erased account took its signups with it; a merged one answers as its survivor.
-        if (await repository.GetAsync(signupId, ct) is not { } signup
-            || await users.GetUserInfoAsync(signup.UserId, ct) is not { } user)
-            return (new(NewsletterLinkStatus.Invalid), null, null);
+        if (clock.GetCurrentInstant() - Instant.FromUnixTimeMilliseconds(link.RequestedAt) > LinkLifetime)
+            return (new(NewsletterLinkStatus.Expired), link);
 
-        if (clock.GetCurrentInstant() - signup.RequestedAt > LinkLifetime)
-            return (new(NewsletterLinkStatus.Expired), signup, user);
-
-        return (signup.ConfirmedAt is null ? new(NewsletterLinkStatus.Pending) : Confirmed(user.Id), signup, user);
+        var confirmed = await repository.GetAsync(link.Id, ct);
+        return (confirmed is null ? new(NewsletterLinkStatus.Pending) : Confirmed(confirmed.UserId), link);
     }
+
+    /// <summary>The emailed link's content. Renaming a member breaks links already sent.</summary>
+    private sealed record SignupLink(
+        Guid Id, string Email, string? Name, string Language, List<MessageCategory> Categories, long RequestedAt,
+        string IpAddress, string UserAgent);
 
     // A System token opens the page without its "unsubscribe from..." banner.
     private NewsletterLinkResult Confirmed(Guid userId) =>

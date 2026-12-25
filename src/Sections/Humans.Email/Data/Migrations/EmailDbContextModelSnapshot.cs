@@ -179,14 +179,16 @@ namespace Humans.Email.Data.Migrations
                         .HasColumnType("text[]");
 
                     b.Property<string>("ConfirmIpAddress")
+                        .IsRequired()
                         .HasMaxLength(45)
                         .HasColumnType("character varying(45)");
 
                     b.Property<string>("ConfirmUserAgent")
+                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<Instant?>("ConfirmedAt")
+                    b.Property<Instant>("ConfirmedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("RequestIpAddress")

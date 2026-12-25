@@ -17,8 +17,8 @@ internal sealed class NewsletterSignupConfiguration : IEntityTypeConfiguration<N
 
         builder.Property(s => s.RequestIpAddress).HasMaxLength(45).IsRequired();
         builder.Property(s => s.RequestUserAgent).HasMaxLength(500).IsRequired();
-        builder.Property(s => s.ConfirmIpAddress).HasMaxLength(45);
-        builder.Property(s => s.ConfirmUserAgent).HasMaxLength(500);
+        builder.Property(s => s.ConfirmIpAddress).HasMaxLength(45).IsRequired();
+        builder.Property(s => s.ConfirmUserAgent).HasMaxLength(500).IsRequired();
 
         builder.HasIndex(s => s.UserId);
     }
