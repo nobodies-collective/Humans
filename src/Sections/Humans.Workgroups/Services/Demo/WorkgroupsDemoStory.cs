@@ -120,7 +120,7 @@ internal sealed class WorkgroupsDemoStory(
             description: "Who does what, and which questions we answer first.");
         g.Log(WorkgroupLogKind.MeetingNotes, 63, "Everybody picked a chapter. We keep every answer under 100 words.", 82, "Kick-off notes", kickoff.Id);
         var weekly = g.Meeting("Weekly call", g.Day(40).With(DateAdjusters.PreviousOrSame(IsoDayOfWeek.Tuesday)), 82, "Online",
-            "https://meet.example.org/welcome-guide", isPublic: true, weekly: true, description: "Half an hour, chapters first.");
+            "https://meet.example.org/welcome-guide", isPublic: true, weekly: true, description: "Chapters first, then questions.");
         g.Log(WorkgroupLogKind.MeetingNotes, g.DaysSince(IsoDayOfWeek.Tuesday), "Chapter 1 is open for comments until next week. Print price agreed.", 82, "Weekly call", weekly.Id);
         g.Meeting("Visit to the print shop", g.Day(-11), 84, "Calle Ejemplo 12, Zaragoza", description: "Paper samples. Members only, the room is small.");
 
