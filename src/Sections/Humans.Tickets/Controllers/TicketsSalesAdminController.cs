@@ -107,7 +107,7 @@ internal sealed class TicketsSalesAdminController(
     [HttpPost("Order/{id:guid}/Refund")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Refund(Guid id, [BindRequired] string? amount, string? reason)
+    public async Task<IActionResult> Refund(Guid id, [BindRequired] Guid refundId, [BindRequired] string? amount, string? reason)
     {
         if (!ModelState.IsValid)
         {
@@ -121,7 +121,7 @@ internal sealed class TicketsSalesAdminController(
             return RedirectToAction(nameof(Order), new { id });
         }
 
-        var result = await checkout.RefundAsync(id, amountMinor, reason ?? string.Empty);
+        var result = await checkout.RefundAsync(id, amountMinor, reason ?? string.Empty, refundId);
         if (result.Succeeded)
             SetSuccess("Refund sent.");
         else

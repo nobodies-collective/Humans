@@ -76,9 +76,9 @@ public class TicketsSupportAdminControllerTests
         };
         controller.ControllerContext = new ControllerContext { HttpContext = http };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
-        _checkout.RefundAsync(Arg.Any<Guid>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _checkout.RefundAsync(Arg.Any<Guid>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(CheckoutMutationResult.Ok);
-        _checkout.VoidTicketAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+        _checkout.VoidTicketAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(CheckoutMutationResult.Ok);
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -89,6 +89,7 @@ public class TicketsSupportAdminControllerTests
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal);
         if (amount is not null) fields[voiding ? "refund" : "amount"] = amount;
         if (noRefund is not null) fields["noRefund"] = noRefund;
+        var refundId = Guid.NewGuid();
         var args = new List<object?>();
         foreach (var parameter in method.GetParameters())
         {
@@ -97,7 +98,7 @@ public class TicketsSupportAdminControllerTests
                 args.Add(await BindParameterAsync(controller, parameter, fields));
             }
             else
-                args.Add(parameter.Name is "reason" ? "Returned" : Guid.NewGuid());
+                args.Add(parameter.Name switch { "reason" => "Returned", "refundId" => refundId, _ => Guid.NewGuid() });
         }
 
         var result = await (Task<IActionResult>)method.Invoke(controller, [.. args])!;
@@ -109,9 +110,9 @@ public class TicketsSupportAdminControllerTests
         if (expectedMinor is { } minor)
         {
             if (voiding)
-                await _checkout.Received(1).VoidTicketAsync(Arg.Any<Guid>(), "Returned", minor, Arg.Any<CancellationToken>());
+                await _checkout.Received(1).VoidTicketAsync(Arg.Any<Guid>(), "Returned", minor, refundId, Arg.Any<CancellationToken>());
             else
-                await _checkout.Received(1).RefundAsync(Arg.Any<Guid>(), minor, "Returned", Arg.Any<CancellationToken>());
+                await _checkout.Received(1).RefundAsync(Arg.Any<Guid>(), minor, "Returned", refundId, Arg.Any<CancellationToken>());
         }
         else
             _checkout.ReceivedCalls().Should().BeEmpty();

@@ -45,11 +45,12 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
 
     /// <summary>
     /// Refunds an exact amount of a paid order's ticket lines through its platform. Never more than the ticket lines
-    /// cost, counting every earlier refund that did not fail: donations are not refunded.
+    /// cost, counting every earlier refund that did not fail: donations are not refunded. The form makes the
+    /// <paramref name="refundId"/>, so submitting it again is refused instead of paid twice.
     /// </summary>
     [ExternalWrite]
     Task<CheckoutMutationResult> RefundAsync(
-        Guid orderId, long amountMinor, string reason, CancellationToken ct = default);
+        Guid orderId, long amountMinor, string reason, Guid refundId, CancellationToken ct = default);
 
     /// <summary>The buyer abandons an unpaid order.</summary>
     [ExternalWrite]
@@ -108,11 +109,12 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
     /// <summary>
     /// Voids a valid ticket or one in resale, and its dependents, withdrawing any open offer, and refunds
     /// <paramref name="refundMinor"/> of its order first; zero voids with no refund, said so on the timeline and audit.
-    /// A refund the platform declines leaves the ticket valid.
+    /// A refund the platform declines leaves the ticket valid. The form makes the <paramref name="refundId"/>, so
+    /// submitting it again finishes the void without a second refund.
     /// </summary>
     [ExternalWrite]
     Task<CheckoutMutationResult> VoidTicketAsync(
-        Guid ticketId, string reason, long refundMinor, CancellationToken ct = default);
+        Guid ticketId, string reason, long refundMinor, Guid refundId, CancellationToken ct = default);
 
     /// <summary>Admin override: a voided ticket works again, unless its holder holds another or the event is cancelled.</summary>
     Task<CheckoutMutationResult> RestoreTicketAsync(Guid ticketId, string reason, CancellationToken ct = default);
