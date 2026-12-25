@@ -34,12 +34,14 @@ public static class SectionHelpContent
         shift. For specifics, contact the volunteer coordinators.
 
         **Q: How many shifts do I need to work to get a ticket?**
-        Working shifts does not earn you an entry ticket (for 2026). What it gets you is early-entry
-        access and cantina food. You still need your own event ticket.
+        Humans gives no ticket for working shifts. What they get you is early-entry access and
+        cantina food. You still need your own event ticket, from /Tickets/Buy.
 
         **Q: How do I get a low-income / discount ticket?**
-        The March 2026 low-income application period closed. For another event, check the current
-        sale and available prices at /Tickets/Buy.
+        Humans has no form to apply for a low-income ticket; ask tickets@nobodies.team whether and how
+        you can apply for an event. If you get it, you are told by email, it shows on your profile
+        under your grants, and /Tickets/Buy charges you the lower price. The same page offers an age
+        check for the under-26 price while an event has one, and shows any other price you qualify for.
 
         **Q: Can I request an acompañante / companion ticket?**
         If the event offers this option, open your valid adult ticket at /Tickets/Buy/Mine. Enter your
