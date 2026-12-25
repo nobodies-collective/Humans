@@ -21,6 +21,7 @@ using Humans.Tickets.Models;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Checkout;
 using Humans.Tickets.Services.Delivery;
+using Humans.Tickets.Services.Demo;
 using Humans.Tickets.Services.Dtos;
 using Humans.Tickets.Services.Stores;
 using Humans.Tickets.ViewComponents;
@@ -32,8 +33,6 @@ using Microsoft.Extensions.DependencyInjection;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Tickets.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("The vendor archive contains only historical orders.")]
 
 namespace Humans.Tickets;
 
@@ -101,6 +100,8 @@ public sealed class Section :
         services.AddSingleton<CachingTicketVendorService>();
         services.AddSingleton<ITicketVendorService>(sp => sp.GetRequiredService<CachingTicketVendorService>());
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingTicketVendorService>().EventSummaryCacheStats);
+
+        services.AddTicketsDemo(configuration);
 
         services.AddScoped<TicketsEmails>();
         services.AddScoped<IEmailPreviewContributor, TicketsEmailPreviews>();

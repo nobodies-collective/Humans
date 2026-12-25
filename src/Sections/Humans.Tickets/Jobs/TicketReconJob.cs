@@ -2,6 +2,7 @@ using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Checkout;
+using Humans.Tickets.Services.Demo;
 using NodaTime;
 using NodaTime.Text;
 
@@ -25,7 +26,8 @@ internal sealed class TicketReconJob(
 {
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        var allSettings = await checkout.ListTicketingSettingsAsync(cancellationToken);
+        // The demo platform is out of balance on purpose, and the team's address is real on every host.
+        var allSettings = (await checkout.ListTicketingSettingsAsync(cancellationToken)).Where(e => !IsDemo(e.PlatformKey)).ToList();
         if (allSettings.Count == 0)
             return;
         var zone = orgTimeZone.Zone;
@@ -34,7 +36,7 @@ internal sealed class TicketReconJob(
         var today = clock.GetCurrentInstant().InZone(zone).Date;
         var to = today.AtStartOfDayInZone(zone).ToInstant();
         var findings = new List<string>();
-        foreach (var key in await reconService.GetPlatformsInUseAsync(cancellationToken))
+        foreach (var key in (await reconService.GetPlatformsInUseAsync(cancellationToken)).Where(key => !IsDemo(key)))
         {
             if (await RunAsync(key, "orders", findings, () => reconService.ReconcilePlatformAsync(key, from, to, cancellationToken),
                     cancellationToken) is { } recon && Finding(recon) is { } orderFinding)
@@ -67,6 +69,9 @@ internal sealed class TicketReconJob(
             logger.LogError(ex, "Ticket reconciliation alert could not be queued");
         }
     }
+
+    private static bool IsDemo(string platformKey) =>
+        string.Equals(platformKey, DemoTicketingPlatform.PlatformKey, StringComparison.Ordinal);
 
     /// <summary>One platform failing must not leave the others unchecked; a failure is itself a finding.</summary>
     private async Task<T?> RunAsync<T>(string key, string what, List<string> findings, Func<Task<T?>> run, CancellationToken ct)
