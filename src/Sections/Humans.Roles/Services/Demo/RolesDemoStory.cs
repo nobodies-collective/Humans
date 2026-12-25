@@ -13,7 +13,7 @@ internal sealed class RolesDemoStory(IRoleService roles, IRoleDemoWrites writes)
 {
     private const string RoleKeyPrefix = "roles:role:";
 
-    // Teams' owner kind, story key and ledger keys; its Contracts are above Roles in the project graph.
+    // As in Teams' TeamOwner and TeamsDemo. Roles knows its owners only through IRoleOwner and references no owner's section.
     private const string TeamKind = "Team";
     private const string TeamKeyPrefix = "teams:team:";
 
