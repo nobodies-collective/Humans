@@ -287,10 +287,14 @@ public abstract class CheckoutServiceFixture
                 [.. Orders.Where(o => o.BuyerUserId == userId || o.Lines.Any(l => l.HolderUserId == userId))]);
         public Task<IReadOnlyList<TicketCheckoutOrder>> GetOpenOrdersAsync(CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutOrder>>([.. Orders.Where(o => o.IsOpen)]);
-        public Task AddOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default)
+        /// <summary>Set to hold every save of a new order until it completes.</summary>
+        public TaskCompletionSource? SavingOrder { get; set; }
+
+        public async Task AddOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default)
         {
+            if (SavingOrder is { } saving)
+                await saving.Task.WaitAsync(ct);
             Orders.Add(order);
-            return Task.CompletedTask;
         }
         public Task UpdateOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default) => Task.CompletedTask;
         public Task<IReadOnlyList<TicketCheckoutRefund>> GetRefundsAsync(Guid orderId, CancellationToken ct = default) =>
