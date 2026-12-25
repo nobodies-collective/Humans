@@ -222,7 +222,7 @@ public sealed class SettingsAdminControllerTests
         sut.ModelState[nameof(EventSettingsViewModel.EventName)]!.Errors.Single().ErrorMessage
             .Should().Be("Event name is required.");
         sut.TempData.Should().BeEmpty();
-        await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!, default);
+        await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!);
     }
 
     [HumansTheory]
@@ -249,7 +249,7 @@ public sealed class SettingsAdminControllerTests
             nameof(model.EarlyEntryCapacityJson), nameof(model.BarriosEarlyEntryAllocationJson)]);
         sut.ModelState.Values.Should().AllSatisfy(state => state.Errors.Should().ContainSingle());
         sut.TempData.Should().BeEmpty();
-        await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!, default);
+        await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!);
     }
 
     [HumansFact]
