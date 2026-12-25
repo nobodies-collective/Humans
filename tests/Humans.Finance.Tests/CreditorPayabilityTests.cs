@@ -171,7 +171,7 @@ public class CreditorPayabilityTests
     }
 
     [HumansTheory]
-    [InlineData(0, -4800, "ES7921000813610123456789", "not linked")]
+    [InlineData(0, -4800, "ES7921000813610123456789", "not a member's")]
     [InlineData(2, -4800, "ES7921000813610123456789", "linked to 2 members")]
     [InlineData(1, 0, "ES7921000813610123456789", "nothing owed")]
     [InlineData(1, 10, "ES7921000813610123456789", "nothing owed")]

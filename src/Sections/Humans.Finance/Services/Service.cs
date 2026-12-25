@@ -875,7 +875,7 @@ internal sealed class Service(
         var account = $"Creditor account {row.SupplierAccountNum}";
         return row.Bindings.Count switch
         {
-            0 => $"{account} is not linked to a member. Link it to the member it belongs to on this page.",
+            0 => $"{account} is not a member's, so it is not paid here.",
             > 1 => $"{account} is linked to {row.Bindings.Count} members. An Admin must unlink the ones it does not belong to.",
             _ when row.HasDuplicateDocuments is null =>
                 $"{account}: the Holded purchase-document mirror has never synced, so duplicate documents cannot be ruled out — run Sync now on /Holded.",
