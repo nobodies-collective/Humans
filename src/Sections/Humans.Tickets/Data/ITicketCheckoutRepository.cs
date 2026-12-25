@@ -34,7 +34,8 @@ internal interface ITicketCheckoutRepository : IRepository
 
     Task<IReadOnlyList<TicketCheckoutRefund>> GetRefundsAsync(Guid orderId, CancellationToken ct = default);
 
-    Task AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default);
+    /// <summary>False when a refund with this id was already asked for: another request got there first.</summary>
+    Task<bool> AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default);
 
     Task UpdateRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default);
 

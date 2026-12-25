@@ -19,14 +19,12 @@ public class GateAdmissionRulesTests
     private static GateScanContext Valid(
         bool isVoid = false,
         bool admittedLocally = false,
-        bool checkedInAtVendor = false,
         Instant? now = null,
         bool matched = true,
         LocalDate? earliest = null,
         bool cutoffSet = true) => new(
             IsVoid: isVoid,
             AlreadyAdmittedLocally: admittedLocally,
-            CheckedInAtVendor: checkedInAtVendor,
             Now: now ?? Cutoff.Plus(Duration.FromHours(1)),
             GeneralEntryOpensAt: cutoffSet ? Cutoff : null,
             MatchedToHuman: matched,
@@ -48,10 +46,6 @@ public class GateAdmissionRulesTests
     [HumansFact]
     public void AlreadyAdmittedLocally_IsDuplicate() =>
         GateAdmissionRules.Evaluate(Valid(admittedLocally: true)).Should().Be(GatePreCheckOutcome.Duplicate);
-
-    [HumansFact]
-    public void CheckedInAtVendor_IsDuplicate() =>
-        GateAdmissionRules.Evaluate(Valid(checkedInAtVendor: true)).Should().Be(GatePreCheckOutcome.Duplicate);
 
     [HumansFact]
     public void Duplicate_BeatsEarlyEntryChecks()

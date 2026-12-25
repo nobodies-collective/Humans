@@ -12,6 +12,7 @@ namespace Humans.Google.Services;
 /// <summary>Write and read sides of <c>google_sync_log_entries</c>, its GDPR paths and its retention cleanup.</summary>
 internal sealed class GoogleSyncLogService(
     IGoogleSyncLogRepository repo,
+    IGoogleSyncOutboxRepository outbox,
     ITeamResourceManagement teamResourceService,
     IUserService userService,
     IServiceProvider serviceProvider,
@@ -130,7 +131,7 @@ internal sealed class GoogleSyncLogService(
 
     /// <summary>
     /// GDPR Article 17. Suspends every verified Workspace mailbox first (the processor holds their mail), because that
-    /// needs the addresses Users is about to drop; then drops every sync-log row naming them.
+    /// needs the addresses Users is about to drop; then drops every sync-log row and queued sync event naming them.
     /// </summary>
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
     {
@@ -166,6 +167,7 @@ internal sealed class GoogleSyncLogService(
         // This id only, unlike the export: AccountDeletionService calls every contributor once per archived id, so
         // fanning out would resolve a tombstone forward and purge the living survivor's trail.
         await repo.DeleteByUserIdsAsync([userId], ct);
+        await outbox.DeleteForUserAsync(userId, ct);
     }
 
     public string Label => "Google sync log entries";

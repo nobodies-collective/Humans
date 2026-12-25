@@ -125,8 +125,8 @@ The shifts permission is `Shifts.Manage`. Coordinators hold it through their tea
 - **Confirmed and pending signups** show in the volunteer's own calendar feed.
 - **A confirmed build shift** gives early entry from the day before.
 - **A data export** contains the human's signups, availability, shift profile, preferred tags, and what coordinators noted about their build days.
-- **Erasing a member** cancels every pending or confirmed signup, past ones too, and deletes everything else about them here, reasons included. The signup rows themselves stay, because an association must keep a record of its activities.
-- **Merging accounts** moves everything to the surviving account; where both have something, the surviving account's stays.
+- **Erasing a member** cancels every pending signup and every confirmed one whose shift has not ended, and deletes everything else about them here, reasons included. The signup rows themselves stay, with worked shifts still confirmed, because an association must keep a record of its activities.
+- **Merging accounts** moves everything to the surviving account; where both have something, the surviving account's stays, except that a confirmed place on a shift beats a pending one, and either beats a signup that was cancelled, bailed or refused.
 
 ## Architecture
 
