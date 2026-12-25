@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    All demo data, and the command that starts the app on it. Not a test project and never referenced from src/, so none
+    of it reaches the production image. It sees every section's internals: src/Directory.Build.props grants that once.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Named, because the host factory finds Humans.Web's own entry point by the type name Program. -->
+    <StartupObject>Humans.DemoData.Cli</StartupObject>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- Brings every section with it. -->
+    <ProjectReference Include="..\..\src\Humans.Web\Humans.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="NodaTime.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- Vulnerable-transitive override, see Directory.Packages.props -->
+    <PackageReference Include="SSH.NET" />
+  </ItemGroup>
+
+</Project>

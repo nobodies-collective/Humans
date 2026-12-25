@@ -1,0 +1,104 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using Humans.DemoData.Host;
+using Humans.DemoData.Telling;
+
+namespace Humans.DemoData;
+
+internal static class Cli
+{
+    private const int DefaultPort = 5080;
+
+    public static async Task<int> Main(string[] args)
+    {
+        if (!Options.TryParse(args, out var options))
+        {
+            await Console.Error.WriteLineAsync(Options.Help);
+            return 1;
+        }
+
+        CutOff();
+        // The host factory looks for its manifest in the current folder.
+        Directory.SetCurrentDirectory(AppContext.BaseDirectory);
+
+        var name = options.Throwaway ? $"throwaway-{Guid.NewGuid():N}" : $"{Checkout.Id}-{options.Start.Name}";
+        await Console.Out.WriteLineAsync($"Starting \"{options.Start.Name}\": {options.Start.Shows}.");
+        await using var database = await DemoDatabase.StartAsync(options.Throwaway ? null : $"humans-demo-{name}");
+
+        var fill = options.Fresh || !await database.IsFilledAsync();
+        var files = DemoFiles.For(name, fresh: fill);
+        try
+        {
+            if (fill)
+            {
+                await database.StartFillingAsync();
+                await Story.TellAsync(database.FillingConnectionString, files, options.Start);
+                await database.FinishFillingAsync();
+            }
+
+            await using var app = new DemoApp(database.ConnectionString, files, new PretendLegalRepository());
+            var url = app.Listen(options.Port ?? FreePort());
+            await Console.Out.WriteLineAsync($"Open {url}\nSign in as anyone: {url}/dev/login/users\nPress Ctrl+C to stop.");
+            await StopAsync();
+        }
+        finally
+        {
+            if (options.Throwaway)
+                files.Delete();
+        }
+
+        return 0;
+    }
+
+    private static async Task StopAsync()
+    {
+        var stop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Cancelled, so the database and files are cleaned up before the process ends.
+        void Stop(PosixSignalContext signal)
+        {
+            signal.Cancel = true;
+            stop.TrySetResult();
+        }
+
+        using var interrupted = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
+        using var terminated = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
+        await stop.Task;
+    }
+
+    /// <summary>
+    /// Cuts the demo off from the real world. The app reads its keys from the environment, so whatever this machine
+    /// holds is dropped, except what .NET and Docker need; and every call to another host fails.
+    /// </summary>
+    private static void CutOff()
+    {
+        HttpClient.DefaultProxy = new NoNetwork();
+        string[] kept = ["PATH", "HOME", "USER", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "PROGRAMDATA", "SYSTEMROOT", "TMP", "TEMP", "TMPDIR", "LANG", "TZ"];
+        string[] keptPrefixes = ["DOCKER_", "TESTCONTAINERS_", "DOTNET_", "XDG_"];
+        foreach (var name in Environment.GetEnvironmentVariables().Keys.Cast<string>())
+        {
+            if (!kept.Contains(name, StringComparer.OrdinalIgnoreCase)
+                && !keptPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                Environment.SetEnvironmentVariable(name, null);
+        }
+    }
+
+    private static int FreePort()
+    {
+        foreach (var port in new[] { DefaultPort, 0 })
+        {
+            using var listener = new TcpListener(IPAddress.Loopback, port);
+            try
+            {
+                listener.Start();
+                return ((IPEndPoint)listener.LocalEndpoint).Port;
+            }
+            catch (SocketException)
+            {
+                // Taken, most likely by another demo; the next choice is any free one.
+            }
+        }
+
+        throw new InvalidOperationException("No free port.");
+    }
+}

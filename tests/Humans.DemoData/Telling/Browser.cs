@@ -1,0 +1,104 @@
+using System.Net;
+using AngleSharp;
+using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
+using AngleSharp.Html.Parser;
+using AngleSharp.Io;
+
+namespace Humans.DemoData.Telling;
+
+/// <summary>
+/// One signed-in person using the app's own pages: it opens a page, fills the form it finds there and sends it. A page
+/// or form that no longer works stops the demo with the message the person would have read.
+/// </summary>
+internal sealed class Browser(HttpClient client, string who) : IDisposable
+{
+    private static readonly HtmlParser Parser = new(new HtmlParserOptions(), BrowsingContext.New(Configuration.Default));
+
+    public async Task<IHtmlDocument> OpenAsync(string url)
+    {
+        for (var hops = 0; hops < 5; hops++)
+        {
+            using var response = await client.GetAsync(url);
+            if (response.Headers.Location is { } next)
+            {
+                url = next.IsAbsoluteUri ? next.PathAndQuery : next.ToString();
+                continue;
+            }
+
+            var html = await response.Content.ReadAsStringAsync();
+            if (response.StatusCode != HttpStatusCode.OK)
+                throw new InvalidOperationException($"{who} opened {url} and got {(int)response.StatusCode}.");
+            return await Parser.ParseDocumentAsync(html);
+        }
+
+        throw new InvalidOperationException($"{who} was sent around in circles from {url}.");
+    }
+
+    /// <summary>
+    /// Opens <paramref name="url"/>, fills the one form the CSS selector <paramref name="form"/> matches, and sends it.
+    /// A name in <paramref name="values"/> the form doesn't have is added, as a page's script would. Returns the page
+    /// the person ends up on.
+    /// </summary>
+    public async Task<IHtmlDocument> SubmitAsync(string url, string form, params (string Name, string Value)[] values)
+    {
+        var page = await OpenAsync(url);
+        if (page.QuerySelectorAll(form) is not [IHtmlFormElement found])
+            throw new InvalidOperationException($"{who} looked for one form {form} on {url} and found {page.QuerySelectorAll(form).Length}.");
+
+        foreach (var (name, value) in values)
+            Fill(found, name, value);
+
+        var submission = found.GetSubmission()
+            ?? throw new InvalidOperationException($"The form {form} on {url} can't be sent.");
+        using var content = new StreamContent(submission.Body);
+        content.Headers.TryAddWithoutValidation(HeaderNames.ContentType, submission.MimeType);
+        var target = found.GetAttribute(AttributeNames.Action) is { Length: > 0 } action ? action : url;
+
+        using var response = await client.PostAsync(target, content);
+        var answer = response.Headers.Location is { } next
+            ? await OpenAsync(next.IsAbsoluteUri ? next.PathAndQuery : next.ToString())
+            : await Parser.ParseDocumentAsync(await response.Content.ReadAsStringAsync());
+        if (response.Headers.Location is null && response.StatusCode != HttpStatusCode.OK)
+            throw new InvalidOperationException($"{who} sent {target} and got {(int)response.StatusCode}.");
+
+        var refusal = answer.QuerySelectorAll(".alert-danger[role=alert], .validation-summary-errors, .field-validation-error")
+            .Select(e => e.TextContent.Trim()).FirstOrDefault(text => text.Length > 0);
+        return refusal is null ? answer : throw new InvalidOperationException($"{who} sent {target} and was refused: {refusal}");
+    }
+
+    public void Dispose() => client.Dispose();
+
+    private static void Fill(IHtmlFormElement form, string name, string value)
+    {
+        var fields = form.Elements.Where(e => string.Equals(e.GetAttribute(AttributeNames.Name), name, StringComparison.Ordinal)).ToList();
+        switch (fields.FirstOrDefault())
+        {
+            case IHtmlInputElement { Type: "checkbox" } box:
+                box.IsChecked = string.Equals(value, "true", StringComparison.Ordinal);
+                break;
+            case IHtmlInputElement { Type: "radio" }:
+                foreach (var radio in fields.OfType<IHtmlInputElement>())
+                    radio.IsChecked = string.Equals(radio.Value, value, StringComparison.Ordinal);
+                break;
+            case IHtmlInputElement input:
+                input.Value = value;
+                break;
+            case IHtmlTextAreaElement text:
+                text.Value = value;
+                break;
+            case IHtmlSelectElement select:
+                if (select.Options.All(o => !string.Equals(o.Value, value, StringComparison.Ordinal)))
+                    throw new InvalidOperationException($"The list {name} has no choice {value}.");
+                select.Value = value;
+                break;
+            default:
+                var added = (IHtmlInputElement)form.Owner!.CreateElement("input");
+                added.Type = "hidden";
+                added.Name = name;
+                added.Value = value;
+                form.AppendChild(added);
+                break;
+        }
+    }
+}
