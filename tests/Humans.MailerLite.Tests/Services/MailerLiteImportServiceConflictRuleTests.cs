@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using Xunit;
 
 namespace Humans.MailerLite.Tests.Services;
 
@@ -38,8 +39,10 @@ public class MailerLiteImportServiceConflictRuleTests
     }
 
     // (b) Keeps Humans state when user-action AND newer.
-    [HumansFact]
-    public async Task Apply_NewerUserAction_KeepsHumansState()
+    [HumansTheory]
+    [InlineData("Profile")]
+    [InlineData("NewsletterSignup")]
+    public async Task Apply_NewerUserAction_KeepsHumansState(string source)
     {
         var userId = Guid.NewGuid();
         var harness = new ApplyHarness();
@@ -54,7 +57,7 @@ public class MailerLiteImportServiceConflictRuleTests
         harness.SetVerifiedMatch("user@x.com", userId);
         harness.SetHumansPref(userId, MessageCategory.Marketing,
             optedOut: false,
-            updateSource: "Profile",
+            updateSource: source,
             updatedAt: Instant.FromUtc(2026, 5, 12, 0, 0)); // Humans is newer
 
         var plan = MakePlan("user@x.com", "unsubscribed", SubscriberOutcome.VerifiedKeepHumansPref, userId);

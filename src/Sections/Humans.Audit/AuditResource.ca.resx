@@ -509,4 +509,5 @@
   <data name="Audit_Gallery_ShowCard" xml:space="preserve">
     <value>Mostrar dins d’una targeta Bootstrap (per defecte: {0}).</value>
   </data>
+  <data name="Enum_AuditAction_NewsletterSignupRequested" xml:space="preserve"><value>Subscripció al butlletí introduïda</value></data>
 </root>

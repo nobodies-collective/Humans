@@ -6,8 +6,9 @@ Folder: `src/Sections/Humans.Email/Services/`. **DbContext:**
 `EmailDbContext`. `EmailOutboxRepository` injects
 `IDbContextFactory<EmailDbContext>` directly, as does
 `CommunicationPreferenceRepository`. Owns `EmailOutboxMessages`,
-`EmailDailySendCounts` and `CommunicationPreferences`
-(`email_communication_preferences`, Users decomposition commit 14).
+`EmailDailySendCounts`, `CommunicationPreferences`
+(`email_communication_preferences`, Users decomposition commit 14) and
+`NewsletterSignups` (`email_newsletter_signups`).
 The email-send-pause flag routes through `ISettingsService` (key
 `SettingKeys.IsEmailSendingPaused`), whose table the Settings section owns
 (`src/Sections/Humans.Settings/`) — reached only via the service interface,
@@ -82,9 +83,23 @@ No repository. Validates unsubscribe tokens (category tokens through
 `IDataProtectionProvider`) and opts the user out. Reads the display name
 through `IUserService`. No cache.
 
+### NewsletterSignupService (Scoped, internal)
+
+Repository: `INewsletterSignupRepository` (Singleton, `IDbContextFactory<EmailDbContext>`).
+
+| Table | R/W |
+|-------|-----|
+| NewsletterSignups | R/W |
+
+Writes preferences through `ICommunicationPreferenceManagement` and queues the
+confirmation through `IEmailService`. Also implements `IUserDataContributor` and
+`IUserMerge`. Cross-section calls via `IUserEmailService`, `IUserService`,
+`IUserWrite` and `IAccountProvisioningService` (finding or creating the contact),
+and `IAuditLogService`. No cache.
+
 ### EmailMessageFactory (Scoped, internal)
 
-No repository. Pure builder for the one template this section still owns —
+No repository. Pure builder for this section's cross-section template —
 `FacilitatedMessage`, the volunteer-to-volunteer relay — reading
 `EmailResource` (via `IStringLocalizer<EmailResource>`) and writing nothing.
 Returns an `EmailMessage` for Email's `FacilitatedMessageController`, Camps'

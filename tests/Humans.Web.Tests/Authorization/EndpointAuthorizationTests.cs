@@ -256,6 +256,7 @@ public class EndpointAuthorizationTests
             "FileStatsApiController",
             "DevLoginController",
             "UnsubscribeController",
+            "NewsletterController",
             "TourController",
             "WelcomeController",
             "LegalController",

@@ -509,4 +509,5 @@
   <data name="Audit_Gallery_ShowCard" xml:space="preserve">
     <value>Wrap in a Bootstrap card (default: {0}).</value>
   </data>
+  <data name="Enum_AuditAction_NewsletterSignupRequested" xml:space="preserve"><value>Newsletter signup entered</value></data>
 </root>

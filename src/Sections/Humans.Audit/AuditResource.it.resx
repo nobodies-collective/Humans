@@ -509,4 +509,5 @@
   <data name="Audit_Gallery_ShowCard" xml:space="preserve">
     <value>Racchiudere in una scheda Bootstrap (predefinito: {0}).</value>
   </data>
+  <data name="Enum_AuditAction_NewsletterSignupRequested" xml:space="preserve"><value>Iscrizione alla newsletter inserita</value></data>
 </root>

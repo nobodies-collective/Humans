@@ -9,6 +9,8 @@ public sealed class EmailAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition CommunicationPreferenceChanged = new("CommunicationPreferenceChanged", AuditKept.Forever);
 
+    public static readonly AuditActionDefinition NewsletterSignupRequested = new("NewsletterSignupRequested", AuditKept.Forever);
+
     public static readonly AuditActionDefinition EmailDailySendCountsBackfilled = new("EmailDailySendCountsBackfilled", AuditKept.Forever);
 
     // One composer_self_test outbox row to the member's own address. Entity is the member.
