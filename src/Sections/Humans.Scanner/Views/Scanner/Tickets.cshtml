@@ -1,8 +1,8 @@
 @{
-    ViewData["Title"] = Localizer["Scanner_Tickets_Title"].Value;
+    ViewData["Title"] = "Ticket lookup";
 }
 
-<page-header title="@(Localizer["Scanner_Tickets_Title"].Value)" subtitle="@(Localizer["Scanner_Tickets_Intro"].Value)" />
+<page-header title="Ticket lookup" subtitle="Scan a ticket to see its details." />
 
 <div class="row g-3">
     <div class="col-lg-5">
@@ -18,11 +18,11 @@
                        autocomplete="off"
                        autocapitalize="off"
                        spellcheck="false"
-                       placeholder="@Localizer["Scanner_Tickets_ManualEntry_Placeholder"]"
-                       aria-label="@Localizer["Scanner_Tickets_ManualEntry_Placeholder"]">
+                       placeholder="Type or paste a barcode"
+                       aria-label="Type or paste a barcode">
                 <button type="submit" class="btn btn-outline-primary">
                     <i class="fa-solid fa-magnifying-glass me-1" aria-hidden="true"></i>
-                    @Localizer["Scanner_Tickets_ManualEntry_Lookup"]
+                    Look up
                 </button>
             </div>
         </form>
@@ -47,14 +47,14 @@
             manualInput: document.getElementById('scanner-manual-input'),
             cardUrl: '@Url.Action("Card", "Scanner")',
             labels: {
-                starting: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Status_Starting"].Value)),
-                running: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Status_Running"].Value)),
-                stopped: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Status_Stopped"].Value)),
-                pathNative: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Path_Native"].Value)),
-                pathZxing: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Path_ZXing"].Value)),
-                errorCamera: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Error_Camera"].Value)),
-                errorNoDecoder: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Error_NoDecoder"].Value)),
-                lookupFailed: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Tickets_LookupFailed"].Value))
+                starting: "Starting camera…",
+                running: "Scanning",
+                stopped: "Stopped",
+                pathNative: "native detector",
+                pathZxing: "ZXing fallback",
+                errorCamera: "Couldn't access the camera. Make sure you've granted permission and that this page is served over HTTPS.",
+                errorNoDecoder: "Your browser doesn't have a built-in barcode decoder and the fallback library failed to load. Try a recent mobile Chrome or Safari.",
+                lookupFailed: "Lookup failed. Try again."
             }
         });
     </script>

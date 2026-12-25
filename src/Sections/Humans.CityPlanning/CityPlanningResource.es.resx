@@ -95,18 +95,6 @@
   <data name="CityPlanning_Admin_SettingsMoved" xml:space="preserve">
     <value>Las ventanas de colocación, los horarios programados y la información de inscripción se movieron a</value>
   </data>
-  <data name="CityPlanning_Admin_PlacementPhaseCard" xml:space="preserve">
-    <value>Fase de Colocación</value>
-  </data>
-  <data name="CityPlanning_Admin_Status" xml:space="preserve">
-    <value>Estado:</value>
-  </data>
-  <data name="CityPlanning_Admin_OpenedAt" xml:space="preserve">
-    <value>Abierta {0}</value>
-  </data>
-  <data name="CityPlanning_Admin_ClosedAt" xml:space="preserve">
-    <value>Cerrada {0}</value>
-  </data>
   <data name="CityPlanning_Admin_LimitZoneCard" xml:space="preserve">
     <value>Zona Límite de Barrios</value>
   </data>
@@ -160,9 +148,6 @@
   </data>
   <data name="CityPlanning_Admin_ContainersCard" xml:space="preserve">
     <value>Contenedores ({0})</value>
-  </data>
-  <data name="CityPlanning_Admin_ContainersDesc" xml:space="preserve">
-    <value>Gestionar todos los contenedores — de la organización y de los barrios.</value>
   </data>
   <data name="CityPlanning_Admin_ManageContainers" xml:space="preserve">
     <value>Gestionar Contenedores</value>

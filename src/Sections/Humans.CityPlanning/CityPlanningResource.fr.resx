@@ -95,18 +95,6 @@
   <data name="CityPlanning_Admin_SettingsMoved" xml:space="preserve">
     <value>Les fenêtres de placement, les horaires programmés et les informations d'inscription ont été déplacés vers</value>
   </data>
-  <data name="CityPlanning_Admin_PlacementPhaseCard" xml:space="preserve">
-    <value>Phase de Placement</value>
-  </data>
-  <data name="CityPlanning_Admin_Status" xml:space="preserve">
-    <value>Statut :</value>
-  </data>
-  <data name="CityPlanning_Admin_OpenedAt" xml:space="preserve">
-    <value>Ouverte {0}</value>
-  </data>
-  <data name="CityPlanning_Admin_ClosedAt" xml:space="preserve">
-    <value>Fermée {0}</value>
-  </data>
   <data name="CityPlanning_Admin_LimitZoneCard" xml:space="preserve">
     <value>Zone limite des barrios</value>
   </data>
@@ -160,9 +148,6 @@
   </data>
   <data name="CityPlanning_Admin_ContainersCard" xml:space="preserve">
     <value>Conteneurs ({0})</value>
-  </data>
-  <data name="CityPlanning_Admin_ContainersDesc" xml:space="preserve">
-    <value>Gérer tous les conteneurs — de l'organisation et des barrios.</value>
   </data>
   <data name="CityPlanning_Admin_ManageContainers" xml:space="preserve">
     <value>Gérer les Conteneurs</value>
