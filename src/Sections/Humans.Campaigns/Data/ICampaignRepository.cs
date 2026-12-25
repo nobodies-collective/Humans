@@ -40,11 +40,11 @@ internal interface ICampaignRepository : IRepository
     /// <summary>Atomic. No-op when the list is empty.</summary>
     Task AddCampaignCodesAsync(IReadOnlyList<CampaignCode> codes, CancellationToken ct = default);
 
-    /// <summary>Not yet granted, in import order, up to <paramref name="limit"/>.</summary>
+    /// <summary>Never granted, in import order, up to <paramref name="limit"/>.</summary>
     Task<IReadOnlyList<CampaignCode>> GetAvailableCodesAsync(
         Guid campaignId, int limit, CancellationToken ct = default);
 
-    /// <summary>Not yet granted.</summary>
+    /// <summary>Never granted.</summary>
     Task<int> CountAvailableCodesAsync(Guid campaignId, CancellationToken ct = default);
 
     /// <summary>Grants in Active or Completed campaigns only. With campaign and code. Unordered. Read-only.</summary>
@@ -70,11 +70,12 @@ internal interface ICampaignRepository : IRepository
     Task<IReadOnlyList<GrantExportRow>> GetGrantsForUserExportAsync(
         Guid userId, CancellationToken ct = default);
 
-    Task<int> DeleteGrantsForUserAsync(Guid userId, CancellationToken ct = default);
+    /// <summary>Marks each code spent, so it is not handed out again.</summary>
+    Task<int> DeleteGrantsForUserAsync(Guid userId, Instant deletedAt, CancellationToken ct = default);
 
     /// <summary>
-    /// On a same-campaign collision the target's grant wins and the source's is dropped. <paramref name="updatedAt"/>
-    /// is ignored: grants have no <c>UpdatedAt</c>.
+    /// On a same-campaign collision the target's grant wins and the source's is dropped, its code marked spent
+    /// at <paramref name="updatedAt"/>.
     /// </summary>
     Task ReassignGrantsToUserAsync(
         Guid sourceUserId,
@@ -90,7 +91,8 @@ internal sealed record GrantWithSendContext(
     string CodeString,
     string CampaignEmailSubject,
     string CampaignEmailBodyTemplate,
-    string? CampaignReplyToAddress);
+    string? CampaignReplyToAddress,
+    CampaignStatus CampaignStatus);
 
 /// <summary>Grant totals are aggregated in the service from <see cref="ICampaignRepository.GetCodeTrackingGrantRowsAsync"/>.</summary>
 internal sealed record CampaignCodeTrackingSummaryRow(

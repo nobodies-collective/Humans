@@ -39,7 +39,7 @@ account cleans up the places that person held.
 ## 3. Structure
 
 ```
-Contracts/                 the public face: ITaskWrite and its bulk DTOs, policy, permission and system-role names
+Contracts/                 the public face: ITaskRead, ITaskWrite and its bulk DTOs, policy, permission and system-role names
 Services/TaskService.cs    every rule: visibility, permission checks, validation, writes, audit, emails, GDPR, merge, bulk load, meters
 Services/TasksEmails.cs    the two answer emails; TasksEmailPreviews the gallery samples
 Authorization/             TasksAccess (one request's answers) and the policy that gates task_manage discovery

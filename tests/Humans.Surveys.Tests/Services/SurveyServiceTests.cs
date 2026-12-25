@@ -6873,6 +6873,21 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
+    public async Task GetAdminSummaries_OutsideAnswers_DoNotRaiseRate()
+    {
+        var survey = SurveyWith(SurveyStatus.Open, null, null);
+        _repo.GetAllSummariesAsync(Arg.Any<CancellationToken>()).Returns(new List<Survey> { survey });
+        _repo.GetInvitedCountsBySurveyAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int> { [survey.Id] = 4 });
+        _repo.GetCompletedInvitationCountsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int> { [survey.Id] = 2 });
+        _repo.GetResponseCountsBySurveyAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int> { [survey.Id] = 9 });
+
+        var row = (await CreateService().GetAdminSummariesAsync()).Single();
+
+        row.ResponseCount.Should().Be(9);
+        row.ResponseRatePercent.Should().Be(50);
+    }
+
+    [HumansFact]
     public async Task GetAdminSummariesAsync_PublicSurvey_CarriesLinkSettings()
     {
         var survey = SurveyWith(SurveyStatus.Open, null, null);

@@ -289,3 +289,15 @@ writes, no cross-section service calls, no cache.
 `ticket_checkout_orders`, `ticket_checkout_refunds`, `ticket_checkout_order_events` (append-only), `ticket_checkout_tickets`, `ticket_resale_offers`, `ticket_companion_requests`. Updates load the
 tracked row and copy values in, because the jsonb owned lists cannot be attached detached. `TryClaimPaidAsync` is a conditional `ExecuteUpdate`, and `AddTicketsAsync` returns false on the (`OrderId`, `LineIndex`) unique violation, so concurrent fulfilment issues once. `TicketCheckoutService` is its only writer; `TicketReconService` and `TicketGateLookup` read it. Delivery and the donor list read through `ITicketCheckoutService`. Holder lookups load the
 whole orders table and filter the jsonb lines in memory.
+
+### TicketForecastService (Scoped, `Services/Forecast/`)
+
+Repository: `ITicketForecastRepository` (Singleton), which only this service uses.
+
+| Table | R/W |
+|-------|-----|
+| ticket_forecasts | R/W |
+| ticket_forecast_snapshots | R/W |
+
+Reads ticketing settings and tickets through `ITicketCheckoutService` and events through `ISettingsService`. The range
+comes from the registered `ITicketForecastModel`. No cache.

@@ -17,7 +17,7 @@
 }
 
 @{
-    ViewData["Title"] = Localizer["Cantina_Day_PageTitle"].Value;
+    ViewData["Title"] = "Daily roster";
 
     // "Other" gets its own flag and free-text columns instead.
     var dietPrefs = DietaryOptions.DietaryPreferences;
@@ -46,40 +46,40 @@
 }
 
 <div class="container py-4">
-    <page-header title="@(Model.CalendarDate is not null ? Model.CalendarDate.Value.ToDate() : Localizer["Cantina_Roster_NoActiveEvent"].Value)"
-                 badge="@(isToday ? Localizer["Cantina_Day_TodayBadge"].Value : null)" badge-class="bg-info">
+    <page-header title="@(Model.CalendarDate is not null ? Model.CalendarDate.Value.ToDate() : "No active event")"
+                 badge="@(isToday ? "Today" : null)" badge-class="bg-info">
         @* Back to the week this day was opened from; the shell's Roster crumb goes to the current week. *@
         <a class="btn btn-sm btn-outline-secondary" asp-action="Roster" asp-route-weekStartOffset="@Model.WeekStartOffset">
-            <i class="fa-solid fa-arrow-left me-1"></i>@Localizer["Cantina_Roster_PageTitle"]
+            <i class="fa-solid fa-arrow-left me-1"></i>Cantina weekly roster
         </a>
         @if (!healthRevealed && Model.People.Count > 0)
         {
             <form asp-action="RevealDayHealth" asp-route-dayOffset="@Model.DayOffset" method="post" class="d-inline">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-outline-danger" title="@Localizer["Cantina_Roster_RevealHealthNote"].Value">
-                    <i class="fa-solid fa-eye me-1"></i>@Localizer["Cantina_Roster_RevealHealth"]
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Showing them is recorded in the audit log.">
+                    <i class="fa-solid fa-eye me-1"></i>Show allergies and intolerances
                 </button>
             </form>
         }
         <a authorize-policy="@Humans.Cantina.Contracts.CantinaPolicies.Manage" class="btn btn-sm btn-primary" asp-action="DayCsv" asp-route-dayOffset="@Model.DayOffset">
-            <i class="fa-solid fa-download me-1"></i>@Localizer["Cantina_Day_DownloadCsv"]
+            <i class="fa-solid fa-download me-1"></i>Download matrix CSV
         </a>
     </page-header>
 
     @if (!healthRevealed && Model.People.Count > 0)
     {
-        <p class="text-muted small"><i class="fa-solid fa-lock me-1"></i>@Localizer["Cantina_Roster_HealthHidden"]</p>
+        <p class="text-muted small"><i class="fa-solid fa-lock me-1"></i>Allergy and intolerance details are hidden. Showing them is recorded in the audit log.</p>
     }
 
     <div class="stats" style="--stats-cols: 2">
-        <partial name="_StatTile" model='new StatTileViewModel(Localizer["Cantina_Day_TotalOnSite"].Value, Model.TotalOnSite.ToString())' />
-        <partial name="_StatTile" model='new StatTileViewModel(Localizer["Cantina_Day_Unanswered"].Value, Model.UnansweredCount.ToString(), Severity: Model.UnansweredCount > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
+        <partial name="_StatTile" model='new StatTileViewModel("humans on site", Model.TotalOnSite.ToString())' />
+        <partial name="_StatTile" model="@(new StatTileViewModel("haven't answered yet", Model.UnansweredCount.ToString(), Severity: Model.UnansweredCount > 0 ? TileSeverity.Warning : TileSeverity.Normal))" />
     </div>
 
     @if (Model.People.Count == 0)
     {
         <div role="status" class="alert alert-info text-center">
-            @Localizer["Cantina_Day_EmptyState"]
+            No humans signed up for this day yet.
         </div>
     }
     else
@@ -88,7 +88,7 @@
             <table class="table table-sm table-bordered align-middle">
                 <thead class="table-light">
                     <tr>
-                        <th scope="col">@Localizer["Cantina_Matrix_BurnerColumn"]</th>
+                        <th scope="col">Burner name</th>
                         @foreach (var d in dietPrefs)
                         {
                             <th scope="col" class="text-center matrix-narrow" title="@d">@d.Substring(0, 3)</th>
@@ -99,14 +99,14 @@
                             {
                                 <th scope="col" class="text-center matrix-narrow" title="@a">@AbbrevChip(a)</th>
                             }
-                            <th scope="col" class="text-center matrix-narrow" title="@Localizer["Cantina_Matrix_OtherAllergy"]">OAl</th>
-                            <th scope="col" class="matrix-other-text">@Localizer["Cantina_Matrix_OtherAllergyText"]</th>
+                            <th scope="col" class="text-center matrix-narrow" title="Other allergy">OAl</th>
+                            <th scope="col" class="matrix-other-text">Other allergy text</th>
                             @foreach (var i in intoleranceChips)
                             {
                                 <th scope="col" class="text-center matrix-narrow" title="@i">@AbbrevChip(i)</th>
                             }
-                            <th scope="col" class="text-center matrix-narrow" title="@Localizer["Cantina_Matrix_OtherIntolerance"]">OIt</th>
-                            <th scope="col" class="matrix-other-text">@Localizer["Cantina_Matrix_OtherIntoleranceText"]</th>
+                            <th scope="col" class="text-center matrix-narrow" title="Other intolerance">OIt</th>
+                            <th scope="col" class="matrix-other-text">Other intolerance text</th>
                         }
                     </tr>
                 </thead>
@@ -139,7 +139,7 @@
                 </tbody>
                 <tfoot class="table-light">
                     <tr>
-                        <th scope="row">@Localizer["Cantina_Matrix_Totals"]</th>
+                        <th scope="row">TOTALS</th>
                         @foreach (var d in dietPrefs)
                         {
                             <td class="text-center fw-bold">@Model.CountDietaryPreference(d)</td>

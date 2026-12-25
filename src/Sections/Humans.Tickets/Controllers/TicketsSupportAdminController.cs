@@ -229,7 +229,7 @@ internal sealed class TicketsSupportAdminController(
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/Void")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Void(Guid orderId, Guid ticketId, string? reason, string? refund, [BindRequired] bool noRefund)
+    public async Task<IActionResult> Void(Guid orderId, Guid ticketId, string? reason, string? refund, [BindRequired] bool noRefund, [BindRequired] Guid refundId)
     {
         if (!ModelState.IsValid)
         {
@@ -245,7 +245,7 @@ internal sealed class TicketsSupportAdminController(
         }
         return await ActAsync(orderId, ticketId,
             noRefund ? "Ticket voided with no refund." : "Ticket voided and the refund sent; it shows on the order and the refund list.",
-            () => checkout.VoidTicketAsync(ticketId, reason ?? string.Empty, refundMinor));
+            () => checkout.VoidTicketAsync(ticketId, reason ?? string.Empty, refundMinor, refundId));
     }
 
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/Restore")]

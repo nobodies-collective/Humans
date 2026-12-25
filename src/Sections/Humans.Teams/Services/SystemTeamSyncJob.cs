@@ -333,7 +333,11 @@ internal sealed class SystemTeamSyncJob(
     {
         var currentMemberIds = team.ActiveMemberUserIds.ToHashSet();
 
-        var eligibleSet = eligibleUserIds.ToHashSet();
+        // Asking for deletion ends every team at once; the facts that admit someone here outlive that request.
+        var eligibleUsers = await userService.GetUserInfosAsync(eligibleUserIds, cancellationToken);
+        var eligibleSet = eligibleUserIds
+            .Where(id => !(eligibleUsers.TryGetValue(id, out var user) && user.IsDeletionPending))
+            .ToHashSet();
 
         // Single-user mode evaluates only that user and removes nobody else.
         var scopeIds = singleUserSync.HasValue
@@ -391,12 +395,9 @@ internal sealed class SystemTeamSyncJob(
             var resources = await TeamResourceService.GetTeamResourcesAsync(team.Id, cancellationToken);
             var resourceTuples = resources.Select(r => (r.Name, r.Url)).ToList();
 
-            var addedUsersWithEmails = await userService
-                .GetUserInfosAsync(toAdd, cancellationToken);
-
             foreach (var userId in toAdd)
             {
-                if (!addedUsersWithEmails.TryGetValue(userId, out var user))
+                if (!eligibleUsers.TryGetValue(userId, out var user))
                     continue;
                 if (user.IsTombstone)
                 {

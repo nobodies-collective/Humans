@@ -34,6 +34,8 @@ internal sealed class EmailOutboxProcessor(
         "humans.email_outbox_pending",
         new MeterMetadata("Emails pending in the outbox queue", "{emails}"));
 
+    internal const string InterruptedError = "Sending was interrupted; it may have been delivered. Retry sends it again.";
+
     private readonly EmailSettings _settings = settings.Value;
 
     internal Func<TimeSpan, CancellationToken, Task> ThrottleDelayAsync { get; set; } =
@@ -48,18 +50,18 @@ internal sealed class EmailOutboxProcessor(
         }
 
         var now = clock.GetCurrentInstant();
-        var staleThreshold = now - Duration.FromMinutes(5);
+
+        foreach (var id in await outboxRepo.FailInterruptedAsync(
+            now - Duration.FromMinutes(5), _settings.OutboxMaxRetries, InterruptedError, cancellationToken))
+            logger.LogError("Email outbox message {MessageId} was interrupted while sending; an Admin must retry or discard it", id);
 
         var messages = await outboxRepo.GetProcessingBatchAsync(
-            now, staleThreshold, _settings.OutboxMaxRetries, _settings.OutboxBatchSize, cancellationToken);
+            now, _settings.OutboxMaxRetries, _settings.OutboxBatchSize, cancellationToken);
 
         if (messages.Count == 0)
         {
             return;
         }
-
-        await outboxRepo.MarkPickedUpAsync(
-            [.. messages.Select(m => m.Id)], now, cancellationToken);
 
         foreach (var message in messages)
         {
@@ -76,6 +78,10 @@ internal sealed class EmailOutboxProcessor(
                     message.Id, message.RecipientEmail);
                 continue;
             }
+
+            // From here a lost outcome means "maybe delivered", so the message is never sent again on its own.
+            if (!await outboxRepo.MarkPickedUpAsync(message.Id, clock.GetCurrentInstant(), cancellationToken))
+                continue;
 
             try
             {

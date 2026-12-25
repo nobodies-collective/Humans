@@ -39,10 +39,9 @@ internal sealed class TicketTransferRepository(IDbContextFactory<TicketsDbContex
             {
                 entry.Property(nameof(TicketTransferRequest.SenderReason)).CurrentValue = string.Empty;
             }
-            if (transfer.DecidedByUserId == userId)
-            {
-                transfer.AdminNotes = null;
-            }
+
+            // Written by the decider, about the sender and the receiver.
+            transfer.AdminNotes = null;
         }
 
         return await ctx.SaveChangesAsync(ct);
