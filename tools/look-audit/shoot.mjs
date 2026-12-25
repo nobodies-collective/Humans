@@ -1,6 +1,7 @@
 // Screenshots named pages at desktop and phone width, with measured facts, for looking at a change.
 // Usage: LOOK_AUDIT_BASE_URL=http://localhost:<port> node shoot.mjs [--seed] <outName> <persona|anon> <name=/path>... [<persona> <name=/path>...]
 // Signs in through /dev/login/<persona> (previews and local Development only). Writes out/<outName>/.
+// <name=/path::css selector> also saves that element alone as <name>-<width>-crop.png, for a change that is part of a page.
 // --seed signs in as admin and runs the demo, budget and camp-role seeds first (localhost only).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -23,7 +24,10 @@ const jobs = [];
 let bad = false;
 for (const arg of rest) {
   if (!arg.includes('=')) jobs.push({ persona: arg, pages: [] });
-  else if (/^[^=/]+=\//.test(arg) && jobs.length) jobs.at(-1).pages.push({ name: arg.slice(0, arg.indexOf('=')), route: arg.slice(arg.indexOf('=') + 1) });
+  else if (/^[^=/]+=\//.test(arg) && jobs.length) {
+    const [route, crop] = arg.slice(arg.indexOf('=') + 1).split('::');
+    jobs.at(-1).pages.push({ name: arg.slice(0, arg.indexOf('=')), route, crop });
+  }
   else bad = true;
 }
 const names = jobs.flatMap(j => j.pages.map(p => p.name));
@@ -55,7 +59,7 @@ for (const { persona, pages } of jobs) {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
     const page = await context.newPage();
     if (persona !== 'anon') await page.goto(`${BASE}/dev/login/${persona}`, { waitUntil: 'load' });
-    for (const { name, route } of pages) {
+    for (const { name, route, crop } of pages) {
       // Admin-shell pages are desktop only (R16, R89).
       if (mobile && adminShell.has(name)) continue;
       const response = await page.goto(BASE + route, { waitUntil: 'load' });
@@ -66,6 +70,11 @@ for (const { persona, pages } of jobs) {
       await page.screenshot({ path: path.join(out, `${stem}-fold.png`) });
       await page.screenshot({ path: path.join(out, `${stem}.png`), fullPage: true });
       const images = { fold: `${stem}-fold.png`, full: `${stem}.png`, ...split(stem, height) };
+      if (crop) {
+        // A selector that shows nothing at this width (or is not CSS) costs the crop, never the run.
+        await page.locator(crop).first().screenshot({ path: path.join(out, `${stem}-crop.png`), timeout: 5000 })
+          .then(() => { images.crop = `${stem}-crop.png`; }, e => console.error(`${name} ${label}: no crop for "${crop}": ${e.message.split('\n')[0]}`));
+      }
       await page.evaluate(axeSource);
       const axe = await page.evaluate(async () => {
         const top = target => {
@@ -207,7 +216,7 @@ function indexMarkdown(r) {
     for (const c of caps) {
       const landed = c.landed !== c.route ? `, landed on \`${c.landed}\`` : '';
       lines.push(`### ${c.label}: HTTP ${c.status}${landed}`, '');
-      const imgs = c.images.parts ? [...c.images.parts, c.images.small] : [c.images.full];
+      const imgs = [...(c.images.parts ? [...c.images.parts, c.images.small] : [c.images.full]), ...(c.images.crop ? [c.images.crop] : [])];
       lines.push(imgs.map(i => `![${i}](${i})`).join(' '), '');
       if (c.images.partsCut) lines.push(`Parts stop at 12 screens; \`${c.images.full}\` is the whole page.`, '');
       if (!c.facts.length) lines.push('- No facts.');

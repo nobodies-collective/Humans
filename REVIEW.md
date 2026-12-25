@@ -27,7 +27,7 @@ Use the highest applicable tier. A small diff can carry substantial risk. The PR
 
 ## 2. Verify before requesting review
 
-Run the applicable checks from `AGENTS.md` (build, the section's tests, `dotnet format whitespace --verify-no-changes`) and give the results in the PR. Exercise the changed behavior; for new or reshaped views, run the `screen-review` skill on local demo data (`docs/design/screen-rules.md`). Never attach screenshots from QA, a preview or production: they show real people (R91). Explain meaningful gaps.
+Run the applicable checks from `AGENTS.md` (build, the section's tests, `dotnet format whitespace --verify-no-changes`) and give the results in the PR. Exercise the changed behavior; for new or changed views, run the `screen-review` skill on local demo data. Its look verdict comes first: a screen judged ugly is redrawn, not patched, and only then checked against `docs/design/screen-rules.md`. At most six screenshots on a PR, each of something it changed; never from QA, a preview or production: they show real people (R91). Explain meaningful gaps.
 
 ## 3. Review with fresh context
 
