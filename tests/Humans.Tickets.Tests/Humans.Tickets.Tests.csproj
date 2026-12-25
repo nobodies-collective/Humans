@@ -4,12 +4,10 @@
     <ProjectReference Include="..\..\src\Sections\Humans.Tickets\Humans.Tickets.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Auth\Humans.Auth.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Email\Humans.Email.csproj" />
-    <ProjectReference Include="..\..\src\Sections\Humans.Budget\Humans.Budget.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Camps.Contracts\Humans.Camps.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Campaigns\Humans.Campaigns.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
-    <ProjectReference Include="..\..\src\Sections\Humans.Shifts\Humans.Shifts.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Users.Contracts\Humans.Users.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Grants\Humans.Grants.csproj" />
     <ProjectReference Include="..\..\src\Humans.Base\Humans.Base.csproj" />
@@ -29,6 +27,10 @@
       with NU1010 under Central Package Management (G5-SECTION-TEMPLATE.md step 8).
     -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Humans.Settings.Tests\BurnFixtures.cs" Link="BurnFixtures.cs" />
   </ItemGroup>
 
 </Project>
