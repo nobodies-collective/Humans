@@ -74,7 +74,7 @@
   <data name="Expenses_EndorseConfirm" xml:space="preserve"><value>Deze declaratie onderschrijven?</value></data>
   <data name="Expenses_FileFirst" xml:space="preserve"><value>Dien je eerste declaratie in</value></data>
   <data name="Expenses_FinanceAdminDecision" xml:space="preserve"><value>Besluit financieel beheerder</value></data>
-  <data name="Expenses_ForMember" xml:space="preserve"><value>Voor lid</value></data>
+  <data name="Expenses_ForMember" xml:space="preserve"><value>Namens</value></data>
   <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Laat dit op jezelf staan om je eigen declaratie in te dienen. Kies je iemand anders, dan is de declaratie van die persoon — het bedrag wordt overgemaakt naar diens IBAN en verschijnt op diens declaratiepagina.</value></data>
   <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Voer het volledige IBAN van {0} in zonder spaties. Laat leeg om te verwijderen.</value></data>
   <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Voer het volledige IBAN van {0} in zonder spaties.</value></data>
@@ -261,7 +261,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Ingediend en goedgekeurd</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Geregistreerd in Holded</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>Je hebt nog {0} tegoed</value></data>
-  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>Het lid heeft nog {0} tegoed</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>De indiener heeft nog {0} tegoed</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Inclusief {0} overig (voorgeschoten / correcties in Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} betaald — saldo €0</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} betaald op {1} — saldo €0</value></data>

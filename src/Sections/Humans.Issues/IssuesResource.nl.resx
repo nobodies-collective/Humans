@@ -209,7 +209,7 @@
     <value>Annuleren</value>
   </data>
   <data name="Issue_Widget_ToastSuccess" xml:space="preserve">
-    <value>Bedankt! Melding geregistreerd. Bekijk deze hier: {0}</value>
+    <value>Melding geregistreerd, bedankt. Bekijk deze hier: {0}</value>
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
@@ -237,7 +237,7 @@
     <value>Dit is geen e-mail — reacties verschijnen hier, in het gesprek bij de melding.</value>
   </data>
   <data name="Issue_Submitted" xml:space="preserve">
-    <value>Melding ingediend. Bedankt!</value>
+    <value>Melding ingediend, bedankt.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Er is iets misgegaan. Probeer het opnieuw.</value>

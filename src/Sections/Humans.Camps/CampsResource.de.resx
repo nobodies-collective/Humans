@@ -109,7 +109,7 @@
     <value>Wir empfehlen, eine Website für dein Barrio hinzuzufügen.</value>
   </data>
   <data name="Camps_Card_NeedsPhoto" xml:space="preserve">
-    <value>Dieses Barrio braucht ein Foto!</value>
+    <value>Dieses Barrio braucht ein Foto</value>
   </data>
   <data name="Camps_AboutHeading" xml:space="preserve"><value>Über dein {0}</value></data>
   <data name="Camps_AcceptingMembersLabel" xml:space="preserve"><value>Neue Humans aufnehmen?</value></data>

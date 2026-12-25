@@ -267,7 +267,7 @@
     <value>Els barrios ja col·locats es poden ajustar fins al:</value>
   </data>
   <data name="CityPlanning_Help_WhenPlaceholder" xml:space="preserve">
-    <value>La fase de col·locació dura un temps limitat — aviat es mostraran les dates exactes aquí. Col·loca el teu barrio abans que tanqui!</value>
+    <value>La fase de col·locació dura un temps limitat — aviat es mostraran les dates exactes aquí. Col·loca el teu barrio abans que tanqui.</value>
   </data>
   <data name="CityPlanning_Help_PlacingTitle" xml:space="preserve">
     <value>Col·locar el teu barrio</value>
@@ -309,7 +309,7 @@
     <value>Les àrees discontínues marquen les zones d'acampada segures, protegides per parallamps. El color de les línies discontinues indica el nivell sonor de la zona — del blau (més tranquil) al vermell (més sorollós). Acampar fora no està permès, mantén el teu barrio dins d'aquests límits.</value>
   </data>
   <data name="CityPlanning_Help_OverlapsTitle" xml:space="preserve">
-    <value>Solapaments? Parla-ho!</value>
+    <value>Solapaments? Parla-ho</value>
   </data>
   <data name="CityPlanning_Help_OverlapsBody" xml:space="preserve">
     <value>Si el teu barrio se solapa amb un altre, contacta'ns a {0} i resoleu-ho junts. Si hi ha conflictes sense resoldre al final de la fase, l'equip de city planning s'encarregarà.</value>

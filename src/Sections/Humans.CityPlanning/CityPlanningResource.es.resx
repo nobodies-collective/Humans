@@ -267,7 +267,7 @@
     <value>Los barrios ya colocados se pueden ajustar hasta:</value>
   </data>
   <data name="CityPlanning_Help_WhenPlaceholder" xml:space="preserve">
-    <value>La fase de colocación dura un tiempo limitado — pronto se mostrarán las fechas exactas aquí. ¡Coloca tu barrio antes de que cierre!</value>
+    <value>La fase de colocación dura un tiempo limitado — pronto se mostrarán las fechas exactas aquí. Coloca tu barrio antes de que cierre.</value>
   </data>
   <data name="CityPlanning_Help_PlacingTitle" xml:space="preserve">
     <value>Colocar tu barrio</value>
@@ -309,7 +309,7 @@
     <value>Las áreas discontinuas marcan las zonas de acampada seguras, protegidas por pararrayos. El color de las líneas discontinuas indica el nivel sonoro de la zona — del azul (más tranquilo) al rojo (más ruidoso). Acampar fuera de ellas no está permitido, así que mantén tu barrio dentro de esos límites.</value>
   </data>
   <data name="CityPlanning_Help_OverlapsTitle" xml:space="preserve">
-    <value>¿Solapamientos? ¡Háblalo!</value>
+    <value>¿Solapamientos? Háblalo</value>
   </data>
   <data name="CityPlanning_Help_OverlapsBody" xml:space="preserve">
     <value>Si tu barrio se solapa con otro, escríbenos en {0} y resolvedlo juntos. Si hay conflictos sin resolver al final de la fase, el equipo de city planning los gestionará.</value>

@@ -280,7 +280,7 @@ public sealed class SurveyPreviewEmailServiceTests
         // The survey's copy exists only in es, so the fr preview falls back to the
         // standard localized wording rather than borrowing the Spanish subject.
         emailPreviews.Received(1).RenderSystemMessage(Arg.Is<EmailMessage>(m =>
-            m.Subject == "Please complete: Volunteer survey"));
+            m.Subject == "Survey to fill in: Volunteer survey"));
     }
 
     /// <summary>The <c>t=</c> value out of the answer link the builder wrote into the body.</summary>

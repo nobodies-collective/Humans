@@ -60,7 +60,7 @@ public sealed class SurveysEmailsTests
     {
         var msg = Create().SurveyInvitation(Guid.NewGuid(), "a@x.com", "Daniel", "Test Survey", "token", "en", " ");
 
-        msg.Subject.Should().Be("Please complete: Test Survey");
+        msg.Subject.Should().Be("Survey to fill in: Test Survey");
         msg.HtmlBody.Should().Contain(
             "<p>You're invited to complete <strong>Test Survey</strong>.</p>");
     }

@@ -304,7 +304,7 @@
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>A "Logged in since" cutoff date is required for the LoggedInSince audience.</value>
   </data>
-  <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Please complete: {0}</value><comment>{0} = survey title</comment></data>
+  <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Survey to fill in: {0}</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Email_SurveyInvitation_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Hi {0},&lt;/p&gt;
 {3}
@@ -319,7 +319,7 @@
 &lt;p&gt;&lt;a href="{2}"&gt;Open the survey&lt;/a&gt;&lt;/p&gt;
 {3}
 &lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = personal-link notice HTML</comment></data>
-  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>This link is personal to you — please don't forward it.</value></data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>This link is personal to you. Don't forward it.</value></data>
   <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>To share this survey with others, send them this link instead: &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Everyone this survey is sent to (chosen when you send it)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Survey created.</value></data>
@@ -338,7 +338,7 @@
   <data name="Surveys_PreviewPageNotice" xml:space="preserve"><value>Answers and activity are not saved. Conditional questions are shown so they can be inspected.</value></data>
   <data name="Surveys_PreviewThankYouNotice" xml:space="preserve"><value>No response was submitted.</value></data>
   <data name="Surveys_EmailPreviewTitle" xml:space="preserve"><value>Survey email preview</value></data>
-  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>This is the invitation that would be sent to the currently logged-in user.</value></data>
+  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>This is the invitation as you would receive it.</value></data>
   <data name="Surveys_EmailPreviewTo" xml:space="preserve"><value>To:</value></data>
   <data name="Surveys_EmailPreviewSubject" xml:space="preserve"><value>Subject:</value></data>
   <data name="Surveys_EmailPreviewFrameTitle" xml:space="preserve"><value>Survey invitation email preview</value></data>

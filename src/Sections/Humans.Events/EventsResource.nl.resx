@@ -49,7 +49,7 @@
   <data name="Events_AddBarrioEvent" xml:space="preserve"><value>Barrio-evenement toevoegen</value></data>
   <data name="Events_AddToFavourites" xml:space="preserve"><value>Toevoegen aan favorieten</value></data>
   <data name="Events_AllCategories" xml:space="preserve"><value>Alle categorieën</value></data>
-  <data name="Events_AllTimesIn" xml:space="preserve"><value>Alle tijden in {0}. Playa Time kan van toepassing zijn!</value></data>
+  <data name="Events_AllTimesIn" xml:space="preserve"><value>Alle tijden in {0}. Playa Time kan van toepassing zijn.</value></data>
   <data name="Events_AllTimesInShort" xml:space="preserve"><value>Alle tijden in {0}</value></data>
   <data name="Events_AllVenues" xml:space="preserve"><value>Alle locaties</value></data>
   <data name="Events_BrowseTitle" xml:space="preserve"><value>Evenementen bekijken</value></data>

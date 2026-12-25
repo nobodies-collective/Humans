@@ -50,7 +50,7 @@
     <value>Welkom bij Nobodies — bevestig je e-mailadres</value>
   </data>
   <data name="Auth_Email_SignInLinkSignup_Body" xml:space="preserve">
-    <value>&lt;p&gt;Welkom bij Nobodies!&lt;/p&gt;&lt;p&gt;Klik op de link hieronder om je account aan te maken:&lt;/p&gt;&lt;p&gt;&lt;a href="{0}"&gt;Je account aanmaken&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Deze link verloopt over 15 minuten en kan maar één keer worden gebruikt.&lt;/p&gt;&lt;p&gt;Als je dit niet hebt aangevraagd, kun je deze e-mail negeren.&lt;/p&gt;</value>
+    <value>&lt;p&gt;Welkom bij Nobodies.&lt;/p&gt;&lt;p&gt;Klik op de link hieronder om je account aan te maken:&lt;/p&gt;&lt;p&gt;&lt;a href="{0}"&gt;Je account aanmaken&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Deze link verloopt over 15 minuten en kan maar één keer worden gebruikt.&lt;/p&gt;&lt;p&gt;Als je dit niet hebt aangevraagd, kun je deze e-mail negeren.&lt;/p&gt;</value>
   </data>
   <data name="Auth_Roles_Title" xml:space="preserve">
     <value>Systeemrollen</value>

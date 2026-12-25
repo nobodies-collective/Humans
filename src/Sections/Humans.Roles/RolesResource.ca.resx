@@ -60,7 +60,7 @@
   <data name="Roles_Grid_Manage" xml:space="preserve"><value>Gestionar</value></data>
   <data name="Roles_Form_Priorities" xml:space="preserve"><value>Prioritat de cada plaça</value></data>
   <data name="Roles_Form_PrioritiesHelp" xml:space="preserve"><value>Les places noves comencen sense prioritat. Desa i després assigna-la.</value></data>
-  <data name="Roles_Form_Public" xml:space="preserve"><value>Visible per als membres</value></data>
+  <data name="Roles_Form_Public" xml:space="preserve"><value>Visible per a tots els humans</value></data>
   <data name="Roles_Form_Save" xml:space="preserve"><value>Desa</value></data>
   <data name="Roles_Form_SlotN" xml:space="preserve"><value>Plaça {0}</value></data>
   <data name="Roles_Form_Slots" xml:space="preserve"><value>Places</value></data>

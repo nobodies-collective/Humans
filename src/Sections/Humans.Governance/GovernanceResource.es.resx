@@ -83,7 +83,7 @@
     <value>Es un/a Colaborador/a aprobado/a de Nobodies Collective.</value>
   </data>
   <data name="Governance_ApprovedMessageAsociado" xml:space="preserve">
-    <value>¡Bienvenido/a! Ahora es Asociado/a de Nobodies Collective.</value>
+    <value>Bienvenido/a. Ahora es Asociado/a de Nobodies Collective.</value>
   </data>
   <data name="Governance_Tier" xml:space="preserve">
     <value>Categoría</value>
@@ -125,7 +125,7 @@
     <value>Meta-voluntarios y líderes de equipo</value>
   </data>
   <data name="Governance_LongTermMembers" xml:space="preserve">
-    <value>Miembros comprometidos a largo plazo</value>
+    <value>Humans con un compromiso a largo plazo con la comunidad</value>
   </data>
   <data name="Governance_BoardReviews" xml:space="preserve">
     <value>La junta directiva revisa las solicitudes en función de la implicación comunitaria y la alineación con la misión del colectivo.</value>
@@ -677,12 +677,12 @@
     <value>Información adicional (opcional)</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve">
-    <value>¡Bienvenido/a a la asociación!</value>
+    <value>Te damos la bienvenida a la asociación</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve">
-    <value>&lt;h2&gt;¡Tu solicitud ha sido aprobada!&lt;/h2&gt;
+    <value>&lt;h2&gt;Tu solicitud ha sido aprobada&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;Nos complace informarte de que tu solicitud de {1} ha sido aprobada. ¡Bienvenido/a a la asociación!&lt;/p&gt;
+&lt;p&gt;Nos complace informarte de que tu solicitud de {1} ha sido aprobada. Te damos la bienvenida a la asociación.&lt;/p&gt;
 &lt;p&gt;Ahora puedes acceder a tu perfil y explorar equipos:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;Ver tu perfil&lt;/a&gt;&lt;/li&gt;
@@ -690,7 +690,7 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Revisar documentos legales&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Si tienes alguna pregunta, no dudes en contactarnos.&lt;/p&gt;
-&lt;p&gt;¡Bienvenido/a!&lt;br/&gt;El equipo de Humans&lt;/p&gt;</value>
+&lt;p&gt;Un saludo,&lt;br/&gt;El equipo de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier, {2} = base URL</comment>
   </data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve">
@@ -716,7 +716,7 @@
 &lt;p&gt;Si deseas continuar como {1}, envía una solicitud de renovación antes de que finalice tu mandato.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Enviar solicitud de renovación&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Si no renuevas, seguirás siendo un human activo pero ya no tendrás acceso de categoría {1}.&lt;/p&gt;
-&lt;p&gt;¡Gracias por tu participación!&lt;br/&gt;El equipo de Humans&lt;/p&gt;</value>
+&lt;p&gt;Gracias por tu participación,&lt;br/&gt;El equipo de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Votación cancelada: {0}</value><comment>{0} = vote title</comment></data>
@@ -731,7 +731,7 @@
     <comment>{0} = reason text (HTML-encoded by caller)</comment>
   </data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>Tu solicitud de {0} ha sido aprobada</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>¡Enhorabuena! Tu solicitud de {0} ha sido aprobada.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Enhorabuena, tu solicitud de {0} ha sido aprobada.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>Tu solicitud de {0} no ha sido aprobada</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>Tu solicitud de {0} no ha sido aprobada.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>Ver solicitud</value></data>
@@ -1115,7 +1115,7 @@
   <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Emite tu voto</value></data>
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>votantes con derecho a voto</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renovar la condición de {0}</value></data>
-  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>miembros próximos a la renovación</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>humans próximos a la renovación</value></data>
   <data name="Governance_Gallery_TierBadge" xml:space="preserve">
     <value>La insignia del nivel Colaborador/Asociado junto al nombre de la persona en el panel. Un cargo en la Junta Directiva tiene prioridad. Las personas Volunteer sin cargo en la Junta no tienen insignia, por lo que este ejemplo puede quedar vacío.</value>
   </data>

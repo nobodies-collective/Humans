@@ -309,7 +309,7 @@
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>Il pubblico «Connesso da» richiede una data di riferimento.</value>
   </data>
-  <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Completa: {0}</value></data>
+  <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Sondaggio da compilare: {0}</value></data>
   <data name="Surveys_Email_SurveyInvitation_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Ciao {0},&lt;/p&gt;
 {3}
@@ -324,7 +324,7 @@
 &lt;p&gt;&lt;a href="{2}"&gt;Apri il sondaggio&lt;/a&gt;&lt;/p&gt;
 {3}
 &lt;p&gt;Grazie,&lt;br/&gt;Il Nobodies Collective&lt;/p&gt;</value></data>
-  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Questo link è personale: per favore non inoltrarlo.</value></data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Questo link è personale. Non inoltrarlo.</value></data>
   <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Per condividere il sondaggio con altre persone, invia loro questo link: &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Tutti coloro a cui viene inviato questo sondaggio (scelti al momento dell'invio)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Sondaggio creato.</value></data>
@@ -343,7 +343,7 @@
   <data name="Surveys_PreviewPageNotice" xml:space="preserve"><value>Le risposte e le attività non vengono salvate. Le domande condizionali vengono mostrate per poterle esaminare.</value></data>
   <data name="Surveys_PreviewThankYouNotice" xml:space="preserve"><value>Non è stata inviata alcuna risposta.</value></data>
   <data name="Surveys_EmailPreviewTitle" xml:space="preserve"><value>Anteprima email del sondaggio</value></data>
-  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Questo è l’invito che verrebbe inviato alla persona attualmente connessa.</value></data>
+  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Questo è l’invito come lo riceveresti tu.</value></data>
   <data name="Surveys_EmailPreviewTo" xml:space="preserve"><value>A:</value></data>
   <data name="Surveys_EmailPreviewSubject" xml:space="preserve"><value>Oggetto:</value></data>
   <data name="Surveys_EmailPreviewFrameTitle" xml:space="preserve"><value>Anteprima dell’email di invito al sondaggio</value></data>

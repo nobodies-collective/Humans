@@ -267,7 +267,7 @@
     <value>I barrio già posizionati si possono modificare fino al:</value>
   </data>
   <data name="CityPlanning_Help_WhenPlaceholder" xml:space="preserve">
-    <value>La fase di posizionamento dura un tempo limitato — le date esatte saranno presto indicate qui. Posiziona il tuo barrio prima della chiusura!</value>
+    <value>La fase di posizionamento dura un tempo limitato — le date esatte saranno presto indicate qui. Posiziona il tuo barrio prima della chiusura.</value>
   </data>
   <data name="CityPlanning_Help_PlacingTitle" xml:space="preserve">
     <value>Posizionare il tuo barrio</value>
@@ -309,7 +309,7 @@
     <value>Le aree tratteggiate delimitano le zone di campeggio sicure, protette da parafulmine. Il colore dei tratteggi indica il livello sonoro della zona — dal blu (più tranquillo) al rosso (più rumoroso). Campeggiare fuori non è consentito, tieni il tuo barrio dentro questi confini.</value>
   </data>
   <data name="CityPlanning_Help_OverlapsTitle" xml:space="preserve">
-    <value>Sovrapposizioni? Parlatene!</value>
+    <value>Sovrapposizioni? Parlatene</value>
   </data>
   <data name="CityPlanning_Help_OverlapsBody" xml:space="preserve">
     <value>Se il tuo barrio si sovrappone a un altro, contattaci su {0} e risolvete insieme. Se ci sono conflitti irrisolti alla fine della fase, il team di city planning li sistemerà.</value>

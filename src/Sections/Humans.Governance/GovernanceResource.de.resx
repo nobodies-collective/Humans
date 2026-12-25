@@ -83,7 +83,7 @@
     <value>Sie sind ein/e genehmigte/r Colaborador/a von Nobodies Collective.</value>
   </data>
   <data name="Governance_ApprovedMessageAsociado" xml:space="preserve">
-    <value>Willkommen! Sie sind jetzt Asociado/a von Nobodies Collective.</value>
+    <value>Willkommen. Sie sind jetzt Asociado/a von Nobodies Collective.</value>
   </data>
   <data name="Governance_Tier" xml:space="preserve">
     <value>Kategorie</value>
@@ -125,7 +125,7 @@
     <value>Meta-Freiwillige und Team Leads</value>
   </data>
   <data name="Governance_LongTermMembers" xml:space="preserve">
-    <value>Langfristig engagierte Community-Mitglieder</value>
+    <value>Humans, die sich langfristig für die Community engagieren</value>
   </data>
   <data name="Governance_BoardReviews" xml:space="preserve">
     <value>Der Vorstand prüft Anträge auf Grundlage des Community-Engagements und der Übereinstimmung mit der Mission des Kollektivs.</value>
@@ -677,12 +677,12 @@
     <value>Weitere Angaben (optional)</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve">
-    <value>Willkommen im Verein!</value>
+    <value>Willkommen im Verein</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve">
-    <value>&lt;h2&gt;Dein Antrag wurde genehmigt!&lt;/h2&gt;
+    <value>&lt;h2&gt;Dein Antrag wurde genehmigt&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
-&lt;p&gt;Wir freuen uns, dir mitteilen zu können, dass dein {1}-Antrag genehmigt wurde. Willkommen im Verein!&lt;/p&gt;
+&lt;p&gt;Wir freuen uns, dir mitteilen zu können, dass dein {1}-Antrag genehmigt wurde. Willkommen im Verein.&lt;/p&gt;
 &lt;p&gt;Du kannst jetzt auf dein Profil zugreifen und Teams erkunden:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;Dein Profil ansehen&lt;/a&gt;&lt;/li&gt;
@@ -690,7 +690,7 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Rechtliche Dokumente prüfen&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Bei Fragen zögere nicht, uns zu kontaktieren.&lt;/p&gt;
-&lt;p&gt;Willkommen!&lt;br/&gt;Das Humans-Team&lt;/p&gt;</value>
+&lt;p&gt;Herzlich willkommen,&lt;br/&gt;Das Humans-Team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier, {2} = base URL</comment>
   </data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve">
@@ -713,10 +713,10 @@
     <value>&lt;h2&gt;Verlängerung der Amtszeit&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
 &lt;p&gt;Deine &lt;strong&gt;{1}&lt;/strong&gt;-Amtszeit läuft am &lt;strong&gt;{2}&lt;/strong&gt; ab.&lt;/p&gt;
-&lt;p&gt;Wenn du als {1} weitermachen möchtest, reiche bitte vor Ablauf einen Verlängerungsantrag ein.&lt;/p&gt;
+&lt;p&gt;Wenn du als {1} weitermachen möchtest, reiche vor Ablauf einen Verlängerungsantrag ein.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Verlängerungsantrag einreichen&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Ohne Verlängerung bleibst du ein aktiver Human, hast aber keinen {1}-Zugang mehr.&lt;/p&gt;
-&lt;p&gt;Vielen Dank für dein Engagement!&lt;br/&gt;Das Humans-Team&lt;/p&gt;</value>
+&lt;p&gt;Vielen Dank für dein Engagement,&lt;br/&gt;Das Humans-Team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Abstimmung abgesagt: {0}</value><comment>{0} = vote title</comment></data>
@@ -731,7 +731,7 @@
     <comment>{0} = reason text (HTML-encoded by caller)</comment>
   </data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>Dein Antrag auf {0} wurde genehmigt</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Herzlichen Glückwunsch! Dein Antrag auf {0} wurde genehmigt.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Herzlichen Glückwunsch, dein Antrag auf {0} wurde genehmigt.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>Dein Antrag auf {0} wurde nicht genehmigt</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>Dein Antrag auf {0} wurde nicht genehmigt.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>Antrag ansehen</value></data>
@@ -1115,7 +1115,7 @@
   <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Stimme ab</value></data>
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>Stimmberechtigte</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Status als {0} verlängern</value></data>
-  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>Mitglieder vor der Verlängerung</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>Humans vor der Verlängerung</value></data>
   <data name="Governance_Gallery_TierBadge" xml:space="preserve">
     <value>Das Colaborador-/Asociado-Abzeichen neben dem Namen im Dashboard. Ein Vorstandssitz hat Vorrang. Volunteers ohne Vorstandssitz haben kein Abzeichen, daher kann dieses Beispiel leer bleiben.</value>
   </data>

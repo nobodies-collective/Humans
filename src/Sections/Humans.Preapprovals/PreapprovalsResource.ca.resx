@@ -111,7 +111,7 @@
   <data name="Preapprovals_Email_DeadlineChanged_Body" xml:space="preserve"><value>&lt;p&gt;{0}&lt;/p&gt;&lt;p&gt;El termini de reclamació de la teva preaprovació dins de &lt;strong&gt;{1}&lt;/strong&gt; s'ha mogut.&lt;/p&gt;{2}&lt;p&gt;&lt;strong&gt;Fins a:&lt;/strong&gt; {3}&lt;br&gt;&lt;strong&gt;Nou termini:&lt;/strong&gt; {4}&lt;/p&gt;&lt;p&gt;&lt;a href="{5}"&gt;Veure les teves preaprovacions&lt;/a&gt;.&lt;/p&gt;</value></data>
   <data name="Preapprovals_Error_AmountPrecision" xml:space="preserve"><value>Els imports han de tenir com a màxim dos decimals.</value></data>
   <data name="Preapprovals_Error_AmountTooLarge" xml:space="preserve"><value>L’import és massa elevat.</value></data>
-  <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Aquest compte de membre ja no està disponible.</value></data>
+  <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>El compte d'aquest human ja no està disponible.</value></data>
   <data name="Preapprovals_Work_Applications" xml:space="preserve"><value>Revisa les sol?licituds</value></data>
   <data name="Preapprovals_Work_Manager" xml:space="preserve"><value>Responsable del programa: {0}</value></data>
 </root>

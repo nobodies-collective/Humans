@@ -21,7 +21,7 @@ internal static class TestSurveysEmails
 
     private static readonly Dictionary<string, string> Formats = new(StringComparer.Ordinal)
     {
-        ["Surveys_Email_SurveyInvitation_Subject"] = "Please complete: {0}",
+        ["Surveys_Email_SurveyInvitation_Subject"] = "Survey to fill in: {0}",
         ["Surveys_Email_SurveyInvitation_DefaultMessage"] = "You're invited to complete <strong>{0}</strong>.",
         ["Surveys_Email_SurveyInvitation_Body"] =
             "<h2>{1}</h2><p>Hi {0},</p>{3}<p><a href=\"{2}\">Open the survey</a></p>{4}",
