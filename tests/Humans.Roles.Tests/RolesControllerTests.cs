@@ -210,8 +210,8 @@ public sealed class RolesControllerTests
         {
             if (manages) result.Should().BeOfType<BadRequestObjectResult>();
             else result.Should().BeOfType<ForbidResult>();
-            await roles.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!, default);
-            await roles.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!, default);
+            await roles.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!);
+            await roles.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!);
         }
     }
 
