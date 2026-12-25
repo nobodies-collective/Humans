@@ -158,7 +158,7 @@
   <data name="Camps_RolesCard_OpenSlot" xml:space="preserve"><value>offener Platz</value></data>
   <data name="Camps_RolesCard_OpenSlots" xml:space="preserve"><value>offene Plätze</value></data>
   <data name="Camps_Index_SearchLabel" xml:space="preserve"><value>Suche</value></data>
-  <data name="Camps_Index_SearchPlaceholder" xml:space="preserve"><value>Gib einen {0}-Namen ein…</value></data>
+  <data name="Camps_Index_SearchPlaceholder" xml:space="preserve"><value>Gib den Namen eines Barrios ein…</value></data>
   <data name="Camps_Index_ShowLeadPositions" xml:space="preserve"><value>Lead-Positionen anzeigen</value></data>
   <data name="Camps_Index_SoundZoneLabel" xml:space="preserve"><value>Soundzone</value></data>
   <data name="Camps_Index_VibeLabel" xml:space="preserve"><value>Vibe</value></data>
