@@ -73,7 +73,7 @@ public sealed class GovernanceIndexServiceTests
     [InlineData(true, false, true)]
     [InlineData(false, true, true)]
     [InlineData(false, false, false)]
-    public async Task Body_page_shows_links_only_to_members_and_board_or_admin(bool isMember, bool boardOrAdmin, bool expected)
+    public async Task Body_Links_ShownOnlyToMembersOrBoard(bool isMember, bool boardOrAdmin, bool expected)
     {
         var viewer = Guid.NewGuid();
         _users.GetUserInfoAsync(viewer, Arg.Any<CancellationToken>())
@@ -137,7 +137,7 @@ public sealed class GovernanceIndexServiceTests
     }
 
     [HumansFact]
-    public async Task GetIndexDataAsync_CountsActiveTermsInsteadOfCachedProfileTiers()
+    public async Task GetIndexData_TierCounts_UseActiveTerms()
     {
         var userId = Guid.NewGuid();
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
@@ -159,7 +159,7 @@ public sealed class GovernanceIndexServiceTests
     [HumansTheory]
     [InlineData(true, 3)]
     [InlineData(false, 0)]
-    public async Task GetIndexDataAsync_counts_unvoted_applications_only_for_board_members(bool onBoard, int expected)
+    public async Task GetIndexData_UnvotedCount_OnlyForBoardMembers(bool onBoard, int expected)
     {
         var userId = Guid.NewGuid();
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
@@ -179,7 +179,7 @@ public sealed class GovernanceIndexServiceTests
             termExpiresAt);
 
     [HumansFact]
-    public async Task GetIndexDataAsync_carries_the_stored_term_expiry()
+    public async Task GetIndexData_ApprovedApplication_CarriesStoredExpiry()
     {
         var userId = Guid.NewGuid();
         var stored = new LocalDate(2029, 12, 31);
