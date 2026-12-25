@@ -128,7 +128,8 @@ the PR introduces it; cite the atom or doc named.
   components (`<page-header>`, `_Table` with `.Empty(...)`, `<status-badge>`,
   `<empty-state>`, `<vc:human>`) or breaks `read`-tagged rules in
   `docs/design/screen-rules.md` (including R2, R10–R11, R19, R29, R34, R38, R45,
-  R48–R49, R53, R59, R62, R66–R73, R76, R78, R84, R92). Ignore pre-existing debt
+  R48–R49, R53, R59, R62, R66–R73, R76, R78, R84, R92, and R101: text fields
+  standing in a table row or a form opening under one). Ignore pre-existing debt
   on untouched regions of an older screen. Also flag any PR screenshot taken
   from QA, a preview or production (`BLOCK —` per R91: real people).
 
