@@ -95,18 +95,6 @@
   <data name="CityPlanning_Admin_SettingsMoved" xml:space="preserve">
     <value>Plaatsingsperiodes, geplande tijden en registratie-informatie zijn verplaatst naar</value>
   </data>
-  <data name="CityPlanning_Admin_PlacementPhaseCard" xml:space="preserve">
-    <value>Plaatsingsfase</value>
-  </data>
-  <data name="CityPlanning_Admin_Status" xml:space="preserve">
-    <value>Status:</value>
-  </data>
-  <data name="CityPlanning_Admin_OpenedAt" xml:space="preserve">
-    <value>Geopend op {0}</value>
-  </data>
-  <data name="CityPlanning_Admin_ClosedAt" xml:space="preserve">
-    <value>Gesloten op {0}</value>
-  </data>
   <data name="CityPlanning_Admin_LimitZoneCard" xml:space="preserve">
     <value>Grenszone barrio's</value>
   </data>
@@ -160,9 +148,6 @@
   </data>
   <data name="CityPlanning_Admin_ContainersCard" xml:space="preserve">
     <value>Containers ({0})</value>
-  </data>
-  <data name="CityPlanning_Admin_ContainersDesc" xml:space="preserve">
-    <value>Beheer alle containers — van de organisatie en van barrio's.</value>
   </data>
   <data name="CityPlanning_Admin_ManageContainers" xml:space="preserve">
     <value>Containers beheren</value>
