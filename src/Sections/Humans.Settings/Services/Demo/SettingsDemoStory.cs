@@ -77,10 +77,10 @@ internal sealed class SettingsDemoStory(ISettingsService settings, IEventDemoWri
         // 52 weeks, so the gates open on the same weekday.
         var lastYear = active.GateOpeningDate.PlusWeeks(-52);
         var nextYear = active.GateOpeningDate.PlusWeeks(52);
-        yield return ("last-year", Big(active, "Last Summer's Fair", lastYear) with { IsOffSeason = true });
-        yield return ("autumn", Small(active, "Autumn Embers", active.GateOpeningDate.PlusDays(active.StrikeEndOffset + 35)));
-        yield return ("spring", Small(active, "Spring Thaw", nextYear.PlusDays(active.BuildStartOffset - 35)));
-        yield return ("next-year", Big(active, "Next Summer's Fair", nextYear));
+        yield return ("last-year", Big(active, "Last Year's Fair", lastYear) with { IsOffSeason = true });
+        yield return ("embers", Small(active, "Embers Weekend", active.GateOpeningDate.PlusDays(active.StrikeEndOffset + 35)));
+        yield return ("thaw", Small(active, "Thaw Weekend", nextYear.PlusDays(active.BuildStartOffset - 35)));
+        yield return ("next-year", Big(active, "Next Year's Fair", nextYear));
     }
 
     /// <summary>The active event's shape, with early entry filled in.</summary>

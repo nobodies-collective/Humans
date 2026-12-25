@@ -40,7 +40,7 @@ public sealed class SettingsDemoStoryTests
 
         var events = (await _settings.GetAllEventSettingsAsync()).OrderBy(e => e.GateOpeningDate).ToList();
         events.Select(e => e.EventName).Should().Equal(
-            "Last Summer's Fair (demo)", "Demo Event", "Autumn Embers (demo)", "Spring Thaw (demo)", "Next Summer's Fair (demo)");
+            "Last Year's Fair (demo)", "Demo Event", "Embers Weekend (demo)", "Thaw Weekend (demo)", "Next Year's Fair (demo)");
         events.Should().ContainSingle(e => e.IsOffSeason).Which.EventName.Should().StartWith("Last");
         _settings.GetActiveEventSettings().Should().BeEquivalentTo(active);
         _world.Lines.Should().BeEmpty();
@@ -91,13 +91,13 @@ public sealed class SettingsDemoStoryTests
     {
         await MakeActiveAsync();
         await _story.TellAsync(_world, CancellationToken.None);
-        var spring = (await _settings.GetAllEventSettingsAsync()).Single(e => e.EventName.StartsWith("Spring", StringComparison.Ordinal));
-        await _settings.CreateActiveEventAsync(spring);
+        var thaw = (await _settings.GetAllEventSettingsAsync()).Single(e => e.EventName.StartsWith("Thaw", StringComparison.Ordinal));
+        await _settings.CreateActiveEventAsync(thaw);
 
         await _story.RetireAsync(_world, CancellationToken.None);
 
         _world.Ended.Should().HaveCount(4);
-        _world.Ended.Should().ContainSingle(e => e.Value != null).Which.Key.Should().Be("settings:event:spring");
+        _world.Ended.Should().ContainSingle(e => e.Value != null).Which.Key.Should().Be("settings:event:thaw");
     }
 
     private async Task<EventSettingsInfo> MakeActiveAsync(LocalDate? gate = null)
