@@ -76,6 +76,10 @@
   <data name="Budget_Restricted" xml:space="preserve"><value>Restringido</value></data>
   <data name="Budget_TotalAllocated" xml:space="preserve"><value>Total asignado</value></data>
   <data name="Budget_Available" xml:space="preserve"><value>Disponible</value></data>
+  <data name="Budget_BalanceLeft" xml:space="preserve"><value>Quedan {0}</value></data>
+  <data name="Budget_BalanceOver" xml:space="preserve"><value>Exceso de {0}</value></data>
+  <data name="Budget_BalanceAboveTarget" xml:space="preserve"><value>{0} por encima del objetivo</value></data>
+  <data name="Budget_BalanceBelowTarget" xml:space="preserve"><value>{0} por debajo del objetivo</value></data>
   <data name="Budget_View" xml:space="preserve"><value>Ver</value></data>
   <data name="Budget_YourDepartment" xml:space="preserve"><value>Tu departamento</value></data>
   <data name="Budget_Expenses" xml:space="preserve"><value>Gastos</value></data>

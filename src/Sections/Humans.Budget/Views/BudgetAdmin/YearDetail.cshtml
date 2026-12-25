@@ -120,12 +120,7 @@
     // nets and a neutral variance label; a one-direction group shows magnitudes like its categories do.
     var groupMixed = group.Categories.Any(c => c.AllocatedAmount < 0) && group.Categories.Any(c => c.AllocatedAmount > 0);
     var groupIsExpense = groupBudget < 0;
-    // Each category's variance is positive when favourable, so the group's is their sum.
-    var groupRemaining = group.Categories.Sum(c =>
-    {
-        var actual = c.LineItemTotal;
-        return c.AllocatedAmount < 0 ? Math.Abs(c.AllocatedAmount) - Math.Abs(actual) : actual - c.AllocatedAmount;
-    });
+    var groupRemaining = new BudgetBalance(groupBudget, groupActual).Amount;
     var groupHolded = group.Categories.Sum(c =>
         Math.Abs(Model.HoldedActualsByCategory.GetValueOrDefault(c.Id)?.Actual ?? 0m) * (c.AllocatedAmount < 0 ? -1 : 1));
     decimal GroupFigure(decimal signed) => groupMixed ? signed : Math.Abs(signed);
@@ -359,14 +354,9 @@
                         var catActual = cat.LineItemTotal;
                         var catBudget = cat.AllocatedAmount;
 
-                        var isExpenseBudget = catBudget < 0;
                         var displayBudget = Math.Abs(catBudget);
                         var displayActual = Math.Abs(catActual);
-                        // Positive is good either way: expense remaining = |budget| - |actual| (under budget);
-                        // income remaining = actual - budget (over target).
-                        var displayRemaining = isExpenseBudget
-                            ? Math.Abs(catBudget) - Math.Abs(catActual)
-                            : catActual - catBudget;
+                        var displayRemaining = new BudgetBalance(catBudget, catActual).Amount;
                         // Null when Holded booked nothing here: the row only exists for a non-zero actual.
                         var holded = Model.HoldedActualsByCategory.GetValueOrDefault(cat.Id);
 

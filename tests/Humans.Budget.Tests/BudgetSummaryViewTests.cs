@@ -1,3 +1,4 @@
+using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using System.Net;
 using System.Security.Claims;
@@ -168,6 +169,110 @@ public class BudgetSummaryViewTests
                 .Should().Contain(["+" + 2.14m.ToEuro(), "21%", "VAT Credit"]);
         }
     }
+
+    public static readonly Xunit.TheoryData<decimal, decimal, string, bool> Balances = new()
+    {
+        { -14500m, -10915.50m, "3,584.50 € left", false },
+        { -62000m, -67950m, "5,950.00 € over", true },
+        { -500m, -500m, "0.00 €", false },
+        { 0m, -500m, "500.00 € over", true },
+        { 24000m, 22550m, "1,450.00 € below target", true },
+        { 6000m, 6400m, "400.00 € above target", false },
+    };
+
+    [HumansTheory]
+    [Xunit.MemberData(nameof(Balances))]
+    public async Task Available_EveryPage_SaysLeftOrOver(decimal allocated, decimal planned, string expected, bool warns)
+    {
+        using var culture = new CultureScope("en");
+        var category = Category("Gate", allocated, planned);
+
+        var index = await RenderDocumentAsync("Index", Department(Group("Departments", category)));
+        var member = await RenderDocumentAsync("CategoryDetail", new CategoryDetailViewModel { Category = Snapshot(category), Teams = [] });
+        var admin = await RenderDocumentAsync("CategoryDetail", Snapshot(category), "BudgetAdmin");
+
+        using var assertions = new AwesomeAssertions.Execution.AssertionScope();
+        AvailableCells(index).Should().Equal((expected, warns));
+        AvailableTile(index).Should().Be((expected, warns));
+        AvailableTile(member).Should().Be((expected, warns));
+        AvailableTile(admin).Should().Be((expected, warns));
+    }
+
+    [HumansFact]
+    public async Task Index_MixedGroups_TotalAddsBalances()
+    {
+        using var culture = new CultureScope("en");
+
+        var index = await RenderDocumentAsync("Index", Department(
+            Group("Departments", Category("Gate", -14500m, -10915.50m), Category("Infrastructure", -62000m, -67950m)),
+            Group("Other income", Category("Barrio contributions", 24000m, 22550m))));
+
+        AvailableTile(index).Should().Be(("3,815.50 € over", true));
+        index.QuerySelectorAll("td[data-label=Available]").Select(cell => cell.GetAttribute("data-sort-value"))
+            .Should().Equal("3584.50", "-5950", "-1450");
+    }
+
+    [HumansFact]
+    public async Task Available_SpanishReader_TranslatesMemberPagesOnly()
+    {
+        using var culture = new CultureScope("es");
+        var category = Category("Gate", -62000m, -67950m);
+
+        var member = await RenderDocumentAsync("CategoryDetail", new CategoryDetailViewModel { Category = Snapshot(category), Teams = [] });
+        var admin = await RenderDocumentAsync("CategoryDetail", Snapshot(category), "BudgetAdmin");
+
+        AvailableTile(member).Text.Should().Be("Exceso de 5.950,00 €");
+        AvailableTile(admin).Text.Should().Be("5.950,00 € over");
+    }
+
+    [HumansFact]
+    public async Task AdminYear_Remaining_IsNegativeWhenOver()
+    {
+        using var culture = new CultureScope("en");
+        var year = await RenderDocumentAsync("YearDetail", new FinanceOverviewViewModel
+        {
+            Year = Department(Group("Departments", Category("Gate", -14500m, -10915.50m), Category("Infrastructure", -62000m, -67950m))).Year,
+            AllYears = [],
+            IncomeSlices = [],
+            ExpenseSlices = [],
+        }, "BudgetAdmin");
+
+        year.QuerySelectorAll(".accordion-button .budget-num.text-success").Select(figure => figure.TextContent)
+            .Should().Equal("3,584.50");
+        year.QuerySelectorAll(".accordion-button .budget-num.text-danger").Select(figure => figure.TextContent)
+            .Should().Equal("-2,365.50", "-5,950.00");
+    }
+
+    private static BudgetCategoryDetail Category(string name, decimal allocated, decimal planned) =>
+        new(Guid.NewGuid(), name, allocated, ExpenditureType.OpEx, null, 0,
+            [new BudgetLineItemDetail(Guid.NewGuid(), "Line", planned, null, null, null, 0, false, false, 0)]);
+
+    private static BudgetCategorySnapshot Snapshot(BudgetCategoryDetail category) =>
+        new(category.Id, Guid.NewGuid(), category.Name, category.AllocatedAmount, category.ExpenditureType, null, 0, null,
+            [.. category.LineItems.Select(item => new BudgetCategoryLineItemSnapshot(
+                item.Id, item.Description, item.Amount, null, null, null, null, 0, false, false, 0))]);
+
+    private static BudgetGroupDetail Group(string name, params BudgetCategoryDetail[] categories) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), name, 0, false, false, false, null, categories);
+
+    private static DepartmentBudgetViewModel Department(params BudgetGroupDetail[] groups) => new()
+    {
+        Year = new BudgetYearDetail(Guid.NewGuid(), "2027", "Budget", BudgetYearStatus.Active, false, groups),
+        EditableTeamIds = [],
+    };
+
+    private static async Task<IHtmlDocument> RenderDocumentAsync(string page, object model, string controller = "Budget") =>
+        await new HtmlParser().ParseDocumentAsync(await RenderAsync(page, model, controller));
+
+    private static (string Text, bool Warns) AvailableTile(IHtmlDocument page)
+    {
+        var value = page.QuerySelectorAll(".stats .stat").Last().QuerySelector(".value")!;
+        return (value.TextContent.Trim(), value.ClassList.Contains("danger"));
+    }
+
+    private static IEnumerable<(string Text, bool Warns)> AvailableCells(IHtmlDocument page) =>
+        page.QuerySelectorAll("td[data-label=Available] span")
+            .Select(cell => (cell.TextContent.Trim(), cell.ClassList.Contains("text-danger")));
 
     [HumansFact]
     public async Task Index_PhoneCards_KeepCategoryActions()

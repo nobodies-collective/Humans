@@ -8,7 +8,7 @@
     var category = Model.Category;
     var group = category.BudgetGroup;
     var lineItemTotal = category.LineItemTotal;
-    var available = category.AvailableAmount;
+    var available = new BudgetBalance(category.AllocatedAmount, lineItemTotal);
 
     var vatProjections = VatProjection.ForLineItems(category.LineItems);
 }
@@ -42,7 +42,7 @@
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalAllocated"].Value + " " + Localizer["Budget_IncludingVat"].Value, category.AllocatedAmount.ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Planned"].Value, lineItemTotal.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Available"].Value, available.ToEuro(), Severity: available < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Available"].Value, available.Describe(CultureInfo.CurrentUICulture), Severity: available.Severity))" />
 </div>
 
 @if (category.AllocatedAmount != 0)

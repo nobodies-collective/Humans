@@ -4,7 +4,7 @@
     ViewData["Title"] = $"Budget - {Model.Name}";
     var teams = ViewBag.Teams as IEnumerable<dynamic> ?? [];
     var lineItemTotal = Model.LineItemTotal;
-    var available = Model.AvailableAmount;
+    var available = new BudgetBalance(Model.AllocatedAmount, lineItemTotal);
     var group = Model.BudgetGroup;
     var year = group?.BudgetYear;
 
@@ -31,7 +31,7 @@
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel("Allocated (incl. VAT/IVA)", Model.AllocatedAmount.ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel("Planned", lineItemTotal.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel("Available", available.ToEuro(), Severity: available < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Available", available.Describe(CultureInfo.InvariantCulture), Severity: available.Severity))" />
 </div>
 
 <div class="card mb-4">
