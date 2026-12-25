@@ -211,7 +211,7 @@ internal sealed class CampaignService(
 
     /// <summary>A grant is a user-to-code link and nothing else, so it is hard-deleted.</summary>
     public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.DeleteGrantsForUserAsync(userId, ct);
+        repository.DeleteGrantsForUserAsync(userId, clock.GetCurrentInstant(), ct);
 
     public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct) =>
@@ -370,7 +370,8 @@ internal sealed class CampaignService(
             campaign.Title,
             campaign.Status,
             campaign.Codes.Count,
-            campaign.Grants.Select(g => g.CampaignCodeId).Distinct().Count(),
+            campaign.Codes.Count(code => code.SpentAt is not null)
+                + campaign.Grants.Select(g => g.CampaignCodeId).Distinct().Count(),
             campaign.CreatedAt))];
     }
 
@@ -382,7 +383,7 @@ internal sealed class CampaignService(
 
         var totalCodes = campaign.Codes.Count;
         var assignedCodeIds = campaign.Grants.Select(g => g.CampaignCodeId).ToHashSet();
-        var availableCodes = totalCodes - assignedCodeIds.Count;
+        var availableCodes = campaign.Codes.Count(code => code.SpentAt is null && !assignedCodeIds.Contains(code.Id));
         var codesRedeemed = campaign.Grants.Count(g => g.RedeemedAt is not null);
         var totalGrants = campaign.Grants.Count;
 
