@@ -1,5 +1,4 @@
 using Humans.Base.Attributes;
-using Humans.Tickets.Domain.Checkout;
 
 namespace Humans.Tickets.Services.Checkout;
 

@@ -112,9 +112,13 @@ internal sealed class TicketsDemoStory(
             }, ct);
         if (existing?.CancelledAt is null)
             return id;
-        world.Report($"tickets: {evt.EventName} is cancelled, so the demo sold nothing more there.");
+        // The story cancels one event itself, which is not news on a later run.
+        if (!(await world.MadeAsync(StoppedKey(id), ct)).ContainsKey(StoppedKey(id)))
+            world.Report($"tickets: {evt.EventName} is cancelled, so the demo sold nothing more there.");
         return null;
     }
+
+    private static string StoppedKey(Guid settingsId) => $"{ResaleOpenPrefix}{settingsId:N}:stopped";
 
     private static bool IsDemo(TicketingSettings ticketing) =>
         string.Equals(ticketing.PlatformKey, DemoTicketingPlatform.PlatformKey, StringComparison.Ordinal);
@@ -421,7 +425,7 @@ internal sealed class TicketsDemoStory(
 
         /// <summary>Once per event, so a tester may open the sale again.</summary>
         private Task ChangeSalesAsync(Func<TicketingSettings, CancellationToken, Task<CheckoutMutationResult>> change) =>
-            world.EnsureAsync($"{ResaleOpenPrefix}{settingsId:N}:stopped",
+            world.EnsureAsync(StoppedKey(settingsId),
                 (_, _) => Task.FromResult(true),
                 async (_, token) =>
                 {
