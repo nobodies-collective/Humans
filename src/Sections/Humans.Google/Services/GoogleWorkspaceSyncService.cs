@@ -648,7 +648,18 @@ internal sealed class GoogleWorkspaceSyncService(
 
     public async Task<AllGroupsResult> GetAllDomainGroupsAsync(CancellationToken cancellationToken = default)
     {
-        var listResult = await directory.ListDomainGroupsAsync(cancellationToken);
+        DirectoryGroupListResult listResult;
+        try
+        {
+            listResult = await directory.ListDomainGroupsAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            // An unusable key throws instead of returning an error, and the page can say so.
+            logger.LogError(ex, "Failed to enumerate domain groups");
+            return new AllGroupsResult { ErrorMessage = ex.Message };
+        }
+
         if (listResult.Groups is null)
         {
             logger.LogError(

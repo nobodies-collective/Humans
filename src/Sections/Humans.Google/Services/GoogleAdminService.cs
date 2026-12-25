@@ -392,6 +392,7 @@ internal sealed class GoogleAdminService(
             }
 
             var renames = new List<EmailRenameInfo>();
+            var failures = 0;
 
             foreach (var user in nobodiesUsers)
             {
@@ -425,11 +426,15 @@ internal sealed class GoogleAdminService(
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
+                    failures++;
                     logger.LogWarning(ex,
                         "Failed to check email rename for user {UserId} ({Email})",
                         user.Id, user.GoogleEmail);
                 }
             }
+
+            if (failures > 0 && failures == nobodiesUsers.Count)
+                throw new InvalidOperationException("Google answered for none of the accounts.");
 
             return new EmailRenameDetectionResult
             {
