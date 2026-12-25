@@ -601,7 +601,7 @@ internal sealed class CampService(
     public async Task<MyCampingPlan?> GetMyPlanAsync(CancellationToken ct = default)
     {
         var active = _settingsService.GetActiveEventSettings();
-        if (active is null || await _caller.GetViewerAsync(ct) is not { } userId
+        if (active is null || _caller.UserId is not { } userId
             || !await HasTicketAsync(active.Id, userId, ct))
             return null;
 
@@ -623,7 +623,7 @@ internal sealed class CampService(
         CampingVisibility visibility, Guid? campId, CancellationToken ct = default)
     {
         if (_settingsService.GetActiveEventSettings()?.Id != eventSettingsId
-            || await _caller.GetViewerAsync(ct) is not { } userId || !await HasTicketAsync(eventSettingsId, userId, ct))
+            || _caller.UserId is not { } userId || !await HasTicketAsync(eventSettingsId, userId, ct))
             return "Camps_Plans_Ticket";
         if (!Enum.IsDefined(choice) || !Enum.IsDefined(visibility) || (choice == CampingChoice.Named && campId is null))
             return "Camps_Plans_Invalid";
@@ -666,7 +666,7 @@ internal sealed class CampService(
     {
         var selected = eventSettingsId ?? _settingsService.GetActiveEventSettings()?.Id;
         var result = new Dictionary<Guid, CampingInfo>();
-        if (selected is not { } eventId || await _caller.GetViewerAsync(ct) is not { } viewer)
+        if (selected is not { } eventId || _caller.UserId is not { } viewer)
             return result;
         var plans = await _repo.GetCampingPlansAsync(eventId, ct: ct);
         if (plans.Count == 0) return result;

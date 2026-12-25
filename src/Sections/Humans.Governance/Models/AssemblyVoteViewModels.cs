@@ -111,8 +111,6 @@ internal sealed class AssemblyVoteDraftFormViewModel
     public RequiredMajority RequiredMajority { get; set; }
     [BindRequired]
     public IndicativeAudience IndicativeAudience { get; set; }
-    [BindRequired]
-    public BallotDisclosure BallotDisclosure { get; set; }
     public LocalDate? AssemblyDate { get; set; }
 
     /// <summary>Posted as org-zone local time; converted to an <see cref="Instant"/> in <see cref="ToDraft"/>.</summary>
@@ -180,7 +178,6 @@ internal sealed class AssemblyVoteDraftFormViewModel
             kind,
             majority,
             IndicativeAudience,
-            BallotDisclosure,
             AssemblyDate,
             ClosesAt.InZoneLeniently(orgZone).ToInstant(),
             [.. Options
@@ -205,7 +202,6 @@ internal sealed class AssemblyVoteDraftFormViewModel
             Kind = draft.Kind,
             RequiredMajority = draft.RequiredMajority,
             IndicativeAudience = draft.IndicativeAudience,
-            BallotDisclosure = draft.BallotDisclosure,
             AssemblyDate = draft.AssemblyDate,
             ClosesAt = draft.ClosesAt.InZone(orgZone).LocalDateTime,
             Options = [.. draft.Options

@@ -334,8 +334,8 @@ internal sealed class SystemRoleService(
     }
 
     /// <summary>
-    /// Never itself a permission: whoever could tick role keys could grant themselves anything. A person must be Admin
-    /// (checked on the survivor of a merged-away cookie); a system caller may, and is null here.
+    /// Never itself a permission: whoever could tick role keys could grant themselves anything. A person must be Admin;
+    /// a system caller may, and is null here.
     /// </summary>
     private async Task<Guid?> RequireAdminAsync(CancellationToken ct)
     {
@@ -343,7 +343,6 @@ internal sealed class SystemRoleService(
             return null;
 
         var userId = caller.RequireUserId();
-        userId = (await userService.GetUserInfoAsync(userId, ct))?.Id ?? userId;
         if (!await IsUserAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin edits the permission keys a system role carries.");
         return userId;
@@ -380,6 +379,14 @@ internal sealed class SystemRoleService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        RevokeAllActiveAsync(userId, ct);
+    public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
+    {
+        await RevokeAllActiveAsync(userId, ct);
+
+        // Free text about the person, on ended rows too; the role and its dates are the record that stays.
+        var annotated = (await repository.GetByUserIdAsync(userId, ct)).Where(role => role.Notes is not null).ToList();
+        foreach (var role in annotated)
+            role.Notes = null;
+        await repository.UpdateManyAsync(annotated, ct);
+    }
 }

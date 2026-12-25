@@ -11,7 +11,6 @@ using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Budget.Domain;
 using NodaTime;
-using Humans.Users.Contracts;
 
 namespace Humans.Budget.Services;
 
@@ -19,7 +18,6 @@ internal sealed class BudgetService(
     IBudgetRepository repository,
     IAuditLogService auditLogService,
     ITeamService teamService,
-    IUserService userService,
     ICurrentUserContext caller,
     ISystemRoleService systemRoles,
     IPermissionService permissions,
@@ -824,12 +822,7 @@ internal sealed class BudgetService(
             ? await RequireCategoryEditAsync(categoryId, ct)
             : await RequireFinanceAdminAsync(ct);
 
-    /// <summary>A cookie can still carry a merged-away id; the roles live on the surviving account.</summary>
-    private async Task<bool> IsFinanceAdminAsync(Guid userId, CancellationToken ct)
-    {
-        if ((await userService.GetUserInfoAsync(userId, ct))?.Id is not { } survivorId)
-            return false;
-        return await systemRoles.IsUserAdminAsync(survivorId, ct)
-            || await systemRoles.HasActiveRoleAsync(survivorId, FinanceRoles.FinanceAdmin, ct);
-    }
+    private async Task<bool> IsFinanceAdminAsync(Guid userId, CancellationToken ct) =>
+        await systemRoles.IsUserAdminAsync(userId, ct)
+            || await systemRoles.HasActiveRoleAsync(userId, FinanceRoles.FinanceAdmin, ct);
 }

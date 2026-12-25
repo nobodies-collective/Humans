@@ -40,10 +40,8 @@ public sealed class ProfileCardViewComponent(
         {
             if (UserClaimsPrincipal.GetUserId() is not { } viewerId)
                 return Content(string.Empty);
-            var viewer = await userService.GetUserInfoAsync(viewerId);
-            if (viewer is null) return Content(string.Empty);
 
-            canViewLegalName = await systemRoleService.IsUserBoardMemberAsync(viewer.Id);
+            canViewLegalName = await systemRoleService.IsUserBoardMemberAsync(viewerId);
         }
 
         var contactFields = profile is not null

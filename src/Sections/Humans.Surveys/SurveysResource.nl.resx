@@ -109,10 +109,6 @@
   <data name="Enum_SurveyStatus_Open" xml:space="preserve"><value>Open</value></data>
   <data name="Enum_SurveyStatus_Closed" xml:space="preserve"><value>Gesloten</value></data>
   <data name="Enum_SurveyStatus_PendingApproval" xml:space="preserve"><value>In afwachting van goedkeuring</value></data>
-  <data name="Surveys_Admin_Queue_Title" xml:space="preserve"><value>Goedkeuring van enquêtes</value></data>
-  <data name="Surveys_Admin_Queue_Empty" xml:space="preserve"><value>Er wacht niets op goedkeuring.</value></data>
-  <data name="Surveys_Admin_Queue_Author" xml:space="preserve"><value>Auteur</value></data>
-  <data name="Surveys_Admin_Queue_Submitted" xml:space="preserve"><value>Ingediend</value></data>
   <data name="Surveys_Admin_Queue_ApproveAndSend" xml:space="preserve"><value>Goedkeuren en versturen</value></data>
   <data name="Surveys_Admin_Queue_Reject" xml:space="preserve"><value>Afwijzen</value></data>
   <data name="Surveys_Admin_Queue_RejectNoteLabel" xml:space="preserve"><value>Notitie voor de auteur</value></data>

@@ -153,7 +153,7 @@ internal sealed class MailerLiteImportService(
         bool isBounceOrJunk = string.Equals(ml.Status, "bounced", StringComparison.OrdinalIgnoreCase)
                            || string.Equals(ml.Status, "junk", StringComparison.OrdinalIgnoreCase);
         bool isUserAction = existingMarketing is not null
-            && (existingMarketing.UpdateSource is "Profile" or "Guest" or "MagicLink" or "OneClick" or "NewsletterSignup");
+            && (existingMarketing.UpdateSource is "Profile" or "Guest" or "MagicLink" or "OneClick" or "TicketCheckout" or "NewsletterSignup");
         bool humansNewerThanMl = existingMarketing is not null
             && mlActionAt is not null
             && existingMarketing.UpdatedAt > mlActionAt;

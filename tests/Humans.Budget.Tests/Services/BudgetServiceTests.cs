@@ -55,7 +55,6 @@ public sealed class BudgetServiceTests
     private readonly RecordingAuditLogService _audit = new();
     private readonly ITeamService _teamService;
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
-    private readonly IUserService _userService;
     private readonly ISystemRoleService _systemRoles = Substitute.For<ISystemRoleService>();
     private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly BudgetServiceImpl _service;
@@ -69,10 +68,6 @@ public sealed class BudgetServiceTests
     {
         _repository = new BudgetRepository(_budgetDbFactory, NullLogger<BudgetRepository>.Instance);
         _teamService = Substitute.For<ITeamService>();
-        // Nothing merged into anybody: every id is its own account.
-        _userService = Substitute.For<IUserService>();
-        _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _systemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _settings.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((EventSettingsInfo?)null);
         var elsewhere = new EventSettingsInfo(EventId, "Elsewhere 2026", 2026, "Europe/Madrid",
@@ -84,7 +79,6 @@ public sealed class BudgetServiceTests
             _repository,
             _audit,
             _teamService,
-            _userService,
             Caller, _systemRoles, _permissions, _settings,
             _clock,
             NullLogger<BudgetServiceImpl>.Instance);
@@ -433,7 +427,7 @@ public sealed class BudgetServiceTests
             .Options);
         var seeded = await SeedTicketingYearAsync(factory);
         var repository = new BudgetRepository(factory, NullLogger<BudgetRepository>.Instance);
-        var budget = new BudgetServiceImpl(repository, _audit, _teamService, _userService, Caller, _systemRoles, _permissions, _settings, _clock, NullLogger<BudgetServiceImpl>.Instance);
+        var budget = new BudgetServiceImpl(repository, _audit, _teamService, Caller, _systemRoles, _permissions, _settings, _clock, NullLogger<BudgetServiceImpl>.Instance);
         var ticketing = new TicketingBudgetService(Substitute.For<ITicketService>(), budget, _clock,
             NullLogger<TicketingBudgetService>.Instance);
         var command = new TicketingProjectionUpdateCommand(seeded.GroupId, _yearId,
@@ -2389,7 +2383,7 @@ public sealed class BudgetServiceTests
     public async Task ManualText_Invalid_IsRefused(string field, bool update, int limit)
     {
         var repository = Substitute.For<IBudgetRepository>();
-        var service = new BudgetServiceImpl(repository, _audit, _teamService, _userService, Caller, _systemRoles, _permissions, _settings, _clock,
+        var service = new BudgetServiceImpl(repository, _audit, _teamService, Caller, _systemRoles, _permissions, _settings, _clock,
             NullLogger<BudgetServiceImpl>.Instance);
         var inputs = field is "Notes"
             ? new[] { new string('x', limit + 1) }

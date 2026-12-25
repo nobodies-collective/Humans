@@ -6,8 +6,8 @@ namespace Humans.Integration.Tests.Controllers;
 
 /// <summary>Renders every Scanner page through the real app.</summary>
 /// <remarks>
-/// Failures render as a 200 with degraded content: unbound tags ship as markup, a mis-bound key renders as its name,
-/// only Spanish proves the satellites ship, and the RCL's JS modules can lose their <c>?v=</c> hash silently.
+/// Failures render as a 200 with degraded content: unbound tags ship as markup, and the RCL's JS modules can lose their
+/// <c>?v=</c> hash silently.
 /// </remarks>
 public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
@@ -16,9 +16,9 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
 
     private static (string Url, string Copy)[] Pages =>
     [
-        ("/Scanner", "Camera tools for ticket staff"),      // Scanner_Index_Intro
-        ("/Scanner/Barcode", "Barcode scanner"),            // Scanner_Barcode_Title
-        ("/Scanner/Tickets", "Scan a ticket to see"),       // Scanner_Tickets_Intro
+        ("/Scanner", "Camera tools for ticket staff"),
+        ("/Scanner/Barcode", "Barcode scanner"),
+        ("/Scanner/Tickets", "Scan a ticket to see"),
     ];
 
     [HumansFact(Timeout = 120000)]
@@ -32,9 +32,7 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
             var html = await response.Content.ReadAsStringAsync();
-            html.Should().Contain(copy, $"GET {url} must render its own resolved copy");
-
-            html.Should().NotContain("Scanner_", $"GET {url} rendered a raw resource key");
+            html.Should().Contain(copy, $"GET {url} must render its own copy");
         }
     }
 
@@ -50,35 +48,7 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("no-such-barcode");
-        html.Should().NotContain("Scanner_", "the not-found copy is a carved key");
-    }
-
-    [HumansFact(Timeout = 120000)]
-    public async Task ScannerPages_Spanish_UseSatelliteAssemblies()
-    {
-        // Only Spanish proves the satellites shipped. HtmlEncoder escapes non-ASCII ("Escáner" becomes "Esc&#xE1;ner"),
-        // so the checks stay on ASCII runs.
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-
-        // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
-        // the way the UI does.
-        var switcherPage = await (await Client.GetAsync("/Scanner")).Content.ReadAsStringAsync();
-        var token = ExtractAntiForgeryToken(switcherPage);
-        token.Should().NotBeNullOrEmpty();
-        await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
-
-        var response = await Client.GetAsync("/Scanner/Barcode");
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync();
-
-        html.Should().Contain("digos de barras");            // Scanner_Barcode_Title
-        html.Should().Contain("no se usa para el check-in");  // Scanner_Barcode_NotForCheckIn
-        html.Should().NotContain("Barcode scanner");
+        html.Should().Contain("No ticket found for this code");
     }
 
     [HumansFact(Timeout = 120000)]
@@ -107,16 +77,5 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
             var response = await Client.GetAsync(asset);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {asset} must be served");
         }
-    }
-
-    private static string? ExtractAntiForgeryToken(string html)
-    {
-        var match = System.Text.RegularExpressions.Regex.Match(
-            html,
-            "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
-            TimeSpan.FromSeconds(2));
-        return match.Success ? match.Groups["token"].Value : null;
     }
 }
