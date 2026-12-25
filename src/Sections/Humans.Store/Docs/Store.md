@@ -139,8 +139,7 @@ What the code does on purpose, and a change could easily break:
 - **A checkout saves only its own columns.** Saving the whole order after a round trip to Stripe would undo an edit made in the meantime.
 - **A started Stripe or Holded write is never cancelled**, because nothing here could undo a half-made document.
 - **The Stripe feed in Holded carries no Stripe id**, so a payment is matched on exact amount and the second it was created.
-- **The accounting export goes by the order's stored year**, not by camp or event. An order whose camp or team is gone still exports, because its money is in the books.
-- **Old rows without an event belong to no event.** The `store.event-ids` handover still runs at every start-up and files them under the earliest event of their year; a migration that drops `Year` or requires the event id must run after it.
+- **The accounting export goes by the order's event**, not by its camp or team: a year's export holds the events whose gates open that year. An order whose camp or team is gone still exports, because its money is in the books.
 - **Demo data must never reach Holded, which has no test company.** The demo story refuses to run where Holded or the Store's checkout is configured.
 
 ## Reference

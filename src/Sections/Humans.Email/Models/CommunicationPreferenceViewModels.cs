@@ -17,8 +17,8 @@ internal sealed class CommunicationPreferencesViewModel
     /// <summary>Admin view: values only, no forms, with who changed each row and when.</summary>
     public bool ReadOnly { get; set; }
 
-    /// <summary>Current year, shown on the Ticketing row's label.</summary>
-    public int TicketingYear { get; set; }
+    /// <summary>The active event, shown on the Ticketing row's label; null when none is active.</summary>
+    public string? TicketingEventName { get; set; }
 }
 
 internal sealed class CategoryPreferenceItem

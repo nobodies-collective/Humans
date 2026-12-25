@@ -34,7 +34,7 @@ public class StorePricesViewTests
         const string vat = "10,5";
         using var inputCulture = new CultureScope(CultureCatalog.DefaultCultureCode);
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(CultureCatalog.CanonicalLegalCultureCode);
-        var product = new ProductDto(Guid.NewGuid(), 2026, "Ice", "", 100, 10.5m, null,
+        var product = new ProductDto(Guid.NewGuid(), StoreTestEvents.Active.Id, "Ice", "", 100, 10.5m, null,
             new LocalDate(2026, 7, 1), true);
         var index = await RenderAsync("Index", new IndexViewModel { EventLabel = "2026", Catalog = [product] });
 
@@ -50,7 +50,7 @@ public class StorePricesViewTests
         var now = Instant.FromUtc(2026, 7, 1, 0, 0);
         OrderPaymentDto PaymentDto(decimal amount, PaymentMethod method) =>
             new(Guid.NewGuid(), amount, method, PaymentStatus.Paid, null, "ref", now, null);
-        var order = new OrderDto(Guid.NewGuid(), Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", 2026,
+        var order = new OrderDto(Guid.NewGuid(), Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", StoreTestEvents.Active.Id,
             OrderState.Open, null, null, null, null, null, null, [],
             [PaymentDto(130m, PaymentMethod.BankTransfer), PaymentDto(20m, PaymentMethod.DepositReturn), PaymentDto(-30m, PaymentMethod.Refund)],
             100m, 21m, 20m, 120m, 21m, now)
@@ -71,7 +71,7 @@ public class StorePricesViewTests
     {
         using var culture = new CultureScope(CultureCatalog.DefaultCultureCode);
         var campId = Guid.NewGuid();
-        var order = new OrderDto(Guid.NewGuid(), campId, null, OrderCounterpartyType.Camp, "Camp", 2026,
+        var order = new OrderDto(Guid.NewGuid(), campId, null, OrderCounterpartyType.Camp, "Camp", StoreTestEvents.Active.Id,
             state, null, null, null, null, null, null, [], [], 0, 0, 0, 0, 0, Instant.FromUtc(2026, 7, 1, 0, 0));
         var html = await RenderAsync("Index", new IndexViewModel
         {
@@ -92,7 +92,7 @@ public class StorePricesViewTests
         var productId = Guid.NewGuid();
         var line = new OrderLineDto(Guid.NewGuid(), productId, "Ice", 1,
             100, 0, null, 0, 100);
-        var order = new OrderDto(orderId, Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", 2026,
+        var order = new OrderDto(orderId, Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", StoreTestEvents.Active.Id,
             OrderState.Open, null, null, null, null, null, null, [line], [], 100, 0, 0, 0, 100, now);
         var history = new AuditEntry(Guid.NewGuid(), now, new AuditActionDefinition(StoreAuditActions.StoreProductPriceChanged.Name, AuditKept.Forever),
             null, null, "Product", productId, null, null, null, null, null, null, null, "Price history fixture");

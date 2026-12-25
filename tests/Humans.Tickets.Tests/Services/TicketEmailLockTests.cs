@@ -41,7 +41,7 @@ public sealed class TicketEmailLockTests
     }
 
     private static TicketOrderInfo Order(Guid buyerId, string buyerEmail, params TicketAttendeeInfo[] attendees) => new(
-        Guid.NewGuid(), buyerEmail, 100m, TicketPaymentStatus.Paid, "event",
+        Guid.NewGuid(), buyerEmail, 100m, TicketPaymentStatus.Paid, null,
         Instant.MinValue, buyerId, true, attendees);
 
     private static TicketAttendeeInfo Attendee(Guid userId, string email) => new(

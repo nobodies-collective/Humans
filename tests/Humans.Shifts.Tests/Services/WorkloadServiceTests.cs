@@ -64,7 +64,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         var report = await _service.GetForActiveEventAsync();
 
         report.Should().NotBeNull();
-        report.EventYear.Should().Be(2026);
+        report.EventName.Should().Be("Test Event");
         report.ByPerson.Should().BeEmpty();
         report.ByRota.Should().BeEmpty();
         report.ByDepartment.Should().BeEmpty();

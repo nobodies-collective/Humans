@@ -20,8 +20,7 @@ Ids of members are scalar; the database has no foreign key to users. All enums a
 |----------|------|-------|
 | Id | Guid | PK |
 | UserId | Guid | index; the driver |
-| Year | int | index; the event's year at creation |
-| EventSettingsId | Guid? | index; the event; null on old rows that never got one |
+| EventSettingsId | Guid | index; the event |
 | Direction | RideshareDirection | string(50) |
 | MemberPlaceLabel | string | max 256, required |
 | MemberLatitude | double | required |
@@ -54,8 +53,7 @@ Not stored: `SeatsRemaining`, `IsFull`, travel-date coverage and `IsJoinable`.
 |----------|------|-------|
 | Id | Guid | PK |
 | UserId | Guid | index; the rider |
-| Year | int | index |
-| EventSettingsId | Guid? | index; as on trips |
+| EventSettingsId | Guid | index; as on trips |
 | Direction | RideshareDirection | string(50) |
 | PickupPlaceLabel | string | max 256, required |
 | PickupLatitude | double | required |
@@ -94,8 +92,7 @@ Not stored: `IsMatched`.
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| Year | int | indexed; the event's year |
-| EventSettingsId | Guid? | indexed; one row per event, kept by the code, not the database |
+| EventSettingsId | Guid | indexed; one row per event, kept by the code, not the database |
 | DestinationLabel | string | max 200, required |
 | DestinationLatitude | double | required |
 | DestinationLongitude | double | required |

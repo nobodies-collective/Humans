@@ -60,8 +60,7 @@ Where a container stands at one event.
 | Property | Type | Notes |
 |----------|------|-------|
 | ContainerId | Guid | PK, part 1; no database constraint |
-| Year | int | PK, part 2; the event's year |
-| EventSettingsId | Guid? | Settings' event (scalar only); null only on old rows |
+| EventSettingsId | Guid | PK, part 2; Settings' event (scalar only) |
 | LocationGeoJson | text? | GeoJSON Feature: the footprint, with `center_lng`, `center_lat` and `rotation_degrees`. Null = not placed |
 | PlacementNotes | string? | max 5000 |
 | PlacementImageStoragePath | string? | max 512 |
@@ -70,4 +69,4 @@ Where a container stands at one event.
 | CreatedAt | Instant | |
 | UpdatedAt | Instant | |
 
-**Indexes:** `Year`; `EventSettingsId`
+**Indexes:** `EventSettingsId`

@@ -1249,7 +1249,7 @@ internal sealed partial class TicketCheckoutService(
         var today = now.InZone(zone).Date;
         var buyer = await users.GetUserInfoAsync(userId, ct);
         var activeGrants = (await grants.GetActiveGrantsAsync(userId, ct))
-            .Where(g => g.EventSettingsId is null || g.EventSettingsId == evt.Id)
+            .Where(g => g.EventSettingsId == evt.Id)
             .ToList();
         var programIds = activeGrants.Select(g => g.ProgramId).ToHashSet();
         var pinPrograms = ticketing.PriceRules.Where(r => r.Kind == TicketPriceRuleKind.WavePin).Select(r => r.GrantProgramId).ToHashSet();

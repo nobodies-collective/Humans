@@ -10,7 +10,10 @@ internal sealed class ContainerPlacementConfiguration : IEntityTypeConfiguration
     {
         builder.ToTable("container_placements");
 
-        builder.HasKey(p => new { p.ContainerId, p.Year });
+        builder.HasKey(p => new { p.ContainerId, p.EventSettingsId });
+
+        // The default the migration gave the column when it became required.
+        builder.Property(p => p.EventSettingsId).HasDefaultValue(Guid.Empty);
 
         builder.Property(p => p.LocationGeoJson).HasColumnType("text");
         builder.Property(p => p.PlacementNotes).HasMaxLength(5000);
@@ -18,7 +21,6 @@ internal sealed class ContainerPlacementConfiguration : IEntityTypeConfiguration
         builder.Property(p => p.PlacementImageContentType).HasMaxLength(64);
         builder.Property(p => p.PlacementImageFileName).HasMaxLength(256);
 
-        builder.HasIndex(p => p.Year);
         builder.HasIndex(p => p.EventSettingsId);
     }
 }

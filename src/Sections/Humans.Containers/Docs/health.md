@@ -33,7 +33,7 @@ printed sheets and the placement API over this section's service. No jobs and no
 
 One contract folder, a controller for the camp page and one for the inventory, one service, one
 class that knows who may do what, one repository over the section's tables, one resource set, a demo
-story, and a start-up handover that will leave with the year column.
+story, and a start-up handover that upgrades installs whose placements still have a year.
 
 **One rule for who may do what.** `ContainersCaller` decides; the service asks it before a write,
 and the authorization handler only adapts it for pages. A page asks what the person may do and
@@ -81,8 +81,6 @@ through one best-effort helper that ignores request cancellation and logs a fail
 
 ## 5. Seams
 
-- **Placements keyed by event instead of year.** The key still holds the year, so two events in one
-  year would share a row. The change is under way outside this run.
 - **Retiring the old photo columns** on `containers`. Specified, not built. The empty-id photo and
   its branches in `Service` stay until then.
 - **An inventory view that says which containers are at this event**, asked for in

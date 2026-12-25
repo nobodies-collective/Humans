@@ -3,6 +3,7 @@ using Humans.Budget.Contracts;
 using Humans.Budget.Controllers;
 using Humans.Budget.Services;
 using Humans.Finance.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
@@ -42,7 +43,7 @@ public class BudgetAdminControllerTests
         var ticketing = new TicketingBudgetService(Substitute.For<ITicketService>(), budgets, clock,
             NullLogger<TicketingBudgetService>.Instance);
         var controller = new BudgetAdminController(budgets, Substitute.For<ITeamService>(), ticketing,
-            Substitute.For<IUserService>(), finance, NullLogger<BudgetAdminController>.Instance)
+            Substitute.For<IUserService>(), finance, Substitute.For<ISettingsService>(), NullLogger<BudgetAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

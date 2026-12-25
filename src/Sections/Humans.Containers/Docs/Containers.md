@@ -88,13 +88,11 @@ Camps and departments store their gear in shipping containers that stay with the
 
 What the code does on purpose, and a change could easily break:
 
-- **A placement is still keyed by container and year.** A second event in the same year cannot place a container the first one placed.
 - **Changing a container and placing it are different rights.** Only placing depends on the switch in City Planning.
 - **The first photo can be an old one**, stored on the container itself and addressed by an empty id. It counts towards the five.
 - **The direction of a container is saved inside its shape**, with its centre. The map cannot rebuild it from the corners alone.
 - **The database does not delete placements with their container**; the service does it in the same save.
 - **Names cannot hold `<`, `>` or `$`**, because the map's scripts put them into text templates and HTML.
-- **Placements without an event are never read.** A handover gives them their event at each start-up.
 - **The container cards live here, not in City Planning**, although both show them, because their wording belongs to this section.
 
 ## Reference

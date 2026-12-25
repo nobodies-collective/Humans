@@ -95,7 +95,7 @@ run, and the old target knew neither. The new one is written around them.
 
 ## Needs Peter
 
-- [ ] merge conflict — merge main into this branch after nobodies-collective/Humans#1499?
+- [x] merge conflict — merge main into this branch after nobodies-collective/Humans#1499?
 
 ## File coverage
 
@@ -134,6 +134,8 @@ run, and the old target knew neither. The new one is written around them.
 | `src/Sections/Humans.Containers/Data/Migrations/20261205141918_ContainerPlacementEventId.cs` | reviewed |
 | `src/Sections/Humans.Containers/Data/Migrations/20261212032620_ContainerInventory.Designer.cs` | generated |
 | `src/Sections/Humans.Containers/Data/Migrations/20261212032620_ContainerInventory.cs` | reviewed |
+| `src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.Designer.cs` | generated |
+| `src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.cs` | reviewed |
 | `src/Sections/Humans.Containers/Data/Migrations/ContainersDbContextModelSnapshot.cs` | generated |
 | `src/Sections/Humans.Containers/Data/Repository.cs` | reviewed |
 | `src/Sections/Humans.Containers/Docs/Containers.md` | changed |

@@ -39,7 +39,7 @@ listed. The grouping is what makes collapse and duplication visible.
 
 What follows from the table drives everything below:
 
-- **S1 through S5 all read one thing: the year's snapshot.** Every page and the API build
+- **S1 through S5 all read one thing: the event's snapshot.** Every page and the API build
   their view model from the same in-memory graph of trips, requests, interests and settings;
   no page runs its own query. A read path that queries the repository directly is a second
   source of truth.
@@ -168,12 +168,12 @@ shaped by it.
 - **No automated matching, booking or payment.** The section is a map and two buttons; the
   humans do the matching and settle costs off-platform. Stated in the design record and the
   feature spec, and the reason there is no "match" state anywhere.
-- **No per-year cache invalidation.** One write clears every year's snapshot. A year rebuilds
-  in milliseconds at this scale; tracking which year a row belongs to would cost more code
+- **No per-event cache invalidation.** One write clears every event's snapshot. An event rebuilds
+  in milliseconds at this scale; tracking which event a row belongs to would cost more code
   than it saves.
 - **No stored seats-remaining, full or matched.** Derived on read from the interests, so
   nothing can drift.
-- **No unique constraint on settings year.** One row per year is the repository's upsert rule;
+- **No unique constraint on the settings event.** One row per event is the repository's upsert rule;
   a constraint would add a migration to guard a table with one writer.
 - **No FK from postings to users.** Cross-section Guids by rule; the user columns are indexed
   and bare.
@@ -189,8 +189,8 @@ shaped by it.
 
 Essential complexity and settled decisions, so later runs stop re-litigating them:
 
-- **The whole year is one snapshot in RAM.** `GetYearGraphAsync` loads every trip, request,
-  interest and the settings row for a year in one go, and every page projects from that.
+- **The whole event is one snapshot in RAM.** `GetEventGraphAsync` loads every trip, request,
+  interest and the settings row for an event in one go, and every page projects from that.
   This is the small-scale rule applied on purpose, not a query that needs optimising.
 - **The decorator is a Singleton over a keyed Scoped inner.** `CachingRideshareService`
   opens a scope per call to resolve `RideshareService` under `InnerServiceKey`; the inner is
