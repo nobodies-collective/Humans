@@ -358,6 +358,7 @@ internal sealed class TeamService(
         await RevokeAllMembershipsAsync(userId, ct);
         await repo.DeleteJoinRequestsForUserAsync(userId, ct);
         await DeleteEarlyEntryGrantsForUserAsync(userId, ct);
+        await repo.RemoveVolunteerNotesAsync(userId, ct);
 
         // No cache call: Gdpr reaches this through CachingTeamService, which evicts.
     }
@@ -404,6 +405,7 @@ internal sealed class TeamService(
     internal const string TeamMemberships = "TeamMemberships";
     internal const string TeamJoinRequests = "TeamJoinRequests";
     internal const string TeamEarlyEntry = "TeamEarlyEntry";
+    internal const string VolunteerNotes = "VolunteerNotes";
 
     // Lazy: Users depends on Teams during service resolution.
     private IUserService UserService => serviceProvider.GetRequiredService<IUserService>();
@@ -414,15 +416,18 @@ internal sealed class TeamService(
         List<TeamMember> memberships = [];
         List<TeamJoinRequest> joinRequests = [];
         List<TeamEarlyEntryGrant> eeGrants = [];
+        List<VolunteerNote> notes = [];
         foreach (var id in info?.AllUserIds ?? [userId])
         {
             memberships.AddRange(await repo.GetAllMembershipsForUserAsync(id, ct));
             joinRequests.AddRange(await repo.GetAllJoinRequestsForUserAsync(id, ct));
             eeGrants.AddRange(await repo.GetEarlyEntryGrantsForUserAsync(id, ct));
+            notes.AddRange(await repo.GetVolunteerNotesAsync(id, ct));
         }
         var teamIds = memberships.Select(tm => tm.TeamId)
             .Concat(joinRequests.Select(tjr => tjr.TeamId))
             .Concat(eeGrants.Select(g => g.TeamId))
+            .Concat(notes.Select(n => n.TeamId))
             .Distinct()
             .ToList();
         var teamsById = await repo.GetByIdsWithParentsAsync(teamIds, ct);
@@ -468,7 +473,15 @@ internal sealed class TeamService(
             GrantedAt = g.CreatedAt.ToIso8601(),
         }).ToList());
 
-        return [membershipSlice, joinRequestSlice, earlyEntrySlice];
+        var noteSlice = new UserDataSlice(VolunteerNotes, notes.OrderBy(n => n.CreatedAt).Select(n => new
+        {
+            n.EventSettingsId,
+            TeamName = GetTeamName(n.TeamId),
+            n.Text,
+            CreatedAt = n.CreatedAt.ToIso8601(),
+        }).ToList());
+
+        return [membershipSlice, joinRequestSlice, earlyEntrySlice, noteSlice];
     }
 
     private ISettingsService Settings => serviceProvider.GetRequiredService<ISettingsService>();
@@ -1505,6 +1518,8 @@ internal sealed class TeamService(
         await repo.ReassignActiveJoinRequestsAsync(sourceUserId, targetUserId, cancellationToken);
 
         await repo.ReassignEarlyEntryGrantsAsync(sourceUserId, targetUserId, cancellationToken);
+
+        await repo.ReassignVolunteerNotesAsync(sourceUserId, targetUserId, cancellationToken);
         // Always retry both reconciles, even when an earlier pass ended every source membership before failing here.
         await SystemTeamSync.SyncMembershipForUserAsync(sourceUserId, SystemTeamType.Coordinators, cancellationToken);
         await SystemTeamSync.SyncMembershipForUserAsync(targetUserId, SystemTeamType.Coordinators, cancellationToken);

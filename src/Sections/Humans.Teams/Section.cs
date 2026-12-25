@@ -115,8 +115,11 @@ public sealed class Section :
         services.AddMcpServer().WithTools<TeamsTool>().WithTools<TeamManagerTool>();
 
         services.AddDemoStory<TeamsDemoStory>(configuration);
+        services.AddDemoStory<VolunteerNotesDemoStory>(configuration);
 
         services.AddScoped<ITeamMessageOptionsProvider, TeamMessageOptionsProvider>();
+        services.AddScoped<IVolunteerNoteService, VolunteerNoteService>();
+        services.AddScoped<IVolunteerNoteSeeding, VolunteerNoteService>();
 
         services.AddScoped<TeamsEmails>();
         services.AddScoped<IEmailPreviewContributor, TeamsEmailPreviews>();
@@ -197,6 +200,7 @@ public sealed class Section :
     IEnumerable<UserPart> IUserPart.Parts() =>
     [
         new(UserPartSlots.Profile, typeof(TeamMessageButtonsViewComponent), Weight: 200),
+        new(UserPartSlots.Profile, typeof(VolunteerNotesViewComponent), Weight: 210),
     ];
 
     IEnumerable<SearchCategory> ISearchContributor.Categories() =>

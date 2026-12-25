@@ -48,7 +48,7 @@ internal interface ITeamRepository : IRepository
     Task<IReadOnlyList<Guid>> DeactivateTeamAsync(Guid teamId, Instant now, CancellationToken ct = default);
 
     /// <summary>
-    /// Deletes the team's membership rows (with their role slots), join requests and early-entry grants in one save.
+    /// Deletes the team's membership rows (with their role slots), join requests, early-entry grants and volunteer notes in one save.
     /// Returns how many people the deleted rows named.
     /// </summary>
     Task<int> EraseMembersAsync(Guid teamId, CancellationToken ct = default);
@@ -159,6 +159,17 @@ internal interface ITeamRepository : IRepository
     Task ReassignEarlyEntryGrantsAsync(Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);
 
     Task RemoveEarlyEntryGrantsForUserAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Notes about the person, for every team and event. Detached.</summary>
+    Task<IReadOnlyList<VolunteerNote>> GetVolunteerNotesAsync(Guid userId, CancellationToken ct = default);
+
+    Task<bool> VolunteerNoteExistsAsync(Guid noteId, CancellationToken ct = default);
+
+    Task AddVolunteerNoteAsync(VolunteerNote note, CancellationToken ct = default);
+
+    Task ReassignVolunteerNotesAsync(Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);
+
+    Task RemoveVolunteerNotesAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>Includes ended memberships.</summary>
     Task<IReadOnlyList<TeamMember>> GetAllMembershipsForUserAsync(

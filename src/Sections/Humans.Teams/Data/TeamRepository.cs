@@ -185,6 +185,8 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             await db.TeamRoleAssignments.Where(a => memberIds.Contains(a.TeamMemberId)).ToListAsync(ct));
         db.TeamEarlyEntryGrants.RemoveRange(
             await db.TeamEarlyEntryGrants.Where(g => g.TeamId == teamId).ToListAsync(ct));
+        db.VolunteerNotes.RemoveRange(
+            await db.VolunteerNotes.Where(n => n.TeamId == teamId).ToListAsync(ct));
         db.TeamJoinRequests.RemoveRange(requests);
         db.TeamMembers.RemoveRange(members);
         await db.SaveChangesAsync(ct);
@@ -568,6 +570,33 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
     {
         await using var db = await CreateDbContextAsync(ct);
         await db.TeamEarlyEntryGrants.Where(g => g.UserId == userId).ExecuteDeleteAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<VolunteerNote>> GetVolunteerNotesAsync(Guid userId, CancellationToken ct = default) =>
+        await RunAsync(db => db.VolunteerNotes
+            .AsNoTracking()
+            .Where(n => n.UserId == userId)
+            .ToListAsync(ct), ct);
+
+    public Task<bool> VolunteerNoteExistsAsync(Guid noteId, CancellationToken ct = default) =>
+        RunAsync(db => db.VolunteerNotes.AnyAsync(n => n.Id == noteId, ct), ct);
+
+    public Task AddVolunteerNoteAsync(VolunteerNote note, CancellationToken ct = default) =>
+        InsertAsync(note, ct);
+
+    public async Task ReassignVolunteerNotesAsync(Guid sourceUserId, Guid targetUserId, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        foreach (var note in await db.VolunteerNotes.Where(n => n.UserId == sourceUserId).ToListAsync(ct))
+            note.UserId = targetUserId;
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task RemoveVolunteerNotesAsync(Guid userId, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        db.VolunteerNotes.RemoveRange(await db.VolunteerNotes.Where(n => n.UserId == userId).ToListAsync(ct));
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task<IReadOnlyList<TeamMember>> GetAllMembershipsForUserAsync(

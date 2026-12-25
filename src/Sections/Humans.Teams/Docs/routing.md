@@ -33,6 +33,7 @@ Who may use them: [authorization](authorization.md). Every route is under `/Team
 | `/{slug}/Members/{userId}/ProvisionEmail` | Makes an @nobodies.team account for a member |
 | `/{slug}/PageImages/Add`, `…/Delete` | Adds or deletes an image of the team page |
 | `/{slug}/EarlyEntry/Add`, `…/Edit`, `…/Remove` | Changes the grants |
+| `/{teamId}/Notes/{id}/Add` | Adds a note about a volunteer; the notes show on the profile page |
 | `/{id}/Delete` | Deactivates the team; nothing is deleted |
 | `/{id}/EraseMembers` | Deletes a deactivated team's people data |
 

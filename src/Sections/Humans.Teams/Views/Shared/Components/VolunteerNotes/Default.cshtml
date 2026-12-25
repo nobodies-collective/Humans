@@ -1,0 +1,22 @@
+@model Humans.Teams.ViewComponents.VolunteerNotesViewModel
+
+@foreach (var panel in Model.Panels)
+{
+    <div class="card mb-4" id="notes-@panel.TeamId">
+        <h2 class="card-header h6 mb-0" id="notes-title-@panel.TeamId">@Localizer["Teams_Notes_Title", panel.TeamName]</h2>
+        <div class="card-body">
+            <form asp-controller="VolunteerNote" asp-action="Add" asp-route-teamId="@panel.TeamId" asp-route-id="@Model.UserId" method="post">
+                <textarea name="text" class="form-control mb-2" rows="2" maxlength="2000" required
+                          aria-labelledby="notes-title-@panel.TeamId"></textarea>
+                <button type="submit" class="btn btn-outline-primary">@SharedLocalizer["Common_Add"]</button>
+            </form>
+            @foreach (var note in panel.Notes)
+            {
+                <div class="border-top pt-3 mt-3">
+                    <div class="small text-muted"><vc:human user-id="@note.AuthorId" /> · @note.CreatedAt.ToDateTime()</div>
+                    <p class="pre-wrap mb-0">@note.Text</p>
+                </div>
+            }
+        </div>
+    </div>
+}

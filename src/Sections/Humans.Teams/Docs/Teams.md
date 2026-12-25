@@ -54,11 +54,17 @@ Teams is how the collective organises people around shared work. It holds who be
 - **Teams-16.** Only a coordinator of an active team sends as that team, and only while its Google Group works, so replies reach the team. No admin role gets around this.
 - **Teams-17.** Nobody sends such a message to themselves or to someone who opted out, and the sender chooses each time whether their own address is shared.
 
+**Notes about volunteers**
+
+- **Teams-23.** Only coordinators of a team, or of its department, read or add its notes about a volunteer. No admin role gets around this, and nobody sees notes about themselves on their own profile.
+- **Teams-24.** Notes show on the profile of someone who is in the team or has a pending request to join it.
+- **Teams-25.** A note belongs to one team and the event active when it was written, and shows only while that event is active. Nobody edits or deletes a note.
+
 **Records and personal data**
 
 - **Teams-18.** Memberships changed by hand or by the system-team sync, team pages, early entry, the sensitive mark, and every message sent as a team are audited.
-- **Teams-19.** The personal-data export contains a person's memberships, their own join requests with notes and history, and their early-entry grants.
-- **Teams-20.** Erasing a person ends their memberships and deletes their join requests and early-entry grants.
+- **Teams-19.** The personal-data export contains a person's memberships, their own join requests with notes and history, their early-entry grants, and coordinators' notes about them without the author.
+- **Teams-20.** Erasing a person ends their memberships and deletes their join requests, early-entry grants and coordinators' notes about them.
 - **Teams-21.** Erasing a deactivated team's members adds one audit entry with the count and no names; earlier audit entries stay.
 
 ## Actors & Roles
@@ -67,7 +73,7 @@ Teams is how the collective organises people around shared work. It holds who be
 |-------|-----|
 | Anyone, signed in or not | Browse the directory and the tree, read public team pages |
 | Member | See team pages, join or ask to join, leave, withdraw a request, see their own teams |
-| Coordinator (holds `Team.Manage` on a department) | Manage members, requests, the team page and early entry of the department and its sub-teams; send as their team |
+| Coordinator (holds `Team.Manage` on a department) | Manage members, requests, the team page and early entry of the department and its sub-teams; send as their team; keep notes about its volunteers |
 | Sub-team Manager (holds it on a sub-team) | The same, for that sub-team only |
 | Early Entry Admin | Manage early entry on any team where it is on |
 | Teams Admin | Everything a coordinator may on every team, except sending as it; create teams and change their settings |
@@ -109,14 +115,14 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 - When an Admin deactivates a team, every membership ends with an audit entry, the roles on it are emptied and its Google Group empties. A team with active sub-teams can't be deactivated.
 - When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles.
 - When a team gets a group address that something else in Humans already uses, it is saved with a warning, and Google stops syncing that group until one user is left. Another team's address is refused.
-- When accounts merge, memberships, requests and early-entry grants move to the surviving account. If both have a request pending for the same team, the archived account's is dropped.
+- When accounts merge, memberships, requests, early-entry grants and notes about the person move to the surviving account. If both have a request pending for the same team, the archived account's is dropped.
 
 ## Architecture
 
-**Owning services:** `TeamService` (all team rules, behind `CachingTeamService`), `TeamPageService` (directory, team page, tree, My Teams, visibility), `SystemTeamSyncJob` (system teams), `TeamMessageOptionsProvider` (who may send as which team)
-**Owned tables:** `teams`, `team_members`, `team_join_requests`, `team_join_request_state_history`, `team_early_entry_grants`, and two waiting to be dropped: `team_role_definitions`, `team_role_assignments`
+**Owning services:** `TeamService` (all team rules, behind `CachingTeamService`), `TeamPageService` (directory, team page, tree, My Teams, visibility), `SystemTeamSyncJob` (system teams), `TeamMessageOptionsProvider` (who may send as which team), `VolunteerNoteService` (coordinators' notes)
+**Owned tables:** `teams`, `team_members`, `team_join_requests`, `team_join_request_state_history`, `team_early_entry_grants`, `team_volunteer_notes`, and two waiting to be dropped: `team_role_definitions`, `team_role_assignments`
 **Files:** `uploads/teams/{teamId}/`, the page images; no table lists them
-**Caching:** all teams and members in memory, cleared on every write. Pending requests and early-entry grants are read live.
+**Caching:** all teams and members in memory, cleared on every write. Pending requests, early-entry grants and volunteer notes are read live.
 
 | Public interface | For |
 |---|---|

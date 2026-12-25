@@ -14,6 +14,7 @@ internal sealed class TeamsDbContext(DbContextOptions<TeamsDbContext> options)
     public DbSet<TeamRoleDefinition> TeamRoleDefinitions => Set<TeamRoleDefinition>();
     public DbSet<TeamRoleAssignment> TeamRoleAssignments => Set<TeamRoleAssignment>();
     public DbSet<TeamEarlyEntryGrant> TeamEarlyEntryGrants => Set<TeamEarlyEntryGrant>();
+    public DbSet<VolunteerNote> VolunteerNotes => Set<VolunteerNote>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -26,5 +27,6 @@ internal sealed class TeamsDbContext(DbContextOptions<TeamsDbContext> options)
         builder.ApplyConfiguration(new TeamRoleDefinitionConfiguration());
         builder.ApplyConfiguration(new TeamRoleAssignmentConfiguration());
         builder.ApplyConfiguration(new TeamEarlyEntryGrantConfiguration());
+        builder.ApplyConfiguration(new VolunteerNoteConfiguration());
     }
 }

@@ -104,6 +104,23 @@ Every status a request had. Rows are only added.
 
 **Indexes:** TeamId; UserId
 
+## VolunteerNote
+
+A coordinator's note about a volunteer. Rows are only added.
+
+**Table:** `team_volunteer_notes`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | PK |
+| TeamId | Guid | FK → teams |
+| UserId | Guid | The volunteer |
+| EventSettingsId | Guid | The event in Settings |
+| Text | string(2000) | |
+| CreatedAt / CreatedByUserId | Instant / Guid | |
+
+**Indexes:** TeamId; UserId
+
 ## TeamRoleDefinition and TeamRoleAssignment
 
 **Tables:** `team_role_definitions`, `team_role_assignments`

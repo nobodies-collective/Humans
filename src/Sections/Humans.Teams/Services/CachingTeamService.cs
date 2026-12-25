@@ -566,6 +566,7 @@ internal sealed class CachingTeamService(
                 "active membership is ended immediately.",
             [TeamService.TeamJoinRequests] = null,
             [TeamService.TeamEarlyEntry] = null,
+            [TeamService.VolunteerNotes] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

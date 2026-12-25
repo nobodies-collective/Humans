@@ -367,6 +367,30 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
+    public async Task ContributeForUserAsync_VolunteerNotes_LeavesOutTheAuthor()
+    {
+        var team = SeedTeam("Export team");
+        var user = SeedUser();
+        var note = new VolunteerNote
+        {
+            TeamId = team.Id,
+            UserId = user.Id,
+            EventSettingsId = Guid.NewGuid(),
+            Text = "Can weld",
+            CreatedAt = Clock.GetCurrentInstant(),
+            CreatedByUserId = Guid.NewGuid(),
+        };
+        TeamsDb.VolunteerNotes.Add(note);
+        await SaveAllAsync();
+
+        var slices = await _service.ContributeForUserAsync(user.Id, CancellationToken.None);
+
+        var json = System.Text.Json.JsonSerializer.Serialize(
+            slices.Single(x => string.Equals(x.SectionName, TeamService.VolunteerNotes, StringComparison.Ordinal)).Data);
+        json.Should().Contain("Can weld").And.Contain("Export team").And.NotContain(note.CreatedByUserId.ToString());
+    }
+
+    [HumansFact]
     public async Task CreateTeamAsync_ReservedSlug_Throws()
     {
         var act = () => _service.CreateTeamAsync("Roster", null, requiresApproval: false);
@@ -3439,6 +3463,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             UserId = SeedUser().Id,
             RequestedAt = Clock.GetCurrentInstant(),
         });
+        TeamsDb.VolunteerNotes.Add(new VolunteerNote { TeamId = team.Id, UserId = alice.Id, Text = "Note" });
         await SaveAllAsync();
         var actor = SeedAdminId();
         await _service.As(_caller, actor).DeleteTeamAsync(team.Id);
@@ -3449,6 +3474,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         (await stored.TeamMembers.Where(m => m.TeamId == team.Id).ToListAsync()).Should().BeEmpty();
         (await stored.TeamJoinRequests.Where(r => r.TeamId == team.Id).ToListAsync()).Should().BeEmpty();
         (await stored.TeamRoleAssignments.ToListAsync()).Should().BeEmpty();
+        (await stored.VolunteerNotes.ToListAsync()).Should().BeEmpty();
         (await stored.TeamMembers.SingleAsync(m => m.TeamId == other.Id)).Id.Should().Be(otherMember.Id);
         (await stored.Teams.FindAsync([team.Id])).Should().NotBeNull();
         await AuditLog.Received(1).LogAsync(

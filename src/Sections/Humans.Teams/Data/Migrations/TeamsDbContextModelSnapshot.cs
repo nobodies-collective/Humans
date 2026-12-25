@@ -18,7 +18,7 @@ namespace Humans.Teams.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -505,6 +505,41 @@ namespace Humans.Teams.Data.Migrations
                     b.ToTable("team_role_definitions", (string)null);
                 });
 
+            modelBuilder.Entity("Humans.Teams.Domain.VolunteerNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventSettingsId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("team_volunteer_notes", (string)null);
+                });
+
             modelBuilder.Entity("Humans.Teams.Domain.Team", b =>
                 {
                     b.HasOne("Humans.Teams.Domain.Team", "ParentTeam")
@@ -582,6 +617,17 @@ namespace Humans.Teams.Data.Migrations
                 {
                     b.HasOne("Humans.Teams.Domain.Team", "Team")
                         .WithMany("RoleDefinitions")
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("Humans.Teams.Domain.VolunteerNote", b =>
+                {
+                    b.HasOne("Humans.Teams.Domain.Team", "Team")
+                        .WithMany()
                         .HasForeignKey("TeamId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

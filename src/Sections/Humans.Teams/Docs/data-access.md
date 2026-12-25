@@ -14,7 +14,7 @@ resx set at the project root. **DbContext:**
 `TeamsDbContext` (`TeamRepository` injects
 `IDbContextFactory<TeamsDbContext>`). Owns `Teams`,
 `TeamMembers`, `TeamJoinRequests`, `TeamJoinRequestStateHistories`,
-`TeamRoleAssignments`, `TeamRoleDefinitions` (old roles, kept for the drop), `TeamEarlyEntryGrants`. On team
+`TeamRoleAssignments`, `TeamRoleDefinitions` (old roles, kept for the drop), `TeamEarlyEntryGrants`, `VolunteerNotes`. On team
 mutations it also emits `GoogleSyncOutboxEvents` — those go
 through `IGoogleSyncOutboxService` (the Google section's write
 surface) inside a `TransactionScope`, not through `TeamRepository`. The
@@ -79,6 +79,7 @@ Repository: `ITeamRepository`.
 | TeamRoleAssignments | R/W (member-leave, erasure, merge; export reads) |
 | TeamRoleDefinitions | R (export and merge only) |
 | TeamEarlyEntryGrants | R/W |
+| VolunteerNotes | R/W (export, erasure, merge) |
 | GoogleSyncOutboxEvents | W via `IGoogleSyncOutboxService` (not the Teams repo) |
 
 Files: `IFileStorage` under `uploads/teams/{teamId}/` (page images, R/W); the folder is the list.
@@ -112,6 +113,12 @@ the viewer coordinates whose linked Google Group is synced (`ITeamService.GetTea
 Google's `ITeamResourceService.GetResourcesByTeamIdsAsync`). `SendAsync` queues the
 email through `IEmailService` and writes the `FacilitatedMessageSent` audit. Callers:
 `TeamMessageController` and `TeamMessageButtonsViewComponent`.
+
+### VolunteerNoteService (Scoped, internal)
+
+Repository: `ITeamRepository` (VolunteerNotes R/W, TeamJoinRequests R). No cache. Reads coordinators through
+`IRoleService`, members through `ITeamService`, the volunteer through `IUserService` and the active event through `ISettingsService`.
+Callers: `VolunteerNoteController`, `VolunteerNotesViewComponent`, `VolunteerNotesDemoStory`.
 
 ### CachingTeamService (Singleton, `Humans.Teams.Services`)
 
