@@ -59,6 +59,7 @@ Publishing a GitHub release on a `v*` tag starts it. It proves the tagged commit
 | Workflow | When | What |
 |---|---|---|
 | `integration.yml` | nightly, and on request for a branch | the integration suite |
+| `image-cleanup.yml` | daily, and on request (dry run by default) | deletes the preview images of closed pull requests |
 | `e2e.yml` | daily | Playwright against QA |
 | `localization.yml` | twice a month | hard-coded string report |
 | `test-fork.yml` | on request | unit tests for one reviewed commit of a fork pull request |

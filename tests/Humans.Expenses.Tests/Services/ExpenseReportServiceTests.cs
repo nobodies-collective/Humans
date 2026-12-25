@@ -181,11 +181,8 @@ public sealed class ExpenseReportServiceTests
 
     private ExpenseCaller NewExpenseCaller()
     {
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
-        return new ExpenseCaller(Caller, users, _callerRoles, _budgetService, PermissionService(), _preapprovals);
+        return new ExpenseCaller(Caller, _callerRoles, _budgetService, PermissionService(), _preapprovals);
     }
 
     private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile, string burnerName = "", string firstName = "", string lastName = "") => UserInfo.Create(
@@ -2274,9 +2271,43 @@ public sealed class ExpenseReportServiceTests
     }
 
     [HumansFact]
+    public async Task UpdateHeader_ReturnedDraft_RefusesOtherYear()
+    {
+        SetupActiveYear();
+        var submitter = Guid.NewGuid();
+        var reportId = Guid.NewGuid();
+        var oldYearId = Guid.NewGuid();
+        await SeedReportWithStatusAsync(reportId, submitter, Guid.NewGuid(), oldYearId,
+            ExpenseReportStatus.Draft, submittedAt: Instant.FromUtc(2025, 12, 20, 0, 0));
+
+        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(reportId, CategoryAccountNumber, "note");
+
+        result.Error!.ResourceKey.Should().Be("Expenses_Validation_CategoryDifferentBudgetYear");
+        (await _sut.GetAsync(reportId))!.BudgetYearId.Should().Be(oldYearId);
+    }
+
+    [HumansFact]
+    public async Task UpdateHeader_ReturnedDraft_KeepsClosedAccount()
+    {
+        SetupActiveYear();
+        var submitter = Guid.NewGuid();
+        var reportId = Guid.NewGuid();
+        var oldYearId = Guid.NewGuid();
+        const int oldAccountNumber = 62900102;
+        await SeedReportWithStatusAsync(reportId, submitter, Guid.NewGuid(), oldYearId,
+            ExpenseReportStatus.Draft, submittedAt: Instant.FromUtc(2025, 12, 20, 0, 0), accountNumber: oldAccountNumber);
+
+        (await _sut.As(Caller, submitter).UpdateHeaderAsync(reportId, oldAccountNumber, "corrected")).Succeeded.Should().BeTrue();
+
+        var loaded = await _sut.GetAsync(reportId);
+        loaded!.Note.Should().Be("corrected");
+        loaded.BudgetYearId.Should().Be(oldYearId);
+    }
+
+    [HumansFact]
     public async Task UpdateDraftAsync_OnADraft_StillStampsTheActiveYear()
     {
-        // Pre-existing behaviour, deliberately unchanged: a draft is not booked anywhere yet.
+        // Never submitted, so it belongs to no year yet.
         var (year, category) = SetupActiveYear();
         var submitter = Guid.NewGuid();
         var reportId = Guid.NewGuid();
@@ -3993,7 +4024,8 @@ public sealed class ExpenseReportServiceTests
 
     private async Task SeedReportWithStatusAsync(
         Guid reportId, Guid submitter, Guid categoryId, Guid yearId,
-        ExpenseReportStatus status, string payeeIban = "", decimal total = 0m)
+        ExpenseReportStatus status, string payeeIban = "", decimal total = 0m,
+        Instant? submittedAt = null, int accountNumber = 0)
     {
         var now = Instant.FromUtc(2026, 5, 1, 0, 0);
         var report = new ExpenseReport
@@ -4002,7 +4034,9 @@ public sealed class ExpenseReportServiceTests
             SubmitterUserId = submitter,
             BudgetCategoryId = categoryId,
             BudgetYearId = yearId,
+            HoldedAccountNumber = accountNumber,
             Status = status,
+            SubmittedAt = submittedAt,
             PayeeIban = payeeIban,
             Total = total,
             CreatedAt = now,

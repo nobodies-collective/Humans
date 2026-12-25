@@ -75,8 +75,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         var budgetYear = new BudgetYear
         {
             Id = draft.Id,
-            Year = draft.Year,
-            Name = draft.Name,
+            EventSettingsId = draft.Event.Id,
             Status = BudgetYearStatus.Draft,
             CreatedAt = draft.Now,
             UpdatedAt = draft.Now,
@@ -138,16 +137,14 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         AddDefaultTicketingCategories(ctx, ticketingGroup.Id, draft.Now);
 
         changes.Add(new BudgetAuditEntry(budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-            $"Created budget year '{draft.Name}' ({draft.Year})"));
+            $"Created budget year '{draft.Event.Name}'"));
 
         await ctx.SaveChangesAsync(ct);
     }
 
     public async Task<BudgetYearMutationResult> UpdateYearAsync(
         Guid yearId,
-        string year,
-        string name,
-        string? platformEventId,
+        BudgetYearEvent yearEvent,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default)
@@ -161,25 +158,11 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         if (budgetYear.Status == BudgetYearStatus.Closed)
             return new("Cannot modify a closed budget year.");
 
-        if (!string.Equals(budgetYear.Year, year, StringComparison.Ordinal))
+        if (budgetYear.EventSettingsId != yearEvent.Id)
         {
-            AddFieldAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-                nameof(BudgetYear.Year), budgetYear.Year, year);
-            budgetYear.Year = year;
-        }
-
-        if (!string.Equals(budgetYear.Name, name, StringComparison.Ordinal))
-        {
-            AddFieldAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-                nameof(BudgetYear.Name), budgetYear.Name, name);
-            budgetYear.Name = name;
-        }
-
-        if (!string.Equals(budgetYear.PlatformEventId, platformEventId, StringComparison.Ordinal))
-        {
-            AddFieldAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-                nameof(BudgetYear.PlatformEventId), budgetYear.PlatformEventId, platformEventId);
-            budgetYear.PlatformEventId = platformEventId;
+            changes.Add(new BudgetAuditEntry(budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
+                $"Linked budget year to {yearEvent.Name}"));
+            budgetYear.EventSettingsId = yearEvent.Id;
         }
 
         budgetYear.UpdatedAt = now;
@@ -233,6 +216,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
     public async Task<BudgetYearMutationResult> ArchiveYearAsync(
         Guid yearId,
+        string name,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default)
@@ -252,7 +236,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         year.UpdatedAt = now;
 
         changes.Add(new BudgetAuditEntry(year.Id, nameof(BudgetYear), year.Id,
-            $"Archived budget year '{year.Name}' ({year.Year})"));
+            $"Archived budget year '{name}'"));
 
         await ctx.SaveChangesAsync(ct);
         return new();

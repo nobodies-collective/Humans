@@ -157,12 +157,34 @@ Ids of members, events and grant programs are scalar: no table has a navigation 
 |----------|------|-------|
 | Id | Guid | PK |
 | UserId | Guid | |
-| EventSettingsId | Guid? | Null only on old rows whose year has no event |
-| Year | int | |
+| EventSettingsId | Guid | |
 | Status | ParticipationStatus? | `NotAttending`, `Ticketed`, `Attended`, `NoShow`. Null reads as unknown |
 | Source | ParticipationSource | `UserDeclared`, `TicketSync` (checkout and the gate), `AdminBackfill` |
 | DeclaredAt | Instant? | |
 | CheckedInAt | Instant? | First arrival |
+
+## TicketForecast
+
+**Table:** `ticket_forecasts`, one row per event, made with its first day
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | PK, and the secret in the shared link |
+| EventSettingsId | Guid | Unique. The Settings event |
+| OverrideLow, OverrideHigh | int? | The range set by hand; null when calculated |
+
+## TicketForecastSnapshot
+
+**Table:** `ticket_forecast_snapshots`. Unique (`EventSettingsId`, `Date`).
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | PK |
+| EventSettingsId | Guid | The Settings event |
+| Date | LocalDate | In the event's time zone |
+| Sold | int | Tickets held that day |
+| Low, High | int | The range shown |
+| ModelKey | string? | The model that calculated it; null when set by hand |
 
 ## TicketSettings
 

@@ -56,7 +56,7 @@ internal sealed class CampController(
     private async Task<CampEventRegistration?> PopulateRegisterSeasonAsync()
     {
         var registrationEvent = (await _campService.GetSettingsAsync()).OpenEvents.MaxBy(e => e.GateOpeningDate);
-        ViewData["SeasonYear"] = registrationEvent?.Year ?? 0;
+        ViewData["SeasonEvent"] = registrationEvent?.EventName;
         ViewData["RegistrationInfo"] = registrationEvent?.RegistrationInfo;
         return registrationEvent;
     }
@@ -139,7 +139,7 @@ internal sealed class CampController(
         };
         return new CampMembershipStateViewModel
         {
-            OpenSeasonYear = state.OpenSeasonYear,
+            OpenEventName = state.OpenEventName,
             CampMemberId = state.CampMemberId,
             Status = status,
         };
@@ -186,7 +186,7 @@ internal sealed class CampController(
 
         var senderEmail = currentUser.Email!;
 
-        var leadUserIds = season.LeadUserIds;
+        var leadUserIds = camp.LeadsToAlert(season);
 
         try
         {
@@ -1035,6 +1035,7 @@ internal sealed class CampController(
             return;
         }
 
+        model.EventName = editData.EventName;
         model.Images = editData.Images;
         model.HasEarlyEntryCapacity = editData.HasEarlyEntryCapacity;
         PopulateEditMembers(model, season);
@@ -1046,7 +1047,7 @@ internal sealed class CampController(
             CampId = editData.CampId,
             Slug = editData.Slug,
             SeasonId = editData.SeasonId,
-            Year = editData.Year,
+            EventName = editData.EventName,
             EventSettingsId = editData.EventSettingsId,
             IsNameLocked = editData.IsNameLocked,
             HasEarlyEntryCapacity = editData.HasEarlyEntryCapacity,
@@ -1100,7 +1101,7 @@ internal sealed class CampController(
             CurrentSeason = new CampSeasonDetailViewModel
             {
                 Id = season.Id,
-                Year = season.Year,
+                EventName = season.EventName,
                 EventSettingsId = season.EventSettingsId,
                 Status = season.Status,
                 BlurbLong = season.BlurbLong,
@@ -1142,8 +1143,8 @@ internal sealed class CampController(
         var activeMembers = season.ActiveMembers;
         vm.CanSeeFullCamp = canManage || activeMembers.Any(m => m.UserId == userId);
 
-        var visible = !canManage && season.EventSettingsId is { } eventId
-            ? await _campService.GetVisibleCampingAsync(eventId)
+        var visible = !canManage
+            ? await _campService.GetVisibleCampingAsync(season.EventSettingsId)
             : null;
         bool CanSee(Guid id) => canManage || id == userId || visible?.GetValueOrDefault(id)?.CampId == season.CampId;
         vm.Roster = [.. activeMembers.Where(m => CanSee(m.UserId))

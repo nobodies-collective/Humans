@@ -32,7 +32,7 @@ Grants is the one record of who is entitled to what, for which event. A grant en
 
 ### Programs
 
-- **Grants-6.** Every program belongs to one event and takes its year from that event.
+- **Grants-6.** Every program belongs to one event.
 - **Grants-7.** A program is filled either by hand by its managers or by the one section it names, never by both.
 - **Grants-8.** A section has at most one open program at a time.
 - **Grants-9.** A closed program takes no new grants; the grants it already gave stay.
@@ -100,7 +100,6 @@ What the code does on purpose, and a change could easily break:
 - **Issuing twice from another section is safe.** The second call returns the first grant and sends nothing. By hand, a person who already holds one is skipped.
 - **A merge revokes the duplicate before it moves the grants.** The database refuses two live grants for one person, even for a moment.
 - **"Notified at" is the last attempt, not proof of delivery.** It is set even when the email fails.
-- **An old sign-in still works after a merge.** Every check looks at all the accounts a person has had.
 
 ## Reference
 

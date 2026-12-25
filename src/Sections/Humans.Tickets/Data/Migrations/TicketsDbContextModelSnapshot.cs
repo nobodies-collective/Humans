@@ -19,7 +19,7 @@ namespace Humans.Tickets.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -511,8 +511,10 @@ namespace Humans.Tickets.Data.Migrations
                     b.Property<Instant?>("DeclaredAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -526,17 +528,68 @@ namespace Humans.Tickets.Data.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
                     b.HasIndex("UserId", "EventSettingsId")
                         .IsUnique();
 
-                    b.HasIndex("UserId", "Year");
-
                     b.ToTable("ticket_event_participations", (string)null);
+                });
+
+            modelBuilder.Entity("Humans.Tickets.Domain.Forecast.TicketForecast", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventSettingsId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("OverrideHigh")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("OverrideLow")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventSettingsId")
+                        .IsUnique();
+
+                    b.ToTable("ticket_forecasts", (string)null);
+                });
+
+            modelBuilder.Entity("Humans.Tickets.Domain.Forecast.TicketForecastSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<LocalDate>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("EventSettingsId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("High")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Low")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ModelKey")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("Sold")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventSettingsId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("ticket_forecast_snapshots", (string)null);
                 });
 
             modelBuilder.Entity("Humans.Tickets.Domain.TicketAttendee", b =>

@@ -94,18 +94,32 @@ internal sealed class CampService(
     public async Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
-        var targetEvent = (await GetRegistrationByEventAsync(cancellationToken))
-            .FirstOrDefault(r => r.EventSettingsId == eventSettingsId);
-        return targetEvent is null
-            ? []
-            : FilterToEvent(await GetCampsForYearAsync(targetEvent.Year, cancellationToken), eventSettingsId);
+        var events = await GetEventsAsync(cancellationToken);
+        if (events.GetValueOrDefault(eventSettingsId) is not { } targetEvent
+            || targetEvent.Status == EventSettingsStatus.Deleted)
+        {
+            return [];
+        }
+
+        var camps = await _repo.GetCampsWithLeadsForEventAsync(eventSettingsId, statusFilter: null, cancellationToken);
+        var roles = await GetRoleProjectionForEventsAsync([eventSettingsId], cancellationToken);
+        return [.. camps.Select(c => CreateCampInfo(c, events, roles))];
     }
 
-    /// <summary>Camps with a season for the event, each carrying only that season.</summary>
-    internal static IReadOnlyList<CampInfo> FilterToEvent(IEnumerable<CampInfo> camps, Guid eventSettingsId) =>
-        [.. camps
-            .Where(camp => camp.Seasons.Any(s => s.EventSettingsId == eventSettingsId))
-            .Select(camp => camp with { Seasons = [.. camp.Seasons.Where(s => s.EventSettingsId == eventSettingsId)] })];
+    /// <summary>Every Settings event by id, Deleted included: a season keeps its event when the event is deleted.</summary>
+    private async Task<IReadOnlyDictionary<Guid, EventSettingsInfo>> GetEventsAsync(CancellationToken ct) =>
+        (await _settingsService.GetAllEventSettingsAsync(ct)).ToDictionary(e => e.Id);
+
+    private async Task<string> EventNameOfAsync(CampSeason season, CancellationToken ct) =>
+        EventOf(season, await GetEventsAsync(ct)).EventName;
+
+    private static EventSettingsInfo EventOf(CampSeason season, IReadOnlyDictionary<Guid, EventSettingsInfo> events) =>
+        events.GetValueOrDefault(season.EventSettingsId)
+        ?? throw new InvalidOperationException($"Camp season {season.Id} has unknown event {season.EventSettingsId}.");
+
+    /// <summary>The season of the latest event by gate opening.</summary>
+    private static CampSeason? LatestSeason(Camp camp, IReadOnlyDictionary<Guid, EventSettingsInfo> events) =>
+        camp.Seasons.MaxBy(s => (EventOf(s, events).GateOpeningDate, s.CreatedAt));
 
     public async Task<CampSettingsInfo> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
@@ -113,13 +127,9 @@ internal sealed class CampService(
             ?? throw new InvalidOperationException("Camp settings not found.");
 
         var registration = await GetRegistrationByEventAsync(cancellationToken);
-        var openYears = registration.Where(r => r.RegistrationOpen).Select(r => r.Year)
-            .Distinct()
-            .ToList();
-        var (activeYear, activeEventId) = GetActiveEvent();
-        var info = new CampSettingsInfo(activeYear, openYears)
+        var info = new CampSettingsInfo
         {
-            ActiveEventSettingsId = activeEventId,
+            ActiveEventSettingsId = GetActiveEventId(),
             Events = registration,
         };
         var openEvents = info.OpenEvents;
@@ -128,19 +138,11 @@ internal sealed class CampService(
             return info;
         }
 
-        var lockDates = await _repo.GetNameLockDatesAsync(
-            [.. openEvents.Select(e => e.Year).Distinct()], cancellationToken);
-        var nameLockDates = new Dictionary<Guid, LocalDate?>();
-        foreach (var openEvent in openEvents)
+        return info with
         {
-            var ofEvent = lockDates
-                .Where(r => r.EventSettingsId == openEvent.EventSettingsId)
-                .ToList();
-            if (ofEvent.Count > 0)
-                nameLockDates[openEvent.EventSettingsId] = ofEvent.Max(r => r.LockDate);
-        }
-
-        return info with { NameLockDates = nameLockDates };
+            NameLockDates = await _repo.GetNameLockDatesAsync(
+                [.. openEvents.Select(e => e.EventSettingsId)], cancellationToken),
+        };
     }
 
     public async Task<IReadOnlyList<EarlyEntryGrant>> GetEarlyEntriesAsync(CancellationToken ct)
@@ -163,11 +165,7 @@ internal sealed class CampService(
                     $"Camp: {season.Name}")))];
     }
 
-    public (int Year, Guid? EventSettingsId) GetActiveEvent()
-    {
-        var activeEvent = _settingsService.GetActiveEventSettings();
-        return (activeEvent?.Year > 0 ? activeEvent.Year : _clock.GetCurrentInstant().InUtc().Year, activeEvent?.Id);
-    }
+    public Guid? GetActiveEventId() => _settingsService.GetActiveEventSettings()?.Id;
 
     // Served from the cached snapshot in CachingCampService: search must never hit the DB, so reaching the inner
     // service means a DI mistake.
@@ -186,10 +184,11 @@ internal sealed class CampService(
     public async Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default)
     {
         var camps = await _repo.GetAllAsync(cancellationToken);
-        var roles = await GetRoleProjectionForYearsAsync(
-            [.. camps.SelectMany(camp => camp.Seasons).Select(season => season.Year).Distinct()],
+        var events = await GetEventsAsync(cancellationToken);
+        var roles = await GetRoleProjectionForEventsAsync(
+            [.. camps.SelectMany(camp => camp.Seasons).Select(season => season.EventSettingsId).Distinct()],
             cancellationToken);
-        return [.. camps.Select(camp => CreateCampInfo(camp, roles: roles))];
+        return [.. camps.Select(camp => CreateCampInfo(camp, events, roles))];
     }
 
     /// <inheritdoc />
@@ -215,12 +214,14 @@ internal sealed class CampService(
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
         userId = (await _userService.GetUserInfoAsync(userId, ct))?.Id ?? userId;
+        var events = await GetEventsAsync(ct);
         var roleAssignments = await _repo.GetAllAssignmentsForUserAsync(userId, ct);
 
         var shapedRoles = roleAssignments.Select(a => new
         {
             CampSlug = a.CampSeason.Camp.Slug,
-            SeasonYear = a.CampSeason.Year,
+            Event = EventOf(a.CampSeason, events).EventName,
+            a.CampSeason.EventSettingsId,
             RoleName = a.Definition.Name,
             AssignedAt = a.AssignedAt.ToIso8601(),
             a.AssignedByUserId,
@@ -232,7 +233,8 @@ internal sealed class CampService(
             m.Id,
             m.CampSeasonId,
             CampSlug = m.CampSeason.Camp.Slug,
-            SeasonYear = m.CampSeason.Year,
+            Event = EventOf(m.CampSeason, events).EventName,
+            m.CampSeason.EventSettingsId,
             Status = m.Status.ToString(),
             RequestedAt = m.RequestedAt.ToIso8601(),
             ConfirmedAt = m.ConfirmedAt?.ToIso8601(),
@@ -599,7 +601,7 @@ internal sealed class CampService(
     public async Task<MyCampingPlan?> GetMyPlanAsync(CancellationToken ct = default)
     {
         var active = _settingsService.GetActiveEventSettings();
-        if (active is null || await _caller.GetViewerAsync(ct) is not { } userId
+        if (active is null || _caller.UserId is not { } userId
             || !await HasTicketAsync(active.Id, userId, ct))
             return null;
 
@@ -621,7 +623,7 @@ internal sealed class CampService(
         CampingVisibility visibility, Guid? campId, CancellationToken ct = default)
     {
         if (_settingsService.GetActiveEventSettings()?.Id != eventSettingsId
-            || await _caller.GetViewerAsync(ct) is not { } userId || !await HasTicketAsync(eventSettingsId, userId, ct))
+            || _caller.UserId is not { } userId || !await HasTicketAsync(eventSettingsId, userId, ct))
             return "Camps_Plans_Ticket";
         if (!Enum.IsDefined(choice) || !Enum.IsDefined(visibility) || (choice == CampingChoice.Named && campId is null))
             return "Camps_Plans_Invalid";
@@ -664,7 +666,7 @@ internal sealed class CampService(
     {
         var selected = eventSettingsId ?? _settingsService.GetActiveEventSettings()?.Id;
         var result = new Dictionary<Guid, CampingInfo>();
-        if (selected is not { } eventId || await _caller.GetViewerAsync(ct) is not { } viewer)
+        if (selected is not { } eventId || _caller.UserId is not { } viewer)
             return result;
         var plans = await _repo.GetCampingPlansAsync(eventId, ct: ct);
         if (plans.Count == 0) return result;
@@ -772,7 +774,7 @@ internal sealed class CampService(
         {
             await _auditLog.LogAsync(
                 CampsAuditActions.CampMemberRequested, nameof(CampMember), insert.MemberId,
-                $"Requested membership in camp season {season.Year}",
+                $"Requested membership in camp season {await EventNameOfAsync(season, cancellationToken)}",
                 userId,
                 targetId: campId, targetType: nameof(Camp));
         }
@@ -801,7 +803,7 @@ internal sealed class CampService(
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampMemberApproved, nameof(CampMember), member.Id,
-            $"Approved camp membership for season {member.CampSeason.Year}",
+            $"Approved camp membership for season {await EventNameOfAsync(member.CampSeason, cancellationToken)}",
             approvedByUserId,
             targetId: scopedCampId, targetType: nameof(Camp));
 
@@ -826,7 +828,7 @@ internal sealed class CampService(
         await TransitionMemberToRemovedAsync(
             member, rejectedByUserId,
             CampsAuditActions.CampMemberRejected,
-            $"Rejected camp membership request for season {member.CampSeason.Year}",
+            $"Rejected camp membership request for season {await EventNameOfAsync(member.CampSeason, cancellationToken)}",
             cascadeRoleAssignments: false,
             cancellationToken);
 
@@ -848,7 +850,7 @@ internal sealed class CampService(
         await TransitionMemberToRemovedAsync(
             member, removedByUserId,
             CampsAuditActions.CampMemberRemoved,
-            $"Removed camp member from season {member.CampSeason.Year}",
+            $"Removed camp member from season {await EventNameOfAsync(member.CampSeason, cancellationToken)}",
             cascadeRoleAssignments: true,
             cancellationToken);
         return CampMembershipMutationResult.Success();
@@ -943,7 +945,7 @@ internal sealed class CampService(
         await TransitionMemberToRemovedAsync(
             member, userId,
             CampsAuditActions.CampMemberWithdrawn,
-            $"Withdrew camp membership request for season {member.CampSeason.Year}",
+            $"Withdrew camp membership request for season {await EventNameOfAsync(member.CampSeason, cancellationToken)}",
             cascadeRoleAssignments: true,
             cancellationToken);
 
@@ -968,7 +970,7 @@ internal sealed class CampService(
         await TransitionMemberToRemovedAsync(
             member, userId,
             CampsAuditActions.CampMemberLeft,
-            $"Left camp season {member.CampSeason.Year}",
+            $"Left camp season {await EventNameOfAsync(member.CampSeason, cancellationToken)}",
             cascadeRoleAssignments: true,
             cancellationToken);
 
@@ -1010,8 +1012,8 @@ internal sealed class CampService(
             granted ? CampsAuditActions.CampEarlyEntryGranted : CampsAuditActions.CampEarlyEntryRevoked,
             nameof(CampMember), member.Id,
             granted
-                ? $"Granted Early Entry to member in season {member.CampSeason.Year}."
-                : $"Revoked Early Entry from member in season {member.CampSeason.Year}.",
+                ? $"Granted Early Entry to member in season {await EventNameOfAsync(member.CampSeason, cancellationToken)}."
+                : $"Revoked Early Entry from member in season {await EventNameOfAsync(member.CampSeason, cancellationToken)}.",
             actorUserId,
             targetId: member.CampSeason.CampId, targetType: nameof(Camp));
 
@@ -1019,8 +1021,8 @@ internal sealed class CampService(
     }
 
     /// <summary>An Attended participation row for the season's event (gate check-in via ticket sync).</summary>
-    private async ValueTask<bool> HasEnteredEventAsync(Guid userId, Guid? eventSettingsId, CancellationToken ct) =>
-        eventSettingsId is not null && (await _tickets.GetParticipationsAsync(userId, ct)).Any(p =>
+    private async ValueTask<bool> HasEnteredEventAsync(Guid userId, Guid eventSettingsId, CancellationToken ct) =>
+        (await _tickets.GetParticipationsAsync(userId, ct)).Any(p =>
             p.EventSettingsId == eventSettingsId && p.Status == ParticipationStatus.Attended);
 
     /// <summary>
@@ -1037,12 +1039,12 @@ internal sealed class CampService(
             new Dictionary<Guid, IReadOnlyList<(string Name, int SortOrder)>>());
     }
 
-    internal async Task<CampRoleProjection> GetRoleProjectionForYearsAsync(
-        IReadOnlyCollection<int> years, CancellationToken cancellationToken)
+    internal async Task<CampRoleProjection> GetRoleProjectionForEventsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken cancellationToken)
     {
-        if (years.Count == 0) return CampRoleProjection.Empty;
+        if (eventSettingsIds.Count == 0) return CampRoleProjection.Empty;
 
-        var assignments = await _repo.GetActiveAssignmentsForYearsAsync(years, cancellationToken);
+        var assignments = await _repo.GetActiveAssignmentsForEventsAsync(eventSettingsIds, cancellationToken);
 
         var specialRoleUserIds = assignments
             .Where(a => a.Definition.SpecialRole is CampSpecialRole.Lead or CampSpecialRole.Workshop)
@@ -1064,6 +1066,7 @@ internal sealed class CampService(
 
     internal static CampInfo CreateCampInfo(
         Camp camp,
+        IReadOnlyDictionary<Guid, EventSettingsInfo> events,
         CampRoleProjection? roles = null)
     {
         return new CampInfo(
@@ -1073,7 +1076,7 @@ internal sealed class CampService(
             camp.ContactPhone,
             camp.IsSwissCamp,
             camp.TimesAtNowhere,
-            [.. camp.Seasons.Select(s => CreateCampSeasonInfo(s, includeEarlyEntryGrantCount: true, roles: roles))])
+            [.. camp.Seasons.Select(s => CreateCampSeasonInfo(s, EventOf(s, events), includeEarlyEntryGrantCount: true, roles: roles))])
         {
             WebOrSocialUrl = camp.WebOrSocialUrl,
             Links = camp.Links,
@@ -1085,13 +1088,13 @@ internal sealed class CampService(
 
     internal static CampSeasonInfo CreateCampSeasonInfo(
         CampSeason season,
+        EventSettingsInfo seasonEvent,
         bool includeEarlyEntryGrantCount = false,
         CampRoleProjection? roles = null)
     {
         return new CampSeasonInfo(
             season.Id,
             season.CampId,
-            season.Year,
             season.NameLockDate,
             season.Name,
             season.BlurbShort,
@@ -1114,6 +1117,8 @@ internal sealed class CampService(
                 : null)
         {
             EventSettingsId = season.EventSettingsId,
+            EventName = seasonEvent.EventName,
+            EventGateOpeningDate = seasonEvent.GateOpeningDate,
             BlurbLong = season.BlurbLong,
             KidsVisiting = season.KidsVisiting,
             KidsAreaDescription = season.KidsAreaDescription,
@@ -1135,14 +1140,14 @@ internal sealed class CampService(
         };
     }
 
-    internal static CampEditData CreateCampEditData(Camp camp, CampSeason season, Guid? eventSettingsId, LocalDate today)
+    internal static CampEditData CreateCampEditData(Camp camp, CampSeason season, string eventName, LocalDate today)
     {
         return new CampEditData(
             camp.Id,
             camp.Slug,
             season.Id,
-            season.Year,
-            eventSettingsId,
+            eventName,
+            season.EventSettingsId,
             season.NameLockDate.HasValue && today >= season.NameLockDate.Value,
             season.Name,
             camp.ContactEmail,
@@ -1178,20 +1183,20 @@ internal sealed class CampService(
     {
         var camp = await _repo.GetBySlugAsync(slug, cancellationToken);
         if (camp is null) return null;
-        var roles = await GetRoleProjectionForYearsAsync(
-            [.. camp.Seasons.Select(season => season.Year).Distinct()],
+        var roles = await GetRoleProjectionForEventsAsync(
+            [.. camp.Seasons.Select(season => season.EventSettingsId)],
             cancellationToken);
-        return CreateCampInfo(camp, roles: roles);
+        return CreateCampInfo(camp, await GetEventsAsync(cancellationToken), roles);
     }
 
     public async Task<CampInfo?> GetCampByIdAsync(Guid campId, CancellationToken cancellationToken = default)
     {
         var camp = await _repo.GetByIdAsync(campId, cancellationToken);
         if (camp is null) return null;
-        var roles = await GetRoleProjectionForYearsAsync(
-            [.. camp.Seasons.Select(season => season.Year).Distinct()],
+        var roles = await GetRoleProjectionForEventsAsync(
+            [.. camp.Seasons.Select(season => season.EventSettingsId)],
             cancellationToken);
-        return CreateCampInfo(camp, roles: roles);
+        return CreateCampInfo(camp, await GetEventsAsync(cancellationToken), roles);
     }
 
     public async Task<CampEditData?> GetCampEditDataAsync(
@@ -1207,12 +1212,9 @@ internal sealed class CampService(
 
         var targetEventId = eventSettingsId
             ?? (_settingsService.GetActiveEventSettings())?.Id;
-        var season = camp.Seasons
-            .FirstOrDefault(s => targetEventId is not null && s.EventSettingsId == targetEventId)
-            ?? camp.Seasons
-                .OrderByDescending(s => s.Year)
-                .ThenByDescending(s => s.CreatedAt)
-                .FirstOrDefault();
+        var events = await GetEventsAsync(cancellationToken);
+        var season = camp.Seasons.FirstOrDefault(s => s.EventSettingsId == targetEventId)
+            ?? LatestSeason(camp, events);
 
         if (season is null)
         {
@@ -1223,20 +1225,11 @@ internal sealed class CampService(
         return CreateCampEditData(
             camp,
             season,
-            season.EventSettingsId,
+            EventOf(season, events).EventName,
             _clock.GetCurrentInstant().InUtc().Date) with
         {
             HasEarlyEntryCapacity = grantedCount < season.EeSlotCount,
         };
-    }
-
-    public async Task<IReadOnlyList<CampInfo>> GetCampsForYearAsync(
-        int year, CancellationToken cancellationToken = default)
-    {
-        var camps = await _repo.GetCampsWithLeadsForYearAsync(
-            year, statusFilter: null, cancellationToken);
-        var roles = await GetRoleProjectionForYearsAsync([year], cancellationToken);
-        return [.. camps.Select(c => CreateCampInfo(c, roles: roles))];
     }
 
     public async Task<CampSeasonInfo?> GetCampSeasonByIdAsync(
@@ -1244,9 +1237,10 @@ internal sealed class CampService(
     {
         var season = await _repo.GetSeasonByIdAsync(campSeasonId, cancellationToken);
         if (season is null) return null;
-        var roles = await GetRoleProjectionForYearsAsync([season.Year], cancellationToken);
+        var roles = await GetRoleProjectionForEventsAsync([season.EventSettingsId], cancellationToken);
         return CreateCampSeasonInfo(
             season,
+            EventOf(season, await GetEventsAsync(cancellationToken)),
             roles: roles);
     }
 
@@ -1320,8 +1314,7 @@ internal sealed class CampService(
             UpdatedAt = now,
         };
 
-        var season = CreateSeasonFromData(camp.Id, targetEvent.Year, name, seasonData, now);
-        season.EventSettingsId = eventSettingsId;
+        var season = CreateSeasonFromData(camp.Id, eventSettingsId, name, seasonData, now);
 
         var member = new CampMember
         {
@@ -1404,17 +1397,18 @@ internal sealed class CampService(
             return new(null, "Camps_Flash_SeasonAlreadyExists");
         }
 
-        var previousSeason = await _repo.GetLatestSeasonAsync(campId, cancellationToken);
+        var previousSeason = await _repo.GetByIdAsync(campId, cancellationToken) is { } camp
+            ? LatestSeason(camp, await GetEventsAsync(cancellationToken))
+            : null;
         if (previousSeason is null) return new(null, "Camps_Flash_NoPreviousSeason");
 
         var hasApprovedSeason = await _repo.HasApprovedSeasonAsync(campId, cancellationToken);
 
         var now = _clock.GetCurrentInstant();
         var newSeason = hasApprovedSeason
-            ? previousSeason.CreateApprovedRenewal(Guid.NewGuid(), targetEvent.Year, now)
-            : previousSeason.CreatePendingRenewal(Guid.NewGuid(), targetEvent.Year, now);
+            ? previousSeason.CreateApprovedRenewal(Guid.NewGuid(), eventSettingsId, now)
+            : previousSeason.CreatePendingRenewal(Guid.NewGuid(), eventSettingsId, now);
 
-        newSeason.EventSettingsId = eventSettingsId;
         await _repo.AddSeasonAsync(newSeason, cancellationToken);
 
         var description = $"Opted in to season {targetEvent.EventName} (auto-approved: {hasApprovedSeason})";
@@ -1443,7 +1437,8 @@ internal sealed class CampService(
         var actorUserId = await _caller.RequireCampManagerAsync(scopedCampId, cancellationToken);
         string? refusalKey = null;
         var now = _clock.GetCurrentInstant();
-        var year = 0;
+        var events = await GetEventsAsync(cancellationToken);
+        var eventName = string.Empty;
         var campId = Guid.Empty;
 
         var found = await _repo.UpdateSeasonAsync(seasonId, season =>
@@ -1457,7 +1452,7 @@ internal sealed class CampService(
             ApplySeasonDetails(season, data);
             season.UpdatedAt = now;
 
-            year = season.Year;
+            eventName = EventOf(season, events).EventName;
             campId = season.CampId;
         }, cancellationToken);
 
@@ -1469,7 +1464,7 @@ internal sealed class CampService(
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampUpdated, nameof(CampSeason), seasonId,
-            $"Updated season {year} details",
+            $"Updated season {eventName} details",
             actorUserId,
             targetId: campId, targetType: nameof(Camp));
 
@@ -1493,7 +1488,8 @@ internal sealed class CampService(
 
         string? refusal = null;
         var now = _clock.GetCurrentInstant();
-        var year = 0;
+        var events = await GetEventsAsync(cancellationToken);
+        var eventName = string.Empty;
         var campId = Guid.Empty;
 
         var found = await _repo.UpdateSeasonAsync(seasonId, season =>
@@ -1504,7 +1500,7 @@ internal sealed class CampService(
                 return;
             }
             season.Approve(reviewedByUserId, notes, now);
-            year = season.Year;
+            eventName = EventOf(season, events).EventName;
             campId = season.CampId;
         }, cancellationToken);
 
@@ -1513,7 +1509,7 @@ internal sealed class CampService(
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampSeasonApproved, nameof(CampSeason), seasonId,
-            $"Approved season {year}",
+            $"Approved season {eventName}",
             reviewedByUserId,
             targetId: campId, targetType: nameof(Camp));
         return new(true);
@@ -1530,7 +1526,8 @@ internal sealed class CampService(
 
         string? refusal = null;
         var now = _clock.GetCurrentInstant();
-        var year = 0;
+        var events = await GetEventsAsync(cancellationToken);
+        var eventName = string.Empty;
         var campId = Guid.Empty;
 
         var found = await _repo.UpdateSeasonAsync(seasonId, season =>
@@ -1541,7 +1538,7 @@ internal sealed class CampService(
                 return;
             }
             season.Reject(reviewedByUserId, notes, now);
-            year = season.Year;
+            eventName = EventOf(season, events).EventName;
             campId = season.CampId;
         }, cancellationToken);
 
@@ -1550,11 +1547,11 @@ internal sealed class CampService(
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampSeasonRejected, nameof(CampSeason), seasonId,
-            $"Rejected season {year}: {notes}",
+            $"Rejected season {eventName}: {notes}",
             reviewedByUserId,
             targetId: campId, targetType: nameof(Camp));
 
-        await NotifyPendingRequestersOfSeasonClosureAsync(seasonId, campId, year);
+        await NotifyPendingRequestersOfSeasonClosureAsync(seasonId, campId, eventName);
         return new(true);
     }
 
@@ -1564,7 +1561,8 @@ internal sealed class CampService(
         var actorUserId = await _caller.RequireCampManagerAsync(scopedCampId, cancellationToken);
         string? refusalKey = null;
         var now = _clock.GetCurrentInstant();
-        var year = 0;
+        var events = await GetEventsAsync(cancellationToken);
+        var eventName = string.Empty;
         var campId = Guid.Empty;
 
         var found = await _repo.UpdateSeasonAsync(seasonId, season =>
@@ -1581,7 +1579,7 @@ internal sealed class CampService(
                 return;
             }
             season.Withdraw(now);
-            year = season.Year;
+            eventName = EventOf(season, events).EventName;
             campId = season.CampId;
         }, cancellationToken);
 
@@ -1593,11 +1591,11 @@ internal sealed class CampService(
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampSeasonWithdrawn, nameof(CampSeason), seasonId,
-            $"Withdrew from season {year}",
+            $"Withdrew from season {eventName}",
             actorUserId,
             targetId: campId, targetType: nameof(Camp));
 
-        await NotifyPendingRequestersOfSeasonClosureAsync(seasonId, campId, year);
+        await NotifyPendingRequestersOfSeasonClosureAsync(seasonId, campId, eventName);
 
         return CampUpdateResult.Success();
     }
@@ -1608,7 +1606,8 @@ internal sealed class CampService(
         var actorUserId = await _caller.RequireCampManagerAsync(scopedCampId, cancellationToken);
         string? refusalKey = null;
         var now = _clock.GetCurrentInstant();
-        var year = 0;
+        var events = await GetEventsAsync(cancellationToken);
+        var eventName = string.Empty;
 
         var found = await _repo.UpdateSeasonAsync(seasonId, season =>
         {
@@ -1625,7 +1624,7 @@ internal sealed class CampService(
             }
 
             season.MarkFull(now);
-            year = season.Year;
+            eventName = EventOf(season, events).EventName;
         }, cancellationToken);
 
         if (refusalKey is not null) return CampUpdateResult.Failure(refusalKey);
@@ -1636,7 +1635,7 @@ internal sealed class CampService(
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampSeasonStatusChanged, nameof(CampSeason), seasonId,
-            $"Season {year} status set to Full",
+            $"Season {eventName} status set to Full",
             actorUserId,
             targetId: scopedCampId, targetType: nameof(Camp));
 
@@ -1648,7 +1647,8 @@ internal sealed class CampService(
         var actorUserId = await _caller.RequireCampsAdminAsync(cancellationToken);
         string? refusal = null;
         var now = _clock.GetCurrentInstant();
-        var year = 0;
+        var events = await GetEventsAsync(cancellationToken);
+        var eventName = string.Empty;
         var campId = Guid.Empty;
         var previousStatus = CampSeasonStatus.Pending;
         var newStatus = CampSeasonStatus.Pending;
@@ -1662,7 +1662,7 @@ internal sealed class CampService(
             }
             previousStatus = season.Status;
             newStatus = season.Reactivate(now);
-            year = season.Year;
+            eventName = EventOf(season, events).EventName;
             campId = season.CampId;
         }, cancellationToken);
 
@@ -1671,7 +1671,7 @@ internal sealed class CampService(
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampSeasonStatusChanged, nameof(CampSeason), seasonId,
-            $"Season {year} status changed from {previousStatus} to {newStatus}",
+            $"Season {eventName} status changed from {previousStatus} to {newStatus}",
             actorUserId,
             targetId: campId, targetType: nameof(Camp));
         return new(true);
@@ -1760,6 +1760,7 @@ internal sealed class CampService(
         Guid scopedCampId, Guid seasonId, string newName, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         string? refusalKey = null;
+        var events = await GetEventsAsync(cancellationToken);
         var now = _clock.GetCurrentInstant();
         var today = now.InUtc().Date;
 
@@ -1793,7 +1794,7 @@ internal sealed class CampService(
                 Id = Guid.NewGuid(),
                 CampId = season.CampId,
                 Name = season.Name,
-                Year = season.Year,
+                Year = EventOf(season, events).Year,
                 Source = CampNameSource.NameChange,
                 CreatedAt = now,
             };
@@ -1825,13 +1826,13 @@ internal sealed class CampService(
     }
 
     internal static CampSeason CreateSeasonFromData(
-        Guid campId, int year, string name, CampSeasonData data, Instant now)
+        Guid campId, Guid eventSettingsId, string name, CampSeasonData data, Instant now)
     {
         var season = new CampSeason
         {
             Id = Guid.NewGuid(),
             CampId = campId,
-            Year = year,
+            EventSettingsId = eventSettingsId,
             Name = name,
             Status = CampSeasonStatus.Pending,
             CreatedAt = now,
@@ -1971,7 +1972,7 @@ internal sealed class CampService(
     private static readonly ResourceManager NoticeResources = new(typeof(CampsResource));
 
     public async Task NotifyPendingRequestersOfSeasonClosureAsync(
-        Guid seasonId, Guid campId, int year)
+        Guid seasonId, Guid campId, string eventName)
     {
         // The season change is committed; finish its notifications independently of the request.
         try
@@ -1999,7 +2000,7 @@ internal sealed class CampService(
                 try
                 {
                     var campName = name ?? NoticeResources.GetString("Camps_Notification_GenericCamp", culture)!;
-                    var title = string.Format(culture, NoticeResources.GetString("Camps_Notification_SeasonClosed", culture)!, year, campName);
+                    var title = string.Format(culture, NoticeResources.GetString("Camps_Notification_SeasonClosed", culture)!, eventName, campName);
                     await _notificationEmitter.SendAsync(
                         CampsNotificationSources.CampMembershipSeasonClosed,
                         NotificationClass.Informational,

@@ -17,9 +17,7 @@ internal static class NotificationTestFixtures
         Data.INotificationRepository repo, NodaTime.IClock clock, Guid viewer,
         params INotificationMeterContributor[] contributors)
     {
-        var current = new FakeCurrentUserContext();
-        current.AsUser(viewer);
-        var caller = new NotificationsCaller(current, StubUsers());
+        var caller = new FakeCurrentUserContext().AsUser(viewer);
         var meters = new NotificationMeterProvider(contributors, caller,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<NotificationMeterProvider>.Instance);
         return new NotificationInboxService(repo, TestSources.Registry, clock, caller, meters);

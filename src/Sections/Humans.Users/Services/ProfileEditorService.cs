@@ -74,6 +74,9 @@ internal sealed class ProfileEditorService(
         if (!LegalNameService.IsName(person, request.FirstName, request.LastName) && await legalNames.IsLockedAsync(person, ct))
             return Refuse(new(false, ErrorKey: LegalNameLockedErrorKey));
 
+        if (LegalNameService.CheckLength(person, request.FirstName, request.LastName) is { } tooShort)
+            return Refuse(tooShort);
+
         var picture = PreparePicture(request);
         if (picture.ErrorKey is { } pictureError)
             return Refuse(new(false, ErrorKey: pictureError, ErrorField: nameof(request.ProfilePictureData)));

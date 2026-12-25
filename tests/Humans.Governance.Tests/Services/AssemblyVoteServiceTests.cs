@@ -87,7 +87,9 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             return made[key] = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(Guid.NewGuid(), ct);
         });
         var story = new GovernanceDemoStory(_fx.Service, null!, FixedOrgTimeZone.Madrid, _fx.Clock);
+        _fx.Caller.Context.AsSystem("demo");
         await story.TellAsync(world, CancellationToken.None);
+        _fx.AsBoard();
         var localizer = new StringLocalizer<GovernanceResource>(new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
         var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
@@ -118,7 +120,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var early = Item(AssemblyVoteStatus.Open, 1);
         var late = Item(AssemblyVoteStatus.Open, 2);
         var votes = Substitute.For<IAssemblyVoteService>();
-        votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>()).Returns([closed, early, late]);
+        votes.GetVotesForMemberAsync(Arg.Any<CancellationToken>()).Returns([closed, early, late]);
         votes.GetAssembliesAsync(Arg.Any<CancellationToken>()).Returns([]);
         var context = new ControllerContext
         {
@@ -156,7 +158,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         if (!denied)
         {
             await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
-            await _fx.Service.CastBallotAsync(vote.Id, userId, AssemblyBallotChoice.Ranked, ["a", "b"]);
+            await _fx.AsMember(userId).CastBallotAsync(vote.Id, AssemblyBallotChoice.Ranked, ["a", "b"]);
         }
         var historyBefore = await _fx.Db.AssemblyBallotHistories.CountAsync();
         _fx.Audit.ClearReceivedCalls();
@@ -189,6 +191,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         if (missingKey) form.RankedOptions[1].OptionKey = null!; // MVC can bind an empty non-nullable string as null.
         if (string.Equals(scenario, "denied-duplicate", StringComparison.Ordinal)) form.RankedOptions[1].Selection = 1;
 
+        _fx.AsMember(userId);
         var result = await controller.Ballot(vote.Id, form);
 
         if (denied)
@@ -228,8 +231,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Yes, null);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.Recorded);
         var ballot = await _fx.Db.AssemblyBallots
@@ -250,8 +253,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 Arg.Any<CancellationToken>(), vote.Id.ToString())
             .Returns(Task.FromException(new InvalidOperationException("inbox unavailable")));
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Yes, null);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.Recorded);
         (await _fx.Db.AssemblyBallots.CountAsync()).Should().Be(1);
@@ -262,8 +265,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync();
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, Guid.NewGuid(), AssemblyBallotChoice.Yes, null);
+        var outcome = await _fx.AsMember(Guid.NewGuid()).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.NotOnRoster);
         await _fx.NotificationResolve.DidNotReceiveWithAnyArgs().ResolveBySourceAsync(default, default!);
@@ -277,15 +280,15 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Yes, null);
+        await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
         var firstCastAt = (await _fx.Db.AssemblyBallots
             .AsNoTracking()
             .FirstAsync(b => b.VoteId == vote.Id)).CastAt;
 
         _fx.Clock.AdvanceHours(1);
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.No, null);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.No, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.Recorded);
         var ballot = await _fx.Db.AssemblyBallots
@@ -315,10 +318,10 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync();
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
-        await _fx.Service.CastBallotAsync(vote.Id, userId, AssemblyBallotChoice.Yes, null);
-        await _fx.Service.CastBallotAsync(vote.Id, userId, AssemblyBallotChoice.No, null);
+        await _fx.AsMember(userId).CastBallotAsync(vote.Id, AssemblyBallotChoice.Yes, null);
+        await _fx.AsMember(userId).CastBallotAsync(vote.Id, AssemblyBallotChoice.No, null);
 
-        await _fx.Service.StopAsync(vote.Id, Guid.NewGuid());
+        await _fx.AsAdmin(Guid.NewGuid()).StopAsync(vote.Id);
 
         (await _fx.Db.AssemblyBallotHistories.AsNoTracking().CountAsync()).Should().Be(0);
         (await _fx.Db.AssemblyBallots.AsNoTracking().SingleAsync(b => b.VoteId == vote.Id))
@@ -332,8 +335,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Yes, null);
+        await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         await _fx.Audit.Received().LogAsync(
             GovernanceAuditActions.AssemblyBallotCast,
@@ -349,8 +352,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Yes, null);
+        await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         // An audit row keeps its ActorUserId forever, so naming the ballot id would leave a
         // permanent join from an erased person to the row holding their choice.
@@ -367,8 +370,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var draft = _fx.DraftFor(
             vote, AssemblyVoteKind.RankedChoice, ["a", new string('k', 101)]);
 
-        var (voteId, _) = await _fx.Service.CreateDraftAsync(
-            draft, Guid.NewGuid());
+        var (voteId, _) = await _fx.AsBoard(Guid.NewGuid()).CreateDraftAsync(
+            draft);
 
         voteId.Should().BeNull(
             "the key column is varchar(100) — an over-long key is a validation message, not a 500");
@@ -386,8 +389,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             },
         };
 
-        var (voteId, _) = await _fx.Service.CreateDraftAsync(
-            draft, Guid.NewGuid());
+        var (voteId, _) = await _fx.AsBoard(Guid.NewGuid()).CreateDraftAsync(
+            draft);
 
         voteId.Should().BeNull(
             "the title is copied into the email subject and the notification title, both bounded, "
@@ -407,8 +410,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             },
         };
 
-        var (voteId, _) = await _fx.Service.CreateDraftAsync(
-            draft, Guid.NewGuid());
+        var (voteId, _) = await _fx.AsBoard(Guid.NewGuid()).CreateDraftAsync(
+            draft);
 
         voteId.Should().BeNull(
             "every culture's title is a subject line — the official one is not the only one sent");
@@ -420,7 +423,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []) with { GeneralAssemblyId = null };
 
-        (await _fx.Service.FindDraftProblemAsync(draft))
+        (await _fx.AsBoard().FindDraftProblemAsync(draft))
             .Should().Be("A vote must be an agenda item of a General Assembly.");
     }
 
@@ -430,8 +433,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []);
 
-        (await _fx.Service.FindDraftProblemAsync(draft)).Should().BeNull();
-        (await _fx.Service.FindDraftProblemAsync(
+        (await _fx.AsBoard().FindDraftProblemAsync(draft)).Should().BeNull();
+        (await _fx.AsBoard().FindDraftProblemAsync(
                 draft with { OfficialText = new Dictionary<string, string>(StringComparer.Ordinal) }))
             .Should().Be($"The text is empty in the official language ({draft.OfficialCulture}).");
     }
@@ -446,11 +449,11 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []) with { InfoUrl = url };
-        var (created, _) = await _fx.Service.CreateDraftAsync(draft, Guid.NewGuid());
+        var (created, _) = await _fx.AsBoard(Guid.NewGuid()).CreateDraftAsync(draft);
         created.HasValue.Should().Be(accepted);
-        var result = await _fx.Service.UpdateDraftAsync(vote.Id, draft, Guid.NewGuid());
+        var result = await _fx.AsBoard(Guid.NewGuid()).UpdateDraftAsync(vote.Id, draft);
         result.Should().Be(accepted ? AssemblyVoteActionResult.Ok : AssemblyVoteActionResult.Invalid);
-        var stored = await _fx.Service.GetDraftAsync(vote.Id);
+        var stored = await _fx.AsBoard().GetDraftAsync(vote.Id);
         stored!.InfoUrl.Should().Be(accepted ? url?.Trim() : null);
     }
 
@@ -466,10 +469,10 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         await _fx.Db.SaveChangesAsync();
         _fx.Db.ChangeTracker.Clear();
 
-        var detail = await _fx.Service.GetVoteForMemberAsync(vote.Id, Guid.NewGuid());
+        var detail = await _fx.AsMember(Guid.NewGuid()).GetVoteForMemberAsync(vote.Id);
 
         detail!.InfoUrl.Should().Be(expected);
-        (await _fx.Service.GetDraftAsync(vote.Id))!.InfoUrl.Should().Be(url);
+        (await _fx.AsBoard().GetDraftAsync(vote.Id))!.InfoUrl.Should().Be(url);
     }
 
     [HumansFact]
@@ -481,8 +484,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             InfoUrl = "https://example.org/" + new string('u', 2000),
         };
 
-        var (voteId, _) = await _fx.Service.CreateDraftAsync(
-            draft, Guid.NewGuid());
+        var (voteId, _) = await _fx.AsBoard(Guid.NewGuid()).CreateDraftAsync(
+            draft);
 
         voteId.Should().BeNull(
             "the InfoUrl column is varchar(2000) — an over-long link is a validation message, not a 500");
@@ -497,8 +500,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             OfficialCulture = new string('x', 11),
         };
 
-        var (voteId, _) = await _fx.Service.CreateDraftAsync(
-            draft, Guid.NewGuid());
+        var (voteId, _) = await _fx.AsBoard(Guid.NewGuid()).CreateDraftAsync(
+            draft);
 
         voteId.Should().BeNull("the OfficialCulture column is varchar(10)");
     }
@@ -512,8 +515,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             RequiredMajority = RequiredMajority.TwoThirds,
         };
 
-        var (voteId, _) = await _fx.Service.CreateDraftAsync(
-            draft, Guid.NewGuid());
+        var (voteId, _) = await _fx.AsBoard(Guid.NewGuid()).CreateDraftAsync(
+            draft);
 
         voteId.Should().BeNull(
             "instant runoff has no 2/3 rule, so the pair would store an acta claiming a "
@@ -529,8 +532,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Kind = (AssemblyVoteKind)99,
         };
 
-        var (voteId, _) = await _fx.Service.CreateDraftAsync(
-            draft, Guid.NewGuid());
+        var (voteId, _) = await _fx.AsBoard(Guid.NewGuid()).CreateDraftAsync(
+            draft);
 
         voteId.Should().BeNull(
             "an undefined kind stores no options but counts as instant-runoff, which opens a vote nobody can win");
@@ -626,8 +629,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync();
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
-        await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Yes, null);
+        await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         var slices = await _fx.Service.ContributeForUserAsync(
             userId, CancellationToken.None);
@@ -647,8 +650,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Yes, null);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.VoteNotOpen);
     }
@@ -662,8 +665,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Ranked, ["a", "a"]);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Ranked, ["a", "a"]);
 
         outcome.Should().Be(BallotSubmissionOutcome.InvalidBallot);
     }
@@ -677,8 +680,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Ranked, ["a", "nonexistent"]);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Ranked, ["a", "nonexistent"]);
 
         outcome.Should().Be(BallotSubmissionOutcome.InvalidBallot);
     }
@@ -690,8 +693,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Ranked, ["a"]);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Ranked, ["a"]);
 
         outcome.Should().Be(BallotSubmissionOutcome.InvalidBallot);
     }
@@ -705,8 +708,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Yes, null);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.InvalidBallot);
     }
@@ -722,7 +725,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        var outcome = await _fx.Service.CastBallotAsync(vote.Id, userId, choice, null);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(vote.Id, choice, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.Recorded);
         var ballot = await _fx.Db.AssemblyBallots.AsNoTracking().SingleAsync();
@@ -739,8 +742,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Ranked, ["b"]);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Ranked, ["b"]);
 
         outcome.Should().Be(BallotSubmissionOutcome.Recorded);
     }
@@ -755,8 +758,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         _fx.Clock.AdvanceMinutes(10);
 
-        var detail = await _fx.Service.GetVoteForMemberAsync(
-            vote.Id, userId);
+        var detail = await _fx.AsMember(userId).GetVoteForMemberAsync(
+            vote.Id);
 
         detail!.Status.Should().Be(AssemblyVoteStatus.Closed);
         var stored = await _fx.Db.AssemblyVotes
@@ -776,13 +779,13 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
         _fx.Clock.AdvanceMinutes(10);
 
-        await _fx.Service.GetVoteForMemberAsync(vote.Id, userId);
+        await _fx.AsMember(userId).GetVoteForMemberAsync(vote.Id);
         var firstResultJson = (await _fx.Db.AssemblyVotes
             .AsNoTracking()
             .FirstAsync(v => v.Id == vote.Id)).ResultJson;
 
         _fx.Clock.AdvanceMinutes(5);
-        await _fx.Service.GetVoteForMemberAsync(vote.Id, userId);
+        await _fx.AsMember(userId).GetVoteForMemberAsync(vote.Id);
 
         var secondResultJson = (await _fx.Db.AssemblyVotes
             .AsNoTracking()
@@ -816,8 +819,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Closed);
 
-        var result = await _fx.Service.StopAsync(
-            vote.Id, Guid.NewGuid());
+        var result = await _fx.AsAdmin(Guid.NewGuid()).StopAsync(
+            vote.Id);
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
     }
@@ -827,8 +830,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Cancelled);
 
-        var result = await _fx.Service.StopAsync(
-            vote.Id, Guid.NewGuid());
+        var result = await _fx.AsAdmin(Guid.NewGuid()).StopAsync(
+            vote.Id);
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
     }
@@ -838,8 +841,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Closed);
 
-        var result = await _fx.Service.CancelAsync(
-            vote.Id, "reason", Guid.NewGuid());
+        var result = await _fx.AsAdmin(Guid.NewGuid()).CancelAsync(
+            vote.Id, "reason");
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
     }
@@ -854,14 +857,14 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         {
             var voter = Guid.NewGuid();
             await _fx.AddRosterRowAsync(vote.Id, voter, isOfficial: true);
-            await _fx.Service.CastBallotAsync(vote.Id, voter, AssemblyBallotChoice.Ranked, ["a", "b"]);
+            await _fx.AsMember(voter).CastBallotAsync(vote.Id, AssemblyBallotChoice.Ranked, ["a", "b"]);
         }
         _fx.Db.ChangeTracker.Clear();
 
-        (await _fx.Service.ChangeSeatsAsync(vote.Id, 2, Guid.NewGuid())).Should().Be(AssemblyVoteActionResult.Ok);
+        (await _fx.AsAdmin(Guid.NewGuid()).ChangeSeatsAsync(vote.Id, 2)).Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
 
-        var (_, elections, _) = await _fx.Service.PeekAsync(vote.Id, Guid.NewGuid());
+        var (_, elections, _) = await _fx.AsAdmin(Guid.NewGuid()).PeekAsync(vote.Id);
         elections!.Official.Branches.Single().Count.Elected.Should().BeEquivalentTo(["a", "b"]);
     }
 
@@ -870,7 +873,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice);
 
-        var result = await _fx.Service.ChangeSeatsAsync(vote.Id, 2, Guid.NewGuid());
+        var result = await _fx.AsAdmin(Guid.NewGuid()).ChangeSeatsAsync(vote.Id, 2);
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
     }
@@ -882,8 +885,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, userId, AssemblyBallotChoice.Yes, null);
+        var outcome = await _fx.AsMember(userId).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.VoteNotOpen);
     }
@@ -893,8 +896,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Closed);
 
-        var (result, _) = await _fx.Service.OpenAsync(
-            vote.Id, Guid.NewGuid());
+        var (result, _) = await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(
+            vote.Id);
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
     }
@@ -952,8 +955,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         _fx.Clock.AdvanceMinutes(10);
 
-        var result = await _fx.Service.CancelAsync(
-            vote.Id, "changed our minds", Guid.NewGuid());
+        var result = await _fx.AsAdmin(Guid.NewGuid()).CancelAsync(
+            vote.Id, "changed our minds");
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
         var stored = await _fx.Db.AssemblyVotes
@@ -973,8 +976,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         _fx.Clock.AdvanceMinutes(10);
 
-        var result = await _fx.Service.StopAsync(
-            vote.Id, adminId);
+        var result = await _fx.AsAdmin(adminId).StopAsync(
+            vote.Id);
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
         var stored = await _fx.Db.AssemblyVotes
@@ -1003,8 +1006,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
-        _fx.Users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
+        _fx.AsBoard(actorId);
         var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
             Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
@@ -1036,8 +1038,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     [InlineData(true, "RequiredMajority", false)]
     [InlineData(false, "IndicativeAudience", false)]
     [InlineData(true, "IndicativeAudience", false)]
-    [InlineData(false, "BallotDisclosure", false)]
-    [InlineData(true, "BallotDisclosure", false)]
     [InlineData(false, "OfficialCulture", false)]
     [InlineData(true, "OfficialCulture", false)]
     [InlineData(false, "", false)]
@@ -1051,7 +1051,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var kind = ranked ? AssemblyVoteKind.RankedChoice : AssemblyVoteKind.YesNo;
         var majority = ranked || zeroChoices ? RequiredMajority.Simple : RequiredMajority.TwoThirds;
         var audience = zeroChoices ? IndicativeAudience.None : IndicativeAudience.AllMembers;
-        var disclosure = zeroChoices ? BallotDisclosure.BoardOnly : BallotDisclosure.RosterSeesNames;
         var culture = zeroChoices ? "en" : "es";
         var baseline = new AssemblyVoteDraftFormViewModel
         {
@@ -1061,13 +1060,12 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Kind = kind,
             RequiredMajority = majority,
             IndicativeAudience = audience,
-            BallotDisclosure = disclosure,
             ClosesAt = new LocalDateTime(2026, 9, 2, 15, 0),
             GeneralAssemblyId = _fx.AgendaId,
             Options = [new() { Key = "a", Label = new(StringComparer.Ordinal) { ["en"] = "A", ["es"] = "A" } },
                 new() { Key = "b", Label = new(StringComparer.Ordinal) { ["en"] = "B", ["es"] = "B" } }],
         };
-        var voteId = edit ? (await _fx.Service.CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone), actor)).VoteId : null;
+        var voteId = edit ? (await _fx.AsBoard(actor).CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone))).VoteId : null;
         if (edit) voteId.Should().NotBeNull();
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers(options => options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider()));
@@ -1077,8 +1075,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             RequestServices = services,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
-        _fx.Users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
+        _fx.AsBoard(actor);
         var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
             Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
@@ -1096,7 +1093,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             ["Kind"] = ((int)kind).ToString(CultureInfo.InvariantCulture),
             ["RequiredMajority"] = ((int)majority).ToString(CultureInfo.InvariantCulture),
             ["IndicativeAudience"] = ((int)audience).ToString(CultureInfo.InvariantCulture),
-            ["BallotDisclosure"] = ((int)disclosure).ToString(CultureInfo.InvariantCulture),
             ["ClosesAt"] = "2026-09-02T15:00",
             ["GeneralAssemblyId"] = _fx.AgendaId.ToString(),
             ["Options[0].Key"] = "a",
@@ -1143,7 +1139,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         stored.Kind.Should().Be(kind);
         stored.RequiredMajority.Should().Be(majority);
         stored.IndicativeAudience.Should().Be(audience);
-        stored.BallotDisclosure.Should().Be(disclosure);
         stored.OfficialCulture.Should().Be(culture);
         (await _fx.Db.AssemblyVoteOptions.AsNoTracking().Where(o => o.VoteId == stored.Id).Select(o => o.Key).ToListAsync())
             .Should().BeEquivalentTo(ranked ? ["a", "b"] : []);
@@ -1157,10 +1152,9 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             kind: AssemblyVoteKind.RankedChoice,
             options: [("a", 0), ("b", 1)]);
 
-        var result = await _fx.Service.UpdateDraftAsync(
+        var result = await _fx.AsBoard(Guid.NewGuid()).UpdateDraftAsync(
             vote.Id,
-            _fx.DraftFor(vote, AssemblyVoteKind.RankedChoice, ["c", "d"]),
-            Guid.NewGuid());
+            _fx.DraftFor(vote, AssemblyVoteKind.RankedChoice, ["c", "d"]));
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
         var keys = await _fx.Db.AssemblyVoteOptions
@@ -1181,8 +1175,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         // it would, not when the sweep got round to it.
         _fx.Clock.AdvanceMinutes(50);
 
-        await _fx.Service.GetVoteForMemberAsync(
-            vote.Id, Guid.NewGuid());
+        await _fx.AsMember(Guid.NewGuid()).GetVoteForMemberAsync(
+            vote.Id);
 
         var stored = await _fx.Db.AssemblyVotes
             .AsNoTracking()
@@ -1197,8 +1191,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));
         var adminId = Guid.NewGuid();
 
-        var result = await _fx.Service.StopAsync(
-            vote.Id, adminId);
+        var result = await _fx.AsAdmin(adminId).StopAsync(
+            vote.Id);
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
         var stored = await _fx.Db.AssemblyVotes
@@ -1237,7 +1231,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             AssemblyVoteKind.RankedChoice,
             RequiredMajority.Simple,
             IndicativeAudience.None,
-            BallotDisclosure.BoardOnly,
             null,
             _fx.Clock.GetCurrentInstant() + Duration.FromDays(1),
             [
@@ -1247,8 +1240,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                     new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)),
             ]);
 
-        var (voteId, _) = await _fx.Service.CreateDraftAsync(
-            draft, Guid.NewGuid());
+        var (voteId, _) = await _fx.AsBoard(Guid.NewGuid()).CreateDraftAsync(
+            draft);
 
         voteId.Should().BeNull(
             "an option with a key but no label would open as a blank line on a binding ballot");
@@ -1302,8 +1295,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         StubTranslation("es");
 
-        var filled = await _fx.Service.PreFillTranslationsAsync(
-            vote.Id, ["en", "es"], Guid.NewGuid());
+        var filled = await _fx.AsBoard(Guid.NewGuid()).PreFillTranslationsAsync(
+            vote.Id, ["en", "es"]);
 
         // Official text and the two option labels — the authored Spanish title is not one of them.
         filled.Should().Be(3);
@@ -1329,8 +1322,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Open);
         StubTranslation("es");
 
-        var filled = await _fx.Service.PreFillTranslationsAsync(
-            vote.Id, ["en", "es"], Guid.NewGuid());
+        var filled = await _fx.AsBoard(Guid.NewGuid()).PreFillTranslationsAsync(
+            vote.Id, ["en", "es"]);
 
         filled.Should().Be(0,
             "translating a motion the electorate is already voting on would change what some members read");
@@ -1368,8 +1361,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 return [.. ci.Arg<IReadOnlyList<string>>().Select(t => "ES:" + t)];
             });
 
-        var filled = await _fx.Service.PreFillTranslationsAsync(
-            vote.Id, ["en", "es"], Guid.NewGuid());
+        var filled = await _fx.AsBoard(Guid.NewGuid()).PreFillTranslationsAsync(
+            vote.Id, ["en", "es"]);
 
         filled.Should().Be(0, "nothing was stored, so nothing was filled");
 
@@ -1416,8 +1409,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             return infos;
         }
 
-        var (result, _) = await _fx.Service.OpenAsync(
-            vote.Id, Guid.NewGuid());
+        var (result, _) = await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(
+            vote.Id);
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
 
@@ -1432,8 +1425,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync();
 
-        var result = await _fx.Service.CancelAsync(
-            vote.Id, new string('x', 4001), Guid.NewGuid());
+        var result = await _fx.AsAdmin(Guid.NewGuid()).CancelAsync(
+            vote.Id, new string('x', 4001));
 
         result.Should().Be(AssemblyVoteActionResult.Invalid,
             "the column is varchar(4000) — an over-long reason is a rejection, not a 500");
@@ -1455,8 +1448,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             : new string('x', 4000);
         var expectedDescription = prefix + reason;
 
-        await _fx.Service.CancelAsync(
-            vote.Id, reason, Guid.NewGuid());
+        await _fx.AsAdmin(Guid.NewGuid()).CancelAsync(
+            vote.Id, reason);
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyVoteCancelled, Arg.Any<string>(), Arg.Any<Guid>(),
@@ -1575,8 +1568,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             vote.Id);
         _fx.Db.ChangeTracker.Clear();
 
-        await _fx.Service.StopAsync(
-            vote.Id, Guid.NewGuid());
+        await _fx.AsAdmin(Guid.NewGuid()).StopAsync(
+            vote.Id);
         _fx.Db.ChangeTracker.Clear();
 
         var written = await _fx.Repository.UpdateAsync(
@@ -1608,8 +1601,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             vote.Id);
         _fx.Db.ChangeTracker.Clear();
 
-        var (opened, _) = await _fx.Service.OpenAsync(
-            vote.Id, Guid.NewGuid());
+        var (opened, _) = await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(
+            vote.Id);
         opened.Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
 
@@ -1647,8 +1640,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([asociado]));
 
-        var (opened, _) = await _fx.Service.OpenAsync(
-            vote.Id, Guid.NewGuid());
+        var (opened, _) = await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(
+            vote.Id);
         opened.Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
 
@@ -1671,8 +1664,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([asociado]));
 
-        var (opened, _) = await _fx.Service.OpenAsync(
-            vote.Id, Guid.NewGuid());
+        var (opened, _) = await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(
+            vote.Id);
         opened.Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
 
@@ -1714,7 +1707,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         repo.GetLapsedOpenVotesAsync(now, shutdown.Token).Returns(async Task<IReadOnlyList<AssemblyVote>> (_) =>
         { if (shutdownRequested) await shutdown.CancelAsync(); throw later; });
         var service = new AssemblyVoteService(repo, _fx.Applications, _fx.SystemRoles, _fx.Teams, _fx.Users,
-            _fx.Email, _fx.Messages, _fx.Notifications, _fx.NotificationResolve, _fx.Audit, _fx.Translation, _fx.Clock, FixedOrgTimeZone.Madrid,
+            _fx.Caller.Caller, _fx.Email, _fx.Messages, _fx.Notifications, _fx.NotificationResolve, _fx.Audit, _fx.Translation, _fx.Clock, FixedOrgTimeZone.Madrid,
             NullLogger<AssemblyVoteService>.Instance);
 
         var action = () => service.RunSweepAsync(shutdown.Token);
@@ -1740,8 +1733,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 return Task.FromResult<IReadOnlyList<Guid>>([asociado]);
             });
 
-        var (result, _) = await _fx.Service.OpenAsync(
-            vote.Id, Guid.NewGuid());
+        var (result, _) = await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(
+            vote.Id);
 
         result.Should().Be(AssemblyVoteActionResult.Invalid,
             "a vote that opens already lapsed gives its electorate no chance to vote");
@@ -1768,7 +1761,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             _fx.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
                 .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(new IOException("Identity lookup unavailable")));
         var effects = new AssemblyVoteService(_fx.Repository, _fx.Applications, _fx.SystemRoles, _fx.Teams, _fx.Users,
-            _fx.Email, _fx.Messages, _fx.Notifications, _fx.NotificationResolve, _fx.Audit, _fx.Translation, _fx.Clock, FixedOrgTimeZone.Madrid,
+            _fx.Caller.Caller, _fx.Email, _fx.Messages, _fx.Notifications, _fx.NotificationResolve, _fx.Audit, _fx.Translation, _fx.Clock, FixedOrgTimeZone.Madrid,
             NullLogger<AssemblyVoteService>.Instance);
 
         await effects.AfterTransitionAsync("opening notices", vote.Id,
@@ -1796,8 +1789,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         // published peek list, of a look they did not take early.
         _fx.Clock.AdvanceHours(1);
 
-        var (_, _, recorded) = await _fx.Service.PeekAsync(
-            vote.Id, Guid.NewGuid());
+        var (_, _, recorded) = await _fx.AsAdmin(Guid.NewGuid()).PeekAsync(
+            vote.Id);
 
         recorded.Should().BeFalse();
         var peeks = await _fx.Db.AssemblyVotePeeks.AsNoTracking()
@@ -1828,8 +1821,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 Arg.Any<CancellationToken>()))
             .Do(_ => _fx.Clock.AdvanceHours(3));
 
-        (await _fx.Service.OpenAsync(
-                vote.Id, Guid.NewGuid())).Result
+        (await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(
+                vote.Id)).Result
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         await _fx.NotificationResolve.Received().ResolveBySourceKeyAsync(
@@ -1850,7 +1843,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var blankRow = await _fx.AddRosterRowAsync(vote.Id, survivor, isOfficial: true);
         await _fx.AddBallotAsync(vote.Id, votedRow.Id, AssemblyBallotChoice.Yes);
 
-        (await _fx.Service.CastBallotAsync(vote.Id, survivor, AssemblyBallotChoice.No, null)).Should().Be(BallotSubmissionOutcome.Recorded);
+        (await _fx.AsMember(survivor).CastBallotAsync(vote.Id, AssemblyBallotChoice.No, null)).Should().Be(BallotSubmissionOutcome.Recorded);
         await _fx.Audit.Received(1).LogAsync(GovernanceAuditActions.AssemblyBallotChanged,
             Arg.Any<string>(), vote.Id, Arg.Any<string>(), survivor, Arg.Any<Guid?>(), Arg.Any<string?>());
         await _fx.NotificationResolve.Received(1).ResolveBySourceAsync(survivor,
@@ -1877,8 +1870,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.StubMergedInto(mergedAway, survivor);
         var row = await _fx.AddRosterRowAsync(vote.Id, mergedAway, isOfficial: true);
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, survivor, AssemblyBallotChoice.Yes, null);
+        var outcome = await _fx.AsMember(survivor).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         // The merge leaves the roster row on the merged-away id, so the entitlement is only
         // reachable by walking the chain. Without that, the human who merged their accounts
@@ -1899,8 +1892,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.StubMergedInto(mergedAway, survivor);
         await _fx.AddRosterRowAsync(vote.Id, mergedAway, isOfficial: true);
 
-        var detail = await _fx.Service.GetVoteForMemberAsync(
-            vote.Id, survivor);
+        var detail = await _fx.AsMember(survivor).GetVoteForMemberAsync(
+            vote.Id);
 
         detail!.IsOnRoster.Should().BeTrue(
             "off-roster would hide the ballot form from a member the frozen roster entitled");
@@ -1975,7 +1968,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync();
         await _fx.AddRosterRowAsync(vote.Id, member, isOfficial: true);
 
-        (await _fx.Service.CancelAsync(vote.Id, "Cancelled by admin", Guid.NewGuid()))
+        (await _fx.AsAdmin(Guid.NewGuid()).CancelAsync(vote.Id, "Cancelled by admin"))
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         await _fx.Email.Received(1).SendAsync(
@@ -1996,7 +1989,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [member] = info });
 
-        (await _fx.Service.CancelAsync(vote.Id, "Cancelled by admin", Guid.NewGuid()))
+        (await _fx.AsAdmin(Guid.NewGuid()).CancelAsync(vote.Id, "Cancelled by admin"))
             .Should().Be(AssemblyVoteActionResult.Ok);
 
         _fx.Email.ReceivedCalls().Should().BeEmpty();
@@ -2052,7 +2045,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             vote.Id);
         _fx.Db.ChangeTracker.Clear();
 
-        (await _fx.Service.StopAsync(vote.Id, first))
+        (await _fx.AsAdmin(first).StopAsync(vote.Id))
             .Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
 
@@ -2083,10 +2076,9 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         // A Board edit lands while the roster is being built from that read.
         _fx.Clock.AdvanceMinutes(1);
-        (await _fx.Service.UpdateDraftAsync(
+        (await _fx.AsBoard(Guid.NewGuid()).UpdateDraftAsync(
                 vote.Id,
-                _fx.DraftFor(vote, AssemblyVoteKind.YesNo, []),
-                Guid.NewGuid()))
+                _fx.DraftFor(vote, AssemblyVoteKind.YesNo, [])))
             .Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
 
@@ -2130,8 +2122,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.Clock.AdvanceMinutes(10);
 
         // A list read, not a read of that vote's own page.
-        await _fx.Service.GetVotesForMemberAsync(
-            Guid.NewGuid());
+        await _fx.AsMember(Guid.NewGuid()).GetVotesForMemberAsync();
 
         var stored = await _fx.Db.AssemblyVotes.AsNoTracking()
             .SingleAsync(v => v.Id == vote.Id);
@@ -2180,8 +2171,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         await _fx.Db.SaveChangesAsync();
         _fx.Db.ChangeTracker.Clear();
 
-        await _fx.Service.GetVotesForMemberAsync(
-            Guid.NewGuid());
+        await _fx.AsMember(Guid.NewGuid()).GetVotesForMemberAsync();
 
         var stored = await _fx.Db.AssemblyVotes.AsNoTracking()
             .SingleAsync(v => v.Id == vote.Id);
@@ -2200,8 +2190,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         // Straight at the repository: the service settles first, so the only way to reach the
         // peek write on a closed row is the race this guards.
-        (await _fx.Service.StopAsync(
-                vote.Id, Guid.NewGuid()))
+        (await _fx.AsAdmin(Guid.NewGuid()).StopAsync(
+                vote.Id))
             .Should().Be(AssemblyVoteActionResult.Ok);
         _fx.Db.ChangeTracker.Clear();
 

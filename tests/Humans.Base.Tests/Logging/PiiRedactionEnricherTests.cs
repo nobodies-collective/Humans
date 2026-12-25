@@ -1,5 +1,7 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Humans.Base.Logging;
+using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 
@@ -76,6 +78,69 @@ public class PiiRedactionEnricherTests
         _enricher.Enrich(logEvent, new SimplePropertyFactory());
 
         ((ScalarValue)logEvent.Properties[propertyName]).Value.Should().Be(expected);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("previousEmail", "alice@example.com", "al***@example.com")]
+    [Xunit.InlineData("address", "happy+1234@example.net", "ha***+1234@example.net")]
+    [Xunit.InlineData("Error", "Cannot add 'o'brien@example.com' (alice@mail.example.org).", "Cannot add 'o'***@example.com' (al***@mail.example.org).")]
+    [Xunit.InlineData("Url", "/api/subscribers/alice%40example.com?limit=1", "/api/subscribers/al***%40example.com?limit=1")]
+    [Xunit.InlineData("To", "alice@example.com, bob@example.org", "al***@example.com, bo***@example.org")]
+    [Xunit.InlineData("Error", "x***@example.com was refused", "x***@example.com was refused")]
+    public void Enrich_AddressInAnyProperty_IsMasked(string propertyName, string text, string expected)
+    {
+        var logEvent = CreateLogEvent(propertyName, text);
+
+        _enricher.Enrich(logEvent, new SimplePropertyFactory());
+
+        ((ScalarValue)logEvent.Properties[propertyName]).Value.Should().Be(expected);
+    }
+
+    [HumansFact]
+    public void Enrich_AddressesInsideOtherShapes_AreMasked()
+    {
+        Log("Skipped {emails}", new[] { "alice@example.com", "bob@example.org" })
+            .Should().Be("""Skipped ["al***@example.com", "bo***@example.org"]""");
+        Log("Skipped {@Person}", new { Home = "alice@example.com", Age = 40 })
+            .Should().Be("""Skipped { Home: "al***@example.com", Age: 40 }""");
+        // Both keys mask to the same text.
+        Log("Skipped {Roles}", new Dictionary<string, int>(StringComparer.Ordinal) { ["alice@example.com"] = 1, ["alan@example.com"] = 2 })
+            .Should().Contain("al***@example.com").And.NotContain("alice").And.NotContain("alan");
+        Log("Skipped {Link}", new Uri("mailto:alice@example.com")).Should().Contain("al***@example.com");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("GroupEmail")]
+    [Xunit.InlineData("GroupKey")]
+    public void Enrich_GroupAddress_StaysReadable(string propertyName)
+    {
+        var logEvent = CreateLogEvent(propertyName, "kitchen@example.com");
+
+        _enricher.Enrich(logEvent, new SimplePropertyFactory());
+
+        ((ScalarValue)logEvent.Properties[propertyName]).Value.Should().Be("kitchen@example.com");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("Doors open @ noon")]
+    [Xunit.InlineData("WHERE u.\"Id\" = @p0")]
+    [Xunit.InlineData("chart@1.2.3")]
+    public void Enrich_TextWithoutAddress_LeftUntouched(string text)
+    {
+        var logEvent = CreateLogEvent("Reason", text);
+
+        _enricher.Enrich(logEvent, new SimplePropertyFactory());
+
+        ((ScalarValue)logEvent.Properties["Reason"]).Value.Should().Be(text);
+    }
+
+    /// <summary>The message as a sink gets it from the app's own logging pipeline.</summary>
+    private static string Log(string template, object value)
+    {
+        var sink = new InMemoryLogSink();
+        using var logger = new LoggerConfiguration().Enrich.With<PiiRedactionEnricher>().WriteTo.Sink(sink).CreateLogger();
+        logger.Warning(template, value);
+        return sink.GetEvents().Single().RenderMessage(CultureInfo.InvariantCulture);
     }
 
     private static LogEvent CreateLogEvent(string propertyName, object? propertyValue) => new(

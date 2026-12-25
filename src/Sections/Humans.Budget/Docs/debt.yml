@@ -1,5 +1,14 @@
 # Section debt ledger for Humans.Budget. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 16
-inbox: []
+next_id: 17
+inbox:
+  - added: 2026-12-24
+    id: BUDGET-16
+    what: >-
+      Scenario: a department editor opens a category in a closed, unarchived budget year and sees editable line items,
+      but any save fails. BudgetService.CanEditCategoryAsync sees archive state only, while BudgetRepository refuses
+      writes to closed years. Propagate the existing closed state to the category edit controls and check the admin
+      views against the same rule.
+    review: standard
+    blocked_on: "nobodies-collective/Humans#1498 changes the category year snapshot and its mapping. Recheck after it lands."

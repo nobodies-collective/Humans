@@ -143,8 +143,6 @@
   <data name="Governance_Votes_Kind_YesNo" xml:space="preserve"><value>Yes/No</value></data>
   <data name="Governance_Votes_Kind_RankedChoice" xml:space="preserve"><value>Ranked choice</value></data>
   <data name="Governance_Votes_ClosedAt" xml:space="preserve"><value>Closed {0}</value><comment>{0} = closing date/time</comment></data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve"><value>You are on the official roster.</value></data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve"><value>You are on the indicative roster.</value></data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve"><value>Not on the roster</value></data>
   <data name="Governance_Votes_BallotIn" xml:space="preserve"><value>Your ballot is in</value></data>
   <data name="Governance_Votes_BallotNotIn" xml:space="preserve"><value>You haven't voted yet</value></data>
@@ -154,7 +152,6 @@
   <data name="Governance_Votes_MoreInfo" xml:space="preserve"><value>More information</value></data>
   <data name="Governance_Votes_OfficialTextHeading" xml:space="preserve"><value>Official text</value></data>
   <data name="Governance_Votes_TranslationNotice" xml:space="preserve"><value>This is shown as a translation. The text in {0} is the binding version.</value><comment>{0} = culture code of the binding text</comment></data>
-  <data name="Governance_Votes_YourBallotHeading" xml:space="preserve"><value>Cast your ballot</value></data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="Governance_Votes_Choice_No" xml:space="preserve"><value>No</value></data>
   <data name="Governance_Votes_Choice_Abstain" xml:space="preserve"><value>Abstain</value></data>
@@ -166,7 +163,6 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve"><value>Rank</value></data>
   <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>No candidates in this election. The Board adds them before voting opens.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve"><value>Unranked</value></data>
-  <data name="Governance_Votes_Submit" xml:space="preserve"><value>Submit ballot</value></data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve"><value>This vote elects 1 person.</value></data>
   <data name="Governance_Votes_SingleCandidate" xml:space="preserve"><value>{0} is the only candidate. Yes is a vote for them, No a vote against.</value></data>
   <data name="Governance_Votes_ElectsMany" xml:space="preserve"><value>This vote fills {0} seats. Rank everyone you would accept: up to {0} of them are elected.</value></data>

@@ -22,7 +22,7 @@ Repository: `ITaskRepository`. No caching decorator. Also implements `INotificat
 | task_assignments | R/W |
 | task_dependencies | R/W |
 
-Also implements the public `ITaskWrite` (bulk load), whose tasks and links save in one transaction through `ITaskRepository.AddManyAsync`.
+Also implements the public `ITaskRead` (who is on a task) and `ITaskWrite` (bulk load), whose tasks and links save in one transaction through `ITaskRepository.AddManyAsync`.
 
 Claim, release, withdraw, approve and decline write `task_assignments` through `AddAssignmentAsync`, `RemoveAssignmentAsync`, `ConfirmRequestAsync` and `RemoveRequestAsync` (the last two touch only a Requested row).
 

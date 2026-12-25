@@ -83,7 +83,6 @@
   <data name="Preapprovals_Notice_Issued" xml:space="preserve"><value>Tu as une pré-approbation</value></data>
   <data name="Preapprovals_Notice_Released" xml:space="preserve"><value>Ta pré-approbation est de nouveau ouverte</value></data>
   <data name="Preapprovals_Notice_DeadlineChanged" xml:space="preserve"><value>Le délai de ta pré-approbation a changé</value></data>
-  <data name="Preapprovals_Notice_Reminder" xml:space="preserve"><value>Dépose bientôt ta note de frais</value></data>
   <data name="Preapprovals_Notice_Declined" xml:space="preserve"><value>Ta demande a été refusée</value></data>
   <data name="Preapprovals_Notice_Revoked" xml:space="preserve"><value>Ta pré-approbation a été révoquée</value></data>
   <data name="Preapprovals_Notice_AmountChanged" xml:space="preserve"><value>Le montant de ta pré-approbation a changé</value></data>

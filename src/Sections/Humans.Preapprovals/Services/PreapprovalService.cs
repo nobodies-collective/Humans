@@ -171,7 +171,7 @@ internal sealed class PreapprovalService(
         foreach (var program in await GetProgramsAsync(ct))
         {
             var applications = program.Grants.Where(g => g.Status == GrantStatus.Applied).ToList();
-            if (applications.Count > 0 && viewer.AllUserIds.Any(program.ManagerUserIds.Contains))
+            if (applications.Count > 0 && program.ManagerUserIds.Contains(viewerId))
                 meters.Add(new NotificationMeter
                 {
                     Title = resources.GetString("Preapprovals_Work_Applications", CultureInfo.CurrentUICulture)!,
@@ -220,12 +220,12 @@ internal sealed class PreapprovalService(
     {
         var ids = await AllIdsAsync(userId, ct);
         return await repository.HasGrantsForUsersAsync(ids, ct)
-            || await repository.ManagesAnyProgramAsync(ids, ct)
+            || await repository.ManagesAnyProgramAsync(userId, ct)
             || await repository.AnyProgramAcceptsApplicationsAsync(Today, ct);
     }
 
-    public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
-        await repository.ManagesAnyProgramAsync(await AllIdsAsync(userId, ct), ct);
+    public Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
+        repository.ManagesAnyProgramAsync(userId, ct);
 
     private static List<Guid> ManagerIds(PreapprovalProgram program) => [.. program.Managers.Select(m => m.UserId)];
 
@@ -320,6 +320,7 @@ internal sealed class PreapprovalService(
     public async Task<PreapprovalMutationResult> UpdateProgramAsync(
         Guid programId, ProgramSave save, CancellationToken ct = default)
     {
+        using var gate = await GrantLock.AcquireAsync(logger, ct);
         var actorUserId = await caller.RequireAdministratorAsync(ct);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
@@ -462,13 +463,15 @@ internal sealed class PreapprovalService(
     private const int LabelMax = 200;
     private const int NoteMax = 2000;
 
-    // Scoped requests must share the pending-application check and save boundary.
-    private static readonly TrackedLock ApplicationLock = new("Preapprovals.Apply");
+    // Every write that promises more money, or changes the ceiling, reads the total and saves under this lock, so two together
+    // cannot pass the ceiling. An application holds it too: it must see a pending one before adding another.
+    private static readonly TrackedLock GrantLock = new("Preapprovals.Grants");
 
     public async Task<PreapprovalMutationResult<Guid>> IssueAsync(
         Guid programId, Guid beneficiaryUserId, decimal? amount, string? label,
         CancellationToken ct = default)
     {
+        using var gate = await GrantLock.AcquireAsync(logger, ct);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
         var actorUserId = await caller.RequireManagerAsync(ManagerIds(program), ct);
@@ -492,6 +495,7 @@ internal sealed class PreapprovalService(
     public async Task<PreapprovalMutationResult<IReadOnlyList<Guid>>> IssueManyAsync(
         Guid programId, IReadOnlyList<Guid> beneficiaryUserIds, CancellationToken ct = default)
     {
+        using var gate = await GrantLock.AcquireAsync(logger, ct);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
         var actorUserId = await caller.RequireManagerAsync(ManagerIds(program), ct);
@@ -541,7 +545,7 @@ internal sealed class PreapprovalService(
     public async Task<PreapprovalMutationResult<Guid>> ApplyAsync(
         Guid programId, Guid applicantUserId, string? note, decimal? requestedAmount, CancellationToken ct = default)
     {
-        using var gate = await ApplicationLock.AcquireAsync(logger, ct);
+        using var gate = await GrantLock.AcquireAsync(logger, ct);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
         if ((note?.Length ?? 0) > NoteMax) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.TextTooLong));
@@ -602,6 +606,7 @@ internal sealed class PreapprovalService(
     public async Task<PreapprovalMutationResult> ApproveAsync(
         Guid programId, Guid grantId, decimal? amount, CancellationToken ct = default)
     {
+        using var gate = await GrantLock.AcquireAsync(logger, ct);
         var grant = await repository.GetGrantAsync(grantId, ct);
         if (grant is null || grant.ProgramId != programId) return new(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
         var actorUserId = await caller.RequireManagerAsync(ManagerIds(grant.Program), ct);
@@ -694,6 +699,7 @@ internal sealed class PreapprovalService(
     public async Task<PreapprovalMutationResult> ChangeAmountAsync(
         Guid programId, Guid grantId, decimal amount, CancellationToken ct = default)
     {
+        using var gate = await GrantLock.AcquireAsync(logger, ct);
         var grant = await repository.GetGrantAsync(grantId, ct);
         if (grant is null || grant.ProgramId != programId) return new(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
         var actorUserId = await caller.RequireManagerAsync(ManagerIds(grant.Program), ct);

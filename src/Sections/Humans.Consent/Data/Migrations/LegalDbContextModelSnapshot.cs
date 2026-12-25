@@ -18,7 +18,7 @@ namespace Humans.Consent.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -177,6 +177,28 @@ namespace Humans.Consent.Data.Migrations
                     b.ToTable("consent_document_versions", (string)null);
                 });
 
+            modelBuilder.Entity("Humans.Consent.Domain.HoldName", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("consent_hold_names", (string)null);
+                });
+
             modelBuilder.Entity("Humans.Consent.Domain.LegalDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -224,6 +246,28 @@ namespace Humans.Consent.Data.Migrations
                     b.HasIndex("TeamId", "IsActive");
 
                     b.ToTable("consent_legal_documents", (string)null);
+                });
+
+            modelBuilder.Entity("Humans.Consent.Domain.NameCheck", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant>("CheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("consent_name_checks", (string)null);
                 });
 
             modelBuilder.Entity("Humans.Consent.Domain.ConsentRecord", b =>

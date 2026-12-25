@@ -83,7 +83,6 @@
   <data name="Preapprovals_Notice_Issued" xml:space="preserve"><value>Je hebt een voorafgaande goedkeuring</value></data>
   <data name="Preapprovals_Notice_Released" xml:space="preserve"><value>Je voorafgaande goedkeuring staat weer open</value></data>
   <data name="Preapprovals_Notice_DeadlineChanged" xml:space="preserve"><value>De deadline van je voorafgaande goedkeuring is gewijzigd</value></data>
-  <data name="Preapprovals_Notice_Reminder" xml:space="preserve"><value>Dien je declaratie binnenkort in</value></data>
   <data name="Preapprovals_Notice_Declined" xml:space="preserve"><value>Je aanvraag is afgewezen</value></data>
   <data name="Preapprovals_Notice_Revoked" xml:space="preserve"><value>Je voorafgaande goedkeuring is ingetrokken</value></data>
   <data name="Preapprovals_Notice_AmountChanged" xml:space="preserve"><value>Het bedrag van je voorafgaande goedkeuring is gewijzigd</value></data>

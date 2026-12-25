@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using AngleSharp.Html.Parser;
 using AwesomeAssertions;
+using Humans.Settings.Contracts;
 using Humans.Base.ViewComponents;
 using Humans.Base.Enums;
 using Humans.Camps.ViewComponents;
@@ -150,12 +151,15 @@ public class CampAdminViewTests
             Slug = "camp",
             Seasons = [new CampSeason
             {
-                EventSettingsId = future.EventSettingsId, Name = "Autumn Camp", Year = 2026,
+                EventSettingsId = future.EventSettingsId, Name = "Autumn Camp",
                 Members = [new CampMember { UserId = userId, Status = CampMemberStatus.Active }],
             }],
+        }, new Dictionary<Guid, EventSettingsInfo>
+        {
+            [future.EventSettingsId] = BurnFixtures.Burn() with { Id = future.EventSettingsId },
         });
         var camps = Substitute.For<ICampManagement>();
-        camps.GetSettingsAsync().Returns(new CampSettingsInfo(2026, [2026])
+        camps.GetSettingsAsync().Returns(new CampSettingsInfo
         {
             ActiveEventSettingsId = active.EventSettingsId,
             Events = [active, future],
@@ -200,10 +204,10 @@ public class CampAdminViewTests
             Slug = "autumn",
             Seasons = [new CampSeason
             {
-                CampId = campId, EventSettingsId = eventId, Name = "Autumn Camp", Year = 2026,
+                CampId = campId, EventSettingsId = eventId, Name = "Autumn Camp",
                 Status = CampSeasonStatus.Active,
             }],
-        });
+        }, new Dictionary<Guid, EventSettingsInfo> { [eventId] = BurnFixtures.Burn() with { Id = eventId } });
         var model = new MyCampsViewModel
         {
             Plan = new MyCampingPlan(eventId, "Autumn", null, CampingVisibility.Private, null, false, camp.Seasons),

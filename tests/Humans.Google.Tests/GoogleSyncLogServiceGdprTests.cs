@@ -23,6 +23,7 @@ namespace Humans.Google.Tests;
 public sealed class GoogleSyncLogServiceGdprTests
 {
     private readonly IGoogleSyncLogRepository _repo = Substitute.For<IGoogleSyncLogRepository>();
+    private readonly IGoogleSyncOutboxRepository _outbox = Substitute.For<IGoogleSyncOutboxRepository>();
     private readonly ITeamResourceManagement _teamResources = Substitute.For<ITeamResourceManagement>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly IServiceProvider _serviceProvider = Substitute.For<IServiceProvider>();
@@ -32,6 +33,7 @@ public sealed class GoogleSyncLogServiceGdprTests
     {
         _service = new GoogleSyncLogService(
             _repo,
+            _outbox,
             _teamResources,
             _userService,
             _serviceProvider,
@@ -88,6 +90,8 @@ public sealed class GoogleSyncLogServiceGdprTests
         await _repo.Received(1).DeleteByUserIdsAsync(
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(archived)),
             Arg.Any<CancellationToken>());
+        _outbox.ReceivedCalls().Should().ContainSingle();
+        await _outbox.Received(1).DeleteForUserAsync(archived, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

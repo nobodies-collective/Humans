@@ -81,6 +81,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 - **Users-31.** A profile edit that is refused changes nothing, not even the valid parts.
 - **Users-32.** Humans keeps a birthday (day and month), never a year or a date of birth, and calls it a birthday.
+- **Users-33.** A new or changed legal first or last name has at least two letters. One character is enough in a script without capitals, such as Chinese.
 - **Users-34.** Once we've checked a member's legal name, changing it needs our OK. The consent review is the check; a Consent Admin, the Board or an Admin gives the OK.
 
 ## Actors & Roles
@@ -171,7 +172,7 @@ What the code does on purpose, and a change could easily break:
 - **Erasing goes section by section, Users last.** A failure leaves the deletion due, so the next night retries all of it.
 - **A hard delete of an account would orphan rows everywhere**: user ids in other sections have no foreign key.
 - **Raw reads return merged-away and erased accounts as stored**, and `GetUserInfosAsync` keeps erased ones so names read "Deleted User". Whoever acts on people checks `IsTombstone`.
-- **`[InternalContract]` methods check nothing.** `UsersCaller` checks who is calling and treats a merged-away session as the survivor.
+- **`[InternalContract]` methods check nothing.** `UsersCaller` checks who is calling.
 - **A confirmed `@nobodies.team` address always becomes the primary one** when the primary is repaired. No database index guards the primary, so the service does.
 - **Unlinking a Google login removes the login first, then the address.** If the first step fails, nothing changes.
 - **Gmail spellings.** Matching addresses against Google treats dots and a `+tag` as the same mailbox. Account lookup at sign-in does not; the erased list does, with a fixed prefix that can never change.

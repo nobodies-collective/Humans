@@ -3,7 +3,6 @@ using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Debug.Services;
 using Humans.Email.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
@@ -68,11 +67,11 @@ public sealed class UserSetMembershipCalculatorTests
         var backfilled = Person();
         var noShow = Person();
         var unknown = Person();
-        var result = Build([declared, backfilled, noShow, unknown], ActiveEvent(participation: [
+        var result = Build([declared, backfilled, noShow, unknown], ActiveEvent(), participation: [
             Participation(declared, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared),
             Participation(backfilled, ParticipationStatus.NotAttending, ParticipationSource.AdminBackfill),
             Participation(noShow, ParticipationStatus.NoShow),
-        ]));
+        ]);
 
         result.Contacts.Declined.Should().Be(1);
         result.Contacts.Holders.Should().Be(0);
@@ -89,7 +88,7 @@ public sealed class UserSetMembershipCalculatorTests
         var complimentary = Person();
         var refunded = Person();
         var previousBuyer = Person();
-        var result = Build([buyer, holder, complimentary, refunded, previousBuyer], ActiveEvent(
+        var result = Build([buyer, holder, complimentary, refunded, previousBuyer], ActiveEvent(),
             participation: [Participation(holder, ParticipationStatus.Attended)],
             orders: [
                 Order(buyer),
@@ -97,7 +96,7 @@ public sealed class UserSetMembershipCalculatorTests
                 Order(complimentary) with { TotalAmount = 0 },
                 Order(refunded) with { PaymentStatus = TicketPaymentStatus.Refunded },
                 Order(previousBuyer) with { IsCurrentEvent = false },
-            ]));
+            ]);
 
         var buyers = result.Groups.Single(group => string.Equals(group.Name, "Ticket buyers", StringComparison.Ordinal));
         buyers.Count.Should().Be(1);
@@ -114,12 +113,12 @@ public sealed class UserSetMembershipCalculatorTests
         var person = Person();
         var anotherEvent = Guid.NewGuid();
         var result = Build([person], ActiveEvent(
+            shifts: new() { [person.Id] = Signups(Signup(SignupStatus.Confirmed) with { EventSettingsId = anotherEvent }) }),
             participation: [
                 Participation(person, ParticipationStatus.Ticketed) with { EventSettingsId = anotherEvent },
                 Participation(person, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared)
                     with { EventSettingsId = anotherEvent, },
-            ],
-            shifts: new() { [person.Id] = Signups(Signup(SignupStatus.Confirmed) with { EventSettingsId = anotherEvent }) }));
+            ]);
 
         result.Open.Count.Should().Be(1);
         result.Contacts.Holders.Should().Be(0);
@@ -134,16 +133,16 @@ public sealed class UserSetMembershipCalculatorTests
         var pending = Person();
         var cancelled = Person();
         var result = Build([confirmed, pending, cancelled], ActiveEvent(
-            participation: [
-                Participation(confirmed, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared),
-                Participation(pending, ParticipationStatus.Ticketed),
-            ],
             shifts: new()
             {
                 [confirmed.Id] = Signups(Signup(SignupStatus.Confirmed), Signup(SignupStatus.Confirmed), Signup(SignupStatus.Pending)),
                 [pending.Id] = Signups(Signup(SignupStatus.Pending), Signup(SignupStatus.Pending)),
                 [cancelled.Id] = Signups(Signup(SignupStatus.Cancelled), Signup(SignupStatus.Refused), Signup(SignupStatus.Bailed)),
-            }));
+            }),
+            participation: [
+                Participation(confirmed, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared),
+                Participation(pending, ParticipationStatus.Ticketed),
+            ]);
 
         result.Contacts.Confirmed.Should().Be(1);
         result.Contacts.Pending.Should().Be(1);
@@ -170,38 +169,61 @@ public sealed class UserSetMembershipCalculatorTests
     }
 
     [HumansFact]
-    public void Build_RosterBreakdowns_PartitionCurrentVolunteers()
+    public void Build_Participation_CountsEveryoneOnce()
     {
-        var teamAndShift = Person() with { LastSignInAt = Now - Duration.FromDays(7) };
-        var shiftOnly = Person() with { LastSignInAt = Now - Duration.FromDays(30) };
-        var teamOnly = Person() with { LastSignInAt = Now - Duration.FromDays(31) };
-        var neither = Person();
-        var result = Build([teamAndShift, shiftOnly, teamOnly, neither], ActiveEvent(
-            participation: [
-                Participation(teamAndShift, ParticipationStatus.Ticketed),
-                Participation(teamAndShift, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared),
-                Participation(shiftOnly, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared),
-                Participation(teamOnly, ParticipationStatus.NoShow),
-            ],
+        var both = Person();
+        var shift = Person();
+        var task = Person();
+        var team = Person();
+        var ticket = Person() with { State = UserState.Bare };
+        var none = Person() with { State = UserState.Bare };
+        var result = Build([both, shift, task, team, ticket, none], ActiveEvent(
             shifts: new()
             {
-                [teamAndShift.Id] = Signups(Signup(SignupStatus.Confirmed)),
-                [shiftOnly.Id] = Signups(Signup(SignupStatus.Pending)),
-            }),
+                [both.Id] = Signups(Signup(SignupStatus.Confirmed)),
+                [shift.Id] = Signups(Signup(SignupStatus.Pending)),
+            },
+            onTasks: [both.Id, task.Id]),
             teams: [
-                Team(SystemTeamIds.Volunteers, SystemTeamType.Volunteers, active: true, teamAndShift, shiftOnly, teamOnly, neither),
-                Team(Guid.NewGuid(), SystemTeamType.None, active: true, teamAndShift, teamOnly),
-                Team(Guid.NewGuid(), SystemTeamType.None, active: false, neither),
+                Team(Guid.NewGuid(), SystemTeamType.None, active: true, shift, team),
+                Team(Guid.NewGuid(), SystemTeamType.None, active: false, none),
             ],
-            tiers: new() { [shiftOnly.Id] = MembershipTier.Colaborador, [teamOnly.Id] = MembershipTier.Asociado });
+            participation: [
+                Participation(team, ParticipationStatus.Ticketed),
+                Participation(ticket, ParticipationStatus.Ticketed),
+            ]);
 
-        result.Roster.Count.Should().Be(4);
-        result.ShiftOnly.Should().Be(1);
-        result.Breakdowns.Should().HaveCount(4).And.OnlyContain(group => group.Slices.Sum(slice => slice.Count) == 4);
-        SliceCounts(result, "Teams and shifts").Should().Equal(1, 1, 1, 1);
-        SliceCounts(result, "Event attendance").Should().Equal(1, 1, 1, 1);
-        SliceCounts(result, "Membership tiers").Should().Equal(2, 1, 1);
-        SliceCounts(result, "Last sign-in").Should().Equal(1, 1, 1, 1);
+        SliceCounts(result, "Participation").Should().Equal(1, 1, 1, 1, 1, 1);
+        SliceCounts(result, "Account type").Should().Equal(4, 1, 0, 0, 1);
+        result.Helping.Should().Be(3);
+    }
+
+    [HumansFact]
+    public void Build_OffSeason_GroupsEveryoneByAccountType()
+    {
+        var heldTicket = Person() with { State = UserState.Bare, ContactSource = ContactSource.MailerLite };
+        var boughtTicket = Person() with { State = UserState.Bare };
+        var importedTicket = Person() with { State = UserState.Bare, ContactSource = ContactSource.TicketTailor };
+        var mailingList = Person() with { State = UserState.Bare, ContactSource = ContactSource.MailerLite };
+        var unfinished = Person() with { State = UserState.Bare };
+        var result = Build([
+            Person(), Person() with { ContactSource = ContactSource.MailerLite },
+            heldTicket, boughtTicket, importedTicket, mailingList, unfinished,
+            Person() with { State = UserState.Suspended },
+            Person() with { State = UserState.AdminSuspended },
+            Person() with { State = UserState.Rejected },
+            Person() with { State = UserState.Merged },
+            Person() with { State = UserState.Deleted },
+        ],
+            participation: [Participation(heldTicket, ParticipationStatus.Attended)],
+            orders: [
+                Order(boughtTicket) with { IsCurrentEvent = false },
+                Order(unfinished) with { PaymentStatus = TicketPaymentStatus.Refunded },
+            ]);
+
+        result.Breakdowns.Should().ContainSingle();
+        SliceCounts(result, "Account type").Should().Equal(2, 3, 1, 3, 1);
+        result.OrdersByDay.Sum().Should().Be(0);
     }
 
     [HumansFact]
@@ -216,14 +238,14 @@ public sealed class UserSetMembershipCalculatorTests
             Person() with { CreatedAt = start },
             Person() with { CreatedAt = lateYesterday },
             Person() with { CreatedAt = end },
-        ], ActiveEvent(orders: [
+        ], ActiveEvent(), orders: [
             Order() with { PurchasedAt = justBefore },
             Order() with { PurchasedAt = start },
             Order() with { PurchasedAt = lateYesterday },
             Order() with { PurchasedAt = end },
             Order() with { PurchasedAt = start, IsCurrentEvent = false },
             Order() with { PurchasedAt = start, PaymentStatus = TicketPaymentStatus.Pending },
-        ]));
+        ]);
 
         int[] expected = [1, .. new int[26], 1];
         result.AccountsByDay.Should().Equal(expected);
@@ -232,15 +254,15 @@ public sealed class UserSetMembershipCalculatorTests
 
     private static UserSetMembership Build(
         UserInfo[] users, CommunityEvent? current = null, TeamInfo[]? teams = null,
-        Dictionary<Guid, MembershipTier>? tiers = null,
-        Dictionary<Guid, CommunicationPreferenceSnapshot>? marketing = null) =>
+        Dictionary<Guid, CommunicationPreferenceSnapshot>? marketing = null,
+        EventParticipationInfo[]? participation = null, TicketOrderInfo[]? orders = null) =>
         UserSetMembershipCalculator.Build(
-            users, (teams ?? []).ToDictionary(team => team.Id), tiers ?? new(), marketing ?? new(), current, Now);
+            users, (teams ?? []).ToDictionary(team => team.Id), marketing ?? new(),
+            participation ?? [], orders ?? [], current, Now);
 
     private static CommunityEvent ActiveEvent(
-        EventParticipationInfo[]? participation = null, TicketOrderInfo[]? orders = null,
-        Dictionary<Guid, ShiftUserSummary>? shifts = null) =>
-        new(Event, participation ?? [], orders ?? [], shifts ?? new(), []);
+        Dictionary<Guid, ShiftUserSummary>? shifts = null, HashSet<Guid>? onTasks = null) =>
+        new(Event, shifts ?? new(), onTasks ?? [], []);
 
     private static UserInfo Person()
     {
@@ -263,11 +285,11 @@ public sealed class UserSetMembershipCalculatorTests
 
     private static EventParticipationInfo Participation(
         UserInfo person, ParticipationStatus status, ParticipationSource source = ParticipationSource.TicketSync) =>
-        new(person.Id, Event.Id, Event.Year, status, source,
+        new(person.Id, Event.Id, status, source,
             DeclaredAt: source == ParticipationSource.UserDeclared ? Now : null, CheckedInAt: null);
 
     private static TicketOrderInfo Order(UserInfo? person = null) =>
-        new(Guid.NewGuid(), null, 50, TicketPaymentStatus.Paid, Event.Id.ToString(),
+        new(Guid.NewGuid(), null, 50, TicketPaymentStatus.Paid, Event.Id,
             Now - Duration.FromDays(1), person?.Id, IsCurrentEvent: true, Attendees: []);
 
     private static ShiftSignupSummary Signup(SignupStatus status) =>

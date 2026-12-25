@@ -362,12 +362,6 @@
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Cerrada {0}</value>
   </data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve">
-    <value>Estás en el censo oficial.</value>
-  </data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve">
-    <value>Estás en el censo indicativo.</value>
-  </data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve">
     <value>No estás en el censo</value>
   </data>
@@ -394,9 +388,6 @@
   </data>
   <data name="Governance_Votes_TranslationNotice" xml:space="preserve">
     <value>Esto se muestra traducido. El texto en {0} es la versión vinculante.</value>
-  </data>
-  <data name="Governance_Votes_YourBallotHeading" xml:space="preserve">
-    <value>Emite tu voto</value>
   </data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve">
     <value>Sí</value>
@@ -428,9 +419,6 @@
   <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>No hay candidaturas en esta elección. La junta directiva las añade antes de abrir la votación.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Sin ordenar</value>
-  </data>
-  <data name="Governance_Votes_Submit" xml:space="preserve">
-    <value>Enviar voto</value>
   </data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve">
     <value>Esta votación elige a 1 persona.</value>

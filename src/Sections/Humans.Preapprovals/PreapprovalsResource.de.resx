@@ -83,7 +83,6 @@
   <data name="Preapprovals_Notice_Issued" xml:space="preserve"><value>Du hast eine Vorabgenehmigung</value></data>
   <data name="Preapprovals_Notice_Released" xml:space="preserve"><value>Deine Vorabgenehmigung ist wieder offen</value></data>
   <data name="Preapprovals_Notice_DeadlineChanged" xml:space="preserve"><value>Die Frist deiner Vorabgenehmigung hat sich geändert</value></data>
-  <data name="Preapprovals_Notice_Reminder" xml:space="preserve"><value>Reiche deine Spesenabrechnung bald ein</value></data>
   <data name="Preapprovals_Notice_Declined" xml:space="preserve"><value>Dein Antrag wurde abgelehnt</value></data>
   <data name="Preapprovals_Notice_Revoked" xml:space="preserve"><value>Deine Vorabgenehmigung wurde widerrufen</value></data>
   <data name="Preapprovals_Notice_AmountChanged" xml:space="preserve"><value>Der Betrag deiner Vorabgenehmigung hat sich geändert</value></data>

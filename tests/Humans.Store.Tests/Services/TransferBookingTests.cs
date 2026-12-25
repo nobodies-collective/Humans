@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Budget.Contracts;
@@ -129,11 +130,11 @@ public class TransferBookingTests
             .ReturnsForAnyArgs(new HoldedJournalEntryOutcome(true));
 
         var repo = Substitute.For<IStoreRepository>();
-        repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
+        repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns([]);
 
         var sut = new StoreTransferBooking(FixedOrgTimeZone.Madrid, orders, repo, budget, finance, holded, write,
             Substitute.For<IAuditLogService>(), new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)),
-            TestStoreCaller.Create(Caller),
+            Events(), TestStoreCaller.Create(Caller),
             NullLogger<StoreTransferBooking>.Instance);
 
         var (lines, refused) = await sut.As(Caller, Guid.NewGuid()).BookAsync(2026);
@@ -144,6 +145,14 @@ public class TransferBookingTests
             StoreTransferBooking.Description(2026, new YearMonth(2026, 6), Team, Ice, "Ice Crew", "Ice"),
             Arg.Any<CancellationToken>());
     }
+
+    private static StoreEvents Events()
+    {
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([StoreTestEvents.Active]);
+        return new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)));
+    }
+
     private static string MayDescription() =>
         StoreTransferBooking.Description(2026, new YearMonth(2026, 5), Team, Ice, "Ice Crew", "Ice");
 
@@ -180,13 +189,13 @@ public class TransferBookingTests
         holded.GetLedgerLinesAsync(TransferAccount, Arg.Any<CancellationToken>()).Returns(
             [validLine, new HoldedLedgerLineInfo(8, 2, TransferAccount, Instant.MinValue, null, malformed, 0m, 20m)]);
         var repo = Substitute.For<IStoreRepository>();
-        repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
+        repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns([]);
         var write = Substitute.For<IHoldedWrite>();
         write.PostJournalEntryAsync(default, 0, 0, 0m, "", default)
             .ReturnsForAnyArgs(new HoldedJournalEntryOutcome(true));
         var audit = Substitute.For<IAuditLogService>();
         var sut = new StoreTransferBooking(FixedOrgTimeZone.Madrid, orders, repo, budget, finance, holded, write,
-            audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)), TestStoreCaller.Create(Caller), NullLogger<StoreTransferBooking>.Instance);
+            audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)), Events(), TestStoreCaller.Create(Caller), NullLogger<StoreTransferBooking>.Instance);
 
         var preview = await sut.GetPlanAsync(2026);
         preview.Rows.Should().BeEmpty();

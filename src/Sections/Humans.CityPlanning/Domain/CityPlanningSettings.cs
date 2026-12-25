@@ -6,14 +6,8 @@ internal sealed class CityPlanningSettings
 {
     public Guid Id { get; init; } = Guid.NewGuid();
 
-    /// <summary>The event's year, kept beside <see cref="EventSettingsId"/> for rows from before events were tracked.</summary>
-    public int Year { get; init; }
-
-    /// <summary>
-    /// The event this row belongs to; unique. Null only on rows from before events were tracked whose year has no
-    /// event; nothing reads those.
-    /// </summary>
-    public Guid? EventSettingsId { get; set; }
+    /// <summary>The event this row belongs to; unique.</summary>
+    public Guid EventSettingsId { get; init; }
 
     /// <summary>
     /// Null follows the schedule; true forces placement open, false closed.

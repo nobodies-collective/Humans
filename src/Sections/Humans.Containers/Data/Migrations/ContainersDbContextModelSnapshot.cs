@@ -115,14 +115,13 @@ namespace Humans.Containers.Data.Migrations
                     b.Property<Guid>("ContainerId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
 
                     b.Property<string>("LocationGeoJson")
                         .HasColumnType("text");
@@ -146,11 +145,9 @@ namespace Humans.Containers.Data.Migrations
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("ContainerId", "Year");
+                    b.HasKey("ContainerId", "EventSettingsId");
 
                     b.HasIndex("EventSettingsId");
-
-                    b.HasIndex("Year");
 
                     b.ToTable("container_placements", (string)null);
                 });

@@ -64,7 +64,7 @@ public class CampsSearchResultViewComponentTests
 
     private void StubSettings(int publicYear) =>
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(publicYear, [publicYear]) { ActiveEventSettingsId = EventIdFor(publicYear) });
+            .Returns(new CampSettingsInfo { ActiveEventSettingsId = EventIdFor(publicYear) });
 
     /// <summary>One stand-in Settings event per year.</summary>
     private static Guid EventIdFor(int year) => new(year, 0, 0, new byte[8]);
@@ -83,7 +83,7 @@ public class CampsSearchResultViewComponentTests
             campId, slug, "camp@example.org", string.Empty,
             IsSwissCamp: false, TimesAtNowhere: 0,
             Seasons: [.. seasons.Select(s => new CampSeasonInfo(
-                Guid.NewGuid(), campId, s.Year, null, s.Name,
+                Guid.NewGuid(), campId, null, s.Name,
                 BlurbShort: string.Empty, Languages: string.Empty, Vibes: [],
                 Status: CampSeasonStatus.Active,
                 AcceptingMembers: YesNoMaybe.Yes, KidsWelcome: YesNoMaybe.Yes,

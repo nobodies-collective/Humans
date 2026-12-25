@@ -92,7 +92,7 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
     {
         var service = Service();
         _caller.AsUser(_member);
-        (await service.RequestChangeAsync(" Anna ", "Lopez", Ct)).Should().BeTrue();
+        (await service.RequestChangeAsync(" Anna ", "Lopez", Ct)).Succeeded.Should().BeTrue();
         var request = (await service.GetRequestAsync(_member, Ct))!;
         (await StoredAsync()).FirstName.Should().Be("Ana");
 
@@ -140,7 +140,17 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
     {
         _caller.AsUser(_member);
 
-        (await Service(cleared: false).RequestChangeAsync("Anna", "Garcia", Ct)).Should().BeFalse();
+        (await Service(cleared: false).RequestChangeAsync("Anna", "Garcia", Ct)).Succeeded.Should().BeFalse();
+
+        Db.LegalNameRequests.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task RequestChangeAsync_InitialAsName_Refuses()
+    {
+        _caller.AsUser(_member);
+
+        (await Service().RequestChangeAsync("Ana", "G.", Ct)).ErrorField.Should().Be("LastName");
 
         Db.LegalNameRequests.Should().BeEmpty();
     }

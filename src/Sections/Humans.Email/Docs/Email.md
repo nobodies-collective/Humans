@@ -125,7 +125,7 @@ What the code does on purpose, and a change could easily break:
 
 - **Production always uses real SMTP**, even with no host set, so mail fails visibly instead of vanishing. Elsewhere, only an empty `Email:SmtpHost` selects the stub that sends nothing. The default host is a real relay, so removing the password is not enough.
 - **Mail to `@localhost` and `@ticketstub.local` is marked sent and never leaves.** Test accounts use these addresses.
-- **A crash can send an email twice.** A message picked up but not finished is picked up again after five minutes.
+- **An email interrupted mid-send is not sent again.** Our mail server may already have it, so after five minutes it shows as failed until an Admin retries or discards it.
 - **There is one second between messages**, because the relay limits the rate.
 - **Category names are stored and are inside unsubscribe links.** Never rename one.
 - **The data protection purposes and content of unsubscribe links never change**, or links already in inboxes stop working.

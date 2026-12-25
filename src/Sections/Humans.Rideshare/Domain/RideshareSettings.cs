@@ -7,12 +7,7 @@ internal sealed class RideshareSettings
 {
     public Guid Id { get; init; }
 
-    public int Year { get; set; }
-
-    /// <summary>
-    /// The event this row belongs to. Legacy orphan rows may remain null and are excluded from event boards.
-    /// </summary>
-    public Guid? EventSettingsId { get; set; }
+    public Guid EventSettingsId { get; set; }
 
     public string DestinationLabel { get; set; } = string.Empty;
 

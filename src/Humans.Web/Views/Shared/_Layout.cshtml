@@ -18,7 +18,7 @@
         // Open Graph / link-preview tags. Absolute URLs are required by the chat-app crawlers;
         // the login page overrides OgTitle/OgDescription/OgPath to describe the shared deep link.
         var siteOrigin = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}";
-        var ogDescription = ViewData["OgDescription"] as string ?? "Humans — Membership portal for Nobodies Collective";
+        var ogDescription = ViewData["OgDescription"] as string ?? Localizer["Home_HeroDescription"].Value;
         var ogPath = ViewData["OgPath"] as string ?? Context.Request.Path.Value;
     }
     <meta name="description" content="@ogDescription" />
@@ -107,7 +107,7 @@
                     @if (!isAuthenticated || !hasProfile)
                     {
                         <li class="nav-item">
-                            <a class="nav-link@(IsCurrentController("Legal") ? " active" : "")" asp-controller="Legal" asp-action="Index" aria-current="@(IsCurrentController("Legal") ? "page" : null)">Legal</a>
+                            <a class="nav-link@(IsCurrentController("Legal") ? " active" : "")" asp-controller="Legal" asp-action="Index" aria-current="@(IsCurrentController("Legal") ? "page" : null)">@Localizer["Nav_Legal"]</a>
                         </li>
                     }
                     <li class="nav-item" authorize-policy="AnyAdminRole">

@@ -114,7 +114,7 @@ internal sealed class ExpenseReviewService(
 
     public async Task<IReadOnlyList<ExpenseReportDto>> GetCoordinatorQueueAsync(CancellationToken ct = default)
     {
-        if (await expenseCaller.GetUserIdAsync(ct) is not { } coordinatorUserId) return [];
+        if (expenseCaller.UserId is not { } coordinatorUserId) return [];
         var categoryIds = await GetCoordinatorCategoryIdsAsync(ct);
         var managedGrantIds = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, coordinatorUserId, ct);
 

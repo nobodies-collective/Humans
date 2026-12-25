@@ -24,7 +24,7 @@ public class UsersDebugControllerTests
         Guid id, string displayName, bool hasProfile, bool hasTicket)
     {
         if (hasTicket)
-            _ticketRows.Add(new(id, Guid.NewGuid(), 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null));
+            _ticketRows.Add(new(id, Guid.NewGuid(), ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null));
 
         return new UserInfo(
             id, displayName, "en", Instant.FromUtc(2026, 1, 1, 0, 0),

@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Notifications.Data;
 using Humans.Base.Extensions;
 using Humans.Gdpr.Contracts;
@@ -11,7 +12,7 @@ internal sealed class NotificationInboxService(
     INotificationRepository repo,
     NotificationSourceRegistry sources,
     IClock clock,
-    NotificationsCaller caller,
+    ICurrentUserContext caller,
     NotificationMeterProvider provider) : INotificationInboxService, IUserDataContributor
 {
     internal const string Notifications = "Notifications";
@@ -19,7 +20,7 @@ internal sealed class NotificationInboxService(
 
     public async Task<NotificationInboxResult> GetInboxAsync(CancellationToken ct = default, bool badgeOnly = false)
     {
-        if (await caller.GetUserIdAsync(ct) is not { } viewer)
+        if (caller.UserId is not { } viewer)
             return new([], [], [], false);
 
         var deliveries = await GetDeliveriesAsync(viewer, ct);
@@ -77,7 +78,7 @@ internal sealed class NotificationInboxService(
     private async Task<(bool Accepted, string? Url)> AcknowledgeAsync(
         IReadOnlyList<Guid> ids, bool follow, CancellationToken ct)
     {
-        if (ids.Count == 0 || ids.Contains(Guid.Empty) || await caller.GetUserIdAsync(ct) is not { } viewer)
+        if (ids.Count == 0 || ids.Contains(Guid.Empty) || caller.UserId is not { } viewer)
             return (false, null);
 
         var delivered = await GetDeliveriesAsync(viewer, ct);

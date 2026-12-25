@@ -38,15 +38,17 @@ internal sealed class LegalNameService(
     public Task<IReadOnlyList<LegalNameRequest>> GetRequestsAsync(CancellationToken ct = default) =>
         repo.GetLegalNameRequestsAsync(ct);
 
-    /// <summary>Replaces the caller's earlier request. False when their name isn't locked, so they can just edit it.</summary>
-    public async Task<bool> RequestChangeAsync(string firstName, string lastName, CancellationToken ct = default)
+    /// <summary>Replaces the caller's earlier request. Refused without an error key when their name isn't locked, so they can just edit it.</summary>
+    public async Task<ProfileEditResult> RequestChangeAsync(string firstName, string lastName, CancellationToken ct = default)
     {
-        var userId = await usersCaller.RequireUserIdAsync(ct);
+        var userId = usersCaller.RequireUserId();
         if (await users.GetUserInfoAsync(userId, ct) is not { IsTombstone: false } person || !await IsLockedAsync(person, ct))
-            return false;
+            return new(false);
+        if (CheckLength(person, firstName, lastName) is { } tooShort)
+            return tooShort;
 
-        await SaveRequestAsync(userId, firstName, lastName, ct);
-        return true;
+        await SaveRequestAsync(person.Id, firstName, lastName, ct);
+        return new(true);
     }
 
     /// <summary>Unchecked: the demo story calls it for accounts nobody cleared.</summary>
@@ -125,8 +127,21 @@ internal sealed class LegalNameService(
     }
 
     internal static bool IsName(UserInfo person, string? firstName, string? lastName) =>
-        string.Equals(person.FirstName?.Trim(), firstName?.Trim(), StringComparison.Ordinal)
-        && string.Equals(person.LastName?.Trim(), lastName?.Trim(), StringComparison.Ordinal);
+        IsSame(person.FirstName, firstName) && IsSame(person.LastName, lastName);
+
+    /// <summary>
+    /// The refusal for a new name that is too short, or null. Only a new name is judged: someone who already has an
+    /// initial can still save the rest of the profile.
+    /// </summary>
+    internal static ProfileEditResult? CheckLength(UserInfo person, string? firstName, string? lastName) =>
+        !IsSame(person.FirstName, firstName) && LegalNameRule.IsTooShort(firstName)
+            ? new(false, LegalNameRule.TooShortErrorKey, nameof(ProfileSaveRequest.FirstName), "Users_Profile_LegalFirstNames")
+        : !IsSame(person.LastName, lastName) && LegalNameRule.IsTooShort(lastName)
+            ? new(false, LegalNameRule.TooShortErrorKey, nameof(ProfileSaveRequest.LastName), "Users_Profile_LegalLastNames")
+        : null;
+
+    private static bool IsSame(string? stored, string? name) =>
+        string.Equals(stored?.Trim(), name?.Trim(), StringComparison.Ordinal);
 
     // Never quotes a name: audit rows outlive an erasure.
     private Task AuditAsync(AuditActionDefinition action, Guid userId, string text, Guid actorId) =>

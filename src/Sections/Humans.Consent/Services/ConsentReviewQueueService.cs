@@ -9,6 +9,8 @@ internal sealed class ConsentReviewQueueService(
     IConsentService consentService,
     ConsentReviewService consentWrite,
     ConsentCaller consentCaller,
+    HoldListService holdList,
+    NameCheckService nameCheck,
     ILogger<ConsentReviewQueueService> logger) : IConsentReviewQueueService
 {
     public async Task<ReviewQueueData> GetReviewQueueAsync(CancellationToken ct = default)
@@ -27,7 +29,46 @@ internal sealed class ConsentReviewQueueService(
             consentProgress[userId] = await consentService.GetConsentProgressAsync(userId, ct);
         }
 
-        return new ReviewQueueData(pending, flagged, consentProgress);
+        var marks = await GetNameMarksAsync([.. flagged, .. pending], ct);
+
+        return new ReviewQueueData(SuspiciousFirst(pending), SuspiciousFirst(flagged), consentProgress, marks);
+
+        List<UserInfo> SuspiciousFirst(List<UserInfo> rows) =>
+            [.. rows.OrderBy(u => marks.GetValueOrDefault(u.Id)?.Concern switch { null => 2, NameConcern.AiHint => 1, _ => 0 })];
+    }
+
+    /// <summary>The fixed rules first; the model's hint only where they are silent.</summary>
+    private async Task<Dictionary<Guid, NameMark>> GetNameMarksAsync(
+        IReadOnlyCollection<UserInfo> people, CancellationToken ct)
+    {
+        var screen = await holdList.GetScreenAsync(ct);
+        var reasons = await nameCheck.GetReasonsAsync(people, ct);
+        var marks = new Dictionary<Guid, NameMark>();
+        foreach (var person in people)
+        {
+            if (screen.Check(person.FirstName, person.LastName) is { } concern)
+                marks[person.Id] = new NameMark(concern);
+            else if (reasons.TryGetValue(person.Id, out var reason))
+                marks[person.Id] = new NameMark(NameConcern.AiHint, reason);
+        }
+        return marks;
+    }
+
+    public async Task<IReadOnlyList<NameCheckRow>> GetNameCheckAsync(CancellationToken ct = default)
+    {
+        var reviews = await consentService.GetConsentReviewsAsync(ct);
+        var people = (await userService.GetAllUserInfosAsync(ct)).Where(u => u.IsActive && !u.IsFake).ToList();
+        var marks = await GetNameMarksAsync(people, ct);
+
+        return
+        [
+            .. people
+                .Where(u => marks.ContainsKey(u.Id))
+                .Select(u => new NameCheckRow(u.Id, u.FullName, marks[u.Id],
+                    reviews.GetValueOrDefault(u.Id)?.Status, u.Profile!.CreatedAt))
+                .OrderBy(r => r.Mark.Concern)
+                .ThenByDescending(r => r.JoinedAt),
+        ];
     }
 
     // Bulk clear's eligibility is defined as "a row in the queue", so it partitions here too and the two can't
@@ -68,7 +109,8 @@ internal sealed class ConsentReviewQueueService(
                 info.LastName,
                 review.Status,
                 review.Notes,
-                profile.CreatedAt),
+                profile.CreatedAt,
+                (await GetNameMarksAsync([info], ct)).GetValueOrDefault(info.Id)),
             progress.SignedCount,
             progress.RequiredCount);
     }

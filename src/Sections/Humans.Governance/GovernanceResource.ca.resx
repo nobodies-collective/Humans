@@ -362,12 +362,6 @@
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Tancada {0}</value>
   </data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve">
-    <value>Ets al cens oficial.</value>
-  </data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve">
-    <value>Ets al cens indicatiu.</value>
-  </data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve">
     <value>No ets al cens</value>
   </data>
@@ -394,9 +388,6 @@
   </data>
   <data name="Governance_Votes_TranslationNotice" xml:space="preserve">
     <value>Això es mostra traduït. El text en {0} és la versió vinculant.</value>
-  </data>
-  <data name="Governance_Votes_YourBallotHeading" xml:space="preserve">
-    <value>Emet el teu vot</value>
   </data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve">
     <value>Sí</value>
@@ -428,9 +419,6 @@
   <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>No hi ha candidatures en aquesta elecció. La junta directiva les afegeix abans d'obrir la votació.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Sense ordenar</value>
-  </data>
-  <data name="Governance_Votes_Submit" xml:space="preserve">
-    <value>Envia el vot</value>
   </data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve">
     <value>Aquesta votació elegeix 1 persona.</value>

@@ -253,19 +253,21 @@ internal sealed class ProfileController(
     public async Task<IActionResult> LegalName(
         [Bind(nameof(LegalNameChangeViewModel.FirstName), nameof(LegalNameChangeViewModel.LastName))] LegalNameChangeViewModel model)
     {
-        if (!ModelState.IsValid)
+        if (ModelState.IsValid)
         {
-            var info = await GetCurrentUserInfoAsync();
-            if (info is null)
-                return NotFound();
-            model.CurrentName = info.FullName;
-            return View(model);
+            var result = await legalNames.RequestChangeAsync(model.FirstName, model.LastName);
+            if (result.Succeeded)
+                return RedirectToAction(nameof(LegalName));
+            if (result.ErrorKey is null)
+                return RedirectToAction(nameof(Edit));
+            ModelState.AddModelError(result.ErrorField!, sharedLocalizer[result.ErrorKey].Value);
         }
 
-        if (!await legalNames.RequestChangeAsync(model.FirstName, model.LastName))
-            return RedirectToAction(nameof(Edit));
-
-        return RedirectToAction(nameof(LegalName));
+        var info = await GetCurrentUserInfoAsync();
+        if (info is null)
+            return NotFound();
+        model.CurrentName = info.FullName;
+        return View(model);
     }
 
     // GDPR Art. 9 data: owner-only here; anyone else goes through ProfileViewController.RevealMedical.

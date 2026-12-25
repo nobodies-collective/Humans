@@ -57,7 +57,7 @@ public sealed class EventServiceTests
         ActAsManager(Guid.NewGuid());
     }
 
-    private EventsCaller NewCaller() => new(_caller, _roles, _userService);
+    private EventsCaller NewCaller() => new(_caller, _roles);
 
     private void ActAsManager(Guid userId)
     {
@@ -288,28 +288,24 @@ public sealed class EventServiceTests
         _audit.ReceivedCalls().Should().ContainSingle();
     }
 
-    [HumansTheory]
-    [InlineData(2026)]
-    [InlineData(2027)]
-    public async Task GuideExports_UseCampSeasonForConfiguredEvent(int otherYear)
+    [HumansFact]
+    public async Task GuideExports_UseCampSeasonForConfiguredEvent()
     {
         var burn = BurnFixtures.Burn();
         _repo.Settings = new EventGuideSettings { Id = Guid.NewGuid(), EventSettingsId = burn.Id, MaxPrintSlots = 20 };
         _burnSettings.GetEventSettingsByIdAsync(burn.Id).Returns(burn);
         var campId = Guid.NewGuid();
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Guide Camp", "", "en", [],
+            Guid.NewGuid(), campId, null, "Guide Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         { EventSettingsId = burn.Id };
         var otherSeason = season with
         {
             Id = Guid.NewGuid(),
-            Year = otherYear,
             Name = "Other Event Camp",
             EventSettingsId = Guid.NewGuid(),
         };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [otherSeason, season]);
-        _camps.GetCampsForYearAsync(2026).Returns([camp]);
         _camps.GetCampsForEventAsync(burn.Id).Returns([camp with { Seasons = [season] }]);
         _repo.Events.Add(new Event
         {
@@ -332,7 +328,6 @@ public sealed class EventServiceTests
         model.DayGroups.SelectMany(d => d.Entries).Should().ContainSingle()
             .Which.CampOrVenueName.Should().Be("Guide Camp");
         await _camps.Received(2).GetCampsForEventAsync(burn.Id);
-        await _camps.DidNotReceive().GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]

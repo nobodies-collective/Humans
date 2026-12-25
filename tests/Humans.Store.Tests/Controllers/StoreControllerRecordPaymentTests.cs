@@ -56,7 +56,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         Id = Guid.NewGuid(),
         CampSeasonId = Guid.NewGuid(),
-        Year = 2026,
+        EventSettingsId = StoreTestEvents.Active.Id,
         State = OrderState.Open,
         Lines = [],
         Payments = [],
@@ -65,9 +65,9 @@ public sealed class StoreControllerRecordPaymentTests
     private StoreController BuildController(string role)
     {
         var settings = Substitute.For<ISettingsService>();
-        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        var storeBurn = StoreTestEvents.Active;
         settings.GetActiveEventSettings().Returns(storeBurn);
-        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn, StoreTestEvents.LastYear]);
         var camps = Substitute.For<ICampService>();
         camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
         var teams = Substitute.For<ITeamService>();
@@ -229,8 +229,8 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(RoleNames.Admin);
         Product[] products = [
-            new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Tent" },
-            new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Blanket" },
+            new Product { Id = Guid.NewGuid(), EventSettingsId = StoreTestEvents.Active.Id, Name = "Tent" },
+            new Product { Id = Guid.NewGuid(), EventSettingsId = StoreTestEvents.Active.Id, Name = "Blanket" },
         ];
         _repo.GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns(products);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns(products);

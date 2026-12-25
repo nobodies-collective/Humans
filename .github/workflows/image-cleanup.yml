@@ -1,0 +1,56 @@
+name: Image Cleanup
+
+# Deletes the preview images of closed pull requests. An image is deleted only when every tag
+# on it is pr-<N>-<run>-<attempt> for a PR that is not open; sha-* and untagged are never touched.
+# A manual run lists what it would delete unless dry_run is unticked.
+# Repos without vars.PREVIEW_SETUP_RUNS_ON build no preview images and skip.
+on:
+  schedule:
+    - cron: '45 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List only, delete nothing.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Delete Closed PR Images
+    if: ${{ vars.PREVIEW_SETUP_RUNS_ON != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      pull-requests: read
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pkg = { org: owner, package_type: 'container', package_name: repo.toLowerCase() };
+            // Images first, then open PRs: a PR opened in between cannot own a listed image.
+            const versions = await github.paginate(
+              github.rest.packages.getAllPackageVersionsForPackageOwnedByOrg, { ...pkg, per_page: 100 });
+            const open = new Set((await github.paginate(
+              github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 })).map(p => p.number));
+            const tagsOf = v => v.metadata?.container?.tags ?? [];
+            const closed = tag => {
+              const m = /^pr-([0-9]+)-[0-9]+-[0-9]+$/.exec(tag);
+              return m !== null && !open.has(Number(m[1]));
+            };
+            const dead = versions.filter(v => tagsOf(v).length > 0 && tagsOf(v).every(closed));
+            const dryRun = process.env.DRY_RUN === 'true';
+            for (const v of dead) {
+              if (!dryRun) await github.rest.packages.deletePackageVersionForOrg({ ...pkg, package_version_id: v.id });
+              core.info(`${dryRun ? 'Would delete' : 'Deleted'} ${tagsOf(v).join(', ')}`);
+            }
+            core.info(`${dead.length} of ${versions.length} versions belong to closed PRs${dryRun ? ' (dry run)' : ''}.`);

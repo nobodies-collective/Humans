@@ -640,4 +640,34 @@
   <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
     <value>No es mostra aquí: resguards de les entrades de la persona indicada, amb la seva data d’Early Entry. No mostra res si no té entrades. Fa servir la targeta {0} de dalt i apareix a la pàgina d’inici.</value>
   </data>
+  <data name="Tickets_Forecast_Title" xml:space="preserve">
+    <value>Previsió d’assistència</value>
+  </data>
+  <data name="Tickets_Forecast_Expected" xml:space="preserve">
+    <value>Persones esperades</value>
+  </data>
+  <data name="Tickets_Forecast_AsOf" xml:space="preserve">
+    <value>A data de {0}</value>
+  </data>
+  <data name="Tickets_Forecast_GatesOpen" xml:space="preserve">
+    <value>Obertura de portes</value>
+  </data>
+  <data name="Tickets_Forecast_Sold" xml:space="preserve">
+    <value>Entrades venudes</value>
+  </data>
+  <data name="Tickets_Forecast_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Tickets_Forecast_Explain" xml:space="preserve">
+    <value>La franja ombrejada indica quantes persones esperem a l’esdeveniment. Comença ampla i s’estreny a mesura que es venen entrades i s’acosta l’esdeveniment, de manera que vendre poques entrades al principi diu poc sobre la xifra final.</value>
+  </data>
+  <data name="Tickets_Forecast_ByHand" xml:space="preserve">
+    <value>Alguns dies l’equip d’entrades va fixar la franja a mà.</value>
+  </data>
+  <data name="Tickets_Forecast_ByDay" xml:space="preserve">
+    <value>Xifres per dia</value>
+  </data>
+  <data name="Tickets_Forecast_NoDays" xml:space="preserve">
+    <value>El primer dia s’afegeix la nit després d’obrir la venda d’entrades.</value>
+  </data>
 </root>

@@ -362,12 +362,6 @@
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Gesloten op {0}</value>
   </data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve">
-    <value>Je staat op de officiële kiezerslijst.</value>
-  </data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve">
-    <value>Je staat op de indicatieve kiezerslijst.</value>
-  </data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve">
     <value>Niet op de kiezerslijst</value>
   </data>
@@ -394,9 +388,6 @@
   </data>
   <data name="Governance_Votes_TranslationNotice" xml:space="preserve">
     <value>Dit wordt weergegeven als vertaling. De tekst in het {0} is de bindende versie.</value>
-  </data>
-  <data name="Governance_Votes_YourBallotHeading" xml:space="preserve">
-    <value>Breng je stem uit</value>
   </data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve">
     <value>Ja</value>
@@ -428,9 +419,6 @@
   <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>Geen kandidaten bij deze verkiezing. Het bestuur voegt ze toe voordat de stemming opent.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Niet gerangschikt</value>
-  </data>
-  <data name="Governance_Votes_Submit" xml:space="preserve">
-    <value>Stembiljet indienen</value>
   </data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve">
     <value>Deze stemming kiest 1 persoon.</value>

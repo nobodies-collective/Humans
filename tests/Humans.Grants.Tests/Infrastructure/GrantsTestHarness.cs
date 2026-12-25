@@ -75,7 +75,7 @@ public abstract class GrantsTestHarness : IDisposable
         else _admins.Remove(userId);
     }
 
-    private protected GrantsCaller NewCaller() => new(Caller, Users, Roles);
+    private protected GrantsCaller NewCaller() => new(Caller, Roles);
 
     /// <summary>The service over the real repository and the substitutes above.</summary>
     private protected GrantService NewService() => new(
@@ -120,7 +120,6 @@ public abstract class GrantsTestHarness : IDisposable
             Id = Guid.NewGuid(),
             Name = name,
             Entitles = "a ticket at the build-crew price",
-            Year = 2027,
             EventSettingsId = Event2027.Id,
             IssuedBy = issuedBy,
             SourceKey = issuedBy == GrantIssuer.Source ? sourceKey ?? "low-income" : null,
