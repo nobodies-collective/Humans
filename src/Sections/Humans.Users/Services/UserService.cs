@@ -363,6 +363,7 @@ internal sealed class UserService(
             user.PreferredLanguage,
             user.HighContrast,
             ContactSource = user.ContactSource?.ToString(),
+            user.ExternalSourceId,
             State = user.State.ToString(),
             DeletionRequestedAt = user.DeletionRequestedAt.ToIso8601(),
             DeletionScheduledFor = user.DeletionScheduledFor.ToIso8601(),

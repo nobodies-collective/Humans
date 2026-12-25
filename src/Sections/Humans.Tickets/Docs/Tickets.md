@@ -128,7 +128,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Every five minutes** open orders are checked with their platform; **every evening** resale refunds go out; **every night** money is reconciled and platform data past the post-event hold is erased.
 - **Settings, refunds, voids, renames, overrides, resale changes, companion decisions, resends, downloads, imports and the gate password** each write an audit entry.
 - **A gate admission** marks the holder as attended and shows "Onsite since" to them and to people who may read tickets.
-- **A data export** holds the member's orders, tickets, offers, companion requests and participation. It never tells one holder who paid.
+- **A data export** holds the member's orders, tickets, offers, companion requests, old transfers and participation. It never tells one holder who paid, or one side of a transfer who the other was.
 - **An account merge** moves everything to the surviving account; when both have participation for an event, attended wins over ticketed, and that over not coming.
 
 ## Architecture

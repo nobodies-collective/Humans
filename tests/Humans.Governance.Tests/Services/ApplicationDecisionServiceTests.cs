@@ -1842,6 +1842,31 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             .Which.GetProperty("DecisionNote").GetString().Should().Be("Not yet");
     }
 
+    [HumansFact]
+    public async Task ContributeForIdentityChainAsync_BoardMember_ExportsVotesWithoutNotes()
+    {
+        var member = Guid.NewGuid();
+        var archived = Guid.NewGuid();
+        var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        var other = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        await _governanceDb.BoardVotes.AddRangeAsync(
+            VoteBy(member, application, VoteChoice.No, hour: 10), VoteBy(archived, other, VoteChoice.Maybe, hour: 11),
+            VoteBy(Guid.NewGuid(), application, VoteChoice.Yay, hour: 12));
+        await SaveAllAsync();
+
+        var slices = await _service.ContributeForIdentityChainAsync(member, [member, archived], CancellationToken.None);
+
+        // The note is about the applicant, and which application it was says who that is.
+        JsonSerializer.Serialize(slices.Should().ContainSingle().Subject).Should().Be(
+            """{"SectionName":"BoardVotes","Data":[{"Vote":"No","VotedAt":"2026-10-02T10:00:00Z","UpdatedAt":null},{"Vote":"Maybe","VotedAt":"2026-10-02T11:00:00Z","UpdatedAt":null}]}""");
+
+        static BoardVote VoteBy(Guid voterId, MemberApplication on, VoteChoice vote, int hour) => new()
+        {
+            Id = Guid.NewGuid(), ApplicationId = on.Id, BoardMemberUserId = voterId, Vote = vote,
+            Note = "About the applicant", VotedAt = Instant.FromUtc(2026, 10, 2, hour, 0),
+        };
+    }
+
     private async Task<MemberApplication> SeedSubmittedApplicationAsync(
         Guid userId,
         MembershipTier tier = MembershipTier.Colaborador)
