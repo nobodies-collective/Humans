@@ -2341,11 +2341,14 @@ internal sealed partial class TicketCheckoutService(
         if (refundMinor > 0)
         {
             if (await FindRefundAsync(ticket.OrderId, refundId, ct) is { } earlier
-                && (earlier.State == RefundState.Failed || earlier.AmountMinor != refundMinor))
+                && earlier.AmountMinor != refundMinor)
                 return new($"{AlreadyAsked(earlier).Refusal} Nothing was voided.");
             var (refunded, _) = await RefundCoreAsync(ticket.OrderId, refundMinor, $"Ticket {ticket.Barcode} voided: {why}", actorUserId, ct, refundId);
             if (!refunded.Succeeded)
                 return new($"{refunded.Refusal} Nothing was voided.");
+            // A repeated form finds its earlier refund, which may be declined, also only just now.
+            if (await FindRefundAsync(ticket.OrderId, refundId, ct) is { State: RefundState.Failed } declined)
+                return new($"{AlreadyAsked(declined).Refusal} Nothing was voided.");
         }
 
         var dependents = await VoidWithDependentsAsync(ticket, offer, why, actorUserId,

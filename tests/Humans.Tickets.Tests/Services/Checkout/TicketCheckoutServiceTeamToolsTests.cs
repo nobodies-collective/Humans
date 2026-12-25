@@ -54,6 +54,30 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     }
 
     [HumansFact]
+    public async Task Void_RepeatDeclinedOnResend_KeepsTicket()
+    {
+        var adult = await PaidAdultAsync();
+        var form = Guid.NewGuid();
+        await _repo.AddRefundAsync(new TicketCheckoutRefund
+        {
+            Id = form,
+            OrderId = adult.OrderId,
+            AmountMinor = 5000,
+            Reason = "Never answered",
+            State = RefundState.Pending,
+            CreatedAt = Now,
+        });
+        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new RefundResult(RefundState.Failed, null, "card expired"));
+
+        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Double charged", 5000, form)).Refusal
+            .Should().EndWith("Nothing was voided.");
+
+        adult.State.Should().Be(TicketCheckoutTicketState.Valid);
+        await _platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.RefundId == form), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task Void_NoRefund_SaysNoMoneyBack()
     {
         var adult = await PaidAdultAsync();
