@@ -184,7 +184,7 @@
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Choisissez un lieu actif. Le lieu sélectionné n’est plus disponible.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Événements</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>Une ligne de résultat de recherche d’événements ({0}), identifiée par l’ID de l’événement. Events crée le lien {1}, car il n’existe pas de page par événement. Les appelants, dont cette galerie et {2}, vérifient {3} ; le composant ne vérifie pas lui-même cette fonction. N’affiche rien si l’ID ne correspond pas à un événement approuvé.</value>
+    <value>Une ligne de résultat de recherche d’événements ({0}), identifiée par l’ID de l’événement. Events crée le lien {1}, car il n’existe pas de page par événement. Les appelants, dont cette galerie et {2}, vérifient {3} ; le composant ne vérifie pas lui-même cette fonction. Events Admin et Admin voient aussi les événements non approuvés, avec leur statut.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>L’événement approuvé trouvé.</value>

@@ -71,6 +71,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                 var camp = await repo.GetByIdAsync(ci.Arg<Guid>(), ci.Arg<CancellationToken>());
                 return camp is null ? null : ProjectCampInfo(camp);
             });
+        _innerSubstitute.SearchHiddenAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
         _innerSubstitute.GetAllCampsAsync(Arg.Any<CancellationToken>())
             .Returns(async ci => [.. (await repo.GetAllAsync(ci.Arg<CancellationToken>())).Select(ProjectCampInfo)]);
         var services = new ServiceCollection();
@@ -477,8 +478,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
     [InlineData(CampSeasonStatus.Withdrawn)]
     public async Task SearchAsync_TextQuery_ExcludesNonPublicSeasonStatuses(CampSeasonStatus status)
     {
-        // The privacy guarantee covers by-GUID lookups only: text queries still see
-        // Active/Full alone.
         await SeedSettingsAsync(openSeasons: [2026]);
         await SeedCampWithSeasonAsync(year: 2026, status);
 
@@ -486,6 +485,19 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             "test camp", int.MaxValue);
 
         results.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task SearchAsync_HiddenHits_RankAmongPublic()
+    {
+        await SeedSettingsAsync(openSeasons: [2026]);
+        var (camp, _) = await SeedCampWithSeasonAsync(year: 2026); // season "Test Camp", Active
+        var hidden = new CampSearchHit(Guid.NewGuid(), "Test", StringSearchExtensions.ExactNameScore);
+        _innerSubstitute.SearchHiddenAsync("test", Arg.Any<CancellationToken>()).Returns([hidden]);
+
+        var results = await _service.SearchAsync(" test ", int.MaxValue);
+
+        results.Select(hit => hit.CampId).Should().Equal(hidden.CampId, camp.Id);
     }
 
     [HumansFact]

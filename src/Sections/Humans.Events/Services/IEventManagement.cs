@@ -89,6 +89,11 @@ internal interface IEventManagement : IEventService
 
     Task<Dictionary<EventStatus, int>> GetEventStatusCountsAsync(CancellationToken ct = default);
     Task<IReadOnlyList<EventInfo>> GetEventsByStatusAsync(EventStatus status, CancellationToken ct = default);
+    /// <summary>
+    /// The guide event's submitted but not approved events that match, by id too, for an Events Admin or Admin caller;
+    /// nothing for anyone else. Drafts stay with their author.
+    /// </summary>
+    Task<IReadOnlyList<EventSearchHit>> SearchUnapprovedAsync(string query, CancellationToken ct = default);
     Task<EventInfo?> GetEventForModerationAsync(Guid eventId, CancellationToken ct = default);
     // Also emails the submitter the outcome; a null submitterEditUrl opts out. Refuses when a reason is missing or
     // the event is not pending.

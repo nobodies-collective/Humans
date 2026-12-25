@@ -1,23 +1,25 @@
-using Humans.Events.Contracts;
+using Humans.Events.Domain;
+using Humans.Events.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Events.ViewComponents;
 
-/// <summary>
-/// Public: Razor's discovery only sees public view components; an internal one ships as inert markup. No
-/// <c>Features:Events</c> check of its own: callers gate on the flag.
-/// </summary>
-public sealed class EventsSearchResultViewComponent(IEventService events) : ViewComponent
+/// <summary>No <c>Features:Events</c> check of its own: callers gate on the flag.</summary>
+internal sealed class EventsSearchResultViewComponent(IEventManagement events) : ViewComponent
 {
-    /// <summary>Nothing when the event no longer resolves as approved.</summary>
+    /// <summary>
+    /// Nothing when the event no longer resolves. The view shows an unapproved one to Events Admin and Admin only.
+    /// </summary>
     public async Task<IViewComponentResult> InvokeAsync(Guid key)
     {
         // O(1) on the approved-only cache: no query, and no per-row scan either.
-        var match = await events.GetApprovedEventByIdAsync(key);
-        return match is null
-            ? Content(string.Empty)
-            : View(new EventsSearchResultViewModel(match.Title, match.CategoryName));
+        if (await events.GetApprovedEventByIdAsync(key) is { } approved)
+            return View(new EventsSearchResultViewModel(approved.Title, approved.CategoryName));
+
+        return await events.GetEventForModerationAsync(key) is { } unapproved
+            ? View("Unapproved", new EventsSearchResultViewModel(unapproved.Title, unapproved.CategoryName, unapproved.Status))
+            : Content(string.Empty);
     }
 }
 
-internal sealed record EventsSearchResultViewModel(string Title, string CategoryName);
+internal sealed record EventsSearchResultViewModel(string Title, string CategoryName, EventStatus Status = EventStatus.Approved);

@@ -15,6 +15,7 @@ using Humans.Shifts.Data;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NSubstitute;
+using Xunit;
 using Humans.Permissions.Contracts;
 using Humans.Base.Authorization;
 using Humans.Users.Contracts;
@@ -792,7 +793,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var exact = new Rota { Id = Guid.NewGuid(), Name = "Kitchen" };
         var candidates = new[] { new Rota { Id = Guid.NewGuid(), Name = "A Kitchen" }, exact };
         var repo = Substitute.For<IShiftManagementRepository>();
-        repo.SearchVolunteerVisibleRotasAsync("Kitchen", settings.Id, Arg.Any<CancellationToken>())
+        repo.SearchRotasAsync("Kitchen", settings.Id, Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(candidates);
         var service = new ShiftManagementService(repo, AuditLog,
             TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
@@ -802,6 +803,27 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var results = await service.SearchAsync("Kitchen", 1);
 
         results.Should().ContainSingle().Which.RotaId.Should().Be(exact.Id);
+    }
+
+    [HumansTheory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task SearchAsync_Caller_OnlyShiftAdminsSearchHidden(bool signedIn, bool isAdmin, bool includeHidden)
+    {
+        var (settings, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+        if (!signedIn) Caller.AsNobody();
+        var repo = Substitute.For<IShiftManagementRepository>();
+        repo.SearchRotasAsync("Kitchen", settings.Id, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
+        var service = new ShiftManagementService(repo, AuditLog,
+            TestShiftsCaller.Create(Caller, _permissions, () => isAdmin),
+            new ServiceLocatorBuilder().Build(), NewCalendarResolver(),
+            Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
+
+        await service.SearchAsync("Kitchen", int.MaxValue);
+
+        await repo.Received(1).SearchRotasAsync("Kitchen", settings.Id, includeHidden, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

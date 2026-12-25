@@ -493,8 +493,8 @@ internal sealed class ShiftManagementService(
         var settings = await calendarResolver.GetActiveAsync(cancellationToken);
         if (settings is null) return [];
 
-        var rotas = await repo.SearchVolunteerVisibleRotasAsync(
-            trimmed, settings.Id, cancellationToken);
+        var rotas = await repo.SearchRotasAsync(
+            trimmed, settings.Id, includeHidden: await shiftsCaller.IsShiftAdminAsync(cancellationToken), cancellationToken);
 
         return [.. rotas
             .Select(r => new RotaSearchHit(r.Id, r.Name, r.Name.NameMatchScore(trimmed)))

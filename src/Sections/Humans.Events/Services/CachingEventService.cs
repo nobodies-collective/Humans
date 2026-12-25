@@ -290,43 +290,40 @@ internal sealed class CachingEventService(
         view.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
         view.Description.Contains(q, StringComparison.OrdinalIgnoreCase);
 
-    // Served entirely from the cache: search must never hit the database.
+    // Approved events come from the cache; only an events admin's unapproved ones reach the database.
     public async Task<IReadOnlyList<EventSearchHit>> SearchAsync(
         string query, int max, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(query) || max <= 0)
             return [];
 
-        using var gate = await AcquireLoadedAsync(ct);
-
         var trimmed = query.Trim();
+        // Before the gate, so a database read never holds up the cached ones.
+        var unapproved = await SearchUnapprovedAsync(trimmed, ct);
+
+        using var gate = await AcquireLoadedAsync(ct);
 
         // A pasted GUID jumps straight to that event.
         if (Guid.TryParse(trimmed, out var id))
         {
             return _eventCache.TryGet(id, out var byId)
                 ? [new EventSearchHit(byId.Id, byId.Title, StringSearchExtensions.ExactNameScore)]
-                : [];
+                : unapproved;
         }
 
         return [.. _eventCache.Values
             .Where(e => MatchesQuery(e, trimmed))
-            .Select(e => new EventSearchHit(e.Id, e.Title, ScoreEventMatch(e, trimmed)))
+            .Select(e => new EventSearchHit(e.Id, e.Title, EventService.ScoreMatch(e.Title, e.Description, trimmed)))
+            // An event approved between the two reads is listed once, as approved.
+            .UnionBy(unapproved, hit => hit.EventId)
             .OrderByDescending(hit => hit.Score)
             .ThenBy(hit => hit.Title, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.EventId)
             .Take(max)];
     }
 
-    /// <summary>
-    /// Title: 100/80/60 (exact/prefix/contains). Description only: half that, so it ranks below every Title match
-    /// while description-only rows still order sensibly instead of tying.
-    /// </summary>
-    private static int ScoreEventMatch(ApprovedEventView view, string query)
-    {
-        var titleScore = view.Title.NameMatchScore(query);
-        return titleScore > 0 ? titleScore : view.Description.NameMatchScore(query) / 2;
-    }
+    public Task<IReadOnlyList<EventSearchHit>> SearchUnapprovedAsync(string query, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.SearchUnapprovedAsync(query, ct));
 
     public Task<HashSet<Guid>> GetFavouriteEventIdsAsync(Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetFavouriteEventIdsAsync(userId, ct));

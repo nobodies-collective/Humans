@@ -32,6 +32,12 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
     /// <summary>The live active event's id; null before one exists.</summary>
     Guid? GetActiveEventId();
 
+    /// <summary>
+    /// The active event's camps outside <see cref="CampSeasonInfo.IsPublic"/> whose season name matches, for a Camps
+    /// Admin or Admin caller; nothing for anyone else.
+    /// </summary>
+    Task<IReadOnlyList<CampSearchHit>> SearchHiddenAsync(string query, CancellationToken cancellationToken = default);
+
     /// <summary>Every camp with its full history, as <see cref="ICampService.GetCampByIdAsync"/> returns it.</summary>
     Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default);
 

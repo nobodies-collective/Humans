@@ -1,3 +1,4 @@
+using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
@@ -63,6 +64,58 @@ public sealed class EventServiceTests
     {
         _caller.AsUser(userId);
         _roles.HasActiveRoleAsync(userId, EventsRoles.EventsAdmin, Arg.Any<CancellationToken>()).Returns(true);
+    }
+
+    [HumansTheory]
+    [InlineData(EventsRoles.EventsAdmin, true)]
+    [InlineData(RoleNames.Admin, true)]
+    [InlineData("CampsAdmin", false)]
+    [InlineData(null, false)]
+    public async Task SearchUnapproved_Caller_OnlyEventsAdminsFindIt(string? role, bool found)
+    {
+        var pending = SeedUnapproved("Fire Circle", EventStatus.Pending);
+        ActAs(role);
+
+        var byTitle = await _service.SearchUnapprovedAsync("fire");
+        var byId = await _service.SearchUnapprovedAsync(pending.Id.ToString());
+
+        byTitle.Select(hit => hit.EventId).Should().Equal(found ? [pending.Id] : []);
+        byId.Select(hit => hit.EventId).Should().Equal(found ? [pending.Id] : []);
+    }
+
+    [HumansFact]
+    public async Task SearchUnapproved_SignedOut_FindsNothing()
+    {
+        SeedUnapproved("Fire Circle", EventStatus.Pending);
+        _caller.AsNobody();
+
+        (await _service.SearchUnapprovedAsync("fire")).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task SearchUnapproved_DraftOrApproved_LeavesItOut()
+    {
+        SeedUnapproved("Fire draft", EventStatus.Draft);
+        SeedUnapproved("Fire approved", EventStatus.Approved);
+        var rejected = SeedUnapproved("Fire rejected", EventStatus.Rejected);
+
+        (await _service.SearchUnapprovedAsync("fire")).Should().ContainSingle().Which.EventId.Should().Be(rejected.Id);
+    }
+
+    private Event SeedUnapproved(string title, EventStatus status)
+    {
+        var row = new Event { Id = Guid.NewGuid(), Title = title, Description = string.Empty, Status = status };
+        _repo.Events.Add(row);
+        return row;
+    }
+
+    private void ActAs(string? role)
+    {
+        var userId = Guid.NewGuid();
+        _caller.AsUser(userId);
+        _roles.IsUserAdminAsync(userId, Arg.Any<CancellationToken>()).Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
+        _roles.HasActiveRoleAsync(userId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => string.Equals(role, call.Arg<string>(), StringComparison.Ordinal));
     }
 
     [HumansTheory]
