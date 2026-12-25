@@ -214,12 +214,13 @@ else
     document.addEventListener('shown.bs.collapse', function (event) {
         event.target.closest('.modal.show')?.querySelector('form.show').querySelector('textarea, input:not([type=hidden]), [type=submit]').focus();
     });
-
-    Humans.initHumanSelectionList({
-        addId: 'pre-add-many', listId: 'pre-many-list',
-        instanceKey: 'many', fieldName: 'userIds',
-        submitId: 'pre-many-submit', countId: 'pre-many-count'
-    });
 })();
+</script>
+<script>
+Humans.initHumanSelectionList({
+    addId: 'pre-add-many', listId: 'pre-many-list',
+    instanceKey: 'many', fieldName: 'userIds',
+    submitId: 'pre-many-submit', countId: 'pre-many-count'
+});
 </script>
 }
