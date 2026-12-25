@@ -224,8 +224,9 @@ body.admin-shell.page-wide .admin-page {
 }
 
 /* What has no width of its own gets one, so it neither stretches a page nor collapses in it:
-   prose is capped at a reading width and a textarea is given that width. */
-body.admin-shell .admin-page :is(p, dd, .alert, .form-text) {
+   prose is capped at a reading width and a textarea is given that width. A dd in a .row keeps its
+   column's width: narrower, it lets the next label up beside it. */
+body.admin-shell .admin-page :is(p, :not(.row) > dd, .alert, .form-text) {
     max-width: 40rem;
 }
 
