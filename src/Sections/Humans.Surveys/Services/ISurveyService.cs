@@ -295,7 +295,13 @@ internal sealed record SurveyAdminSummary(
     string? MadeFor = null,
     bool CanRun = false,
     bool CanView = false,
-    bool ShareResults = false);
+    bool ShareResults = false,
+    int CompletedInvitationCount = 0)
+{
+    /// <summary>Completed invitations over sent ones: answers from outside the invited pool do not count.</summary>
+    public int ResponseRatePercent =>
+        InvitedCount > 0 ? (int)Math.Round(100.0 * CompletedInvitationCount / InvitedCount) : 0;
+}
 
 /// <summary>A work group the builder's "Made for" picker offers.</summary>
 internal sealed record SurveyMadeForChoice(Guid Id, string Name);

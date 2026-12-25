@@ -32,15 +32,36 @@ internal sealed class MembershipTierService(
     {
         var info = await users.GetUserInfoAsync(userId, ct);
         var row = await repo.GetAsync(info?.Id ?? userId, ct);
-        return row?.Tier ?? MembershipTier.Volunteer;
+        return row is null ? MembershipTier.Volunteer
+            : (await TiersInTermAsync([row], ct)).GetValueOrDefault(row.UserId, MembershipTier.Volunteer);
     }
 
     /// <summary>Every member whose tier is not Volunteer, keyed by user id.</summary>
     public async Task<IReadOnlyDictionary<Guid, MembershipTier>> GetMembershipTiersAsync(CancellationToken ct = default)
     {
-        return (await repo.GetAllAsync(ct))
-            .Where(r => r.Tier != MembershipTier.Volunteer)
-            .ToDictionary(r => r.UserId, r => r.Tier);
+        return await TiersInTermAsync(await repo.GetAllAsync(ct), ct);
+    }
+
+    /// <summary>
+    /// A lapsed term stops counting the day after it ends, whether or not the expiry job has run yet: the member reads
+    /// as the other tier they still hold, else is left out.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, MembershipTier>> TiersInTermAsync(
+        IReadOnlyCollection<MembershipTierRecord> rows, CancellationToken ct)
+    {
+        var today = clock.GetCurrentInstant().InUtc().Date;
+        var held = rows.Where(r => r.Tier != MembershipTier.Volunteer).ToLookup(r => r.ExpiresAt < today);
+        var tiers = held[false].ToDictionary(r => r.UserId, r => r.Tier);
+        foreach (var lapsed in held[true].GroupBy(r => r.Tier))
+        {
+            var others = await applications.GetOtherActiveTierAssignmentsAsync(lapsed.Key, today, ct);
+            foreach (var row in lapsed)
+            {
+                if (others.TryGetValue(row.UserId, out var other))
+                    tiers[row.UserId] = other;
+            }
+        }
+        return tiers;
     }
 
     public async Task<IReadOnlyList<(Guid UserId, MembershipTier NewTier)>> ExpireAsync(
@@ -51,9 +72,9 @@ internal sealed class MembershipTierService(
         var now = clock.GetCurrentInstant();
 
         var result = new List<(Guid UserId, MembershipTier NewTier)>();
-        foreach (var (userId, current) in await GetMembershipTiersAsync(ct))
+        foreach (var userId in (await repo.GetAllAsync(ct)).Where(r => r.Tier == tier).Select(r => r.UserId))
         {
-            if (current != tier || inTerm.Contains(userId))
+            if (inTerm.Contains(userId))
                 continue;
 
             var newTier = otherTierByUser.GetValueOrDefault(userId, MembershipTier.Volunteer);
