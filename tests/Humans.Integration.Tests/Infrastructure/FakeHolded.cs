@@ -35,11 +35,6 @@ internal sealed class FakeHolded(IClock clock) : HttpMessageHandler
     /// <summary>What goes wrong with a request such as <c>POST /api/v2/purchases/{id}/payments</c>; null lets it through.</summary>
     public Func<string, HoldedFault?>? Fault { get; set; }
 
-    public IReadOnlyList<HoldedContact> Contacts
-    {
-        get { lock (_gate) return [.. _contacts]; }
-    }
-
     public IReadOnlyList<HoldedPurchase> Purchases
     {
         get { lock (_gate) return [.. _purchases]; }
@@ -63,12 +58,6 @@ internal sealed class FakeHolded(IClock clock) : HttpMessageHandler
         var line = new HoldedBankLine(NextId("mov"), Today(clock), -amount, text);
         lock (_gate) _bankLines.Add(line);
         return line;
-    }
-
-    /// <summary>Money owed on an account that no purchase document explains, such as a loan.</summary>
-    public void Owe(int account, decimal amount)
-    {
-        lock (_gate) Post(Today(clock), "loan", "Loan", (BankLedgerAccount, amount, 0m), (account, 0m, amount));
     }
 
     /// <summary>The treasurer pays part of a document in Holded itself, dated the day before.</summary>
