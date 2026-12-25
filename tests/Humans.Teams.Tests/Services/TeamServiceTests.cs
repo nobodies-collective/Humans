@@ -705,9 +705,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var parent = SeedTeam("Department");
         var child = SeedTeam("SubTeam");
         child.ParentTeamId = parent.Id;
-        var member = SeedTeamMember(child.Id, user.Id, TeamMemberRole.Coordinator);
-        var roleDef = SeedTeamRoleDefinition(child.Id, isManagement: true);
-        SeedTeamRoleAssignment(roleDef.Id, member.Id);
+        SeedTeamMember(child.Id, user.Id, TeamMemberRole.Coordinator);
         await SaveAllAsync();
 
         var result = await _service.IsUserCoordinatorOfTeamAsync(child.Id, user.Id);
@@ -724,9 +722,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         childA.ParentTeamId = parent.Id;
         var childB = SeedTeam("SubTeamB");
         childB.ParentTeamId = parent.Id;
-        var member = SeedTeamMember(childA.Id, user.Id, TeamMemberRole.Coordinator);
-        var roleDef = SeedTeamRoleDefinition(childA.Id, isManagement: true);
-        SeedTeamRoleAssignment(roleDef.Id, member.Id);
+        SeedTeamMember(childA.Id, user.Id, TeamMemberRole.Coordinator);
         await SaveAllAsync();
 
         var result = await _service.IsUserCoordinatorOfTeamAsync(childB.Id, user.Id);
@@ -741,9 +737,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var parent = SeedTeam("Department");
         var child = SeedTeam("SubTeam");
         child.ParentTeamId = parent.Id;
-        var member = SeedTeamMember(child.Id, user.Id, TeamMemberRole.Coordinator);
-        var roleDef = SeedTeamRoleDefinition(child.Id, isManagement: true);
-        SeedTeamRoleAssignment(roleDef.Id, member.Id);
+        SeedTeamMember(child.Id, user.Id, TeamMemberRole.Coordinator);
         await SaveAllAsync();
 
         var result = await _service.IsUserCoordinatorOfTeamAsync(parent.Id, user.Id);
@@ -3229,13 +3223,11 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task LeaveTeamAsync_RemovesManagementAssignments_EndsCoordinatorStatus()
+    public async Task LeaveTeamAsync_Coordinator_EndsCoordinatorStatus()
     {
         var user = SeedUser();
         var team = SeedTeam("Operations");
-        var roleDefinition = SeedTeamRoleDefinition(team.Id, isManagement: true);
-        var member = SeedTeamMember(team.Id, user.Id, TeamMemberRole.Coordinator);
-        SeedTeamRoleAssignment(roleDefinition.Id, member.Id);
+        SeedTeamMember(team.Id, user.Id, TeamMemberRole.Coordinator);
         await SaveAllAsync();
 
         var result = await _service.As(_caller, user.Id).LeaveTeamAsync(team.Id);
@@ -3429,9 +3421,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Low income");
         var other = SeedTeam("Other");
         var alice = SeedUser(displayName: "Alice");
-        var member = SeedTeamMember(team.Id, alice.Id);
+        SeedTeamMember(team.Id, alice.Id);
         var otherMember = SeedTeamMember(other.Id, alice.Id);
-        SeedTeamRoleAssignment(SeedTeamRoleDefinition(team.Id, isManagement: false).Id, member.Id);
         TeamsDb.TeamJoinRequests.Add(new TeamJoinRequest
         {
             Id = Guid.NewGuid(),
@@ -3448,7 +3439,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await using var stored = await TeamsDbFactory.CreateDbContextAsync();
         (await stored.TeamMembers.Where(m => m.TeamId == team.Id).ToListAsync()).Should().BeEmpty();
         (await stored.TeamJoinRequests.Where(r => r.TeamId == team.Id).ToListAsync()).Should().BeEmpty();
-        (await stored.TeamRoleAssignments.ToListAsync()).Should().BeEmpty();
         (await stored.TeamMembers.SingleAsync(m => m.TeamId == other.Id)).Id.Should().Be(otherMember.Id);
         (await stored.Teams.FindAsync([team.Id])).Should().NotBeNull();
         await AuditLog.Received(1).LogAsync(
@@ -3467,37 +3457,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
         await using var stored = await TeamsDbFactory.CreateDbContextAsync();
         (await stored.TeamMembers.CountAsync(m => m.TeamId == team.Id)).Should().Be(1);
-    }
-
-    private TeamRoleDefinition SeedTeamRoleDefinition(Guid teamId, bool isManagement)
-    {
-        var definition = new TeamRoleDefinition
-        {
-            Id = Guid.NewGuid(),
-            TeamId = teamId,
-            Name = isManagement ? "Coordinator" : "Member Role",
-            IsManagement = isManagement,
-            SlotCount = 1,
-            SortOrder = 0,
-            CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant(),
-        };
-        TeamsDb.TeamRoleDefinitions.Add(definition);
-        return definition;
-    }
-
-    private void SeedTeamRoleAssignment(Guid roleDefinitionId, Guid teamMemberId)
-    {
-        var assignment = new TeamRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            TeamRoleDefinitionId = roleDefinitionId,
-            TeamMemberId = teamMemberId,
-            SlotIndex = 0,
-            AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = Guid.NewGuid(),
-        };
-        TeamsDb.TeamRoleAssignments.Add(assignment);
     }
 
     private static string Notice(string culture, string key, params object[] args)

@@ -218,6 +218,7 @@ internal static class TeamRolesHandover
     {
         // Until it has run, a deleted account can still look like a live one here.
         AfterHandover = "users.tombstone-state",
+        Before = new MigrationStep("Teams", "20261220210655_DropLegacyTeamRoles"),
         Retired = true,
     };
 }

@@ -114,7 +114,7 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 ## Architecture
 
 **Owning services:** `TeamService` (all team rules, behind `CachingTeamService`), `TeamPageService` (directory, team page, tree, My Teams, visibility), `SystemTeamSyncJob` (system teams), `TeamMessageOptionsProvider` (who may send as which team)
-**Owned tables:** `teams`, `team_members`, `team_join_requests`, `team_join_request_state_history`, `team_early_entry_grants`, and two waiting to be dropped: `team_role_definitions`, `team_role_assignments`
+**Owned tables:** `teams`, `team_members`, `team_join_requests`, `team_join_request_state_history`, `team_early_entry_grants`
 **Files:** `uploads/teams/{teamId}/`, the page images; no table lists them
 **Caching:** all teams and members in memory, cleared on every write. Pending requests and early-entry grants are read live.
 
@@ -136,7 +136,6 @@ What the code does on purpose, and a change could easily break:
 - **A deactivated team still claims its Google Group, with nobody in it.** That is what empties the group and keeps it empty.
 - **Early-entry grants never guess their event from a date.** Old grants without an event stay visible with a warning until someone picks one.
 - **Teams skips the group and files of the old Board, Asociados and Colaboradors teams.** Governance claims them, and two claims would stop the sync.
-- **The old role tables are still erased, exported and merged** until they are dropped.
 - **An inactive team keeps its address (slug).** The route words in `TeamService.ReservedTeamSlugs` can't be one.
 - **A message already queued is never offered for sending again**, even if its audit entry failed.
 

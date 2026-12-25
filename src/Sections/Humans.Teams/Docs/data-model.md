@@ -104,12 +104,6 @@ Every status a request had. Rows are only added.
 
 **Indexes:** TeamId; UserId
 
-## TeamRoleDefinition and TeamRoleAssignment
-
-**Tables:** `team_role_definitions`, `team_role_assignments`
-
-The old named roles, replaced by [Roles](../../Humans.Roles/Docs/data-model.md) and waiting to be dropped. No page reads or writes them.
-
 ## SystemTeamType
 
 | Value | Team id |

@@ -1000,6 +1000,22 @@ src/Sections/Humans.Store/Data/Migrations/20261211151321_DropStorePaymentMethod.
 # 2026-12-19, "Drop it, text is wrong".
 src/Sections/Humans.Budget/Data/Migrations/20261219204022_DropBudgetAuditLogs.cs:DropTable(name=budget_audit_logs)#1
 
+# Teams: the team_role_definitions and team_role_assignments tables (entities TeamRoleDefinition,
+# TeamRoleAssignment), Teams' old per-team role slots (name, description, slot count and priorities,
+# period, management flag) and who filled each slot (member, slot index, assigned at/by).
+# Evidence: Roles owns team roles now. The last writers that created rows, the old role pages' create
+# and assign path, went in nobodies-collective/Humans#1386 (243fd08de, 2026-12-20; pickaxe for
+# 'new TeamRoleAssignment' and 'new TeamRoleDefinition' ends there). nobodies-collective/Humans#1404
+# (71ac82071) retired the teams.move-roles backfill and every read fallback; both shipped in v0.9.0.
+# This PR removes what was left: GDPR export and erasure, account-merge re-pointing and member-leave
+# clean-up. The three handovers that read the tables name this migration as their Before: teams.move-roles
+# moves what is left, teams.remove-governance-body-roles and teams.remove-leftover-roles delete the rows
+# of system and closed teams, each with an audit entry. Down() recreates both tables empty.
+# Approval: production GET /api/backfills, read 2026-12-19: teams.move-roles pending 0, done true;
+# "Standing approval: a backfill reporting done" in memory/architecture/destructive-drops-need-approval.md.
+src/Sections/Humans.Teams/Data/Migrations/20261220210655_DropLegacyTeamRoles.cs:DropTable(name=team_role_assignments)#1
+src/Sections/Humans.Teams/Data/Migrations/20261220210655_DropLegacyTeamRoles.cs:DropTable(name=team_role_definitions)#1
+
 # City Planning: the RegistrationInfo column on city_settings, the Markdown text once shown at the top
 # of the barrio Register page, per event.
 # Evidence: no writer since peterdrier/Humans#2472 (63e5f735d, 2026-11-20) moved the text to Camps'

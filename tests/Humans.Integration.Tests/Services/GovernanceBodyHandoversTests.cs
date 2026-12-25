@@ -1,16 +1,21 @@
 using AwesomeAssertions;
 using Humans.Base.Constants;
+using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Integration.Tests.Infrastructure;
+using Humans.Teams.Data;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 using Xunit;
 
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// The three governance handovers against the real tables, run the way the Apply button runs them. Start-up runs the
-/// same statements on other deployments, where nobody sees them fail.
+/// The three governance handovers against the real tables. The button tests run them the way Apply does; the role
+/// clean-up, whose tables are gone at head, runs the way start-up runs it on a deployment still before the drop.
 /// </summary>
 public class GovernanceBodyHandoversTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
@@ -63,9 +68,14 @@ public class GovernanceBodyHandoversTests(HumansTestDatabase database) : Integra
     }
 
     [HumansFact(Timeout = 180000)]
-    public async Task RemoveRolesHandover_FilledSlot_DeletesRole()
+    public async Task StartingAsync_SchemaBeforeTheDrop_RemovesRolesFirst()
     {
-        TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+        var ct = TestContext.Current.CancellationToken;
+        using (var scope = Factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<TeamsDbContext>().GetService<IMigrator>()
+                .MigrateAsync(TeamsMigrationBeforeTheDrop, ct);
+        }
         await SeedBoardMemberAsync();
         await ExecuteAsync($"""
             INSERT INTO team_role_definitions ("Id", "TeamId", "Name", "Period", "Priorities", "SlotCount", "SortOrder",
@@ -75,21 +85,22 @@ public class GovernanceBodyHandoversTests(HumansTestDatabase database) : Integra
             SELECT gen_random_uuid(), '{Role}', m."Id", 0, now(), '{Member}' FROM team_members m WHERE m."UserId" = '{Member}';
             """);
 
-        (await ApplyAsync("teams.remove-governance-body-roles")).Should().Be(2, "one holder unassigned, one role deleted");
+        await Factory.Services.GetServices<IHostedService>().OfType<DatabaseMigrationHostedService>().Single()
+            .StartingAsync(ct);
 
-        (await ScalarAsync($"""SELECT count(*)::text FROM team_role_definitions WHERE "Id" = '{Role}'""")).Should().Be("0");
-        (await ScalarAsync($"""SELECT count(*)::text FROM team_role_assignments WHERE "TeamRoleDefinitionId" = '{Role}'"""))
-            .Should().Be("0");
         (await ScalarAsync($"""SELECT "Description" FROM audit_log_entries WHERE "Action" = 'TeamRoleUnassigned' AND "TargetId" = '{Member}'"""))
             .Should().Be("Unassigned from role 'President' in Board before the team was deleted");
-        (await ApplyAsync("teams.remove-governance-body-roles")).Should().Be(0);
+        (await ScalarAsync($"""SELECT "Description" FROM audit_log_entries WHERE "Action" = 'TeamRoleDefinitionDeleted' AND "SubjectId" = '{Role}'"""))
+            .Should().Be("Role definition 'President' deleted from team Board before the team was deleted");
+        (await ScalarAsync("SELECT coalesce(to_regclass('public.team_role_definitions'), to_regclass('public.team_role_assignments'))::text"))
+            .Should().BeNull();
     }
 
     private static readonly Guid Role = Guid.NewGuid();
+    private const string TeamsMigrationBeforeTheDrop = "20261110062805_ScopeTeamEarlyEntryToEvent";
 
     private Task SeedBoardMemberAsync() => ExecuteAsync($"""
         UPDATE teams SET "IsActive" = true WHERE "Id" = '{SystemTeamIds.Board}';
-        DELETE FROM team_role_definitions WHERE "TeamId" = '{SystemTeamIds.Board}';
         INSERT INTO team_members ("Id", "TeamId", "UserId", "Role", "JoinedAt")
         VALUES (gen_random_uuid(), '{SystemTeamIds.Board}', '{Member}', 'Member', now());
         """);
