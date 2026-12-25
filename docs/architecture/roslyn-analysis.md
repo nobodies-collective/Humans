@@ -29,11 +29,10 @@ the rule is **marker / existence** (a symbol must exist, an interface must be
 implemented) or **filesystem-aware** (rule depends on which directory a file
 lives in).
 
-The ratchet rules under `tests/Humans.Web.Tests/Architecture/Rules/` (they
-moved there when `Humans.Application.Tests` was dissolved into per-section test
-projects) and the boundary scans in `ServiceBoundaryArchitectureTests.cs` all
-fall outside the analyzer envelope and stay as tests. Tier 3 below lists them so
-they aren't re-proposed.
+The migration-drop ratchet under `tests/Humans.Web.Tests/Architecture/Rules/` and
+the marker scans in `ServiceBoundaryArchitectureTests.cs` fall outside the
+analyzer envelope and stay as tests. Tier 3 below lists them so they aren't
+re-proposed.
 
 **Don't scope a new analyzer by assembly name.** `src/Directory.Build.props`
 attaches the analyzer to every `src/` project and `tests/Directory.Build.props` to
@@ -81,10 +80,8 @@ The current architecture-test suite still contains several repeated one-off
 assertion families that are plausible analyzer candidates:
 
 - Application services should not inject forbidden infrastructure-ish
-  dependencies: `IMemoryCache`, store abstractions, `IServiceProvider`,
-  `UserManager`, or direct SDK clients. `IMemoryCache` is already covered by a
-  generalized arch test; promote it to an analyzer once the remaining
-  grandfather story is clear.
+  dependencies: store abstractions, `IServiceProvider`, `UserManager`, or direct
+  SDK clients. `IMemoryCache` shipped as `HUM0077`.
 - Repository sealing and placement — **retired as predicted, not re-proposed.**
   `IRepositoryImplementationsAreSealedRule` and
   `RepositoryImplementationsLiveInInfrastructureRule` were both scoped to the
@@ -261,15 +258,10 @@ have the supporting machinery. Each notes the missing piece.
   copy — the mapping has to be written fresh. Land it as a shared helper before
   writing the Include analyzer.
 
-- **`Display sort in repositories/services`** (HARD-ish rule, see
-  [`design-rules.md`, *Controllers, services and URLs*](design-rules.md#controllers-services-and-urls)).
-  Call-site is `OrderBy` / `OrderByDescending` inside a section's `Services/` or
-  `Data/` folder, but the rule has an inline
-  `// arch:db-sort-ok` opt-out comment. Comment-driven suppression is doable
-  in an analyzer (read trailing trivia on the invocation syntax) but it's a
-  new pattern for this project. **Needs:** a small `TriviaSuppression`
-  helper in `Internal/`. Worth adding once a second rule wants the same
-  comment-suppression shape.
+- **`Display sort in services`** ([`design-rules.md`, *Controllers, services and URLs*](design-rules.md#controllers-services-and-urls)).
+  The repository half shipped as `HUM0076`, reading the `// arch:db-sort-ok` comment off the source
+  lines. A service sorts for many good reasons (a merge, a stored order, a stable export), so its half
+  stays with review.
 
 - **`IsConcurrencyToken in migrations is OK`** (the suppression carve-out for
   HUM0007) — **now a live gap, not a nicety.** The shipped carve-out matches only
@@ -349,9 +341,10 @@ analyzer.
 - `NoObsoleteNavReadsRule` — was replaced by semantic analyzer `HUM0021`; both are gone, the analyzer retired in nobodies-collective/Humans#1278 as a dead rule (zero live `[Obsolete("Cross-domain nav…")]` markers since nobodies-collective/Humans#996). Do not resurrect either.
 - `NoDestructiveMigrationOpsRule` (`tests/.../Rules/NoDestructiveMigrationOpsRule.cs`) — operates on EF-generated migration files which legitimately contain destructive ops in other contexts. Filesystem-aware. Stay as ratchet.
 - `NoStartupGuardsRule` — retired alongside `NoLinqAtDbLayerRule` (Peter's call). Its scan root `src/Humans.Web` was still valid and its baseline genuinely zero, but it was a regex over one project out of 36+ and saw no section's `Section.Register`. The `no-startup-guards` rule itself still stands (`memory/architecture/no-startup-guards.md`).
-- `DisplaySortInControllersRule` (`tests/.../Rules/DisplaySortInControllersRule.cs`) — accumulated debt + inline `// arch:db-sort-ok` opt-out; baseline-ratcheted today, see Tier 2 for the analyzer prerequisite.
+- `DisplaySortInControllersRule` — replaced by analyzer `HUM0076`, which also sees query syntax and `.Order()`.
 - `ServiceBoundaryArchitectureTests` (`tests/Humans.Web.Tests/Architecture/ServiceBoundaryArchitectureTests.cs`) — boundary scans (marker-attribute presence for services and for repositories, and the entity-read-return ratchet; the Users/Profiles single-section pin went with the merge, and the former repository-injection scans across Web and Application shipped as analyzers). All shaped as reflection/marker tests or baselined ratchets. Stay as tests.
-- `ApplicationServicesTakeNoDbContextRule` / `ApplicationServicesTakeNoMemoryCacheRule` (`tests/Humans.Web.Tests/Architecture/Rules/`) — generalized ctor sweeps over the section assemblies. Their scope comes from `ApplicationSweepScope.Assemblies()`, which resolves through `SectionDiscoveryExtensions.SectionAssemblies()` rather than a hardcoded assembly name — the fix for four silent anchor drifts the section split produced. Stay as tests.
+- `ApplicationServicesTakeNoDbContextRule` — duplicated `HUM0009`, which now has a test for each shape it caught.
+- `ApplicationServicesTakeNoMemoryCacheRule` — replaced by analyzer `HUM0077`. It keys on the service markers, so it also covers the nested namespaces (`Services/Checkout`, `Services/Preload`) the test skipped.
 - The per-section `*ArchitectureTests.cs` files (in the section's own test project, under `Architecture/` or at its root) — each pins namespace location, ctor shape, no-DbContext-injection, and "owned entities have no cross-domain navs" using reflection on the loaded assemblies. Marker/existence + reflection shape. Stay as tests.
 
 Cited reference for the policy: `docs/architecture/code-analysis.md`

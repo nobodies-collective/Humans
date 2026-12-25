@@ -8,6 +8,10 @@ namespace Humans.Analyzers.Internal.Rules;
 /// HUM0009 — only repository classes (transitive implementers of
 /// <c>Humans.Base.Interfaces.Repositories.IRepository</c>) may use a section DbContext.
 /// </summary>
+/// <remarks>
+/// In a section, outside its <c>Data/</c> folder, EF's own <c>DbContext</c> counts too, as does a type parameter
+/// constrained to it. Elsewhere it does not: the migration plumbing in Base works on any context.
+/// </remarks>
 internal static class DbContextOwnershipRule
 {
     public const string DiagnosticId = "HUM0009";
@@ -92,7 +96,10 @@ internal static class DbContextOwnershipRule
         if (ImplementsRepositoryMarker(type, repositoryMarker))
             return;
 
-        var reference = FindFirstDbContextReference(type, efDbContext);
+        var bareCounts = AssemblyScope.IsSection(type.ContainingAssembly) && !AssemblyScope.IsInSectionDataLayer(type);
+        var reference = FindFirstDbContextReference(type, candidate =>
+            SectionDbContexts.FindReferencedSectionDbContext(candidate, efDbContext)
+            ?? (bareCounts && SectionDbContexts.ReferencesBareDbContext(candidate, efDbContext) ? efDbContext : null));
         if (reference is not { } found)
             return;
 
@@ -151,17 +158,17 @@ internal static class DbContextOwnershipRule
     /// none.
     /// </summary>
     private static (Location Location, INamedTypeSymbol ContextType)? FindFirstDbContextReference(
-        INamedTypeSymbol type, INamedTypeSymbol efDbContext)
+        INamedTypeSymbol type, Func<ITypeSymbol, INamedTypeSymbol?> findContext)
     {
         if (type.BaseType is { } baseType &&
-            SectionDbContexts.FindReferencedSectionDbContext(baseType, efDbContext) is { } baseContext)
+            findContext(baseType) is { } baseContext)
         {
             return PreferFirstSyntax(type) is { } loc ? (loc, baseContext) : null;
         }
 
         foreach (var iface in type.Interfaces)
         {
-            if (SectionDbContexts.FindReferencedSectionDbContext(iface, efDbContext) is { } ifaceContext)
+            if (findContext(iface) is { } ifaceContext)
                 return PreferFirstSyntax(type) is { } loc ? (loc, ifaceContext) : null;
         }
 
@@ -170,20 +177,20 @@ internal static class DbContextOwnershipRule
             switch (member)
             {
                 case IFieldSymbol field
-                    when SectionDbContexts.FindReferencedSectionDbContext(field.Type, efDbContext) is { } fieldContext:
+                    when findContext(field.Type) is { } fieldContext:
                     return PreferFirst(field.Locations) is { } floc ? (floc, fieldContext) : null;
 
                 case IPropertySymbol prop
-                    when SectionDbContexts.FindReferencedSectionDbContext(prop.Type, efDbContext) is { } propContext:
+                    when findContext(prop.Type) is { } propContext:
                     return PreferFirst(prop.Locations) is { } ploc ? (ploc, propContext) : null;
 
                 case IMethodSymbol method:
-                    if (SectionDbContexts.FindReferencedSectionDbContext(method.ReturnType, efDbContext) is { } retContext)
+                    if (findContext(method.ReturnType) is { } retContext)
                         return PreferFirst(method.Locations) is { } rloc ? (rloc, retContext) : null;
 
                     foreach (var parameter in method.Parameters)
                     {
-                        if (SectionDbContexts.FindReferencedSectionDbContext(parameter.Type, efDbContext) is { } paramContext)
+                        if (findContext(parameter.Type) is { } paramContext)
                             return PreferFirst(parameter.Locations) is { } paramLoc ? (paramLoc, paramContext) : null;
                     }
                     break;

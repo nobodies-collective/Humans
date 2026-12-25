@@ -65,3 +65,6 @@ HUM0072 | Humans.Architecture   | Error    | TempData written with the SuccessMe
 HUM0073 | Humans.Structure      | Error    | A namespace has a segment named System below its root, which shadows the BCL System namespace for its siblings
 HUM0074 | Humans.Architecture   | Error    | In a HumansControllerBase controller, the nullable GetCurrentUserId() is read outside an [AllowAnonymous] action; read CurrentUserId
 HUM0075 | Humans.Architecture   | Error    | A declared permission key is not <Noun>.<Verb> with the verb View, Manage or Admin
+HUM0076 | Humans.Architecture   | Error    | A repository sorts (OrderBy/ThenBy/Order, query syntax too) without an arch:db-sort-ok comment on the line or the one above
+HUM0077 | Humans.Architecture   | Error    | An IApplicationService or IOrchestrator holds IMemoryCache; three reviewed exceptions are listed in the rule
+HUM0078 | Humans.Architecture   | Error    | An MCP tool's result holds a NodaTime or BCL date type, which the MCP library cannot serialize

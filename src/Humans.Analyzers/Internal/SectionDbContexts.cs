@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 
 namespace Humans.Analyzers.Internal;
@@ -69,6 +70,20 @@ internal static class SectionDbContexts
 
         return null;
     }
+
+    /// <summary>
+    /// True when <paramref name="candidate"/> names EF's own <c>DbContext</c>, or a type parameter constrained to a
+    /// context, directly or as a generic argument or array element.
+    /// </summary>
+    public static bool ReferencesBareDbContext(ITypeSymbol candidate, INamedTypeSymbol efDbContext) => candidate switch
+    {
+        ITypeParameterSymbol parameter => parameter.ConstraintTypes.Any(c =>
+            IsSectionDbContext(c, efDbContext) || ReferencesBareDbContext(c, efDbContext)),
+        IArrayTypeSymbol array => ReferencesBareDbContext(array.ElementType, efDbContext),
+        INamedTypeSymbol named => SymbolEqualityComparer.Default.Equals(named, efDbContext)
+            || named.TypeArguments.Any(a => ReferencesBareDbContext(a, efDbContext)),
+        _ => false,
+    };
 
     /// <summary>
     /// This compilation's own assembly only: framework contexts (Identity, Data Protection) are not ours to police.

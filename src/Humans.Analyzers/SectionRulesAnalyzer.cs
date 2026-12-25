@@ -26,6 +26,10 @@ namespace Humans.Analyzers;
 /// the repository.</description></item>
 /// <item><term>HUM0037</term><description>Contracts cannot use EF infrastructure
 /// or IQueryable.</description></item>
+/// <item><term>HUM0076</term><description>A repository never sorts for
+/// display.</description></item>
+/// <item><term>HUM0077</term><description>A service never holds
+/// IMemoryCache.</description></item>
 /// </list>
 ///
 /// The first two are about a section's shape and self-gate on its entry point. The rest
@@ -43,6 +47,8 @@ public sealed class SectionRulesAnalyzer : DiagnosticAnalyzer
         TableOwnershipRule.Rule,
         CachingDecoratorRule.Rule,
         ContractPersistenceRule.Rule,
+        RepositoryDisplaySortRule.Rule,
+        ServiceMemoryCacheRule.Rule,
     ];
 
     public override void Initialize(AnalysisContext context)
@@ -59,6 +65,8 @@ public sealed class SectionRulesAnalyzer : DiagnosticAnalyzer
         TableOwnershipRule.Register(context);
         CachingDecoratorRule.Register(context);
         ContractPersistenceRule.Register(context);
+        RepositoryDisplaySortRule.Register(context);
+        ServiceMemoryCacheRule.Register(context);
 
         if (context.Compilation.AssemblyName?.EndsWith(".Contracts", StringComparison.Ordinal) == true)
         {
