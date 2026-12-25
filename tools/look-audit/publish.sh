@@ -33,7 +33,7 @@ const CAP = 6;
 const caps = r.pages.map(c => ({ ...c, id: `${c.name}-${c.label}`, screens: c.images.parts?.length ?? 1 }));
 const screen = (c, n) => n === 'crop' ? c.images.crop : c.images.parts ? c.images.parts[n - 1] : n === '1' ? c.images.full : undefined;
 const choices = `Pick <capture>[:<screen>|:crop] from: ${caps.map(x => `${x.id} (${x.screens}${x.images.crop ? ', crop' : ''})`).join(', ')}.`;
-// Nothing picked used to mean every capture's first screen: pages the PR barely touched, whole screens for a small change.
+// Picking is the caller's job: only images of what the PR changed belong in the comment.
 if (!picks.length) fail(`Refused: name the images that show what the PR changed, at most ${CAP}. ${choices}`);
 if (new Set(picks).size > CAP) fail(`Refused: ${new Set(picks).size} images picked; the comment shows at most ${CAP}.`);
 const chosen = [...new Set(picks)].map(p => {

@@ -71,11 +71,9 @@ for (const { persona, pages } of jobs) {
       await page.screenshot({ path: path.join(out, `${stem}.png`), fullPage: true });
       const images = { fold: `${stem}-fold.png`, full: `${stem}.png`, ...split(stem, height) };
       if (crop) {
-        const part = page.locator(crop).first();
-        if (await part.count()) {
-          await part.screenshot({ path: path.join(out, `${stem}-crop.png`) });
-          images.crop = `${stem}-crop.png`;
-        } else console.error(`${name} ${label}: nothing matches "${crop}", no crop saved`);
+        // A selector that shows nothing at this width (or is not CSS) costs the crop, never the run.
+        await page.locator(crop).first().screenshot({ path: path.join(out, `${stem}-crop.png`), timeout: 5000 })
+          .then(() => { images.crop = `${stem}-crop.png`; }, e => console.error(`${name} ${label}: no crop for "${crop}": ${e.message.split('\n')[0]}`));
       }
       await page.evaluate(axeSource);
       const axe = await page.evaluate(async () => {
