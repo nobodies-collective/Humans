@@ -44,6 +44,9 @@ internal interface ISurveyRepository : IRepository
     /// <summary>Surveys with no invitations are absent.</summary>
     Task<IReadOnlyDictionary<Guid, int>> GetInvitedCountsBySurveyAsync(CancellationToken ct = default);
 
+    /// <summary>Sent invitations that were completed; surveys with none are absent.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> GetCompletedInvitationCountsAsync(CancellationToken ct = default);
+
     /// <summary>Drafts (<c>SubmittedAt is null</c>) excluded.</summary>
     Task<IReadOnlyDictionary<Guid, int>> GetResponseCountsBySurveyAsync(CancellationToken ct = default);
 
