@@ -251,7 +251,7 @@ public class ExpenseReconTests
 
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, Substitute.For<IHoldedWrite>(), _expenses, new FakeClock(SyncedAt),
-        Substitute.For<IAuditLogService>(), Substitute.For<IAuditViewerService>(), _users,
+        Substitute.For<IAuditLogService>(), _users,
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
         Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
@@ -265,7 +265,7 @@ public class ExpenseReconTests
         _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(SyncedAt);
         _expenses.GetHoldedReconLinesAsync(Arg.Any<CancellationToken>()).Returns([Line()]);
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            [new HoldedCreditorContact { UserId = Alice, HoldedContactId = "c-alice", SupplierAccountNum = stored }]);
+            [new HoldedCreditorContact { UserId = Alice, HoldedContactId = "c-alice" }]);
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(
             [new HoldedContactDto { Id = "c-alice", SupplierAccountNum = contacts }]));
         _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(new List<SepaPayoutTransferRow>());
@@ -302,8 +302,8 @@ public class ExpenseReconTests
         _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(SyncedAt);
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
         [
-            new HoldedCreditorContact { UserId = Alice, HoldedContactId = "c-alice", SupplierAccountNum = AliceAccount },
-            new HoldedCreditorContact { UserId = Guid.NewGuid(), HoldedContactId = "c-unparsed", SupplierAccountNum = 41000099 },
+            new HoldedCreditorContact { UserId = Alice, HoldedContactId = "c-alice" },
+            new HoldedCreditorContact { UserId = Guid.NewGuid(), HoldedContactId = "c-unparsed" },
         ]);
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(
             [new HoldedContactDto { Id = "c-alice", SupplierAccountNum = AliceAccount }]));

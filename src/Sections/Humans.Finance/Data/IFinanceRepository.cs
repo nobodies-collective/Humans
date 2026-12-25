@@ -18,15 +18,11 @@ internal interface IFinanceRepository : IRepository
 
     Task<HoldedCreditorContact?> GetCreditorContactByUserAsync(Guid userId, CancellationToken ct = default);
     Task<IReadOnlyList<HoldedCreditorContact>> GetCreditorContactsAsync(CancellationToken ct = default);
-    /// <summary>Inserts or updates in place. False only when a concurrent insert won the member's unique slot; nothing
-    /// was written and the caller re-reads to adopt the winner.</summary>
-    Task<bool> UpsertCreditorContactAsync(HoldedCreditorContact row, Instant now, CancellationToken ct = default);
 
-    /// <summary>Never touches an existing binding. False when the member already has one; the caller re-reads to adopt
-    /// it.</summary>
-    Task<bool> TryInsertCreditorContactAsync(HoldedCreditorContact row, CancellationToken ct = default);
+    /// <summary>The member must have no link: one is never changed in place.</summary>
+    Task AddCreditorContactAsync(HoldedCreditorContact row, CancellationToken ct = default);
 
-    /// <summary>Rekeys <paramref name="fromUserId"/>'s binding to <paramref name="toUserId"/> in one save. Null, with
+    /// <summary>Rekeys <paramref name="fromUserId"/>'s link to <paramref name="toUserId"/> in one save. Null, with
     /// nothing written, when the source has none or the target already has its own.</summary>
     Task<HoldedCreditorContact?> MoveCreditorContactAsync(
         Guid fromUserId, Guid toUserId, Instant now, CancellationToken ct = default);

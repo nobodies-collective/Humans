@@ -25,7 +25,7 @@ Every read on `IExpenseReportService` reads the signed-in caller (`ExpenseCaller
   `AccessDeniedException` unless the caller holds `View` on the report. Nobody and system callers hold it on nothing.
 - Whoever may view a report sees all of it, Holded ids and push state included
   (`src/Sections/Humans.Expenses/Docs/Expenses.md`, *Invariants*). Only the raw IBAN is withheld; pages and the API show it
-  masked. What a viewer may *do* (re-queue the push, bind a creditor) stays with the operation checks above.
+  masked. What a viewer may *do* (re-queue the push) stays with the operation checks above.
 - `GetVisibleReviewQueueAsync` is the review queue: every candidate for a finance admin; for anyone else the
   candidates they may view that they submitted, that are pre-approved, or that book to the active year's budget.
   Nobody and system callers are refused.

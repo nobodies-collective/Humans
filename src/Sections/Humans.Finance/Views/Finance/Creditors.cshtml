@@ -6,25 +6,12 @@
     // `<input type="number">` speaks invariant, and so does the controller that parses it back.
     string Amount(decimal? value) => (value ?? 0m).ToString("0.00", CultureInfo.InvariantCulture);
 
-
-    Func<CreditorBindingVm, IHtmlContent> bindCell = @<form authorize-policy="@FinancePolicies.Manage" asp-action="BindCreditor" method="post" class="d-flex gap-2 align-items-center">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="userId" value="@item.UserId" />
-        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-        <input type="number" name="supplierAccountNum" class="form-control form-control-sm mw-240"
-               placeholder="e.g. 40000004" required
-               min="40000000" max="41999999" />
-        <button type="submit" class="btn btn-sm btn-outline-primary">Bind</button>
-    </form>;
     var unresolvedTable = TableModel.For(Model.Unresolved)
         .Human("Member", b => b.UserId)
-        .Column("Source", b => b.Source, o => o.Css("text-muted small"))
-        .Template("Bind to account", bindCell, o => o.NoSort())
-        .Css("align-middle")
-        .Empty("No unresolved links. Members whose Holded contact has no creditor account show here.")
+        .Empty("Every linked member has an account number.")
         .Build();
 
-    // Only a single-bound account with a positive balance and a Holded IBAN can be paid; everything else says why
+    // Only a single-member account with a positive balance and a Holded IBAN can be paid; everything else says why
     // instead of offering a box. The service re-derives the same rules — this column is display, not the gate.
     Func<CreditorAccountRowVm, IHtmlContent> payCell = @<text>
         @if (!Model.Sepa.IsAvailable)
@@ -101,7 +88,7 @@
             <span class="text-muted">—</span>
         }
     </text>;
-    Func<CreditorAccountRowVm, IHtmlContent> openDocsCell = @<span title="Approved, still-owing purchase documents on the bound Holded contact: how many payments a payout to this row would post.">
+    Func<CreditorAccountRowVm, IHtmlContent> openDocsCell = @<span title="Approved, still-owing purchase documents on the member's Holded contact: how many payments a payout to this row would post.">
         @if (item.OpenDocs is { } open)
         {
             @open
@@ -128,39 +115,29 @@
             <span class="text-success" title="Expense lines and ledger purchases match."><i class="fa-solid fa-check"></i></span>
         }
     </text>;
-    // Every binding, not just one: the automatic push paths record what Holded assigned rather than refusing, so
-    // this table is where a collision becomes visible.
     Func<CreditorAccountRowVm, IHtmlContent> memberCell = @<text>
         @if (item.Bindings.Count == 0)
         {
-            <span class="text-muted"><i class="fa-solid fa-link-slash me-1"></i>unbound</span>
+            <span class="text-muted">not a member</span>
         }
         else
         {
             @if (item.HasCollision)
             {
                 <div class="text-danger small fw-semibold mb-1">
-                    <i class="fa-solid fa-triangle-exclamation me-1"></i>Collision —
-                    @item.Bindings.Count members share this account. Unbind all but the one who owns it in Holded.
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i>@item.Bindings.Count members are linked to this
+                    account. An Admin must unlink the ones it does not belong to.
                 </div>
             }
             @foreach (var b in item.Bindings)
             {
-                @if (b.DriftedFromAccountNum is { } driftedFrom)
-                {
-                    <div class="text-danger small fw-semibold mb-1">
-                        <i class="fa-solid fa-link-slash me-1"></i>Drift — bound to @driftedFrom; Holded's contact now carries @item.SupplierAccountNum.
-                    </div>
-                    @bindCell(b)
-                }
                 <div class="d-flex align-items-center gap-2 mb-1">
-                    <span><i class="fa-solid fa-link me-1 text-success"></i><vc:human user-id="@b.UserId" /></span>
-                    <span class="text-muted small">(@b.Source)</span>
-                    <form authorize-policy="@FinancePolicies.Manage" asp-action="UnbindCreditor" method="post" class="d-inline"
-                          data-confirm="Clear @b.MemberName's creditor account binding? Their next expense push will resolve it again from Holded.">
+                    <vc:human user-id="@b.UserId" />
+                    <form authorize-policy="@PolicyNames.AdminOnly" asp-action="UnlinkCreditor" method="post" class="d-inline"
+                          data-confirm="Unlink @b.MemberName from Holded account @item.SupplierAccountNum? Only do this if the link was a mistake.">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="userId" value="@b.UserId" />
-                        <button type="submit" class="btn btn-sm btn-outline-danger py-0">Unbind</button>
+                        <button type="submit" class="btn btn-sm btn-link text-danger p-0">Unlink</button>
                     </form>
                 </div>
             }
@@ -196,13 +173,6 @@
        title="Approved expense lines against the Holded documents and creditor balances.">
         <i class="fa-solid fa-scale-balanced me-1"></i>Expense recon
     </a>
-    <form authorize-policy="@FinancePolicies.Manage" asp-action="RunCreditorLinkCheck" method="post" class="d-inline">
-        @Html.AntiForgeryToken()
-        <button type="submit" class="btn btn-outline-secondary"
-                title="Checks every binding against its Holded contact now (it also runs nightly): flags drift, and carries changed legal names and IBANs to Holded.">
-            <i class="fa-solid fa-link me-1"></i>Check links
-        </button>
-    </form>
     <a href="/Holded" class="btn btn-outline-secondary"
        title="Ledger mirror status, sync buttons and the full account list live on the Holded admin screen.">
         <i class="fa-solid fa-rotate me-1"></i>Holded sync
@@ -227,16 +197,6 @@ else if (Model.DuplicateFlaggedAccounts > 0)
         carr@(Model.DuplicateFlaggedAccounts == 1 ? "ies" : "y") duplicate documents in Holded: an expense line matches more
         than one purchase document, so the balance is inflated. Those rows cannot be paid until the extras are removed on
         <a asp-action="HoldedDuplicates" class="alert-link">Duplicate docs</a>.
-    </div>
-}
-@if (Model.DriftedBindings > 0)
-{
-    <div class="alert alert-danger" role="alert">
-        <i class="fa-solid fa-link-slash me-1"></i>
-        <strong>@Model.DriftedBindings creditor link@(Model.DriftedBindings == 1 ? "" : "s") drifted</strong>:
-        the member's Holded contact now carries a different account than the one they were bound to, usually because
-        Holded reset the contact and minted a new account. Nothing was rebound. Check the member's accounts in Holded,
-        then bind the right one on the flagged row.
     </div>
 }
 @if (Model.ReconProblems > 0)
@@ -275,20 +235,50 @@ else if (Model.DuplicateFlaggedAccounts > 0)
 
 @if (Model.Unresolved.Count > 0)
 {
-    <div class="card mb-4 border-warning">
-        <div class="card-header">
-            <i class="fa-solid fa-triangle-exclamation me-1"></i>Unresolved creditor links
-        </div>
+    <div class="card mb-4">
+        <div class="card-header">Members with no Holded account number yet</div>
         <div class="card-body">
             <p class="text-muted">
-                These members' Holded contact is missing from Holded's contact list, or carries no
-                creditor account (40000000–41999999) yet. Their stored account number is not used: it may
-                be stale. There is no automatic retry; bind each one manually once you know their creditor
-                account in Holded.
+                Holded gives a contact its account number with its first expense, so a new member is here until then. If
+                someone stays here after their expenses are in Holded, look for their contact there.
             </p>
             <partial name="_Table" model="unresolvedTable" />
         </div>
     </div>
+}
+
+@if (Model.LinkableAccounts.Any())
+{
+    <details authorize-policy="@FinancePolicies.Manage" class="mb-4">
+        <summary>Link a member who already has an account in Holded</summary>
+        <div class="card mt-2">
+            <div class="card-body">
+                <p class="text-muted">
+                    Only needed before someone's first expense goes to Holded. Otherwise their account is found by name
+                    and IBAN, or created. A member keeps the account they are linked to.
+                </p>
+                <form asp-action="LinkCreditor" method="post" class="d-flex flex-wrap gap-2 align-items-end"
+                      data-confirm="Link this member to this Holded account? Only an Admin can undo it, and not once they have been paid.">
+                    @Html.AntiForgeryToken()
+                    <div class="flex-fill">
+                        <label class="form-label" for="human-search-link-creditor">Member</label>
+                        <vc:human-search field-name="userId" instance-key="link-creditor" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="linkAccount">Holded account</label>
+                        <select id="linkAccount" name="supplierAccountNum" class="form-select" required>
+                            <option value="">Select account…</option>
+                            @foreach (var a in Model.LinkableAccounts)
+                            {
+                                <option value="@a.SupplierAccountNum">@a.Name (@a.SupplierAccountNum)</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary">Link</button>
+                </form>
+            </div>
+        </div>
+    </details>
 }
 
 @if (Model.UnavailableReason is not null)
@@ -304,7 +294,7 @@ else if (!Model.Accounts.Any())
 }
 else
 {
-    @* Standalone, not wrapped around the table: each row already carries an Unbind form, and HTML
+    @* Standalone, not wrapped around the table: rows carry an Unlink form, and HTML
        forbids nesting one form in another. The payout inputs join this one by id instead. *@
     <form authorize-policy="@FinancePolicies.Manage" id="sepaForm" asp-action="ReviewSepa" method="post"
           class="d-flex justify-content-end align-items-center gap-2 mb-3">
@@ -360,13 +350,13 @@ else
         Holded creditor accounts (40000000–41999999). <strong>Balance</strong> is shown from the member's
         side: a positive figure is money the organisation owes them, a negative one is money they owe it.
         Holded's own view of the same account, debit and credit as posted, is linked from each statement.
-        Bind a member to an account from their expense report, and unbind here. An account should carry
-        exactly one member; a row showing two is flagged and needs one of them cleared.
+        A member is linked to one Holded account, on their first expense, and keeps it. Their name and IBAN come from
+        Humans.
     </p>
     <p class="mb-0">
         <strong>Pay out</strong> ticks the accounts to include in a SEPA credit-transfer file for the
-        bank's "Enviar ficheros"; you confirm the batch before the file is generated. Only single-bound
-        accounts with a positive balance and an IBAN on their Holded contact can be paid; the amount
+        bank's "Enviar ficheros"; you confirm the batch before the file is generated. Only a member's
+        account with a positive balance and an IBAN can be paid; the amount
         defaults to the full balance and a partial payout leaves the remainder owed.
         <status-badge value="@CreditorPayoutState.InFlight" text="in flight" />
         means a transfer to that account is in a file not yet booked, so don't pay it again. The balance

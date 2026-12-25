@@ -42,7 +42,6 @@ public class HoldedFinanceServiceTests
     private readonly TrackedCache<string, Dictionary<string, int>> _bookingState = new(
         "Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance);
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
-    private readonly IAuditViewerService _auditViewer = Substitute.For<IAuditViewerService>();
     private static readonly Guid Admin = Guid.NewGuid();
     private readonly IUserService _users = NoUsers();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
@@ -61,12 +60,6 @@ public class HoldedFinanceServiceTests
     {
         // A payout refreshes the contact mirror first; an unstubbed Task<bool> reads as a sync already running.
         _holded.SyncContactsAsync(Arg.Any<CancellationToken>()).Returns(true);
-        // An unstubbed Task<bool> yields false, which the service reads as a lost unique-index race.
-        _repo.UpsertCreditorContactAsync(
-                Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns(true);
-        _repo.TryInsertCreditorContactAsync(Arg.Any<HoldedCreditorContact>(), Arg.Any<CancellationToken>())
-            .Returns(true);
         // The document mirror synced and holds nothing.
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>())
             .Returns(new HoldedPurchaseDocMirror(FixedNow, "Idle", null, 0, FixedNow, []));
@@ -112,7 +105,6 @@ public class HoldedFinanceServiceTests
         _expenses,
         _clock,
         _audit,
-        _auditViewer,
         _users,
         _emailService,
         emailTemplates ?? TestFinanceEmails.Create(),
@@ -121,7 +113,7 @@ public class HoldedFinanceServiceTests
 
     /// <summary>Same service, with a logger the test can read back.</summary>
     private Service MakeService(ILogger<Service> logger) => new(
-        FixedOrgTimeZone.Madrid, _repo, _budget, _holded, _write, _expenses, _clock, _audit, _auditViewer,
+        FixedOrgTimeZone.Madrid, _repo, _budget, _holded, _write, _expenses, _clock, _audit,
         _users, _emailService, TestFinanceEmails.Create(), Options.Create(_sepa), _bookingState,
         Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller), logger);
 
@@ -358,8 +350,8 @@ public class HoldedFinanceServiceTests
         // push paths record what Holded assigned rather than refusing, so this state is reachable.
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = first, HoldedContactId = "c1", SupplierAccountNum = 40000004, Source = CreditorContactSource.Manual, CreatedAt = FixedNow },
-            new() { UserId = second, HoldedContactId = "c2", SupplierAccountNum = 40000004, Source = CreditorContactSource.Auto, CreatedAt = FixedNow + Duration.FromDays(1) },
+            new() { UserId = first, HoldedContactId = "c1", Source = CreditorContactSource.Manual, CreatedAt = FixedNow },
+            new() { UserId = second, HoldedContactId = "c2", Source = CreditorContactSource.Auto, CreatedAt = FixedNow + Duration.FromDays(1) },
         });
         ContactsOn40000004("c1", "c2");
 
@@ -385,7 +377,7 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<int, decimal>());
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = null, Source = CreditorContactSource.Auto },
+            new() { UserId = userId, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
         });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
         {
@@ -411,8 +403,8 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<int, decimal>());
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = first, HoldedContactId = "c1", SupplierAccountNum = 40000004, Source = CreditorContactSource.Manual },
-            new() { UserId = second, HoldedContactId = "c1", SupplierAccountNum = 40000007, Source = CreditorContactSource.Auto },
+            new() { UserId = first, HoldedContactId = "c1", Source = CreditorContactSource.Manual },
+            new() { UserId = second, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
         });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
         {
@@ -436,7 +428,7 @@ public class HoldedFinanceServiceTests
         var userId = Guid.NewGuid();
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = null, Source = CreditorContactSource.Auto },
+            new() { UserId = userId, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
         });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
         {
@@ -458,7 +450,7 @@ public class HoldedFinanceServiceTests
         var userId = Guid.NewGuid();
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = null, Source = CreditorContactSource.Auto },
+            new() { UserId = userId, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
         });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
         {
@@ -476,7 +468,7 @@ public class HoldedFinanceServiceTests
     {
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = Guid.NewGuid(), HoldedContactId = "c1", SupplierAccountNum = 40000004, Source = CreditorContactSource.Manual },
+            new() { UserId = Guid.NewGuid(), HoldedContactId = "c1", Source = CreditorContactSource.Manual },
         });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>()));
 
@@ -493,7 +485,7 @@ public class HoldedFinanceServiceTests
     {
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = Guid.NewGuid(), HoldedContactId = "c1", SupplierAccountNum = 40000004, Source = CreditorContactSource.Manual },
+            new() { UserId = Guid.NewGuid(), HoldedContactId = "c1", Source = CreditorContactSource.Manual },
         });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedContactMirror(null, []));
         _holded.GetLedgerLinesAsync(40000004, Arg.Any<CancellationToken>())
@@ -621,537 +613,6 @@ public class HoldedFinanceServiceTests
     };
 
     [HumansFact]
-    public async Task EnsureCreditorContact_ConcurrentDrains_LeaveOneBinding()
-    {
-        // Production: two outbox drains both read "no binding", both POSTed a contact. Run 1 is parked
-        // inside its POST while run 2 completes and binds; run 1 then must delete its own contact.
-        var userId = Guid.NewGuid();
-        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var posts = 0;
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>())
-            .Returns(async _ =>
-            {
-                if (Interlocked.Increment(ref posts) == 1)
-                {
-                    await gate.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                    return "contact-A";
-                }
-                return "contact-B";
-            });
-        var winner = BoundTo(userId, "contact-B");
-        // Reads: run 1 initial, run 2 initial, run 2 re-read (still none) — then run 2's binding.
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(null, null, null, winner);
-
-        var run1 = MakeService().EnsureCreditorContactAsync(userId, "Maria Garcia", null, null, null, null, "TestJob");
-        while (Volatile.Read(ref posts) < 1) await Task.Yield();
-        var id2 = await MakeService().EnsureCreditorContactAsync(userId, "Maria Garcia", null, null, null, null, "TestJob");
-        gate.SetResult();
-        var id1 = await run1;
-
-        id2.Should().Be("contact-B");
-        id1.Should().Be("contact-B");
-        await _repo.Received(1).TryInsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c => c.HoldedContactId == "contact-B"), Arg.Any<CancellationToken>());
-        await _repo.DidNotReceive().TryInsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c => c.HoldedContactId == "contact-A"), Arg.Any<CancellationToken>());
-        await _repo.DidNotReceiveWithAnyArgs().UpsertCreditorContactAsync(default!, default);
-        await _write.Received(1).DeleteContactAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _write.Received(1).DeleteContactAsync("contact-A", Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_BindingAppearedBeforeWrite_UsesBoundContact()
-    {
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(null, BoundTo(userId, "contact-B"));
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("contact-A");
-
-        var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Maria Garcia", null, null, null, null, "TestJob");
-
-        id.Should().Be("contact-B");
-        await _write.Received(1).DeleteContactAsync("contact-A", Arg.Any<CancellationToken>());
-        await _repo.DidNotReceiveWithAnyArgs().UpsertCreditorContactAsync(default!, default);
-        // An automated delete in Holded is the Board's to see, under the job that made it.
-        await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, nameof(User), userId,
-            Arg.Is<string>(d => d.Contains("contact-A") && d.Contains("contact-B")), "TestJob",
-            Arg.Any<Guid?>(), Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_UniqueViolation_UsesBoundContact()
-    {
-        var userId = Guid.NewGuid();
-        // Initial read and the pre-write re-read see nothing; the insert loses; the next read finds the winner.
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(null, null, BoundTo(userId, "contact-B"));
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("contact-A");
-        _repo.TryInsertCreditorContactAsync(Arg.Any<HoldedCreditorContact>(), Arg.Any<CancellationToken>())
-            .Returns(false);
-
-        var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Maria Garcia", null, null, null, null, "TestJob");
-
-        id.Should().Be("contact-B");
-        await _write.Received(1).DeleteContactAsync("contact-A", Arg.Any<CancellationToken>());
-        await _repo.Received(3).GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_NoRace_DeletesNothing()
-    {
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns((HoldedCreditorContact?)null);
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("contact-A");
-
-        var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Maria Garcia", null, null, null, null, "TestJob");
-
-        id.Should().Be("contact-A");
-        await _audit.DidNotReceive().LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_NewMember_CreatesContact()
-    {
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns((HoldedCreditorContact?)null);
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("new-contact");
-
-        var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Maria Garcia", "Meri", "ES9121000418450200051332", null, null,
-            "TestJob");
-
-        id.Should().Be("new-contact");
-        await _write.Received(1).CreateContactAsync(
-            Arg.Is<HoldedContactInput>(i =>
-                i.Name == "Maria Garcia" &&
-                i.TradeName == "Meri" &&
-                i.Type == "creditor"),
-            Arg.Any<CancellationToken>());
-        await _repo.Received(1).TryInsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c =>
-                c.UserId == userId && c.HoldedContactId == "new-contact" &&
-                c.Source == CreditorContactSource.Auto),
-            Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_BurnerSameAsLegal_OmitsTradeName()
-    {
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns((HoldedCreditorContact?)null);
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("c");
-
-        await MakeService().EnsureCreditorContactAsync(
-            userId, "Maria Garcia", "Maria Garcia", null, null, null,
-            "TestJob");
-
-        await _write.Received(1).CreateContactAsync(
-            Arg.Is<HoldedContactInput>(i => i.TradeName == null), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_ExistingBinding_ReusesContactId()
-    {
-        // Holded's v2 contact PUT is a full replacement: every omitted field resets, supplier_record
-        // included, and the next purchase doc minted a second creditor account (2026-09-21). A linked
-        // contact is therefore used as is — no update call, not even to carry a name or IBAN.
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "existing-c",
-                SupplierAccountNum = 40000004,
-                Source = CreditorContactSource.Auto,
-            });
-
-        var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Peter Drier", null, "ES9121000418450200051332", null, null,
-            "TestJob");
-
-        id.Should().Be("existing-c");
-        await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_SeedWithoutBinding_AdoptsSeed()
-    {
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns((HoldedCreditorContact?)null);
-
-        var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Peter Drier", null, null, "seed-c", 40000004,
-            "TestJob");
-
-        // Lazy-seed from a prior pushed report -> the seeded contact as is: no create, no update.
-        id.Should().Be("seed-c");
-        await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
-        await _repo.Received(1).UpsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c => c.HoldedContactId == "seed-c" && c.SupplierAccountNum == 40000004),
-            FixedNow, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_ManualBinding_NotDowngradedToAuto()
-    {
-        // A Manual binding whose 400000xx never resolved: the seed still has a number to contribute,
-        // so this is a push that genuinely writes — which is what makes it the case that can downgrade.
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "m-c",
-                SupplierAccountNum = null,
-                Source = CreditorContactSource.Manual,
-            });
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("m-c");
-
-        await MakeService().EnsureCreditorContactAsync(
-            userId, "Daniela Marquez", null, null, null, 40000001,
-            "TestJob");
-
-        await _repo.Received(1).UpsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c => c.Source == CreditorContactSource.Manual),
-            FixedNow, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_MemberAlreadyHoldsThisContact_WritesNothing()
-    {
-        // The steady state: bound member, number resolved. The row's only changing column would be
-        // UpdatedAt, which nothing reads, and the push is several Holded calls long, so writing this
-        // copy could resurrect a binding an admin cleared meanwhile.
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "c1",
-                SupplierAccountNum = 40000004,
-                Source = CreditorContactSource.Auto,
-            });
-
-        var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Peter Drier", null, null, null, null,
-            "TestJob");
-
-        id.Should().Be("c1");
-        await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_BindingWithoutNumber_WritesSeedNumber()
-    {
-        // The skip must not swallow a push that has something to say: an unresolved 400000xx is exactly
-        // the gap the seed exists to close, so this write still has to happen.
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "c1",
-                SupplierAccountNum = null,
-                Source = CreditorContactSource.Auto,
-            });
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("c1");
-
-        await MakeService().EnsureCreditorContactAsync(
-            userId, "Peter Drier", null, null, null, 40000004,
-            "TestJob");
-
-        await _repo.Received(1).UpsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c => c.SupplierAccountNum == 40000004),
-            FixedNow, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_UnboundMeanwhile_StaysUnbound()
-    {
-        // The write below carries real content (an unresolved account number), so it cannot be
-        // skipped like the steady state, but an Unbind landing during the Holded round trip above
-        // must still not come back from the dead.
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "c1",
-                SupplierAccountNum = null,
-                Source = CreditorContactSource.Auto,
-            },
-            (HoldedCreditorContact?)null); // re-check right before the write: admin unbound mid-push
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("c1");
-
-        var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Peter Drier", null, null, null, 40000004,
-            "TestJob");
-
-        // Holded itself was still updated — only the local binding write is skipped.
-        id.Should().Be("c1");
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_ReboundMeanwhile_KeepsNewBinding()
-    {
-        // An unbind+rebind inside the window leaves a row, and a rebind keeps the row and its Id
-        // (Upsert is keyed by UserId), so neither proves anything: only the columns this write
-        // would overwrite say whether it is still the binding that was read.
-        var userId = Guid.NewGuid();
-        var bindingId = Guid.NewGuid();
-        var logger = new CapturingLogger<Service>();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = bindingId,
-                UserId = userId,
-                HoldedContactId = "c1",
-                SupplierAccountNum = null,
-                Source = CreditorContactSource.Auto,
-            },
-            new HoldedCreditorContact                  // re-check: admin rebound to another contact
-            {
-                Id = bindingId,
-                UserId = userId,
-                HoldedContactId = "c2",
-                SupplierAccountNum = 40000009,
-                Source = CreditorContactSource.Manual,
-            });
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>());
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("c1");
-
-        var id = await MakeService(logger)
-            .EnsureCreditorContactAsync(
-                userId, "Peter Drier", null, null, null, 40000004,
-                "TestJob");
-
-        id.Should().Be("c1");
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-        // The table has no audit trail, so the skip is only reconstructible from this line.
-        logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning)
-            .Which.Message.Should().Contain("c2");
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_AdminBoundMeanwhile_KeepsManualBind()
-    {
-        // Same window, opposite polarity: nothing was bound at the opening read, so the write below is
-        // a first-time insert — but Upsert is keyed by UserId, and a manual bind landing mid-push turns
-        // that insert into an update that overwrites the admin's contact and drops Source back to Auto.
-        var userId = Guid.NewGuid();
-        var logger = new CapturingLogger<Service>();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            null,
-            new HoldedCreditorContact                  // re-check: admin bound them while we pushed
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "c-admin",
-                SupplierAccountNum = 40000009,
-                Source = CreditorContactSource.Manual,
-            });
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>());
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("c-new");
-
-        var id = await MakeService(logger)
-            .EnsureCreditorContactAsync(
-                userId, "Peter Drier", null, null, null, null,
-                "TestJob");
-
-        // The admin's bind stands; the contact this push minted is retracted, not left as a second one.
-        id.Should().Be("c-admin");
-        await _write.Received(1).DeleteContactAsync("c-new", Arg.Any<CancellationToken>());
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-        logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning)
-            .Which.Message.Should().Contain("c-admin").And.Contain("c-new");
-    }
-
-    [HumansFact]
-    public async Task SetCreditorAccountNum_RecordsAssignedAccountOnExistingBinding()
-    {
-        var userId = Guid.NewGuid();
-        var bindingId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = bindingId,
-                UserId = userId,
-                HoldedContactId = "new-contact",
-                SupplierAccountNum = null,          // first push: Holded had not assigned one yet
-                Source = CreditorContactSource.Auto,
-            });
-
-        await MakeService().SetCreditorAccountNumAsync(
-            userId, 40000012, "TestJob");
-
-        await _repo.Received(1).UpsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c =>
-                c.Id == bindingId && c.UserId == userId &&
-                c.HoldedContactId == "new-contact" && c.SupplierAccountNum == 40000012 &&
-                c.Source == CreditorContactSource.Auto),
-            FixedNow, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task SetCreditorAccountNum_FirstResolution_IsAudited()
-    {
-        // Every change of the account a member is paid from is audited, naming the job, the member and both numbers.
-        int? before = null;
-        const string beforeText = "(unresolved)";
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "c-member",
-                SupplierAccountNum = before,
-                Source = CreditorContactSource.Auto,
-            });
-        _repo.UpsertCreditorContactAsync(Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns(true);
-
-        await MakeService().SetCreditorAccountNumAsync(
-            userId, 40000060, "HoldedExpenseOutboxJob");
-
-        await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorAccountNumChanged, "HoldedCreditorAccount", userId,
-            Arg.Is<string>(d => d.Contains(beforeText) && d.Contains("40000060") && d.Contains("c-member")),
-            "HoldedExpenseOutboxJob", userId, nameof(User));
-    }
-
-    [HumansFact]
-    public async Task SetCreditorAccountNum_NumberedBindingMoved_IsRefused()
-    {
-        // Holded resetting a contact's supplier_record is how 40000004 became 40000060: a numbered binding is moved by
-        // an admin only, so the push flags the drift instead of following it.
-        var userId = Guid.NewGuid();
-        var logger = new CapturingLogger<Service>();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "c-member",
-                SupplierAccountNum = 40000004,
-                Source = CreditorContactSource.Auto,
-            });
-        _auditViewer.GetFilteredAsync(default, default, default, default, default)
-            .ReturnsForAnyArgs(new List<AuditEntry>());
-
-        await MakeService(logger).SetCreditorAccountNumAsync(userId, 40000060, "HoldedExpenseOutboxJob");
-
-        await _repo.DidNotReceiveWithAnyArgs().UpsertCreditorContactAsync(default!, default);
-        logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error)
-            .Which.Message.Should().Contain("40000004").And.Contain("40000060");
-        await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorDriftDetected, "HoldedCreditorAccount", userId,
-            Arg.Is<string>(d => d.Contains("40000004") && d.Contains("40000060") && d.Contains("c-member")),
-            "HoldedExpenseOutboxJob", userId, nameof(User));
-        await _audit.DidNotReceive().LogAsync(FinanceAuditActions.HoldedCreditorAccountNumChanged, Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public async Task SetCreditorAccountNum_SameNumber_WritesNoAuditEntry()
-    {
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "c-member",
-                SupplierAccountNum = 40000012,
-                Source = CreditorContactSource.Auto,
-            });
-        _repo.UpsertCreditorContactAsync(Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns(true);
-
-        await MakeService().SetCreditorAccountNumAsync(
-            userId, 40000012, "TestJob");
-
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, default!, default, default!, default(string)!);
-    }
-
-    [HumansFact]
-    public async Task SetCreditorAccountNum_UnboundMeanwhile_StaysUnbound()
-    {
-        // This runs at the end of a long push, well after an admin could have clicked Unbind. The
-        // window between the read and the write below has no I/O in it, but the re-check must still
-        // catch a delete that lands there.
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "new-contact",
-                SupplierAccountNum = null,
-                Source = CreditorContactSource.Auto,
-            },
-            (HoldedCreditorContact?)null); // re-check right before the write: admin unbound in between
-
-        await MakeService().SetCreditorAccountNumAsync(
-            userId, 40000012, "TestJob");
-
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, default!, default, default!, default(string)!);
-    }
-
-    [HumansFact]
-    public async Task SetCreditorAccountNum_ReboundMeanwhile_KeepsNewBinding()
-    {
-        // An Unbind followed by a fresh manual bind leaves a row in place, so the write is not blocked
-        // by absence — and it would carry the old binding's contact id and Source over the admin's.
-        var userId = Guid.NewGuid();
-        var logger = new CapturingLogger<Service>();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "new-contact",
-                SupplierAccountNum = null,
-                Source = CreditorContactSource.Auto,
-            },
-            new HoldedCreditorContact                  // re-check: a different row — deleted, rebound
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "c-admin",
-                SupplierAccountNum = 40000009,
-                Source = CreditorContactSource.Manual,
-            });
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>());
-
-        await MakeService(logger)
-            .SetCreditorAccountNumAsync(userId, 40000012, "TestJob");
-
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-        logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning)
-            .Which.Message.Should().Contain("c-admin");
-    }
-
-    [HumansFact]
     public async Task ListCreditorAccounts_ContactWithoutLedger_IsIncluded()
     {
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
@@ -1200,10 +661,10 @@ public class HoldedFinanceServiceTests
         }));
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = ana, HoldedContactId = "c-ana", SupplierAccountNum = 40000004, Source = CreditorContactSource.Manual },
-            new() { UserId = ben, HoldedContactId = "c-ben", SupplierAccountNum = 40000005, Source = CreditorContactSource.Manual },
-            new() { UserId = cat, HoldedContactId = "c-cat", SupplierAccountNum = 40000006, Source = CreditorContactSource.Manual },
-            new() { UserId = Guid.NewGuid(), HoldedContactId = "c-cat2", SupplierAccountNum = 40000006, Source = CreditorContactSource.Auto },
+            new() { UserId = ana, HoldedContactId = "c-ana", Source = CreditorContactSource.Manual },
+            new() { UserId = ben, HoldedContactId = "c-ben", Source = CreditorContactSource.Manual },
+            new() { UserId = cat, HoldedContactId = "c-cat", Source = CreditorContactSource.Manual },
+            new() { UserId = Guid.NewGuid(), HoldedContactId = "c-cat2", Source = CreditorContactSource.Auto },
         });
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(TestPurchaseMirror.Of(new List<HoldedPurchaseDocInfo>
         {
@@ -1239,7 +700,7 @@ public class HoldedFinanceServiceTests
         }));
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = ana, HoldedContactId = "c-ana", SupplierAccountNum = 40000004, Source = CreditorContactSource.Manual },
+            new() { UserId = ana, HoldedContactId = "c-ana", Source = CreditorContactSource.Manual },
         });
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(TestPurchaseMirror.NeverSynced);
 
@@ -1248,286 +709,9 @@ public class HoldedFinanceServiceTests
         rows.Should().ContainSingle().Which.OpenDocumentCount.Should().BeNull();
     }
 
-    [HumansFact]
-    public async Task SetCreditorContact_AccountBoundToOther_Fails()
-    {
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
-        {
-            new() { UserId = Guid.NewGuid(), HoldedContactId = "c1", SupplierAccountNum = 40000004, Source = CreditorContactSource.Manual },
-        });
-
-        var result = await MakeService().As(Caller, Admin).SetCreditorContactAsync(
-            Guid.NewGuid(), 40000004);
-
-        result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("already bound to a different member");
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task SetCreditorContact_ContactBoundToOther_Fails()
-    {
-        // The other member's binding carries the contact but no account number — the push resolves it
-        // best-effort — so the account-number guard cannot see the collision. The contact-id guard must.
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
-        {
-            new() { UserId = Guid.NewGuid(), HoldedContactId = "c1", SupplierAccountNum = null, Source = CreditorContactSource.Auto },
-        });
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
-        {
-            new() { Id = "c1", Name = "Daniela Marquez", SupplierAccountNum = 40000004 },
-        }));
-
-        var result = await MakeService().As(Caller, Admin).SetCreditorContactAsync(
-            Guid.NewGuid(), 40000004);
-
-        result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("Daniela Marquez");
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task SetCreditorContact_NoContactCarriesAccount_Fails()
-    {
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>());
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>()));
-
-        var result = await MakeService().As(Caller, Admin).SetCreditorContactAsync(
-            Guid.NewGuid(), 40000004);
-
-        result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("No Holded contact");
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, default!, default, default!, Guid.Empty);
-    }
-
-    [HumansFact]
-    public async Task SetCreditorContact_RebindingOwnAccount_Succeeds()
-    {
-        var userId = Guid.NewGuid();
-        // The member's own existing binding on this account must not read as a conflict.
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
-        {
-            new() { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = 40000004, Source = CreditorContactSource.Auto },
-        });
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
-        {
-            new() { Id = "c1", Name = "Daniela Marquez", SupplierAccountNum = 40000004 },
-        }));
-
-        var result = await MakeService().As(Caller, Admin).SetCreditorContactAsync(
-            userId, 40000004);
-
-        result.Succeeded.Should().BeTrue();
-        await _repo.Received(1).UpsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c =>
-                c.UserId == userId && c.HoldedContactId == "c1" &&
-                c.SupplierAccountNum == 40000004 && c.Source == CreditorContactSource.Manual),
-            FixedNow, Arg.Any<CancellationToken>());
-        await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorBound, Arg.Any<string>(), userId,
-            Arg.Is<string>(d => d.Contains("40000004")), Admin, userId, Arg.Any<string?>());
-    }
-
     // The automatic write paths: Holded assigned the number to the contact just pushed, so it is
     // authoritative. Refusing would leave a real payable unlinked to preserve a bad row, so these
     // paths write, log Error, and leave the collision standing on /Finance/Creditors.
-
-    [HumansFact]
-    public async Task SetCreditorAccountNum_AccountHeldByOther_LogsError()
-    {
-        var userId = Guid.NewGuid();
-        var otherUserId = Guid.NewGuid();
-        var logger = new CapturingLogger<Service>();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "c-mine",
-                SupplierAccountNum = null,
-                Source = CreditorContactSource.Auto,
-                CreatedAt = FixedNow,
-            });
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
-        {
-            new() { UserId = otherUserId, HoldedContactId = "c-theirs", SupplierAccountNum = 40000012, Source = CreditorContactSource.Manual },
-        });
-
-        await MakeService(logger)
-            .SetCreditorAccountNumAsync(userId, 40000012, "TestJob");
-
-        await _repo.Received(1).UpsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c => c.UserId == userId && c.SupplierAccountNum == 40000012),
-            FixedNow, Arg.Any<CancellationToken>());
-        var error = logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error).Subject;
-        error.Message.Should().Contain(otherUserId.ToString()).And.Contain("40000012");
-    }
-
-    [HumansFact]
-    public async Task SetCreditorAccountNum_AccountFree_LogsNoError()
-    {
-        var userId = Guid.NewGuid();
-        var logger = new CapturingLogger<Service>();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HoldedContactId = "c-mine",
-                Source = CreditorContactSource.Auto,
-                CreatedAt = FixedNow,
-            });
-        // The member's own prior binding on the same account must not read as a collision.
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
-        {
-            new() { UserId = userId, HoldedContactId = "c-mine", SupplierAccountNum = 40000012, Source = CreditorContactSource.Auto },
-        });
-
-        await MakeService(logger)
-            .SetCreditorAccountNumAsync(userId, 40000012, "TestJob");
-
-        await _repo.Received(1).UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), FixedNow, Arg.Any<CancellationToken>());
-        logger.Entries.Should().NotContain(e => e.Level == LogLevel.Error);
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_SeedHeldByOther_CreatesNewContact()
-    {
-        // The seed is this member's own cached guess off a prior report, not something Holded just
-        // told us, so it is refused like a bad manual bind rather than recorded like an assignment.
-        var userId = Guid.NewGuid();
-        var otherUserId = Guid.NewGuid();
-        var logger = new CapturingLogger<Service>();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns((HoldedCreditorContact?)null);
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
-        {
-            new() { UserId = otherUserId, HoldedContactId = "c-theirs", SupplierAccountNum = 40000012, Source = CreditorContactSource.Manual },
-        });
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("c-fresh");
-
-        await MakeService(logger)
-            .EnsureCreditorContactAsync(
-                userId, "Ana Ruiz", null, null, seedContactId: "c-theirs", seedAccountNum: 40000012,
-                "TestJob");
-
-        // The refused seed is not reused: Holded gets a new contact, splitting the two members apart.
-        await _write.Received(1).CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
-        await _repo.Received(1).TryInsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c =>
-                c.UserId == userId && c.HoldedContactId == "c-fresh" && c.SupplierAccountNum == null),
-            Arg.Any<CancellationToken>());
-        logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error)
-            .Which.Message.Should().Contain(otherUserId.ToString());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_SeedHeldNoAccountNumber_IsRefused()
-    {
-        // The one-shot number resolution is best-effort, so the other member's binding can carry the
-        // shared Holded contact with a null 400000xx — invisible to an account-number-only check.
-        var userId = Guid.NewGuid();
-        var otherUserId = Guid.NewGuid();
-        var logger = new CapturingLogger<Service>();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns((HoldedCreditorContact?)null);
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
-        {
-            new() { UserId = otherUserId, HoldedContactId = "c-shared", SupplierAccountNum = null, Source = CreditorContactSource.Auto },
-        });
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("c-fresh");
-
-        await MakeService(logger)
-            .EnsureCreditorContactAsync(
-                userId, "Ana Ruiz", null, null, seedContactId: "c-shared", seedAccountNum: null,
-                "TestJob");
-
-        await _write.Received(1).CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
-        logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error)
-            .Which.Message.Should().Contain("c-shared");
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_AfterUnbind_DoesNotRestoreOldBinding()
-    {
-        // Unbind deletes the binding row, but the cleared member's old reports still carry the other
-        // member's contact id and 400000xx, and ProcessHoldedCreateAsync hands those straight back as
-        // seeds on their very next push.
-        var userId = Guid.NewGuid();
-        var otherUserId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns((HoldedCreditorContact?)null);
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
-        {
-            new() { UserId = otherUserId, HoldedContactId = "c-theirs", SupplierAccountNum = 40000012, Source = CreditorContactSource.Manual },
-        });
-        _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("c-fresh");
-
-        await MakeService().EnsureCreditorContactAsync(
-            userId, "Ana Ruiz", null, null, seedContactId: "c-theirs", seedAccountNum: 40000012,
-            "TestJob");
-
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c => c.HoldedContactId == "c-theirs" || c.SupplierAccountNum == 40000012),
-            Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task EnsureCreditorContact_SeedIsOwnContact_IsAdopted()
-    {
-        // The lazy-seed self-heal must survive the refusal: only *another* member's binding blocks it.
-        var userId = Guid.NewGuid();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns((HoldedCreditorContact?)null);
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
-        {
-            new() { UserId = userId, HoldedContactId = "c-mine", SupplierAccountNum = 40000012, Source = CreditorContactSource.Auto },
-        });
-
-        var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Ana Ruiz", null, null, seedContactId: "c-mine", seedAccountNum: 40000012,
-            "TestJob");
-
-        id.Should().Be("c-mine");
-        await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
-        await _repo.Received(1).UpsertCreditorContactAsync(
-            Arg.Is<HoldedCreditorContact>(c => c.HoldedContactId == "c-mine" && c.SupplierAccountNum == 40000012),
-            FixedNow, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task ClearCreditorContact_RemovesTheBinding()
-    {
-        var userId = Guid.NewGuid();
-        // An earlier read may hold a stale binding; the audit must name the row actually deleted.
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact { UserId = userId, HoldedContactId = "c0", SupplierAccountNum = 40000003 });
-        _repo.DeleteCreditorContactAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = 40000004 });
-
-        var removed = await MakeService().As(Caller, Admin).ClearCreditorContactAsync(
-            userId);
-
-        removed.Should().BeTrue();
-        await _repo.Received(1).DeleteCreditorContactAsync(userId, Arg.Any<CancellationToken>());
-        await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorUnbound, Arg.Any<string>(), userId,
-            Arg.Is<string>(d => d.Contains("40000004") && d.Contains("c1")), Admin, userId, Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public async Task ClearCreditorContact_NothingBound_ReportsFalse()
-    {
-        var userId = Guid.NewGuid();
-        _repo.DeleteCreditorContactAsync(userId, Arg.Any<CancellationToken>()).Returns((HoldedCreditorContact?)null);
-
-        var removed = await MakeService().As(Caller, Admin).ClearCreditorContactAsync(
-            userId);
-
-        removed.Should().BeFalse();
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, default!, default, default!, Guid.Empty);
-    }
 
     [HumansFact]
     public async Task GetUnmatched_Rows_SayWhichHalfMissed()
@@ -1784,38 +968,6 @@ public class HoldedFinanceServiceTests
         last.Balance.Should().Be(-1m);
     }
 
-    [HumansTheory]
-    [InlineData(39999999)]
-    [InlineData(42000000)]
-    public async Task SetCreditorContact_JustOutsideTheBlock_IsRefused(int accountNum)
-    {
-        // The number arrives on a POST; the filtered dropdown is not a server-side gate.
-        var result = await MakeService().As(Caller, Admin).SetCreditorContactAsync(
-            Guid.NewGuid(), accountNum);
-
-        result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("outside the member creditor block");
-        await _repo.DidNotReceive().UpsertCreditorContactAsync(
-            Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansTheory]
-    [InlineData(40000000)]
-    [InlineData(41999999)]
-    public async Task SetCreditorContact_OnTheBlockBoundary_IsAccepted(int accountNum)
-    {
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>());
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
-        {
-            new() { Id = "c1", Name = "Member", SupplierAccountNum = accountNum },
-        }));
-
-        var result = await MakeService().As(Caller, Admin).SetCreditorContactAsync(
-            Guid.NewGuid(), accountNum);
-
-        result.Succeeded.Should().BeTrue();
-    }
-
     [HumansFact]
     public async Task GetHoldedAccountIdForCategory_UsesTheCategorysMapping()
     {
@@ -1857,7 +1009,6 @@ public class HoldedFinanceServiceTests
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 HoldedContactId = "contact-9",
-                SupplierAccountNum = 40000004,
                 Source = CreditorContactSource.Manual,
                 CreatedAt = FixedNow,
                 UpdatedAt = FixedNow,
@@ -1892,7 +1043,7 @@ public class HoldedFinanceServiceTests
         foreach (var (id, contact) in new[] { (survivorId, "survivor-contact"), (sourceId, "source-contact") })
         {
             _repo.GetCreditorContactByUserAsync(id, Arg.Any<CancellationToken>()).Returns(
-                new HoldedCreditorContact { UserId = id, HoldedContactId = contact, SupplierAccountNum = 40000004 });
+                new HoldedCreditorContact { UserId = id, HoldedContactId = contact });
             _repo.GetSepaPayoutsForUserAsync(id, Arg.Any<CancellationToken>()).Returns(
                 new List<SepaPayoutExportRow>
                 {
@@ -1926,7 +1077,7 @@ public class HoldedFinanceServiceTests
         _users.GetUserInfoAsync(survivorId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = survivorId }, [], [], null) with { MergedUserIds = [sourceId] });
         _repo.GetCreditorContactByUserAsync(sourceId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact { UserId = sourceId, HoldedContactId = "source-only", SupplierAccountNum = 40000004 });
+            new HoldedCreditorContact { UserId = sourceId, HoldedContactId = "source-only" });
 
         ContactsOn40000004("source-only");
         var service = MakeService();
@@ -2003,9 +1154,9 @@ public class HoldedFinanceServiceTests
         // descriptions included — the same read the creditor statement uses.
         var userId = Guid.NewGuid();
         _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = 40000004 });
+            new HoldedCreditorContact { UserId = userId, HoldedContactId = "c1" });
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            new List<HoldedCreditorContact> { new() { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = 40000004 } });
+            new List<HoldedCreditorContact> { new() { UserId = userId, HoldedContactId = "c1" } });
         ContactsOn40000004("c1");
         _holded.GetLedgerLinesAsync(40000004, Arg.Any<CancellationToken>()).Returns(new List<HoldedLedgerLineInfo>
         {
@@ -2033,9 +1184,9 @@ public class HoldedFinanceServiceTests
     {
         var userId = Guid.NewGuid();
         _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = 40000004 });
+            new HoldedCreditorContact { UserId = userId, HoldedContactId = "c1" });
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            new List<HoldedCreditorContact> { new() { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = 40000004 } });
+            new List<HoldedCreditorContact> { new() { UserId = userId, HoldedContactId = "c1" } });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([new HoldedContactDto
         {
             Id = "c1", Name = "Ana Ruiz", SupplierAccountNum = 40000004, Email = "ana@example.org",
@@ -2058,8 +1209,8 @@ public class HoldedFinanceServiceTests
         // no user id, so neither member's export may carry that account's ledger.
         var alice = Guid.NewGuid();
         var bob = Guid.NewGuid();
-        var aliceBinding = new HoldedCreditorContact { UserId = alice, HoldedContactId = "c1", SupplierAccountNum = 40000004 };
-        var bobBinding = new HoldedCreditorContact { UserId = bob, HoldedContactId = "c2", SupplierAccountNum = 40000004 };
+        var aliceBinding = new HoldedCreditorContact { UserId = alice, HoldedContactId = "c1" };
+        var bobBinding = new HoldedCreditorContact { UserId = bob, HoldedContactId = "c2" };
         _repo.GetCreditorContactByUserAsync(alice, Arg.Any<CancellationToken>()).Returns(aliceBinding);
         _repo.GetCreditorContactByUserAsync(bob, Arg.Any<CancellationToken>()).Returns(bobBinding);
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
@@ -2084,7 +1235,7 @@ public class HoldedFinanceServiceTests
     {
         var userId = Guid.NewGuid();
         _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact { UserId = userId, HoldedContactId = "gone", SupplierAccountNum = 40000004 });
+            new HoldedCreditorContact { UserId = userId, HoldedContactId = "gone" });
         ContactsOn40000004("someone-else");
 
         var act = () => MakeService().ContributeForUserAsync(userId, CancellationToken.None);
@@ -2181,7 +1332,7 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<int, decimal> { [40000004] = -owed });
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = 40000004, Source = CreditorContactSource.Auto },
+            new() { UserId = userId, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
         });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
         {
@@ -2403,8 +1554,8 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<int, decimal> { [40000004] = -30m, [40000005] = -30m });
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = firstUserId, HoldedContactId = "c1", SupplierAccountNum = 40000004 },
-            new() { UserId = secondUserId, HoldedContactId = "c2", SupplierAccountNum = 40000005 },
+            new() { UserId = firstUserId, HoldedContactId = "c1" },
+            new() { UserId = secondUserId, HoldedContactId = "c2" },
         });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
         {
@@ -2446,8 +1597,8 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<int, decimal> { [40000004] = -30m, [40000005] = -30m });
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = unavailableId, HoldedContactId = "c1", SupplierAccountNum = 40000004 },
-            new() { UserId = liveId, HoldedContactId = "c2", SupplierAccountNum = 40000005 },
+            new() { UserId = unavailableId, HoldedContactId = "c1" },
+            new() { UserId = liveId, HoldedContactId = "c2" },
         });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
         {
@@ -2713,7 +1864,7 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<int, decimal> { [40000004] = -30m });
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = userId, HoldedContactId = "c2", SupplierAccountNum = 40000004, Source = CreditorContactSource.Auto },
+            new() { UserId = userId, HoldedContactId = "c2", Source = CreditorContactSource.Auto },
         });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
         {
@@ -2749,15 +1900,13 @@ public class HoldedFinanceServiceTests
         row.IbanMasked.Should().Be("ES79****789");
     }
 
-    [HumansTheory]
-    [InlineData(null)]
-    [InlineData(40000007)]
-    public async Task ListCreditorAccounts_ResolvesSiblingContactBeforeCachedAccountNumber(int? cachedNumber)
+    [HumansFact]
+    public async Task ListCreditorAccounts_TwoContactsOneAccount_ListsMemberOnce()
     {
         var userId = SeedTwoContactsOnOneAccount();
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = userId, HoldedContactId = "c2", SupplierAccountNum = cachedNumber },
+            new() { UserId = userId, HoldedContactId = "c2" },
         });
 
         var (rows, unresolved, _) = await MakeService().ListCreditorAccountsAsync();
@@ -2794,8 +1943,8 @@ public class HoldedFinanceServiceTests
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(boundToBoth
             ? new List<HoldedCreditorContact>
             {
-                new() { UserId = Guid.NewGuid(), HoldedContactId = "c1", SupplierAccountNum = 40000004 },
-                new() { UserId = Guid.NewGuid(), HoldedContactId = "c2", SupplierAccountNum = 40000004 },
+                new() { UserId = Guid.NewGuid(), HoldedContactId = "c1" },
+                new() { UserId = Guid.NewGuid(), HoldedContactId = "c2" },
             }
             : []);
         _holded.GetLedgerLinesAsync(40000004, Arg.Any<CancellationToken>())
@@ -2845,7 +1994,6 @@ public class HoldedFinanceServiceTests
             {
                 UserId = userId,
                 HoldedContactId = "c1",
-                SupplierAccountNum = 40000004,
                 Source = CreditorContactSource.Auto,
             });
         return userId;
@@ -2929,42 +2077,15 @@ public class HoldedFinanceServiceTests
         var result = await MakeService().BookSepaTransferAsync(BookableTransferId, BookableMovementId, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
-        result.Message.Should().Contain("no Holded contact binding");
+        result.Message.Should().Contain("not linked to a Holded contact");
         await _write.DidNotReceiveWithAnyArgs().PayPurchaseDocumentAsync(
             default!, default, default, default, default);
     }
 
     [HumansFact]
-    public async Task BookSepaTransfer_ReboundToOtherAccount_PaysNothing()
+    public async Task BookSepaTransfer_OtherContactThanPaid_PaysNothing()
     {
-        // Paying the member's *current* account would not reconcile against the bank line, which
-        // quotes the account number the file was built with.
-        ConfigureSepa();
-        var userId = SeedBookableTransfer();
-        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new HoldedCreditorContact
-            {
-                UserId = userId,
-                HoldedContactId = "c2",
-                SupplierAccountNum = 40000099,
-                Source = CreditorContactSource.Manual,
-            });
-        SeedOpenDocs(Doc("d1", 500m, 1, contactId: "c2"));
-
-        var result = await MakeService().BookSepaTransferAsync(BookableTransferId, BookableMovementId, Guid.NewGuid());
-
-        result.Succeeded.Should().BeFalse();
-        result.Message.Should().Contain("binding changed");
-        await _write.DidNotReceiveWithAnyArgs().PayPurchaseDocumentAsync(
-            default!, default, default, default, default);
-    }
-
-    [HumansFact]
-    public async Task BookSepaTransfer_ReboundToSiblingContact_PaysNothing()
-    {
-        // Holded lets two contacts share one 400000xx, so the account-number guard alone passes here:
-        // only the contact id catches the rebind. Open docs sit on the sibling contact, so a booking
-        // that ignored that guard would find coverage and post.
+        // Open docs sit on the contact the member is linked to now, so a booking that ignored the check would post.
         ConfigureSepa();
         var userId = SeedBookableTransfer(holdedContactId: "c1");
         _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
@@ -2972,7 +2093,6 @@ public class HoldedFinanceServiceTests
             {
                 UserId = userId,
                 HoldedContactId = "c2",
-                SupplierAccountNum = 40000004,
                 Source = CreditorContactSource.Manual,
             });
         SeedOpenDocs(Doc("d1", 500m, 1, contactId: "c2"));
@@ -2981,7 +2101,7 @@ public class HoldedFinanceServiceTests
         var result = await MakeService().BookSepaTransferAsync(BookableTransferId, BookableMovementId, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
-        result.Message.Should().Contain("different Holded contact");
+        result.Message.Should().Contain("contact c2, and this transfer paid c1");
         await _feed.DidNotReceiveWithAnyArgs().ListPurchaseDocumentsAsync();
         await _write.DidNotReceiveWithAnyArgs().PayPurchaseDocumentAsync(
             default!, default, default, default, default);
@@ -3279,43 +2399,25 @@ public class HoldedFinanceServiceTests
 
         var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
-        rows.Should().ContainSingle().Which.NotBookableReason.Should().Contain("no Holded contact binding");
+        rows.Should().ContainSingle().Which.NotBookableReason.Should().Contain("not linked to a Holded contact");
     }
 
     [HumansFact]
-    public async Task GetSepaPayouts_ReboundMember_SaysWhy()
+    public async Task GetSepaPayouts_OtherContactThanPaid_SaysWhy()
     {
-        ConfigureSepa();
-        var userId = SeedTransferRows();
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
-        {
-            new() { UserId = userId, HoldedContactId = "c2", SupplierAccountNum = 40000099 },
-        });
-
-        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
-
-        var row = rows.Should().ContainSingle().Subject;
-        row.CanBook.Should().BeFalse();
-        row.NotBookableReason.Should().Contain("binding changed");
-    }
-
-    [HumansFact]
-    public async Task GetSepaPayouts_ReboundToSiblingContact_SaysWhy()
-    {
-        // The account number still matches, so the check above passes; only the contact moved.
         // Without mirroring BookSepaTransferAsync's guard here the button renders live and fails on click.
         ConfigureSepa();
         var userId = SeedTransferRows(holdedContactId: "c1");
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = userId, HoldedContactId = "c2", SupplierAccountNum = 40000004 },
+            new() { UserId = userId, HoldedContactId = "c2" },
         });
 
         var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
         var row = rows.Should().ContainSingle().Subject;
         row.CanBook.Should().BeFalse();
-        row.NotBookableReason.Should().Contain("rebound to a different Holded contact");
+        row.NotBookableReason.Should().Contain("different Holded contact than this file paid");
     }
 
     [HumansFact]
@@ -3327,7 +2429,7 @@ public class HoldedFinanceServiceTests
         var userId = SeedTransferRows(holdedContactId: null);
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = userId, HoldedContactId = "c2", SupplierAccountNum = 40000004 },
+            new() { UserId = userId, HoldedContactId = "c2" },
         });
 
         var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
@@ -3346,7 +2448,7 @@ public class HoldedFinanceServiceTests
         var userId = SeedTransferRows();
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = 40000004 },
+            new() { UserId = userId, HoldedContactId = "c1" },
         });
 
         var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();

@@ -277,8 +277,6 @@ public class BackdoorFinanceControllerTests
         SetPrincipal(Guid.NewGuid());
         var report = Report() with
         {
-            HoldedContactId = "c-ana",
-            HoldedSupplierAccountNum = 40000060,
             HoldedDocId = "d1",
             Lines = [LineWithHoldedDoc("d2")],
         };
@@ -287,8 +285,6 @@ public class BackdoorFinanceControllerTests
 
         var json = Emitted(await _sut.ExpenseReport(report.Id));
 
-        json.Should().Contain(@"""holdedContactId"":""c-ana""");
-        json.Should().Contain(@"""holdedSupplierAccountNum"":40000060");
         json.Should().Contain(@"""holdedDocIds"":[""d1""]");
         json.Should().Contain(@"""holdedDocId"":""d2""");
     }
@@ -587,8 +583,6 @@ public class BackdoorFinanceControllerTests
             Note = Tainted,
             PayeeName = Tainted,
             LastRejectionReason = Tainted,
-            HoldedContactId = Tainted,
-            HoldedSupplierAccountNum = 40000060,
             HoldedDocId = Tainted,
             Lines =
             [

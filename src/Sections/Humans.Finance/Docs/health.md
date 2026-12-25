@@ -94,11 +94,11 @@ What the grouping shows:
 - **E and F are D's consumers, never a second balance.** A payout row starts from D's creditor list;
   booking reads the live balance only to cap what a resume may post.
 - **F is the section's main write into the books, and the most guarded code in it.** A transfer books
-  once, against a line the server re-pairs itself, only while the member's binding still names the
-  account and contact the file paid, and only from a treasury account that was configured, never
+  once, against a line the server re-pairs itself, only while the member is linked to the
+  contact the file paid, and only from a treasury account that was configured, never
   inferred.
 - **A, C and F each have a half only Finance's own pages and jobs call.** The provisioning plan and
-  apply, the manual bind and the unbind, and the sweep live on the internal admin interface beside E and F, not on the public
+  apply, linking and unlinking by hand, and the sweep live on the internal admin interface beside E and F, not on the public
   cross-section one; their result records live in `Models/`, not the contracts leaf.
 
 ## 3. Structure
@@ -113,7 +113,7 @@ Humans.Finance/
   Models/                      view models and the payout file's input records
   Views/Finance/               those pages
   Services/
-    Service.cs                 shapes A–G: creditor reads, bindings, bank booking and the sweep,
+    Service.cs                 shapes A–G: creditor reads, the member's link, bank booking and the sweep,
                                duplicate review, payout generation and emails, financial export
     HoldedMatcher.cs           pure attribution, no dependencies
     HoldedDuplicateMatcher.cs  pure duplicate detection, no dependencies
@@ -124,7 +124,7 @@ Humans.Finance/
     CashFlowService.cs         shape H
     PaymentDetailsService.cs   shapes I and J for the IBAN
     I*.cs                      the internal interfaces
-  Jobs/                        booking sweep, recon, creditor link check (Cron)
+  Jobs/                        booking sweep, recon, contact name and IBAN sync (Cron)
   Domain/                      the entities and their enums
   Data/                        two repositories over one context, the tables
   Resources/                   the pain.001.001.09 schema the file is validated against
@@ -167,19 +167,14 @@ What the shapes say about the inside:
 - Provisioning and the managed registry are additive in Holded: they create accounts and never
   delete or edit one (`src/Sections/Humans.Finance/Services/Service.cs:156`,
   `src/Sections/Humans.Finance/Services/Service.cs:241`).
-- A creditor account, and the Holded contact behind it, belongs to at most one member. Every write
-  path checks with one predicate (`src/Sections/Humans.Finance/Services/Service.cs:690`); the manual
-  bind and the seed refuse (`src/Sections/Humans.Finance/Services/Service.cs:750`,
-  `src/Sections/Humans.Finance/Services/Service.cs:855`), the post-push number write records Holded's
-  fact and logs the collision (`src/Sections/Humans.Finance/Services/Service.cs:991`).
-- "A member" is a human across merges: a binding on one of their own ids never conflicts, and a merge
-  moves the archived binding to an unbound survivor but never drops one when both are bound
-  (`ReassignAsync`, `FindConflictingBinding` in `src/Sections/Humans.Finance/Services/Service.cs`).
-- A member's binding is never downgraded from a hand-made link to an automatic one
-  (`src/Sections/Humans.Finance/Services/Service.cs:929`).
-- A linked Holded contact is never updated from here — only a member with no contact gets one
-  created (`src/Sections/Humans.Finance/Services/Service.cs:872`).
-- Every read that draws on Holded's contact list for creditor accounts, and the manual bind, are
+- A member is linked to one Holded contact, once. A link is added or removed, never changed, and only
+  the contact id is saved (`EnsureCreditorContactAsync`, `SetCreditorContactAsync`,
+  `ClearCreditorContactAsync` in `src/Sections/Humans.Finance/Services/Service.cs`).
+- "A member" is a human across merges: a merge moves the archived link to an unlinked survivor but
+  never drops one when both are linked (`ReassignAsync` in `src/Sections/Humans.Finance/Services/Service.cs`).
+- Only a member's name and IBAN are written to a linked Holded contact (`SyncCreditorContactAsync` in
+  `src/Sections/Humans.Finance/Services/Service.cs`).
+- Every read that draws on Holded's contact list for creditor accounts, and linking by hand, are
   filtered to the 40000000–41999999 block (`src/Sections/Humans.Finance/Services/Service.cs`,
   `src/Sections/Humans.Finance/Services/Service.cs:743`).
 - Balances keep Holded's sign (`Σdebit − Σcredit`) on every DTO; the creditor list and the statement
@@ -189,8 +184,8 @@ What the shapes say about the inside:
   `src/Sections/Humans.Finance/Services/Service.cs`).
 - A Holded outage costs account names, never a page; anything that is not a vendor failure throws
   (`src/Sections/Humans.Finance/Services/Service.cs:657`).
-- A payout transfer pays only a singly-bound account, never more than is owed, never more than the
-  posted cap, and only to the IBAN Holded holds for the contact the binding names
+- A payout transfer pays only one member's account, never more than is owed, never more than the
+  posted cap, and only to the IBAN on their linked contact, brought up to date from Humans first
   (`src/Sections/Humans.Finance/Services/Service.cs`,
   `src/Sections/Humans.Finance/Services/SepaPaymentFileBuilder.cs:174`).
 - An account with an unbooked transfer in an earlier file, or with duplicate documents in Holded,
@@ -203,8 +198,8 @@ What the shapes say about the inside:
   carrying a Holded payment (`src/Sections/Humans.Finance/Services/Service.cs:1215`).
 - A transfer books at most once: the row's `BookedAt` refuses a second booking, and every booking on
   the server runs one at a time (`src/Sections/Humans.Finance/Services/Service.cs`).
-- Booking re-pairs the bank line itself and refuses a binding that no longer names the transfer's
-  account or contact (`src/Sections/Humans.Finance/Services/Service.cs`).
+- Booking re-pairs the bank line itself and refuses a member linked to another contact than the
+  transfer paid (`src/Sections/Humans.Finance/Services/Service.cs`).
 - Booking writes two kinds of entry into the books and nothing else: a payment against an approved
   purchase document, and one journal entry for the remainder against the configured treasury ledger
   account (`src/Sections/Humans.Finance/Services/Service.cs`).
@@ -238,13 +233,10 @@ Specified, not built. Not ranked, not struck.
 
 ## 6. Deliberately not done
 
-- **No unique DB index on `SupplierAccountNum`.** The automatic writers run inside the outbox drain,
-  where a constraint violation strands a created Holded document as permanently-failed, and the index
-  would have to be created against production rows that may already collide. Enforcement lives in the
-  service ([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)).
-- **No concurrency token on the binding row**
-  ([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)); the mitigation
-  is the re-read immediately before each write.
+- **No copy of a contact's account number, and no check for one going stale.** Removed on Peter's call,
+  25 December 2026: the only recorded change was our own bug, and the checks outgrew the problem.
+- **No unique DB index on the contact id.** One lock covers finding, creating and saving a link; the
+  service checks ([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)).
 - **No caching decorator over the service.** The one repeated vendor call is cached at its own call
   site with a 2-minute TTL.
 - **No localized admin pages.** The `.resx` set carries the payout emails only; the pages are
@@ -264,9 +256,6 @@ Specified, not built. Not ranked, not struck.
 
 Settled; do not re-litigate.
 
-- **Three write paths, three different collision remedies.** Manual bind refuses. The post-push
-  number write records Holded's fact and logs the collision. Seed adoption refuses. The split is by
-  whether the value is our guess or Holded's statement.
 - **Balance sign flips only for display.** Holded's `Σdebit − Σcredit` travels on every balance; the
   two admin views invert it, and the statement's running balance is accumulated from the member's
   side so it reads the same way as the flipped total.
@@ -275,8 +264,7 @@ Settled; do not re-litigate.
 - **Full-pull every sync.** Holded's purchase endpoint has no usable incremental key.
 - **Never index a nested Holded JSON node.** Holded serialises an absent sub-record as an empty
   array; one such contact once blanked every account name in production.
-- **The unresolved card is a feature of a missing retry.** It is the only place members whose account
-  number never resolved are bindable.
+- **Members without an account number are normal.** Holded numbers a contact with its first document.
 - **The treasury accounts are never inferred.** With `Sepa:TreasuryAccountId` or
   `Sepa:TreasuryLedgerAccount` unset, no booking is offered or made.
 - **Booking and duplicate removal take no cancellation token.** A half-posted payment, or a

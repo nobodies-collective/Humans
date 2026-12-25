@@ -52,19 +52,19 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 ### Creditor accounts
 
-- **Finance-11.** A creditor account, and the Holded contact behind it, belongs to at most one member, counting merged accounts as one; if Holded itself assigns a clash, nobody on that account can be paid until a finance admin settles it.
+- **Finance-11.** A creditor account, and the Holded contact behind it, belongs to at most one member, counting merged accounts as one; if Holded puts two members' contacts on one account, neither can be paid until an Admin unlinks the wrong one.
 - **Finance-12.** Only accounts 40000000 to 41999999 can be linked to a member or paid.
 - **Finance-13.** A member has a linked Holded account if they have an expense report or another reason to have one.
-- **Finance-14.** Only a finance admin can change which Holded account a member is linked to. If Holded reports a different account, flag it for Finance to review.
-- **Finance-15.** Unbinding a member removes the whole link, and a later expense push never links them to another member's contact again.
-- **Finance-16.** A merge gives the archived account's creditor link to the surviving account only if that has none; if both have one, both stay for a finance admin to settle.
+- **Finance-14.** A member is linked to one Holded contact, once, and keeps it. Humans saves only that link: the account number is read from the contact. The link is made by their first expense push: the unlinked contact in Holded with their name and IBAN, or else a new one. A finance admin can link a member who has none.
+- **Finance-15.** Only an Admin can unlink a member, and not once a payout file has paid them on that contact.
+- **Finance-16.** A merge gives the archived account's creditor link to the surviving account only if that has none; if both have one, both stay, to be settled in Holded.
 
 ### SEPA payouts
 
 - **Finance-17.** A payout pays what the association owes a member, in full or in part, and never marks an expense report as paid.
 - **Finance-18.** A creditor account can be paid only when it is linked to exactly one member, money is owed on it, its linked contact has an IBAN, Holded shows no duplicate documents for that member, and no payout file from the last 90 days holds an unbooked transfer to it.
 - **Finance-19.** One bad transfer refuses the whole file: an account that cannot be paid or is selected twice, an invalid IBAN, or an amount below €0.01, with more than two decimals, above what is owed, or above the per-transfer cap entered for that batch.
-- **Finance-20.** A payout goes to the IBAN on the member's linked Holded contact, read from Holded when the file is made; if that read fails or duplicates cannot be ruled out, no file is made.
+- **Finance-20.** A payout goes to the IBAN on the member's linked Holded contact, read from Holded when the file is made. The member's current name and IBAN in Humans are first carried to that contact. If the read or the update fails, or duplicates cannot be ruled out, no file is made.
 - **Finance-21.** Every file is kept exactly as sent, with who made it, when, and each transfer in it.
 - **Finance-22.** The association's name, IBAN, bank presenter id and the accounts bookings are paid from are configured, never guessed; without them, payout or booking is unavailable.
 
@@ -73,7 +73,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Finance-23.** A transfer is booked only against the outgoing bank line that paid it, and only once.
 - **Finance-24.** Booking runs unattended only when the bank line's text names the creditor account; a line matched on amount and date alone, or one that pays a whole file, needs a finance admin's approval.
 - **Finance-25.** When Humans cannot tell which transfer a bank line paid, it books nothing; the one exception is equal amounts in one file with exactly as many matching lines, which are interchangeable.
-- **Finance-26.** A transfer can be booked only while its member is still linked to the account and Holded contact the file paid; older transfers with no contact recorded check the account only.
+- **Finance-26.** A transfer can be booked only while its member is linked to the Holded contact the file paid.
 - **Finance-27.** Booking records the full amount that left the bank, even if less is owed now: it pays the member's approved open documents, oldest first and never beyond what each still owes, and puts the rest in one journal entry.
 - **Finance-28.** A failed booking stays unbooked, and a retry posts only what is missing; if Humans cannot tell what was already posted, it posts nothing and leaves it to a human.
 - **Finance-29.** A transfer can be withdrawn only while it has no booking, bank line or posted payment; it stays on record, is never booked, and no longer stops its account being paid.
@@ -112,7 +112,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Actuals**: what was really spent per budget category, taken from purchase documents because budgets include VAT and the ledger does not.
 - **Managed account**: an expense account made for something outside the budget, such as a workgroup.
 - **Creditor account**: the account in Holded (40000000 to 41999999) that shows what we owe one member or supplier.
-- **Creditor link**: which member a Holded contact, and so its creditor account, belongs to.
+- **Creditor link**: which Holded contact a member is.
 - **Payout file**: a SEPA file the treasurer uploads to the bank, with one **transfer** per member. Making it settles nothing.
 - **Booking**: recording in Holded that a bank line paid a transfer. Only then does the balance change.
 - **Payment details**: the IBAN a member gave us to be paid on.
@@ -121,10 +121,10 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 - **Making a payout file**, or **withdrawing one transfer**, emails the members concerned. Booking a transfer or cancelling a whole file emails nobody. A failed email never undoes the work.
 - **Linking, paying, booking, withdrawing, deleting a duplicate, creating an account and revealing an IBAN** each write an audit entry.
-- **A member's first expense booking** creates and links their Holded contact.
+- **A member's first expense booking** finds or creates their Holded contact and links it.
 - **Every two hours** new bank lines are read and the transfers they name are booked.
-- **Every night** changed names and IBANs are carried to members' Holded contacts, the expense reconciliation is checked, and the day's difference is stored.
-- **A data export** holds the member's masked IBAN, creditor link, payouts, ledger lines and Holded contact. An account shared with another member is left out until a finance admin settles it.
+- **Every night, and before a payout,** changed names and IBANs are carried to members' Holded contacts. Every night the expense reconciliation is checked, and the day's difference is stored.
+- **A data export** holds the member's masked IBAN, creditor link, payouts, ledger lines and Holded contact. An account shared with another member is left out until an Admin settles it.
 - **Erasing a member** deletes their bank details and creditor link. Payouts and ledger lines stay, because the law requires accounting records to be kept.
 
 ## Architecture
@@ -140,11 +140,10 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 What the code does on purpose, and a change could easily break:
 
-- **Never update a Holded contact directly.** Holded replaces the whole contact and creates a second creditor account. Only the nightly link check does it, by reading and merging first.
+- **Never update a Holded contact directly.** Holded replaces the whole contact and creates a second creditor account. Only the name and IBAN update does it, by reading the whole contact and writing it back.
 - **Never edit a Holded purchase.** Holded posts it a second time.
 - **Finance writes to Holded's books only to book a payout or a Pleo entry**, never to move debts between accounts.
-- **Creditor accounts are found through the Holded contact, never the stored number**, so two members on one contact show up as a clash.
-- **The database allows two members on one creditor account.** A unique index would make an expense push fail halfway when Holded itself assigns the clash; the service checks instead.
+- **Never save a contact's account number.** A copy goes stale, and everything that compared the two has been removed. The old `SupplierAccountNum` column is unused.
 - **Holded gives every supplier a creditor account**, so reads keep to the creditor range or ordinary vendors could be linked to a member.
 - **Holded does not say which receipts a purchase has**, so our own upload record is the only one.
 - **Holded trims spaces in descriptions**, so matching normalizes both sides.

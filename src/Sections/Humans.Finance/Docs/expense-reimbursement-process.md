@@ -48,12 +48,12 @@ Happy path. When something needs fixing it gets more complicated.
    created as an
    *acreedor* (contact type `creditor`), which Holded mints in the **410 series** (e.g. `41000004`)
    — deliberately apart from the **400-series** *proveedores*, the ordinary vendors paid by direct
-   invoice. Members onboarded before this carry a 400-series account and keep it; the binding, not
+   invoice. Members onboarded before this carry a 400-series account and keep it; the link, not
    the range, is what ties an account to a member either way (`/Finance/Creditors` reads the whole
-   `40000000`–`41999999` block). A push leaves an already-linked contact untouched (Holded's PUT is a
-   full replacement that would reset the account); the nightly creditor link check carries a later
-   name or IBAN change to Holded by rewriting the whole contact, and flags a contact whose account
-   moved instead of following it.
+   `40000000`–`41999999` block). The member keeps that contact from
+   then on. A push leaves it untouched (Holded's PUT is a full replacement that would reset the
+   account); a later name or IBAN change is carried to it every night, and before a payout, by
+   reading the whole contact and writing it back.
 5. **Holded tells Humans** that the member with that account is now owed, say, €132.45. Visible
    at the top of `/Expenses` and on `/Finance/Creditors`.
 6. **On pay day the treasurer selects who gets paid** on `/Finance/Creditors`, confirms the batch

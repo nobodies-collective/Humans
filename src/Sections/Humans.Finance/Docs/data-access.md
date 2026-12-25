@@ -25,9 +25,7 @@ cache, and API call-metering log) and the purchase-document mirror are owned by 
 Holded-account **provisioning** (mapping budget categories to Holded
 expense accounts, `HoldedCategoryMap`), category/tag **attribution** of the
 purchase documents Holded mirrors (`HoldedMatcher`, computed on read), and the
-creditor-**contact binding** surface (`HoldedCreditorContacts` — user ↔
-Holded supplier-account bindings, including an at-most-one-member
-collision guard).
+**creditor link** (`HoldedCreditorContacts` — which Holded contact a member is).
 
 
 ### CashFlowService (Scoped, section-internal)
@@ -87,9 +85,9 @@ Repository: `IFinanceRepository`.
 | Table | R/W |
 |-------|-----|
 | HoldedCategoryMap | R/W |
-| HoldedCreditorContacts | R/W (creditor-contact bindings per user) |
+| HoldedCreditorContacts | R/W (each member's Holded contact) |
 | SepaPayoutFiles | R/W (append-only writes; read joined for the Article 15 export and for `/Finance/Sepa`) |
-| SepaPayoutTransfers | R/W (appended at generation, `HoldedContactId` captured from the binding at that point; the booking columns are updated only by `Service`'s bank booking — `SaveSepaTransferBookingAsync` (`BookedAt`/`BookedByUserId`/`HoldedBankMovementId`/`ReconciledAt`/`HoldedPaymentRefs`), `SaveSepaTransferPaymentRefsAsync` (`HoldedPaymentRefs` only, a run that posted and then stopped), `MarkSepaTransferReconciledAsync` (`ReconciledAt` only, a later reconcile pass); the one other update is `SaveSepaTransfersWithdrawnAsync` (`WithdrawnAt`/`WithdrawnByUserId` only, a transfer the bank cancelled or a whole rejected file, written by the facade's `WithdrawSepaTransferAsync` and `CancelSepaFileAsync`). Read per user for the Article 15 export and flattened with the file for `/Finance/Sepa`) |
+| SepaPayoutTransfers | R/W (appended at generation, `HoldedContactId` captured from the link at that point; the booking columns are updated only by `Service`'s bank booking — `SaveSepaTransferBookingAsync` (`BookedAt`/`BookedByUserId`/`HoldedBankMovementId`/`ReconciledAt`/`HoldedPaymentRefs`), `SaveSepaTransferPaymentRefsAsync` (`HoldedPaymentRefs` only, a run that posted and then stopped), `MarkSepaTransferReconciledAsync` (`ReconciledAt` only, a later reconcile pass); the one other update is `SaveSepaTransfersWithdrawnAsync` (`WithdrawnAt`/`WithdrawnByUserId` only, a transfer the bank cancelled or a whole rejected file, written by the facade's `WithdrawSepaTransferAsync` and `CancelSepaFileAsync`). Read per user for the Article 15 export and flattened with the file for `/Finance/Sepa`) |
 
 Cross-section calls via `IBudgetService` (`budget` in the ctor), `IHoldedService` (the Holded section's
 mirror read surface — `holded` in the ctor; ledger-line /
@@ -98,13 +96,12 @@ mirror for actuals, the unmatched queue and expense recon),
 `IHoldedWrite` (Holded's write face: creditor contacts, expense accounts, purchase documents,
 `PayPurchaseDocumentAsync`, bank reconcile, journal entries), `IExpenseHoldedBookingService`
 (Expenses — linked expense lines, DTOs only), `IPaymentDetailsManagement` (IBAN), `IAuditLogService`
-(one entry per SEPA credit transfer generated, and one per transfer booked), `IAuditViewerService` (the
-member's last `HoldedCreditorDriftDetected` entry, so an unchanged drift is audited once), and
+(one entry per SEPA credit transfer generated, and one per transfer booked), and
 `IUserService` / `IEmailService` (the payout-generated and
 payout-withdrawn notification to each creditor, through the section's `FinanceEmails` builder).
 Implements the public `IFinanceService` and `IFinanceWrite` (their IBAN members delegate to
 `IPaymentDetailsManagement`), the internal `IFinanceAdminService`, `IUserDataContributor` and
-`IUserMerge` (an unbound survivor takes the archived creditor binding; both bound, both stay).
+`IUserMerge` (an unlinked survivor takes the archived link; both linked, both stay).
 Injects `IOptions<SepaOptions>` for the organisation's SEPA identity and the singleton
 `TrackedCache<string, Dictionary<string, int>>` (`CacheKeys.SepaStuckBankLines`) for sweep failure counts. No `IMemoryCache`; Holded contacts are read from the
 Holded mirror through `IHoldedService.GetContactsAsync`.
@@ -114,7 +111,7 @@ Holded mirror through `IHoldedService.GetContactsAsync`.
 `GetManagedAccountsAsync` (`/Finance/HoldedAccounts`) reads `HoldedManagedAccounts`.
 `GetProvisioningPlanAsync` /
 `ProvisionAsync` (`/Finance/HoldedAccounts`) and `SetCreditorContactAsync` /
-`ClearCreditorContactAsync` (Bind and Unbind on `/Finance/Creditors`) live here
+`ClearCreditorContactAsync` (Link and Unlink on `/Finance/Creditors`) live here
 too: no other section calls them. The SEPA methods,
 `GetSepaPayoutSettings`, `GenerateSepaPayoutAsync`, `GetSepaPayoutsAsync` and
 `BookSepaTransferAsync(transferId, bankMovementId, actorUserId)`, serve
@@ -139,7 +136,7 @@ deletes through `IHoldedWrite.DeletePurchaseDocumentByIdAsync` / `DeleteContactA
 `/Finance/Creditors` banner, `ExpenseReconJob` and Backdoor) reads `HoldedCreditorContacts` and `SepaPayoutTransfers`, plus
 `IExpenseHoldedBookingService.GetHoldedReconLinesAsync`, `IHoldedService.GetLedgerSyncedAtAsync`,
 `GetAccountBalancesAsync` and `GetLedgerLinesAsync` (every creditor-range account), `IHoldedService.GetContactsAsync`
-(the contact mirror `/Finance/Creditors` also reads — which account each bound contact is on), and
+(the contact mirror `/Finance/Creditors` also reads — which account each linked contact is on), and
 `IUserService.GetUserInfosAsync`. **No write.**
 
 `RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: books every unbooked

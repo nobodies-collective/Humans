@@ -3,13 +3,13 @@ using NodaTime;
 
 namespace Humans.Finance.Contracts;
 
-/// <summary>A cached 400000xx creditor account and its member bindings.</summary>
+/// <summary>A cached 400000xx creditor account and the members linked to it.</summary>
 /// <remarks>
 /// <list type="bullet">
 /// <item><paramref name="Balance"/> is signed: negative means the organization owes. <paramref name="OwedToMember"/> is
 /// <c>max(0, -Balance)</c>.</item>
-/// <item><paramref name="Bindings"/> lists every member bound here: the automatic write paths record a collision rather
-/// than refuse it, so the overview shows it instead of picking a winner.</item>
+/// <item><paramref name="Bindings"/> is one member. More means Holded has two members' contacts on one account, which
+/// is not payable.</item>
 /// <item><paramref name="IbanMasked"/> is masked because this row reaches a screen; the raw IBAN stays inside Finance,
 /// in the payout record and the SEPA file.</item>
 /// <item><paramref name="OpenDocumentCount"/> counts the approved, still-owing purchase documents a payout would pay
@@ -37,6 +37,8 @@ public sealed record CreditorAccountRow(
     public string? NotPayableReason { get; init; }
 }
 
+/// <summary>Which Holded contact a member is. <paramref name="SupplierAccountNum"/> is that contact's account in Holded,
+/// null until it has one.</summary>
 public sealed record CreditorContactBinding(
     Guid UserId,
     string HoldedContactId,

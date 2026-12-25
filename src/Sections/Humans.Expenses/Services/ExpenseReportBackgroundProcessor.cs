@@ -206,24 +206,9 @@ internal sealed class ExpenseReportBackgroundProcessor(
         Instant now,
         CancellationToken ct)
     {
-        // 1. Ensure the member's Holded creditor contact and binding (Finance owns creditor identity). Reuses the
-        //    binding, including an admin's manual bind, or seeds from a cached contact id; never mints a duplicate.
+        // 1. The member's Holded contact, which Finance finds or creates once.
         var submitter = await userService.GetUserInfoAsync(report.SubmitterUserId, ct);
         var burnerName = string.IsNullOrWhiteSpace(report.PayeeName) ? null : submitter?.BurnerName;
-
-        // This report carries a contact id only on a re-drain. A member whose contact predates
-        // holded_creditor_contacts has no binding row, and a null seed makes Finance POST a second Holded contact,
-        // splitting their payables. So seed from their most recent linked report.
-        var seedContactId = report.HoldedContactId;
-        var seedAccountNum = report.HoldedSupplierAccountNum;
-        if (string.IsNullOrEmpty(seedContactId))
-        {
-            var priorLinked = (await repo.GetForSubmitterAsync(report.SubmitterUserId, ct))
-                .Where(r => r.Id != report.Id && !string.IsNullOrEmpty(r.HoldedContactId))
-                .MaxBy(r => r.SubmittedAt ?? r.CreatedAt);
-            seedContactId = priorLinked?.HoldedContactId;
-            seedAccountNum = priorLinked?.HoldedSupplierAccountNum;
-        }
 
         ct.ThrowIfCancellationRequested();
         // Keep every vendor result and checkpoint once creditor provisioning starts; a cancelled tail can duplicate payables.
@@ -231,11 +216,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
         {
             var publishCt = CancellationToken.None;
             var holdedContactId = await financeWrite.EnsureCreditorContactAsync(
-                report.SubmitterUserId, report.PayeeName, burnerName, report.PayeeIban,
-                seedContactId, seedAccountNum, OutboxJobName, publishCt);
-
-            // Mirror the contact id onto the report (the creditor timeline reads it) before the retryable steps.
-            await repo.SetHoldedContactLinkAsync(report.Id, holdedContactId, null, now, publishCt);
+                report.SubmitterUserId, report.PayeeName, burnerName, report.PayeeIban, OutboxJobName, publishCt);
 
             // Reports that predate the account column resolve through their category's mapping; null when there is none,
             // and the doc still creates, just unbooked.
@@ -258,9 +239,8 @@ internal sealed class ExpenseReportBackgroundProcessor(
                     report, holdedContactId, holdedAccountId, now, publishCt);
             }
 
-            // 5. Resolve supplierRecord.num now that a payable exists, from the contact mirror (synced once when it lacks
-            // the number). Best-effort: failing the event here would strand a created doc as permanently failed. Nothing
-            // retries; a null num stays until an admin binds it on /Finance/Creditors (where ListCreditorAccountsAsync's Unresolved half shows it) or a later report resolves it.
+            // 5. Holded numbers a new contact with its first document, so refresh the contact until it has one. Best-effort:
+            // failing the event here would strand a created doc, and the nightly sync catches up.
             int? supplierAccountNum = null;
             try
             {
@@ -268,24 +248,12 @@ internal sealed class ExpenseReportBackgroundProcessor(
                 if (supplierAccountNum is null && await holded.SyncContactsAsync(publishCt))
                     supplierAccountNum = await MirroredAccountNumAsync(holdedContactId, publishCt);
             }
-            catch (HoldedTransientException ex)
+            catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
             {
                 logger.LogWarning(
-                    "Could not resolve supplier account number for contact {ContactId}: {Error} — no automatic " +
-                    "retry; bind manually via POST /Finance/Creditors/Bind if it does not resolve on a later push",
+                    "Could not read the account number of Holded contact {ContactId}: {Error}. It shows after the nightly sync.",
                     holdedContactId, ex.Message);
             }
-            catch (HoldedPermanentException ex)
-            {
-                logger.LogWarning(
-                    "Permanent error resolving supplier account number for contact {ContactId}: {Error} — no " +
-                    "automatic retry; bind manually via POST /Finance/Creditors/Bind",
-                    holdedContactId, ex.Message);
-            }
-            await repo.SetHoldedContactLinkAsync(report.Id, holdedContactId, supplierAccountNum, now, publishCt);
-            if (supplierAccountNum is not null)
-                await financeWrite.SetCreditorAccountNumAsync(
-                    report.SubmitterUserId, supplierAccountNum.Value, OutboxJobName, publishCt);
 
             await repo.MarkOutboxProcessedAsync(outboxEventId, now, publishCt);
 

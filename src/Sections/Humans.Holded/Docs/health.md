@@ -136,8 +136,8 @@ Stated so a violation is recognisable; each names the line that enforces it.
 ### Personal data
 
 Nothing is keyed by member, so there is no consent gate and no erasure path here. The contact
-mirror and creditor-account lines are personal data reachable through Finance's member→creditor
-binding; Finance's GDPR contributor exports them.
+mirror and creditor-account lines are personal data reachable through Finance's creditor
+link; Finance's GDPR contributor exports them.
 
 ## 5. Seams
 

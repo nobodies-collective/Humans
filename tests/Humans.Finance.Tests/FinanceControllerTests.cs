@@ -57,7 +57,6 @@ public class FinanceControllerTests
     private readonly IBudgetService _budget = Substitute.For<IBudgetService>();
     private readonly IExpenseReportService _expenses = Substitute.For<IExpenseReportService>();
     private readonly IHoldedService _holdedLedger = TestContacts.Holded();
-    private readonly Base.Interfaces.ICronRunNow _cron = Substitute.For<Base.Interfaces.ICronRunNow>();
 
     public FinanceControllerTests()
     {
@@ -69,6 +68,7 @@ public class FinanceControllerTests
             .Returns(ExpenseRecon.Unavailable(null, "never synced"));
         _finance.GetSepaTransfersAsync(Arg.Any<CancellationToken>())
             .Returns(([], null));
+        _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns(([], [], null));
         _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(([], null, [], null, null));
     }
@@ -85,7 +85,7 @@ public class FinanceControllerTests
             new FinanceTodoService(FixedOrgTimeZone.Madrid, SystemClock.Instance, overview, TestPleo.Booking(), _finance,
                 Substitute.For<Humans.Store.Contracts.IStoreAccountingRead>(), Substitute.For<Data.IFinanceRepository>(),
                 Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new())),
-            TestPleo.Booking(), TestPleo.Runner(), SepaRunner, _cron,
+            TestPleo.Booking(), TestPleo.Runner(), SepaRunner,
             NullLogger<FinanceController>.Instance)
         {
             ControllerContext = new()
@@ -136,8 +136,8 @@ public class FinanceControllerTests
         ApplyHoldedDuplicates,
         BookSepaFile,
         BookSepaFileMatches,
-        BindCreditor,
-        UnbindCreditor,
+        LinkCreditor,
+        UnlinkCreditor,
         RevealIban,
     }
 
@@ -160,17 +160,6 @@ public class FinanceControllerTests
         release.SetResult(new SepaBookingResult(false, "Holded refused the payment"));
         await WaitUntilAsync(() => SepaRunner.Run!.Result is not null);
         SepaRunner.Run!.Result!.Message.Should().Be("Holded refused the payment");
-    }
-
-    [HumansFact]
-    public async Task RunCreditorLinkCheck_StartsJobOffRequest()
-    {
-        var result = MakeControllerWithHttpContext(Ana).RunCreditorLinkCheck();
-
-        result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(FinanceController.Creditors));
-        _cron.Received(1).Run(Jobs.CreditorLinkCheckJob.JobId,
-            Arg.Any<Func<Jobs.CreditorLinkCheckJob, CancellationToken, Task>>());
-        await _connector.DidNotReceiveWithAnyArgs().CheckCreditorLinksAsync();
     }
 
     [HumansFact]
@@ -233,10 +222,10 @@ public class FinanceControllerTests
     [InlineData(nameof(FinanceController.BookSepaFile), "fileId", true)]
     [InlineData(nameof(FinanceController.BookSepaFileMatches), "fileId", false)]
     [InlineData(nameof(FinanceController.BookSepaFileMatches), "fileId", true)]
-    [InlineData(nameof(FinanceController.BindCreditor), "userId", false)]
-    [InlineData(nameof(FinanceController.BindCreditor), "userId", true)]
-    [InlineData(nameof(FinanceController.UnbindCreditor), "userId", false)]
-    [InlineData(nameof(FinanceController.UnbindCreditor), "userId", true)]
+    [InlineData(nameof(FinanceController.LinkCreditor), "userId", false)]
+    [InlineData(nameof(FinanceController.LinkCreditor), "userId", true)]
+    [InlineData(nameof(FinanceController.UnlinkCreditor), "userId", false)]
+    [InlineData(nameof(FinanceController.UnlinkCreditor), "userId", true)]
     [InlineData(nameof(FinanceController.BookSepaTransfer), "days", false)]
     [InlineData(nameof(FinanceController.WithdrawSepaTransfer), "days", false)]
     [InlineData(nameof(FinanceController.CancelSepaFile), "days", false)]
@@ -244,8 +233,8 @@ public class FinanceControllerTests
     [InlineData(nameof(FinanceController.BookSepaFileMatches), "days", false)]
     [InlineData(nameof(FinanceController.BookSepaTransfer), "bankMovementId", true)]
     [InlineData(nameof(FinanceController.BookSepaFile), "bankMovementId", true)]
-    [InlineData(nameof(FinanceController.BindCreditor), "supplierAccountNum", true)]
-    [InlineData(nameof(FinanceController.BindCreditor), "supplierAccountNum", false)]
+    [InlineData(nameof(FinanceController.LinkCreditor), "supplierAccountNum", true)]
+    [InlineData(nameof(FinanceController.LinkCreditor), "supplierAccountNum", false)]
     public async Task Mutation_MissingIdOrBadBinding_IsRejected(
         string action, string invalidField, bool omitted)
     {
@@ -726,10 +715,13 @@ public class FinanceControllerTests
     {
         _finance.GetCreditorLedgerAsync(40000002, Arg.Any<CancellationToken>())
             .Returns(new CreditorLedger(40000002, 0m, 0m, []));
-        ExpenseReportDto ReportBookedTo(int? bookedTo, int days) => new()
+        _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns((
+            [new CreditorAccountRow(40000002, "Ana", 0m, 0m, [new CreditorContactBinding(Ana, "c1", 40000002, CreditorContactSource.Auto)])],
+            [], null));
+        ExpenseReportDto ReportOf(Guid submitter, int days) => new()
         {
             Id = Guid.NewGuid(),
-            SubmitterUserId = Ana,
+            SubmitterUserId = submitter,
             HoldedAccountNumber = 0,
             BudgetCategoryId = null,
             BudgetYearId = null,
@@ -737,14 +729,13 @@ public class FinanceControllerTests
             PayeeName = "Ana",
             PayeeIban = "",
             Total = 10m,
-            HoldedSupplierAccountNum = bookedTo,
             CreatedAt = Instant.FromUtc(2026, 3, days, 0, 0),
             UpdatedAt = Instant.FromUtc(2026, 3, days, 0, 0),
             Lines = [],
         };
-        var booked = ReportBookedTo(40000002, 1);
-        var unbooked = ReportBookedTo(null, 2);
-        var elsewhere = ReportBookedTo(40000009, 3);
+        var booked = ReportOf(Ana, 1);
+        var unbooked = ReportOf(Guid.NewGuid(), 2); // sent under an account since merged into Ana's
+        var elsewhere = ReportOf(Bo, 3);
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([booked, unbooked, elsewhere]);
         var member = new ExpenseReconMember(Ana, "Ana", 40000002, 0m, 0m, 0m, 0m, MissingLines: 1,
             UnclaimedPurchaseCount: 0, [], [], ExpenseReconMemberStatus.Off, []);
@@ -840,11 +831,17 @@ public class FinanceControllerTests
             .Returns(new CreditorLedger(40000002, 0m, 0m, []));
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns(
         [
-            Report(40000002, Instant.FromUtc(2026, 3, 1, 0, 0)),
-            Report(40000009, Instant.FromUtc(2026, 3, 5, 0, 0)),
-            Report(40000002, Instant.FromUtc(2026, 3, 9, 0, 0)),
-            Report(null, Instant.FromUtc(2026, 3, 7, 0, 0)),
+            Report(Ana, Instant.FromUtc(2026, 3, 1, 0, 0)),
+            Report(Bo, Instant.FromUtc(2026, 3, 5, 0, 0)),
+            Report(Ana, Instant.FromUtc(2026, 3, 9, 0, 0)),
+            Report(Guid.NewGuid(), Instant.FromUtc(2026, 3, 7, 0, 0)),
         ]);
+        _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns((
+            [
+                new CreditorAccountRow(40000002, "Ana", 0m, 0m, [new CreditorContactBinding(Ana, "c1", 40000002, CreditorContactSource.Auto)]),
+                new CreditorAccountRow(40000009, "Bo", 0m, 0m, [new CreditorContactBinding(Bo, "c2", 40000009, CreditorContactSource.Auto)]),
+            ],
+            [], null));
 
         var model = (await MakeControllerWithHttpContext(Ana).CreditorStatement(40000002))
             .Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<CreditorStatementVm>().Subject;
@@ -853,10 +850,10 @@ public class FinanceControllerTests
             Instant.FromUtc(2026, 3, 9, 0, 0), Instant.FromUtc(2026, 3, 1, 0, 0));
     }
 
-    private static ExpenseReportDto Report(int? supplierAccountNum, Instant approvedAt) => new()
+    private static ExpenseReportDto Report(Guid submitter, Instant approvedAt) => new()
     {
         Id = Guid.NewGuid(),
-        SubmitterUserId = Ana,
+        SubmitterUserId = submitter,
         HoldedAccountNumber = 0,
         BudgetCategoryId = null,
         BudgetYearId = null,
@@ -865,7 +862,6 @@ public class FinanceControllerTests
         PayeeIban = "",
         Total = 10m,
         ApprovedAt = approvedAt,
-        HoldedSupplierAccountNum = supplierAccountNum,
         CreatedAt = approvedAt,
         UpdatedAt = approvedAt,
         Lines = [],
@@ -1162,14 +1158,14 @@ public class FinanceControllerTests
         _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(Ana, "Current <b>&"));
         _users.GetUserInfoAsync(Bo, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(Bo, "Unresolved <b>&"));
         var model = new CreditorsPageVm([
-            new(40000002, "Legal account", 12m, [new(Ana, "Confirmation name", "Auto")])],
-            [new(Bo, "Other confirmation", "Auto")], "member", "asc", new(100m, null));
+            new(40000002, "Legal account", 12m, [new(Ana, "Confirmation name")])],
+            [new(Bo, "Other confirmation")], "member", "asc", new(100m, null));
 
         var html = await RenderAsync("Creditors", model);
 
         html.Should().Contain(HtmlEncoder.Default.Encode("Current <b>&"))
             .And.Contain(HtmlEncoder.Default.Encode("Unresolved <b>&"))
-            .And.Contain("Clear Confirmation name")
+            .And.Contain("Unlink Confirmation name")
             .And.Contain("Legal account").And.NotContain("Current <b>&");
     }
 

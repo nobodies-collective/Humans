@@ -76,7 +76,7 @@ public class ExpenseReportViewTests
             Report = Report(ExpenseReportStatus.Approved),
             BookingLabel = "2026",
             IsSubmitter = isSubmitter,
-            CanBindCreditor = isFinanceAdmin,
+            ShowHoldedAccount = isFinanceAdmin,
             HoldedTimeline = new ExpenseHoldedTimeline
             {
                 RegisteredInHolded = true,
@@ -136,7 +136,7 @@ public class ExpenseReportViewTests
             Report = Report(ExpenseReportStatus.Approved),
             BookingLabel = "2026",
             IsSubmitter = isSubmitter,
-            CanBindCreditor = isFinanceAdmin,
+            ShowHoldedAccount = isFinanceAdmin,
             HoldedTimeline = new ExpenseHoldedTimeline
             {
                 RegisteredInHolded = true,
@@ -200,12 +200,13 @@ public class ExpenseReportViewTests
             BookingLabels = new Dictionary<Guid, string>(),
             FailedHoldedPushReportIds = new HashSet<Guid> { report.Id },
             Grants = new Dictionary<Guid, Humans.Preapprovals.Contracts.GrantOption>(),
-            IsFinanceAdmin = true,
+            HoldedAccounts = new Dictionary<Guid, int> { [report.SubmitterUserId] = 41000004 },
         }, users);
         var text = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking));
 
         Regex.Replace(text, @"\s+", " ", RegexOptions.NonBacktracking).Should().Contain(name + ",");
         html.Should().Contain(HtmlEncoder.Default.Encode(name), Exactly.Twice()).And.NotContain("<script>");
+        html.Should().Contain("href=\"/Finance/Creditors/41000004\"");
     }
 
     [HumansFact]

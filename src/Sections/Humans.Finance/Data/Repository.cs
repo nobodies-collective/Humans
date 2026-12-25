@@ -46,59 +46,11 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
     public async Task<IReadOnlyList<HoldedCreditorContact>> GetCreditorContactsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.HoldedCreditorContacts.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task<bool> UpsertCreditorContactAsync(
-        HoldedCreditorContact row, Instant now, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var existing = await ctx.HoldedCreditorContacts
-            .FirstOrDefaultAsync(c => c.UserId == row.UserId, ct);
-        if (existing is not null)
-        {
-            existing.HoldedContactId = row.HoldedContactId;
-            if (row.SupplierAccountNum is not null) existing.SupplierAccountNum = row.SupplierAccountNum;
-            existing.Source = row.Source;
-            existing.UpdatedAt = now;
-        }
-        else
-        {
-            row.UpdatedAt = now;
-            ctx.HoldedCreditorContacts.Add(row);
-        }
-        try
-        {
-            await ctx.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        {
-            SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_holded_creditor_contacts_UserId",
-        })
-        {
-            // Another run bound this member after the existence check above.
-            return false;
-        }
-        return true;
-    }
-
-    public async Task<bool> TryInsertCreditorContactAsync(
-        HoldedCreditorContact row, CancellationToken ct = default)
+    public async Task AddCreditorContactAsync(HoldedCreditorContact row, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         ctx.HoldedCreditorContacts.Add(row);
-        try
-        {
-            await ctx.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        {
-            SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_holded_creditor_contacts_UserId",
-        })
-        {
-            // The member is already bound; the existing binding is untouched.
-            return false;
-        }
-        return true;
+        await ctx.SaveChangesAsync(ct);
     }
 
     public async Task<HoldedCreditorContact?> MoveCreditorContactAsync(
@@ -121,7 +73,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
             ConstraintName: "IX_holded_creditor_contacts_UserId",
         })
         {
-            // The target was bound after the check above; its binding stands.
+            // The target was linked after the check above; its link stands.
             return null;
         }
         return source;

@@ -254,6 +254,7 @@ public sealed class ExpenseReportServiceTests
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
             .Returns(AuthorizationResult.Success());
+        _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns(([], [], null));
         var controller = new ExpensesController(Substitute.For<IPermissionService>(), _userService, _sut.As(Caller, viewerId), _review, _budgetService, _finance, _preapprovals,
             authorization, _clock, FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, _localizer)
         {
@@ -3239,7 +3240,8 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         SetupUser(userId, "Alice Tester", "ES9121000418450200051332");
         var reportId = await SeedApprovedReportWithAttachmentAsync(userId);
-        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow);
+        _finance.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(new CreditorContactBinding(userId, "c1", 40000007, CreditorContactSource.Auto));
         var seededLineId = (await _sut.GetAsync(reportId))!.Lines[0].Id;
         await _expenseRepo.SetLineHoldedDocIdAsync(seededLineId, "doc-1", FakeNow);
 
@@ -3267,7 +3269,8 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         SetupUser(userId, "Alice Tester", "ES9121000418450200051332");
         var reportId = await SeedApprovedReportWithAttachmentAsync(userId, maxAmount: 30m);
-        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow);
+        _finance.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(new CreditorContactBinding(userId, "c1", 40000007, CreditorContactSource.Auto));
         var seededLineId = (await _sut.GetAsync(reportId))!.Lines[0].Id;
         await _expenseRepo.SetLineHoldedDocIdAsync(seededLineId, "doc-1", FakeNow);
 
@@ -3309,7 +3312,8 @@ public sealed class ExpenseReportServiceTests
         ((await _sut.As(Caller, userId).SubmitAsync(reportId)).Succeeded).Should().BeTrue();
         ((await _review.As(Caller, Guid.NewGuid()).ApproveAsync(reportId, null, null)).Succeeded).Should().BeTrue();
 
-        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow);
+        _finance.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(new CreditorContactBinding(userId, "c1", 40000007, CreditorContactSource.Auto));
         await _expenseRepo.SetLineHoldedDocIdAsync(lineAId, "doc-a", FakeNow);
 
         _finance.GetCreditorStatusAsync(40000007, Arg.Any<CancellationToken>())
@@ -3333,7 +3337,8 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         SetupUser(userId, "Alice Tester", "ES9121000418450200051332");
         var reportId = await SeedApprovedReportWithAttachmentAsync(userId);
-        await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow);
+        _finance.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(new CreditorContactBinding(userId, "c1", 40000007, CreditorContactSource.Auto));
         var seededLineId = (await _sut.GetAsync(reportId))!.Lines[0].Id;
         await _expenseRepo.SetLineHoldedDocIdAsync(seededLineId, "doc-1", FakeNow);
 
@@ -3729,8 +3734,7 @@ public sealed class ExpenseReportServiceTests
         _budgetService.GetCategoryByIdAsync(category.Id, Arg.Any<CancellationToken>()).Returns(
             MakeCategorySnapshot(category.Id, teamId: null, "Test Category"));
         _financeWrite.EnsureCreditorContactAsync(
-                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns("contact-123");
         _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns("doc-1");
@@ -3767,48 +3771,7 @@ public sealed class ExpenseReportServiceTests
     }
 
     [HumansFact]
-    public async Task DrainHoldedOutboxAsync_SecondReport_ReusesContactId()
-    {
-        // A member whose Holded contact predates holded_creditor_contacts has a contact id on older
-        // reports and no binding row. Seeding only from the report being pushed sends Finance a null,
-        // which POSTs a second contact and splits their payables — so seed from the earlier report.
-        var (_, category) = SetupActiveYear();
-        var userId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(WrapInUserInfo(userId, UserFixtures.Profile(), burnerName: "Meri", firstName: "Maria", lastName: "Garcia"));
-        _finance.GetIbanAsync(userId, Arg.Any<CancellationToken>()).Returns("ES9121000418450200051332");
-        _budgetService.GetCategoryByIdAsync(category.Id, Arg.Any<CancellationToken>()).Returns(
-            MakeCategorySnapshot(category.Id, teamId: null, "Test Category"));
-        _financeWrite.EnsureCreditorContactAsync(
-                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns("contact-123");
-        _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
-            .Returns("doc-1");
-        _holdedService.GetContactsAsync(Arg.Any<CancellationToken>())
-            .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "contact-123", SupplierAccountNum = 40000007 }]));
-        _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns([1, 2, 3]);
-
-        // First report links the member to contact-123 — this is the pre-existing Holded contact.
-        await SeedApprovedReportWithAttachmentAsync(userId);
-        await _backgroundProcessor.DrainHoldedOutboxAsync(100);
-        _finance.ClearReceivedCalls();
-        _financeWrite.ClearReceivedCalls();
-
-        // A fresh report for the same member carries no contact id of its own.
-        await SeedApprovedReportWithAttachmentAsync(userId);
-        await _backgroundProcessor.DrainHoldedOutboxAsync(100);
-
-        // The earlier report's contact id (and its account number) are passed as the seed,
-        // so Finance reuses the existing contact instead of creating a duplicate.
-        await _financeWrite.Received(1).EnsureCreditorContactAsync(
-            userId, Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-            "contact-123", 40000007, Arg.Any<string>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task DrainHoldedOutboxAsync_NewContact_PersistsContactLink()
+    public async Task DrainHoldedOutboxAsync_Push_UsesTheMembersContact()
     {
         // A user with distinct legal name and burner.
         var (_, category) = SetupActiveYear();
@@ -3832,8 +3795,7 @@ public sealed class ExpenseReportServiceTests
 
         // Contact enrichment is delegated to Finance.
         _financeWrite.EnsureCreditorContactAsync(
-                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns("contact-123");
         _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns("doc-1");
@@ -3854,18 +3816,9 @@ public sealed class ExpenseReportServiceTests
         // (the contact payload itself — Name/TradeName — is covered in HoldedFinanceServiceTests).
         await _financeWrite.Received(1).EnsureCreditorContactAsync(
             userId, legalName, burnerName, iban,
-            Arg.Any<string?>(), Arg.Any<int?>(), ExpenseReportBackgroundProcessor.OutboxJobName,
-            Arg.Any<CancellationToken>());
-
-        // The resolved 400000xx number is written back to the member's binding, under the
-        // outbox job's name so Finance's audit entry names the actor
-        await _financeWrite.Received(1).SetCreditorAccountNumAsync(
-            userId, 40000007, ExpenseReportBackgroundProcessor.OutboxJobName, Arg.Any<CancellationToken>());
-
-        // The contact link is mirrored onto the report.
-        var loaded = await _sut.GetAsync(reportId);
-        loaded!.HoldedContactId.Should().Be("contact-123");
-        loaded.HoldedSupplierAccountNum.Should().Be(40000007);
+            ExpenseReportBackgroundProcessor.OutboxJobName, Arg.Any<CancellationToken>());
+        // The member's balance is refreshed on the account the contact has.
+        await _holdedService.Received(1).SyncAccountLedgerAsync(40000007, Arg.Any<CancellationToken>());
     }
 
     /// <summary>
@@ -5062,8 +5015,6 @@ public sealed class ExpenseReportServiceTests
         var report = await _sut.As(Caller, submitter).GetAsync(reportId);
 
         report!.PayeeName.Should().Be("Ana Torres");
-        report.HoldedContactId.Should().Be("c-ana");
-        report.HoldedSupplierAccountNum.Should().Be(40000060);
         report.HoldedDocIds.Should().Equal("d-1");
     }
 
@@ -5119,7 +5070,7 @@ public sealed class ExpenseReportServiceTests
         var queue = await _sut.As(Caller, AsFinanceAdmin()).GetVisibleReviewQueueAsync();
 
         queue.Select(r => r.Id).Should().BeEquivalentTo([first, second]);
-        queue.Single(r => r.Id == first).HoldedContactId.Should().Be("c-ana");
+        queue.Single(r => r.Id == first).HoldedDocIds.Should().Equal("d-1");
     }
 
     private void As(Who who)
@@ -5166,8 +5117,6 @@ public sealed class ExpenseReportServiceTests
     {
         await using var ctx = new ExpensesDbContext(_expensesOptions);
         var report = await ctx.ExpenseReports.SingleAsync(r => r.Id == reportId);
-        report.HoldedContactId = "c-ana";
-        report.HoldedSupplierAccountNum = 40000060;
         report.HoldedDocId = "d-1";
         await ctx.SaveChangesAsync();
     }

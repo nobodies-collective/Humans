@@ -44,8 +44,6 @@ public sealed record ExpenseReportDto
             .OrderBy(l => l.SortOrder)
             .Select(l => l.HoldedDocId!)
             .ToList();
-    public string? HoldedContactId { get; init; }
-    public int? HoldedSupplierAccountNum { get; init; }
     public required Instant CreatedAt { get; init; }
     public required Instant UpdatedAt { get; init; }
     public required IReadOnlyList<ExpenseLineDto> Lines { get; init; }

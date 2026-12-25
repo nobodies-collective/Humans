@@ -183,7 +183,7 @@ internal sealed class ExpensesController(
             var decisions = await ResolveDecisionsAsync(report);
             // Anyone who may view the report sees all of it, payment state included; only the raw IBAN is withheld.
             var timeline = await service.GetHoldedTimelineAsync(report.Id);
-            var creditor = await GetCreditorBindingViewAsync(report.SubmitterUserId, isFinanceAdmin);
+            var creditor = isFinanceAdmin ? await finance.GetCreditorContactByUserAsync(report.SubmitterUserId) : null;
             var grant = report.PreapprovalGrantId is { } grantId
                 ? await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId)
                 : null;
@@ -211,12 +211,9 @@ internal sealed class ExpensesController(
                 MaskedIban = iban.MaskedIban,
                 HoldedTimeline = timeline,
                 CanRequeueHoldedPush = await AllowsAsync(report, ExpenseReportOperation.RequeueHoldedPush),
-                CanBindCreditor = isFinanceAdmin,
-                BoundAccountNum = creditor.BoundAccountNum,
-                BoundAccountName = creditor.BoundAccountName,
-                HasCreditorContact = creditor.HasContact,
-                CreditorAccounts = creditor.Accounts,
-                CreditorAccountsUnavailable = creditor.Unavailable,
+                ShowHoldedAccount = isFinanceAdmin,
+                HoldedAccountNum = creditor?.SupplierAccountNum,
+                HasHoldedContact = creditor is not null,
                 CanApprove = decisions.Approve,
                 CanFinanceReject = decisions.FinanceReject,
                 CanEndorse = decisions.Endorse,
@@ -784,25 +781,6 @@ internal sealed class ExpensesController(
             "Could not re-queue the Holded push.");
 
         return RedirectToAction(nameof(Detail), new { id });
-    }
-
-    /// <summary>
-    /// Lets a finance admin bind the submitter before approval, so the push reuses the right 400000xx instead of
-    /// minting a duplicate. Empty for everyone else.
-    /// </summary>
-    private async Task<(int? BoundAccountNum, string? BoundAccountName, bool HasContact,
-        IReadOnlyList<CreditorAccountRow> Accounts, string? Unavailable)> GetCreditorBindingViewAsync(
-        Guid submitterUserId, bool isFinanceAdmin)
-    {
-        if (!isFinanceAdmin) return (null, null, false, [], null);
-
-        var binding = await finance.GetCreditorContactByUserAsync(submitterUserId);
-        var (rows, _, unavailable) = await finance.ListCreditorAccountsAsync();
-        var accounts = rows.OrderBy(a => a.SupplierAccountNum).ToList();
-
-        // The row Finance placed the binding on, through Holded's contact: the binding's stored number can be stale.
-        var bound = accounts.FirstOrDefault(a => a.Bindings.Any(b => b.UserId == submitterUserId));
-        return (bound?.SupplierAccountNum, bound?.Name, binding is not null, accounts, unavailable);
     }
 
     /// <summary>The authorization handler owns the actor matrix and each decision's status gate.</summary>

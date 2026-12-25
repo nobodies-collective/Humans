@@ -43,13 +43,13 @@ public class CreditorMergeTests
 
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, new Repository(_factory), Substitute.For<IBudgetService>(), TestContacts.Holded(), _write,
-        Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(Now), _audit, Substitute.For<IAuditViewerService>(), _users,
+        Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(Now), _audit, _users,
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>(
             "Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
         Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(new()), NullLogger<Service>.Instance);
 
-    private async Task BindAsync(Guid userId, string contactId, int accountNum)
+    private async Task BindAsync(Guid userId, string contactId)
     {
         await using var ctx = await _factory.CreateDbContextAsync();
         ctx.HoldedCreditorContacts.Add(new HoldedCreditorContact
@@ -57,7 +57,6 @@ public class CreditorMergeTests
             Id = Guid.NewGuid(),
             UserId = userId,
             HoldedContactId = contactId,
-            SupplierAccountNum = accountNum,
             Source = CreditorContactSource.Auto,
             CreatedAt = Now,
             UpdatedAt = Now,
@@ -71,26 +70,25 @@ public class CreditorMergeTests
         return await ctx.HoldedCreditorContacts.AsNoTracking().ToListAsync();
     }
 
-    private Task<string> PushAsync(string? seedContactId, int? seedAccountNum) =>
-        MakeService().EnsureCreditorContactAsync(
-            _survivor, "Ana Ruiz", null, null, seedContactId, seedAccountNum, "TestJob");
+    private Task<string> PushAsync() =>
+        MakeService().EnsureCreditorContactAsync(_survivor, "Ana Ruiz", null, null, "TestJob");
 
     [HumansFact]
     public async Task Merge_ArchivedBinding_MovedThenReused()
     {
-        await BindAsync(_archived, "c-x", 40000012);
+        await BindAsync(_archived, "c-x");
 
         await MakeService().ReassignAsync(_archived, _survivor, Admin, Now, CancellationToken.None);
         await MakeService().ReassignAsync(_archived, _survivor, Admin, Now, CancellationToken.None); // a re-run is a no-op
-        var contactId = await PushAsync("c-x", 40000012);
+        var contactId = await PushAsync();
 
         contactId.Should().Be("c-x");
         (await BindingsAsync()).Should().ContainSingle()
             .Which.Should().Match<HoldedCreditorContact>(b =>
-                b.UserId == _survivor && b.HoldedContactId == "c-x" && b.SupplierAccountNum == 40000012);
+                b.UserId == _survivor && b.HoldedContactId == "c-x");
         await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorBound, Arg.Any<string>(), _survivor,
-            Arg.Is<string>(d => d.Contains("40000012") && d.Contains(_archived.ToString())), Admin,
+            Arg.Is<string>(d => d.Contains("c-x") && d.Contains(_archived.ToString())), Admin,
             _survivor, Arg.Any<string?>());
     }
 
@@ -98,24 +96,24 @@ public class CreditorMergeTests
     public async Task Merge_PushBeforeBindingsMoved_TakesArchivedBinding()
     {
         // The merge ran before Finance moved bindings: the archived id still holds the human's contact.
-        await BindAsync(_archived, "c-x", 40000012);
+        await BindAsync(_archived, "c-x");
 
-        var contactId = await PushAsync("c-x", 40000012);
+        var contactId = await PushAsync();
 
         contactId.Should().Be("c-x");
         await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
-        (await BindingsAsync()).Should().ContainSingle().Which.UserId.Should().Be(_survivor);
+        (await BindingsAsync()).Should().ContainSingle();
         (await MakeService().GetCreditorContactByUserAsync(_archived))!.HoldedContactId.Should().Be("c-x");
     }
 
     [HumansFact]
     public async Task Merge_BothBound_KeepsBothBindings()
     {
-        await BindAsync(_archived, "c-x", 40000012);
-        await BindAsync(_survivor, "c-y", 40000013);
+        await BindAsync(_archived, "c-x");
+        await BindAsync(_survivor, "c-y");
 
         await MakeService().ReassignAsync(_archived, _survivor, Admin, Now, CancellationToken.None);
-        var contactId = await PushAsync("c-x", 40000012);
+        var contactId = await PushAsync();
 
         contactId.Should().Be("c-y");
         (await BindingsAsync()).Select(b => (b.UserId, b.HoldedContactId)).Should().BeEquivalentTo(

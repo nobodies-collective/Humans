@@ -17,19 +17,18 @@ internal interface IFinanceAdminService : IApplicationService
     [ExternalWrite]
     Task<int> ProvisionAsync(int blockStart, bool addAll, CancellationToken ct = default);
 
-    /// <summary>Writes nothing when the account is already bound or no Holded contact carries it.</summary>
-    Task<CreditorBindResult> SetCreditorContactAsync(
+    /// <summary>For a member who already has a contact in Holded before their first expense push. Refused when the
+    /// member or the account is already linked: a link is made once.</summary>
+    Task<CreditorLinkResult> SetCreditorContactAsync(
         Guid userId, int supplierAccountNum, CancellationToken ct = default);
 
-    /// <summary>Removes the whole row, not just the number: the contact id alone merges two members' payables too.
-    /// The next push re-resolves. False when nothing was bound.</summary>
-    Task<bool> ClearCreditorContactAsync(Guid userId, CancellationToken ct = default);
+    /// <summary>Admin only, for a link made by mistake. Refused once a payout file has paid the member on it.</summary>
+    Task<CreditorLinkResult> ClearCreditorContactAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>The nightly link check: refreshes the contact mirror, flags (never rebinds) each numbered binding whose
-    /// contact is gone or carries another number, and carries a healthy binding's legal name and IBAN to Holded when
-    /// they differ. Every drift and update is audited; an unchanged drift is audited once.</summary>
+    /// <summary>Nightly: carries members' changed legal names and IBANs to their Holded contacts. A payout does the same
+    /// first for the members it pays.</summary>
     [ExternalWrite]
-    Task<CreditorLinkCheckResult> CheckCreditorLinksAsync(CancellationToken ct = default);
+    Task SyncCreditorContactsAsync(CancellationToken ct = default);
 
     /// <summary>Expense accounts created outside the budget map. Unordered.</summary>
     Task<IReadOnlyList<HoldedManagedAccountVm>> GetManagedAccountsAsync(CancellationToken ct = default);
@@ -37,14 +36,16 @@ internal interface IFinanceAdminService : IApplicationService
     /// <summary>Read on every /Finance/Creditors load so the page says why payout is unavailable.</summary>
     SepaPayoutSettings GetSepaPayoutSettings();
 
-    /// <summary>Runs every refusal <see cref="GenerateSepaPayoutAsync"/> would and writes nothing: the confirmation
-    /// page before a file is generated.</summary>
+    /// <summary>Runs every refusal <see cref="GenerateSepaPayoutAsync"/> would and makes no file: the confirmation page
+    /// before one is generated. Like it, first carries the payees' current names and IBANs to Holded.</summary>
+    [ExternalWrite]
     Task<SepaPayoutPreview> PreviewSepaPayoutAsync(
         IReadOnlyList<SepaPayoutSelection> selections, decimal maxPerTransfer, CancellationToken ct = default);
 
     /// <summary>All-or-nothing: any bad row refuses the whole generation. Nothing is stamped on a report or member:
     /// settlement closes through Holded and the next ledger sync. The caller has validated
     /// <paramref name="maxPerTransfer"/> is positive.</summary>
+    [ExternalWrite]
     Task<SepaPayoutResult> GenerateSepaPayoutAsync(
         IReadOnlyList<SepaPayoutSelection> selections, decimal maxPerTransfer,
         CancellationToken ct = default);
