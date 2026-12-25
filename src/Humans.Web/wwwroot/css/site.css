@@ -2198,7 +2198,8 @@ body.modal-open .card {
 }
 
 /* --- Clickable table rows --- */
-tr[data-href] {
+tr[data-href],
+tr:has(+ tr[data-table-detail]) {
     cursor: pointer;
 }
 

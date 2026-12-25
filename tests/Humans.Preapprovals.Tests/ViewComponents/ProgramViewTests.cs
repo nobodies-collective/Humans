@@ -157,6 +157,39 @@ public sealed class ProgramViewTests
         tested.Should().Be(6);
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(true)]
+    [Xunit.InlineData(false)]
+    public async Task ProgramRows_ActionForms_OnlyInManagersDetailRow(bool canManage)
+    {
+        using var culture = new CultureScope("en");
+        var now = Instant.FromUtc(2027, 3, 1, 12, 0);
+        var programId = Guid.NewGuid();
+        var application = new GrantInfo(Guid.NewGuid(), programId, "Program", Guid.NewGuid(), null,
+            12.34m, GrantStatus.Applied, "Why I need it", 12.34m, null, null, null,
+            new LocalDate(2027, 5, 1), now, now);
+        var open = application with { Id = Guid.NewGuid(), Status = GrantStatus.Open };
+        var consumed = application with { Id = Guid.NewGuid(), Status = GrantStatus.Consumed };
+        var program = new ProgramInfo(programId, "Program", null, ProgramKind.PerGrantAmount,
+            null, null, 62900001, true, new LocalDate(2027, 5, 1), ProgramStatus.Open, [], [application, open, consumed]);
+
+        var html = await RenderAsync("Program", new AdminProgramViewModel
+        {
+            Program = program,
+            Today = new LocalDate(2027, 3, 1),
+            CanAdminister = false,
+            CanManage = canManage,
+        }, Substitute.For<IUserService>());
+
+        var rows = Regex.Matches(html, "<tr\\b[^>]*>.*?</tr>", RegexOptions.Singleline | RegexOptions.NonBacktracking)
+            .Select(r => r.Value).ToList();
+        rows.Where(r => !r.Contains("data-table-detail", StringComparison.Ordinal))
+            .Should().NotContain(r => r.Contains("<form", StringComparison.Ordinal));
+        rows.Where(r => r.Contains("data-table-detail", StringComparison.Ordinal))
+            .Select(r => Regex.Count(r, "<form\\b", RegexOptions.NonBacktracking))
+            .Should().Equal(canManage ? [2, 2] : []);
+    }
+
     private static async Task<string> RenderAsync(string page, object model, IUserService users, string controller = "PreapprovalsAdmin")
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions

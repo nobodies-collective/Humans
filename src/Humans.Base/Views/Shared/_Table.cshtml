@@ -81,7 +81,7 @@
                 @if (collapseId is not null)
                 {
                     @* A card toggles its detail cells and detail row together, so it targets a class. *@
-                    <button type="button" class="@(hasDetailRow ? "btn btn-sm btn-link text-muted py-0" : "btn btn-sm btn-link text-muted py-0 d-md-none")"
+                    <button type="button" class="@(hasDetailRow ? "btn btn-sm btn-link text-decoration-none text-muted py-0" : "btn btn-sm btn-link text-decoration-none text-muted py-0 d-md-none")"
                             data-bs-toggle="collapse" data-bs-target="@(cards ? "." : "#")@collapseId" aria-expanded="false"
                             aria-controls="@(hasDetailRow ? collapseId : null)" aria-label="@Localizer["Common_Details"]">
                         @if (cards)
