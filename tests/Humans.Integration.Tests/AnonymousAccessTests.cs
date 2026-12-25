@@ -35,6 +35,14 @@ public class AnonymousAccessTests(HumansTestDatabase database) : IntegrationTest
     }
 
     [HumansFact(Timeout = 30000)]
+    public async Task PrivacyPage_YourRights_LinksToYourData()
+    {
+        var html = await Client.GetStringAsync("/Home/Privacy");
+
+        html.Should().Contain("""href="/Consent/MyData">""");
+    }
+
+    [HumansFact(Timeout = 30000)]
     public async Task AccessDenied_SignedOut_OffersSignIn()
     {
         var html = await Client.GetStringAsync("/Account/AccessDenied?ReturnUrl=%2FTeams%2FMy");
