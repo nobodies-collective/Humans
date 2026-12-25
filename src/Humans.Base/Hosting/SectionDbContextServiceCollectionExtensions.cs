@@ -1,6 +1,7 @@
 using Humans.Base.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
@@ -14,6 +15,12 @@ namespace Humans.Base.Hosting;
 /// </summary>
 public static class SectionDbContextServiceCollectionExtensions
 {
+    /// <summary>
+    /// Where EF keeps the models and compiled queries of every section's context. Its own cache holds 10,240 units,
+    /// which the sections' models alone fill, so queries were compiled again and again.
+    /// </summary>
+    private static readonly MemoryCache EfCache = new(new MemoryCacheOptions { SizeLimit = 102_400 });
+
     /// <summary>
     /// Registers a per-section DbContext: scoped context plus singleton factory with shared Npgsql options and
     /// interceptors, the history table from <see cref="SectionMigrationsHistory"/> (shared with the design-time
@@ -34,6 +41,7 @@ public static class SectionDbContextServiceCollectionExtensions
             ConfigureNpgsql(sp, options, typeof(TContext), historyTable);
             options.AddInterceptors(sp.GetRequiredService<QueryMonitoringInterceptor>());
             options.AddInterceptors(sp.GetServices<IInterceptor>());
+            options.UseMemoryCache(EfCache);
             options.ConfigureWarnings(w => w.Ignore(CoreEventId.FirstWithoutOrderByAndFilterWarning));
             if (sp.GetRequiredService<IHostEnvironment>().IsDevelopment())
             {
