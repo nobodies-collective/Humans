@@ -89,7 +89,7 @@ public class TicketsContactsAdminControllerTests
                 VanishedBetweenPlanAndApply: 0, Errors: 0,
                 Elapsed: Duration.FromSeconds(1)));
 
-        var (controller, currentUser) = NewController(import);
+        var (controller, _) = NewController(import);
 
         var selectedId = Guid.NewGuid();
         var result = await controller.Apply([selectedId]);

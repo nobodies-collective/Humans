@@ -2189,7 +2189,7 @@ internal sealed class AssemblyVoteService(
     public async Task<(AssemblyVoteActionResult Result, int Stopped)> StopAgendaAsync(
         Guid assemblyId, CancellationToken ct = default)
     {
-        var adminUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         if (await FindAssemblyAsync(assemblyId, ct) is null) return (AssemblyVoteActionResult.NotFound, 0);
 
         var stopped = 0;
