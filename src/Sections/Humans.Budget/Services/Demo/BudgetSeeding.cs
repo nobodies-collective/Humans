@@ -22,13 +22,16 @@ internal sealed class BudgetSeeding(IBudgetRepository repository, IAuditLogServi
         ?? throw new InvalidOperationException($"Demo budget year {yearId} is missing.");
 
     /// <summary>A Draft year with a Departments category for each team, and the Ticketing group.</summary>
-    public Task AddYearAsync(
-        Guid yearId, BudgetYearEvent yearEvent, IReadOnlyList<BudgetableTeamRef> teams, Guid actorUserId, CancellationToken ct) =>
-        SaveAsync(actorUserId, async (changes, now) =>
+    public async Task AddYearAsync(
+        Guid yearId, BudgetYearEvent yearEvent, IReadOnlyList<BudgetableTeamRef> teams, Guid actorUserId, CancellationToken ct)
+    {
+        if (await repository.GetYearByIdAsync(yearId, ct) is not null) return;
+        await SaveAsync(actorUserId, async (changes, now) =>
         {
             await repository.CreateYearWithScaffoldAsync(new BudgetYearDraft(yearId, yearEvent, teams, now), changes, ct);
             return true;
         });
+    }
 
     public async Task<BudgetGroup> EnsureGroupAsync(
         BudgetYear year, string name, bool isRestricted, Guid actorUserId, CancellationToken ct) =>

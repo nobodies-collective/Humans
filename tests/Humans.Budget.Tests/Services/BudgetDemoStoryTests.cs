@@ -24,6 +24,7 @@ public sealed class BudgetDemoStoryTests
         new TestDbContextFactory<BudgetDbContext>(TestDbOptions.InMemory<BudgetDbContext>()), NullLogger<BudgetRepository>.Instance);
     private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly ITeamSeeding _teamSeeding = Substitute.For<ITeamSeeding>();
+    private readonly BudgetSeeding _seeding;
     private readonly BudgetDemoStory _story;
 
     public BudgetDemoStoryTests()
@@ -46,7 +47,8 @@ public sealed class BudgetDemoStoryTests
         }
 
         var clock = new FakeClock(Instant.FromUtc(2026, 12, 25, 12, 0));
-        _story = new BudgetDemoStory(new BudgetSeeding(_repository, Substitute.For<IAuditLogService>(), clock), _settings, teams, _teamSeeding, clock);
+        _seeding = new BudgetSeeding(_repository, Substitute.For<IAuditLogService>(), clock);
+        _story = new BudgetDemoStory(_seeding, _settings, teams, _teamSeeding, clock);
     }
 
     [HumansFact]
@@ -124,6 +126,22 @@ public sealed class BudgetDemoStoryTests
         (await YearsAsync()).Sum(Lines).Should().Be(whole.Sum(Lines));
 
         static int Lines(BudgetYearDetail year) => year.Groups.Sum(g => g.Categories.Sum(c => c.LineItems.Count));
+    }
+
+    // A run that stopped between saving a year and recording it: the ledger doesn't show the year, and the next run
+    // asks for it again under the same id.
+    [HumansFact]
+    public async Task TellAsync_YearNotRecorded_CarriesOn()
+    {
+        var yearId = Guid.NewGuid();
+        await _seeding.AddYearAsync(yearId, new BudgetYearEvent(ActiveEvent, "Demo Event"), [], _world.ActorUserId, CancellationToken.None);
+        _world.Add("budget:started", Guid.NewGuid());
+
+        await _story.TellAsync(_world, CancellationToken.None);
+        await _seeding.AddYearAsync(yearId, new BudgetYearEvent(ActiveEvent, "Demo Event"), [], _world.ActorUserId, CancellationToken.None);
+
+        _world.Created.Should().Contain("budget:plan:active");
+        (await _repository.GetAllYearsAsync(includeArchived: true)).Should().ContainSingle(y => y.Id == yearId);
     }
 
     [HumansFact]

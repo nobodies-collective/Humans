@@ -19,6 +19,7 @@ namespace Humans.Budget.Services.Demo;
 internal sealed class BudgetDemoStory(
     BudgetSeeding seeding, ISettingsService settings, ITeamService teams, ITeamSeeding teamSeeding, IClock clock) : IDemoStory
 {
+    private const string StartedKey = "budget:started";
     private const string YearKeyPrefix = "budget:year:";
     private const string PlanKeyPrefix = "budget:plan:";
 
@@ -118,12 +119,14 @@ internal sealed class BudgetDemoStory(
             return;
         }
 
-        var made = await world.MadeAsync(YearKeyPrefix, ct);
-        if ((await seeding.GetYearsAsync(ct)).Any(y => !y.IsArchived && !made.Values.Contains(y.Id)))
+        // Asked once, before the first year is made: the ledger doesn't show a year that a cut-off run only half-made, so
+        // a later look would take it for somebody else's.
+        if ((await world.MadeAsync(StartedKey, ct)).Count == 0 && (await seeding.GetYearsAsync(ct)).Any(y => !y.IsArchived))
         {
             world.Report("budget: this database has budget years of its own, so the demo made none.");
             return;
         }
+        await world.EnsureAsync(StartedKey, (_, _) => Task.FromResult(true), (id, _) => Task.FromResult(id), ct);
 
         var demoTeams = await world.MadeAsync(TeamsDemo.TeamKeyPrefix, ct);
         var events = await world.MadeAsync(EventKeyPrefix, ct);
@@ -172,8 +175,9 @@ internal sealed class BudgetDemoStory(
             }
             await world.MarkRetiredAsync(key, ct);
         }
-        foreach (var (key, _) in await world.MadeAsync(PlanKeyPrefix, ct))
-            await world.MarkRetiredAsync(key, ct);
+        foreach (var prefix in new[] { PlanKeyPrefix, StartedKey })
+            foreach (var (key, _) in await world.MadeAsync(prefix, ct))
+                await world.MarkRetiredAsync(key, ct);
     }
 
     /// <summary>The plan's demo teams by ledger key, each set to have a budget, which is what puts a team in one.</summary>
