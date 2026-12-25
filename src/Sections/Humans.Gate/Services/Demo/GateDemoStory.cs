@@ -50,7 +50,7 @@ internal sealed class GateDemoStory(
 
         if ((await world.MadeAsync(ScanKeyPrefix, ct)).Count == 0)
             world.Report($"gate: the demo sold no tickets for {evt.EventName}, so nobody was scanned.");
-        if (!(await gate.GetSettingsAsync(ct)).IsCutoffConfigured)
+        if (!(await gate.GetSettingsAsync(ct)).CutoffConfigured)
             world.Report("gate: no general entry time is set, so the terminal shows amber for every valid ticket. Set one in Settings, under Gate.");
     }
 
