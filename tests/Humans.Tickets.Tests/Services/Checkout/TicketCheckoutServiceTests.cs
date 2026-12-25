@@ -1905,18 +1905,33 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutRefunded, order.Id, "refunded in total");
     }
 
-    [HumansFact]
-    public async Task OwnRefund_PlatformReportsTotal_IsAuditedOnce()
+    [HumansTheory]
+    [InlineData(false, "Succeeded")]
+    [InlineData(false, "Pending")]
+    [InlineData(false, "ManualRequired")]
+    [InlineData(true, "Succeeded")]
+    public async Task OwnRefund_PlatformReportsTotal_IsNotTakenForDashboards(bool afterDashboardRefund, string answer)
     {
         var order = await BuyPaidOrderAsync(Buy(), _buyerId);
-        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new RefundResult(RefundState.Succeeded, "re_1", null));
+        var total = 0;
         _platform.GetStatusAsync("cs_1", Arg.Any<CancellationToken>())
-            .Returns(new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", Now, RefundedMinor: 5000));
+            .Returns(_ => new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", Now, RefundedMinor: total));
+        if (afterDashboardRefund)
+        {
+            total = 1000;
+            _clock.Advance(Duration.FromHours(1));
+            await _service.RefreshOrderAsync(order.Id);
+        }
+        _audit.ClearReceivedCalls();
+        _clock.Advance(Duration.FromHours(1));
+        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new RefundResult(Enum.Parse<RefundState>(answer), "re_1", null));
+        total += 5000;
 
         await _service.As(Caller, Guid.NewGuid()).RefundAsync(order.Id, 5000, "can't come");
 
-        _audit.ReceivedCalls().Count(c => Equals(c.GetArguments()[0], TicketsAuditActions.TicketCheckoutRefunded)).Should().Be(1);
+        await _audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutRefunded, Arg.Any<string>(), order.Id,
+            Arg.Is<string>(d => d.Contains("refunded in total", StringComparison.Ordinal)), Arg.Any<string>());
     }
 
     [HumansFact]

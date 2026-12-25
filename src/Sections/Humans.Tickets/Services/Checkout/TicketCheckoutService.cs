@@ -684,6 +684,7 @@ internal sealed partial class TicketCheckoutService(
     {
         var now = clock.GetCurrentInstant();
         var before = (order.State, order.RefundedMinor, order.FeeMinor, order.ChargedBackMinor);
+        var lastChange = order.UpdatedAt;
         var newState = status.State switch
         {
             PlatformOrderState.Paid => TicketCheckoutOrderState.Paid,
@@ -743,10 +744,10 @@ internal sealed partial class TicketCheckoutService(
         {
             var detail = $"{order.PlatformKey} reports {FormatMinor(order.RefundedMinor)} {order.Currency} refunded in total";
             await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundedTotalChanged, detail, null, ct);
-            // Refunds sent from Humans have their own entries; a total they don't explain changed at the platform.
-            var sentFromHumans = (await repository.GetRefundsAsync(order.Id, ct))
-                .Where(x => x.State == RefundState.Succeeded).Sum(x => x.AmountMinor);
-            if (order.RefundedMinor != sentFromHumans)
+            // Refunds sent from Humans have their own entries; a change they don't explain was made at the platform.
+            var sentSince = (await repository.GetRefundsAsync(order.Id, ct))
+                .Where(x => x.State != RefundState.Failed && x.CreatedAt >= lastChange).Sum(x => x.AmountMinor);
+            if (order.RefundedMinor - before.RefundedMinor != sentSince)
                 await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, detail, JobName);
         }
         if (before.ChargedBackMinor != order.ChargedBackMinor)
