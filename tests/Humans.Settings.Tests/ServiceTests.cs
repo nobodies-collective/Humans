@@ -7,7 +7,6 @@ using Humans.Settings.Contracts;
 using Humans.Settings.Data;
 using Humans.Settings.Domain;
 using Humans.Settings.Services;
-using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
@@ -31,12 +30,10 @@ public sealed class ServiceTests
     private readonly IEventSettingsChangeListener _listenerTwo = Substitute.For<IEventSettingsChangeListener>();
     private readonly IClock _clock = Substitute.For<IClock>();
     private readonly FakeCurrentUserContext _caller = new FakeCurrentUserContext().AsUser(Actor);
-    private readonly IUserService _users = Substitute.For<IUserService>();
 
     public ServiceTests()
     {
         _clock.GetCurrentInstant().Returns(Now);
-        _users.GetUserInfoAsync(Actor, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(Actor));
         _repository.GetValueAsync(SettingKeys.EventTimeZoneId, Arg.Any<CancellationToken>()).Returns((string?)null);
 
         var services = new ServiceCollection();
@@ -48,7 +45,7 @@ public sealed class ServiceTests
 
     private readonly CachingSettingsService _cache;
 
-    private Service BuildSut() => new(_repository, _auditLog, [_listenerOne, _listenerTwo], _cache, _clock, _caller, _users,
+    private Service BuildSut() => new(_repository, _auditLog, [_listenerOne, _listenerTwo], _cache, _clock, _caller,
         Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
     [HumansFact]
@@ -211,7 +208,7 @@ public sealed class ServiceTests
         var writeOptions = new DbContextOptionsBuilder<SettingsDbContext>(options)
             .AddInterceptors(new LostSettingsSaveAcknowledgement(failure, failedSave)).Options;
         var service = new Service(new Repository(new TestDbContextFactory<SettingsDbContext>(writeOptions)),
-            _auditLog, [_listenerOne, _listenerTwo], _cache, _clock, _caller, _users,
+            _auditLog, [_listenerOne, _listenerTwo], _cache, _clock, _caller,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
         var draft = MakeDto(next.Id, EventSettingsStatus.Inactive) with
         { GateOpeningDate = next.GateOpeningDate, EventName = "Revised", };

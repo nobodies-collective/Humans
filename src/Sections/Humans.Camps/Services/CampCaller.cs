@@ -2,19 +2,17 @@ using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Camps.Authorization;
 using Humans.Permissions.Contracts;
-using Humans.Users.Contracts;
 
 namespace Humans.Camps.Services;
 
 /// <summary>Who the caller is to Camps: Camps Admin (or Admin), a camp's lead, or anyone signed in.</summary>
 internal sealed class CampCaller(
-    ICurrentUserContext caller, ISystemRoleService systemRoles, IUserService users, ICampService camps,
+    ICurrentUserContext caller, ISystemRoleService systemRoles, ICampService camps,
     IPermissionService permissions)
 {
     public Guid RequireUserId() => caller.RequireUserId();
 
-    public async Task<Guid?> GetViewerAsync(CancellationToken ct) =>
-        caller.UserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id ?? id : null;
+    public Guid? UserId => caller.UserId;
 
     public Task<bool> CanManageFreeCampingAsync(CancellationToken ct) =>
         permissions.HasAsync(Section.FreeCampingManage, ct);

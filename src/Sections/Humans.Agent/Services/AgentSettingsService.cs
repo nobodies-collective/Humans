@@ -1,7 +1,6 @@
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
-using Humans.Users.Contracts;
 using Humans.Agent.Data;
 using Humans.Agent.Services.Stores;
 using NodaTime;
@@ -15,7 +14,6 @@ internal sealed class AgentSettingsService(
     IClock clock,
     IAuditLogService audit,
     ICurrentUserContext caller,
-    IUserService users,
     ISystemRoleService roles)
     : IAgentSettingsService
 {
@@ -39,11 +37,10 @@ internal sealed class AgentSettingsService(
             $"DailyTokenCap={row.DailyTokenCap}; RetentionDays={row.RetentionDays}", actorUserId);
     }
 
-    /// <summary>The signed-in Admin, checked on the survivor of a merged-away cookie.</summary>
+    /// <summary>The signed-in Admin.</summary>
     private async Task<Guid> RequireAdminAsync(CancellationToken ct)
     {
         var userId = caller.RequireUserId();
-        userId = (await users.GetUserInfoAsync(userId, ct))?.Id ?? userId;
         if (!await roles.IsUserAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin does this.");
         return userId;

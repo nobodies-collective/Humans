@@ -9,7 +9,6 @@ using Humans.Surveys.Domain;
 using Humans.Surveys.Services;
 using Microsoft.AspNetCore.Authorization;
 using Humans.Auth.Contracts;
-using Humans.Users.Contracts;
 using NSubstitute;
 
 namespace Humans.Surveys.Tests.Authorization;
@@ -21,21 +20,6 @@ namespace Humans.Surveys.Tests.Authorization;
 /// </summary>
 public sealed class SurveyAuthorizationHandlerTests
 {
-    public enum OwnershipOperation
-    {
-        Edit,
-        Submit,
-        ViewResults,
-        Preview,
-    }
-
-    public enum OwnershipAccount
-    {
-        Merged,
-        Missing,
-        Stranger,
-    }
-
     private readonly FakeCurrentUserContext _caller = new();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
@@ -45,9 +29,6 @@ public sealed class SurveyAuthorizationHandlerTests
 
     public SurveyAuthorizationHandlerTests()
     {
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => Holds(call.Arg<Guid>(), RoleNames.Admin));
         _roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -57,59 +38,15 @@ public sealed class SurveyAuthorizationHandlerTests
         _permissions.HasAsync(Arg.Any<string>(), Arg.Any<Owner>(), Arg.Any<CancellationToken>())
             .Returns(call => _caller.UserId is { } id
                 && _holdings.Contains((id, call.ArgAt<string>(0), call.ArgAt<Owner>(1))));
-        _handler = new SurveyAuthorizationHandler(NewCaller(users));
+        _handler = new SurveyAuthorizationHandler(NewCaller());
     }
 
-    private SurveysCaller NewCaller(IUserService users) => new(_caller, users, _roles, _permissions, []);
+    private SurveysCaller NewCaller() => new(_caller, _roles, _permissions, []);
 
     private bool Holds(Guid userId, string role) => _heldRoles.TryGetValue(userId, out var held) && held.Contains(role);
 
     private static readonly Guid AuthorId = Guid.NewGuid();
     private static readonly Guid OtherUserId = Guid.NewGuid();
-
-    [HumansTheory]
-    [Xunit.InlineData(OwnershipOperation.Edit, OwnershipAccount.Merged)]
-    [Xunit.InlineData(OwnershipOperation.Edit, OwnershipAccount.Missing)]
-    [Xunit.InlineData(OwnershipOperation.Edit, OwnershipAccount.Stranger)]
-    [Xunit.InlineData(OwnershipOperation.Submit, OwnershipAccount.Merged)]
-    [Xunit.InlineData(OwnershipOperation.Submit, OwnershipAccount.Missing)]
-    [Xunit.InlineData(OwnershipOperation.Submit, OwnershipAccount.Stranger)]
-    [Xunit.InlineData(OwnershipOperation.ViewResults, OwnershipAccount.Merged)]
-    [Xunit.InlineData(OwnershipOperation.ViewResults, OwnershipAccount.Missing)]
-    [Xunit.InlineData(OwnershipOperation.ViewResults, OwnershipAccount.Stranger)]
-    [Xunit.InlineData(OwnershipOperation.Preview, OwnershipAccount.Merged)]
-    [Xunit.InlineData(OwnershipOperation.Preview, OwnershipAccount.Missing)]
-    [Xunit.InlineData(OwnershipOperation.Preview, OwnershipAccount.Stranger)]
-    public async Task Handle_CookieAccount_GrantsOnlyMergedSurvivor(OwnershipOperation operation, OwnershipAccount account)
-    {
-        var cookieId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(_ =>
-        {
-            return new ValueTask<UserInfo?>(account == OwnershipAccount.Missing
-                ? null : UserInfo.Create(new User { Id = survivorId }, [], [], null));
-        });
-        var handler = new SurveyAuthorizationHandler(NewCaller(users));
-        var op = operation switch
-        {
-            OwnershipOperation.Edit => SurveyOperation.Edit,
-            OwnershipOperation.Submit => SurveyOperation.Submit,
-            OwnershipOperation.ViewResults => SurveyOperation.ViewResults,
-            OwnershipOperation.Preview => SurveyOperation.Preview,
-            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
-        };
-        var status = op == SurveyOperation.ViewResults ? SurveyStatus.Closed : SurveyStatus.Draft;
-        var ownerId = account == OwnershipAccount.Stranger ? Guid.NewGuid() : survivorId;
-        var requirement = new SurveyOperationRequirement(op);
-        var user = account == OwnershipAccount.Missing
-            ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString()),
-                new Claim(ClaimTypes.Role, RoleNames.Admin)], "test")) : CreateUser(cookieId);
-        var context = new AuthorizationHandlerContext([requirement], user, Detail(status, ownerId));
-        SignIn(user);
-        await handler.HandleAsync(context);
-        context.HasSucceeded.Should().Be(account == OwnershipAccount.Merged);
-    }
 
     [HumansFact]
     public async Task Edit_AuthorOwnDraft_IsAllowed()

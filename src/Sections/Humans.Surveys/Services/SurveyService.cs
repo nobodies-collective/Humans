@@ -193,7 +193,7 @@ internal sealed class SurveyService(
 
     public async Task<SurveySubmitResult> SubmitForApprovalAsync(Guid surveyId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireUserIdAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new SurveySubmitResult(false, "Surveys_PreviewNotFound");
@@ -270,7 +270,7 @@ internal sealed class SurveyService(
 
     public async Task<IReadOnlyList<SurveyAdminSummary>> GetAdminSummariesAsync(CancellationToken ct = default)
     {
-        if (await caller.GetUserIdAsync(ct) is not { } userId) return [];
+        if (caller.UserId is not { } userId) return [];
         var seesEverySurvey = await caller.SeesEverySurveyAsync(ct);
         var surveys = await repo.GetAllSummariesAsync(ct);
         var now = clock.GetCurrentInstant();
@@ -515,7 +515,7 @@ internal sealed class SurveyService(
 
     public async Task<SurveySaveResult> CreateAsync(SurveyEditInput input, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireUserIdAsync(ct);
+        var actorUserId = caller.RequireUserId();
         return await CreateAsync(input, actorUserId, null, ct);
     }
 
@@ -577,7 +577,7 @@ internal sealed class SurveyService(
         CancellationToken ct,
         string? changeSource = null)
     {
-        var actorUserId = await caller.RequireUserIdAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var error = SurveyDefinitionValidation.AudienceConfigurationError(
             input.AudienceType, input.AudienceTeamId, input.AudienceLoggedInSince, requireAudience: false);
         if (error is not null) return new(Error: error);

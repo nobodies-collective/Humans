@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Authorization;
 using NodaTime;
 using NSubstitute;
 using Xunit;
-using Humans.Users.Contracts;
 
 namespace Humans.Containers.Tests.Authorization;
 
@@ -26,18 +25,15 @@ public sealed class ContainerAuthorizationHandlerTests
     private readonly ICampService _campService = Substitute.For<ICampService>();
     private readonly ICityPlanningService _cityPlanningService = Substitute.For<ICityPlanningService>();
     private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
-    private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly FakeCurrentUserContext _caller = new();
     private readonly ContainerAuthorizationHandler _handler;
 
     public ContainerAuthorizationHandlerTests()
     {
-        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], profile: null));
         _settings.GetActiveEventSettings().Returns(ActiveEvent());
         _handler = new ContainerAuthorizationHandler(
-            new ContainersCaller(_caller, _users, _roles, _campService, _cityPlanningService, _settings));
+            new ContainersCaller(_caller, _roles, _campService, _cityPlanningService, _settings));
         _cityPlanningService.IsCityPlanningTeamMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(false);
     }
@@ -162,38 +158,6 @@ public sealed class ContainerAuthorizationHandlerTests
         // Settings for a request-supplied event are read (and so created) only for its camp lead.
         await _cityPlanningService.Received(lead ? 1 : 0).IsContainerPlacementOpenAsync(OtherEventId, Arg.Any<CancellationToken>());
         await _campService.DidNotReceive().GetCampsForEventAsync(ActiveEventId, Arg.Any<CancellationToken>());
-    }
-
-    [HumansTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task MembershipAccess_UsesResolvedAccount(bool teamMember)
-    {
-        var cookieId = Guid.NewGuid();
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = LeadUserId }, [], [], profile: null));
-        _cityPlanningService.IsCityPlanningTeamMemberAsync(LeadUserId, Arg.Any<CancellationToken>())
-            .Returns(teamMember);
-        _cityPlanningService.IsContainerPlacementOpenAsync(ActiveEventId, Arg.Any<CancellationToken>()).Returns(true);
-        _campService.GetCampsForEventAsync(ActiveEventId, Arg.Any<CancellationToken>())
-            .Returns([CreateCampInfo(ActiveEventId, true)]);
-
-        var allowed = await EvaluateAsync(cookieId, ContainerOperationRequirement.Place, ActiveEventId);
-
-        allowed.Should().BeTrue();
-    }
-
-    [HumansFact]
-    public async Task MembershipAccess_MissingAccountIsDeniedBeforeMembershipReads()
-    {
-        _users.GetUserInfoAsync(LeadUserId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
-        _cityPlanningService.IsCityPlanningTeamMemberAsync(LeadUserId, Arg.Any<CancellationToken>()).Returns(true);
-
-        var allowed = await EvaluateAsync(LeadUserId, ContainerOperationRequirement.Place, ActiveEventId);
-
-        allowed.Should().BeFalse();
-        _cityPlanningService.ReceivedCalls().Should().BeEmpty();
-        _campService.ReceivedCalls().Should().BeEmpty();
     }
 
     private async Task<bool> EvaluateAsync(Guid userId, ContainerOperationRequirement requirement, Guid? eventId = null)

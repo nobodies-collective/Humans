@@ -56,7 +56,7 @@ internal sealed class ExpenseReportService(
 
     public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(Guid viewerId, CancellationToken ct = default)
     {
-        if (await expenseCaller.GetUserIdAsync(ct) != viewerId) return [];
+        if (expenseCaller.UserId != viewerId) return [];
         var grants = (await preapprovals.GetGrantsAsync(ct)).Where(g => g.CorrectionPrompt is not null).ToDictionary(g => g.Id);
         var meters = new List<NotificationMeter>();
         var resources = new System.Resources.ResourceManager(typeof(ExpensesResource));
@@ -86,7 +86,7 @@ internal sealed class ExpenseReportService(
 
     public async Task<IReadOnlyList<ExpenseReportDto>> GetVisibleReviewQueueAsync(CancellationToken ct = default)
     {
-        var userId = await expenseCaller.RequireUserIdAsync(ct);
+        var userId = expenseCaller.RequireUserId();
         var reports = await repo.GetForReviewQueueAsync(ct);
         if (await expenseCaller.IsFinanceAdminAsync(ct)) return reports;
 
@@ -129,7 +129,7 @@ internal sealed class ExpenseReportService(
         Guid? preapprovalGrantId = null,
         CancellationToken ct = default)
     {
-        var actorUserId = await expenseCaller.RequireUserIdAsync(ct);
+        var actorUserId = expenseCaller.RequireUserId();
         if (submitterUserId != actorUserId && !await expenseCaller.IsFinanceAdminAsync(ct))
             throw new AccessDeniedException("Only Finance Admin or Admin files a report for someone else.");
         return await CreateDraftCoreAsync(submitterUserId, actorUserId, holdedAccountNumber, note, preapprovalGrantId, ct);
@@ -292,7 +292,7 @@ internal sealed class ExpenseReportService(
 
     public async Task<ExpenseMutationResult> WithdrawAsync(Guid reportId, CancellationToken ct = default)
     {
-        var submitterUserId = await expenseCaller.RequireUserIdAsync(ct);
+        var submitterUserId = expenseCaller.RequireUserId();
         return await RunMutationAsync(logger, ct, () => WithdrawCoreAsync(reportId, submitterUserId, ct),
             "Error withdrawing expense report {ReportId}", reportId);
     }
@@ -661,7 +661,7 @@ internal sealed class ExpenseReportService(
     public async Task<ExpenseIbanSaveResult> SaveSubmitterIbanAsync(
         Guid reportId, string? iban, CancellationToken ct = default)
     {
-        var actorUserId = await expenseCaller.RequireUserIdAsync(ct);
+        var actorUserId = expenseCaller.RequireUserId();
         var report = await repo.GetByIdAsync(reportId, ct);
         if (report is null)
             return IbanFailure("Expenses_Iban_ReportNotFound", isValidationError: false);

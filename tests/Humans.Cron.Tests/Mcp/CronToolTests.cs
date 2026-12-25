@@ -48,7 +48,7 @@ public sealed class CronToolTests
             new CronSettings(true), NullLogger<CronRunner>.Instance);
         var service = new CronService(_repo, new CronJobs([new Contributor()], services), runner,
             Substitute.For<IAuditLogService>(), new FakeClock(Now), FixedOrgTimeZone.Madrid,
-            new FakeCurrentUserContext(), Substitute.For<Humans.Users.Contracts.IUserService>(),
+            new FakeCurrentUserContext(),
             Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
         return new CronTool(service, FixedOrgTimeZone.Madrid);
     }
