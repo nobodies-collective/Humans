@@ -20,5 +20,5 @@ public sealed record EarlyEntryRosterRow(
     bool HasMultiple)
 {
     /// <summary>Every grant behind this row, so a reader can tell camps, shifts and teams apart.</summary>
-    public IReadOnlyList<EarlyEntryGrant> Grants { get; init; } = [];
+    internal IReadOnlyList<EarlyEntryGrant> Grants { get; init; } = [];
 }
