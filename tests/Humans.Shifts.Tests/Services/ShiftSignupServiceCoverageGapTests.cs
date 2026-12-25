@@ -44,16 +44,6 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             .With(systemRoleService)
             .Build();
 
-        var shiftRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
-        var shiftMgmt = new ShiftManagementService(
-            shiftRepo,
-            AuditLog,
-            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
-            serviceProvider,
-            NewCalendarResolver(),
-            Clock,
-            NullLogger<ShiftManagementService>.Instance);
-
         var signupRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
         _service = new ShiftSignupService(
             signupRepo,

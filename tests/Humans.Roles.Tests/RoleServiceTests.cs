@@ -708,8 +708,6 @@ public sealed class RoleServiceTests
 
         public string Kind => Team;
 
-        public long Version => 0;
-
         public Task<string?> EnsureMemberAsync(Guid ownerId, Guid userId, Guid actorUserId, CancellationToken ct = default)
         {
             Asked.Add((ownerId, userId));

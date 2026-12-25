@@ -1,3 +1,5 @@
+using JetBrains.Annotations;
+
 namespace Humans.Users.Models;
 
 internal sealed class BirthdayCalendarViewModel
@@ -14,6 +16,7 @@ internal sealed class BirthdayEntryViewModel
     public List<string> TeamNames { get; set; } = [];
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class MapMarkerViewModel
 {
     public Guid UserId { get; set; }
