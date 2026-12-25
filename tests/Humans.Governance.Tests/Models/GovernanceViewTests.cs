@@ -53,7 +53,7 @@ public sealed class GovernanceViewTests
     }
 
     [HumansFact]
-    public async Task Results_LevelElection_ShowsTiedSeatNotCastingVote()
+    public async Task RankedOutcome_LevelElection_ShowsTiedSeat()
     {
         using var culture = new CultureScope("en");
         string[] keys = ["ana", "ben"];
@@ -63,22 +63,20 @@ public sealed class GovernanceViewTests
         var audience = new AssemblyVoteAudienceResult(3, 3, null, null, null, AssemblyVoteVerdict.Tie, [],
             AssemblyVoteCounting.CountPairs(ballots, keys), 1, AssemblyVoteCounting.CountSupport(ballots, keys));
         var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem(new ChainTitle("Secretary", "Secretary"), audience, keys, 1));
-        var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)),
-            new AssemblyElections(election, null));
+        var model = new RankedOutcomeViewModel(audience, election, [new("ana", "Ana", 0), new("ben", "Ben", 1)]);
 
-        var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, Substitute.For<IUserService>());
+        var html = await RenderAsync("/Views/Governance/Votes/_RankedOutcome.cshtml", model, Substitute.For<IUserService>());
 
         html.Should().Contain(Text("Governance_Votes_HowCountedHeading"))
             .And.Contain(Encode(Text("Governance_Votes_PairLevel", "Ana", "Ben", 1, 1)))
             .And.Contain(Encode(Text("Governance_Votes_BallotTotals", 3, 1)))
             .And.Contain(Encode(Text("Governance_Votes_SupportMajority", "Ana", 2, 0)))
             .And.Contain(Encode(Text("Governance_Votes_SeatsTied", 1, "Ana, Ben")))
-            .And.Contain(Encode(Text("Governance_Votes_TieBreakEveryOrder", 2)))
-            .And.NotContain(Encode(Text("Governance_Votes_TieNotice")));
+            .And.Contain(Encode(Text("Governance_Votes_TieBreakEveryOrder", 2)));
     }
 
     [HumansFact]
-    public async Task Results_ElectionPassed_HeadsTextAsVotedOn()
+    public async Task RankedOutcome_LinkedCandidate_ShowsMemberBesideLabel()
     {
         using var culture = new CultureScope("en");
         string[] keys = ["ana", "ben"];
@@ -86,62 +84,34 @@ public sealed class GovernanceViewTests
         var audience = new AssemblyVoteAudienceResult(1, 1, null, null, null, AssemblyVoteVerdict.Passed, [],
             AssemblyVoteCounting.CountPairs(ballots, keys), 0, AssemblyVoteCounting.CountSupport(ballots, keys));
         var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem(new ChainTitle("Secretary", "Secretary"), audience, keys, 1));
-        var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)),
-            new AssemblyElections(election, null));
+        var (options, users) = LinkedCandidates();
 
-        var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, Substitute.For<IUserService>());
+        var html = await RenderAsync("/Views/Governance/Votes/_RankedOutcome.cshtml",
+            new RankedOutcomeViewModel(audience, election, options), users);
 
-        html.Should().Contain(Text("Governance_Votes_OfficialTextVotedHeading"))
-            .And.NotContain(Text("Governance_Votes_OfficialTextAdoptedHeading"));
+        html.Should().MatchRegex(@"badge [^""]*"">Ana</span>\s*<span>Sparkle Fox</span>");
     }
 
     [HumansFact]
-    public async Task Results_LinkedCandidate_ShowsMemberBesideLabel()
+    public async Task Candidates_LinkedCandidate_ShowsMember()
     {
         using var culture = new CultureScope("en");
-        var member = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(member, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = member, BurnerName = "Sparkle Fox" }, [], [], null));
-        string[] keys = ["ana", "ben"];
-        AssemblyVoteCounting.CountableBallot[] ballots = [new(AssemblyBallotChoice.Ranked, ["ana", "ben"])];
-        var audience = new AssemblyVoteAudienceResult(1, 1, null, null, null, AssemblyVoteVerdict.Passed, [],
-            AssemblyVoteCounting.CountPairs(ballots, keys), 0, AssemblyVoteCounting.CountSupport(ballots, keys));
-        var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem(new ChainTitle("Secretary", "Secretary"), audience, keys, 1));
-        var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)),
-            new AssemblyElections(election, null));
-        results = results with
-        {
-            Vote = results.Vote with { Options = [new("ana", "Ana", 0, member), new("ben", "Ben", 1)] },
-        };
+        var (options, users) = LinkedCandidates();
 
-        var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, users);
+        var html = await RenderAsync("/Views/Governance/Votes/_Candidates.cshtml", options, users);
 
-        html.Should().Contain(Text("Governance_Votes_CandidatesHeading"))
-            .And.MatchRegex(@"badge [^""]*"">Ana</span>\s*<span>Sparkle Fox</span>");
-    }
-
-    [HumansFact]
-    public async Task Results_StoredInstantRunoff_StillRenders()
-    {
-        using var culture = new CultureScope("en");
-        var round = new InstantRunoffRound(1, new Dictionary<string, int>(StringComparer.Ordinal) { ["ana"] = 2, ["ben"] = 1 }, 0, null, "ana");
-        var audience = new AssemblyVoteAudienceResult(3, 3, null, [round], "ana", AssemblyVoteVerdict.Passed, []);
-        var results = RankedResults(new AssemblyVoteResult(audience, null, AssemblyVoteMethod.InstantRunoff, Instant.FromUtc(2026, 1, 1, 12, 0)), null);
-
-        var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, Substitute.For<IUserService>());
-
-        html.Should().Contain(Text("Governance_Votes_RoundsHeading"))
-            .And.Contain(Encode(Text("Governance_Votes_WinnerLabel", "Ana")))
-            .And.NotContain(Text("Governance_Votes_HowCountedHeading"));
+        html.Should().Contain(Text("Governance_Votes_CandidatesHeading")).And.Contain("Sparkle Fox");
     }
 
     [HumansFact]
     public async Task Ballot_StoredRanking_SelectsEachRank()
     {
         using var culture = new CultureScope("en");
-        var vote = RankedResults(new AssemblyVoteResult(new AssemblyVoteAudienceResult(0, 0, null, null, null, AssemblyVoteVerdict.Failed, []),
-            null, AssemblyVoteMethod.RankedPairs, Instant.FromUtc(2026, 1, 1, 12, 0)), null).Vote;
+        var at = Instant.FromUtc(2026, 1, 1, 12, 0);
+        var vote = new AssemblyVoteDetail(Guid.NewGuid(), "Secretary", "Official text", "en", false, null,
+            AssemblyVoteKind.RankedChoice, RequiredMajority.Simple, AssemblyVoteStatus.Open, at, at, null,
+            false, false, false, [new("ana", "Ana", 0), new("ben", "Ben", 1), new("cat", "Cat", 2)], null,
+            new AssemblyVoteParticipation(3, 0, 0, 0, 0, 0, null));
         var ballot = new AssemblyVoteDetailViewModel
         {
             Vote = vote,
@@ -162,14 +132,13 @@ public sealed class GovernanceViewTests
             .Should().Equal("|1|2*|3", "|1*|2|3", "|1|2|3");
     }
 
-    private static AssemblyVoteResultsView RankedResults(AssemblyVoteResult result, AssemblyElections? elections)
+    private static (IReadOnlyList<AssemblyVoteOptionView> Options, IUserService Users) LinkedCandidates()
     {
-        var at = result.ComputedAt;
-        var vote = new AssemblyVoteDetail(Guid.NewGuid(), "Secretary", "Official text", "en", false, null,
-            AssemblyVoteKind.RankedChoice, RequiredMajority.Simple, AssemblyVoteStatus.Closed, at, at, null,
-            false, false, false, [new("ana", "Ana", 0), new("ben", "Ben", 1)], null,
-            new AssemblyVoteParticipation(3, 3, 0, 0, 0, 0, null));
-        return new AssemblyVoteResultsView(vote, result, [], "Recorded acta", elections);
+        var member = Guid.NewGuid();
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(member, Arg.Any<CancellationToken>()).Returns(
+            UserInfo.Create(new User { Id = member, BurnerName = "Sparkle Fox" }, [], [], null));
+        return ([new("ana", "Ana", 0, member), new("ben", "Ben", 1)], users);
     }
 
     private static string Text(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture,

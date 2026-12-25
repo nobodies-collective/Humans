@@ -59,8 +59,7 @@ internal sealed class SystemTeamSyncJob(
             await SyncCoordinatorsTeamAsync(report, cancellationToken);
             await SyncBarrioLeadsTeamAsync(report, cancellationToken);
 
-            // Without credentials the group reconciler runs against in-memory stubs and would record successful
-            // sync-log rows.
+            // Without credentials a stub would record successful sync-log rows, and in Production the run would fail.
             if (googleClient.IsConfigured)
             {
                 await googleGroupSync.ReconcileAllAsync(SyncAction.Execute, cancellationToken, GoogleSyncSource.SystemTeamSync);
@@ -377,13 +376,18 @@ internal sealed class SystemTeamSyncJob(
                 targetId: userId, targetType: AuditSubjectTypes.User);
         }
 
-        foreach (var userId in toAdd)
+        // Without credentials the grant throws in Production and would cost the member their welcome; the nightly
+        // reconciliation gives the access once there is a key.
+        if (googleClient.IsConfigured)
         {
-            await googleSyncService.AddUserToTeamResourcesAsync(
-                team.Id,
-                userId,
-                cancellationToken,
-                GoogleSyncSource.SystemTeamSync);
+            foreach (var userId in toAdd)
+            {
+                await googleSyncService.AddUserToTeamResourcesAsync(
+                    team.Id,
+                    userId,
+                    cancellationToken,
+                    GoogleSyncSource.SystemTeamSync);
+            }
         }
 
         logger.LogInformation(

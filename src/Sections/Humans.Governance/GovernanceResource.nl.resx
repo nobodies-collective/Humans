@@ -549,26 +549,11 @@
   <data name="Governance_Votes_ResultsHeading" xml:space="preserve">
     <value>Resultaten</value>
   </data>
-  <data name="Governance_Votes_OfficialTextAdoptedHeading" xml:space="preserve">
-    <value>Officiële tekst zoals aangenomen</value>
-  </data>
   <data name="Governance_Votes_OfficialTextVotedHeading" xml:space="preserve">
     <value>Officiële tekst waarover is gestemd</value>
   </data>
-  <data name="Governance_Votes_OfficialResultHeading" xml:space="preserve">
-    <value>Officiële uitslag</value>
-  </data>
   <data name="Governance_Votes_IndicativeResultHeading" xml:space="preserve">
     <value>Indicatieve uitslag (telt niet mee voor de officiële uitkomst)</value>
-  </data>
-  <data name="Governance_Votes_RequiredMajorityLabel" xml:space="preserve">
-    <value>Vereiste meerderheid</value>
-  </data>
-  <data name="Governance_Votes_Majority_Simple" xml:space="preserve">
-    <value>Gewone meerderheid</value>
-  </data>
-  <data name="Governance_Votes_Majority_TwoThirds" xml:space="preserve">
-    <value>Tweederdemeerderheid</value>
   </data>
   <data name="Governance_Votes_VerdictLabel" xml:space="preserve">
     <value>Uitkomst</value>
@@ -591,24 +576,11 @@
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve">
     <value>Instant-runoff</value>
   </data>
-  <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
-    <value>Rondes</value>
-  </data>
-  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>Geen ronde geteld: niemand heeft een kandidaat gerangschikt.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Ronde</value>
   </data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve">
     <value>Uitgeputte stembiljetten</value>
-  </data>
-  <data name="Governance_Votes_EliminatedLabel" xml:space="preserve">
-    <value>Afgevallen: {0}</value>
-  </data>
-  <data name="Governance_Votes_WinnerLabel" xml:space="preserve">
-    <value>Winnaar: {0}</value>
-  </data>
-  <data name="Governance_Votes_TieBreakExplanation" xml:space="preserve">
-    <value>Bij een gelijke stand voor eliminatie beslist eerst het laagste aantal stemmen in de vorige ronde, daarna de volgorde waarin de opties zijn opgesteld.</value>
   </data>
   <data name="Governance_Votes_Note_NoMajority" xml:space="preserve">
     <value>Geen enkele optie behaalde een meerderheid van de resterende stembiljetten.</value>
@@ -622,26 +594,8 @@
   <data name="Governance_Votes_Note_TieBrokenByAuthoredOrder" xml:space="preserve">
     <value>Ronde {0}: {1} opties eindigden gelijk voor eliminatie; beslecht op basis van de volgorde waarin de opties zijn opgesteld.</value>
   </data>
-  <data name="Governance_Votes_TieBreakNotesHeading" xml:space="preserve">
-    <value>Toelichting bij gelijke stand</value>
-  </data>
-  <data name="Governance_Votes_ActaHeading" xml:space="preserve">
-    <value>Tekst voor de notulen (acta)</value>
-  </data>
   <data name="Governance_Votes_ActaHint" xml:space="preserve">
     <value>Selecteer en kopieer deze tekst voor de notulen.</value>
-  </data>
-  <data name="Governance_Votes_PeeksHeading" xml:space="preserve">
-    <value>Inzage vóór sluiting</value>
-  </data>
-  <data name="Governance_Votes_PeeksEmpty" xml:space="preserve">
-    <value>Niemand heeft de tussenstand vóór sluiting bekeken.</value>
-  </data>
-  <data name="Governance_Votes_PeekedByHeader" xml:space="preserve">
-    <value>Bekeken door</value>
-  </data>
-  <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
-    <value>Wanneer</value>
   </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Stemming</value>
@@ -657,9 +611,6 @@
   </data>
   <data name="Governance_Votes_WinnerHeader" xml:space="preserve">
     <value>Winnaar</value>
-  </data>
-  <data name="Governance_Votes_DownloadCsv" xml:space="preserve">
-    <value>CSV downloaden</value>
   </data>
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve">
     <value>Elke optie moet een eigen rang krijgen. Twee opties kregen dezelfde rang, dus je stembiljet is niet geregistreerd.</value>
