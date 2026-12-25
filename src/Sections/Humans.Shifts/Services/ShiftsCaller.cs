@@ -70,16 +70,11 @@ internal sealed class ShiftsCaller(
         return new(status, user, calendar, view, flags);
     }
 
-    /// <summary>The caller's account, the survivor for a merged-away cookie; null for nobody and system callers.</summary>
-    public async Task<Guid?> GetUserIdAsync(CancellationToken ct = default) =>
-        caller.UserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
-
-    public async Task<Guid> RequireUserIdAsync(CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) ?? throw new AccessDeniedException("Only a signed-in member does this.");
+    public Guid RequireUserId() => caller.RequireUserId();
 
     public async Task<Guid> RequireAdminAsync(CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         if (!await roles.IsUserAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin does this.");
         return userId;
@@ -87,7 +82,7 @@ internal sealed class ShiftsCaller(
 
     public async Task<Guid> RequireShiftAdminAsync(CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         if (!await roles.IsUserAdminAsync(userId, ct)
             && !await roles.HasActiveRoleAsync(userId, ShiftsRoles.ShiftsAdmin, ct))
             throw new AccessDeniedException("Only a Shifts Admin does this.");
@@ -99,7 +94,7 @@ internal sealed class ShiftsCaller(
 
     public async Task<Guid> RequireApproverAsync(Guid departmentTeamId, CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         if (!await CanApproveAsync(departmentTeamId, ct))
             throw new AccessDeniedException("Only one who approves the department's signups does this.");
         return userId;
@@ -107,7 +102,7 @@ internal sealed class ShiftsCaller(
 
     public async Task<Guid> RequireManagerAsync(Guid departmentTeamId, CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         if (!await permissions.HasAsync(ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, departmentTeamId), ct))
             throw new AccessDeniedException("Only one who manages the department's shifts does this.");
         return userId;

@@ -13,7 +13,6 @@ using NodaTime.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Settings.Contracts;
 using NSubstitute;
-using Humans.Users.Contracts;
 
 namespace Humans.CityPlanning.Tests;
 
@@ -67,10 +66,7 @@ public abstract class CityPlanningTestBase : IDisposable
     /// <summary>A caller over <see cref="Caller"/> and <see cref="Roles"/>; the team slug defaults to city-planning.</summary>
     private protected CityPlanningCaller NewCaller(ITeamService? teams = null, IOptions<CityPlanningOptions>? options = null)
     {
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
-        return new CityPlanningCaller(Caller, users, Roles, teams ?? Substitute.For<ITeamService>(),
+        return new CityPlanningCaller(Caller, Roles, teams ?? Substitute.For<ITeamService>(),
             options ?? Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }));
     }
 

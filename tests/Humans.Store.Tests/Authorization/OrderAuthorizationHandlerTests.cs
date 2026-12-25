@@ -1,6 +1,5 @@
 using Humans.Auth.Contracts;
 using Humans.Store.Services;
-using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Store.Contracts;
@@ -9,7 +8,6 @@ using System.Security.Claims;
 using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Users.Contracts;
 using Humans.Store.Services.Dtos;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
@@ -38,7 +36,6 @@ public class OrderAuthorizationHandlerTests
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private FakeCurrentUserContext Caller { get; } = new();
     private readonly ISettingsService _shifts = Substitute.For<ISettingsService>();
-    private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 14, 12, 0));
     private readonly OrderAuthorizationHandler _handler;
 
@@ -47,45 +44,7 @@ public class OrderAuthorizationHandlerTests
         var storeBurn = StoreTestEvents.Active;
         _shifts.GetActiveEventSettings().Returns(storeBurn);
         _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn, StoreTestEvents.LastYear]);
-        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new OrderAuthorizationHandler(new StoreCaller(Caller, _users, _roles, _campService, _permissions, _shifts, _clock));
-    }
-
-    [HumansTheory]
-    [InlineData(false, true, true)]
-    [InlineData(true, true, true)]
-    [InlineData(false, false, true)]
-    [InlineData(true, false, true)]
-    [InlineData(false, true, false)]
-    [InlineData(true, true, false)]
-    public async Task MembershipAccess_MissingAccount_IsDenied(
-        bool teamOrder, bool accountExists, bool survivorOwns)
-    {
-        var cookieId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(accountExists
-            ? UserInfo.Create(new User { Id = survivorId }, [], [], null)
-            : null);
-        var order = MakeOrder(teamOrder);
-        var ownerId = accountExists && survivorOwns ? survivorId : cookieId;
-        if (teamOrder)
-        {
-            _permissions.HasAsync(StorePermissions.Manage, new Owner(TeamOwner.Kind, order.TeamId!.Value),
-                Arg.Any<CancellationToken>()).Returns(survivorOwns);
-        }
-        else
-        {
-            var camp = MakeCampInfo(Guid.NewGuid(), order.CampSeasonId!.Value, ownerId);
-            _campService.GetCampSeasonByIdAsync(order.CampSeasonId.Value, Arg.Any<CancellationToken>())
-                .Returns(camp.Seasons[0]);
-        }
-        var context = new AuthorizationHandlerContext(
-            [OrderOperationRequirement.AddLine], Principal(role: null, cookieId), order);
-
-        await _handler.HandleAsync(context);
-
-        Assert.Equal(accountExists && survivorOwns, context.HasSucceeded);
+        _handler = new OrderAuthorizationHandler(new StoreCaller(Caller, _roles, _campService, _permissions, _shifts, _clock));
     }
 
     [HumansTheory]
