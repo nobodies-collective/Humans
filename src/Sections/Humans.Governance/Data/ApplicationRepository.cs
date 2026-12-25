@@ -271,9 +271,10 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
             application.UpdatedAt = updatedAt;
         }
 
-        // Notes the user wrote as a voting Board member are their words too.
+        // Notes the user wrote as a voting Board member are their words too, and notes on their own applications are
+        // about them.
         var votes = await ctx.BoardVotes
-            .Where(v => v.BoardMemberUserId == userId)
+            .Where(v => v.BoardMemberUserId == userId || v.Application.UserId == userId)
             .ToListAsync(ct);
         foreach (var vote in votes)
         {

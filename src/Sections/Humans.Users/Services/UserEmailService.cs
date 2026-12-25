@@ -582,15 +582,11 @@ internal sealed class UserEmailService(
         //    emailed confirmation link instead.
         if (blocker is not null)
         {
-            var blockerRows = await repository.GetUserEmailsByUserIdAsync(
-                blocker.UserId, cancellationToken);
-
             var blockedDescription = await BuildCrossUserDiagnosticAsync(
                 userId, signingRows: rows,
                 provider, providerKey, claimEmail, claimEmailVerified,
                 previousEmail: tagged?.Email,
                 holder: blocker,
-                holderRows: blockerRows,
                 cancellationToken);
 
             logger.LogWarning("OAuth cross-user collision blocked: {Description}", blockedDescription);
@@ -745,6 +741,7 @@ internal sealed class UserEmailService(
         return new OAuthReconcileResult(outcome, previousEmail, affectedRowId, null, null, null);
     }
 
+    /// <summary>The audit entry is about the person signing in, so the address holder is named by id only (Audit-4).</summary>
     private async Task<string> BuildCrossUserDiagnosticAsync(
         Guid signingUserId,
         IReadOnlyList<UserEmail> signingRows,
@@ -754,12 +751,10 @@ internal sealed class UserEmailService(
         bool claimEmailVerified,
         string? previousEmail,
         UserEmail holder,
-        IReadOnlyList<UserEmail> holderRows,
         CancellationToken ct)
     {
-        var loginsByUser = await userService.GetExternalLoginsByUserIdsAsync([signingUserId, holder.UserId], ct);
+        var loginsByUser = await userService.GetExternalLoginsByUserIdsAsync([signingUserId], ct);
         var signingLogins = loginsByUser.TryGetValue(signingUserId, out var sl) ? sl : [];
-        var holderLogins = loginsByUser.TryGetValue(holder.UserId, out var hl) ? hl : [];
 
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         var sb = new System.Text.StringBuilder();
@@ -770,11 +765,7 @@ internal sealed class UserEmailService(
         sb.Append(string.Join(", ", signingRows.Select(FormatRow)));
         sb.Append("] logins=[");
         sb.Append(string.Join(", ", signingLogins.Select(l => $"{l.Provider}/{l.ProviderKey}")));
-        sb.Append(inv, $"]. HolderUser={holder.UserId} holderRowId={holder.Id} holderEmail={holder.Email} rows=[");
-        sb.Append(string.Join(", ", holderRows.Select(FormatRow)));
-        sb.Append("] logins=[");
-        sb.Append(string.Join(", ", holderLogins.Select(l => $"{l.Provider}/{l.ProviderKey}")));
-        sb.Append("].");
+        sb.Append(inv, $"]. HolderUser={holder.UserId} holderRowId={holder.Id}.");
         return sb.ToString();
 
         static string FormatRow(UserEmail r) =>

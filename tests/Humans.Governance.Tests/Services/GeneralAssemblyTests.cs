@@ -663,7 +663,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var (id, result) = await _fx.AsBoard(_actorId).CreateDraftAsync(
             new AssemblyVoteDraft(
                 text, text, "en", null, AssemblyVoteKind.YesNo, RequiredMajority.Simple,
-                IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
+                IndicativeAudience.None, null,
                 _fx.Clock.GetCurrentInstant() + Duration.FromDays(16), [], assemblyId, 3));
 
         id.Should().BeNull();
@@ -948,7 +948,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var text = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Treasurer" };
         return new AssemblyVoteDraft(
             text, text, "en", null, AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
-            IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
+            IndicativeAudience.None, null,
             _fx.Clock.GetCurrentInstant() + Duration.FromDays(16), [], assemblyId, agendaOrder);
     }
 
@@ -1008,7 +1008,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var (id, _) = await _fx.AsBoard(_actorId).CreateDraftAsync(
             new AssemblyVoteDraft(
                 text, text, "en", null, AssemblyVoteKind.YesNo, RequiredMajority.Simple,
-                IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
+                IndicativeAudience.None, null,
                 _fx.Clock.GetCurrentInstant() + Duration.FromDays(16), [], assemblyId, agendaOrder));
         id.Should().NotBeNull();
         return id.Value;

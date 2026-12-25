@@ -2548,6 +2548,34 @@ public class HoldedFinanceServiceTests
     }
 
     [HumansFact]
+    public async Task GenerateSepaPayout_FormSentTwice_PaysOnce()
+    {
+        ConfigureSepa();
+        SeedPayableCreditor(owed: 40m);
+        var rows = new List<SepaPayoutTransferRow>();
+        _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(_ => [.. rows]);
+        var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _repo.AddSepaPayoutAsync(Arg.Any<SepaPayoutFile>(), Arg.Any<IReadOnlyList<SepaPayoutTransfer>>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                await saving.Task.WaitAsync(TestContext.Current.CancellationToken);
+                rows.AddRange(call.Arg<IReadOnlyList<SepaPayoutTransfer>>().Select(t => new SepaPayoutTransferRow(
+                    t.Id, t.FileId, "payout.xml", FixedNow, Guid.NewGuid(), t.UserId, t.SupplierAccountNum, "c1", "Ana Ruiz",
+                    t.IbanMasked, t.Amount, null, null, null, null, null, null, null)));
+            });
+        Task<SepaPayoutResult> GenerateAsync() => MakeService().As(Caller, Admin)
+            .GenerateSepaPayoutAsync([new SepaPayoutSelection(40000004, 40m)], 50m);
+
+        var first = GenerateAsync();
+        var second = GenerateAsync();
+        saving.SetResult();
+
+        (await first).Succeeded.Should().BeTrue();
+        (await second).Succeeded.Should().BeFalse();
+        rows.Should().ContainSingle();
+    }
+
+    [HumansFact]
     public async Task GenerateSepaPayout_TwiceInOneMinute_NamesDiffer()
     {
         // The clock is fixed, so the timestamp is identical across both calls. The name is the

@@ -23,6 +23,9 @@ internal sealed partial class TeamResourceService(
     public Task RecordResourceErrorAsync(Guid resourceId, string errorMessage, CancellationToken ct = default)
         => repository.SetErrorMessageManyAsync([resourceId], errorMessage, ct);
 
+    private const string NotOnSharedDrive =
+        "This item is not on a Shared Drive. Move it to a Shared Drive, then link it again.";
+
     private const string TeamAuditSubjectType = "Team";
 
     public async Task<LinkResourceResult> LinkDriveResourceAsync(
@@ -54,6 +57,9 @@ internal sealed partial class TeamResourceService(
         {
             return await BuildDriveLookupErrorAsync(lookup.Error, isFolder, ct);
         }
+
+        if (!lookup.Item.IsOnSharedDrive)
+            return new LinkResourceResult(false, ErrorMessage: NotOnSharedDrive);
 
         if (lookup.Item.IsFolder != isFolder)
         {
@@ -350,6 +356,9 @@ internal sealed partial class TeamResourceService(
             var refused = await BuildDriveLookupErrorAsync(lookup.Error, isFolder, ct);
             return new DriveLinkLookup(null, $"{refused.ErrorMessage} Service account: {refused.ServiceAccountEmail}");
         }
+
+        if (!lookup.Item.IsOnSharedDrive)
+            return new DriveLinkLookup(null, NotOnSharedDrive);
 
         return new DriveLinkLookup(new DriveLinkItem(
             lookup.Item.Id,

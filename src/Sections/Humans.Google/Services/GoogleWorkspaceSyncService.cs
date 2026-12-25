@@ -452,6 +452,7 @@ internal sealed class GoogleWorkspaceSyncService(
 
         if (restricted.Count == 0) return 0;
 
+        var mayRepair = await syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, cancellationToken) == SyncMode.AddAndRemove;
         var correctedCount = 0;
         foreach (var resource in restricted)
         {
@@ -480,8 +481,10 @@ internal sealed class GoogleWorkspaceSyncService(
                 {
                     logger.LogWarning(
                         "Inherited access drift detected for resource {ResourceId} ({GoogleId}): " +
-                        "inheritedPermissionsDisabled is {Actual}, expected true. Correcting.",
-                        resource.Id, resource.GoogleId, fileResult.File.InheritedPermissionsDisabled);
+                        "inheritedPermissionsDisabled is {Actual}, expected true. {Action}",
+                        resource.Id, resource.GoogleId, fileResult.File.InheritedPermissionsDisabled,
+                        mayRepair ? "Correcting." : "Not corrected: the Drive sync mode does not allow removals.");
+                    if (!mayRepair) continue;
 
                     await SetInheritedPermissionsDisabledAsync(resource.GoogleId, true, cancellationToken);
 

@@ -573,7 +573,6 @@ internal sealed class AssemblyVoteService(
             vote.Kind,
             vote.RequiredMajority,
             vote.IndicativeAudience,
-            vote.BallotDisclosure,
             vote.AssemblyDate,
             vote.ClosesAt,
             [.. vote.Options
@@ -773,7 +772,6 @@ internal sealed class AssemblyVoteService(
         if (!Enum.IsDefined(draft.Kind)) return "The vote kind is not one of the choices.";
         if (!Enum.IsDefined(draft.RequiredMajority)) return "The required majority is not one of the choices.";
         if (!Enum.IsDefined(draft.IndicativeAudience)) return "The indicative audience is not one of the choices.";
-        if (!Enum.IsDefined(draft.BallotDisclosure)) return "The ballot disclosure is not one of the choices.";
         if (string.IsNullOrWhiteSpace(draft.OfficialCulture)) return "Choose the official language.";
         if (!Fits(draft.OfficialCulture, MaxCultureLength)) return "The official language code is too long.";
         if (!Fits(draft.InfoUrl, MaxInfoUrlLength)) return $"The link is longer than {MaxInfoUrlLength} characters.";
@@ -882,7 +880,6 @@ internal sealed class AssemblyVoteService(
         vote.Kind = draft.Kind;
         vote.RequiredMajority = draft.RequiredMajority;
         vote.IndicativeAudience = draft.IndicativeAudience;
-        vote.BallotDisclosure = draft.BallotDisclosure;
         vote.AssemblyDate = draft.AssemblyDate;
         vote.GeneralAssemblyId = draft.GeneralAssemblyId;
         vote.AgendaOrder = draft.AgendaOrder;

@@ -52,10 +52,14 @@ internal sealed class OnboardingService(
         var result = await consentWrite.RecordRejectionAsync(userId, reviewerId, reason, ct);
         if (!result.Success)
         {
+            if (!string.Equals(result.ErrorKey, "AlreadyRejected", StringComparison.Ordinal))
+                return result;
             // Consent recorded the rejection but the Users write failed: finish it here rather than refuse.
-            // Once the state is Rejected, it is refused.
-            if (!string.Equals(result.ErrorKey, "AlreadyRejected", StringComparison.Ordinal)
-                || (await userService.GetUserInfoAsync(userId, ct))?.State is null or UserState.Rejected)
+            // Once the state is Rejected only the team removal can be left, and repeating that is harmless.
+            var state = (await userService.GetUserInfoAsync(userId, ct))?.State;
+            if (state == UserState.Rejected)
+                await syncJob.SyncMembershipForUserAsync(userId, SystemTeamType.Volunteers, CancellationToken.None);
+            if (state is null or UserState.Rejected)
                 return result;
             var recorded = await consentService.GetConsentReviewAsync(userId, ct);
             reason = recorded.RejectionReason;
@@ -64,6 +68,8 @@ internal sealed class OnboardingService(
         result = await userWrite.SetRejectedAsync(userId, ct);
         if (!result.Success)
             return result;
+        // The rejection stands from here: a closed browser must not stop the audit, the messages or the team removal.
+        ct = CancellationToken.None;
 
         await auditLogService.LogAsync(
             OnboardingAuditActions.SignupRejected,
@@ -72,8 +78,6 @@ internal sealed class OnboardingService(
             $"Signup rejected{(string.IsNullOrWhiteSpace(reason) ? "" : $": {reason}")}");
 
         logger.LogInformation("Signup rejected for user {UserId} by {ReviewerId}", userId, reviewerId);
-
-        await syncJob.SyncMembershipForUserAsync(userId, SystemTeamType.Volunteers, CancellationToken.None);
 
         var culture = CultureInfo.GetCultureInfo("en");
         try
@@ -88,7 +92,7 @@ internal sealed class OnboardingService(
                 reason,
                 culture.Name));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to send signup rejection email to {UserId}", userId);
         }
@@ -115,6 +119,8 @@ internal sealed class OnboardingService(
             logger.LogError(ex, "Failed to dispatch ProfileRejected notification for user {UserId}", userId);
         }
 
+        // Last: the one step here that can throw, and the one a repeat runs again.
+        await syncJob.SyncMembershipForUserAsync(userId, SystemTeamType.Volunteers, ct);
         return result;
     }
 
