@@ -288,6 +288,24 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
     }
 
     [HumansFact]
+    public async Task CancelledOrder_PlatformSaysExpired_StaysCancelled()
+    {
+        var started = await _service.StartCheckoutAsync(Buy(), _buyerId);
+        _platform.GetStatusAsync("cs_1", Arg.Any<CancellationToken>())
+            .Returns(new PlatformOrderStatus(PlatformOrderState.Pending, null, null, null));
+        await _service.CancelAsync(started.OrderId!.Value, _buyerId);
+        _platform.GetStatusAsync("cs_1", Arg.Any<CancellationToken>())
+            .Returns(new PlatformOrderStatus(PlatformOrderState.Expired, null, null, null));
+
+        await _service.PlatformOrderChangedAsync("test", "cs_1");
+
+        _repo.Orders.Single().State.Should().Be(TicketCheckoutOrderState.Cancelled);
+
+        await PayAsync("cs_1");
+        _repo.Orders.Single().State.Should().Be(TicketCheckoutOrderState.Paid);
+    }
+
+    [HumansFact]
     public async Task Checkout_TwoEvents_CheckHoldingsPerEvent()
     {
         _settings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
@@ -651,6 +669,21 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await _delivery.Received(2).ResaleUnsoldAsync(old.Id, Arg.Any<CancellationToken>());
         _repo.Offers.Single().UnsoldNotifiedAt.Should().Be(Now);
         _repo.Events.Count(e => e.Kind == TicketCheckoutOrderEventKind.ResaleUnsold).Should().Be(1);
+    }
+
+    [HumansFact]
+    public async Task SalesClose_OneOfferFails_TellsNextHolder()
+    {
+        await BuyPaidOrderAsync(Buy(), _otherBuyerId);
+        var other = _repo.Tickets.Single();
+        await OfferedTicketAsync();
+        (await _service.OfferForResaleAsync(other.Id, _otherBuyerId)).Refusal.Should().BeNull();
+        _repo.BrokenOffer = _repo.Offers[0].Id;
+        _ticketing.Mode = TicketSalesMode.Closed;
+
+        await _service.ReconcileOpenOrdersAsync();
+
+        _repo.Offers[1].UnsoldNotifiedAt.Should().Be(Now);
     }
 
     [HumansFact]
@@ -1745,6 +1778,24 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         (await _service.WithdrawCompanionRequestAsync(adult.Id, _buyerId)).Refusal.Should().Be("Tickets_Companion_NothingPending");
         (await _service.As(Caller, _adminId).DecideCompanionRequestAsync(request.Id, approve: false, "Late")).Succeeded.Should().BeFalse();
         request.State.Should().Be(TicketCompanionRequestState.Withdrawn);
+    }
+
+    [HumansFact]
+    public async Task CompanionRequest_TicketMoves_StaysWithPreviousHolder()
+    {
+        var adult = await PaidAdultAsync();
+        Human("helper@example.com", "Helper", "Ruiz");
+        await _service.RequestCompanionAsync(adult.Id, _buyerId, "helper@example.com", "Help");
+        var newHolder = Guid.NewGuid();
+        _provisioning.FindOrCreateUserByEmailAsync("cy@example.com", null, ContactSource.Manual, Arg.Any<CancellationToken>())
+            .Returns(new AccountProvisioningResult(newHolder, Created: true));
+
+        (await _service.As(Caller, _adminId).RenameTicketAsync(adult.Id, "Cy", "cy@example.com", "Agreed", false)).Refusal.Should().BeNull();
+
+        _repo.CompanionRequests.Single().State.Should().Be(TicketCompanionRequestState.Withdrawn);
+        var held = (await _service.GetHeldTicketsAsync(newHolder)).Single();
+        held.CompanionRequest.Should().BeNull();
+        held.CanAskCompanion.Should().BeTrue();
     }
 
     [HumansFact]
