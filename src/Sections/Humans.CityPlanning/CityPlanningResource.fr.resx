@@ -300,7 +300,7 @@
     <value>Enregistrer &amp; modifier plus tard</value>
   </data>
   <data name="CityPlanning_Help_SavingBody" xml:space="preserve">
-    <value>Le résultat te plaît ? Clique sur Enregistrer. Ensuite, clique sur ton barrio sur la carte pour voir sa surface, puis sur Modifier pour revenir en mode édition. Chaque enregistrement crée une entrée dans l'historique : utilise le bouton Historique pour parcourir et restaurer les versions précédentes. Clique sur Aperçu pour afficher une version, puis enregistre celle que tu veux restaurer. Pas de stress, tu ne peux rien casser.</value>
+    <value>Le résultat te plaît ? Clique sur « Enregistrer ». Ensuite, clique sur ton barrio sur la carte pour voir sa surface, puis sur « Modifier » pour revenir en mode édition. Chaque enregistrement crée une entrée dans l'historique : utilise le bouton « Historique » pour parcourir et restaurer les versions précédentes. Clique sur « Aperçu » pour afficher une version, puis enregistre celle que tu veux restaurer. Pas de stress, tu ne peux rien casser.</value>
   </data>
   <data name="CityPlanning_Help_ZonesTitle" xml:space="preserve">
     <value>Reste dans les zones en pointillés</value>
