@@ -3,7 +3,7 @@
 @model WeeklyRosterDto
 
 @{
-    ViewData["Title"] = Localizer["Cantina_Roster_PageTitle"].Value;
+    ViewData["Title"] = "Cantina weekly roster";
 
     // Must include the "Unanswered" bucket CantinaRosterService always populates.
     var dietaryOrder = DietaryOptions.DietaryPreferences.Append("Unanswered");
@@ -11,7 +11,7 @@
     string subtitle;
     if (Model.EventName is null)
     {
-        subtitle = Localizer["Cantina_Roster_NoActiveEvent"].Value;
+        subtitle = "No active event";
     }
     else if (Model.WeekStartDate is null || Model.WeekEndDate is null)
     {
@@ -19,7 +19,7 @@
     }
     else
     {
-        subtitle = $"{Model.EventName} — {Localizer["Cantina_Roster_WeekOf"].Value} {Model.WeekStartDate.ToWeekdayDayMonth()} – {Model.WeekEndDate.ToWeekdayDayMonth()}";
+        subtitle = $"{Model.EventName} — Week of {Model.WeekStartDate.ToWeekdayDayMonth()} – {Model.WeekEndDate.ToWeekdayDayMonth()}";
     }
 
     string FormatRollup(IEnumerable<RollupItemDto> items)
@@ -54,20 +54,20 @@
 }
 
 <div class="container py-4">
-    <page-header title="@(Localizer["Cantina_Roster_PageTitle"].Value)" subtitle="@subtitle">
+    <page-header title="Cantina weekly roster" subtitle="@subtitle">
         <div class="d-flex flex-wrap align-items-center gap-2 week-picker">
-            <span class="form-label mb-0 small text-muted me-1">@Localizer["Cantina_Roster_WeekPickerLabel"]</span>
-            <div class="btn-group" role="group" aria-label="@Localizer["Cantina_Roster_WeekPickerLabel"].Value">
+            <span class="form-label mb-0 small text-muted me-1">Week</span>
+            <div class="btn-group" role="group" aria-label="Week">
                 <a asp-action="Roster" asp-route-weekStartOffset="@(Model.WeekStartOffset - 7)"
-                   class="btn btn-sm btn-outline-secondary" title="@Localizer["Cantina_Roster_PrevWeek"].Value">
+                   class="btn btn-sm btn-outline-secondary" title="Previous week">
                     <i class="fa-solid fa-chevron-left"></i>
-                    <span class="visually-hidden">@Localizer["Cantina_Roster_PrevWeek"]</span>
+                    <span class="visually-hidden">Previous week</span>
                 </a>
                 <a asp-action="Roster"
-                   class="btn btn-sm btn-outline-secondary">@Localizer["Cantina_Roster_ThisWeek"]</a>
+                   class="btn btn-sm btn-outline-secondary">This week</a>
                 <a asp-action="Roster" asp-route-weekStartOffset="@(Model.WeekStartOffset + 7)"
-                   class="btn btn-sm btn-outline-secondary" title="@Localizer["Cantina_Roster_NextWeek"].Value">
-                    <span class="visually-hidden">@Localizer["Cantina_Roster_NextWeek"]</span>
+                   class="btn btn-sm btn-outline-secondary" title="Next week">
+                    <span class="visually-hidden">Next week</span>
                     <i class="fa-solid fa-chevron-right"></i>
                 </a>
             </div>
@@ -75,28 +75,28 @@
             {
                 <form asp-action="RevealHealth" asp-route-weekStartOffset="@Model.WeekStartOffset" method="post" class="d-inline">
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-sm btn-outline-danger" title="@Localizer["Cantina_Roster_RevealHealthNote"].Value">
-                        <i class="fa-solid fa-eye me-1"></i>@Localizer["Cantina_Roster_RevealHealth"]
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Showing them is recorded in the audit log.">
+                        <i class="fa-solid fa-eye me-1"></i>Show allergies and intolerances
                     </button>
                 </form>
             }
             <a authorize-policy="@Humans.Cantina.Contracts.CantinaPolicies.Manage" asp-action="Csv" asp-route-weekStartOffset="@Model.WeekStartOffset"
                class="btn btn-sm btn-primary btn-download-csv">
-                <i class="fa-solid fa-download me-1"></i>@Localizer["Cantina_Roster_DownloadCsv"]
+                <i class="fa-solid fa-download me-1"></i>Download CSV
             </a>
         </div>
     </page-header>
 
     <div class="stats" style="--stats-cols: 2">
-        <partial name="_StatTile" model='new StatTileViewModel(Localizer["Cantina_Roster_TotalOnSite"].Value, Model.TotalUniqueOnSite.ToString())' />
-        <partial name="_StatTile" model='new StatTileViewModel(Localizer["Cantina_Roster_Unanswered"].Value, Model.UnansweredCount.ToString(), Severity: Model.UnansweredCount > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
+        <partial name="_StatTile" model='new StatTileViewModel("unique humans on site this week", Model.TotalUniqueOnSite.ToString())' />
+        <partial name="_StatTile" model="@(new StatTileViewModel("haven't answered yet", Model.UnansweredCount.ToString(), Severity: Model.UnansweredCount > 0 ? TileSeverity.Warning : TileSeverity.Normal))" />
     </div>
 
     <div class="row g-3 mb-4">
         <div class="col-md-6">
             <div class="card h-100">
                 <div class="card-body">
-                    <h6 class="card-title text-muted text-uppercase small">@Localizer["Cantina_Roster_DietaryBreakdown"]</h6>
+                    <h6 class="card-title text-muted text-uppercase small">Dietary breakdown</h6>
                     <ul class="list-unstyled mb-0">
                         @foreach (var key in dietaryOrder)
                         {
@@ -114,9 +114,9 @@
         <div class="col-md-6">
             <div class="card h-100">
                 <div class="card-body">
-                    <h6 class="card-title text-muted text-uppercase small">@Localizer["Cantina_Roster_AllergyRollup"]</h6>
+                    <h6 class="card-title text-muted text-uppercase small">Allergies</h6>
                     <div class="mb-3">@FormatRollup(Model.AllergyRollup)</div>
-                    <h6 class="card-title text-muted text-uppercase small">@Localizer["Cantina_Roster_IntoleranceRollup"]</h6>
+                    <h6 class="card-title text-muted text-uppercase small">Intolerances</h6>
                     <div>@FormatRollup(Model.IntoleranceRollup)</div>
                 </div>
             </div>
@@ -125,7 +125,7 @@
 
     @if (hasHealthEntries && !healthRevealed)
     {
-        <p class="text-muted small"><i class="fa-solid fa-lock me-1"></i>@Localizer["Cantina_Roster_HealthHidden"]</p>
+        <p class="text-muted small"><i class="fa-solid fa-lock me-1"></i>Allergy and intolerance details are hidden. Showing them is recorded in the audit log.</p>
     }
     @if (hasHealthEntries && healthRevealed)
     {
@@ -135,7 +135,7 @@
                 <div class="col-md-6">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h6 class="card-title">@Localizer["Cantina_Roster_OtherAllergies"]</h6>
+                            <h6 class="card-title">Other allergies (free-text)</h6>
                             <ol class="mb-0 small">
                                 @foreach (var entry in Model.AllergyOtherEntries)
                                 {
@@ -151,7 +151,7 @@
                 <div class="col-md-6">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h6 class="card-title">@Localizer["Cantina_Roster_OtherIntolerances"]</h6>
+                            <h6 class="card-title">Other intolerances (free-text)</h6>
                             <ol class="mb-0 small">
                                 @foreach (var entry in Model.IntoleranceOtherEntries)
                                 {
@@ -167,7 +167,7 @@
 
     <div class="card mb-4">
         <div class="card-body">
-            <h6 class="card-title text-muted text-uppercase small">@Localizer["Cantina_Roster_PerDayTable_Heading"]</h6>
+            <h6 class="card-title text-muted text-uppercase small">By day</h6>
             @{
                 Func<DayRosterSummaryDto, IHtmlContent> dayUnansweredCell =
                     @<text><a asp-action="Day" asp-route-dayOffset="@item.DayOffset" class="@(item.UnansweredOnDay > 0 ? "text-warning" : "text-muted")">@item.UnansweredOnDay</a></text>;
@@ -179,11 +179,11 @@
                             && day.CalendarDate.Value == todayForHighlight.Value;
                         return isToday ? "table-active fw-semibold" : null;
                     })
-                    .Link(Localizer["Cantina_Roster_PerDayTable_Date"].Value, r => r.CalendarDate.HasValue ? r.CalendarDate.Value.ToWeekdayDayMonth() : $"Day {r.DayOffset}", r => Url.Action("Day", new { dayOffset = r.DayOffset }))
-                    .Link(Localizer["Cantina_Roster_PerDayTable_Total"].Value, r => r.TotalOnSite, r => Url.Action("Day", new { dayOffset = r.DayOffset }), c => c.End())
-                    .Template(Localizer["Cantina_Roster_PerDayTable_Unanswered"].Value, dayUnansweredCell, c => c.End())
+                    .Link("Day", r => r.CalendarDate.HasValue ? r.CalendarDate.Value.ToWeekdayDayMonth() : $"Day {r.DayOffset}", r => Url.Action("Day", new { dayOffset = r.DayOffset }))
+                    .Link("On site", r => r.TotalOnSite, r => Url.Action("Day", new { dayOffset = r.DayOffset }), c => c.End())
+                    .Template("Unanswered", dayUnansweredCell, c => c.End())
                     .Css("day-table")
-                    .Empty(Localizer["Cantina_Roster_EmptyState"].Value)
+                    .Empty("No humans signed up for this week yet.")
                     .Build();
             }
             <partial name="_Table" model="dayTable" />
@@ -193,6 +193,6 @@
     @* Overview only: per-person detail is the per-day drill-down, reached from the table above. *@
     @if (Model.TotalUniqueOnSite == 0)
     {
-        <empty-state>@Localizer["Cantina_Roster_EmptyState"]</empty-state>
+        <empty-state>No humans signed up for this week yet.</empty-state>
     }
 </div>

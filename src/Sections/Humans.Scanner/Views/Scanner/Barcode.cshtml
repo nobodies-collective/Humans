@@ -1,15 +1,15 @@
 @{
-    ViewData["Title"] = Localizer["Scanner_Barcode_Title"].Value;
+    ViewData["Title"] = "Barcode scanner";
 }
 
-<page-header title="@(Localizer["Scanner_Barcode_Title"].Value)" />
+<page-header title="Barcode scanner" />
 
 <div class="alert alert-warning d-flex align-items-center" role="alert">
     <i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>
-    <div>@Localizer["Scanner_Barcode_NotForCheckIn"]</div>
+    <div>This is a test tool — it is not used for check-in. Scanning a ticket here does not mark anyone as arrived.</div>
 </div>
 
-<p class="text-muted">@Localizer["Scanner_Barcode_Intro"]</p>
+<p class="text-muted">Tap Scan to open the camera, point it at a barcode, and the decoded value will appear below. Nothing is saved.</p>
 
 <div class="row g-3">
     <div class="col-lg-7">
@@ -19,11 +19,11 @@
     <div class="col-lg-5">
         <div class="card">
             <div class="card-body">
-                <h5 class="card-title">@Localizer["Scanner_Barcode_DecodedTitle"]</h5>
-                <p class="small text-muted">@Localizer["Scanner_Barcode_DecodedHelp"]</p>
+                <h5 class="card-title">Decoded barcodes</h5>
+                <p class="small text-muted">Most recent on top. This list is kept in your browser only and cleared when you leave the page.</p>
                 <ul id="scanner-results" class="list-group list-group-flush">
                     <li id="scanner-results-empty" class="list-group-item text-muted small">
-                        @Localizer["Scanner_Barcode_NoResultsYet"]
+                        No barcodes decoded yet.
                     </li>
                 </ul>
             </div>
@@ -46,13 +46,13 @@
             status: document.getElementById('scanner-status'),
             error: document.getElementById('scanner-error'),
             labels: {
-                starting: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Status_Starting"].Value)),
-                running: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Status_Running"].Value)),
-                stopped: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Status_Stopped"].Value)),
-                pathNative: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Path_Native"].Value)),
-                pathZxing: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Path_ZXing"].Value)),
-                errorCamera: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Error_Camera"].Value)),
-                errorNoDecoder: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Scanner_Barcode_Error_NoDecoder"].Value))
+                starting: "Starting camera…",
+                running: "Scanning",
+                stopped: "Stopped",
+                pathNative: "native detector",
+                pathZxing: "ZXing fallback",
+                errorCamera: "Couldn't access the camera. Make sure you've granted permission and that this page is served over HTTPS.",
+                errorNoDecoder: "Your browser doesn't have a built-in barcode decoder and the fallback library failed to load. Try a recent mobile Chrome or Safari."
             }
         });
     </script>
