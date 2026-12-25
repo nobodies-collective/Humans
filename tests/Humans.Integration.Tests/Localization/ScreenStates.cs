@@ -7,6 +7,7 @@ using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
+using Humans.Governance.Data;
 using Humans.Governance.Domain;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
@@ -16,6 +17,7 @@ using Humans.Integration.Tests.Infrastructure;
 using Humans.Store.Services;
 using Humans.Tickets.Services.Checkout;
 using Humans.Tickets.Services.Delivery;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NodaTime;
@@ -124,7 +126,7 @@ internal sealed partial record ScreenStates(
         {
             var (id, result) = await votes.CreateDraftAsync(new AssemblyVoteDraft(
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = title }, notes, "en", null,
-                AssemblyVoteKind.YesNo, RequiredMajority.Simple, IndicativeAudience.None, BallotDisclosure.BoardOnly,
+                AssemblyVoteKind.YesNo, RequiredMajority.Simple, IndicativeAudience.None,
                 null, draft.StartsAt + Duration.FromHours(3), [], assembly, order), adminId, null, CancellationToken.None);
             return id ?? throw new InvalidOperationException($"The motion {title} was refused: {result}.");
         }
@@ -135,6 +137,9 @@ internal sealed partial record ScreenStates(
         await admin.PostAsync($"/Governance/Votes/Admin/{closed}/Stop", ("assemblyId", assembly.ToString()));
         if (await votes.GetResultsAsync(closed) is null || await votes.GetResultsAsync(open) is not null)
             throw new InvalidOperationException("Expected one open and one closed motion.");
+        // An older vote outside any assembly: the only kind of motion that still has a results page of its own.
+        await sp.GetRequiredService<GovernanceDbContext>().AssemblyVotes.Where(v => v.Id == closed)
+            .ExecuteUpdateAsync(v => v.SetProperty(x => x.GeneralAssemblyId, (Guid?)null).SetProperty(x => x.AgendaOrder, (int?)null));
         return (assembly, open, closed);
     }
 
