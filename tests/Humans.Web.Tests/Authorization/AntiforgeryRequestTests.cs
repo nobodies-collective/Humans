@@ -86,17 +86,24 @@ public sealed class AntiforgeryRequestTests(NoDatabaseFactory factory) : IClassF
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    [HumansTheory]
-    [InlineData("POST", "/api/timezone")]
-    [InlineData("POST", "/Language/SetLanguage")]
-    [InlineData("POST", "/Home/Privacy")]
-    public async Task Write_WithoutToken_IsRefusedWithTheErrorPage(string method, string path)
+    [HumansFact]
+    public async Task ScriptPost_WithoutToken_IsRefused()
     {
         using var client = CreateClient();
-        using var request = new HttpRequestMessage(new HttpMethod(method), path);
-        request.Content = JsonContent.Create(new { timeZone = "Europe/Madrid" });
 
-        var response = await client.SendAsync(request);
+        var response = await client.PostAsJsonAsync("/api/timezone", new { timeZone = "Europe/Madrid" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [HumansTheory]
+    [InlineData("/Language/SetLanguage")]
+    [InlineData("/Home/Privacy")] // No verb of its own, so it answers a POST too.
+    public async Task FormPost_WithoutToken_ShowsTheErrorPage(string path)
+    {
+        using var client = CreateClient();
+
+        var response = await client.PostAsync(path, new FormUrlEncodedContent([new("culture", "es")]));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain("<html");
@@ -104,20 +111,18 @@ public sealed class AntiforgeryRequestTests(NoDatabaseFactory factory) : IClassF
 
     // Each status is the endpoint's own answer to an unconfigured secret or a missing key; the token check's would be 400.
     [HumansTheory]
-    [InlineData("POST", "/BoxOffice/StripeWebhook", HttpStatusCode.ServiceUnavailable)]
-    [InlineData("POST", "/HiEvents/Webhook", HttpStatusCode.ServiceUnavailable)]
-    [InlineData("POST", "/Pretix/Webhook", HttpStatusCode.ServiceUnavailable)]
-    [InlineData("POST", "/Store/StripeWebhook", HttpStatusCode.ServiceUnavailable)]
+    [InlineData("/BoxOffice/StripeWebhook", HttpStatusCode.ServiceUnavailable)]
+    [InlineData("/HiEvents/Webhook", HttpStatusCode.ServiceUnavailable)]
+    [InlineData("/Pretix/Webhook", HttpStatusCode.ServiceUnavailable)]
+    [InlineData("/Store/StripeWebhook", HttpStatusCode.ServiceUnavailable)]
     // Not MVC, so the filter never sees them: the MCP server and the screen-size beacon.
-    [InlineData("POST", "/mcp", HttpStatusCode.Unauthorized)]
-    [InlineData("POST", "/api/client-metrics", HttpStatusCode.NoContent)]
-    public async Task ExemptWrite_WithoutToken_ReachesTheEndpoint(string method, string path, HttpStatusCode expected)
+    [InlineData("/mcp", HttpStatusCode.Unauthorized)]
+    [InlineData("/api/client-metrics", HttpStatusCode.NoContent)]
+    public async Task ExemptWrite_WithoutToken_ReachesTheEndpoint(string path, HttpStatusCode expected)
     {
         using var client = CreateClient();
-        using var request = new HttpRequestMessage(new HttpMethod(method), path);
-        request.Content = JsonContent.Create(new { screenWidth = 1, screenHeight = 1 });
 
-        var response = await client.SendAsync(request);
+        var response = await client.PostAsJsonAsync(path, new { screenWidth = 1, screenHeight = 1 });
 
         response.StatusCode.Should().Be(expected);
     }
@@ -134,21 +139,15 @@ public sealed class AntiforgeryRequestTests(NoDatabaseFactory factory) : IClassF
     }
 
     // Both gates run for a real key: the key filter first, then the token check. Without a key only the first would.
-    [HumansTheory]
-    [InlineData("POST", "/api/backdoor/issues")]
-    [InlineData("POST", "/api/backdoor/issues/3f0c8a52-6a0e-4a53-9a50-7f4d1f0a9f11/comments")]
-    [InlineData("PATCH", "/api/backdoor/issues/3f0c8a52-6a0e-4a53-9a50-7f4d1f0a9f11/status")]
-    [InlineData("PATCH", "/api/backdoor/issues/3f0c8a52-6a0e-4a53-9a50-7f4d1f0a9f11/assignee")]
-    [InlineData("PATCH", "/api/backdoor/issues/3f0c8a52-6a0e-4a53-9a50-7f4d1f0a9f11/section")]
-    [InlineData("PATCH", "/api/backdoor/issues/3f0c8a52-6a0e-4a53-9a50-7f4d1f0a9f11/github-issue")]
-    [InlineData("POST", "/api/backdoor/tasks/bulk")]
-    public async Task BackdoorWrite_WithKeyOnly_ReachesTheService(string method, string path)
+    [HumansFact]
+    public async Task BackdoorWrites_WithKeyOnly_ReachTheirService()
     {
         var keys = Substitute.For<IBackdoorApiKeyService>();
         keys.ResolveOwnerAsync("key", Arg.Any<CancellationToken>()).Returns(new BackdoorKeyOwner(Guid.NewGuid(), []));
         keys.AdmitsAsync(Arg.Any<Guid>(), Arg.Any<BackdoorScope>(), Arg.Any<CancellationToken>()).Returns(true);
         var issues = Substitute.For<IIssueTriage>();
         var tasks = Substitute.For<ITaskWrite>();
+        tasks.BulkLoadAsync(Arg.Any<BulkLoadRequest>(), Arg.Any<CancellationToken>()).Returns(new BulkLoadResult([], [], DryRun: false));
         await using var keyed = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddSingleton(keys).AddSingleton(issues).AddSingleton(tasks);
@@ -156,24 +155,28 @@ public sealed class AntiforgeryRequestTests(NoDatabaseFactory factory) : IClassF
             services.AddSingleton<IClaimsTransformation, NoopClaimsTransformation>();
         }));
         using var client = keyed.CreateClient();
-        using var request = new HttpRequestMessage(new HttpMethod(method), path);
-        request.Headers.Add("X-Api-Key", "key");
-        request.Content = path.EndsWith("bulk", StringComparison.Ordinal)
-            ? JsonContent.Create(new { tasks = Array.Empty<object>() })
-            : JsonContent.Create(new
-            {
-                reporterUserId = Guid.NewGuid(),
-                category = "Bug",
-                title = "Title",
-                description = "Description",
-                content = "Comment",
-                status = "Open",
-                section = "Issues",
-            });
+        client.DefaultRequestHeaders.Add("X-Api-Key", "key");
+        const string issue = "/api/backdoor/issues/3f0c8a52-6a0e-4a53-9a50-7f4d1f0a9f11";
 
-        await client.SendAsync(request);
+        await client.PostAsJsonAsync("/api/backdoor/issues",
+            new { reporterUserId = Guid.NewGuid(), category = "Bug", title = "Title", description = "Description" });
+        await client.PostAsJsonAsync($"{issue}/comments", new { content = "Comment" });
+        await client.PatchAsJsonAsync($"{issue}/status", new { status = "Open" });
+        await client.PatchAsJsonAsync($"{issue}/assignee", new { assigneeUserId = (Guid?)null });
+        await client.PatchAsJsonAsync($"{issue}/section", new { section = "Issues" });
+        await client.PatchAsJsonAsync($"{issue}/github-issue", new { gitHubIssueNumber = 1 });
+        await client.PostAsJsonAsync("/api/backdoor/tasks/bulk", new { tasks = Array.Empty<object>() });
 
-        issues.ReceivedCalls().Concat(tasks.ReceivedCalls()).Should().ContainSingle();
+        issues.ReceivedCalls().Concat(tasks.ReceivedCalls()).Select(c => c.GetMethodInfo().Name).Should().BeEquivalentTo(
+        [
+            nameof(IIssueTriage.CreateIssueAsync),
+            nameof(IIssueTriage.PostCommentAsync),
+            nameof(IIssueTriage.UpdateStatusAsync),
+            nameof(IIssueTriage.UpdateAssigneeAsync),
+            nameof(IIssueTriage.UpdateSectionAsync),
+            nameof(IIssueTriage.SetGitHubIssueNumberAsync),
+            nameof(ITaskWrite.BulkLoadAsync),
+        ]);
     }
 
     private HttpClient CreateClient() =>
