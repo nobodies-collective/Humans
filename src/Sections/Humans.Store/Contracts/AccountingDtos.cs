@@ -85,7 +85,6 @@ public sealed record AccountingOrderHistoryDto(
 /// answer. <paramref name="CampName"/> and <paramref name="IssueRefusal"/> have any IBAN masked.
 /// </remarks>
 public sealed record AccountingCampInvoicingDto(
-    int Year,
     Guid OrderId,
     string CampName,
     OrderState State,

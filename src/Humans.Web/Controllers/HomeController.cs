@@ -44,6 +44,8 @@ public class HomeController(
         return View();
     }
 
+    // A refused or failed write re-executes here with its own method, so a token check would swap its status for a blank 400.
+    [IgnoreAntiforgeryToken]
     [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     [Route("/Home/Error/{statusCode?}")]

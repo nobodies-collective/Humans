@@ -20,7 +20,7 @@ public sealed class IssuesToolTests
         var result = await new IssuesTool(_issues, Substitute.For<IUserService>()).GetAsync(id);
 
         result.Should().BeNull();
-        await _issues.DidNotReceiveWithAnyArgs().GetThreadAsync(default, default);
+        await _issues.DidNotReceiveWithAnyArgs().GetThreadAsync(default);
     }
 
     [HumansFact]

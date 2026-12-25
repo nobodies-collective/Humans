@@ -70,7 +70,7 @@ internal sealed class GovernanceDemoStory(
                 async (planned, token) => (await votes.CreateDraftAsync(
                     new AssemblyVoteDraft(
                         item.Title, item.Text, "en", null, item.Kind, item.Majority,
-                        IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
+                        IndicativeAudience.None, null,
                         startsAt.Plus(Duration.FromHours(3)), item.Options, assemblyId, order, item.Seats),
                     world.ActorUserId, planned, token)).VoteId
                     ?? throw new InvalidOperationException($"Could not make the demo agenda item '{item.Slug}'."),

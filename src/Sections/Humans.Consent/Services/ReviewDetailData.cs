@@ -14,4 +14,4 @@ internal sealed record ReviewProfileDetail(
     ConsentCheckStatus? ConsentCheckStatus,
     string? ConsentCheckNotes,
     Instant CreatedAt,
-    NameConcern? NameConcern);
+    NameMark? NameMark);

@@ -15,7 +15,7 @@ public sealed class WorkgroupNotificationMetersTests : WorkgroupsTestHarness
     public async Task GetMeters_OverdueRegistration_RaisesPriority()
     {
         var board = SeedUser();
-        Roles.IsUserBoardMemberAsync(board, default).Returns(true);
+        Roles.IsUserBoardMemberAsync(board).Returns(true);
         var group = await SeedWorkgroupAsync(status: WorkgroupStatus.Referred,
             appliedAt: Clock.GetCurrentInstant() - Duration.FromDays(13));
         var meters = NewMeters();
@@ -32,7 +32,7 @@ public sealed class WorkgroupNotificationMetersTests : WorkgroupsTestHarness
     public async Task GetMeters_DeliveredDocument_LeavesOnDecision()
     {
         var board = SeedUser();
-        Roles.IsUserBoardMemberAsync(board, default).Returns(true);
+        Roles.IsUserBoardMemberAsync(board).Returns(true);
         var group = await SeedWorkgroupAsync();
         var document = await AddDocumentAsync(group.Id, WorkgroupDocumentStatus.Delivered,
             deliveredAt: Clock.GetCurrentInstant() - Duration.FromDays(61));
@@ -79,10 +79,10 @@ public sealed class WorkgroupNotificationMetersTests : WorkgroupsTestHarness
     {
         var viewer = SeedUser();
         await SeedWorkgroupAsync(status: WorkgroupStatus.Applied);
-        Roles.IsUserBoardMemberAsync(viewer, default).Returns(true);
+        Roles.IsUserBoardMemberAsync(viewer).Returns(true);
         var meters = NewMeters();
         (await meters.GetMetersAsync(viewer)).Should().ContainSingle();
-        Roles.IsUserBoardMemberAsync(viewer, default).Returns(false);
+        Roles.IsUserBoardMemberAsync(viewer).Returns(false);
         (await meters.GetMetersAsync(viewer)).Should().BeEmpty();
     }
 

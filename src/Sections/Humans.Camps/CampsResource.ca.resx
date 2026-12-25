@@ -168,7 +168,6 @@
   <data name="Camps_KidsWelcomeLabel" xml:space="preserve"><value>Nens benvinguts?</value></data>
   <data name="Camps_LanguagesLabel" xml:space="preserve"><value>Idiomes parlats</value></data>
   <data name="Camps_LanguagesPlaceholder" xml:space="preserve"><value>p. ex. anglès, espanyol, alemany</value></data>
-  <data name="Camps_MarkdownSupported" xml:space="preserve"><value>S'admet el format Markdown</value></data>
   <data name="Camps_MemberCountLabel" xml:space="preserve"><value>Humans previstos</value></data>
   <data name="Camps_NoPreference" xml:space="preserve"><value>Sense preferència</value></data>
   <data name="Camps_NotSure" xml:space="preserve"><value>No n'estic segur</value></data>
@@ -380,7 +379,6 @@
   <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>Ara mateix no hi ha cap esdeveniment actiu.</value></data>
   <data name="Camps_Plans_Change" xml:space="preserve"><value>Canvia la meva resposta</value></data>
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Has triat no respondre.</value></data>
-  <data name="Camps_Plans_People" xml:space="preserve"><value>Persones que acampen</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Barris</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Inicia sessió per conèixer altres persones d’acampada lliure</value></data>
   <data name="Camps_Gallery_PlansDescription" xml:space="preserve">

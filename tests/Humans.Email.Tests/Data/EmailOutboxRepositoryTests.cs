@@ -195,7 +195,6 @@ public sealed class EmailOutboxRepositoryTests : IDisposable
     public async Task GetProcessingBatchAsync_FiltersOnAllCriteria()
     {
         var now = _clock.GetCurrentInstant();
-        var stale = now - Duration.FromMinutes(5);
 
         var eligible = BuildMessage(status: EmailOutboxStatus.Queued);
         var sentAlready = BuildMessage(status: EmailOutboxStatus.Sent, sentAt: now);
@@ -214,15 +213,14 @@ public sealed class EmailOutboxRepositoryTests : IDisposable
         await _repo.AddAsync(recentlyPickedUp);
         await _repo.AddAsync(stalePickedUp);
 
-        var batch = await _repo.GetProcessingBatchAsync(now, stale, maxRetries: 10, batchSize: 100);
-        batch.Select(m => m.Id).Should().BeEquivalentTo([eligible.Id, stalePickedUp.Id]);
+        var batch = await _repo.GetProcessingBatchAsync(now, maxRetries: 10, batchSize: 100);
+        batch.Select(m => m.Id).Should().BeEquivalentTo([eligible.Id]);
     }
 
     [HumansFact]
     public async Task GetProcessingBatchAsync_BulkBacklog_UrgentComesFirst()
     {
         var now = _clock.GetCurrentInstant();
-        var stale = now - Duration.FromMinutes(5);
 
         // 20 bulk messages queued first, then the magic link — FIFO alone would
         // leave the login mail at the back.
@@ -234,7 +232,7 @@ public sealed class EmailOutboxRepositoryTests : IDisposable
         var magicLink = BuildMessage(createdAt: now, templateName: "magic_link_login", urgent: true);
         await _repo.AddAsync(magicLink);
 
-        var batch = await _repo.GetProcessingBatchAsync(now, stale, maxRetries: 10, batchSize: 5);
+        var batch = await _repo.GetProcessingBatchAsync(now, maxRetries: 10, batchSize: 5);
 
         batch[0].Id.Should().Be(magicLink.Id);
     }
@@ -246,7 +244,6 @@ public sealed class EmailOutboxRepositoryTests : IDisposable
     public async Task GetProcessingBatchAsync_PrioritisesOnlyRowsFlaggedUrgent(bool? urgent, bool jumpsTheQueue)
     {
         var now = _clock.GetCurrentInstant();
-        var stale = now - Duration.FromMinutes(5);
 
         // Same template either way: the flag decides, not the name.
         var bulk = BuildMessage(createdAt: now - Duration.FromMinutes(10), templateName: "survey_invitation");
@@ -254,7 +251,7 @@ public sealed class EmailOutboxRepositoryTests : IDisposable
         await _repo.AddAsync(bulk);
         await _repo.AddAsync(candidate);
 
-        var batch = await _repo.GetProcessingBatchAsync(now, stale, maxRetries: 10, batchSize: 100);
+        var batch = await _repo.GetProcessingBatchAsync(now, maxRetries: 10, batchSize: 100);
 
         batch.Select(m => m.Id).Should().Equal(jumpsTheQueue ? [candidate.Id, bulk.Id] : [bulk.Id, candidate.Id]);
     }
@@ -263,7 +260,6 @@ public sealed class EmailOutboxRepositoryTests : IDisposable
     public async Task GetProcessingBatchAsync_KeepsFifoWithinEachPriorityClass()
     {
         var now = _clock.GetCurrentInstant();
-        var stale = now - Duration.FromMinutes(5);
 
         var olderLink = BuildMessage(createdAt: now - Duration.FromMinutes(3), templateName: "magic_link_login", urgent: true);
         var newerLink = BuildMessage(createdAt: now - Duration.FromMinutes(1), templateName: "email_verification", urgent: true);
@@ -275,28 +271,26 @@ public sealed class EmailOutboxRepositoryTests : IDisposable
             await _repo.AddAsync(m);
         }
 
-        var batch = await _repo.GetProcessingBatchAsync(now, stale, maxRetries: 10, batchSize: 100);
+        var batch = await _repo.GetProcessingBatchAsync(now, maxRetries: 10, batchSize: 100);
 
         batch.Select(m => m.Id).Should()
             .Equal(olderLink.Id, newerLink.Id, olderBulk.Id, newerBulk.Id);
     }
 
     [HumansFact]
-    public async Task MarkPickedUpAsync_SetsPickedUpAtForAllIds()
+    public async Task MarkPickedUpAsync_Row_IsClaimedOnce()
     {
         var m1 = BuildMessage();
-        var m2 = BuildMessage();
         var untouched = BuildMessage();
         await _repo.AddAsync(m1);
-        await _repo.AddAsync(m2);
         await _repo.AddAsync(untouched);
 
         var pickedUpAt = Instant.FromUtc(2026, 4, 1, 15, 0);
-        await _repo.MarkPickedUpAsync([m1.Id, m2.Id], pickedUpAt);
+        (await _repo.MarkPickedUpAsync(m1.Id, pickedUpAt)).Should().BeTrue();
+        (await _repo.MarkPickedUpAsync(m1.Id, pickedUpAt)).Should().BeFalse();
 
         var all = await _dbContext.EmailOutboxMessages.AsNoTracking().ToListAsync();
         all.Single(x => x.Id == m1.Id).PickedUpAt.Should().Be(pickedUpAt);
-        all.Single(x => x.Id == m2.Id).PickedUpAt.Should().Be(pickedUpAt);
         all.Single(x => x.Id == untouched.Id).PickedUpAt.Should().BeNull();
     }
 

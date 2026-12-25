@@ -887,7 +887,7 @@
     <value>Officiële achternaam</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>We vragen je officiële naam zodat we weten wie er achter de burnernamen zit en je later de vrijwilligersovereenkomst kunt ondertekenen. Deze naam is alleen zichtbaar voor beheerders binnen Humans en wordt nooit buiten de app gedeeld. Overal elders word je alleen met je burnernaam weergegeven.</value>
+    <value>Officiële naam — Voor officiële registraties en noodgevallen. Niet openbaar zichtbaar.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Lees ons privacybeleid</value>
@@ -1342,7 +1342,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Voor de boekhouding van de vereniging (voor terugbetalingen van declaraties: officiële naam, burnernaam, IBAN, declaratiegegevens en bonnen; voor winkelfacturen: naam, fiscaal identificatienummer, adres en e-mailadres van de koper)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Voor ticketverkoop en het uitgeven van tickets (naam van de tickethouder, e-mailadres en check-ins)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Voor mailinglijsten (e-mailadres en lijstlidmaatschap, zoals tickethouder of dienstvrijwilliger; wordt niet gedeeld als je je hebt afgemeld voor marketingmails)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Voor de hulpassistent in de app, alleen wanneer je deze gebruikt (je berichten plus je burnernaam, taal, lidmaatschapsniveau, rollen, teams en aankomende diensten)</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Voor AI-hulp en automatische controles</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Privacybeleid</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burnernaam</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Officiële voornaam</value></data>
@@ -1406,6 +1406,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Je account heeft geen e-mailadres om naar te sturen.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Dit veld is verplicht.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Voer maximaal {1} tekens in.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Voer minstens 2 letters in.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Voer een waarde tussen {1} en {2} in.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Dit veld bevat ongeldige tekens.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Voer een geldig e-mailadres in.</value></data>

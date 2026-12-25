@@ -18,6 +18,7 @@ namespace Humans.Backdoor.Controllers;
 [ServiceFilter(typeof(BackdoorApiKeyAuthFilter))]
 [BackdoorScope(BackdoorScope.AdminAndBoard)]
 [AllowAnonymous]
+[IgnoreAntiforgeryToken] // The key in the header signs the caller in, never the cookie.
 internal sealed class BackdoorIssuesController(
     IIssueTriage issues,
     IUserService users,

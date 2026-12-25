@@ -551,10 +551,10 @@ internal sealed class ShiftRepository(
     public Task SaveChangesAsync(CancellationToken ct = default) => _dbContext.SaveChangesAsync(ct);
 
     public async Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
-        Guid userId, string reason, CancellationToken ct = default)
+        Guid userId, string reason, IReadOnlyCollection<Guid> workedSignupIds, CancellationToken ct = default)
     {
         var activeSignups = await _dbContext.ShiftSignups
-            .Where(d => d.UserId == userId &&
+            .Where(d => d.UserId == userId && !workedSignupIds.Contains(d.Id) &&
                         (d.Status == SignupStatus.Confirmed || d.Status == SignupStatus.Pending))
             .ToListAsync(ct);
 
@@ -583,22 +583,24 @@ internal sealed class ShiftRepository(
             .ToListAsync(ct);
         var eventIds = affected.Select(s => s.Shift.Rota.EventSettingsId).Distinct().ToList();
 
-        var targetShiftIds = await _dbContext.ShiftSignups
+        var targetSignups = (await _dbContext.ShiftSignups
             .Where(s => s.UserId == targetUserId)
-            .Select(s => s.ShiftId)
-            .ToListAsync(ct);
-        var targetShiftIdSet = new HashSet<Guid>(targetShiftIds);
+            .ToListAsync(ct))
+            .ToLookup(s => s.ShiftId);
 
         foreach (var signup in affected)
         {
             if (signup.UserId == sourceUserId)
             {
-                if (targetShiftIdSet.Contains(signup.ShiftId))
+                var held = targetSignups[signup.ShiftId].ToList();
+                if (held.Exists(h => HoldStrength(h.Status) >= HoldStrength(signup.Status)))
                 {
-                    // The target already holds this shift; its slot stands.
+                    // The target's hold on this shift is at least as strong; it stands.
                     _dbContext.ShiftSignups.Remove(signup);
                     continue;
                 }
+                // A weaker pending request gives way, or the survivor would hold the shift twice.
+                _dbContext.ShiftSignups.RemoveRange(held.Where(h => h.Status == SignupStatus.Pending));
                 signup.UserId = targetUserId;
             }
             if (signup.EnrolledByUserId == sourceUserId)
@@ -611,6 +613,13 @@ internal sealed class ShiftRepository(
         await _dbContext.SaveChangesAsync(ct);
 
         return (affected.Count, eventIds);
+
+        static int HoldStrength(SignupStatus status) => status switch
+        {
+            SignupStatus.Confirmed => 2,
+            SignupStatus.Pending => 1,
+            _ => 0,
+        };
     }
 
     public async Task<IReadOnlyList<EligibleBuildSignup>> GetEligibleBuildSignupsAsync(

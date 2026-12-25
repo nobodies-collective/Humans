@@ -204,4 +204,9 @@
   <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>valeur par défaut : &lt;code&gt;{0}&lt;/code&gt; ; &lt;code&gt;{1}&lt;/code&gt; masque les formulaires et ajoute des colonnes sur les modifications</value></data>
   <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>contrôles désactivés dans cet exemple</value></data>
   <data name="Email_Gallery_AdminView" xml:space="preserve"><value>vue d’administration</value></data>
+  <data name="Email_NewsletterConfirm_Subject" xml:space="preserve"><value>Confirmez votre inscription à la newsletter</value></data>
+  <data name="Email_NewsletterConfirm_Body" xml:space="preserve"><value>&lt;p&gt;Bonjour {0},&lt;/p&gt;&lt;p&gt;&lt;a href="{1}"&gt;Confirmer l'inscription&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Confirmer l'inscription</value></data>
+  <data name="Email_NewsletterConfirm_Done" xml:space="preserve"><value>Merci, votre inscription est confirmée.</value></data>
+  <data name="Email_NewsletterConfirm_Expired" xml:space="preserve"><value>Ce lien d'inscription a expiré</value></data>
 </root>
