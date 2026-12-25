@@ -107,8 +107,6 @@ Section.cs                 DI, the RolesAdmin system role, nav, policies, badge 
 
 - **Camps as an owner kind.** Only Teams registers an
   `IRoleOwner`. Not built.
-- **Demo story.** `Section.cs` carries `NoDemoStory`; Teams' demo story seeds coordinator roles
-  through `IRoleSeeding`. No Roles story of its own.
 
 ## 6. Deliberately not done
 
