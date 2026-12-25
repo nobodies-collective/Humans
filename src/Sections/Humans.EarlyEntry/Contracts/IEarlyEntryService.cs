@@ -17,4 +17,8 @@ public sealed record EarlyEntryRosterRow(
     Guid UserId,
     LocalDate EarliestEntryDate,
     IReadOnlyList<string> Sources,
-    bool HasMultiple);
+    bool HasMultiple)
+{
+    /// <summary>Every grant behind this row, so a reader can tell camps, shifts and teams apart.</summary>
+    public IReadOnlyList<EarlyEntryGrant> Grants { get; init; } = [];
+}

@@ -162,7 +162,9 @@ internal sealed class CampService(
                 .Select(member => new EarlyEntryGrant(
                     member.UserId,
                     eeStartDate,
-                    $"Camp: {season.Name}")))];
+                    $"Camp: {season.Name}",
+                    EarlyEntrySourceKind.Camp,
+                    season.Name)))];
     }
 
     public Guid? GetActiveEventId() => _settingsService.GetActiveEventSettings()?.Id;

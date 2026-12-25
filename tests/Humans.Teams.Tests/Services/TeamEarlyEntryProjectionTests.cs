@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.EarlyEntry.Contracts;
 using Humans.Teams.Domain;
 using Humans.Teams.Services;
 using NodaTime;
@@ -28,6 +29,7 @@ public class TeamEarlyEntryProjectionTests
         result[0].UserId.Should().Be(u1);
         result[0].EntryDate.Should().Be(new LocalDate(2026, 7, 3));
         result[0].Source.Should().Be("Creativity: Flame Tower");
+        (result[0].Kind, result[0].GroupName).Should().Be((EarlyEntrySourceKind.Team, "Creativity"));
     }
 
     [HumansFact]

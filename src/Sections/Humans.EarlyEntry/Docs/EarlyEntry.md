@@ -87,13 +87,14 @@ Early Entry answers one question: may this human enter the site before the gates
 
 What the code does on purpose, and a change could easily break:
 
-- **The count of people on site covers everyone**, also when the page shows a date range, or people who came earlier would be missing.
+- **The count of people on site ignores the date range**, or people who came earlier would be missing. It does follow the source and group filters.
+- **A source or group filter picks humans, not dates.** A row still shows the human's earliest date and every source.
 - **The roster's address is `/Shifts/Admin/EarlyEntry`**, but it is not a Shifts page and Shifts roles do not open it.
 - **Holding a team's early-entry permission on every team also opens the roster.** That is why Teams Admin can read it. Holding it on one team does not, and that is accepted as it is.
 - **Camps gives no early entry while the event has no early-entry start date** in Settings.
 
 ## Reference
 
-- Pages: `/Shifts/Admin/EarlyEntry?from=&to=` (roster and arrivals by day) and `/Shifts/Admin/EarlyEntry/Xlsx` (download)
+- Pages: `/Shifts/Admin/EarlyEntry?from=&to=&kind=&group=` (roster and arrivals by day) and `/Shifts/Admin/EarlyEntry/Xlsx` (download)
 - [Authorization](authorization.md): who may call what
 - [Data access](data-access.md): which other sections it reads

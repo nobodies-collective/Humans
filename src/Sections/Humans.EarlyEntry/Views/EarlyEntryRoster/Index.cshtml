@@ -8,7 +8,7 @@
         <status-badge value="@EarlyEntryFlag.MultipleSources" text="multiple" /> hold EE from more than one source —
         one slot is redundant and can be reallocated.
     </page-header-subtitle>
-    <a authorize-policy="@EarlyEntryPolicies.Manage" asp-action="Xlsx" asp-route-from="@Model.From?.ToInvariantDate()" asp-route-to="@Model.To?.ToInvariantDate()"
+    <a authorize-policy="@EarlyEntryPolicies.Manage" asp-action="Xlsx" asp-route-from="@Model.From?.ToInvariantDate()" asp-route-to="@Model.To?.ToInvariantDate()" asp-route-kind="@Model.Kind" asp-route-group="@Model.Group"
        class="btn btn-outline-secondary"><i class="fa-solid fa-file-excel me-1" aria-hidden="true"></i>Download spreadsheet</a>
 </page-header>
 
@@ -22,6 +22,25 @@
         <input type="date" id="to" name="to" class="form-control" value="@Model.To?.ToInvariantDate()" />
     </div>
     <div class="col-auto">
+        <label class="form-label" for="kind">Source</label>
+        <select id="kind" name="kind" class="form-select">
+            <option value="">All sources</option>
+            <option value="@EarlyEntrySourceKind.Camp" selected="@(Model.Kind == EarlyEntrySourceKind.Camp)">Camps</option>
+            <option value="@EarlyEntrySourceKind.Shift" selected="@(Model.Kind == EarlyEntrySourceKind.Shift)">Build shifts</option>
+            <option value="@EarlyEntrySourceKind.Team" selected="@(Model.Kind == EarlyEntrySourceKind.Team)">Teams</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label" for="group">Camp or team</label>
+        <select id="group" name="group" class="form-select">
+            <option value="">All camps and teams</option>
+            @foreach (var name in Model.GroupNames)
+            {
+                <option value="@name" selected="@(string.Equals(name, Model.Group, StringComparison.Ordinal))">@name</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
         <button type="submit" class="btn btn-primary">Filter</button>
         @if (Model.IsFiltered)
         {
@@ -32,20 +51,20 @@
 
 @if (Model.Rows.Count == 0)
 {
-    <p>@(Model.IsFiltered ? "No early entry grants in this date range." : "No early entry grants for the active event.")</p>
+    <p>@(Model.IsFiltered ? "No early entry grants match these filters." : "No early entry grants for the active event.")</p>
 }
 else
 {
     <h2 class="h5">Arrivals by day</h2>
     var daysTable = TableModel.For(Model.Days)
-        .Template("Day", @<text><a asp-action="Index" asp-route-from="@item.Date.ToInvariantDate()" asp-route-to="@item.Date.ToInvariantDate()">@item.Date.ToWeekdayDayMonth()</a></text>, c => c.Css("text-nowrap"), sortBy: d => d.Date.ToInvariantDate())
+        .Template("Day", @<text><a asp-action="Index" asp-route-from="@item.Date.ToInvariantDate()" asp-route-to="@item.Date.ToInvariantDate()" asp-route-kind="@Model.Kind" asp-route-group="@Model.Group">@item.Date.ToWeekdayDayMonth()</a></text>, c => c.Css("text-nowrap"), sortBy: d => d.Date.ToInvariantDate())
         .Column("Arriving", d => d.Arriving, c => c.End())
         .Column("On site", d => d.OnSite, c => c.End())
         .Empty("No arrivals in this date range.")
         .Build();
     <div class="mb-4 col-lg-6">
         <partial name="_Table" model="daysTable" />
-        <p class="small text-muted mb-0">On site counts everyone who has arrived by that day, including before the range shown.</p>
+        <p class="small text-muted mb-0">On site counts everyone@(Model.HasSourceFilter ? " from this source" : "") who has arrived by that day, including before the range shown.</p>
     </div>
 
     <h2 class="h5">@Model.Rows.Count @(Model.Rows.Count == 1 ? "human" : "humans")</h2>
