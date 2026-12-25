@@ -708,6 +708,9 @@ internal sealed partial class TicketCheckoutService(
         // A paid order never goes back: a later platform state is a refund or a chargeback, read as RefundedMinor or ChargedBackMinor.
         if (order.State == TicketCheckoutOrderState.Paid)
             newState = TicketCheckoutOrderState.Paid;
+        // The page we closed for the buyer comes back as expired; only a payment changes what they did.
+        if (order.State == TicketCheckoutOrderState.Cancelled && newState != TicketCheckoutOrderState.Paid)
+            newState = TicketCheckoutOrderState.Cancelled;
 
         var wasOpen = order.IsOpen;
         // An expired/failed platform order may still take money until recovery confirms its cancellation.
@@ -1586,7 +1589,7 @@ internal sealed partial class TicketCheckoutService(
                     DirectedActive: offer?.HasLiveInvite == true)
                 {
                     CanInvite = ticketing?.EffectiveSwitches.Resale == ResaleScheme.QueueAndDirected && ticketing.IsResaleSelling(now),
-                    CompanionRequest = companionRequests.Where(r => r.TicketId == ticket.Id).MaxBy(r => r.RequestedAt),
+                    CompanionRequest = companionRequests.Where(r => r.TicketId == ticket.Id && r.HolderUserId == userId).MaxBy(r => r.RequestedAt),
                     CanAskCompanion = CanAskCompanion(ticket, ticketing, eventTickets, companionRequests),
                 });
                 // A child ticket has no account of its own: it shows under the adult who holds it.
@@ -2215,18 +2218,25 @@ internal sealed partial class TicketCheckoutService(
             var closed = ticketing.CancelledAt is null && ticketing.IsClosed(now);
             foreach (var offer in await repository.GetOffersForSettingsAsync(ticketing.Id, ct))
             {
-                if (closed && offer is { State: TicketResaleOfferState.Open, UnsoldNotifiedAt: null }
-                    && await NotifyUnsoldAsync(offer, now, ct))
-                    changed++;
-                if (offer is { State: TicketResaleOfferState.Reserved, ReservedByOrderId: { } orderId }
-                         && await repository.GetOrderAsync(orderId, ct) is { } holder
-                         && !holder.IsOpen)
+                try
                 {
-                    if (holder.State == TicketCheckoutOrderState.Paid)
-                        await CompletePaidAsync(holder, ct);
-                    else
-                        await ReleaseOffersAsync(holder, ct);
-                    changed++;
+                    if (closed && offer is { State: TicketResaleOfferState.Open, UnsoldNotifiedAt: null }
+                        && await NotifyUnsoldAsync(offer, now, ct))
+                        changed++;
+                    if (offer is { State: TicketResaleOfferState.Reserved, ReservedByOrderId: { } orderId }
+                             && await repository.GetOrderAsync(orderId, ct) is { } holder
+                             && !holder.IsOpen)
+                    {
+                        if (holder.State == TicketCheckoutOrderState.Paid)
+                            await CompletePaidAsync(holder, ct);
+                        else
+                            await ReleaseOffersAsync(holder, ct);
+                        changed++;
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    logger.LogWarning(ex, "Repairing resale offer {OfferId} failed; next run retries", offer.Id);
                 }
             }
         }
@@ -2302,6 +2312,9 @@ internal sealed partial class TicketCheckoutService(
         ticket.HolderName = holderName;
         ticket.HolderEmail = holderEmail;
         await repository.UpdateTicketAsync(ticket, ct);
+        // The request was the previous holder's: approved later, their companion would come with a stranger.
+        if (!samePerson)
+            await WithdrawPendingRequestAsync(ticket, "Companion request withdrawn with the move of", actorUserId, ct);
         holdings.InvalidateHoldings(holderUserId);
         await participation.ReconcileHoldersAsync(ticket.TicketingSettingsId, [fromUserId, holderUserId], ct);
         // The order line follows the ticket, so the new holder can open the order and the old one no longer can.
@@ -2626,16 +2639,23 @@ internal sealed partial class TicketCheckoutService(
         var ticket = await repository.GetTicketAsync(ticketId, ct);
         if (ticket is null || ticket.HolderUserId != holderUserId)
             return new("Tickets_Resale_NotFound");
+        return await WithdrawPendingRequestAsync(ticket, "Holder withdrew the companion request on", holderUserId, ct)
+            ? CheckoutMutationResult.Ok
+            : new("Tickets_Companion_NothingPending");
+    }
+
+    private async Task<bool> WithdrawPendingRequestAsync(TicketCheckoutTicket ticket, string what, Guid actorUserId, CancellationToken ct)
+    {
         var pending = (await repository.GetCompanionRequestsForSettingsAsync(ticket.TicketingSettingsId, ct))
-            .FirstOrDefault(r => r.TicketId == ticketId && r.State == TicketCompanionRequestState.Pending);
+            .FirstOrDefault(r => r.TicketId == ticket.Id && r.State == TicketCompanionRequestState.Pending);
         if (pending is null)
-            return new("Tickets_Companion_NothingPending");
+            return false;
         pending.State = TicketCompanionRequestState.Withdrawn;
         pending.DecidedAt = clock.GetCurrentInstant();
         await repository.UpdateCompanionRequestAsync(pending, ct);
         await TimelineAsync(ticket.OrderId, TicketCheckoutOrderEventKind.CompanionRequestDecided,
-            $"Holder withdrew the companion request on ticket {ticket.Barcode}", holderUserId, ct);
-        return CheckoutMutationResult.Ok;
+            $"{what} ticket {ticket.Barcode}", actorUserId, ct);
+        return true;
     }
 
     public async Task<IReadOnlyList<CompanionRequestRow>> GetCompanionRequestsAsync(Guid settingsId, CancellationToken ct = default)

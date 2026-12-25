@@ -356,7 +356,10 @@ public abstract class CheckoutServiceFixture
             Offers.Add(offer);
             return Task.CompletedTask;
         }
-        public Task UpdateOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) => Task.CompletedTask;
+        /// <summary>An offer whose every save fails.</summary>
+        public Guid? BrokenOffer { get; set; }
+        public Task UpdateOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) =>
+            offer.Id == BrokenOffer ? Task.FromException(new InvalidOperationException("Row refused")) : Task.CompletedTask;
         public Task<TicketResaleOffer?> GetOfferAsync(Guid id, CancellationToken ct = default) =>
             Task.FromResult(Offers.FirstOrDefault(o => o.Id == id));
         public Task<TicketResaleOffer?> GetOfferByTokenHashAsync(string tokenHash, CancellationToken ct = default) =>
