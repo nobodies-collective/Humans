@@ -108,7 +108,7 @@ public sealed class TicketHolderFlowTests(HumansTestDatabase database) : Tickets
         await ApproveCompanionAsync(settingsId, holder, parent, companion, team);
 
         await team.PostAsync($"/Tickets/Admin/Sales/Order/{parent.OrderId}/Ticket/{parent.Id}/Void",
-            ("reason", "Cannot come"), ("refund", "145.00"), ("noRefund", "false"));
+            ("reason", "Cannot come"), ("refund", "145.00"), ("noRefund", "false"), ("refundId", Guid.NewGuid().ToString()));
 
         (await EventTicketsAsync(settingsId)).Should().HaveCount(2).And.OnlyContain(t => t.State == TicketCheckoutTicketState.Void);
         Stripe.Refunds.Should().ContainSingle().Which.AmountMinor.Should().Be(WavePrice);

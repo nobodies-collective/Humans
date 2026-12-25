@@ -153,7 +153,8 @@ public sealed class TicketCheckoutFlowTests(HumansTestDatabase database) : Ticke
     }
 
     private static async Task RefundAsync(TestMember team, Guid orderId, string amount) =>
-        (await team.PostAsync($"/Tickets/Admin/Sales/Order/{orderId}/Refund", ("amount", amount), ("reason", "Cannot come")))
+        (await team.PostAsync($"/Tickets/Admin/Sales/Order/{orderId}/Refund", ("amount", amount), ("reason", "Cannot come"),
+            ("refundId", Guid.NewGuid().ToString())))
             .StatusCode.Should().Be(HttpStatusCode.Redirect);
 
     private Task<IssuedTicketInfo?> AtGateAsync(string barcode) =>
