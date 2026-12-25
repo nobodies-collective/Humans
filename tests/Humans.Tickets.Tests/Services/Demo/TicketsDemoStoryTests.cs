@@ -164,9 +164,9 @@ public sealed class TicketsDemoStoryTests : CheckoutServiceFixture
     [HumansFact]
     public async Task Tell_SettingsEvents_ShowsEverySalesMode()
     {
-        foreach (var (slug, year) in new[] { ("last-year", 2026), ("spring", 2027), ("autumn", 2027), ("next-year", 2028) })
+        foreach (var (slug, year) in new[] { ("last-year", 2026), ("thaw", 2027), ("embers", 2027), ("next-year", 2028) })
         {
-            var evt = _event with { Id = Guid.NewGuid(), EventName = slug, Year = year };
+            var evt = _event with { Id = Guid.NewGuid(), EventName = slug, Year = year, GateOpeningDate = new LocalDate(year, 6, 1) };
             _settings.GetEventSettingsByIdAsync(evt.Id, Arg.Any<CancellationToken>()).Returns(evt);
             _world.Made[$"settings:event:{slug}"] = evt.Id;
         }
@@ -177,6 +177,9 @@ public sealed class TicketsDemoStoryTests : CheckoutServiceFixture
 
         _repo.Settings.Select(s => s.Mode).Distinct().Should().BeEquivalentTo(Enum.GetValues<TicketSalesMode>());
         _repo.Settings.Should().ContainSingle(s => s.CancelledAt != null);
+        var past = _repo.Settings.Single(s => s.EventSettingsId == _world.Made["settings:event:last-year"]);
+        _repo.Orders.Where(o => o.TicketingSettingsId == past.Id).Should().HaveCount(2)
+            .And.OnlyContain(o => o.CreatedAt < Instant.FromUtc(2026, 6, 1, 0, 0));
         Snapshot().Should().Equal(before);
         _world.Lines.Should().BeEmpty();
     }
@@ -211,6 +214,17 @@ public sealed class TicketsDemoStoryTests : CheckoutServiceFixture
 
         _repo.Settings.Should().ContainSingle().Which.Mode.Should().Be(TicketSalesMode.Open);
         _repo.Orders.Should().HaveCount(first * 2);
+    }
+
+    [HumansFact]
+    public async Task GetStatus_ClosedOrder_StaysClosed()
+    {
+        await _story.TellAsync(_world, CancellationToken.None);
+
+        foreach (var order in _repo.Orders.Where(o => o.State is TicketCheckoutOrderState.Expired or TicketCheckoutOrderState.Cancelled))
+            (await _demoPlatform.GetStatusAsync(order.PlatformOrderId!)).State.ToString().Should().Be(order.State.ToString());
+        // The payment page is on whichever host the buyer opened, never on the configured one.
+        _repo.Orders.Should().OnlyContain(o => o.PaymentUrl == null || o.PaymentUrl.StartsWith("/Tickets/Buy/Order/", StringComparison.Ordinal));
     }
 
     [HumansFact]

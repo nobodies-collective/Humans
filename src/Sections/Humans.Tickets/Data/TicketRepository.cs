@@ -95,6 +95,17 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
     private static readonly TicketAttendeeStatus[] ActiveAttendeeStatuses =
         [TicketAttendeeStatus.Valid, TicketAttendeeStatus.CheckedIn];
 
+    public async Task AddArchivedOrdersAsync(
+        string vendorEventId, IReadOnlyList<TicketOrder> orders, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        ctx.TicketOrders.AddRange(orders);
+        var state = await ctx.TicketSyncStates.FirstAsync(s => s.Id == 1, ct);
+        state.VendorEventId = vendorEventId;
+        state.LastSyncAt = orders.Max(o => o.SyncedAt);
+        await ctx.SaveChangesAsync(ct);
+    }
+
     public async Task<IReadOnlyList<TicketAttendee>> GetUnmatchedActiveAttendeesAsync(
         string vendorEventId, CancellationToken ct = default)
     {

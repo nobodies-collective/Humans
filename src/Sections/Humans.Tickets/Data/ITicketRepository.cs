@@ -28,6 +28,9 @@ internal interface ITicketRepository : IRepository
 
     Task UpsertAttendeesAsync(IReadOnlyList<TicketAttendee> attendees, CancellationToken ct = default);
 
+    /// <summary>The orders with their attendees, and <paramref name="vendorEventId"/> as the last imported event, in one save.</summary>
+    Task AddArchivedOrdersAsync(string vendorEventId, IReadOnlyList<TicketOrder> orders, CancellationToken ct = default);
+
     /// <summary>Unmatched, unerased, <c>Valid</c> or <c>CheckedIn</c>, with a non-empty email.</summary>
     Task<IReadOnlyList<TicketAttendee>> GetUnmatchedActiveAttendeesAsync(
         string vendorEventId, CancellationToken ct = default);

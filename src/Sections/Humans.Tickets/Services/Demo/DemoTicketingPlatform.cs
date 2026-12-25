@@ -61,24 +61,27 @@ internal sealed class DemoTicketingPlatform(ITicketCheckoutRepository repository
 
     public bool IsConfigured => true;
 
+    /// <summary>The payment page is the buyer's way back, on whichever host they are: a story's host is only configured.</summary>
     public Task<PlatformOrderSession> CreateOrderAsync(PlatformOrderRequest request, CancellationToken ct = default) =>
-        Task.FromResult(new PlatformOrderSession($"{PlatformKey}-{NextPayment}-{request.OrderId:N}", request.ReturnUrl));
+        Task.FromResult(new PlatformOrderSession(
+            $"{PlatformKey}-{NextPayment}-{request.OrderId:N}", new Uri(request.ReturnUrl.PathAndQuery, UriKind.Relative)));
 
     public async Task<PlatformOrderStatus> GetStatusAsync(string platformOrderId, CancellationToken ct = default)
     {
         var payment = PaymentOf(platformOrderId);
+        var order = await repository.GetOrderByPlatformIdAsync(PlatformKey, platformOrderId, ct)
+            ?? throw new TicketingPlatformException($"The demo platform holds no order {platformOrderId}.");
         switch (payment)
         {
+            // Closed in Humans is closed here, or opening the order's page would revive it.
             case DemoPayment.Unpaid or DemoPayment.PaidTooLate:
-                return new PlatformOrderStatus(PlatformOrderState.Pending, null, null, null);
+                return new PlatformOrderStatus(StateOf(order), null, null, null);
             case DemoPayment.TransferOnItsWay:
                 return new PlatformOrderStatus(PlatformOrderState.Processing, null, MethodOf(payment), null);
             case DemoPayment.DebitReturned:
                 return new PlatformOrderStatus(PlatformOrderState.Failed, null, MethodOf(payment), null);
         }
 
-        var order = await repository.GetOrderByPlatformIdAsync(PlatformKey, platformOrderId, ct)
-            ?? throw new TicketingPlatformException($"The demo platform holds no order {platformOrderId}.");
         // No payment time: Tickets then uses its own clock, which the story sets.
         return new PlatformOrderStatus(PlatformOrderState.Paid, FeeOf(payment, order.TotalMinor), MethodOf(payment), PaidAt: null,
             RefundedMinor: Sent(await repository.GetRefundsAsync(order.Id, ct)).Sum(r => r.AmountMinor),

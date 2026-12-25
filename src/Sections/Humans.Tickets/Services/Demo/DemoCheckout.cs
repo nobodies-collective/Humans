@@ -13,7 +13,8 @@ internal sealed class DemoClock : IClock
 {
     public Instant Now { get; set; }
 
-    public Instant GetCurrentInstant() => Now;
+    /// <summary>A moment later on each read, so the steps of one action keep their order on the timeline.</summary>
+    public Instant GetCurrentInstant() => Now += Duration.FromMilliseconds(1);
 }
 
 /// <summary>
@@ -41,5 +42,7 @@ internal static class TicketsDemoRegistration
         services.AddScoped<ITicketingPlatform>(sp => sp.GetRequiredService<DemoTicketingPlatform>());
         services.AddScoped(DemoCheckout.Create);
         services.AddDemoStory<TicketsDemoStory>(configuration);
+        services.AddScoped<ITicketArchiveDemoWrites, TicketArchiveDemoWrites>();
+        services.AddDemoStory<TicketArchiveDemoStory>(configuration);
     }
 }

@@ -17,9 +17,8 @@ namespace Humans.Tickets.Services.Demo;
 /// its settings and gets no demo sales.
 /// </summary>
 /// <remarks>
-/// Not made: Ticket Tailor's archive (closed, so its import has nothing to offer), and the "Stuck" badges, which only
-/// show a fault the reconcile job clears within five minutes. The unpaid order lapses after an hour, as any does, so a
-/// later top-up opens a new one.
+/// Not made: the "Stuck" badges, which only show a fault the reconcile job clears within five minutes. The unpaid order
+/// lapses after an hour, as any does, so a later top-up opens a new one.
 /// </remarks>
 internal sealed class TicketsDemoStory(
     DemoCheckout demo,
@@ -57,7 +56,7 @@ internal sealed class TicketsDemoStory(
         var program = programs.TryGetValue($"grants:program:{evt.Id:N}", out var made) ? made : (Guid?)null;
         if (await EnsureSettingsAsync(world, evt, TicketSalesMode.Open, program, ct) is { } settingsId)
         {
-            var sale = new Telling(demo, platform, users, world, crowd, settingsId, BaseUri, clock.GetCurrentInstant(), ct);
+            var sale = new Telling(demo, platform, users, world, crowd, settingsId, BaseUri, SalesEnd(evt), ct);
             // Everyone buys before anyone resells: a ticket waiting in resale would be sold to the next buyer.
             await sale.SellFreshTicketsAsync();
             await sale.ChangeTicketsAsync();
@@ -79,6 +78,14 @@ internal sealed class TicketsDemoStory(
                     }, ct);
 
         await SellOtherEventsAsync(world, crowd, evt.Id, program, ct);
+    }
+
+    /// <summary>The last day of the month told about: today, or a month before the gate once the event is over.</summary>
+    private Instant SalesEnd(EventSettingsInfo evt)
+    {
+        var now = clock.GetCurrentInstant();
+        var gate = evt.GateOpeningDate.AtStartOfDayInZone(evt.TimeZone).ToInstant();
+        return gate > now ? now : gate - Duration.FromDays(30);
     }
 
     private Uri BaseUri => new(emailSettings.Value.BaseUrl);
@@ -104,7 +111,7 @@ internal sealed class TicketsDemoStory(
                 if (existing?.CancelledAt is null)
                 {
                     // Opened before the first sale, which is also where the reconciliation starts.
-                    demo.Clock.Now = clock.GetCurrentInstant() - Duration.FromDays(35);
+                    demo.Clock.Now = SalesEnd(evt) - Duration.FromDays(35);
                     Require(await demo.Checkout.SaveTicketingSettingsAsync(
                         NewSettings(evt, existing?.Id, mode, program), world.ActorUserId, token), $"ticketing settings for {evt.EventName}");
                 }
@@ -125,8 +132,7 @@ internal sealed class TicketsDemoStory(
 
     private TicketingSettingsSave NewSettings(EventSettingsInfo evt, Guid? id, TicketSalesMode mode, Guid? program)
     {
-        var now = clock.GetCurrentInstant();
-        var today = now.InZone(evt.TimeZone).Date;
+        var today = SalesEnd(evt).InZone(evt.TimeZone).Date;
         var gate = evt.GateOpeningDate;
         IReadOnlyList<TicketPriceRule> rules = program is not { } programId ? []
             : mode == TicketSalesMode.InvitedOnly
@@ -164,8 +170,8 @@ internal sealed class TicketsDemoStory(
         foreach (var (slug, mode, buyer) in new[]
                  {
                      ("last-year", TicketSalesMode.Closed, 1),
-                     ("spring", TicketSalesMode.ResaleOnly, 71),
-                     ("autumn", TicketSalesMode.Closed, 81),
+                     ("thaw", TicketSalesMode.ResaleOnly, 71),
+                     ("embers", TicketSalesMode.Closed, 81),
                      ("next-year", TicketSalesMode.InvitedOnly, 0),
                  })
         {
@@ -179,9 +185,9 @@ internal sealed class TicketsDemoStory(
             var opened = mode == TicketSalesMode.InvitedOnly ? mode : TicketSalesMode.Open;
             if (await EnsureSettingsAsync(world, evt, opened, program, ct) is not { } settingsId || buyer == 0)
                 continue;
-            var sale = new Telling(demo, platform, users, world, crowd, settingsId, BaseUri, clock.GetCurrentInstant(), ct);
+            var sale = new Telling(demo, platform, users, world, crowd, settingsId, BaseUri, SalesEnd(evt), ct);
             await sale.SellOtherEventAsync(buyer, resell: mode == TicketSalesMode.ResaleOnly);
-            if (string.Equals(slug, "autumn", StringComparison.Ordinal))
+            if (string.Equals(slug, "embers", StringComparison.Ordinal))
                 await sale.CancelEventAsync();
             else
                 await sale.StopFreshSalesAsync(mode);

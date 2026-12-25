@@ -13,7 +13,8 @@ namespace Humans.Tickets.Services.Stores;
 
 /// <summary>
 /// The cached rows' writers (contact import, GDPR erasure, merge fold) all go through this decorator:
-/// each write delegates to its keyed inner and evicts in a <c>finally</c>. Nothing else evicts the slices.
+/// each write delegates to its keyed inner and evicts in a <c>finally</c>. Besides them, only checkout and the demo
+/// archive evict, by the internal methods below.
 /// Only Ticket Tailor's orders are cached; checkout's are read live on every order read, since checkout writes them.
 /// </summary>
 internal sealed class CachingTicketQueryService
@@ -50,6 +51,9 @@ internal sealed class CachingTicketQueryService
     /// hold: checkout calls this when someone gains one, so a deletion due within the TTL cannot miss it.
     /// </summary>
     internal void InvalidateHoldings(Guid userId) => _userHoldings.Invalidate(userId);
+
+    /// <summary>For the demo story, which fills the archive behind this decorator.</summary>
+    internal void InvalidateArchive() => ClearAll();
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) =>
         [.. await GetVendorTicketOrdersAsync(ct), .. await GetCheckoutTicketOrdersAsync(ct)];
