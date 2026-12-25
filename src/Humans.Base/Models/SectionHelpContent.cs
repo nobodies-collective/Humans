@@ -29,6 +29,26 @@ public static class SectionHelpContent
         The evening run can request a refund to the original payment method once at least 12 hours
         have passed and payment checks succeed. A payment issue can delay it or require team review.
 
+        **Q: How do I download my ticket? Is there a PDF?**
+        There is no PDF. Your ticket with its QR code is in the email sent when it was paid for, and
+        always at /Tickets/Buy/Mine. Show the code at the gate and bring photo ID.
+
+        **Q: I paid, but I have no ticket.**
+        Look at /Tickets/Buy/Mine first; the code there works without the email. Some payment methods
+        settle later, and the ticket is issued then. If it stays missing, email tickets@nobodies.team.
+
+        **Q: I can't come. Can I get a refund?**
+        There is no refund request. If the event has resale, offer your ticket at /Tickets/Buy/Mine:
+        once it sells, what was paid goes back to the original payment method. If it does not sell
+        there is no refund, and the ticket still lets you in. Donations are not refunded. For a rare
+        case such as a death or serious illness just before the event, email tickets@nobodies.team.
+
+        **Q: The name on my ticket is wrong.**
+        You cannot rename a ticket. Email tickets@nobodies.team; they can correct your legal name on it.
+
+        **Q: What does a ticket cost?**
+        /Tickets/Buy shows your own price. It depends on the event, the date and what you qualify for.
+
         **Q: I'm working shifts — when do I get my early-entry ticket?**
         Early entry is automatic for people working shifts — generally from the day before your first
         shift. For specifics, contact the volunteer coordinators.
@@ -62,6 +82,16 @@ public static class SectionHelpContent
         Open /Shifts/Mine and confirm Bail or Withdraw. A multi-day block goes together.
         Once early entry closes, ask a shift administrator about changing an early-entry shift.
 
+        **Q: Why can't I sign up for a shift, or bail from one?**
+        Signing up is refused when the shift is full or over, when it overlaps a shift you are
+        confirmed on, or when one day of the dates you picked clashes or is already yours. Once early
+        entry has closed you can neither join nor bail from a shift before gate opening; ask the team's
+        coordinator. While shift browsing is closed you cannot sign yourself up at all.
+
+        **Q: How many shifts should I do?**
+        Humans sets no minimum and no maximum. A team may ask for a minimum number of days: read the
+        shift's description or ask its coordinator.
+
         **Q: My shifts aren't showing up.**
         Check /Shifts/Mine directly. If a confirmed shift is genuinely missing there, report it via
         /Issues.
@@ -69,6 +99,17 @@ public static class SectionHelpContent
         **Q: Which shifts need help / are understaffed?**
         Browse /Shifts and look for slots with open spots — you can filter by department, dates, and
         phase.
+
+        ## Teams, roles and camps
+
+        **Q: What does a team do, and how do I join it?**
+        Open it from /Teams. Its page says what it does and who coordinates it, and you join there;
+        some teams approve each request. /Roles shows which roles a team has, which are open and who
+        to talk to.
+
+        **Q: How do I become consent lead, LNT lead or another lead of my camp?**
+        Ask your camp lead: they give out the camp's roles on the camp's members page, for one event at
+        a time. A role on a team is given by that team's coordinator.
 
         ## Profile
 
@@ -114,6 +155,21 @@ public static class SectionHelpContent
         Your roles and team memberships end immediately and cancelling won’t restore them automatically.
         Erasure can start after 21 days. A ticket, even one you get later, can delay it.
         Cancel before the scheduled date on My Data or the pending deletion page.
+
+        ## The event
+
+        **Q: When is the event?**
+        See CurrentEvent in the user context for the gate opening and the other dates.
+
+        **Q: Where is it, how do I get there, and what are the gate hours?**
+        Humans holds no address, directions or gate hours. Travel information is at
+        https://nobodies.team/getting-there.html; it says the exact address and map coordinates are
+        shared with ticket holders closer to the event.
+
+        **Q: Where is the programme, and how do I add a workshop or event?**
+        While the event guide is switched on, /Events/Browse shows the approved programme and
+        /Events/Submit sends in your own event during the submission window. A moderator approves it
+        before anyone sees it. For a camp, its Camp Lead or Workshop Lead sends it in.
 
         ## Travel
 
