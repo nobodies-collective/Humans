@@ -76,7 +76,10 @@ internal sealed class VolunteerNoteService(
         var newest = (await repo.GetVolunteerNotesAsync(scope.VolunteerId, ct))
             .Where(n => n.TeamId == teamId && n.EventSettingsId == scope.EventId)
             .MaxBy(n => n.CreatedAt);
-        if (newest?.CreatedByUserId == authorId && string.Equals(newest.Text, text, StringComparison.Ordinal))
+        var now = clock.GetCurrentInstant();
+        if (newest?.CreatedByUserId == authorId
+            && now - newest.CreatedAt < Duration.FromMinutes(1)
+            && string.Equals(newest.Text, text, StringComparison.Ordinal))
             return;
 
         await repo.AddVolunteerNoteAsync(new VolunteerNote
@@ -85,7 +88,7 @@ internal sealed class VolunteerNoteService(
             UserId = scope.VolunteerId,
             EventSettingsId = scope.EventId,
             Text = text,
-            CreatedAt = clock.GetCurrentInstant(),
+            CreatedAt = now,
             CreatedByUserId = authorId,
         }, ct);
     }

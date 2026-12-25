@@ -168,6 +168,16 @@ public sealed class VolunteerNoteServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
+    public async Task Add_SameNoteLater_SavesBoth()
+    {
+        await AddAsync(_infraCoordinator, _infra, "Called, no answer");
+        Clock.Advance(Duration.FromDays(1));
+        await AddAsync(_infraCoordinator, _infra, "Called, no answer");
+
+        (await TeamsDb.VolunteerNotes.CountAsync()).Should().Be(2);
+    }
+
+    [HumansFact]
     public async Task ReassignVolunteerNotes_Merge_FollowTheSurvivor()
     {
         var survivor = Guid.NewGuid();
