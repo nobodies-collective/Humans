@@ -123,7 +123,7 @@ public class MailerLiteClientDeleteSubscriberTests
             + summary.BouncedCount + summary.JunkCount).Should().Be(0);
         (await SnapshotEmailsAsync(client)).Should().Contain(Erased);
         var warning = logger.Entries.Should().ContainSingle().Subject;
-        warning.Level.Should().Be(Microsoft.Extensions.Logging.LogLevel.Warning);
+        warning.Level.Should().Be(LogLevel.Warning);
         warning.Message.Should().Contain("future-status");
         warning.Exception.Should().BeNull();
     }
@@ -160,7 +160,7 @@ public class MailerLiteClientDeleteSubscriberTests
             .ConfigurePrimaryHttpMessageHandler(() => new DeleteHandler(HttpStatusCode.OK) { LookupStatus = lookup });
         await using var provider = services.BuildServiceProvider();
 
-        await Record.ExceptionAsync(() => provider.GetRequiredService<IMailerLiteService>().DeleteSubscriberAsync(Erased));
+        _ = await Record.ExceptionAsync(() => provider.GetRequiredService<IMailerLiteService>().DeleteSubscriberAsync(Erased));
 
         log.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Message.Contains(((int)lookup).ToString()));
         log.Entries.Should().NotContain(e => e.Message.Contains("erased"));
@@ -188,7 +188,7 @@ public class MailerLiteClientDeleteSubscriberTests
         return emails;
     }
 
-    private static MailerLiteClient BuildClient(HttpMessageHandler handler, Microsoft.Extensions.Logging.ILogger<MailerLiteClient>? logger = null) =>
+    private static MailerLiteClient BuildClient(HttpMessageHandler handler, ILogger<MailerLiteClient>? logger = null) =>
         new(new StubHttpClientFactory(handler), NodaTime.SystemClock.Instance,
             logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<MailerLiteClient>.Instance);
 

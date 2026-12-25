@@ -111,7 +111,7 @@ public sealed class StripeMirrorJobTests(HumansTestDatabase database) : Integrat
             base.ConfigureWebHost(builder);
             builder.ConfigureTestServices(services =>
             {
-                services.AddSingleton<global::Stripe.IHttpClient>(new SystemNetHttpClient(new HttpClient(stripe), maxNetworkRetries: 0));
+                services.AddSingleton<IHttpClient>(new SystemNetHttpClient(new HttpClient(stripe), maxNetworkRetries: 0));
                 services.PostConfigure<StripeMirrorOptions>(o => o.Accounts =
                 [
                     new() { Name = "Tickets", Id = Tickets, ApiKey = "rk_test_fake" },
