@@ -1,6 +1,7 @@
 <!-- freshness:triggers
   src/Sections/Humans.Containers/Domain/**
   src/Sections/Humans.Containers/Data/Configurations/**
+  src/Sections/Humans.Containers/Services/Service.cs
 -->
 <!-- freshness:flag-on-change
   The tables Containers owns and what their fields mean: review when an entity or its EF configuration changes.

@@ -1291,11 +1291,17 @@ internal sealed class ExpenseReportService(
             if (grantRefusal is not null) return grantRefusal;
             booking = grantBooking!;
         }
+        else if (report is { SubmittedAt: not null, PreapprovalGrantId: null } && holdedAccountNumber == report.HoldedAccountNumber)
+        {
+            // Last year's account is closed to new bookings, but a returned report keeps the one it was submitted with.
+            booking = new ExpenseBooking(report.HoldedAccountNumber, report.HoldedAccountId,
+                report.BudgetCategoryId, report.BudgetYearId);
+        }
         else
         {
-            // A draft resolves through the active year. A submitted report already belongs to a year;
-            // re-resolving it would silently move last year's accounting into this year's books.
-            var pinnedYearId = IsPendingApproval(report.Status) ? report.BudgetYearId : null;
+            // A new draft resolves through the active year. A report submitted once, returned or not, belongs to its
+            // year; re-resolving it would silently move last year's accounting into this year's books.
+            var pinnedYearId = report.SubmittedAt is not null || IsPendingApproval(report.Status) ? report.BudgetYearId : null;
             var (resolved, bookingRefusal) = await ResolveBookingAsync(holdedAccountNumber, pinnedYearId, ct);
             if (bookingRefusal is not null) return bookingRefusal;
             booking = resolved!;

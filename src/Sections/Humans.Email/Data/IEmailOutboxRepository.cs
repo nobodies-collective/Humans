@@ -38,19 +38,24 @@ internal interface IEmailOutboxRepository : IRepository
     Task<string?> DiscardAsync(Guid id, CancellationToken ct = default);
 
     /// <summary>
-    /// Unsent rows below the retry cap, past <see cref="EmailOutboxMessage.NextRetryAt"/>, and never picked up
-    /// or picked up before <paramref name="staleThreshold"/>. Urgent rows go first so a bulk backlog can't delay
+    /// Unsent rows below the retry cap, past <see cref="EmailOutboxMessage.NextRetryAt"/>, and not picked up. Urgent rows go first so a bulk backlog can't delay
     /// them; FIFO otherwise. Rows are detached: update them through the Mark methods.
     /// </summary>
     Task<IReadOnlyList<EmailOutboxMessage>> GetProcessingBatchAsync(
         Instant now,
-        Instant staleThreshold,
         int maxRetries,
         int batchSize,
         CancellationToken ct = default);
 
-    Task MarkPickedUpAsync(
-        IReadOnlyCollection<Guid> messageIds, Instant pickedUpAt, CancellationToken ct = default);
+    /// <summary>Written just before the send. Returns false when the message is gone, or already picked up or sent.</summary>
+    Task<bool> MarkPickedUpAsync(Guid messageId, Instant pickedUpAt, CancellationToken ct = default);
+
+    /// <summary>
+    /// Fails, at the retry cap, every message picked up before <paramref name="staleThreshold"/> whose outcome was never
+    /// saved: the relay may have accepted it, so only an Admin may send it again. Returns their ids.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> FailInterruptedAsync(
+        Instant staleThreshold, int maxRetries, string lastError, CancellationToken ct = default);
 
     /// <summary>Returns false when the message doesn't exist.</summary>
     Task<bool> MarkSentAsync(Guid messageId, Instant sentAt, CancellationToken ct = default);

@@ -112,11 +112,24 @@ internal sealed class TicketDeliveryService(
     /// <summary>The daily <c>tickets-join-invitations</c> run: sends each invitation that has come due, then clears it.</summary>
     public async Task SendDueJoinInvitationsAsync(CancellationToken ct = default)
     {
+        var failed = 0;
         foreach (var ticket in await checkout.GetJoinInvitationsDueAsync(ct))
         {
-            await SendJoinInvitationAsync(ticket.OrderId, ticket.Id, ct);
-            await checkout.SetJoinInvitationDueAsync([ticket.Id], null, ct);
+            try
+            {
+                await SendJoinInvitationAsync(ticket.OrderId, ticket.Id, ct);
+                await checkout.SetJoinInvitationDueAsync([ticket.Id], null, ct);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                // Still due, so the next run tries it again.
+                logger.LogError(ex, "Volunteer invitation for ticket {TicketId} failed", ticket.Id);
+                failed++;
+            }
         }
+        // Shows the run red on /Cron.
+        if (failed > 0)
+            throw new InvalidOperationException($"{failed} volunteer invitation(s) failed; the next run retries them.");
     }
 
     /// <summary>One holder's invitation to volunteer; skipped once the ticket is no longer valid.</summary>

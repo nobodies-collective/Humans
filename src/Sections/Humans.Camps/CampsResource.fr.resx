@@ -168,7 +168,6 @@
   <data name="Camps_KidsWelcomeLabel" xml:space="preserve"><value>Enfants bienvenus ?</value></data>
   <data name="Camps_LanguagesLabel" xml:space="preserve"><value>Langues parlées</value></data>
   <data name="Camps_LanguagesPlaceholder" xml:space="preserve"><value>p. ex. anglais, espagnol, allemand</value></data>
-  <data name="Camps_MarkdownSupported" xml:space="preserve"><value>La mise en forme Markdown est prise en charge</value></data>
   <data name="Camps_MemberCountLabel" xml:space="preserve"><value>Humans attendus</value></data>
   <data name="Camps_NoPreference" xml:space="preserve"><value>Aucune préférence</value></data>
   <data name="Camps_NotSure" xml:space="preserve"><value>Pas sûr</value></data>
@@ -380,7 +379,6 @@
   <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>Aucun événement n’est actif pour le moment.</value></data>
   <data name="Camps_Plans_Change" xml:space="preserve"><value>Changer ma réponse</value></data>
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Tu as choisi de ne pas répondre.</value></data>
-  <data name="Camps_Plans_People" xml:space="preserve"><value>Personnes qui campent</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Camps</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Connectez-vous pour rencontrer d’autres personnes en camping libre</value></data>
   <data name="Camps_Gallery_PlansDescription" xml:space="preserve">

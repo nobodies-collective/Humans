@@ -143,8 +143,6 @@
   <data name="Governance_Votes_Kind_YesNo" xml:space="preserve"><value>Yes/No</value></data>
   <data name="Governance_Votes_Kind_RankedChoice" xml:space="preserve"><value>Ranked choice</value></data>
   <data name="Governance_Votes_ClosedAt" xml:space="preserve"><value>Closed {0}</value><comment>{0} = closing date/time</comment></data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve"><value>You are on the official roster.</value></data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve"><value>You are on the indicative roster.</value></data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve"><value>Not on the roster</value></data>
   <data name="Governance_Votes_BallotIn" xml:space="preserve"><value>Your ballot is in</value></data>
   <data name="Governance_Votes_BallotNotIn" xml:space="preserve"><value>You haven't voted yet</value></data>

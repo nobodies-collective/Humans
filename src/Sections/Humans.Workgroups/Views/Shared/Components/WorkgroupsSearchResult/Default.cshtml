@@ -1,0 +1,11 @@
+@model Humans.Workgroups.ViewComponents.WorkgroupsSearchResultViewModel
+
+<a href="/Workgroups/@Model.Slug" class="list-group-item list-group-item-action">
+    <div class="d-flex align-items-start gap-3">
+        <i class="fa-solid fa-people-group fa-fw text-muted" aria-hidden="true"></i>
+        <div class="flex-grow-1">
+            <strong>@Model.Name</strong>
+            <status-badge value="@Model.Status" localizer="@Localizer" class="ms-1" />
+        </div>
+    </div>
+</a>
