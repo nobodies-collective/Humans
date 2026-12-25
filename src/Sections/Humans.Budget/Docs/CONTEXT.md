@@ -38,6 +38,10 @@ _Avoid_: detailed in line items
 Allocated minus planned (€1,500): money given but not yet planned. The summary shows it per group as "Available in Departments".
 _Avoid_: unallocated, buffer
 
+**Vs target**:
+The same comparison for income: how far planned is above or below allocated.
+_Avoid_: available, for income
+
 **Actual**:
 What was really spent or earned, from Holded (€2,100).
 

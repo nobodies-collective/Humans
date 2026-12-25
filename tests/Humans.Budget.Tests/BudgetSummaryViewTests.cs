@@ -176,6 +176,7 @@ public class BudgetSummaryViewTests
         { -62000m, -67950m, "Available", "5,950.00 € over", true },
         { -500m, -500m, "Available", "0.00 €", false },
         { 0m, -500m, "Available", "500.00 € over", true },
+        { 0m, 500m, "Vs target", "500.00 € above", false },
         { 24000m, 22550m, "Vs target", "1,450.00 € below", true },
         { 6000m, 6400m, "Vs target", "400.00 € above", false },
     };

@@ -9,6 +9,7 @@
         .OrderBy(g => g.SortOrder)
         .ToList();
     bool CanSeeAmounts(BudgetGroupDetail group) => !group.IsRestricted || Model.IsFinanceAdmin;
+    BudgetBalance Balance(BudgetCategoryDetail category) => new(category.AllocatedAmount, category.LineItemTotal);
     // The totals cover only the amounts shown, so a hidden one cannot be worked out by subtraction.
     var shownGroups = groups.Where(CanSeeAmounts).ToList();
     var totalAllocated = shownGroups.Sum(group => group.AllocatedAmount);
@@ -92,7 +93,7 @@
                         }
                     </text>;
                     Func<BudgetCategoryDetail, IHtmlContent> availableCell = @<text>
-                        @{ var balance = new BudgetBalance(item.AllocatedAmount, item.LineItemTotal); }
+                        @{ var balance = Balance(item); }
                         <span class="@(balance.Amount < 0 ? "text-danger" : "")">
                             @balance.Describe(CultureInfo.CurrentUICulture)
                         </span>
@@ -122,8 +123,8 @@
                     {
                         tableBuilder.Column(Localizer["Budget_Allocated"].Value, c => c.AllocatedAmount, c => c.Currency().End().Phone(PhonePriority.Key))
                         .Column(Localizer["Budget_ColPlanned"].Value, c => c.LineItemTotal, c => c.Currency().End().Phone(PhonePriority.Key))
-                        .Template(Localizer[group.Categories.Any(c => c.AllocatedAmount > 0) ? "Budget_VsTarget" : "Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key),
-                            sortBy: c => new BudgetBalance(c.AllocatedAmount, c.LineItemTotal).Amount);
+                        .Template(Localizer[group.Categories.Any(c => Balance(c).IsIncome) ? "Budget_VsTarget" : "Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key),
+                            sortBy: c => Balance(c).Amount);
                     }
                     var groupTable = tableBuilder.Template(Localizer["Budget_ColType"].Value, expenditureTypeCell, c => c.Phone(PhonePriority.Key))
                         .Template("", actionsCell, c => c.NoSort().End().Phone(PhonePriority.Action))
