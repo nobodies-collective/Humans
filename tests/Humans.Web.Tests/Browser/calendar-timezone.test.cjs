@@ -3,6 +3,7 @@ const { test } = require('node:test');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const vm = require('node:vm');
+const { installHumans } = require('../../browser-support/humans-js.cjs');
 
 const source = readFileSync(resolve(__dirname, '../../../src/Sections/Humans.Calendar/Views/Calendar/_CalendarTimeZonePicker.cshtml'), 'utf8');
 const script = source.slice(source.indexOf('<script '), source.indexOf('</script>')).replace(/^[^\n]*\n/, '');
@@ -15,7 +16,7 @@ function picker() {
         value: 'Europe/Madrid', disabled: false, dataset: { error: 'Update failed' },
         addEventListener: (_, handler) => { change = handler; },
     };
-    vm.runInNewContext(script, {
+    vm.runInNewContext(script, installHumans({
         document: { getElementById: () => element },
         location: { reload: () => { reloads++; } },
         showToast: (message, type) => errors.push({ message, type }),
@@ -23,10 +24,11 @@ function picker() {
             requests++;
             assert.equal(url, '/api/timezone');
             assert.equal(options.method, 'POST');
+            assert.equal(options.headers.RequestVerificationToken, 'csrf');
             assert.equal(JSON.parse(options.body).timeZone, element.value);
             return new Promise((resolve, reject) => { complete = resolve; fail = reject; });
         },
-    });
+    }));
     return {
         element, errors, reloads: () => reloads, requests: () => requests,
         change: zone => { element.value = zone; change.call(element); },
@@ -74,7 +76,7 @@ const automaticScript = site.slice(site.indexOf('// Timezone detection'), site.i
 for (const outcome of ['success', 'refused', 'offline']) {
     test(`automatic timezone reporting handles ${outcome}`, async () => {
         const warnings = [], requests = [];
-        vm.runInNewContext(automaticScript, {
+        vm.runInNewContext(automaticScript, installHumans({
             Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: 'Europe/Madrid' }) }) },
             document: { querySelector: () => ({}) },
             console: { warn: (...args) => warnings.push(args) },
@@ -83,11 +85,12 @@ for (const outcome of ['success', 'refused', 'offline']) {
                 return outcome === 'offline' ? Promise.reject(new Error('offline'))
                     : Promise.resolve({ ok: outcome === 'success', status: outcome === 'success' ? 204 : 503 });
             },
-        });
+        }));
         await flush();
         assert.equal(requests.length, 1);
         assert.equal(requests[0].url, '/api/timezone');
         assert.equal(requests[0].options.method, 'POST');
+        assert.equal(requests[0].options.headers.RequestVerificationToken, 'csrf');
         assert.equal(JSON.parse(requests[0].options.body).timeZone, 'Europe/Madrid');
         assert.equal(warnings.length, outcome === 'success' ? 0 : 1);
     });

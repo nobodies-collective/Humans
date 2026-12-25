@@ -23,7 +23,6 @@ internal sealed class GovernanceEmailPreviews(GovernanceEmails emails) : IEmailP
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
         var (culture, name, email) = (persona.Culture, persona.Name, persona.Email);
-        var voteUrl = $"/Governance/Votes/{SampleVoteId}";
 
         return
         [

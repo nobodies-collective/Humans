@@ -26,7 +26,7 @@ namespace Humans.Analyzers;
 /// the repository.</description></item>
 /// <item><term>HUM0037</term><description>Contracts cannot use EF infrastructure
 /// or IQueryable.</description></item>
-/// <item><term>HUM0076</term><description>A repository never sorts for
+/// <item><term>HUM0079</term><description>A repository never sorts for
 /// display.</description></item>
 /// <item><term>HUM0077</term><description>A service never holds
 /// IMemoryCache.</description></item>

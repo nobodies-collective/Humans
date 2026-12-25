@@ -362,12 +362,6 @@
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Tancada {0}</value>
   </data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve">
-    <value>Ets al cens oficial.</value>
-  </data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve">
-    <value>Ets al cens indicatiu.</value>
-  </data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve">
     <value>No ets al cens</value>
   </data>
@@ -555,26 +549,11 @@
   <data name="Governance_Votes_ResultsHeading" xml:space="preserve">
     <value>Resultats</value>
   </data>
-  <data name="Governance_Votes_OfficialTextAdoptedHeading" xml:space="preserve">
-    <value>Text oficial adoptat</value>
-  </data>
   <data name="Governance_Votes_OfficialTextVotedHeading" xml:space="preserve">
     <value>Text oficial sotmès a votació</value>
   </data>
-  <data name="Governance_Votes_OfficialResultHeading" xml:space="preserve">
-    <value>Resultat oficial</value>
-  </data>
   <data name="Governance_Votes_IndicativeResultHeading" xml:space="preserve">
     <value>Resultat indicatiu (no compta en el resultat oficial)</value>
-  </data>
-  <data name="Governance_Votes_RequiredMajorityLabel" xml:space="preserve">
-    <value>Majoria necessària</value>
-  </data>
-  <data name="Governance_Votes_Majority_Simple" xml:space="preserve">
-    <value>Majoria simple</value>
-  </data>
-  <data name="Governance_Votes_Majority_TwoThirds" xml:space="preserve">
-    <value>Majoria de dos terços</value>
   </data>
   <data name="Governance_Votes_VerdictLabel" xml:space="preserve">
     <value>Veredicte</value>
@@ -597,24 +576,11 @@
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve">
     <value>Vot per eliminació instantània</value>
   </data>
-  <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
-    <value>Rondes</value>
-  </data>
-  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>No s'ha comptat cap ronda: ningú no ha ordenat cap candidatura.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Ronda</value>
   </data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve">
     <value>Vots exhaurits</value>
-  </data>
-  <data name="Governance_Votes_EliminatedLabel" xml:space="preserve">
-    <value>Eliminada: {0}</value>
-  </data>
-  <data name="Governance_Votes_WinnerLabel" xml:space="preserve">
-    <value>Guanyadora: {0}</value>
-  </data>
-  <data name="Governance_Votes_TieBreakExplanation" xml:space="preserve">
-    <value>Els empats per eliminar es desfan primer pel menor nombre de vots a la ronda anterior i després per l'ordre en què es van redactar les opcions.</value>
   </data>
   <data name="Governance_Votes_Note_NoMajority" xml:space="preserve">
     <value>Cap opció no va obtenir la majoria dels vots que continuaven en joc.</value>
@@ -628,26 +594,8 @@
   <data name="Governance_Votes_Note_TieBrokenByAuthoredOrder" xml:space="preserve">
     <value>Ronda {0}: {1} opcions empatades per a l'eliminació; es va desfer per l'ordre en què es van redactar les opcions.</value>
   </data>
-  <data name="Governance_Votes_TieBreakNotesHeading" xml:space="preserve">
-    <value>Notes de desempat</value>
-  </data>
-  <data name="Governance_Votes_ActaHeading" xml:space="preserve">
-    <value>Text per a l'acta</value>
-  </data>
   <data name="Governance_Votes_ActaHint" xml:space="preserve">
     <value>Selecciona i copia aquest text per a l'acta.</value>
-  </data>
-  <data name="Governance_Votes_PeeksHeading" xml:space="preserve">
-    <value>Consultes anticipades</value>
-  </data>
-  <data name="Governance_Votes_PeeksEmpty" xml:space="preserve">
-    <value>Ningú ha consultat el recompte abans del tancament.</value>
-  </data>
-  <data name="Governance_Votes_PeekedByHeader" xml:space="preserve">
-    <value>Consultat per</value>
-  </data>
-  <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
-    <value>Quan</value>
   </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Votació</value>
@@ -663,9 +611,6 @@
   </data>
   <data name="Governance_Votes_WinnerHeader" xml:space="preserve">
     <value>Guanyadora</value>
-  </data>
-  <data name="Governance_Votes_DownloadCsv" xml:space="preserve">
-    <value>Descarrega CSV</value>
   </data>
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve">
     <value>Cada opció necessita un número diferent. Dues opcions tenen el mateix, així que el vot no s’ha registrat.</value>

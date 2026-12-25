@@ -43,7 +43,7 @@ Cross-section calls via `IUserService`,
 `ISystemRoleService`, `IEmailService`, `IUserEmailService`, `INotificationEmitter`,
 `IAuditLogService`, the section's `GovernanceBodySync`,
 and the section's own `GovernanceEmails` builder. Implements `IGovernanceManagement`, `IUserDataContributor`, `IUserMerge`.
-`EraseForUserAsync` calls `IApplicationRepository.ScrubFreeTextForUserAsync`,
+`EraseForUserAsync` withdraws an open application, then calls `IApplicationRepository.ScrubFreeTextForUserAsync`,
 which clears the applicant's own free text (motivation, additional info,
 contribution, role understanding) and reviewer prose on `Applications`, plus notes on `BoardVotes` the user cast as a
 Board member — the tier/status/date skeleton stays (Ley Orgánica 1/2002

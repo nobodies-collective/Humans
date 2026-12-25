@@ -35,7 +35,7 @@ public class RepositoryDisplaySortRuleTests
             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(new SectionRulesAnalyzer(), "Humans.Sample", source);
-        return [.. diagnostics.Where(d => string.Equals(d.Id, "HUM0076", StringComparison.Ordinal))
+        return [.. diagnostics.Where(d => string.Equals(d.Id, "HUM0079", StringComparison.Ordinal))
             .Select(d => d.Location.SourceTree!.GetText().ToString(d.Location.SourceSpan))];
     }
 

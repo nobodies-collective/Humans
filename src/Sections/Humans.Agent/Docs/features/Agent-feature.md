@@ -13,7 +13,7 @@ The rules are in [Agent.md](../Agent.md), the pages in [routes](../routing.md).
 
 ## US-40.1 — Ask a grounded question
 
-As a signed-in human, I want to ask how the system works and receive an answer grounded in the documentation and my current state, in my preferred language. When the answer needs a coordinator, I want a drafted issue that I can review before submitting.
+As a signed-in human, I want to ask how the system works and receive an answer grounded in the documentation and my current state, in the language I write in. When the answer needs a coordinator, I want a drafted issue that I can review before submitting.
 
 ## US-40.2 — See my past conversations
 

@@ -175,7 +175,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         _systemRoleService.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
         _tierCache = new CachingGovernanceService(
-            Substitute.For<IServiceScopeFactory>(), NullLogger<CachingGovernanceService>.Instance);
+            Substitute.For<IServiceScopeFactory>(), new FakeClock(default), NullLogger<CachingGovernanceService>.Instance);
 
         _caller = new TestGovernanceCaller(_userService, _systemRoleService);
         _service = CreateService();
@@ -491,6 +491,34 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierApplicationWithdrawn,
             Arg.Any<string>(), app.Id, Arg.Any<string>(), userId);
         VotingBadgeCached(boardMemberId).Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task EraseForUserAsync_OpenApplication_WithdrawsIt()
+    {
+        var userId = Guid.NewGuid();
+        var boardMemberId = Guid.NewGuid();
+        var decided = await SeedSubmittedApplicationAsync(userId);
+        decided.Approve(boardMemberId, null, _clock);
+        var open = await SeedSubmittedApplicationAsync(userId);
+        await SeedBoardVoteAsync(open.Id);
+        var somebodyElses = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        PrimeVotingBadges(boardMemberId);
+
+        await _service.EraseForUserAsync(userId, CancellationToken.None);
+
+        ClearAllTrackers();
+        (await _governanceDb.Applications.ToDictionaryAsync(a => a.Id, a => a.Status)).Should().BeEquivalentTo(
+            new Dictionary<Guid, ApplicationStatus>
+            {
+                [decided.Id] = ApplicationStatus.Approved,
+                [open.Id] = ApplicationStatus.Withdrawn,
+                [somebodyElses.Id] = ApplicationStatus.Submitted,
+            });
+        (await _governanceDb.BoardVotes.CountAsync()).Should().Be(0);
+        VotingBadgeCached(boardMemberId).Should().BeFalse();
+        await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierApplicationWithdrawn,
+            GovernanceAuditSubjectTypes.Application, open.Id, Arg.Any<string>());
     }
 
     [HumansFact]

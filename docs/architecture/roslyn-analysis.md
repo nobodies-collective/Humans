@@ -259,7 +259,7 @@ have the supporting machinery. Each notes the missing piece.
   writing the Include analyzer.
 
 - **`Display sort in services`** ([`design-rules.md`, *Controllers, services and URLs*](design-rules.md#controllers-services-and-urls)).
-  The repository half shipped as `HUM0076`, reading the `// arch:db-sort-ok` comment off the source
+  The repository half shipped as `HUM0079`, reading the `// arch:db-sort-ok` comment off the source
   lines. A service sorts for many good reasons (a merge, a stored order, a stable export), so its half
   stays with review.
 
@@ -341,7 +341,7 @@ analyzer.
 - `NoObsoleteNavReadsRule` — was replaced by semantic analyzer `HUM0021`; both are gone, the analyzer retired in nobodies-collective/Humans#1278 as a dead rule (zero live `[Obsolete("Cross-domain nav…")]` markers since nobodies-collective/Humans#996). Do not resurrect either.
 - `NoDestructiveMigrationOpsRule` (`tests/.../Rules/NoDestructiveMigrationOpsRule.cs`) — operates on EF-generated migration files which legitimately contain destructive ops in other contexts. Filesystem-aware. Stay as ratchet.
 - `NoStartupGuardsRule` — retired alongside `NoLinqAtDbLayerRule` (Peter's call). Its scan root `src/Humans.Web` was still valid and its baseline genuinely zero, but it was a regex over one project out of 36+ and saw no section's `Section.Register`. The `no-startup-guards` rule itself still stands (`memory/architecture/no-startup-guards.md`).
-- `DisplaySortInControllersRule` — replaced by analyzer `HUM0076`, which also sees query syntax and `.Order()`.
+- `DisplaySortInControllersRule` — replaced by analyzer `HUM0079`, which also sees query syntax and `.Order()`.
 - `ServiceBoundaryArchitectureTests` (`tests/Humans.Web.Tests/Architecture/ServiceBoundaryArchitectureTests.cs`) — boundary scans (marker-attribute presence for services and for repositories, and the entity-read-return ratchet; the Users/Profiles single-section pin went with the merge, and the former repository-injection scans across Web and Application shipped as analyzers). All shaped as reflection/marker tests or baselined ratchets. Stay as tests.
 - `ApplicationServicesTakeNoDbContextRule` — duplicated `HUM0009`, which now has a test for each shape it caught.
 - `ApplicationServicesTakeNoMemoryCacheRule` — replaced by analyzer `HUM0077`. It adds the service markers to the test's `.Services` scope, so a service in a nested namespace (`Services/Checkout`) is covered too.

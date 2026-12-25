@@ -1,8 +1,8 @@
 @{
-    ViewData["Title"] = Localizer["Scanner_Index_Title"].Value;
+    ViewData["Title"] = "Scanner tools";
 }
 
-<page-header title="@(Localizer["Scanner_Section"].Value)" subtitle="@(Localizer["Scanner_Index_Intro"].Value)" />
+<page-header title="Scanner" subtitle="Camera tools for ticket staff. The barcode decoder runs on your device and sends nothing; the ticket lookup sends the scanned code to the server to find the ticket. Neither tool is used for check-in." />
 
 <div class="row g-3">
     <div class="col-md-6">
@@ -10,11 +10,11 @@
             <div class="card-body">
                 <h5 class="card-title">
                     <i class="fa-solid fa-barcode me-2"></i>
-                    @Localizer["Scanner_Barcode_Title"]
+                    Barcode scanner
                 </h5>
-                <p class="card-text text-muted">@Localizer["Scanner_Barcode_CardBlurb"]</p>
+                <p class="card-text text-muted">Decode QR codes and CODE128 barcodes using the device camera.</p>
                 <a class="btn btn-primary" asp-action="Barcode">
-                    @Localizer["Scanner_Barcode_Open"]
+                    Open barcode scanner
                 </a>
             </div>
         </div>
@@ -24,11 +24,11 @@
             <div class="card-body">
                 <h5 class="card-title">
                     <i class="fa-solid fa-ticket me-2"></i>
-                    @Localizer["Scanner_Tickets_Title"]
+                    Ticket lookup
                 </h5>
-                <p class="card-text text-muted">@Localizer["Scanner_Tickets_CardBlurb"]</p>
+                <p class="card-text text-muted">Scan a ticket barcode to view the ticket holder, status, and transfer history.</p>
                 <a class="btn btn-primary" asp-action="Tickets">
-                    @Localizer["Scanner_Tickets_Open"]
+                    Open ticket lookup
                 </a>
             </div>
         </div>

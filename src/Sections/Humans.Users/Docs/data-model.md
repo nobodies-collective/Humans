@@ -205,4 +205,4 @@ Lower is more private; access checks compare the numbers.
 
 ## ContactSource
 
-`Manual`, `MailerLite`, `TicketTailor`.
+`Manual`, `MailerLite`, `TicketTailor`, `SelfSignup` (newsletter signup).

@@ -607,8 +607,8 @@ opens the image behind each `blocker` and drops what it cannot see there.
 **Fix, then post.** For clear `blocker` and `fix` rule breaks that do not change business
 functionality or require a product call, fix them on the branch (`doctor.py commit`, `doctor.py push`),
 re-capture on local demo data to verify (at most one re-check round; never make layout-changing fixes
-without a local capture), and re-run `tools/look-audit/publish.sh <pr> doctor-<Section>` so the PR
-shows the fixed images. Then post the `<!-- section-screens -->` comment, in order:
+without a local capture), and re-run `tools/look-audit/publish.sh <pr> doctor-<Section> <picks>`,
+naming at most six images of the screens it fixed, so the PR shows the fixed images. Then post the `<!-- section-screens -->` comment, in order:
 
 1. one line: local demo data (pictures in the comment above; "no demo story, pages may be empty"
    where that holds), or the preview (no pictures, and why the capture was not local);

@@ -362,12 +362,6 @@
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Cerrada {0}</value>
   </data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve">
-    <value>Estás en el censo oficial.</value>
-  </data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve">
-    <value>Estás en el censo indicativo.</value>
-  </data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve">
     <value>No estás en el censo</value>
   </data>
@@ -555,26 +549,11 @@
   <data name="Governance_Votes_ResultsHeading" xml:space="preserve">
     <value>Resultados</value>
   </data>
-  <data name="Governance_Votes_OfficialTextAdoptedHeading" xml:space="preserve">
-    <value>Texto oficial adoptado</value>
-  </data>
   <data name="Governance_Votes_OfficialTextVotedHeading" xml:space="preserve">
     <value>Texto oficial sometido a votación</value>
   </data>
-  <data name="Governance_Votes_OfficialResultHeading" xml:space="preserve">
-    <value>Resultado oficial</value>
-  </data>
   <data name="Governance_Votes_IndicativeResultHeading" xml:space="preserve">
     <value>Resultado indicativo (no cuenta en el resultado oficial)</value>
-  </data>
-  <data name="Governance_Votes_RequiredMajorityLabel" xml:space="preserve">
-    <value>Mayoría necesaria</value>
-  </data>
-  <data name="Governance_Votes_Majority_Simple" xml:space="preserve">
-    <value>Mayoría simple</value>
-  </data>
-  <data name="Governance_Votes_Majority_TwoThirds" xml:space="preserve">
-    <value>Mayoría de dos tercios</value>
   </data>
   <data name="Governance_Votes_VerdictLabel" xml:space="preserve">
     <value>Veredicto</value>
@@ -597,24 +576,11 @@
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve">
     <value>Voto por eliminación instantánea</value>
   </data>
-  <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
-    <value>Rondas</value>
-  </data>
-  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>No se contó ninguna ronda: nadie ordenó ninguna candidatura.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Ronda</value>
   </data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve">
     <value>Votos agotados</value>
-  </data>
-  <data name="Governance_Votes_EliminatedLabel" xml:space="preserve">
-    <value>Eliminada: {0}</value>
-  </data>
-  <data name="Governance_Votes_WinnerLabel" xml:space="preserve">
-    <value>Ganadora: {0}</value>
-  </data>
-  <data name="Governance_Votes_TieBreakExplanation" xml:space="preserve">
-    <value>Los empates para eliminar se deshacen por el menor número de votos en la ronda anterior y, después, por el orden en que se redactaron las opciones.</value>
   </data>
   <data name="Governance_Votes_Note_NoMajority" xml:space="preserve">
     <value>Ninguna opción obtuvo la mayoría de los votos que seguían en juego.</value>
@@ -628,26 +594,8 @@
   <data name="Governance_Votes_Note_TieBrokenByAuthoredOrder" xml:space="preserve">
     <value>Ronda {0}: {1} opciones empatadas para la eliminación; se deshizo por el orden en que se redactaron las opciones.</value>
   </data>
-  <data name="Governance_Votes_TieBreakNotesHeading" xml:space="preserve">
-    <value>Notas de desempate</value>
-  </data>
-  <data name="Governance_Votes_ActaHeading" xml:space="preserve">
-    <value>Texto para el acta</value>
-  </data>
   <data name="Governance_Votes_ActaHint" xml:space="preserve">
     <value>Selecciona y copia este texto para el acta.</value>
-  </data>
-  <data name="Governance_Votes_PeeksHeading" xml:space="preserve">
-    <value>Vistas anticipadas</value>
-  </data>
-  <data name="Governance_Votes_PeeksEmpty" xml:space="preserve">
-    <value>Nadie consultó el recuento antes del cierre.</value>
-  </data>
-  <data name="Governance_Votes_PeekedByHeader" xml:space="preserve">
-    <value>Consultado por</value>
-  </data>
-  <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
-    <value>Cuándo</value>
   </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Votación</value>
@@ -663,9 +611,6 @@
   </data>
   <data name="Governance_Votes_WinnerHeader" xml:space="preserve">
     <value>Ganadora</value>
-  </data>
-  <data name="Governance_Votes_DownloadCsv" xml:space="preserve">
-    <value>Descargar CSV</value>
   </data>
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve">
     <value>Cada opción necesita un número distinto. Dos opciones tienen el mismo, así que el voto no se ha registrado.</value>

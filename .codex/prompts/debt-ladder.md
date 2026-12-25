@@ -138,7 +138,7 @@ picking it.
 
 ## Rung 5 — retired
 
-A display sort in a repository fails the build now (HUM0076), so there is no baseline left to drain.
+A display sort in a repository fails the build now (HUM0079), so there is no baseline left to drain.
 
 ---
 

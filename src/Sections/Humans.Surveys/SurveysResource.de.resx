@@ -109,10 +109,6 @@
   <data name="Enum_SurveyStatus_Open" xml:space="preserve"><value>Offen</value></data>
   <data name="Enum_SurveyStatus_Closed" xml:space="preserve"><value>Geschlossen</value></data>
   <data name="Enum_SurveyStatus_PendingApproval" xml:space="preserve"><value>Genehmigung ausstehend</value></data>
-  <data name="Surveys_Admin_Queue_Title" xml:space="preserve"><value>Umfragegenehmigungen</value></data>
-  <data name="Surveys_Admin_Queue_Empty" xml:space="preserve"><value>Nichts wartet auf Genehmigung.</value></data>
-  <data name="Surveys_Admin_Queue_Author" xml:space="preserve"><value>Autor</value></data>
-  <data name="Surveys_Admin_Queue_Submitted" xml:space="preserve"><value>Eingereicht</value></data>
   <data name="Surveys_Admin_Queue_ApproveAndSend" xml:space="preserve"><value>Genehmigen und senden</value></data>
   <data name="Surveys_Admin_Queue_Reject" xml:space="preserve"><value>Ablehnen</value></data>
   <data name="Surveys_Admin_Queue_RejectNoteLabel" xml:space="preserve"><value>Notiz an den Autor</value></data>

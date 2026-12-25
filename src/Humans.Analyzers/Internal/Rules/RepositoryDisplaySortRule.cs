@@ -7,12 +7,12 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Humans.Analyzers.Internal.Rules;
 
 /// <summary>
-/// HUM0076 — a repository never sorts for display; the controller does. A sort the query itself needs (paging, top-N,
+/// HUM0079 — a repository never sorts for display; the controller does. A sort the query itself needs (paging, top-N,
 /// a canonical stored order) carries <c>// arch:db-sort-ok</c> and its reason, on its line or the line above.
 /// </summary>
 internal static class RepositoryDisplaySortRule
 {
-    public const string DiagnosticId = "HUM0076";
+    public const string DiagnosticId = "HUM0079";
 
     private const string AllowMarker = "arch:db-sort-ok";
     private const string RepositoryInterfaceFullName = "Humans.Base.Interfaces.Repositories.IRepository";

@@ -35,7 +35,7 @@ public sealed class PleoEntriesToolTests
             Entry("t1", 100m, 2026, 6, 1, family: "WALLET"),
             Entry("t2", 50m, 2026, 6, 2, family: "WALLET"),
         ]);
-        _pleo.GetWalletBalanceAsync(default).ReturnsForAnyArgs(new PleoWalletBalance(118m, Clock.GetCurrentInstant()));
+        _pleo.GetWalletBalanceAsync().ReturnsForAnyArgs(new PleoWalletBalance(118m, Clock.GetCurrentInstant()));
         _holded.GetLedgerLinesAsync(PleoBooking.PleoTreasury, Arg.Any<CancellationToken>())
             .Returns([new HoldedLedgerLineInfo(7, 1, PleoBooking.PleoTreasury, Day(2026, 6, 1), "entry", "Sabadell", 100m, 0m)]);
         _holded.GetLedgerLinesAsync(PleoBooking.SabadellTreasury, Arg.Any<CancellationToken>())

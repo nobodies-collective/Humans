@@ -188,17 +188,17 @@ public class ProfileEmailsControllerGridTests
         ("AdminUnlink", (t, target, email) => t._controller.AdminUnlink(target, email)),
     ];
 
-    public static Xunit.TheoryData<string, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>> RefusedMutations()
+    public static TheoryData<string, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>> RefusedMutations()
     {
-        var cases = new Xunit.TheoryData<string, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>>();
+        var cases = new TheoryData<string, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>>();
         foreach (var (name, run) in Mutations)
             cases.Add(name, run);
         return cases;
     }
 
-    public static Xunit.TheoryData<string, bool, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>> FailedMutations()
+    public static TheoryData<string, bool, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>> FailedMutations()
     {
-        var cases = new Xunit.TheoryData<string, bool, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>>();
+        var cases = new TheoryData<string, bool, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>>>();
         foreach (var (name, run) in Mutations)
         {
             cases.Add(name, false, run);
@@ -208,7 +208,7 @@ public class ProfileEmailsControllerGridTests
     }
 
     [HumansTheory]
-    [Xunit.MemberData(nameof(RefusedMutations))]
+    [MemberData(nameof(RefusedMutations))]
     public async Task EmailMutation_RefusalLogsWarningWithReasonWithoutException(
         string action, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>> mutate)
     {
@@ -582,7 +582,7 @@ public class ProfileEmailsControllerGridTests
     }
 
     [HumansTheory]
-    [Xunit.MemberData(nameof(FailedMutations))]
+    [MemberData(nameof(FailedMutations))]
     public async Task EmailMutation_DependencyFailuresPropagateWithoutRefusalFeedback(
         string action, bool validation, Func<ProfileEmailsControllerGridTests, Guid, Guid, Task<IActionResult>> mutate)
     {
