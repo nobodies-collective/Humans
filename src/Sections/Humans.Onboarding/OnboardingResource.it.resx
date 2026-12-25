@@ -50,7 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>Il nome con cui tutti ti conosceranno.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continua</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>Non siamo riusciti a caricare il prossimo documento da firmare. Riprova tra poco o scrivici se il problema persiste.</value></data>
-  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Il tuo nome legale ci serve per i registri richiesti dalle autorità, per i documenti che firmi e in caso di emergenza. Non viene mostrato pubblicamente sul tuo profilo: possono vederlo solo il Consiglio, gli amministratori e le persone che ne hanno bisogno per il loro lavoro, come il team all'ingresso. Lo condividiamo solo dove serve, per esempio sul tuo biglietto. Claude (Anthropic) verifica automaticamente se sembra un nome reale.</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Per registri ufficiali ed emergenze. Non visibile pubblicamente.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Nome legale</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Due brevi passaggi prima di scegliere un turno.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Benvenuto — iniziamo dal tuo nome</value></data>

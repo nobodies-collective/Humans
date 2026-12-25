@@ -887,7 +887,7 @@
     <value>Cognome legale</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>Il tuo nome legale ci serve per i registri richiesti dalle autorità, per i documenti che firmi e in caso di emergenza. Non viene mostrato pubblicamente sul tuo profilo: possono vederlo solo il Consiglio, gli amministratori e le persone che ne hanno bisogno per il loro lavoro, come il team all'ingresso. Lo condividiamo solo dove serve, per esempio sul tuo biglietto. Claude (Anthropic) verifica automaticamente se sembra un nome reale.</value>
+    <value>Nome legale — Per registri ufficiali ed emergenze. Non visibile pubblicamente.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Leggi la nostra informativa sulla privacy</value>
@@ -1038,9 +1038,6 @@
   </data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve">
     <value>Per mantenere i registri di conformità legale</value>
-  </data>
-  <data name="Privacy_Use_LegalName" xml:space="preserve">
-    <value>Per conservare il tuo nome legale per i registri richiesti dalle autorità, per i documenti che firmi e in caso di emergenza. Non viene mostrato pubblicamente sul tuo profilo: possono vederlo solo il Consiglio, gli amministratori e le persone che ne hanno bisogno per il loro lavoro, come il team all'ingresso</value>
   </data>
   <data name="Privacy_Use_Connections" xml:space="preserve">
     <value>Per facilitare connessioni tra humans (in base alle tue impostazioni di visibilità)</value>
@@ -1345,7 +1342,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Per la contabilità dell'associazione (per i rimborsi spese: nome legale, burner name, IBAN, dettagli della spesa e ricevute; per le fatture dello Store: nome, codice fiscale, indirizzo e indirizzo email dell'acquirente)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Per la vendita e l'emissione dei biglietti (nome del titolare, indirizzo email e check-in)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Per le mailing list (indirizzo email e appartenenza alle liste, ad esempio titolare di biglietto o volontario di turno; non condiviso se hai rifiutato le email di marketing)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Per l'assistente di aiuto nell'app, solo quando lo usi (i tuoi messaggi, oltre al burner name, lingua, livello di adesione, ruoli, team e turni imminenti); e il tuo nome legale, per verificare che sembri un nome reale</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Per l'assistenza con l'IA e i controlli automatici</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Informativa sulla privacy</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Nome legale</value></data>
@@ -1409,7 +1406,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Il tuo account non ha un indirizzo email a cui inviare.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Questo campo è obbligatorio.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Inserisci al massimo {1} caratteri.</value></data>
-  <data name="Validation_NameTooShort" xml:space="preserve"><value>Inserisci almeno 2 lettere, non solo un'iniziale.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Inserisci almeno 2 lettere.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Inserisci un valore compreso tra {1} e {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Questo campo contiene caratteri non validi.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Inserisci un indirizzo email valido.</value></data>

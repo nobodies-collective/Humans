@@ -45,12 +45,4 @@
 }
 <partial name="_Table" model="table" />
 
-<p class="text-muted small mt-3">
-    Humans whose legal name matches the hold list or looks made up, cleared ones included. Rejected signups are left out. A mark is a hint:
-    real names can look unusual. "AI hint" comes from a weekly check by Claude Haiku and is the weakest. Nobody is
-    contacted and nothing changes unless a reviewer acts.
-    @if (!Model.HasStarted)
-    {
-        <text>The weekly check starts after an Admin runs the first one.</text>
-    }
-</p>
+<p class="text-muted small mt-3">A mark is only a hint. Nothing changes unless a reviewer acts.</p>

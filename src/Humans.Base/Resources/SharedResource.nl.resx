@@ -887,7 +887,7 @@
     <value>Officiële achternaam</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>We hebben je officiële naam nodig voor registraties die de overheid vereist, voor de documenten die je ondertekent en voor noodgevallen. Hij staat niet openbaar op je profiel: alleen het bestuur, beheerders en mensen die hem nodig hebben voor hun werk, zoals het team bij de ingang, kunnen hem zien. We geven hem alleen door waar dat nodig is, bijvoorbeeld op je ticket. Claude (Anthropic) controleert automatisch of het een echte naam lijkt.</value>
+    <value>Officiële naam — Voor officiële registraties en noodgevallen. Niet openbaar zichtbaar.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Lees ons privacybeleid</value>
@@ -1038,9 +1038,6 @@
   </data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve">
     <value>Om registraties bij te houden voor naleving van wet- en regelgeving</value>
-  </data>
-  <data name="Privacy_Use_LegalName" xml:space="preserve">
-    <value>Om je officiële naam te bewaren voor registraties die de overheid vereist, voor de documenten die je ondertekent en voor noodgevallen. Hij staat niet openbaar op je profiel: alleen het bestuur, beheerders en mensen die hem nodig hebben voor hun werk, zoals het team bij de ingang, kunnen hem zien</value>
   </data>
   <data name="Privacy_Use_Connections" xml:space="preserve">
     <value>Om contact tussen humans mogelijk te maken (op basis van je zichtbaarheidsinstellingen)</value>
@@ -1345,7 +1342,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Voor de boekhouding van de vereniging (voor terugbetalingen van declaraties: officiële naam, burnernaam, IBAN, declaratiegegevens en bonnen; voor winkelfacturen: naam, fiscaal identificatienummer, adres en e-mailadres van de koper)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Voor ticketverkoop en het uitgeven van tickets (naam van de tickethouder, e-mailadres en check-ins)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Voor mailinglijsten (e-mailadres en lijstlidmaatschap, zoals tickethouder of dienstvrijwilliger; wordt niet gedeeld als je je hebt afgemeld voor marketingmails)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Voor de hulpassistent in de app, alleen wanneer je deze gebruikt (je berichten plus je burnernaam, taal, lidmaatschapsniveau, rollen, teams en aankomende diensten); en je officiële naam, om te controleren of het een echte naam lijkt</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Voor AI-hulp en automatische controles</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Privacybeleid</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burnernaam</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Officiële voornaam</value></data>
@@ -1409,7 +1406,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Je account heeft geen e-mailadres om naar te sturen.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Dit veld is verplicht.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Voer maximaal {1} tekens in.</value></data>
-  <data name="Validation_NameTooShort" xml:space="preserve"><value>Voer minstens 2 letters in, niet alleen een initiaal.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Voer minstens 2 letters in.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Voer een waarde tussen {1} en {2} in.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Dit veld bevat ongeldige tekens.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Voer een geldig e-mailadres in.</value></data>

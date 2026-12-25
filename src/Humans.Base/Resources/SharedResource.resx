@@ -559,7 +559,7 @@
   <data name="CompleteSignup_BurnerNameHelp" xml:space="preserve"><value>This is the name everyone in Humans sees. Use whatever you go by in the community.</value></data>
   <data name="CompleteSignup_FirstNameLabel" xml:space="preserve"><value>Legal first name</value></data>
   <data name="CompleteSignup_LastNameLabel" xml:space="preserve"><value>Legal last name</value></data>
-  <data name="CompleteSignup_LegalNameNote" xml:space="preserve"><value>We need your legal name for records the authorities require, for the documents you sign, and in case of an emergency. It is not shown publicly on your profile: only the Board, admins and people who need it for their work, such as the gate team, can see it. We pass it on only where it is needed, for example on your ticket. Claude (Anthropic) checks automatically whether it looks like a real name.</value></data>
+  <data name="CompleteSignup_LegalNameNote" xml:space="preserve"><value>Legal name — For official records and emergencies. Not shown publicly.</value></data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve"><value>Read our privacy policy</value></data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve"><value>Enter your burner name and your legal first and last names.</value></data>
   <data name="CompleteSignup_Submit" xml:space="preserve"><value>Create account</value></data>
@@ -639,7 +639,6 @@
   <data name="Privacy_Use_Membership" xml:space="preserve"><value>To manage your membership and team participation</value></data>
   <data name="Privacy_Use_Communicate" xml:space="preserve"><value>To communicate with you about organizational activities</value></data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve"><value>To maintain legal compliance records</value></data>
-  <data name="Privacy_Use_LegalName" xml:space="preserve"><value>To keep your legal name for records the authorities require, for the documents you sign, and in case of an emergency. It is not shown publicly on your profile: only the Board, admins and people who need it for their work, such as the gate team, can see it</value></data>
   <data name="Privacy_Use_Connections" xml:space="preserve"><value>To facilitate connections between humans (based on your visibility settings)</value></data>
   <data name="Privacy_DataRetentionTitle" xml:space="preserve"><value>Data Retention</value></data>
   <data name="Privacy_DataRetentionIntro" xml:space="preserve"><value>We retain your data according to the following policies:</value></data>
@@ -869,7 +868,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>For the association's accounting (for expense reimbursements: legal name, burner name, IBAN, expense details and receipts; for Store invoices: buyer name, tax ID, address and email address)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>For ticket sales and issuing tickets (ticket holder name, email address and check-ins)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>For mailing lists (email address and list membership, such as ticket holder or shift volunteer; not shared if you have opted out of marketing emails)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>For the in-app help assistant, only when you use it (your messages plus your burner name, language, membership tier, roles, teams and upcoming shifts); and your legal name, to check that it looks like a real name</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>For AI help and automatic checks</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Privacy policy</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Legal First Name</value></data>
@@ -902,7 +901,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Your account has no email address to send to.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>This field is required.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Enter no more than {1} characters.</value></data>
-  <data name="Validation_NameTooShort" xml:space="preserve"><value>Enter at least 2 letters, not just an initial.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Enter at least 2 letters.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Enter a value between {1} and {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>This field contains invalid characters.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Enter a valid email address.</value></data>

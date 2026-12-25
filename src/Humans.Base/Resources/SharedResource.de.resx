@@ -887,7 +887,7 @@
     <value>Rechtlicher Nachname</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>Wir brauchen deinen rechtlichen Namen für Aufzeichnungen, die Behörden verlangen, für die Dokumente, die du unterschreibst, und für Notfälle. Er wird nicht öffentlich in deinem Profil angezeigt: Nur der Vorstand, Admins und Personen, die ihn für ihre Aufgabe brauchen, zum Beispiel das Team am Einlass, können ihn sehen. Wir geben ihn nur weiter, wo es nötig ist, zum Beispiel auf deinem Ticket. Claude (Anthropic) prüft automatisch, ob er wie ein echter Name aussieht.</value>
+    <value>Rechtlicher Name — Für offizielle Aufzeichnungen und Notfälle. Nicht öffentlich sichtbar.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Datenschutzerklärung lesen</value>
@@ -1038,9 +1038,6 @@
   </data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve">
     <value>Zur Führung gesetzlich vorgeschriebener Aufzeichnungen</value>
-  </data>
-  <data name="Privacy_Use_LegalName" xml:space="preserve">
-    <value>Um deinen rechtlichen Namen für Aufzeichnungen, die Behörden verlangen, für die Dokumente, die du unterschreibst, und für Notfälle aufzubewahren. Er wird nicht öffentlich in deinem Profil angezeigt: Nur der Vorstand, Admins und Personen, die ihn für ihre Aufgabe brauchen, zum Beispiel das Team am Einlass, können ihn sehen</value>
   </data>
   <data name="Privacy_Use_Connections" xml:space="preserve">
     <value>Um Verbindungen zwischen humans zu ermöglichen (basierend auf deinen Sichtbarkeitseinstellungen)</value>
@@ -1345,7 +1342,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Für die Buchhaltung des Vereins (bei Auslagenerstattungen: bürgerlicher Name, Burner Name, IBAN, Ausgabendetails und Belege; bei Store-Rechnungen: Name, Steuernummer, Adresse und E-Mail-Adresse der kaufenden Person)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Für Ticketverkauf und Ticketausstellung (Name der Ticketinhaber, E-Mail-Adresse und Check-ins)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Für Mailinglisten (E-Mail-Adresse und Listenzugehörigkeit, z. B. Ticketinhaber oder Schicht-Freiwillige; keine Weitergabe, wenn du Marketing-E-Mails abgelehnt hast)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Für den Hilfe-Assistenten in der App, nur wenn du ihn nutzt (deine Nachrichten sowie dein Burner Name, deine Sprache, Mitgliedsstufe, Rollen, Teams und kommende Schichten); außerdem dein bürgerlicher Name, um zu prüfen, ob er wie ein echter Name aussieht</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Für KI-Hilfe und automatische Prüfungen</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Datenschutzerklärung</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner Name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Bürgerlicher Vorname</value></data>
@@ -1409,7 +1406,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Dein Konto hat keine E-Mail-Adresse, an die gesendet werden kann.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Dieses Feld ist erforderlich.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Gib höchstens {1} Zeichen ein.</value></data>
-  <data name="Validation_NameTooShort" xml:space="preserve"><value>Gib mindestens 2 Buchstaben ein, nicht nur eine Initiale.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Gib mindestens 2 Buchstaben ein.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Gib einen Wert zwischen {1} und {2} ein.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Dieses Feld enthält ungültige Zeichen.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Gib eine gültige E-Mail-Adresse ein.</value></data>

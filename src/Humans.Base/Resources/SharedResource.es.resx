@@ -887,7 +887,7 @@
     <value>Apellidos legales</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>Necesitamos tu nombre legal para los registros que exigen las autoridades, para los documentos que firmas y por si hay una emergencia. No se muestra públicamente en tu perfil: solo pueden verlo la Junta, los administradores y las personas que lo necesitan para su trabajo, como el equipo de la puerta. Solo lo compartimos cuando hace falta, por ejemplo, en tu entrada. Claude (Anthropic) comprueba automáticamente si parece un nombre real.</value>
+    <value>Nombre legal — Para registros oficiales y emergencias. No se muestra públicamente.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Lee nuestra política de privacidad</value>
@@ -1038,9 +1038,6 @@
   </data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve">
     <value>Para mantener registros de cumplimiento legal</value>
-  </data>
-  <data name="Privacy_Use_LegalName" xml:space="preserve">
-    <value>Para conservar tu nombre legal en los registros que exigen las autoridades, en los documentos que firmas y por si hay una emergencia. No se muestra públicamente en tu perfil: solo pueden verlo la Junta, los administradores y las personas que lo necesitan para su trabajo, como el equipo de la puerta</value>
   </data>
   <data name="Privacy_Use_Connections" xml:space="preserve">
     <value>Para facilitar conexiones entre humans (según tu configuración de visibilidad)</value>
@@ -1345,7 +1342,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Para la contabilidad de la asociación (en reembolsos de gastos: nombre legal, burner name, IBAN, detalles del gasto y justificantes; en facturas de la Tienda: nombre, NIF, dirección y correo del comprador)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Para la venta y emisión de entradas (nombre del titular, dirección de correo y registros de entrada)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Para las listas de correo (dirección de correo y pertenencia a listas, como titular de entrada o voluntario de turnos; no se comparte si has rechazado los correos de marketing)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Para el asistente de ayuda de la aplicación, solo cuando lo usas (tus mensajes, además de tu burner name, idioma, nivel de membresía, roles, equipos y próximos turnos); y tu nombre legal, para comprobar que parece un nombre real</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Para ayuda con IA y comprobaciones automáticas</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Política de privacidad</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Nombre legal</value></data>
@@ -1409,7 +1406,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Tu cuenta no tiene ninguna dirección de correo a la que enviar.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Este campo es obligatorio.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Introduce como máximo {1} caracteres.</value></data>
-  <data name="Validation_NameTooShort" xml:space="preserve"><value>Escribe al menos 2 letras, no solo una inicial.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Escribe al menos 2 letras.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Introduce un valor entre {1} y {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Este campo contiene caracteres no válidos.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Introduce una dirección de correo electrónico válida.</value></data>
