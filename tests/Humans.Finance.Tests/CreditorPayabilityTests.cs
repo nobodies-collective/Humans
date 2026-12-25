@@ -123,6 +123,23 @@ public class CreditorPayabilityTests
     }
 
     [HumansFact]
+    public async Task Row_DriftedAccount_IsNotPayable()
+    {
+        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new HoldedCreditorContact { UserId = UserId, HoldedContactId = "c1", SupplierAccountNum = 41000004 },
+        ]);
+        var service = MakeService();
+
+        var (rows, _, _) = await service.ListCreditorAccountsAsync();
+        var result = await service.As(Caller, Guid.NewGuid()).GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m);
+
+        rows.Should().ContainSingle().Which.NotPayableReason.Should().Contain("linked to 41000004");
+        result.ErrorMessage.Should().Be(rows[0].NotPayableReason);
+        await _repo.DidNotReceiveWithAnyArgs().AddSepaPayoutAsync(default!, default!);
+    }
+
+    [HumansFact]
     public async Task Row_DuplicateDocuments_IsNotPayable()
     {
         _expenses.GetHoldedBookingsAsync(Arg.Any<CancellationToken>()).Returns([Booking("doc-a")]);

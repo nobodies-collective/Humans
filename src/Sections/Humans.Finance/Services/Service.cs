@@ -1194,6 +1194,8 @@ internal sealed class Service(
         {
             0 => $"{account} is not bound to a member — bind it first.",
             > 1 => $"{account} is bound to {row.Bindings.Count} members — unbind all but the one who owns it first.",
+            _ when row.Bindings[0].SupplierAccountNum is { } bound && bound != row.SupplierAccountNum =>
+                $"{account}: the member is linked to {bound}, but Holded's contact now carries this account — bind the right one first.",
             _ when row.HasDuplicateDocuments is null =>
                 $"{account}: the Holded purchase-document mirror has never synced, so duplicate documents cannot be ruled out — run Sync now on /Holded.",
             _ when row.HasDuplicateDocuments == true =>

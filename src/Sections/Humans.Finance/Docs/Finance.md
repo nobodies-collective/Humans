@@ -62,7 +62,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 ### SEPA payouts
 
 - **Finance-17.** A payout pays what the association owes a member, in full or in part, and never marks an expense report as paid.
-- **Finance-18.** A creditor account can be paid only when it is linked to exactly one member, money is owed on it, its linked contact has an IBAN, Holded shows no duplicate documents for that member, and no payout file from the last 90 days holds an unbooked transfer to it.
+- **Finance-18.** A creditor account can be paid only when it is linked to exactly one member, Holded still reports the account they were linked to, money is owed on it, its linked contact has an IBAN, Holded shows no duplicate documents for that member, and no payout file from the last 90 days holds an unbooked transfer to it.
 - **Finance-19.** One bad transfer refuses the whole file: an account that cannot be paid or is selected twice, an invalid IBAN, or an amount below €0.01, with more than two decimals, above what is owed, or above the per-transfer cap entered for that batch.
 - **Finance-20.** A payout goes to the IBAN on the member's linked Holded contact, read from Holded when the file is made; if that read fails or duplicates cannot be ruled out, no file is made.
 - **Finance-21.** Every file is kept exactly as sent, with who made it, when, and each transfer in it.
