@@ -2223,7 +2223,7 @@ internal sealed partial class TicketCheckoutService(
                         changed++;
                     }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Repairing resale offer {OfferId} failed; next run retries", offer.Id);
                 }
