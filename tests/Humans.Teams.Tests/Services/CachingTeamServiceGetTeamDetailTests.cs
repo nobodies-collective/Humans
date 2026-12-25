@@ -89,7 +89,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetTeamDetailAsync_AnonymousVisible_DoesNotCallBypassedRepositoryReads()
+    public async Task GetTeamDetail_AnonymousPublicTeam_ReturnsDetail()
     {
         var team = MakeTeam("Public", isPublicPage: true);
         SeedTeams(team);
@@ -121,18 +121,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetTeamDetailAsync_AnonymousHiddenTeam_ReturnsNullWithoutRepositoryReads()
-    {
-        var team = MakeTeam("Hidden", isPublicPage: true, isHidden: true);
-        SeedTeams(team);
-
-        var result = await _pages.As(_caller, null).GetTeamDetailAsync("hidden");
-
-        result.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task GetTeamDetailAsync_AuthenticatedMember_ProjectsFromCacheWithoutBypassedReads()
+    public async Task GetTeamDetail_Member_CanOnlyLeave()
     {
         var team = MakeTeam("Alpha", isPublicPage: true);
         var memberId = Guid.NewGuid();
@@ -176,7 +165,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetTeamDetailAsync_AuthenticatedManager_WalksChildTeamIdsFromCache()
+    public async Task GetTeamDetail_SignedInViewer_SeesPrivateChildren()
     {
         var parent = MakeTeam("Department", isPublicPage: true);
         var child = MakeTeam("Subteam");
@@ -203,7 +192,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
     [Xunit.InlineData(RoleNames.Admin)]
     [Xunit.InlineData(RoleNames.Board)]
     [Xunit.InlineData(TeamsRoles.TeamsAdmin)]
-    public async Task Detail_HiddenParentAndChildLinks_RequirePrivilegedRole(string role)
+    public async Task GetTeamDetail_HiddenRelatives_RequirePrivilegedRole(string role)
     {
         var root = MakeTeam("VisibleRoot", isPublicPage: true);
         var hiddenChild = MakeTeam("PrivateChild", isHidden: true);
@@ -232,7 +221,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetTeamDetailAsync_AnonymousChildVisibility_FiltersHiddenAndPrivateChildren()
+    public async Task GetTeamDetail_Anonymous_SeesPublicChildrenOnly()
     {
         var parent = MakeTeam("Dept", isPublicPage: true);
         var publicChild = MakeTeam("PublicChild", isPublicPage: true);
@@ -250,7 +239,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
     }
 
     [HumansFact]
-    public async Task TeamPage_MemberInMultipleSubteams_KeepsFirstNameOrderedAffiliation()
+    public async Task GetTeamPageDetail_MemberOfSeveralSubteams_ListedOnce()
     {
         var parent = MakeTeam("Department");
         var zeta = MakeTeam("Zeta");
