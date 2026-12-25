@@ -15,13 +15,13 @@ namespace Humans.Gate.Services.Demo;
 [InternalContract]
 internal interface IGateDemoWrites : IApplicationService
 {
-    Task<IReadOnlyList<GateScanEvent>> GetScansAsync(CancellationToken ct = default);
+    Task<IReadOnlySet<Guid>> GetScanIdsAsync(CancellationToken ct = default);
 
     /// <summary>A standing admit also marks the guest as attended, as at the gate.</summary>
     Task RecordAsync(GateScanEvent scan, Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>Undoes a standing admit and puts the guest back to ticketed; any other scan stays as it is.</summary>
-    Task UndoAsync(GateScanEvent scan, Guid eventSettingsId, Guid actorUserId, CancellationToken ct = default);
+    Task UndoAsync(Guid scanId, Guid eventSettingsId, Guid actorUserId, CancellationToken ct = default);
 }
 
 internal sealed class GateDemoWrites(
@@ -29,8 +29,8 @@ internal sealed class GateDemoWrites(
 {
     private const string UndoReason = "Demo world reset";
 
-    public Task<IReadOnlyList<GateScanEvent>> GetScansAsync(CancellationToken ct = default) =>
-        repository.GetScansSinceAsync(Instant.MinValue, ct);
+    public async Task<IReadOnlySet<Guid>> GetScanIdsAsync(CancellationToken ct = default) =>
+        (await repository.GetScansSinceAsync(Instant.MinValue, ct)).Select(s => s.Id).ToHashSet();
 
     public async Task RecordAsync(GateScanEvent scan, Guid eventSettingsId, CancellationToken ct = default)
     {
@@ -39,9 +39,9 @@ internal sealed class GateDemoWrites(
             await tickets.RecordParticipationAsync(guest, eventSettingsId, ParticipationStatus.Attended, scan.OccurredAt, ct);
     }
 
-    public async Task UndoAsync(GateScanEvent scan, Guid eventSettingsId, Guid actorUserId, CancellationToken ct = default)
+    public async Task UndoAsync(Guid scanId, Guid eventSettingsId, Guid actorUserId, CancellationToken ct = default)
     {
-        if (await repository.UndoAdmitAsync(scan.Id, clock.GetCurrentInstant(), actorUserId, UndoReason, ct) is not { } undone)
+        if (await repository.UndoAdmitAsync(scanId, clock.GetCurrentInstant(), actorUserId, UndoReason, ct) is not { } undone)
             return;
         await audit.LogAsync(GateAuditActions.GateAdmitUndone, nameof(GateScanEvent), undone.Id,
             $"Undid a gate admit ({undone.Verdict}): {UndoReason}", actorUserId,

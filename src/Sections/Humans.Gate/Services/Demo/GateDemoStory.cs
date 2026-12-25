@@ -31,7 +31,7 @@ internal sealed class GateDemoStory(
 
         var crowd = await world.MadeAsync(DemoCast.HumanKeyPrefix, ct);
         var issued = await tickets.GetIssuedTicketsForEventAsync(evt.Id, ct);
-        var scans = (await writes.GetScansAsync(ct)).Select(s => s.Id).ToHashSet();
+        var scans = await writes.GetScanIdsAsync(ct);
         var now = clock.GetCurrentInstant();
         foreach (var spec in Specs)
         {
@@ -56,11 +56,9 @@ internal sealed class GateDemoStory(
 
     public async Task RetireAsync(IDemoWorld world, CancellationToken ct)
     {
-        var scans = (await writes.GetScansAsync(ct)).ToDictionary(s => s.Id);
         foreach (var (key, id) in await world.MadeAsync(ScanKeyPrefix, ct))
         {
-            if (scans.GetValueOrDefault(id) is { IsLiveAdmit: true } admit)
-                await writes.UndoAsync(admit, Guid.ParseExact(key.AsSpan(ScanKeyPrefix.Length, 32), "N"), world.ActorUserId, ct);
+            await writes.UndoAsync(id, Guid.ParseExact(key.AsSpan(ScanKeyPrefix.Length, 32), "N"), world.ActorUserId, ct);
             await world.MarkRetiredAsync(key, ct);
         }
     }

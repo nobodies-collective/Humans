@@ -30,7 +30,7 @@ public sealed class GateDemoStoryTests
         var settings = Substitute.For<ISettingsService>();
         settings.GetActiveEventSettings().Returns(Event);
         var clock = new FakeClock(Now);
-        _gate.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new GateSettingsDto(Now, IsCutoffConfigured: true));
+        _gate.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new GateSettingsDto(Now, CutoffConfigured: true));
         _tickets.GetIssuedTicketsForEventAsync(Event.Id, Arg.Any<CancellationToken>()).Returns(
         [
             .. new[] { 1, 2, 3, 5, 7, 10, 11, 15, 20, 33, 40 }.Select(n => Ticket(_world.Human(n), _world.Human(n), $"Adult {n}")),
@@ -75,7 +75,7 @@ public sealed class GateDemoStoryTests
     public async Task Tell_NoTicketsNorEntryTime_SaysSo()
     {
         _tickets.GetIssuedTicketsForEventAsync(Event.Id, Arg.Any<CancellationToken>()).Returns([]);
-        _gate.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new GateSettingsDto(Instant.MinValue, IsCutoffConfigured: false));
+        _gate.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new GateSettingsDto(Instant.MinValue, CutoffConfigured: false));
 
         await _story.TellAsync(_world, CancellationToken.None);
 
