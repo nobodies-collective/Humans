@@ -91,7 +91,8 @@ internal sealed record GrantWithSendContext(
     string CodeString,
     string CampaignEmailSubject,
     string CampaignEmailBodyTemplate,
-    string? CampaignReplyToAddress);
+    string? CampaignReplyToAddress,
+    CampaignStatus CampaignStatus);
 
 /// <summary>Grant totals are aggregated in the service from <see cref="ICampaignRepository.GetCodeTrackingGrantRowsAsync"/>.</summary>
 internal sealed record CampaignCodeTrackingSummaryRow(

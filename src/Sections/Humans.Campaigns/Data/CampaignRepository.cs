@@ -121,7 +121,8 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
                 g.Code.Code,
                 g.Campaign.EmailSubject,
                 g.Campaign.EmailBodyTemplate,
-                g.Campaign.ReplyToAddress))
+                g.Campaign.ReplyToAddress,
+                g.Campaign.Status))
             .FirstOrDefaultAsync(ct), ct);
 
     public Task<Guid?> GetCampaignIdForGrantAsync(
