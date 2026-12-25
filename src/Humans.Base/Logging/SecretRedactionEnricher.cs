@@ -5,8 +5,8 @@ namespace Humans.Base.Logging;
 
 /// <summary>
 /// Serilog enricher that hides credentials in log event properties: passwords, secrets and calendar feed tokens.
-/// Email addresses and names stay readable on purpose: only Board and Admin read the logs, and finding a problem
-/// in production needs them.
+/// Personal data stays readable on purpose, in the server console too: finding a problem in production needs it, and
+/// whoever reads the logs, as Board, Admin or on the server, can already see that data in the system.
 /// </summary>
 public sealed class SecretRedactionEnricher : ILogEventEnricher
 {

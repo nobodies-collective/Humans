@@ -70,7 +70,7 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 
 - **Backdoor-21.** Through MCP a person is a burner name, an id, their public profile text and the contact details they show to all active members. Private contact details, emails, legal name, birthday, health and emergency contact never leave, for Admin either. There are two exceptions: the finance tools `holded_accounts`, `sepa_transfers` and `creditor_ledger` give the legal name Holded holds, and logs follow Backdoor-29.
 - **Backdoor-22.** The key API holds back the same, except where the work needs it: the reporter's email on an issue, the payee's name on an expense report, and for finance admins the names Holded holds, with a creditor's email, phone, address and tax code on their ledger. Logs follow Backdoor-29.
-- **Backdoor-29.** Board and Admin get the server logs as written, email addresses and names included, through the `logs` tool and the key API as on `/Debug/Logs`. Only passwords, secrets and calendar feed tokens are hidden.
+- **Backdoor-29.** Board and Admin get the server logs as written, personal data included, through the `logs` tool and the key API as on `/Debug/Logs`. Only passwords, secrets and calendar feed tokens are hidden.
 - **Backdoor-23.** A full IBAN never leaves, in no field, text or file name; only a masked one does.
 - **Backdoor-24.** Answers to a closed secret ballot leave without names or times.
 - **Backdoor-25.** The audit entry for a survey-answer or Store order-history export names the key’s owner.
