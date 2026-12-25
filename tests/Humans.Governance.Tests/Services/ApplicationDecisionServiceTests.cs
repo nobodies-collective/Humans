@@ -1862,8 +1862,12 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         static BoardVote VoteBy(Guid voterId, MemberApplication on, VoteChoice vote, int hour) => new()
         {
-            Id = Guid.NewGuid(), ApplicationId = on.Id, BoardMemberUserId = voterId, Vote = vote,
-            Note = "About the applicant", VotedAt = Instant.FromUtc(2026, 10, 2, hour, 0),
+            Id = Guid.NewGuid(),
+            ApplicationId = on.Id,
+            BoardMemberUserId = voterId,
+            Vote = vote,
+            Note = "About the applicant",
+            VotedAt = Instant.FromUtc(2026, 10, 2, hour, 0),
         };
     }
 

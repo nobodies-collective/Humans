@@ -357,10 +357,17 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
         static TicketTransferRequest Transfer(Guid senderId, Guid receiverId) => new()
         {
-            Id = Guid.NewGuid(), OriginalTicketAttendeeId = Guid.NewGuid(), SenderUserId = senderId, ReceiverUserId = receiverId,
-            ReceiverLegalName = "Nova Receiver", ReceiverEmail = "nova@example.org", SenderReason = "I broke my leg",
-            Status = TicketTransferStatus.Approved, AdminNotes = "Called them both",
-            RequestedAt = Instant.FromUtc(2026, 3, 1, 10, 0), DecidedAt = Instant.FromUtc(2026, 3, 2, 10, 0),
+            Id = Guid.NewGuid(),
+            OriginalTicketAttendeeId = Guid.NewGuid(),
+            SenderUserId = senderId,
+            ReceiverUserId = receiverId,
+            ReceiverLegalName = "Nova Receiver",
+            ReceiverEmail = "nova@example.org",
+            SenderReason = "I broke my leg",
+            Status = TicketTransferStatus.Approved,
+            AdminNotes = "Called them both",
+            RequestedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
+            DecidedAt = Instant.FromUtc(2026, 3, 2, 10, 0),
         };
     }
 
