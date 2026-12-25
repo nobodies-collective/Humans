@@ -465,7 +465,7 @@ internal sealed partial class TicketCheckoutService(
                 $"{order.PlatformKey} opened platform order {session.PlatformOrderId}", null, ct);
             return new StartCheckoutResult(order.Id, session.PaymentUrl, null);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Ticketing platform {Platform} refused order {OrderId}", order.PlatformKey, order.Id);
             order.State = TicketCheckoutOrderState.Failed;
@@ -542,7 +542,7 @@ internal sealed partial class TicketCheckoutService(
                 if (await RecoverAsync(order, ct))
                     changed++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogWarning(ex, "Reconcile of order {OrderId} failed; next run retries", order.Id);
             }
@@ -554,7 +554,7 @@ internal sealed partial class TicketCheckoutService(
                 if (await repository.GetOrderAsync(orderId, ct) is { } paid && await RecoverAsync(paid, ct))
                     changed++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogWarning(ex, "Refund settlement of order {OrderId} failed; next run retries", orderId);
             }
@@ -578,7 +578,7 @@ internal sealed partial class TicketCheckoutService(
                     // A dispute won while its webhook went missing must not keep reminding.
                     await RecoverAsync(order, ct);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Chargeback order {OrderId} could not be re-read; reminding from what Humans holds", order.Id);
                 }
@@ -782,7 +782,7 @@ internal sealed partial class TicketCheckoutService(
             await platform.CancelAsync(order.PlatformOrderId!, ct);
             return true;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "Closing order {OrderId} at {Platform} failed", order.Id, order.PlatformKey);
             return false;
@@ -838,7 +838,7 @@ internal sealed partial class TicketCheckoutService(
         {
             return await platform.RefundAsync(new RefundRequest(refund.Id, order.PlatformOrderId!, refund.AmountMinor, refund.Reason), ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "State of refund {RefundId} could not be read from {Platform}", refund.Id, order.PlatformKey);
             return null;
@@ -921,7 +921,7 @@ internal sealed partial class TicketCheckoutService(
             result = await platform.RefundAsync(
                 new RefundRequest(refund.Id, order.PlatformOrderId!, amountMinor, refund.Reason), ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             // A timeout leaves the outcome unknown and the money may have gone: the status read settles it.
             logger.LogError(ex, "Refund {RefundId} of order {OrderId} threw in {Platform}", refund.Id, order.Id, order.PlatformKey);
@@ -1089,7 +1089,7 @@ internal sealed partial class TicketCheckoutService(
             {
                 await platform.EraseEventPersonalDataAsync(ticketing.PlatformEventRef, ct);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogWarning(ex, "{Platform} could not erase event {SettingsId}'s personal data; the next run retries",
                     platform.Key, ticketing.Id);
@@ -2053,7 +2053,7 @@ internal sealed partial class TicketCheckoutService(
                         && await repository.GetOrderAsync(old.OrderId, ct) is { } holderOrder)
                         await RecoverAsync(holderOrder, ct);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Resale refund for offer {OfferId} waits: its orders could not be read from the platform", offer.Id);
                     waiting++;
@@ -2074,7 +2074,7 @@ internal sealed partial class TicketCheckoutService(
                         startedMinor += offer.RefundOwedMinor;
                     }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Resale refund for offer {OfferId} failed; the next batch retries", offer.Id);
                 }
@@ -2162,7 +2162,7 @@ internal sealed partial class TicketCheckoutService(
                         is not { State: RefundState.Pending, PlatformRefundId: null })
                         repaired++;
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Resending refund {RefundId} failed; next run retries", unsent.Id);
                 }
@@ -2761,7 +2761,7 @@ internal sealed partial class TicketCheckoutService(
                     if (await CancelOrderAsync(ticketing, order, state, ct))
                         changed++;
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Cancelling order {OrderId} of cancelled event {TicketingSettingsId} failed; next run retries",
                         order.Id, ticketing.Id);
