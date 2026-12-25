@@ -23,6 +23,8 @@ internal static class PeopleScenes
     public static readonly IReadOnlyList<Character> Everybody =
         [.. NamedPeople.All.Select((person, i) => person with { Number = i }), .. Crowd.All];
 
+    private static readonly Dictionary<string, Character> ByRole = Everybody.ToDictionary(p => p.Role, StringComparer.Ordinal);
+
     public static readonly IReadOnlyList<Scene> All =
     [
         .. Everybody.Select((person, i) => new Scene(person.Joined, "People join", world => JoinAsync(world, person))
@@ -86,6 +88,8 @@ internal static class PeopleScenes
         new(-72, "Somebody else asks to be forgotten", world => LeaveAsync(world, NamedPeople.LeavingToo)),
     ];
 
+    public static Character Of(string role) => ByRole[role];
+
     /// <summary>Signs every required document this person hasn't signed yet, and lets the hourly sync see it.</summary>
     public static async Task SignAsync(World world, Person person)
     {
@@ -96,7 +100,7 @@ internal static class PeopleScenes
             {
                 var signed = await services.GetRequiredService<IConsentSubmission>()
                     .SubmitConsentAsync(person.Id, version, explicitConsent: true, "203.0.113.7", Phone);
-                Require(signed.Success, person, $"could not sign: {signed.ErrorKey}");
+                World.Require(signed.Success, $"{person.Name} could not sign: {signed.ErrorKey}.");
                 await services.GetRequiredService<IOnboardingIntake>().ConsentSignedAsync(person.Id);
             }
         });
@@ -129,7 +133,7 @@ internal static class PeopleScenes
             var saved = await services.GetRequiredService<IProfileEditorService>().SaveProfileAsync(
                 person.Id, Profiles.Of(who, world.Today, world.LastGate),
                 contactFields: Profiles.Contacts(who), languages: Profiles.Languages(who));
-            Require(saved.Succeeded, person, $"could not save their profile: {saved.ErrorKey}");
+            World.Require(saved.Succeeded, $"{person.Name} could not save their profile: {saved.ErrorKey}.");
             await services.GetRequiredService<IOnboardingIntake>().ProfileSavedAsync(person.Id);
         });
 
@@ -156,23 +160,18 @@ internal static class PeopleScenes
             ("RoleName", name), ("Notes", notes ?? ""));
     }
 
-    /// <summary>Clears everybody waiting, except whoever was asked a question.</summary>
+    /// <summary>Clears everybody waiting, except whoever was asked a question or has signed nothing yet.</summary>
     private static Task ReviewAsync(World world) => world.AsAsync(world.Cast[NamedPeople.ConsentAdmin], async services =>
     {
         var queue = services.GetRequiredService<IConsentReviewQueueService>();
-        var asked = world.Cast.Find(NamedPeople.Flagged)?.Id;
-        await queue.BulkClearAsync([.. world.Cast.People.Select(p => p.Id).Where(id => id != asked)]);
+        await queue.BulkClearAsync([.. Everybody
+            .Where(p => p.Role is not NamedPeople.Flagged && p.Standing is Standing.Active or Standing.OldVersion)
+            .Select(p => world.Cast.Find(p.Role)?.Id).OfType<Guid>()]);
     });
 
     private static Task LeaveAsync(World world, string role) => world.AsAsync(world.Cast[role], async services =>
     {
         var asked = await services.GetRequiredService<IAccountDeletionService>().RequestDeletionAsync(world.Cast[role].Id);
-        Require(asked.Success, world.Cast[role], $"could not ask for deletion: {asked.ErrorKey}");
+        World.Require(asked.Success, $"{world.Cast[role].Name} could not ask for deletion: {asked.ErrorKey}.");
     });
-
-    private static void Require(bool succeeded, Person person, string failure)
-    {
-        if (!succeeded)
-            throw new InvalidOperationException($"{person.Name} {failure}.");
-    }
 }

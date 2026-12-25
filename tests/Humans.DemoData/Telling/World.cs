@@ -49,6 +49,13 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
     /// <summary>A <paramref name="day"/> counted from the gate opening: negative is before.</summary>
     public Instant At(int day, LocalTime time) => Gate.PlusDays(day).At(time).InZoneLeniently(Zone).ToInstant();
 
+    /// <summary>Stops the story when the app refused something it should have done.</summary>
+    public static void Require(bool succeeded, string refusal)
+    {
+        if (!succeeded)
+            throw new InvalidOperationException(refusal);
+    }
+
     /// <summary>A browser this person is signed in on. The story keeps it, so they sign in once.</summary>
     public async Task<Browser> BrowseAsync(Person person)
     {
