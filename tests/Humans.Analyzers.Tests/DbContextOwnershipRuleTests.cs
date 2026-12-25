@@ -330,6 +330,12 @@ public class DbContextOwnershipRuleTests
     public async Task SectionClass_TakesAnyContextOrFactory_Fires(string type) =>
         (await CountInSectionAsync(type)).Should().Be(1);
 
+    [HumansTheory]
+    [Xunit.InlineData("internal static class S { public static T Echo<T>(T value) where T : System.IComparable<T> => value; }")]
+    [Xunit.InlineData("internal interface INode<T> where T : INode<T> { } internal sealed class S<T> where T : INode<T> { public T Node = default!; }")]
+    public async Task SelfReferencingConstraint_NoContext_IsSilent(string type) =>
+        (await CountInSectionAsync(type)).Should().Be(0);
+
     [HumansFact]
     public async Task SectionDataLayer_BareDbContext_IsSilent() =>
         (await CountInSectionAsync("internal sealed class Interceptor { public void Saving(DbContext db) { } }", "Humans.Sample.Data"))

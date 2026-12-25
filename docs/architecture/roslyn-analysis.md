@@ -344,7 +344,7 @@ analyzer.
 - `DisplaySortInControllersRule` — replaced by analyzer `HUM0076`, which also sees query syntax and `.Order()`.
 - `ServiceBoundaryArchitectureTests` (`tests/Humans.Web.Tests/Architecture/ServiceBoundaryArchitectureTests.cs`) — boundary scans (marker-attribute presence for services and for repositories, and the entity-read-return ratchet; the Users/Profiles single-section pin went with the merge, and the former repository-injection scans across Web and Application shipped as analyzers). All shaped as reflection/marker tests or baselined ratchets. Stay as tests.
 - `ApplicationServicesTakeNoDbContextRule` — duplicated `HUM0009`, which now has a test for each shape it caught.
-- `ApplicationServicesTakeNoMemoryCacheRule` — replaced by analyzer `HUM0077`. It keys on the service markers, so it also covers the nested namespaces (`Services/Checkout`, `Services/Preload`) the test skipped.
+- `ApplicationServicesTakeNoMemoryCacheRule` — replaced by analyzer `HUM0077`. It adds the service markers to the test's `.Services` scope, so a service in a nested namespace (`Services/Checkout`) is covered too.
 - The per-section `*ArchitectureTests.cs` files (in the section's own test project, under `Architecture/` or at its root) — each pins namespace location, ctor shape, no-DbContext-injection, and "owned entities have no cross-domain navs" using reflection on the loaded assemblies. Marker/existence + reflection shape. Stay as tests.
 
 Cited reference for the policy: `docs/architecture/code-analysis.md`

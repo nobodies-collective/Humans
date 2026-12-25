@@ -9,6 +9,10 @@ namespace Humans.Analyzers.Internal.Rules;
 /// HUM0077 — a service caches through its section's caching decorator or not at all; it never holds
 /// <c>IMemoryCache</c>.
 /// </summary>
+/// <remarks>
+/// A service is a class with a role marker, or any class directly in a section's <c>.Services</c> namespace, so a cache can't
+/// move to an unmarked helper beside the service. State that is not a read cache belongs in <c>Services/Stores/</c>.
+/// </remarks>
 internal static class ServiceMemoryCacheRule
 {
     public const string DiagnosticId = "HUM0077";
@@ -18,7 +22,8 @@ internal static class ServiceMemoryCacheRule
     /// <summary>Reviewed exceptions, debt being retired: the list only shrinks.</summary>
     private static readonly ImmutableHashSet<string> Allowed = ImmutableHashSet.Create(
         StringComparer.Ordinal,
-        // A short-lived send limit, not a read cache.
+        // Short-lived send limits and single-use tokens, not read caches.
+        "Humans.Auth.Services.SignInLinkRateLimiter",
         "Humans.Camps.Services.CampContactService",
         // Documents fetched from GitHub: neither service owns a table a decorator could mirror.
         "Humans.Consent.Services.LegalDocumentService",
@@ -45,8 +50,8 @@ internal static class ServiceMemoryCacheRule
                 markers.Add(marker);
         }
 
-        var services = markers.ToImmutable();
-        context.RegisterSymbolAction(ctx => Analyze(ctx, memoryCache, services), SymbolKind.NamedType);
+        var roles = markers.ToImmutable();
+        context.RegisterSymbolAction(ctx => Analyze(ctx, memoryCache, roles), SymbolKind.NamedType);
     }
 
     private static void Analyze(
@@ -54,7 +59,9 @@ internal static class ServiceMemoryCacheRule
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (type.TypeKind != TypeKind.Class
-            || !type.AllInterfaces.Any(i => markers.Contains(i, SymbolEqualityComparer.Default))
+            || !(type.AllInterfaces.Any(i => markers.Contains(i, SymbolEqualityComparer.Default))
+                || (string.Equals(type.ContainingNamespace?.Name, "Services", StringComparison.Ordinal)
+                    && AssemblyScope.IsSection(type.ContainingAssembly)))
             || Allowed.Contains(type.ToDisplayString()))
             return;
 

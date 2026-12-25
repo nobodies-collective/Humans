@@ -15,17 +15,20 @@ public class ServiceMemoryCacheRuleTests
         {
             public interface IApplicationService { }
             public interface IOrchestrator { }
+            public interface ISection { }
         }
 
         """;
 
-    private static async Task<int> CountAsync(string type, string ns = "Humans.Sample.Services")
+    private static async Task<int> CountAsync(string type, string ns = "Humans.Sample.Services", bool inSection = true)
     {
+        var entryPoint = inSection ? "namespace Humans.Sample { public class Section : Humans.Base.Interfaces.ISection { } }" : "";
         var source = $$"""
             using Humans.Base.Interfaces;
             using Microsoft.Extensions.Caching.Memory;
 
             {{Stubs}}
+            {{entryPoint}}
             namespace {{ns}}
             {
                 public interface ISampleService : IApplicationService { }
@@ -52,11 +55,23 @@ public class ServiceMemoryCacheRuleTests
         (await CountAsync("public class S(IMemoryCache cache) : ISampleService { public object C => cache; }", "Humans.Sample.Services.Stores"))
             .Should().Be(1);
 
-    [HumansTheory]
-    [Xunit.InlineData("public class S : ISampleService { }")]
-    [Xunit.InlineData("public class Throttle(IMemoryCache cache) { public object C => cache; }")]
-    public async Task Type_NotAServiceHoldingACache_IsClean(string type) =>
-        (await CountAsync(type)).Should().Be(0);
+    [HumansFact]
+    public async Task UnmarkedClass_BesideServices_IsReported() =>
+        (await CountAsync("public class Helper(IMemoryCache cache) { public object C => cache; }")).Should().Be(1);
+
+    [HumansFact]
+    public async Task UnmarkedClass_OutsideSections_IsClean() =>
+        (await CountAsync("public class Throttle(IMemoryCache cache) { public object C => cache; }", inSection: false))
+            .Should().Be(0);
+
+    [HumansFact]
+    public async Task UnmarkedClass_InStores_IsClean() =>
+        (await CountAsync("public class Throttle(IMemoryCache cache) { public object C => cache; }", "Humans.Sample.Services.Stores"))
+            .Should().Be(0);
+
+    [HumansFact]
+    public async Task Service_WithoutMemoryCache_IsClean() =>
+        (await CountAsync("public class S : ISampleService { }")).Should().Be(0);
 
     [HumansFact]
     public async Task ReviewedException_HoldsMemoryCache_IsClean() =>
