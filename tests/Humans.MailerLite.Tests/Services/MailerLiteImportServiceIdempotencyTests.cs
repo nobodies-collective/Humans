@@ -26,7 +26,6 @@ public class MailerLiteImportServiceIdempotencyTests
     public async Task ApplyAsync_RunTwice_AddsNoRowEntries()
     {
         var harness = new IdempotencyHarness();
-        var actorUserId = TestCaller.AdminId;
 
         // Pass 1 – subscriber exists, no human user yet.
         var plan1 = await harness.Service.BuildPlanAsync();
@@ -47,7 +46,7 @@ public class MailerLiteImportServiceIdempotencyTests
         harness.Audit.SummaryCount.Should().Be(2);
         await harness.Audit.Mock.Received(2).LogAsync(
             MailerLiteAuditActions.MailerLiteReconciliationCompleted, "MailerLite", Arg.Any<Guid>(),
-            Arg.Any<string>(), actorUserId: actorUserId);
+            Arg.Any<string>());
     }
 }
 
