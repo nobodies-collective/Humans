@@ -225,7 +225,7 @@ themes:
     detect: "jb inspectcode Humans.slnx --severity=WARNING -f=Sarif -o=insp.sarif; jq -r '.runs[].results[] | select(.level==\"warning\") | .ruleId' insp.sarif | grep -vc '^SLOP'"
     review: light
     last_swept: 2026-12-25
-    remaining: 442
+    remaining: 441
     notes: >-
       Not in the build, so agents never see them. Tooling, traps and per-PR
       counts on the issue. AccessToDisposedClosure is off under tests/ only
