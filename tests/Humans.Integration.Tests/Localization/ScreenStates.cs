@@ -124,7 +124,7 @@ internal sealed partial record ScreenStates(
         {
             var (id, result) = await votes.CreateDraftAsync(new AssemblyVoteDraft(
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = title }, notes, "en", null,
-                AssemblyVoteKind.YesNo, RequiredMajority.Simple, IndicativeAudience.None, BallotDisclosure.BoardOnly,
+                AssemblyVoteKind.YesNo, RequiredMajority.Simple, IndicativeAudience.None,
                 null, draft.StartsAt + Duration.FromHours(3), [], assembly, order), adminId, null, CancellationToken.None);
             return id ?? throw new InvalidOperationException($"The motion {title} was refused: {result}.");
         }

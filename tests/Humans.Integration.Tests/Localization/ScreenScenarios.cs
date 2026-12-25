@@ -161,7 +161,7 @@ internal sealed record ScreenScenarios(
         var title = new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Screen motion" };
         var motion = await votes.CreateDraftAsync(new AssemblyVoteDraft(
             title, notes, "en", null, AssemblyVoteKind.YesNo, RequiredMajority.Simple,
-            IndicativeAudience.None, BallotDisclosure.BoardOnly, null, starts + Duration.FromHours(3),
+            IndicativeAudience.None, null, starts + Duration.FromHours(3),
             [], assembly, 1), fixture.People["admin"], null, CancellationToken.None);
         var session = await sp.GetRequiredService<IDiditService>().StartAsync(
             new DiditSessionRequest(fixture.People["volunteer"], "Screen", "Visitor", new Uri("http://127.0.0.1/"), "en"));

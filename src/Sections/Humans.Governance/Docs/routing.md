@@ -18,7 +18,7 @@ Who may use them: [authorization](authorization.md). A page a person may not kno
 | `/Governance/Applications` | Your own applications |
 | `/Governance/Applications/Create`, `/Details/{id}` | The form; one of your applications |
 | `/Governance/Votes`, `/Votes/{voteId}` | Every vote; one vote with its text and turnout |
-| `/Governance/Votes/{voteId}/Results`, `/Results.csv` | One vote's stored result |
+| `/Governance/Votes/{voteId}/Results`, `/Results.csv` | One vote's stored result: an agenda item goes to its assembly's results page |
 | `/Governance/Assembly/{id}` | The agenda |
 | `/Governance/Assembly/{id}/Vote`, `/Vote/{voteId}`, `/Vote/Summary` | Voting item by item; "Your votes" |
 | `/Governance/Assembly/{id}/Results` | The results of the whole assembly |
