@@ -55,7 +55,7 @@ builder.Host.UseSerilog((_, services, logConfig) =>
         .ReadFrom.Configuration(builder.Configuration)
         .Enrich.FromLogContext()
         .Enrich.WithProperty("Application", "Humans.Web")
-        .Enrich.With<PiiRedactionEnricher>()
+        .Enrich.With<SecretRedactionEnricher>()
         .Enrich.With<CurrentUserEnricher>()
         .WriteTo.Console()
         .WriteTo.Sink(services.GetRequiredService<InMemoryLogSink>(), LogEventLevel.Warning);

@@ -77,6 +77,15 @@ public class LogsToolTests
         rows.Select(r => r.Message).Should().BeEquivalentTo("Sync failed for \"Kitchen\"", "Sync failed for \"Gate\"");
     }
 
+    /// <summary>Backdoor-29.</summary>
+    [HumansFact]
+    public void List_SearchForAddress_FindsItWhole()
+    {
+        Emit(LogEventLevel.Error, "Mail bounced", 0, new InvalidOperationException("No mailbox nova@example.org"));
+
+        new LogsTool(_sink).List(search: "nova@example.org").Groups.Single().Error.Should().Contain("nova@example.org");
+    }
+
     private void Emit(LogEventLevel level, string template, int second, Exception? error = null) =>
         _sink.Emit(new LogEvent(DateTimeOffset.UtcNow.AddSeconds(second), level, error,
             new MessageTemplateParser().Parse(template),
