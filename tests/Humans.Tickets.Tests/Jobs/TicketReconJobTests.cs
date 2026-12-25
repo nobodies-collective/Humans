@@ -5,6 +5,7 @@ using Humans.Tickets.Contracts;
 using Humans.Tickets.Domain.Checkout;
 using Humans.Tickets.Jobs;
 using Humans.Tickets.Services.Checkout;
+using Humans.Tickets.Services.Demo;
 using Humans.Tickets.Tests.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
@@ -72,6 +73,24 @@ public sealed class TicketReconJobTests
         mail.HtmlBody.Should().Contain("boxoffice payments and payouts: 1 movement(s) differ: fee differs from Humans&#39; 1")
             .And.Contain("pretix orders: could not be checked: boom")
             .And.Contain("/Tickets/Admin/Sales/Recon?from=2026-12-01&amp;to=2027-01-09");
+    }
+
+    [HumansFact]
+    public async Task ExecuteAsync_DemoPlatform_IsLeftOut()
+    {
+        _checkout.ListTicketingSettingsAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new TicketingSettings { PlatformKey = "boxoffice", CreatedAt = Opened },
+            new TicketingSettings { PlatformKey = DemoTicketingPlatform.PlatformKey, CreatedAt = Opened - Duration.FromDays(30) },
+        ]);
+        _recon.GetPlatformsInUseAsync(Arg.Any<CancellationToken>()).Returns(["boxoffice", DemoTicketingPlatform.PlatformKey]);
+        _recon.ReconcilePlatformAsync(DemoTicketingPlatform.PlatformKey, Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
+            .Throws(new InvalidOperationException("boom"));
+
+        await Job().ExecuteAsync();
+
+        _sent.Should().BeEmpty();
+        await _recon.Received(1).ReconcilePlatformAsync("boxoffice", Opened, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

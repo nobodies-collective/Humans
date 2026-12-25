@@ -19,7 +19,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
-using NodaTime.Testing;
 using NSubstitute;
 
 namespace Humans.Tickets.Tests.Services.Demo;
@@ -38,8 +37,7 @@ public sealed class TicketsDemoStoryTests : CheckoutServiceFixture
         _repo.Settings.Clear();
         _world = new FakeWorld(_adminId);
         _world.Made[$"grants:program:{_event.Id:N}"] = _program;
-        foreach (var number in Enumerable.Range(1, DemoCast.Size))
-            _world.Made[DemoCast.HumanKey(number)] = CastMember(number);
+        MakeCast();
         _grants.GetActiveGrantsAsync(_world.Made[DemoCast.HumanKey(11)], Arg.Any<CancellationToken>())
             .Returns([new ActiveGrantInfo(_program, _event.Id, Now)]);
         _email.SendAsync(Arg.Do<EmailMessage>(_sent.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
@@ -60,9 +58,15 @@ public sealed class TicketsDemoStoryTests : CheckoutServiceFixture
             new DemoCheckout(clock, checkout, delivery), _demoPlatform, _participations, _tickets, _settings, _users, email, _clock);
     }
 
+    private void MakeCast()
+    {
+        foreach (var number in Enumerable.Range(1, DemoCast.Size))
+            _world.Made[DemoCast.HumanKey(number)] = CastMember(number);
+    }
+
     private Guid CastMember(int number)
     {
-        var address = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"demo-1-{number:D3}@localhost");
+        var address = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"demo-{_world.Generation}-{number:D3}@localhost");
         var id = Human(address, $"Demo{number}", "Cast");
         var user = new User { Id = id, BurnerName = $"Demo {number}", FirstName = $"Demo{number}", LastName = "Cast" };
         _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(
@@ -200,6 +204,8 @@ public sealed class TicketsDemoStoryTests : CheckoutServiceFixture
         var first = _repo.Orders.Count;
         _world.LeftBehind.Clear();
         _world.Made.Keys.Where(k => k.StartsWith("tickets:", StringComparison.Ordinal)).ToList().ForEach(k => _world.Made.Remove(k));
+        _world.Generation = 2;
+        MakeCast();
 
         await _story.TellAsync(_world, CancellationToken.None);
 
@@ -274,17 +280,17 @@ public sealed class TicketsDemoStoryTests : CheckoutServiceFixture
     /// <summary>What the story made, without the ids and barcodes that differ between databases.</summary>
     private List<string> Shape() =>
     [
-        .. _repo.Settings.Select(s => $"settings {s.Mode} {s.CancelledAt}"),
+        .. _repo.Settings.Select(s => $"settings {s.Mode} {(s.CancelledAt is null ? "on" : "cancelled")}"),
         .. _repo.Orders.OrderBy(o => o.CreatedAt).ThenBy(o => o.BuyerName, StringComparer.Ordinal)
             .Select(o => $"order {o.BuyerName} {o.State} {o.TotalMinor} {o.RefundedMinor} {string.Join(',', _repo.Events.Where(e => e.OrderId == o.Id).Select(e => e.Kind).Order())}"),
         .. _repo.Tickets.Select(t => $"ticket {t.HolderName} {t.Kind} {t.State}").Order(StringComparer.Ordinal),
         .. _repo.Refunds.Select(r => $"refund {r.Refund.AmountMinor} {r.Refund.State}").Order(StringComparer.Ordinal),
-        .. _repo.Offers.Select(o => $"offer {o.OfferedAt} {o.State}").Order(StringComparer.Ordinal),
+        .. _repo.Offers.Select(o => $"offer {o.OfferedAt.ToUnixTimeSeconds()} {o.State}").Order(StringComparer.Ordinal),
         .. _repo.CompanionRequests.Select(r => $"companion {r.State}").Order(StringComparer.Ordinal),
     ];
 
     private List<string> Snapshot() =>
-        [.. Shape(), .. _repo.Orders.Select(o => $"{o.Id} {o.UpdatedAt}"), .. _repo.Events.Select(e => $"{e.Id}"), .. _world.Made.Select(p => $"{p.Key} {p.Value}")];
+        [.. Shape(), .. _repo.Orders.Select(o => $"{o.Id} {o.UpdatedAt.ToUnixTimeTicks()}"), .. _repo.Events.Select(e => $"{e.Id}"), .. _world.Made.Select(p => $"{p.Key} {p.Value}")];
 
     /// <summary>The demo ledger, kept in memory: a cut-off row stays planned, as in the real one.</summary>
     private sealed class FakeWorld(Guid actor) : IDemoWorld
@@ -300,7 +306,7 @@ public sealed class TicketsDemoStoryTests : CheckoutServiceFixture
         /// <summary>Every new row is cut off once, after it was made and before the ledger knew.</summary>
         public bool CutOffOnce { get; set; }
 
-        public int Generation => 1;
+        public int Generation { get; set; } = 1;
 
         public Guid ActorUserId => actor;
 

@@ -78,7 +78,7 @@ internal sealed class TicketsDemoStory(
                         return userId;
                     }, ct);
 
-        await SellOtherEventsAsync(world, crowd, program, ct);
+        await SellOtherEventsAsync(world, crowd, evt.Id, program, ct);
     }
 
     private Uri BaseUri => new(emailSettings.Value.BaseUrl);
@@ -158,7 +158,7 @@ internal sealed class TicketsDemoStory(
 
     /// <summary>The ways of selling the active event does not show: closed, resale only, cancelled and invited only.</summary>
     private async Task SellOtherEventsAsync(
-        IDemoWorld world, IReadOnlyDictionary<string, Guid> crowd, Guid? program, CancellationToken ct)
+        IDemoWorld world, IReadOnlyDictionary<string, Guid> crowd, Guid activeEventId, Guid? program, CancellationToken ct)
     {
         var events = await world.MadeAsync(EventPrefix, ct);
         foreach (var (slug, mode, buyer) in new[]
@@ -170,6 +170,8 @@ internal sealed class TicketsDemoStory(
                  })
         {
             if (!events.TryGetValue($"{EventPrefix}{slug}", out var eventId)
+                // A tester may have switched to one of them; its sales are then told above.
+                || eventId == activeEventId
                 || await settings.GetEventSettingsByIdAsync(eventId, ct) is not { } evt
                 // Invited only needs a grant program to say who is invited.
                 || (mode == TicketSalesMode.InvitedOnly && program is null))
