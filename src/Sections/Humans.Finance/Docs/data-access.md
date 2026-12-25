@@ -169,8 +169,8 @@ Cross-section calls: `IUserService` (merge-chain resolution and the user-exists 
 
 `FinanceSeeding` writes demo rows to `HoldedManagedAccounts`, `HoldedCategoryMap`, `SepaPayoutFiles`,
 `SepaPayoutTransfers`, `ManualTodoItems` and `DailyAccountDifferences` through `IFinanceRepository`, because the normal
-writes create the account or payment in Holded first. Member IBANs go through `IFinanceWrite.SetIbanAsync`. A host with
-a Holded key (`IHoldedService.IsConfigured`) gets no demo money. Nothing here calls a bank, Holded, Stripe or Email.
+writes create the account or payment in Holded first. A host with a Holded key (`IHoldedService.IsConfigured`) gets no
+demo money. Nothing here calls a bank, Holded, Stripe or Email.
 
 ### SepaPaymentFileBuilder / SepaText / SepaSchema
 

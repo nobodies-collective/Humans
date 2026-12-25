@@ -11,8 +11,8 @@ namespace Humans.Finance.Services.Demo;
 
 /// <summary>
 /// What Finance itself keeps: four managed expense accounts (one retired); an account for every budget category of the
-/// active year but the last two, plus one whose category is gone; bank details for eight cast members; four payout
-/// files that between them show every transfer state; a manual to-do list; and six weeks of the difference chart.
+/// active year but the last two, plus one whose category is gone; four payout files to eight cast members that between
+/// them show every transfer state; a manual to-do list; and six weeks of the difference chart.
 /// </summary>
 /// <remarks>
 /// Holded has no test company: every key reaches the real books. So the story makes nothing on a host with a Holded
@@ -29,9 +29,9 @@ internal sealed class FinanceDemoStory(
     IOrgTimeZone orgTimeZone,
     IClock clock) : IDemoStory
 {
+    /// <summary>Preapprovals' story reads these keys, so its programs never book to a real account.</summary>
     private const string AccountKeyPrefix = "finance:account:";
     private const string MapKeyPrefix = "finance:map:";
-    private const string IbanKeyPrefix = "finance:iban:";
     private const string PayoutKeyPrefix = "finance:payout:";
     private const string TodoKeyPrefix = "finance:todo:";
     private const string ChartKey = "finance:differences";
@@ -52,8 +52,8 @@ internal sealed class FinanceDemoStory(
         (62999004, "Old workshop rent", false),
     ];
 
-    // Cast numbers with the example IBANs their countries publish: valid checksums, nobody's account. The Expenses
-    // story gives humans 31 to 38 theirs.
+    // Cast numbers with the example IBANs their countries publish: valid checksums, nobody's account. Only the payout
+    // files hold them; Expenses' story gives its own claimants bank details.
     private static readonly IReadOnlyList<(int Human, string Iban)> Payees =
     [
         (41, "ES9121000418450200051332"),
@@ -79,9 +79,9 @@ internal sealed class FinanceDemoStory(
         }
 
         await TellAccountsAsync(world, ct);
-        await TellPayoutsAsync(world, await TellBankDetailsAsync(world, ct), ct);
+        await TellPayoutsAsync(world, await PayeesAsync(world, ct), ct);
         await TellTodoAsync(world, ct);
-        world.Report("finance: expense accounts, bank details, payout files and the to-do list. "
+        world.Report("finance: expense accounts, payout files and the to-do list. "
                      + "Screens that read Holded, Stripe or Pleo stay empty without a sync.");
     }
 
@@ -96,11 +96,6 @@ internal sealed class FinanceDemoStory(
         {
             await seeding.WithdrawOpenTransfersAsync(fileId, world.ActorUserId, ct);
             await world.MarkLeftBehindAsync(key, "a payout file is kept as sent", ct);
-        }
-        foreach (var (key, userId) in await world.MadeAsync(IbanKeyPrefix, ct))
-        {
-            await write.SetIbanAsync(userId, null, ct);
-            await world.MarkRetiredAsync(key, ct);
         }
         var accounts = await world.MadeAsync(AccountKeyPrefix, ct);
         foreach (var (number, _, _) in Accounts.Where(a => accounts.ContainsKey(AccountKey(a.Number))))
@@ -131,12 +126,9 @@ internal sealed class FinanceDemoStory(
             await world.EnsureAsync(
                 MapKeyPrefix + row.BudgetCategoryId,
                 (id, token) => seeding.IsMappedAsync(id, token),
-                async (_, token) =>
-                {
-                    if (row.ProposedAccountNum is { } number)
-                        await seeding.MapCategoryAsync(row.BudgetCategoryId, number, row.Tag, world.ActorUserId, token);
-                    return row.BudgetCategoryId;
-                },
+                async (_, token) => row.ProposedAccountNum is { } number
+                    ? await seeding.MapCategoryAsync(row.BudgetCategoryId, number, row.Tag, world.ActorUserId, token)
+                    : row.BudgetCategoryId,
                 ct);
         if (categories.Count == 0)
             world.Report("finance: no active budget year, so no budget category has an account yet. Top up once there is one.");
@@ -144,11 +136,7 @@ internal sealed class FinanceDemoStory(
         await world.EnsureAsync(
             MapKeyPrefix + "gone",
             (id, token) => seeding.IsMappedAsync(id, token),
-            async (id, token) =>
-            {
-                await seeding.MapCategoryAsync(id, OrphanAccount, "demo-old-stage", world.ActorUserId, token);
-                return id;
-            },
+            (id, token) => seeding.MapCategoryAsync(id, OrphanAccount, "demo-old-stage", world.ActorUserId, token),
             ct);
     }
 
@@ -158,7 +146,7 @@ internal sealed class FinanceDemoStory(
     private static bool IsOrphan(HoldedProvisioningRow row) =>
         string.Equals(row.State, "Orphan", StringComparison.Ordinal);
 
-    private async Task<IReadOnlyList<Payee>> TellBankDetailsAsync(IDemoWorld world, CancellationToken ct)
+    private async Task<IReadOnlyList<Payee>> PayeesAsync(IDemoWorld world, CancellationToken ct)
     {
         var crowd = await world.MadeAsync(DemoCast.HumanKeyPrefix, ct);
         var infos = await users.GetUserInfosAsync(crowd.Values, ct);
@@ -169,15 +157,6 @@ internal sealed class FinanceDemoStory(
                 || !infos.TryGetValue(userId, out var info)
                 || string.IsNullOrWhiteSpace(info.FullName))
                 continue;
-            await world.EnsureAsync(
-                IbanKeyPrefix + human.ToString(CultureInfo.InvariantCulture),
-                async (id, token) => await finance.GetIbanAsync(id, token) is not null,
-                async (_, token) =>
-                {
-                    await write.SetIbanAsync(userId, iban, token);
-                    return userId;
-                },
-                ct);
             payees.Add(new Payee(userId, info.FullName, iban, 41999000 + human));
         }
         return payees;

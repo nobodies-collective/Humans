@@ -50,10 +50,14 @@ internal sealed class FinanceSeeding(
     public async Task<bool> IsMappedAsync(Guid budgetCategoryId, CancellationToken ct) =>
         (await repo.GetCategoryMapAsync(ct)).Any(m => m.BudgetCategoryId == budgetCategoryId);
 
-    public async Task MapCategoryAsync(
+    /// <summary>Returns the category that has the account. A reset leaves the map as it is and an account belongs to one
+    /// category, so the next demo generation meets the last one's row.</summary>
+    public async Task<Guid> MapCategoryAsync(
         Guid budgetCategoryId, int number, string tag, Guid actorUserId, CancellationToken ct)
     {
-        if (await IsMappedAsync(budgetCategoryId, ct)) return;
+        if ((await repo.GetCategoryMapAsync(ct)).FirstOrDefault(
+                m => m.BudgetCategoryId == budgetCategoryId || m.HoldedAccountNumber == number) is { } mapped)
+            return mapped.BudgetCategoryId;
         var now = clock.GetCurrentInstant();
         await repo.AddCategoryMapAsync(new HoldedCategoryMap
         {
@@ -67,6 +71,7 @@ internal sealed class FinanceSeeding(
         }, ct);
         await audit.LogAsync(FinanceAuditActions.HoldedCategoryAccountProvisioned, Service.HoldedExpenseAccount,
             budgetCategoryId, $"Demo: mapped expense account {number}, in Humans only", actorUserId);
+        return budgetCategoryId;
     }
 
     public async Task<IReadOnlyList<SepaPayoutTransferRow>> GetPayoutAsync(Guid fileId, CancellationToken ct) =>

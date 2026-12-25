@@ -130,11 +130,25 @@ public class FinanceDemoStoryTests
         await using var db = await _factory.CreateDbContextAsync();
         (await db.HoldedManagedAccounts.AnyAsync(a => a.IsActive)).Should().BeFalse();
         (await db.ManualTodoItems.AnyAsync(i => i.DoneAt == null)).Should().BeFalse();
-        (await db.PaymentDetails.AnyAsync(p => p.Iban != null)).Should().BeFalse();
         (await new Repository(_factory).GetSepaPayoutTransferRowsAsync())
             .Should().OnlyContain(r => r.IsBooked || r.IsWithdrawn || r.PostedButNotBooked);
         _email.ReceivedCalls().Should().BeEmpty();
         _holdedWrite.ReceivedCalls().Should().BeEmpty();
+    }
+
+    // A reset leaves Finance's rows in place and starts a new ledger, and an account number is unique in the map.
+    [HumansFact]
+    public async Task TellAsync_AfterReset_MapsNoAccountTwice()
+    {
+        await _story.TellAsync(_world, CancellationToken.None);
+        await _story.RetireAsync(_world, CancellationToken.None);
+
+        await _story.TellAsync(new FakeDemoWorld(), CancellationToken.None);
+
+        await using var db = await _factory.CreateDbContextAsync();
+        (await db.HoldedCategoryMap.Select(m => m.HoldedAccountNumber).ToListAsync()).Should().OnlyHaveUniqueItems();
+        (await db.HoldedManagedAccounts.Select(a => a.HoldedAccountNumber).ToListAsync()).Should().OnlyHaveUniqueItems();
+        (await db.HoldedManagedAccounts.CountAsync(a => a.IsActive)).Should().Be(3);
     }
 
     private async Task<object> SnapshotAsync()
@@ -146,7 +160,6 @@ public class FinanceDemoStoryTests
             Map = await db.HoldedCategoryMap.AsNoTracking().ToListAsync(),
             Files = await db.SepaPayoutFiles.AsNoTracking().ToListAsync(),
             Transfers = await db.SepaPayoutTransfers.AsNoTracking().ToListAsync(),
-            Ibans = await db.PaymentDetails.AsNoTracking().ToListAsync(),
             Todo = await db.ManualTodoItems.AsNoTracking().ToListAsync(),
             Days = await db.DailyAccountDifferences.AsNoTracking().ToListAsync(),
         };
