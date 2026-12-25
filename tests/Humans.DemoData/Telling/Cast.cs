@@ -12,6 +12,8 @@ internal sealed class Cast
         ? person
         : throw new InvalidOperationException($"The story hasn't made {role} yet.");
 
+    public Person? Find(string role) => _people.GetValueOrDefault(role);
+
     public void Add(string role, Person person) => _people.Add(role, person);
 
     /// <summary>A <paramref name="thing"/> is named after its area, like <c>team:gate</c>.</summary>

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Humans.Base.Authorization;
 using Humans.DemoData.Host;
+using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -23,14 +24,20 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
     public static readonly DateTimeZone Zone = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
 
     private readonly Dictionary<Guid, Browser> _browsers = [];
+    private readonly Dictionary<Guid, LocalDate> _lastSeen = [];
 
     public LocalDate Gate => gate;
+
+    /// <summary>The day last year's event opened its gate.</summary>
+    public LocalDate LastGate => gate.PlusYears(-1);
 
     public PretendLegalRepository Legal => legal;
 
     public Cast Cast { get; } = new();
 
     public Instant Now => clock.GetCurrentInstant();
+
+    public LocalDate Today => Now.InZone(Zone).Date;
 
     /// <summary>Time only moves forward.</summary>
     public void MoveTo(Instant instant)
@@ -59,7 +66,7 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
 
     /// <summary>
     /// Runs <paramref name="act"/> with <paramref name="person"/> signed in, so the section checks their permissions and
-    /// records them as the one who did it.
+    /// records them as the one who did it. The first time on a day also counts as signing in.
     /// </summary>
     public async Task<T> AsAsync<T>(Person person, Func<IServiceProvider, Task<T>> act)
     {
@@ -76,6 +83,12 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
         };
         try
         {
+            if (!_lastSeen.TryGetValue(person.Id, out var seen) || seen != Today)
+            {
+                await services.GetRequiredService<IUserWrite>().RecordSignInAsync(person.Id);
+                _lastSeen[person.Id] = Today;
+            }
+
             return await act(services);
         }
         finally
@@ -89,6 +102,13 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
         await act(services);
         return true;
     });
+
+    /// <summary>What somebody does before they have an account.</summary>
+    public async Task<T> AsVisitorAsync<T>(Func<IServiceProvider, Task<T>> act)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        return await act(scope.ServiceProvider);
+    }
 
     /// <summary>What the app does on its own: a nightly job, an import.</summary>
     public async Task AsAppAsync(string job, Func<IServiceProvider, Task> act)

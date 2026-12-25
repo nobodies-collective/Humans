@@ -2,7 +2,6 @@ using System.Net;
 using AngleSharp;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
-using AngleSharp.Html.Parser;
 using AngleSharp.Io;
 
 namespace Humans.DemoData.Telling;
@@ -13,7 +12,7 @@ namespace Humans.DemoData.Telling;
 /// </summary>
 internal sealed class Browser(HttpClient client, string who) : IDisposable
 {
-    private static readonly HtmlParser Parser = new(new HtmlParserOptions(), BrowsingContext.New(Configuration.Default));
+    private readonly IBrowsingContext _pages = BrowsingContext.New(Configuration.Default);
 
     public async Task<IHtmlDocument> OpenAsync(string url)
     {
@@ -29,7 +28,7 @@ internal sealed class Browser(HttpClient client, string who) : IDisposable
             var html = await response.Content.ReadAsStringAsync();
             if (response.StatusCode != HttpStatusCode.OK)
                 throw new InvalidOperationException($"{who} opened {url} and got {(int)response.StatusCode}.");
-            return await Parser.ParseDocumentAsync(html);
+            return await ReadAsync(url, html);
         }
 
         throw new InvalidOperationException($"{who} was sent around in circles from {url}.");
@@ -58,16 +57,25 @@ internal sealed class Browser(HttpClient client, string who) : IDisposable
         using var response = await client.PostAsync(target, content);
         var answer = response.Headers.Location is { } next
             ? await OpenAsync(next.IsAbsoluteUri ? next.PathAndQuery : next.ToString())
-            : await Parser.ParseDocumentAsync(await response.Content.ReadAsStringAsync());
+            : await ReadAsync(target, await response.Content.ReadAsStringAsync());
         if (response.Headers.Location is null && response.StatusCode != HttpStatusCode.OK)
             throw new InvalidOperationException($"{who} sent {target} and got {(int)response.StatusCode}.");
 
-        var refusal = answer.QuerySelectorAll(".alert-danger[role=alert], .validation-summary-errors, .field-validation-error")
+        // Marked alerts answer what was just sent; other red ones belong to the page.
+        var refusal = answer.QuerySelectorAll("[data-temp-data-alert].alert-danger, .validation-summary-errors, .field-validation-error")
             .Select(e => e.TextContent.Trim()).FirstOrDefault(text => text.Length > 0);
         return refusal is null ? answer : throw new InvalidOperationException($"{who} sent {target} and was refused: {refusal}");
     }
 
-    public void Dispose() => client.Dispose();
+    public void Dispose()
+    {
+        _pages.Dispose();
+        client.Dispose();
+    }
+
+    /// <summary>A page without an address has no forms that can be sent.</summary>
+    private async Task<IHtmlDocument> ReadAsync(string url, string html) =>
+        (IHtmlDocument)await _pages.OpenAsync(page => page.Content(html).Address(new Uri(client.BaseAddress!, url)));
 
     private static void Fill(IHtmlFormElement form, string name, string value)
     {

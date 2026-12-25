@@ -1,6 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
+using Humans.DemoData.Events;
 using Humans.DemoData.Host;
+using Humans.DemoData.Legal;
+using Humans.DemoData.People;
+using Humans.Development.Services;
 using NodaTime;
 using NodaTime.Testing;
 
@@ -14,6 +18,9 @@ internal static class Story
 
     private static readonly IReadOnlyList<Scene> Scenes =
     [
+        .. PeopleScenes.All,
+        .. LegalScenes.All,
+        .. EventScenes.All,
     ];
 
     public static async Task TellAsync(string connectionString, DemoFiles files, StartingCase start)
@@ -33,10 +40,13 @@ internal static class Story
         if (start.IsEmpty)
             return;
 
+        var watch = Stopwatch.StartNew();
+        var told = new HashSet<string>(StringComparer.Ordinal);
         // OrderBy keeps scenes of one moment in the order they are written.
         foreach (var scene in Scenes.Where(s => s.Day <= start.Today).OrderBy(s => s.Day).ThenBy(s => s.Time))
         {
-            var watch = Stopwatch.StartNew();
+            if (told.Add(scene.Name))
+                await Console.Out.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"  {scene.Day,5} days  {scene.Name}"));
             // Nothing may happen in the future of the person who opens the app.
             world.MoveTo(Instant.Min(world.At(scene.Day, scene.Time), today - Duration.FromMinutes(30)));
             try
@@ -45,12 +55,11 @@ internal static class Story
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException($"The demo stopped at \"{scene.Name}\": {ex.Message}", ex);
+                throw new InvalidOperationException($"The demo stopped at \"{scene.Name}\" ({scene.Day} days): {ex.Message}", ex);
             }
-
-            await Console.Out.WriteLineAsync(string.Create(
-                CultureInfo.InvariantCulture, $"  {scene.Day,5} days  {scene.Name} ({watch.Elapsed.TotalSeconds:0.0} s)"));
         }
+
+        await Console.Out.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Two years told in {watch.Elapsed.TotalSeconds:0} seconds."));
     }
 
     /// <summary>The first admin is the one dev sign-in makes: nobody else can hand out that role yet.</summary>
@@ -58,5 +67,6 @@ internal static class Story
     {
         using var browser = world.NewBrowser("The first admin");
         await browser.OpenAsync("/dev/login/admin?returnUrl=/Legal");
+        world.Cast.Add(NamedPeople.Installer, new Person(DevPersonaSeeder.PersonaGuid("admin"), "The first admin", "dev-admin@localhost"));
     }
 }

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using Humans.DemoData.Host;
+using Humans.DemoData.Legal;
 using Humans.DemoData.Telling;
 
 namespace Humans.DemoData;
@@ -37,7 +38,7 @@ internal static class Cli
                 await database.FinishFillingAsync();
             }
 
-            await using var app = new DemoApp(database.ConnectionString, files, new PretendLegalRepository());
+            await using var app = new DemoApp(database.ConnectionString, files, LegalTexts.Published());
             var url = app.Listen(options.Port ?? FreePort());
             await Console.Out.WriteLineAsync($"Open {url}\nSign in as anyone: {url}/dev/login/users\nPress Ctrl+C to stop.");
             await StopAsync();
