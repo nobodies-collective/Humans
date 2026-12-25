@@ -94,9 +94,6 @@ public sealed class CampaignServiceTests
 
         _caller.AsUser(_actorId);
         _roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
-        var callerUsers = Substitute.For<IUserService>();
-        callerUsers.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
 
         _service = new CampaignServiceImpl(
             repository,
@@ -108,7 +105,7 @@ public sealed class CampaignServiceTests
             _ticketDiscountCodes,
             _clock,
             _audit,
-            new CampaignsCaller(_caller, callerUsers, _roles),
+            new CampaignsCaller(_caller, _roles),
             NullLogger<CampaignServiceImpl>.Instance);
     }
 

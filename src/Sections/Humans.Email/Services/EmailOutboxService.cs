@@ -39,7 +39,7 @@ internal sealed class EmailOutboxService(
 
     public async Task<string?> RetryMessageAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
+        var actorUserId = RequireSignedInCaller();
         var recipient = await repo.RetryAsync(id, cancellationToken);
         if (recipient is not null)
             await audit.LogAsync(EmailAuditActions.EmailOutboxRetried, nameof(EmailOutboxMessage), id,
@@ -49,7 +49,7 @@ internal sealed class EmailOutboxService(
 
     public async Task<string?> DiscardMessageAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
+        var actorUserId = RequireSignedInCaller();
         var recipient = await repo.DiscardAsync(id, cancellationToken);
         if (recipient is not null)
             await audit.LogAsync(EmailAuditActions.EmailOutboxDiscarded, nameof(EmailOutboxMessage), id,
@@ -59,11 +59,9 @@ internal sealed class EmailOutboxService(
 
     /// <summary>
     /// Email sits below Auth, so it cannot read roles: the Admin gate is the route's. The service still refuses
-    /// system and anonymous callers and attributes the write to the surviving account.
+    /// system and anonymous callers.
     /// </summary>
-    private async Task<Guid> RequireSignedInCallerAsync(CancellationToken ct) =>
-        (await userService.GetUserInfoAsync(caller.RequireUserId(), ct))?.Id
-        ?? throw new AccessDeniedException("Only a signed-in member does this.");
+    private Guid RequireSignedInCaller() => caller.RequireUserId();
 
     public async Task<EmailOutboxStats> GetOutboxStatsAsync(
         int recentMessageCount = 50, CancellationToken cancellationToken = default)
@@ -123,7 +121,7 @@ internal sealed class EmailOutboxService(
 
     public async Task SetEmailPausedAsync(bool paused, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
+        var actorUserId = RequireSignedInCaller();
         await settingsStore.SetValueAsync(SettingKeys.IsEmailSendingPaused,
             paused ? "true" : "false", cancellationToken);
         await audit.LogAsync(paused ? EmailAuditActions.EmailSendingPaused : EmailAuditActions.EmailSendingResumed,
@@ -164,7 +162,7 @@ internal sealed class EmailOutboxService(
 
     public async Task<int> BackfillDailySendCountsAsync(CancellationToken cancellationToken = default)
     {
-        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
+        var actorUserId = RequireSignedInCaller();
         var rows = await ComputeMissingBackfillRowsAsync(cancellationToken);
         if (rows.Count > 0)
             await repo.AddDailySendCountsAsync(rows, cancellationToken);

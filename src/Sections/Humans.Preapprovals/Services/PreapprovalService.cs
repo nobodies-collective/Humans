@@ -171,7 +171,7 @@ internal sealed class PreapprovalService(
         foreach (var program in await GetProgramsAsync(ct))
         {
             var applications = program.Grants.Where(g => g.Status == GrantStatus.Applied).ToList();
-            if (applications.Count > 0 && viewer.AllUserIds.Any(program.ManagerUserIds.Contains))
+            if (applications.Count > 0 && program.ManagerUserIds.Contains(viewerId))
                 meters.Add(new NotificationMeter
                 {
                     Title = resources.GetString("Preapprovals_Work_Applications", CultureInfo.CurrentUICulture)!,
@@ -220,12 +220,12 @@ internal sealed class PreapprovalService(
     {
         var ids = await AllIdsAsync(userId, ct);
         return await repository.HasGrantsForUsersAsync(ids, ct)
-            || await repository.ManagesAnyProgramAsync(ids, ct)
+            || await repository.ManagesAnyProgramAsync(userId, ct)
             || await repository.AnyProgramAcceptsApplicationsAsync(Today, ct);
     }
 
-    public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
-        await repository.ManagesAnyProgramAsync(await AllIdsAsync(userId, ct), ct);
+    public Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
+        repository.ManagesAnyProgramAsync(userId, ct);
 
     private static List<Guid> ManagerIds(PreapprovalProgram program) => [.. program.Managers.Select(m => m.UserId)];
 

@@ -28,4 +28,4 @@
 |---|---|---|---|
 | `UserEmailAuthorizationHandler` | `UserEmailOperationRequirement` (`View`: self, UsersAdmin, Admin, Board; `Edit`: self, UsersAdmin, Admin) | `Guid` (target user id) | `Authorization/UserEmailAuthorizationHandler.cs` (registered in `Section.cs`; an adapter over `UsersCaller.CanReachEmailsAsync`, so the rule lives once in the service layer) |
 
-Email self-access compares the resolved actor's surviving id with the exact target id; it never expands credential ownership to merged-away ids. A missing actor has no self grant. Role grants do not require an actor lookup.
+Email self-access compares the signed-in id with the exact target id; it never expands credential ownership to merged-away ids. No check looks the actor up.

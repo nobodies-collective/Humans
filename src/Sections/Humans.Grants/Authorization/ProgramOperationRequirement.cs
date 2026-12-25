@@ -1,5 +1,5 @@
+using Humans.Base.Extensions;
 using Humans.Grants.Services;
-using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Grants.Authorization;
@@ -21,8 +21,7 @@ internal sealed class ProgramOperationRequirement : IAuthorizationRequirement
     }
 }
 
-/// <summary>Matches manager rows against every id the viewer has held, as <see cref="GrantsPolicyHandler"/> does.</summary>
-internal sealed class ProgramAuthorizationHandler(IUserService users)
+internal sealed class ProgramAuthorizationHandler
     : AuthorizationHandler<ProgramOperationRequirement, ProgramInfo>
 {
     protected override async Task HandleRequirementAsync(
@@ -31,8 +30,8 @@ internal sealed class ProgramAuthorizationHandler(IUserService users)
         if (GrantsRoles.AdministersGrants(context.User)
             || (requirement == ProgramOperationRequirement.View && GrantsRoles.ReadsGrants(context.User))
             || (requirement != ProgramOperationRequirement.Administer
-                && await GrantsPolicyHandler.ViewerAsync(users, context.User) is { } viewer
-                && viewer.AllUserIds.Any(resource.IsManager)))
+                && context.User.GetUserId() is { } userId
+                && resource.IsManager(userId)))
         {
             context.Succeed(requirement);
         }
