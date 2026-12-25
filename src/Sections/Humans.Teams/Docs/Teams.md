@@ -102,7 +102,7 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 - When someone is added directly, their pending request is approved with it.
 - When someone is removed, they get an inbox notice. Google takes their Drive access away at the next daily reconciliation.
 - When a department's coordinator leaves it, the Coordinators team follows at once. A coordinator picked or dropped in Roles is followed by the next hourly sync.
-- Every hour the system teams are recomputed:
+- Every hour the system teams are recomputed. Someone waiting for deletion is in none of them:
   - Volunteers: name filled in, required documents signed, not suspended, and not rejected by the Consent Admin.
   - Coordinators: hold the coordinator role on an active department and signed what it requires.
   - Barrio Leads: lead an active camp.

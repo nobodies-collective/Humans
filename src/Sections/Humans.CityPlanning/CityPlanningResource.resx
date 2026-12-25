@@ -53,10 +53,6 @@
   <data name="CityPlanning_Admin_Title" xml:space="preserve"><value>Barrio Map Admin</value></data>
   <data name="CityPlanning_Admin_ViewMap" xml:space="preserve"><value>View Map</value></data>
   <data name="CityPlanning_Admin_SettingsMoved" xml:space="preserve"><value>Placement windows, scheduled times, and registration info moved to</value></data>
-  <data name="CityPlanning_Admin_PlacementPhaseCard" xml:space="preserve"><value>Placement Phase</value></data>
-  <data name="CityPlanning_Admin_Status" xml:space="preserve"><value>Status:</value></data>
-  <data name="CityPlanning_Admin_OpenedAt" xml:space="preserve"><value>Opened {0}</value><comment>{0} = timestamp</comment></data>
-  <data name="CityPlanning_Admin_ClosedAt" xml:space="preserve"><value>Closed {0}</value><comment>{0} = timestamp</comment></data>
   <data name="CityPlanning_Admin_LimitZoneCard" xml:space="preserve"><value>Barrios Limit Zone</value></data>
   <data name="CityPlanning_Admin_LimitZoneUploaded" xml:space="preserve"><value>Limit zone uploaded</value></data>
   <data name="CityPlanning_Admin_LimitZoneDeleteConfirm" xml:space="preserve"><value>Delete the limit zone?</value></data>
@@ -75,7 +71,6 @@
   <data name="CityPlanning_Admin_ExportDescription" xml:space="preserve"><value>Download all camp polygons for {0} as a GeoJSON FeatureCollection.</value><comment>{0} = event name</comment></data>
   <data name="CityPlanning_Admin_DownloadGeoJson" xml:space="preserve"><value>Download GeoJSON ({0})</value><comment>{0} = event name</comment></data>
   <data name="CityPlanning_Admin_ContainersCard" xml:space="preserve"><value>Containers ({0})</value><comment>{0} = event name</comment></data>
-  <data name="CityPlanning_Admin_ContainersDesc" xml:space="preserve"><value>Manage all containers — organisation-level and barrio containers.</value></data>
   <data name="CityPlanning_Admin_ManageContainers" xml:space="preserve"><value>Manage Containers</value></data>
   <data name="CityPlanning_Admin_ContainerPlacement" xml:space="preserve"><value>Container placement</value></data>
   <data name="CityPlanning_Admin_OpenContainerPlacement" xml:space="preserve"><value>Open</value></data>

@@ -208,6 +208,28 @@ public class SystemTeamSyncJobBarrioLeadsTests
     }
 
     [HumansFact]
+    public async Task SyncBarrioLeadsTeam_DeletionPending_RemovesMember()
+    {
+        var pendingId = Guid.NewGuid();
+        var pending = UserInfo.Create(
+            new User { Id = pendingId, State = UserState.DeletePending, DeletionRequestedAt = _clock.GetCurrentInstant() },
+            [], [], null);
+        var team = StubBarrioLeadsTeam(
+            [new TeamMember { Id = Guid.NewGuid(), UserId = pendingId, JoinedAt = _clock.GetCurrentInstant() }]);
+        _campRepository.GetActiveLeadUserIdsAsync(Arg.Any<CancellationToken>()).Returns([pendingId]);
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo> { [pendingId] = pending });
+
+        await CreateJob().SyncBarrioLeadsTeamAsync();
+
+        await _teamService.Received(1).ApplySystemTeamMembershipDeltaAsync(team.Id,
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 0),
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == pendingId),
+            Arg.Any<Instant>(), Arg.Any<CancellationToken>());
+        _emailService.ReceivedCalls().Should().BeEmpty("they already asked to leave");
+    }
+
+    [HumansFact]
     public async Task SyncMembershipForUserAsync_ExistingLead_IsNoOp()
     {
         var userId = Guid.NewGuid();

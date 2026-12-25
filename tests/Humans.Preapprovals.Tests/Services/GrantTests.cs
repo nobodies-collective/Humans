@@ -459,6 +459,53 @@ public sealed class GrantTests : PreapprovalsTestHarness
         row.RequestedAmount.Should().Be(450m);
     }
 
+    [HumansTheory]
+    [InlineData(nameof(PreapprovalService.IssueAsync))]
+    [InlineData(nameof(PreapprovalService.IssueManyAsync))]
+    [InlineData(nameof(PreapprovalService.ApproveAsync))]
+    [InlineData(nameof(PreapprovalService.ChangeAmountAsync))]
+    [InlineData(nameof(PreapprovalService.UpdateProgramAsync))]
+    public async Task Issue_AnotherWriteOverlaps_KeepsTheCeiling(string other)
+    {
+        var program = await SeedProgramAsync(perPerson: 300m, ceiling: 600m);
+        var open = await SeedGrantAsync(program);
+        var application = await SeedGrantAsync(program, status: GrantStatus.Applied);
+        var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var actual = new PreapprovalRepository(DbFactory);
+        var slow = Substitute.For<IPreapprovalRepository>();
+        slow.GetProgramAsync(program.Id, Arg.Any<CancellationToken>())
+            .Returns(call => actual.GetProgramAsync(program.Id, call.Arg<CancellationToken>()));
+        slow.AddGrantsAsync(Arg.Any<IReadOnlyList<PreapprovalGrant>>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                saving.SetResult();
+                await release.Task.WaitAsync(TestContext.Current.CancellationToken);
+                await actual.AddGrantsAsync(call.Arg<IReadOnlyList<PreapprovalGrant>>(), call.Arg<CancellationToken>());
+            });
+        PreapprovalService Service(IPreapprovalRepository repository) =>
+            new(FixedOrgTimeZone.Madrid, repository, Users, Finance, NewNotices(), NewCaller(), AuditLog, Clock, Logger);
+        var first = Service(slow).As(Caller, SeedUser()).IssueAsync(program.Id, SeedUser("First"), amount: null, label: null);
+        await saving.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        var service = Service(actual).As(Caller, SeedUser());
+        Task next = other switch
+        {
+            nameof(PreapprovalService.IssueAsync) => service.IssueAsync(program.Id, SeedUser("Next"), amount: null, label: null),
+            nameof(PreapprovalService.IssueManyAsync) => service.IssueManyAsync(program.Id, [SeedUser("Next")]),
+            nameof(PreapprovalService.ApproveAsync) => service.ApproveAsync(program.Id, application.Id, amount: null),
+            nameof(PreapprovalService.ChangeAmountAsync) => service.ChangeAmountAsync(program.Id, open.Id, 301m),
+            _ => service.UpdateProgramAsync(program.Id, new ProgramSave(program.Name, null, program.Kind, 300m, 500m,
+                program.HoldedAccountNumber, true, program.ClaimBy, ProgramStatus.Open, [])),
+        };
+        release.SetResult();
+        await Task.WhenAll(first, next).WaitAsync(TestContext.Current.CancellationToken);
+
+        await using var db = OpenContext();
+        (await db.Grants.Where(g => g.Status == GrantStatus.Open).ToListAsync()).Sum(g => g.MaxAmount).Should().Be(600m);
+        (await db.Programs.SingleAsync()).TotalCeiling.Should().Be(600m);
+    }
+
     [HumansFact]
     public async Task Apply_SecondSubmit_EditsRow()
     {

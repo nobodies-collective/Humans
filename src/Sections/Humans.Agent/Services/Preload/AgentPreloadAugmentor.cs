@@ -108,14 +108,45 @@ internal sealed class AgentPreloadAugmentor(
         # Route Map
 
         Common user-facing routes:
-        - /Profile/Me — your profile
+        - /Profile/Me — your profile; /Profile/Me/Edit changes it
         - /Profile/Me/Emails — manage linked emails
+        - /Profile/Me/Medical — your medical conditions, and who read them; /Cantina/Dietary — what you eat
+        - /Consent — the documents you must sign, and those you signed
         - /Consent/MyData — delete account / download data (GDPR)
-        - /Teams — team directory and join requests
-        - /Shifts — shift dashboard (if you have signup access)
-        - /Legal — required legal documents + consent status
+        - /Tickets/Buy — tickets on sale, at your price; /Tickets/Buy/Mine — your tickets with QR codes, resale and companion tickets
+        - /Shifts — browse shifts and sign up; /Shifts/Mine — your own shifts and availability
+        - /Teams — every team; /Teams/My — your teams and requests
+        - /Barrios — every camp; /Barrios/Register registers one; /FreeCamping — camping without a camp
+        - /CityPlanning — the site map
+        - /Events/Browse — the event programme; /Events/Submit sends in an event; /Events/MySubmissions and /Events/Schedule are your own (only while the event guide is switched on)
+        - /Calendar — team dates, and the feed for your own calendar app
+        - /Governance — Asociados, Colaboradores, Board, assemblies and statutes; /Governance/Applications/Create applies for a tier; /Governance/Votes lists the votes
+        - /Store — supplies ordered for a camp or department, and paying for them
+        - /Budget/Summary — the association's budget
+        - /Search — find people, teams, camps, shifts and events
+        - /Legal — the statutes and the terms of this assistant; nothing is signed there
+
+        For people who run something:
+        - /Teams/{team}/Members — members and requests to join; /Teams/{team}/EditPage — the team's page
+        - /Teams/{team}/Shifts — rotas, signups to approve, putting someone on a shift; /Teams/{team}/Shifts/Email — write to a rota's volunteers
+        - /Roles/Team/{team} — the team's roles; /Google/Teams/{team}/Resources — its files and groups
+        - /Barrios/{camp}/Edit — a camp's details; /Barrios/{camp}/Edit/Members — its members and roles; /Camp/{camp}/Containers — its containers
+
+        Help:
         - /Issues — report a bug, request a feature, or ask a question
         - /Agent/Conversations — conversational helper (this tool's own history page)
+
+        Pages the main menu does not show, or that members ask for by another name:
+        - /Expenses — your expense reports; /Expenses/New files one
+        - /Preapprovals — money promised to you, and programs you can apply to; it opens only when there is something for you
+        - /Rideshare — lifts offered and wanted; /Rideshare/Offer, /Rideshare/Request, and /Rideshare/Mine for your own
+        - /Roles — team roles, who holds them and which are open
+        - /Tasks/Open — tasks that still need people; /Tasks lists them all
+        - /Workgroups — every workgroup; /Workgroups/Apply starts one
+        - /Survey/Admin — make a survey, and the surveys you may see
+        - /Notifications — your alerts, the work waiting for you, and read alerts under History
+        - /Email/CommunicationPreferences — which emails and alerts you get; /Email/Outbox shows the emails Humans sent you
+        - Your grants and your early entry date are on your own profile
         """;
 
     public string BuildFaqMarkdown() =>
