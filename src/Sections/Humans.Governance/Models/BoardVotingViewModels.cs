@@ -2,6 +2,7 @@ using Humans.Governance.Services.Dtos;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Humans.Governance.Contracts;
 using Humans.Governance.Domain;
+using JetBrains.Annotations;
 using NodaTime;
 
 namespace Humans.Governance.Models;
@@ -40,6 +41,7 @@ internal sealed class BoardVotingDetailViewModel
     public bool CanFinalize { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class BoardVotingFinalizeModel
 {
     public Guid ApplicationId { get; set; }

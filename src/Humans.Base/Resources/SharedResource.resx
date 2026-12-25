@@ -559,7 +559,7 @@
   <data name="CompleteSignup_BurnerNameHelp" xml:space="preserve"><value>This is the name everyone in Humans sees. Use whatever you go by in the community.</value></data>
   <data name="CompleteSignup_FirstNameLabel" xml:space="preserve"><value>Legal first name</value></data>
   <data name="CompleteSignup_LastNameLabel" xml:space="preserve"><value>Legal last name</value></data>
-  <data name="CompleteSignup_LegalNameNote" xml:space="preserve"><value>We ask for your legal name so we can tell who's who behind everyone's burner names, and so you can sign the volunteer agreement later. It is visible only to admins inside Humans, is never shared outside the app, and everywhere else you'll only ever be shown by your burner name.</value></data>
+  <data name="CompleteSignup_LegalNameNote" xml:space="preserve"><value>Legal name — For official records and emergencies. Not shown publicly.</value></data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve"><value>Read our privacy policy</value></data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve"><value>Enter your burner name and your legal first and last names.</value></data>
   <data name="CompleteSignup_Submit" xml:space="preserve"><value>Create account</value></data>
@@ -868,7 +868,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>For the association's accounting (for expense reimbursements: legal name, burner name, IBAN, expense details and receipts; for Store invoices: buyer name, tax ID, address and email address)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>For ticket sales and issuing tickets (ticket holder name, email address and check-ins)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>For mailing lists (email address and list membership, such as ticket holder or shift volunteer; not shared if you have opted out of marketing emails)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>For the in-app help assistant, only when you use it (your messages plus your burner name, language, membership tier, roles, teams and upcoming shifts)</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>For AI help and automatic checks</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Privacy policy</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Legal First Name</value></data>
@@ -901,6 +901,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Your account has no email address to send to.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>This field is required.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Enter no more than {1} characters.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Enter at least 2 letters.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Enter a value between {1} and {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>This field contains invalid characters.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Enter a valid email address.</value></data>

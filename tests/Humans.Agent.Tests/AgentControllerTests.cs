@@ -85,6 +85,21 @@ public class AgentControllerTests
     }
 
     [HumansTheory]
+    [InlineData("hi", StatusCodes.Status429TooManyRequests)]
+    [InlineData("I want to hurt myself", StatusCodes.Status200OK)]
+    public async Task Ask_OverLimit_RefusesAllButDistress(string message, int expectedStatus)
+    {
+        var agent = Substitute.For<IAgentService>();
+        agent.AskAsync(Arg.Any<AgentTurnRequest>(), Arg.Any<CancellationToken>())
+            .Returns(AsyncEnumerable.Empty<AgentTurnToken>());
+        var controller = MakeController(agent, enabled: true, rateLimited: true);
+
+        await controller.Ask(new AgentAskRequest { Message = message });
+
+        controller.Response.StatusCode.Should().Be(expectedStatus);
+    }
+
+    [HumansTheory]
     [InlineData(85899346)]
     [InlineData(171798692)]
     public async Task Conversations_LargePageDoesNotWrapToAnEarlierWindow(int page)
@@ -109,7 +124,7 @@ public class AgentControllerTests
         result.HasNext.Should().BeFalse();
     }
 
-    private static AgentController MakeController(IAgentService agent, bool enabled)
+    private static AgentController MakeController(IAgentService agent, bool enabled, bool rateLimited = false)
     {
         var userId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
@@ -133,9 +148,9 @@ public class AgentControllerTests
 
         var auth = Substitute.For<IAuthorizationService>();
         auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
+            .Returns(rateLimited ? AuthorizationResult.Failed() : AuthorizationResult.Success());
 
-        var controller = new AgentController(agent, auth, settings, users)
+        var controller = new AgentController(agent, auth, new AgentDistressCheck(), settings, users)
         {
             ControllerContext = new ControllerContext
             {

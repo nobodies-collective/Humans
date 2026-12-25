@@ -146,9 +146,10 @@ public class ConsentReviewQueueControllerTests
         var ctrl = new ConsentReviewQueueController(
             _userService,
             _queue,
-            _onboarding,
-            _localizer,
-            _sharedLocalizer);
+            nameCheck: null!,
+            onboarding: _onboarding,
+            localizer: _localizer,
+            sharedLocalizer: _sharedLocalizer);
 
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _reviewerId.ToString())], "test");
 

@@ -1630,8 +1630,8 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task ReassignAsync_Writes_ShareOneTransaction(bool failTransferWrite)
     {
         var from = Guid.NewGuid();

@@ -80,7 +80,7 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
         Guid campaignId, int limit, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.CampaignCodes
             .Where(c => c.CampaignId == campaignId
-                && !ctx.CampaignGrants.Any(g => g.CampaignCodeId == c.Id))
+                && c.SpentAt == null && !ctx.CampaignGrants.Any(g => g.CampaignCodeId == c.Id))
             .OrderBy(c => c.ImportOrder) // arch:db-sort-ok top-N available-code allocation selector (Take)
             .Take(limit)
             .ToListAsync(ct), ct);
@@ -88,7 +88,7 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
     public Task<int> CountAvailableCodesAsync(Guid campaignId, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.CampaignCodes
             .Where(c => c.CampaignId == campaignId
-                && !ctx.CampaignGrants.Any(g => g.CampaignCodeId == c.Id))
+                && c.SpentAt == null && !ctx.CampaignGrants.Any(g => g.CampaignCodeId == c.Id))
             .CountAsync(ct), ct);
 
     public async Task<IReadOnlyList<CampaignGrant>> GetGrantsForUserAsync(
@@ -121,7 +121,8 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
                 g.Code.Code,
                 g.Campaign.EmailSubject,
                 g.Campaign.EmailBodyTemplate,
-                g.Campaign.ReplyToAddress))
+                g.Campaign.ReplyToAddress,
+                g.Campaign.Status))
             .FirstOrDefaultAsync(ct), ct);
 
     public Task<Guid?> GetCampaignIdForGrantAsync(
@@ -161,15 +162,18 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
                 EF.Property<EmailOutboxStatus?>(cg, "LatestEmailStatus")))
             .ToListAsync(ct), ct);
 
-    public async Task<int> DeleteGrantsForUserAsync(Guid userId, CancellationToken ct = default)
+    public async Task<int> DeleteGrantsForUserAsync(Guid userId, Instant deletedAt, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
         var rows = await ctx.CampaignGrants
+            .Include(g => g.Code)
             .Where(g => g.UserId == userId)
             .ToListAsync(ct);
         if (rows.Count == 0) return 0;
 
+        foreach (var row in rows)
+            row.Code.SpentAt = deletedAt;
         ctx.CampaignGrants.RemoveRange(rows);
         await ctx.SaveChangesAsync(ct);
         return rows.Count;
@@ -179,11 +183,10 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
         Guid sourceUserId, Guid targetUserId, Instant updatedAt,
         CancellationToken ct = default)
     {
-        _ = updatedAt;
-
         await using var ctx = await CreateDbContextAsync(ct);
 
         var sourceRows = await ctx.CampaignGrants
+            .Include(g => g.Code)
             .Where(g => g.UserId == sourceUserId)
             .ToListAsync(ct);
 
@@ -197,6 +200,7 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
         {
             if (targetCampaignIdSet.Contains(src.CampaignId))
             {
+                src.Code.SpentAt = updatedAt;
                 ctx.CampaignGrants.Remove(src);
             }
             else

@@ -84,8 +84,8 @@ none
 - No localization of the admin pages — admin-exempt (`memory/code/localization-admin-exempt.md`).
   The resx set is for the member-facing notice only; don't add page keys.
 - No caching decorator — admin pages, not hot.
-- No `UpdatedAt` on `CampaignGrant` — `ReassignGrantsToUserAsync` deliberately discards the
-  merge fold's timestamp argument (signature parity across `IUserMerge` implementers).
+- No `UpdatedAt` on `CampaignGrant` — the merge fold's timestamp only marks when a dropped
+  grant's code was spent.
 - No status guard on CSV import — the Detail page offers it in Draft and Active, on purpose;
   the service accepts any status.
 - No actor on grant or outbox rows — the audit log carries the actor.

@@ -85,7 +85,8 @@ internal sealed class DemoCastStory(
 
     /// <summary>
     /// Most of the crowd is an active, consented volunteer marked fake. Every 10th stays unmarked so Consent's review
-    /// queue has people in it, every 15th skips the consents, and every 25th stops before the profile, mid-onboarding.
+    /// queue has people in it, every 15th skips the consents, and every 25th stops before the profile:
+    /// imported from ticket sales or the mailing list, or mid-onboarding.
     /// Each step skips what is already done, so a second call finishes a human a cut-off run left half-made.
     /// </summary>
     private async Task<Guid> CreateAsync(Guid userId, int n, IDemoWorld world, CancellationToken ct)
@@ -115,7 +116,15 @@ internal sealed class DemoCastStory(
             throw new InvalidOperationException($"Could not add {email}: {added.ErrorKey}");
 
         if (n % 25 == 0)
+        {
+            // Two of three came in through an import, as most accounts without a profile do.
+            if (n % 75 != 0)
+            {
+                await accountProvisioning.FindOrCreateUserByEmailAsync(
+                    email, burnerName, n % 75 == 25 ? ContactSource.TicketTailor : ContactSource.MailerLite, ct);
+            }
             return userId;
+        }
 
         var request = DevPersonaSeeder.BuildPersonaProfileRequest(
             burnerName, firstName, lastName, bio: "Invented member of the demo world.") with

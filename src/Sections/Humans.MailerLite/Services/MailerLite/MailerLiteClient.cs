@@ -312,6 +312,7 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
         }
     }
 
+    /// <summary>Logs name the operation, never the address: an erasure looks the subscriber up by email.</summary>
     private async Task<HttpResponseMessage> SendAsync(
         HttpMethod method, string url, HttpContent? content, CancellationToken ct,
         [CallerMemberName] string caller = "")
@@ -329,13 +330,13 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
             }
             catch (HttpRequestException ex)
             {
-                logger.LogError(ex, "MailerLite HTTP call failed: {Method} {Url}", method, url);
+                logger.LogError(ex, "MailerLite HTTP call failed: {Operation}", caller);
                 throw;
             }
             catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
             {
                 // HttpClient timeout — surfaces as TaskCanceledException with no token cancel.
-                logger.LogError(ex, "MailerLite HTTP call timed out: {Method} {Url}", method, url);
+                logger.LogError(ex, "MailerLite HTTP call timed out: {Operation}", caller);
                 throw;
             }
             if (resp.StatusCode == HttpStatusCode.TooManyRequests && attempt < MaxSendAttempts)
@@ -349,20 +350,20 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
                 if (retryAfter < TimeSpan.Zero) retryAfter = TimeSpan.Zero;
                 if (retryAfter > MaxRetryAfter) retryAfter = MaxRetryAfter;
                 logger.LogWarning(
-                    "MailerLite returned 429; retrying in {Delay:0.#}s (attempt {Attempt}/{MaxAttempts}): {Method} {Url}",
-                    retryAfter.TotalSeconds, attempt, MaxSendAttempts, method, url);
+                    "MailerLite returned 429; retrying in {Delay:0.#}s (attempt {Attempt}/{MaxAttempts}): {Operation}",
+                    retryAfter.TotalSeconds, attempt, MaxSendAttempts, caller);
                 resp.Dispose();
                 // Detach the caller-owned content so disposing this request doesn't dispose it.
                 req.Content = null;
                 await Task.Delay(retryAfter, ct);
                 continue;
             }
-            return await FinishSendAsync(resp, method, url, ct);
+            return await FinishSendAsync(resp, caller, ct);
         }
     }
 
     private async Task<HttpResponseMessage> FinishSendAsync(
-        HttpResponseMessage resp, HttpMethod method, string url, CancellationToken ct)
+        HttpResponseMessage resp, string caller, CancellationToken ct)
     {
         if (resp.Headers.TryGetValues("X-RateLimit-Remaining", out var values)
             && int.TryParse(values.FirstOrDefault(), CultureInfo.InvariantCulture, out var remaining))
@@ -392,8 +393,7 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
             }
         }
         if (!resp.IsSuccessStatusCode)
-            logger.LogWarning("MailerLite returned {StatusCode}: {Method} {Url}",
-                (int)resp.StatusCode, method, url);
+            logger.LogWarning("MailerLite returned {StatusCode}: {Operation}", (int)resp.StatusCode, caller);
         return resp;
     }
 

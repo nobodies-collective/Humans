@@ -24,7 +24,7 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 
 - **Campaigns-1.** A campaign goes from Draft to Active to Completed, never back, and cannot become Active without a code.
 - **Campaigns-2.** Codes are sent only while the campaign is Active.
-- **Campaigns-3.** A code is held by at most one human, and a human holds at most one code per campaign, counting accounts merged into theirs.
+- **Campaigns-3.** A code is given to at most one human, ever, and a human holds at most one code per campaign, counting accounts merged into theirs.
 - **Campaigns-4.** A wave goes to the members of one team who have no code from this campaign yet; members whose account is unavailable or who have no email address are left out and use up no code.
 - **Campaigns-5.** If there are not enough free codes for everyone in a wave, nothing is sent.
 - **Campaigns-6.** A failed email never takes a code away from a member and never stops the rest of the wave; the Admin is told how many failed.
@@ -64,8 +64,8 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 - **Sending a wave** gives each member the next free code in import order, emails it, and puts a notice in their inbox in their own language that links to their profile.
 - **Every change** is audited under the name of whoever made it, with one entry per member in a wave. Codes and message text never appear in the audit log.
 - **A data export** holds the member's codes with their dates.
-- **Erasing a member** deletes their grants.
-- **Merging accounts** moves the codes to the surviving account. If both hold a code from the same campaign, the surviving account keeps its own and the other grant is deleted.
+- **Erasing a member** deletes their grants. Their codes are not handed out again.
+- **Merging accounts** moves the codes to the surviving account. If both hold a code from the same campaign, the surviving account keeps its own, the other grant is deleted and its code is not handed out again.
 
 ## Architecture
 
@@ -84,7 +84,7 @@ What the code does on purpose, and a change could easily break:
 - **An answer from the vendor without a usable code fails the whole generation**, so a partial set is never imported.
 - **A code file is at most 1 MB.** A CSV has one column and no header; a text file has one code per line, commas included.
 - **`{{Code}}` and `{{Name}}` are filled in after the Markdown is read.** This is what keeps names and codes literal.
-- **A deleted grant frees its code**, so after an erasure or a merge the same code can go out in a later wave.
+- **A deleted grant does not free its code.** The code is marked spent, because somebody already received it.
 - **A grant does not know whether its email arrived.** The outbox does.
 - **Old campaign unsubscribe links turn off Marketing**, not campaign mail. Email handles them.
 
