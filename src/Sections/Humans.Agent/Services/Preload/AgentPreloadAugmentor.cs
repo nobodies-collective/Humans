@@ -116,6 +116,18 @@ internal sealed class AgentPreloadAugmentor(
         - /Legal — required legal documents + consent status
         - /Issues — report a bug, request a feature, or ask a question
         - /Agent/Conversations — conversational helper (this tool's own history page)
+
+        Pages the main menu does not show, or that members ask for by another name:
+        - /Expenses — your expense reports; /Expenses/New files one
+        - /Preapprovals — money promised to you, and programs you can apply to; it opens only when there is something for you
+        - /Rideshare — lifts offered and wanted; /Rideshare/Offer, /Rideshare/Request, and /Rideshare/Mine for your own
+        - /Roles — team roles, who holds them and which are open
+        - /Tasks/Open — tasks that still need people; /Tasks lists them all
+        - /Workgroups — every workgroup; /Workgroups/Apply starts one
+        - /Survey/Admin — make a survey, and the surveys you may see
+        - /Notifications — your alerts, the work waiting for you, and read alerts under History
+        - /Email/CommunicationPreferences — which emails and alerts you get; /Email/Outbox shows the emails Humans sent you
+        - Your grants and your early entry date are on your own profile
         """;
 
     public string BuildFaqMarkdown() =>
