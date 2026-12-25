@@ -204,7 +204,7 @@ internal sealed class UserEmailService(
         Guid userId, Guid userEmailId,
         CancellationToken cancellationToken = default)
     {
-        var actorUserId = await usersCaller.RequireSelfOrUsersAdminAsync(userId, cancellationToken);
+        await usersCaller.RequireSelfOrUsersAdminAsync(userId, cancellationToken);
         var row = await repository.GetUserEmailForUserAsync(userEmailId, userId, cancellationToken);
         if (row is null) return new(false, "Users_EmailUpdate_NotFound");
         if (!row.IsPrimary) return new(false, "Users_EmailGrid_ClearPrimaryNotPrimary");
@@ -225,7 +225,6 @@ internal sealed class UserEmailService(
             UsersAuditActions.UserEmailPrimaryCleared,
             AuditSubjectTypes.User, userId,
             $"Cleared primary flag from {row.Email}",
-            actorUserId,
             targetId: row.Id, targetType: AuditSubjectTypes.UserEmail);
 
         return new(true);
@@ -234,7 +233,7 @@ internal sealed class UserEmailService(
     /// <inheritdoc />
     public async Task<bool> DeleteByIdAsync(Guid emailId, CancellationToken ct = default)
     {
-        var actorUserId = await usersCaller.RequireAdminAsync(ct);
+        await usersCaller.RequireAdminAsync(ct);
         var row = await repository.GetUserEmailByIdAsync(emailId, ct);
         if (row is null) return false;
 
@@ -249,7 +248,7 @@ internal sealed class UserEmailService(
         {
             await AddressRemovedAsync(row.UserId, row.Email, CancellationToken.None);
             await auditLogService.LogAsync(UsersAuditActions.OrphanUserEmailDeleted, AuditSubjectTypes.UserEmail,
-                emailId, "Orphan UserEmail row deleted by EmailProblems action", actorUserId);
+                emailId, "Orphan UserEmail row deleted by EmailProblems action");
         }
         return removed;
     }
@@ -260,7 +259,7 @@ internal sealed class UserEmailService(
         CancellationToken cancellationToken = default,
         string? provider = null, string? providerKey = null)
     {
-        var actorUserId = await usersCaller.RequireSelfOrUsersAdminAsync(userId, cancellationToken);
+        await usersCaller.RequireSelfOrUsersAdminAsync(userId, cancellationToken);
         using var removal = await RemovalLocks.GetOrAdd(userId,
             static id => new TrackedLock($"Users.EmailRemoval[{id}]")).AcquireAsync(logger, cancellationToken);
         var allEmails = await repository.GetUserEmailsByUserIdAsync(userId, cancellationToken);
@@ -331,7 +330,6 @@ internal sealed class UserEmailService(
             row is null
                 ? $"Unlinked orphan {provider} login (no matching UserEmail row)"
                 : $"Unlinked {provider} (key {ShortProviderKeyHash(providerKey)}) from {row.Email}",
-            actorUserId,
             targetId: row?.Id, targetType: row is null ? null : AuditSubjectTypes.UserEmail);
 
         return new(true);

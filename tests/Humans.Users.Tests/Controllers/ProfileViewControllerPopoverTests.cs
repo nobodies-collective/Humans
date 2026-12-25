@@ -290,7 +290,7 @@ public class ProfileViewControllerPopoverTests
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ProfileViewModel>()
             .Which.HasMedicalConditions.Should().Be(expected);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

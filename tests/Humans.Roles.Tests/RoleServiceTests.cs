@@ -415,7 +415,7 @@ public sealed class RoleServiceTests
             result.Succeeded.Should().BeTrue();
             _owner.Asked.Should().Equal((Cantina, survivorId));
             await _audit.Received(1).LogAsync(RolesAuditActions.HolderAdded, RoleService.AuditSubjectType, role.Id,
-                Arg.Any<string>(), _actor, survivorId, AuditSubjectTypes.User);
+                Arg.Any<string>(), survivorId, AuditSubjectTypes.User);
         }
         role.Assignments.Should().NotBeEmpty().And.OnlyContain(a => a.UserId == survivorId);
     }
@@ -523,7 +523,7 @@ public sealed class RoleServiceTests
         result.Role!.GoogleGroupEmail.Should().Be("cantina-leads@nobodies.team");
         await _groupSync.Received(1).RequestSyncAsync("cantina-leads@nobodies.team", Arg.Any<CancellationToken>(), Arg.Any<Humans.Base.Enums.GoogleSyncSource>());
         await _audit.Received(1).LogAsync(RolesAuditActions.RoleUpdated, Arg.Any<string>(), role.Id,
-            Arg.Is<string>(d => d.Contains("email group set to cantina-leads@nobodies.team")), _actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("email group set to cantina-leads@nobodies.team")), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]

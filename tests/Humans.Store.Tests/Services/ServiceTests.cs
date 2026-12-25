@@ -506,7 +506,7 @@ public class ServiceTests
         result.ErrorKey.Should().Be("Store_CampSeasonMissing");
         result.CreatedId.Should().BeNull();
         await _repo.DidNotReceive().AddOrderAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -574,7 +574,7 @@ public class ServiceTests
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be(expectedKey);
         await _repo.DidNotReceive().AddLineAsync(Arg.Any<OrderLine>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
         logger.ReceivedCalls().Should().ContainSingle(call => call.GetMethodInfo().Name == "Log"
             && (LogLevel)call.GetArguments()[0]! == LogLevel.Warning && call.GetArguments()[3] == null);
     }
@@ -742,7 +742,7 @@ public class ServiceTests
         result.ErrorKey.Should().Be("Store_ProductYearMismatch");
         await _repo.DidNotReceive().AddLineAsync(Arg.Any<OrderLine>(), Arg.Any<CancellationToken>());
         await _repo.DidNotReceive().UpdateOrderAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -824,7 +824,7 @@ public class ServiceTests
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreLineRemoved, StoreAuditSubjectTypes.OrderLine, lineId,
             Arg.Is<string>(d => d.Contains("past order deadline") && d.StartsWith("Removed 3 × 'Ice'", StringComparison.Ordinal)),
-            actor, orderId, StoreAuditSubjectTypes.Order);
+            orderId, StoreAuditSubjectTypes.Order);
     }
 
     [HumansFact]
@@ -842,8 +842,7 @@ public class ServiceTests
         await _repo.Received(1).RemoveLineAsync(lineId, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreLineRemoved, StoreAuditSubjectTypes.OrderLine, lineId,
-            Arg.Any<string>(), actor,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -918,8 +917,7 @@ public class ServiceTests
         await _repo.Received(1).UpdateOrderAsync(order, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreCounterpartyEdited, StoreAuditSubjectTypes.Order, orderId,
-            Arg.Any<string>(), actor,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansTheory]
@@ -1180,8 +1178,7 @@ public class ServiceTests
 
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, existing.Id,
-            Arg.Any<string>(), actor,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1193,8 +1190,7 @@ public class ServiceTests
         string? priceDescription = null;
         await _audit.LogAsync(
             StoreAuditActions.StoreProductPriceChanged, StoreAuditSubjectTypes.Product, existing.Id,
-            Arg.Do<string>(d => priceDescription = d), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Do<string>(d => priceDescription = d));
 
         var draft = new ProductDto(
             existing.Id, existing.EventSettingsId, "Ice", existing.Description,
@@ -1222,7 +1218,7 @@ public class ServiceTests
 
         await _audit.DidNotReceive().LogAsync(
             StoreAuditActions.StoreProductPriceChanged, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1452,7 +1448,7 @@ public class ServiceTests
                 Arg.Is<StoreSettings>(settings => settings.SimplifiedInvoiceThresholdEur == expected
                     && settings.StripeGatewayTreasuryId == "gateway"));
             await _audit.Received(1).LogAsync(StoreAuditActions.StoreSettingsUpdated, StoreAuditSubjectTypes.Settings, Guid.Empty,
-                Arg.Any<string>(), actor);
+                Arg.Any<string>());
         }
     }
 
@@ -2067,7 +2063,7 @@ public class ServiceTests
         _repo.DeleteOrderAsync(order.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         Func<Task> action = () => operation(order.Id, paymentId);
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
 
     }
 
@@ -2137,7 +2133,7 @@ public class ServiceTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StorePaymentRecorded, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            actor, orderId, Arg.Any<string>());
+            orderId, Arg.Any<string>());
     }
 
     [HumansTheory]

@@ -44,7 +44,7 @@ internal sealed class SurveyInvitationDelivery(
 
     public async Task<SendResult> SendInvitesAsync(Guid surveyId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
+        await caller.RequireManagerAsync(ct);
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new SendResult(0, 0, 0, "Survey not found.");
@@ -131,7 +131,7 @@ internal sealed class SurveyInvitationDelivery(
         }
 
         await auditLog.LogAsync(SurveysAuditActions.SurveyInvitesSent, SurveysAuditSubjectTypes.Survey, surveyId,
-            $"Processed {invitationsProcessed} invitation(s); {emailsQueued} email(s) queued, {failed} failed.", actorUserId);
+            $"Processed {invitationsProcessed} invitation(s); {emailsQueued} email(s) queued, {failed} failed.");
 
         return new SendResult(invitationsProcessed, emailsQueued, failed);
     }

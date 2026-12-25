@@ -29,7 +29,7 @@ internal sealed class MedicalConditionsService(
     /// <summary>For an Admin or the Board. Null when the member is unknown or nothing is on file; then nothing is audited.</summary>
     public async Task<string?> RevealAsync(Guid subjectUserId, CancellationToken ct = default)
     {
-        var actorUserId = await usersCaller.RequireAdminOrBoardAsync(ct);
+        await usersCaller.RequireAdminOrBoardAsync(ct);
         // A merged-away id resolves to the survivor, whose id is what the member's own page lists.
         var subject = await userService.GetUserInfoAsync(subjectUserId, ct);
         if (subject is null) return null;
@@ -39,7 +39,7 @@ internal sealed class MedicalConditionsService(
 
         await auditLogService.LogAsync(
             UsersAuditActions.MedicalConditionsRevealed, AuditSubjectTypes.User, subject.Id,
-            $"Medical conditions revealed for user {subject.Id}", actorUserId);
+            $"Medical conditions revealed for user {subject.Id}");
         return text;
     }
 }

@@ -232,7 +232,7 @@ public class InvoiceBookingTests
         state.Should().Be(InvoiceBookingState.NeedsReview);
         _invoice.BookingNote.Should().Contain("collection EUR 10.00");
         await _audit.Received(1).LogAsync(StoreAuditActions.StoreInvoiceBooked, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(d => d.Contains("Already posted")), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("Already posted")), Arg.Any<Guid?>(), Arg.Any<string?>());
         _write.ClearReceivedCalls();
 
         (await BookAsync()).Should().Be(InvoiceBookingState.NeedsReview);

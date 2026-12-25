@@ -630,8 +630,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             GovernanceAuditActions.TierApplicationApproved,
             GovernanceAuditSubjectTypes.Application,
             application.Id,
-            "Asociado application approved",
-            reviewerId);
+            "Asociado application approved");
     }
 
     [HumansTheory]
@@ -776,8 +775,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             GovernanceAuditActions.TierApplicationApproved,
             GovernanceAuditSubjectTypes.Application,
             app.Id,
-            "Colaborador application approved; Asociado tier kept until its term ends",
-            Arg.Any<Guid>());
+            "Colaborador application approved; Asociado tier kept until its term ends");
     }
 
     [HumansFact]
@@ -986,8 +984,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         persisted!.Status.Should().Be(approve ? ApplicationStatus.Approved : ApplicationStatus.Rejected);
         await _auditLog.Received(1).LogAsync(
             approve ? GovernanceAuditActions.TierApplicationApproved : GovernanceAuditActions.TierApplicationRejected,
-            GovernanceAuditSubjectTypes.Application, app.Id, Arg.Any<string>(), reviewerId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            GovernanceAuditSubjectTypes.Application, app.Id, Arg.Any<string>());
         await _notificationService.Received(1).SendAsync(
             approve ? GovernanceNotificationSources.ApplicationApproved : GovernanceNotificationSources.ApplicationRejected,
             NotificationClass.Informational, NotificationPriority.Normal, Arg.Any<string>(),
@@ -1165,8 +1162,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             GovernanceAuditActions.TierApplicationRejected,
             GovernanceAuditSubjectTypes.Application,
             application.Id,
-            "Colaborador application rejected",
-            reviewerId);
+            "Colaborador application rejected");
     }
 
     [HumansFact]

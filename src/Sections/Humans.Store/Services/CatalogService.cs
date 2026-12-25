@@ -94,15 +94,13 @@ internal sealed class CatalogService(
         await repo.UpdateProductAsync(product, ct);
         await audit.LogAsync(
             StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, product.Id,
-            $"Updated store product '{product.Name}'",
-            actorUserId);
+            $"Updated store product '{product.Name}'");
 
         // A dedicated, queryable price-change event for the order page's audit view.
         if (oldPrice != draft.UnitPriceEur)
             await audit.LogAsync(
                 StoreAuditActions.StoreProductPriceChanged, StoreAuditSubjectTypes.Product, product.Id,
-                string.Create(CultureInfo.InvariantCulture, $"Price for {product.Name} changed from {oldPrice:0.00} to {draft.UnitPriceEur:0.00}"),
-                actorUserId);
+                string.Create(CultureInfo.InvariantCulture, $"Price for {product.Name} changed from {oldPrice:0.00} to {draft.UnitPriceEur:0.00}"));
         return AdminMutationResult.Success;
     }
 
@@ -255,8 +253,7 @@ internal sealed class CatalogService(
         await audit.LogAsync(
             StoreAuditActions.StoreSettingsUpdated, StoreAuditSubjectTypes.Settings, Guid.Empty,
             string.Create(CultureInfo.InvariantCulture,
-                $"Store settings: Stripe gateway treasury {gateway ?? "none"}, simplified invoice threshold EUR {threshold:0.00}"),
-            actorUserId);
+                $"Store settings: Stripe gateway treasury {gateway ?? "none"}, simplified invoice threshold EUR {threshold:0.00}"));
         return AdminMutationResult.Success;
     }
 
@@ -301,8 +298,7 @@ internal sealed class CatalogService(
             await audit.LogAsync(
                 StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, product.Id,
                 $"Set accounts on store product '{product.Name}': income {Show(row.Income)}, cost {Show(row.Cost)}, "
-                    + $"dept transfers {Show(row.TeamUsage)}",
-                actorUserId);
+                    + $"dept transfers {Show(row.TeamUsage)}");
         }
         return AdminMutationResult.Success;
 

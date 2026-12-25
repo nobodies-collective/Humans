@@ -817,7 +817,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         updated.Should().NotBeNull();
         updated.Name.Should().Be("Code of Conduct v2");
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentUpdated, "LegalDocument", document.Id,
-            Arg.Is<string>(text => text.Contains("grace period 14 days", StringComparison.Ordinal)), _actorUserId);
+            Arg.Is<string>(text => text.Contains("grace period 14 days", StringComparison.Ordinal)));
         _cache.BulkInvalidations.Should().Be(1);
     }
 
@@ -884,7 +884,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         var expectedAudit = $"Updated summary of version {versionId} to '{summary?.Trim()}'.";
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentVersionSummaryUpdated, "LegalDocument", document.Id,
             Arg.Is<string>(text => string.Equals(text, expectedAudit, StringComparison.Ordinal)),
-            _actorUserId, versionId, "DocumentVersion");
+            versionId, "DocumentVersion");
         _cache.BulkInvalidations.Should().Be(1);
     }
 

@@ -297,7 +297,7 @@ public class AccountingReadTests
         history.Should().AllSatisfy(h => h.Year.Should().Be(2026));
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreOrderHistoryExported, Arg.Any<string>(), Guid.Empty,
-            Arg.Is<string>(d => d.Contains("5 entries")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("5 entries")));
     }
 
     [HumansFact]

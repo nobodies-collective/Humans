@@ -331,7 +331,7 @@ internal sealed class FinanceOverviewService(
     public async Task<string?> SaveStripeLinksAsync(
         IReadOnlyDictionary<int, string?> links, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         var (ledger, stripeAccounts, current) = await GetStripeLinkSettingsAsync(ct);
         var kept = links.Where(l => !string.IsNullOrWhiteSpace(l.Value))
             .ToDictionary(l => l.Key, l => l.Value!.Trim());
@@ -347,8 +347,7 @@ internal sealed class FinanceOverviewService(
         await audit.LogAsync(FinanceAuditActions.FinanceStripeLedgerLinksUpdated, "FinanceStripeLedgerLinks", Guid.Empty,
             kept.Count == 0 ? "Stripe ledger links cleared"
                 : "Stripe ledger links: " + string.Join(", ", kept.OrderBy(l => l.Key)
-                    .Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Key} → {l.Value}"))),
-            actorUserId);
+                    .Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Key} → {l.Value}"))));
         return null;
     }
 

@@ -285,7 +285,7 @@ public sealed class RolesMcpToolTests
         result.Priorities.Should().Equal("Critical", "NiceToHave");
         _stored.Single(r => r.Id == result.Id).PermissionKeys.Should().BeEmpty();
         await _audit.Received(1).LogAsync(RolesAuditActions.RoleCreated, RoleService.AuditSubjectType, result.Id,
-            Arg.Any<string>(), _actor, _child, "Team");
+            Arg.Any<string>(), _child, "Team");
     }
 
     [HumansFact]
@@ -311,7 +311,7 @@ public sealed class RolesMcpToolTests
         role.PermissionKeys.Should().Equal("Shifts.Manage");
         role.Assignments.Should().ContainSingle();
         await _audit.Received(1).LogAsync(RolesAuditActions.RoleUpdated, RoleService.AuditSubjectType, role.Id,
-            Arg.Any<string>(), _actor, _child, "Team");
+            Arg.Any<string>(), _child, "Team");
     }
 
     [HumansFact]

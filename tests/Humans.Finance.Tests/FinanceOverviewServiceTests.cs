@@ -137,8 +137,7 @@ public class FinanceOverviewServiceTests
                 d.Count == 2 && d[44100001] == "acct_store" && d[44100003] == "acct_old"),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(FinanceAuditActions.FinanceStripeLedgerLinksUpdated, Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Is<string>(d => d.Contains("44100001 → acct_store")), actor,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<Guid>(), Arg.Is<string>(d => d.Contains("44100001 → acct_store")));
     }
 
     [HumansTheory]

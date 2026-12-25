@@ -846,7 +846,6 @@ public class UserEmailServiceTests
             UsersAuditActions.UserEmailPrimaryCleared,
             nameof(User), userId,
             Arg.Any<string>(),
-            actorId,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -1069,8 +1068,7 @@ public class UserEmailServiceTests
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.UserEmailUnlinked,
             Arg.Any<string>(), userId,
-            Arg.Any<string>(), actorId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -1199,10 +1197,7 @@ public class UserEmailServiceTests
         await _repository.DidNotReceive().RemoveUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>());
         await _userInfoRefresher.DidNotReceive().RefreshAsync(
             Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<string>(), Arg.Any<string>());
-        await _auditLogService.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+        _auditLogService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -1335,10 +1330,11 @@ public class UserEmailServiceTests
             return;
         }
         _auditLogService.ReceivedCalls().Should().ContainSingle();
-        await _auditLogService.Received(1).LogAsync(action,
-            orphan ? nameof(UserEmail) : nameof(User),
-            orphan ? rowId : userId, Arg.Any<string>(), actorId,
-            orphan ? null : rowId, orphan ? null : nameof(UserEmail));
+        if (orphan)
+            await _auditLogService.Received(1).LogAsync(action, nameof(UserEmail), rowId, Arg.Any<string>());
+        else
+            await _auditLogService.Received(1).LogAsync(action, nameof(User), userId, Arg.Any<string>(), actorId,
+                rowId, nameof(UserEmail));
     }
 
     [HumansFact]
@@ -1612,10 +1608,7 @@ public class UserEmailServiceTests
         await _repository.DidNotReceive().RemoveUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>());
         await _userInfoRefresher.DidNotReceive().RefreshAsync(
             Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<string>(), Arg.Any<string>());
-        await _auditLogService.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+        _auditLogService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -1676,12 +1669,10 @@ public class UserEmailServiceTests
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<UserEmailRemoveCommand>(), Arg.Any<CancellationToken>());
         if (result.Succeeded)
             await _auditLogService.Received(1).LogAsync(UsersAuditActions.UserEmailUnlinked,
-                nameof(User), userId, Arg.Is<string>(message => message.Contains("orphan Google")), actorId,
-                targetId: null, targetType: null);
+                nameof(User), userId, Arg.Is<string>(message => message.Contains("orphan Google")),
+                Arg.Is<Guid?>(target => target == null), Arg.Is<string?>(type => type == null));
         else
-            await _auditLogService.DidNotReceive().LogAsync(
-                Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-                Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            _auditLogService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

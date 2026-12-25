@@ -348,8 +348,7 @@ internal sealed class InvoiceService(
 
         await audit.LogAsync(
             StoreAuditActions.StoreInvoiceIssued, StoreAuditSubjectTypes.Invoice, invoice.Id,
-            auditDetail, actorUserId,
-            order.Id, StoreAuditSubjectTypes.Order);
+            auditDetail, order.Id, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
     }
 
@@ -755,7 +754,7 @@ internal sealed class InvoiceService(
                 $"Booking of invoice {invoice.HoldedDocNumber}: {state}"
                     + (note is null ? string.Empty : $" — {note}")
                     + (posted.Count == 0 ? " (nothing posted)" : $". Posted: {string.Join("; ", posted)}"),
-                actorUserId, order.Id, StoreAuditSubjectTypes.Order);
+                order.Id, StoreAuditSubjectTypes.Order);
 
         if (state == InvoiceBookingState.Booked && invoice.SentAt is null)
             await SendAsync(order, invoice, actorUserId, CancellationToken.None);

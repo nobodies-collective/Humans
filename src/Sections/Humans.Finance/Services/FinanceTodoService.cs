@@ -54,7 +54,7 @@ internal sealed class FinanceTodoService(
     /// <summary>Null on success, else why the item was refused.</summary>
     public async Task<string?> AddManualItemAsync(string text, decimal? amount, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         text = text.Trim();
         if (text.Length == 0) return "Write what is still open.";
         if (text.Length > MaxItemText)
@@ -69,18 +69,18 @@ internal sealed class FinanceTodoService(
         };
         await repo.AddManualTodoItemAsync(row, ct);
         await audit.LogAsync(FinanceAuditActions.FinanceManualTodoItemAdded, AuditSubjectType, row.Id,
-            Describe("To-do item added", row), actorUserId);
+            Describe("To-do item added", row));
         return null;
     }
 
     /// <summary>False when the item is unknown or already done.</summary>
     public async Task<bool> MarkManualItemDoneAsync(Guid id, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         var item = (await repo.GetOpenManualTodoItemsAsync(ct)).FirstOrDefault(i => i.Id == id);
         if (item is null || !await repo.MarkManualTodoItemDoneAsync(id, clock.GetCurrentInstant(), ct)) return false;
         await audit.LogAsync(FinanceAuditActions.FinanceManualTodoItemDone, AuditSubjectType, id,
-            Describe("To-do item marked done", item), actorUserId);
+            Describe("To-do item marked done", item));
         return true;
     }
 
