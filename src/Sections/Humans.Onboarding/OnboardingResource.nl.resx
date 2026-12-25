@@ -50,9 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>De naam waaronder iedereen je zal kennen.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Doorgaan</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>We konden het volgende document dat je moet ondertekenen niet laden. Probeer het zo opnieuw, of neem contact met ons op als het blijft gebeuren.</value></data>
-  <data name="Onboarding_LegalNameExplainerEmphasis" xml:space="preserve"><value>niet</value></data>
-  <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>en maken deze alleen bekend als de wet of een formele controle dat vereist.</value></data>
-  <data name="Onboarding_LegalNameExplainerPre" xml:space="preserve"><value>Wordt intern bewaard, is alleen zichtbaar voor beheerders en wordt alleen gebruikt waar de Spaanse wet dat vereist — bijvoorbeeld voor onze auditregistratie dat je op een specifieke datum en tijd akkoord bent gegaan met de vrijwilligersovereenkomst. We exporteren deze gegevens nadrukkelijk</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Voor officiële registraties en noodgevallen. Niet openbaar zichtbaar.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Officiële naam</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Twee korte stappen voordat je een dienst kiest.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Welkom — laten we beginnen met je naam</value></data>

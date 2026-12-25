@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = Localizer["Email_NewsletterConfirm_Subject"].Value;
+}
+
+<page-hero icon="fa-solid fa-envelope-open-text">
+    <page-hero-title>@Localizer["Email_NewsletterConfirm_Subject"]</page-hero-title>
+    <form method="post" class="mt-3">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-primary btn-lg">@Localizer["Email_NewsletterConfirm_Button"]</button>
+    </form>
+</page-hero>

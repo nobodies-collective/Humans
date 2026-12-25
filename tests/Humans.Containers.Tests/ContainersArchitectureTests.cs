@@ -17,26 +17,22 @@ public class ContainersArchitectureTests
         ContainersAuditSubjectTypes.Container.Should().Be("Container");
         ContainersAuditSubjectTypes.ContainerPlacement.Should().Be("ContainerPlacement");
         ContainersAuditSubjectTypes.Camp.Should().Be("Camp");
+        ContainersAuditSubjectTypes.Team.Should().Be("Team");
     }
 
     [HumansFact]
     public void Section_RegistersItsOwnAuthorizationHandler()
     {
-        // Every container permission check runs through this handler. Drop the
-        // registration and each one fails, so every container page returns 403 —
-        // with the whole suite still green, because no test drives those URLs and
-        // the handler's own tests build it by hand.
+        // The handler's own tests build it by hand, so they pass even when this registration is missing.
         Registrations().Should().ContainSingle(d =>
             d.ServiceType == typeof(IAuthorizationHandler)
             && d.ImplementationType!.Name == "ContainerAuthorizationHandler");
     }
 
-    /// <summary>The section's own DI registrations, from <see cref="Section.Register"/>.</summary>
     private static ServiceCollection Registrations()
     {
         var services = new ServiceCollection();
         new Section().Register(services, new ConfigurationBuilder().Build());
         return services;
     }
-
 }

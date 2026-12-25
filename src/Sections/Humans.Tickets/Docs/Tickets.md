@@ -87,24 +87,27 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-40.** An arrival keeps its first time, and only the gate's own undo removes it.
 - **Tickets-41.** Only paid orders count in the sales totals. Refunded orders appear in the accountant's report with what went back and the fees we still paid.
 - **Tickets-42.** Money taken on a payment platform is compared with Humans' orders every day, and a difference is mailed to the ticketing team until it is settled.
+- **Tickets-44.** The attendance forecast gains one day a night while an event sells, and a past day never changes, whatever model comes later.
+- **Tickets-45.** Anyone with its link sees the forecast's expected range, rounded to hundreds. Tickets sold are never public: only people who may read ticket administration see them beside it.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Signed-out visitor | See what is on sale at the public price and ask for a sign-in link |
+| Signed-out visitor | See what is on sale at the public price, ask for a sign-in link, and see an attendance forecast they have the link to |
 | Any signed-in human | Buy tickets, see and cancel their own unpaid order, see their tickets and QR codes, offer a ticket for resale and invite buyers, ask for a companion ticket, say they are not attending and take that back |
 | Board | Read orders, attendees, refunds, resale, reports, settings, reconciliation, the gate terminal's status and who is onsite |
-| Tickets Admin | All Board capabilities. Additionally: ticketing settings, opening and pausing resale, refunds, voids, renames, companion tickets, resending emails, the post-event hold, attendee, order and accountant downloads, contact import, the gate terminal password, and issues filed on Tickets |
+| Tickets Admin | All Board capabilities. Additionally: ticketing settings, setting the attendance forecast by hand, opening and pausing resale, refunds, voids, renames, companion tickets, resending emails, the post-event hold, attendee, order and accountant downloads, contact import, the gate terminal password, and issues filed on Tickets |
 | Admin | All Tickets Admin capabilities. Additionally: overrides, cancelling an event, the donor list, and the participation import |
 | Gate terminal account | The Gate pages only; it has no role |
 
 ## Negative Access Rules
 
 - Members **cannot** open the ticket administration pages.
-- Board **cannot** change settings, refund, void, rename, issue, resend, import contacts, set the gate password, or download buyers and attendees.
+- Board **cannot** change settings, set the forecast by hand, refund, void, rename, issue, resend, import contacts, set the gate password, or download buyers and attendees.
 - Tickets Admin **cannot** use an override, cancel an event, download the donor list, or import participation.
 - A member **cannot** act on another holder's ticket, or say for somebody else that they are not attending.
+- Members and visitors **cannot** see how many tickets are sold.
 - A holder **cannot** withdraw an offer while a buyer's unpaid order holds it.
 - An Admin **cannot** refund a donation, or change the settings, reopen resale or restore a ticket after an event is cancelled.
 - An Admin **cannot** see or change a payment platform's keys in Humans; they are only shown as set or missing.
@@ -120,21 +123,23 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Post-event hold**: the days after an event's strike in which ticket data is kept for disputes; 30 unless the ticketing team sets another number.
 - **Historical orders**: what was sold through Ticket Tailor. They count in reports, never as a ticket for the current event. Ticket Tailor still makes the discount codes for Campaigns.
 
+- **Attendance forecast**: the fewest and most people an event is expected to end up with, one range per day. A range **set by hand** replaces the calculated one from that day until it is removed.
+
 ## Triggers
 
 - **A paid order** emails each holder their ticket and the buyer a receipt, and two days later invites each holder to volunteer, unless they turned such mail off.
 - **A failed or lapsed payment, a sold or unsold resale, a corrected ticket and a cancelled event** each email the person concerned.
 - **A chargeback that opens or grows** emails the ticketing team, again every night while the order still has a working ticket.
 - **Every five minutes** open orders are checked with their platform; **every evening** resale refunds go out; **every night** money is reconciled and platform data past the post-event hold is erased.
-- **Settings, refunds, voids, renames, overrides, resale changes, companion decisions, resends, downloads, imports and the gate password** each write an audit entry.
+- **Settings, forecasts set by hand, refunds, voids, renames, overrides, resale changes, companion decisions, resends, downloads, imports and the gate password** each write an audit entry.
 - **A gate admission** marks the holder as attended and shows "Onsite since" to them and to people who may read tickets.
 - **A data export** holds the member's orders, tickets, offers, companion requests and participation. It never tells one holder who paid.
 - **An account merge** moves everything to the surviving account; when both have participation for an event, attended wins over ticketed, and that over not coming.
 
 ## Architecture
 
-**Owning services:** `TicketCheckoutService` (orders, tickets, refunds, resale, companions, cancellation), `TicketReconService` (reconciliation), `TicketGateLookup` (what the gate may admit), the delivery services (emails, QR codes, invitations), `TicketQueryService` (reports, holdings, export and erasure), `EventParticipationService` (participation), `AttendeeContactImportService` (contacts from old orders), `TicketVendorGateway` (the only user of Ticket Tailor)
-**Owned tables:** `ticket_sales_events`, `ticket_checkout_orders`, `ticket_checkout_tickets`, `ticket_checkout_refunds`, `ticket_checkout_order_events`, `ticket_resale_offers`, `ticket_companion_requests`, `ticket_event_participations`, `ticket_settings`, and the archive of Ticket Tailor sales: `ticket_orders`, `ticket_attendees`, `ticket_sync_states`, `ticket_transfer_requests`
+**Owning services:** `TicketCheckoutService` (orders, tickets, refunds, resale, companions, cancellation), `TicketReconService` (reconciliation), `TicketGateLookup` (what the gate may admit), the delivery services (emails, QR codes, invitations), `TicketQueryService` (reports, holdings, export and erasure), `EventParticipationService` (participation), `TicketForecastService` (attendance forecast), `AttendeeContactImportService` (contacts from old orders), `TicketVendorGateway` (the only user of Ticket Tailor)
+**Owned tables:** `ticket_sales_events`, `ticket_checkout_orders`, `ticket_checkout_tickets`, `ticket_checkout_refunds`, `ticket_checkout_order_events`, `ticket_resale_offers`, `ticket_companion_requests`, `ticket_event_participations`, `ticket_settings`, `ticket_forecasts`, `ticket_forecast_snapshots`, and the archive of Ticket Tailor sales: `ticket_orders`, `ticket_attendees`, `ticket_sync_states`, `ticket_transfer_requests`
 **Caching:** historical orders are held in memory, and each person's holdings for five minutes. Checkout orders are always read live.
 
 | Public interface | For |
@@ -167,5 +172,5 @@ What the code does on purpose, and a change could easily break:
 - [Data model](data-model.md): tables and fields
 - [Authorization](authorization.md): who may call what
 - [Data access](data-access.md): which service uses which table and which other sections
-- Features: [checkout, resale and reconciliation](features/checkout.md), [ticket delivery](features/ticket-delivery.md), [participation](features/event-participation.md), [historical sales reports](features/ticket-vendor-integration.md), [donor list](features/accountant-donor-list.md)
+- Features: [checkout, resale and reconciliation](features/checkout.md), [ticket delivery](features/ticket-delivery.md), [participation](features/event-participation.md), [historical sales reports](features/ticket-vendor-integration.md), [donor list](features/accountant-donor-list.md), [attendance forecast](features/attendance-forecast.md)
 - [Glossary](../../../../CONTEXT.md)

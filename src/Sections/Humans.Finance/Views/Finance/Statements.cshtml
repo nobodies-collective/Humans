@@ -18,14 +18,14 @@
 
     Func<(string Period, StatementMode Mode, StatementReport Report, string Label), IHtmlContent> choice = @<text>
         @{
-            var current = string.Equals(item.Period, Model.Period, StringComparison.Ordinal)
+            var isShown = string.Equals(item.Period, Model.Period, StringComparison.Ordinal)
                 && item.Mode == Model.Mode && item.Report == Model.Report;
             var custom = item.Period is "custom";
         }
         <a asp-action="Statements" asp-route-period="@item.Period" asp-route-mode="@item.Mode" asp-route-report="@item.Report"
            asp-route-from="@(custom ? Model.From.ToInvariantDate() : null)" asp-route-to="@(custom ? Model.To.ToInvariantDate() : null)"
-           class="btn btn-sm @(current ? "btn-secondary" : "btn-outline-secondary")"
-           aria-current="@(current ? "true" : null)">
+           class="btn btn-sm @(isShown ? "btn-secondary" : "btn-outline-secondary")"
+           aria-current="@(isShown ? "true" : null)">
             @item.Label
             @if (item.Label is "YTD")
             {

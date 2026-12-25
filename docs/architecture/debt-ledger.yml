@@ -23,7 +23,7 @@
 # citing its id in the PR. Shape, `status:` values and `root:` linking:
 # memory/process/debt-ledger-additions.md.
 version: 1
-next_id: 128
+next_id: 129
 recent_sections: [Campaigns, Feedback, Governance]
 themes:
   - id: grandfathered-hum0028-invalidators
@@ -224,26 +224,34 @@ themes:
     title: ReSharper code-quality warnings (peterdrier/Humans#2582)
     detect: "jb inspectcode Humans.slnx --severity=WARNING -f=Sarif -o=insp.sarif; jq -r '.runs[].results[] | select(.level==\"warning\") | .ruleId' insp.sarif | grep -vc '^SLOP'"
     review: light
-    last_swept: 2026-12-11
-    remaining: 560
+    last_swept: 2026-12-25
+    remaining: 177
     notes: >-
       Not in the build, so agents never see them. Tooling, traps and per-PR
-      counts on the issue. AccessToDisposedClosure is off under tests/ only
-      (Peter, 2026-12-11); every other rule stays on.
+      counts on the issue. AccessToDisposedClosure, AccessToModifiedClosure and
+      ExplicitCallerInfoArgument are off under tests/ only (Peter, 2026-12-11
+      and 2026-12-20); every other rule stays on. Count from an empty
+      --caches-home: a reused one reports stale hits. 177 holds once
+      nobodies-collective/Humans PRs 1545, 1547, 1548, 1551 and 1556 are all
+      merged; 67 of them are deliberate, signed off by Peter on 2026-12-20.
   - id: inbox
     title: One-off inbox items
     detect: "cat docs/architecture/debt-ledger.yml src/Sections/*/Docs/debt.yml 2>/dev/null | grep -c '^  - added:'"
     review: per-item
-    last_swept: 2026-12-12
+    last_swept: 2026-12-25
     remaining: 1
     notes: >-
       Each inbox entry carries its own review tier and a stable `id`; an item is
       closed by deleting its row and citing the id in the PR — ids are never
       recycled. Shape, id format and `status:` values:
-      memory/process/debt-ledger-additions.md. Count re-measured 2026-12-12
+      memory/process/debt-ledger-additions.md. Count re-measured 2026-12-25
       across the central ledger plus every src/Sections/*/Docs/debt.yml.
 inbox:
   - added: 2026-11-22
     id: CENTRAL-114
     what: "src/Sections/Humans.Tickets: the 2027 ticketing types keep the TicketCheckout prefix (TicketCheckoutOrder, TicketCheckoutTicket, TicketCheckoutRefund, TicketCheckoutOrderEvent, TicketCheckoutService, TicketCheckoutRepository, ITicketCheckoutService, ITicketCheckoutRepository, TicketCheckoutConfiguration and their siblings) because TicketTailor's TicketOrder holds the plain name; the glossary words are order, ticket, refund (CONTEXT.md, Ticketing). Peter chose (2026-11-22) to rename them when the TicketTailor code retires, about January 2027. Table names stay through EF mapping."
     review: standard
+  - added: 2026-12-24
+    id: CENTRAL-128
+    what: "Container rows in the cross-section docs are stale. docs/authorization-inventory.md describes RequireContainerPlacementAsync, GetAuthorizedContainerAsync and ContainerAuthorizationTarget.For, which no longer exist, and a Year on the target where there is now an event; Containers' own service checks its writes. docs/architecture/service-data-access-map.md says no service consumes ICityPlanningService, but ContainersCaller does. docs/README.md says containers belong to a barrio or the org level, when the owner is a camp or a department. Found by the Containers section-doctor run."
+    review: light

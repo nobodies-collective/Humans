@@ -309,7 +309,7 @@ public class AccountingReadTests
         var published = (await ((IStoreAccountingRead)reader).GetCampInvoicingAsync(2026)).Single();
 
         published.Should().Be(new AccountingCampInvoicingDto(
-            2026, CampOrderId, "Camp Alpha", OrderState.Open, internalRow.Total, internalRow.Balance,
+            CampOrderId, "Camp Alpha", OrderState.Open, internalRow.Total, internalRow.Balance,
             internalRow.Refusal, internalRow.CreatedAt));
         published.BalanceEur.Should().Be(7.40m, "the camp still owes: positive");
     }

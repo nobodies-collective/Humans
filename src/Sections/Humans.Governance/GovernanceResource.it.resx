@@ -549,26 +549,11 @@
   <data name="Governance_Votes_ResultsHeading" xml:space="preserve">
     <value>Risultati</value>
   </data>
-  <data name="Governance_Votes_OfficialTextAdoptedHeading" xml:space="preserve">
-    <value>Testo ufficiale adottato</value>
-  </data>
   <data name="Governance_Votes_OfficialTextVotedHeading" xml:space="preserve">
     <value>Testo ufficiale messo in votazione</value>
   </data>
-  <data name="Governance_Votes_OfficialResultHeading" xml:space="preserve">
-    <value>Risultato ufficiale</value>
-  </data>
   <data name="Governance_Votes_IndicativeResultHeading" xml:space="preserve">
     <value>Risultato indicativo (non conteggiato nell'esito ufficiale)</value>
-  </data>
-  <data name="Governance_Votes_RequiredMajorityLabel" xml:space="preserve">
-    <value>Maggioranza richiesta</value>
-  </data>
-  <data name="Governance_Votes_Majority_Simple" xml:space="preserve">
-    <value>Maggioranza semplice</value>
-  </data>
-  <data name="Governance_Votes_Majority_TwoThirds" xml:space="preserve">
-    <value>Maggioranza dei due terzi</value>
   </data>
   <data name="Governance_Votes_VerdictLabel" xml:space="preserve">
     <value>Esito</value>
@@ -591,24 +576,11 @@
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve">
     <value>Ballottaggio istantaneo</value>
   </data>
-  <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
-    <value>Turni</value>
-  </data>
-  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>Nessun turno conteggiato: nessuno ha ordinato le candidature.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Turno</value>
   </data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve">
     <value>Voti esauriti</value>
-  </data>
-  <data name="Governance_Votes_EliminatedLabel" xml:space="preserve">
-    <value>Eliminata: {0}</value>
-  </data>
-  <data name="Governance_Votes_WinnerLabel" xml:space="preserve">
-    <value>Vincitrice: {0}</value>
-  </data>
-  <data name="Governance_Votes_TieBreakExplanation" xml:space="preserve">
-    <value>La parità per l'eliminazione viene risolta prima in base al minor numero di voti nel turno precedente, poi in base all'ordine in cui le opzioni sono state redatte.</value>
   </data>
   <data name="Governance_Votes_Note_NoMajority" xml:space="preserve">
     <value>Nessuna opzione ha ottenuto la maggioranza delle schede ancora in gioco.</value>
@@ -622,26 +594,8 @@
   <data name="Governance_Votes_Note_TieBrokenByAuthoredOrder" xml:space="preserve">
     <value>Turno {0}: {1} opzioni a pari merito per l'eliminazione; risolto con l'ordine in cui le opzioni sono state redatte.</value>
   </data>
-  <data name="Governance_Votes_TieBreakNotesHeading" xml:space="preserve">
-    <value>Note sullo spareggio</value>
-  </data>
-  <data name="Governance_Votes_ActaHeading" xml:space="preserve">
-    <value>Testo per il verbale</value>
-  </data>
   <data name="Governance_Votes_ActaHint" xml:space="preserve">
     <value>Seleziona e copia questo testo per il verbale.</value>
-  </data>
-  <data name="Governance_Votes_PeeksHeading" xml:space="preserve">
-    <value>Consultazioni anticipate</value>
-  </data>
-  <data name="Governance_Votes_PeeksEmpty" xml:space="preserve">
-    <value>Nessuno ha consultato il conteggio prima della chiusura.</value>
-  </data>
-  <data name="Governance_Votes_PeekedByHeader" xml:space="preserve">
-    <value>Consultato da</value>
-  </data>
-  <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
-    <value>Quando</value>
   </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Votazione</value>
@@ -657,9 +611,6 @@
   </data>
   <data name="Governance_Votes_WinnerHeader" xml:space="preserve">
     <value>Vincitrice</value>
-  </data>
-  <data name="Governance_Votes_DownloadCsv" xml:space="preserve">
-    <value>Scarica CSV</value>
   </data>
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve">
     <value>Ogni opzione ha bisogno di una posizione diversa. Due opzioni hanno la stessa, quindi il voto non è stato registrato.</value>

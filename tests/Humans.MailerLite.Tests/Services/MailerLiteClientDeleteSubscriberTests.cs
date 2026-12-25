@@ -2,7 +2,11 @@ using System.Net;
 using System.Text;
 using Xunit;
 using AwesomeAssertions;
+using Humans.MailerLite.Services;
 using Humans.MailerLite.Services.MailerLite;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Humans.MailerLite.Tests.Services;
 
@@ -138,6 +142,37 @@ public class MailerLiteClientDeleteSubscriberTests
 
         (await SnapshotEmailsAsync(client)).Should().Contain(Erased);
         (await client.GetAccountSummaryAsync()).Should().Be(before);
+    }
+
+    /// <summary>The lookup has the address in its URL. Built as the app builds it: the framework logs URLs by itself.</summary>
+    [HumansTheory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task DeleteSubscriberAsync_FailedLookup_KeepsAddressOutOfLog(HttpStatusCode lookup)
+    {
+        var log = new CapturingLogger<MailerLiteClient>();
+        var services = new ServiceCollection();
+        new Section().Register(services, new ConfigurationBuilder().Build());
+        services.Configure<MailerLiteOptions>(o => o.ApiKey = "test-key");
+        services.AddSingleton<NodaTime.IClock>(NodaTime.SystemClock.Instance);
+        services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new OneLogProvider(log)));
+        services.AddHttpClient(MailerLiteClient.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new DeleteHandler(HttpStatusCode.OK) { LookupStatus = lookup });
+        await using var provider = services.BuildServiceProvider();
+
+        await Record.ExceptionAsync(() => provider.GetRequiredService<IMailerLiteService>().DeleteSubscriberAsync(Erased));
+
+        log.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Message.Contains(((int)lookup).ToString()));
+        log.Entries.Should().NotContain(e => e.Message.Contains("erased"));
+    }
+
+    private sealed class OneLogProvider(ILogger log) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => log;
+
+        public void Dispose()
+        {
+        }
     }
 
     private static async Task DrainAsync(MailerLiteClient client)

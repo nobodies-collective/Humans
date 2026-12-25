@@ -25,8 +25,6 @@ public sealed class TicketPaymentReconTests
         PaymentLedgerEntry.KindOf(category).Should().Be(expected);
 
     private const string Key = "boxoffice";
-    private static readonly Instant From = Instant.FromUtc(2027, 1, 1, 0, 0);
-    private static readonly Instant To = Instant.FromUtc(2027, 2, 1, 0, 0);
     private static readonly Instant Mid = Instant.FromUtc(2027, 1, 15, 12, 0);
 
     private readonly List<TicketCheckoutOrder> _orders = [];

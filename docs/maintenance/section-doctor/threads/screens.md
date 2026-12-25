@@ -8,9 +8,14 @@ with its route, persona, images and the view file behind it, plus the capture's 
 says whether the capture is local demo data or the PR's preview.
 
 Do the rule pass of `.claude/skills/screen-review/reviewer-brief.md` (part 2), steps 1 to 7, with
-its severities and its finding format. There are no blind notes and no earlier findings. A screen
+its severities and its finding format. There are no look notes and no earlier findings. A screen
 that did not return 200, or landed on another page, is reported as that and judged no further. A
 screen you did not open as an image is `not looked at`, never judged from its `.cshtml`.
+
+Before the rules, each screen gets its look: read `tools/look-audit/rubric.md` and give `overall` from 1 to 5 with
+the "Ugly, here" tells you see. A screen at 2 or less is one finding, `ugly`, with the one change that would help
+most. It is never fixed by the run: a redraw is Peter's call, so it is asked. A rule fix that would make a screen
+bigger or busier is not a fix: report it as a rule that misfired.
 
 Then, per screen, two checks the rule pass does not carry:
 

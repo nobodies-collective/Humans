@@ -41,6 +41,7 @@ public class MailerLiteImportServiceConflictRuleTests
     [HumansTheory]
     [Xunit.InlineData("Profile")]
     [Xunit.InlineData("TicketCheckout")]
+    [Xunit.InlineData("NewsletterSignup")]
     public async Task Apply_NewerUserAction_KeepsHumansState(string updateSource)
     {
         var userId = Guid.NewGuid();

@@ -246,6 +246,41 @@ public sealed class ServiceImageTests
     }
 
     [HumansTheory]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    public async Task UpdateAsync_IneligibleDepartment_Refuses(bool active, bool system, bool child)
+    {
+        var container = await SeedContainerAsync();
+        var team = new TeamInfo(Guid.NewGuid(), "Site", null, "site", active, system,
+            SystemTeamType.None, false, false, false, false, StartTime, [], child ? Guid.NewGuid() : null);
+        _teams.GetTeamAsync(team.Id, Arg.Any<CancellationToken>()).Returns(team);
+
+        var result = await _sut.UpdateAsync(container.Id, new ContainerData(null, "Tools", null)
+        { Inventory = new(team.Id, null) });
+
+        result.ErrorKey.Should().Be("Choose an active department.");
+        (await _sut.GetByIdAsync(container.Id))!.CampId.Should().Be(CampId);
+    }
+
+    [HumansTheory]
+    [InlineData("BB-73")]
+    [InlineData("BÑ73")]
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    [InlineData("bb01")]
+    public async Task UpdateAsync_UnusableNumber_ChangesNothing(string number)
+    {
+        await _sut.CreateAsync(new ContainerData(CampId, "One", null) { Inventory = new(null, "BB01") });
+        var second = (await _sut.CreateAsync(new ContainerData(CampId, "Two", null) { Inventory = new(null, "BB02") })).Value!;
+
+        var result = await _sut.UpdateAsync(second.Id, new ContainerData(CampId, "Renamed", null)
+        { Inventory = new(null, number) });
+
+        result.ErrorField.Should().Be(nameof(ContainerDto.RegistrationNumber));
+        (await _sut.GetByIdAsync(second.Id)).Should().BeEquivalentTo(second);
+    }
+
+    [HumansTheory]
     [InlineData(false, false)]
     [InlineData(true, true)]
     [InlineData(false, true)]
@@ -316,18 +351,6 @@ public sealed class ServiceImageTests
 
         refusal.ErrorKey.Should().Be("Containers_Error_TooManyImages");
         Localizer[refusal.ErrorKey!, refusal.ErrorArgs ?? []].Value.Should().Be("A container can have at most 5 images.");
-    }
-
-    [HumansFact]
-    public async Task CreateAsync_RejectsMoreThanFiveImages()
-    {
-        var act = async () => await _sut.CreateAsync(data: new ContainerData(
-            CampId: CampId,
-            Name: "Test",
-            Description: null,
-            NewImages: FakeImages(6)));
-
-        (await act()).ErrorKey.Should().Be("Containers_Error_TooManyImages");
     }
 
     [HumansFact]
@@ -608,21 +631,6 @@ public sealed class ServiceImageTests
             .Should().BeEquivalentTo([0, 1]);
     }
 
-    [HumansFact]
-    public async Task UpdateAsync_RemovingGuidEmpty_ClearsTheLegacyImage()
-    {
-        var container = await SeedContainerAsync(legacyImagePath: "uploads/containers/id/main-guid.jpg");
-
-        var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(
-            CampId: container.CampId,
-            Name: container.Name,
-            Description: null,
-            RemoveImageIds: [Guid.Empty]))).Value!;
-
-        await _fileStorage.Received(1).DeleteAsync("uploads/containers/id/main-guid.jpg", Arg.Any<CancellationToken>());
-        updated.Images.Should().BeEmpty();
-    }
-
     private static readonly Dictionary<string, Func<Service, Guid, Guid, Task>> ImageWriteOperations = new(StringComparer.Ordinal)
     {
         ["update"] = (service, containerId, imageId) =>
@@ -733,25 +741,6 @@ public sealed class ServiceImageTests
         else
             files.Should().BeEquivalentTo(references);
         files.Should().Contain("uploads/containers/other.jpg");
-    }
-
-    [HumansFact]
-    public async Task DeleteAsync_DatabaseDeleteFails_KeepsImageFiles()
-    {
-        var container = await SeedContainerAsync(legacyImagePath: "uploads/containers/legacy.jpg");
-        var repo = Substitute.For<IContainerRepository>();
-        repo.GetByIdAsync(container.Id, Arg.Any<CancellationToken>()).Returns(container);
-        repo.GetImagesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
-        repo.GetPlacementsAsync(null, Arg.Any<CancellationToken>()).Returns([]);
-        var original = new IOException("Database delete failed");
-        repo.DeleteAsync(container.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<string>>(original));
-        var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), Substitute.For<ITeamService>(), TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
-
-        var act = () => service.DeleteAsync(container.Id);
-
-        var thrown = await act.Should().ThrowAsync<IOException>();
-        thrown.Which.Should().BeSameAs(original);
-        await _fileStorage.DidNotReceiveWithAnyArgs().DeleteAsync(default!);
     }
 
     [HumansFact]

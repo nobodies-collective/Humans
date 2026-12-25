@@ -206,13 +206,8 @@
   <data name="Governance_Votes_BallotVoteNotOpen" xml:space="preserve"><value>This vote is not open for ballots.</value></data>
   <data name="Governance_Votes_BallotInvalid" xml:space="preserve"><value>That ballot could not be recorded. Check your rankings and try again.</value></data>
   <data name="Governance_Votes_ResultsHeading" xml:space="preserve"><value>Results</value></data>
-  <data name="Governance_Votes_OfficialTextAdoptedHeading" xml:space="preserve"><value>Official text as adopted</value></data>
   <data name="Governance_Votes_OfficialTextVotedHeading" xml:space="preserve"><value>Official text voted on</value></data>
-  <data name="Governance_Votes_OfficialResultHeading" xml:space="preserve"><value>Official result</value></data>
   <data name="Governance_Votes_IndicativeResultHeading" xml:space="preserve"><value>Indicative result (not counted in the official outcome)</value></data>
-  <data name="Governance_Votes_RequiredMajorityLabel" xml:space="preserve"><value>Required majority</value></data>
-  <data name="Governance_Votes_Majority_Simple" xml:space="preserve"><value>Simple majority</value></data>
-  <data name="Governance_Votes_Majority_TwoThirds" xml:space="preserve"><value>Two-thirds majority</value></data>
   <data name="Governance_Votes_VerdictLabel" xml:space="preserve"><value>Verdict</value></data>
   <data name="Governance_Votes_Verdict_Passed" xml:space="preserve"><value>Passed</value></data>
   <data name="Governance_Votes_Verdict_Failed" xml:space="preserve"><value>Failed</value></data>
@@ -220,30 +215,18 @@
   <data name="Governance_Votes_TieNotice" xml:space="preserve"><value>Under statutes Art. 10.2, the President of the Board casts the deciding vote on a tie, and the Secretary records it in the acta.</value></data>
   <data name="Governance_Votes_Method_YesNo" xml:space="preserve"><value>Yes/No majority</value></data>
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve"><value>Instant-runoff</value></data>
-  <data name="Governance_Votes_RoundsHeading" xml:space="preserve"><value>Rounds</value></data>
-  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>No rounds were counted: nobody ranked a candidate.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve"><value>Round</value></data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve"><value>Exhausted ballots</value></data>
-  <data name="Governance_Votes_EliminatedLabel" xml:space="preserve"><value>Eliminated: {0}</value><comment>{0} = option label</comment></data>
-  <data name="Governance_Votes_WinnerLabel" xml:space="preserve"><value>Winner: {0}</value><comment>{0} = option label</comment></data>
-  <data name="Governance_Votes_TieBreakExplanation" xml:space="preserve"><value>Ties for elimination are broken by fewest votes in the previous round, then by the order the options were authored.</value></data>
   <data name="Governance_Votes_Note_NoMajority" xml:space="preserve"><value>No option held a majority of continuing ballots.</value></data>
   <data name="Governance_Votes_Note_DecidingRoundLevel" xml:space="preserve"><value>The deciding round was level; under statutes Art. 10.2 the tie is resolved by the President's casting vote, recorded in the acta.</value></data>
   <data name="Governance_Votes_Note_TieBrokenByPreviousRound" xml:space="preserve"><value>Round {0}: {1} options tied for elimination; broken by fewest votes in the previous round.</value><comment>{0} = round number, {1} = how many options were tied</comment></data>
   <data name="Governance_Votes_Note_TieBrokenByAuthoredOrder" xml:space="preserve"><value>Round {0}: {1} options tied for elimination; broken by authored option order.</value><comment>{0} = round number, {1} = how many options were tied</comment></data>
-  <data name="Governance_Votes_TieBreakNotesHeading" xml:space="preserve"><value>Tie-break notes</value></data>
-  <data name="Governance_Votes_ActaHeading" xml:space="preserve"><value>Minutes text (acta)</value></data>
   <data name="Governance_Votes_ActaHint" xml:space="preserve"><value>Select and copy this text for the minutes.</value></data>
-  <data name="Governance_Votes_PeeksHeading" xml:space="preserve"><value>Early views</value></data>
-  <data name="Governance_Votes_PeeksEmpty" xml:space="preserve"><value>Nobody looked at the tally before close.</value></data>
-  <data name="Governance_Votes_PeekedByHeader" xml:space="preserve"><value>Viewed by</value></data>
-  <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve"><value>When</value></data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve"><value>Vote</value></data>
   <data name="Governance_Votes_MethodLabel" xml:space="preserve"><value>Method</value></data>
   <data name="Governance_Votes_BallotsCastLabel" xml:space="preserve"><value>Ballots cast</value></data>
   <data name="Governance_Votes_EliminatedHeader" xml:space="preserve"><value>Eliminated</value></data>
   <data name="Governance_Votes_WinnerHeader" xml:space="preserve"><value>Winner</value></data>
-  <data name="Governance_Votes_DownloadCsv" xml:space="preserve"><value>Download CSV</value></data>
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve"><value>Each option needs a different rank. Two options were given the same one, so the ballot was not recorded.</value></data>
   <data name="Governance_Create_MotivationLabel" xml:space="preserve"><value>Why do you want to join?</value></data>
   <data name="Governance_Create_AdditionalInfoLabel" xml:space="preserve"><value>Additional information (optional)</value></data>

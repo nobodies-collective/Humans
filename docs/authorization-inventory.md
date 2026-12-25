@@ -8,6 +8,8 @@ The `Source` column reflects the constant referenced in the attribute as it appe
 
 **Authenticated by default.** `AddHumansAuthorizationPolicies` sets a `FallbackPolicy` of `RequireAuthenticatedUser`, so every endpoint without its own authorization metadata (health checks, hubs, minimal APIs) needs a signed-in user, and `HumansControllerBase` / `ApiControllerBase` carry `[Authorize]`, which every descendant inherits. A public surface says so with `[AllowAnonymous]` or `.AllowAnonymous()`; `EndpointAuthorizationTests` pins the full list of anonymous controllers and actions. A row below reading "no class-level `[Authorize]`" therefore means authenticated-by-default, not open.
 
+**Token-checked by default.** A global `AutoValidateAntiforgeryTokenAttribute` refuses every MVC write (any method but GET, HEAD, OPTIONS, TRACE) without an antiforgery token; page scripts send it through `Humans.postJson` / `Humans.postForm`. `AntiforgeryRequestTests` pins the exemptions: the vendor webhooks, one-click unsubscribe, the key-authed Backdoor writes and the error page. `/mcp`, the OAuth token exchange and `/api/client-metrics` are not MVC, so the filter never sees them, and they never act on the cookie. The map's live hub does, but the cookie is `SameSite=Lax`, so another site's script cannot send it.
+
 ---
 
 ## Per-Section Inventories

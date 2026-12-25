@@ -34,6 +34,6 @@ internal sealed class SyncSettingsService(
         }
 
         await audit.LogAsync(GoogleAuditActions.SyncModeChanged, "SyncServiceSettings", updated.Id,
-            $"{serviceType} sync mode set to {mode}", actorUserId);
+            $"{serviceType} sync mode set to {mode}");
     }
 }

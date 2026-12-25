@@ -7,8 +7,8 @@ Install once, from `tools/look-audit`: `npm install`, then `npx playwright insta
 ## Screens of a change
 
 ```bash
-tools/look-audit/local.sh <outName> <persona> <name=/path>... [<persona> <name=/path>...]
-tools/look-audit/publish.sh <pr-number> <outName> [<name>-<desktop|mobile>[:<screen>]...]
+tools/look-audit/local.sh <outName> <persona> <name=/path[::css selector]>... [<persona> <name=/path>...]
+tools/look-audit/publish.sh <pr-number> <outName> <name>-<desktop|mobile>[:<screen>|:crop]...
 ```
 
 Example: `tools/look-audit/local.sh pr-3070 volunteer home=/ teams=/Teams admin budget=/Budget`. The `screen-review` skill (`.claude/skills/screen-review/`) runs these as part of a review.
@@ -18,6 +18,7 @@ Example: `tools/look-audit/local.sh pr-3070 volunteer home=/ teams=/Teams admin 
 Output in `out/<outName>/`:
 - `<name>-desktop.png` (1440 wide) and `<name>-mobile.png` (390 wide), the whole page, plus `-fold.png`, the first screen. Admin-shell pages get desktop only.
 - A page taller than a screen and a half also gets `-partNN.png`, screen-high pieces (at most 12), and `-small.png`, the whole page shrunk.
+- `name=/path::css selector` also saves the first element the selector matches as `-crop.png`: the changed part of a page, for the PR.
 - `report.json`: the base URL, the throwaway database's name when `local.sh` made the run, the seed's report, and per page and width the status, landed URL, title, images, facts and serious axe findings.
 - `index.md`: each page, its images and its facts. Reviewers and the PR comment start here.
 
@@ -40,7 +41,7 @@ Not counted as facts, after checking them on real pages: anything inside a close
 
 `npm test` (from `tools/look-audit`) runs `facts.test.mjs`: one small page per fact that once misfired. A fact corrected after a review (R90) gets a case there.
 
-`publish.sh` posts one comment on the PR (marker `<!-- screen-shots -->`, a re-run replaces it) with `gh pr comment --attach` (gh 2.99 or later): at most 6 images, and the facts folded. Name the images to show (`config-desktop:5` is the fifth screen of that capture, `home-mobile` its first); with none named, each capture's first screen in run order. A capture with no image shown gets one line instead: its name, title and fact count. It refuses any run `local.sh` did not make: `report.json` must show localhost, the throwaway database `local.sh` started and the seed in that same run. Seeding an existing database adds demo rows and removes nothing, so `shoot.mjs --seed` alone never qualifies (R91: this repo is public; QA, previews and production show real people).
+`publish.sh` posts one comment on the PR (marker `<!-- screen-shots -->`, a re-run replaces it) with `gh pr comment --attach` (gh 2.99 or later): at most 6 images, and the facts folded. Name each image to show (`config-desktop:5` is the fifth screen of that capture, `home-mobile` its first, `grants-desktop:crop` its cropped part); it refuses to pick for you, because only what the PR changed belongs there (`screen-review`, *Publish and report*). A capture with no image shown gets one line instead: its name, title and fact count. It refuses any run `local.sh` did not make: `report.json` must show localhost, the throwaway database `local.sh` started and the seed in that same run. Seeding an existing database adds demo rows and removes nothing, so `shoot.mjs --seed` alone never qualifies (R91: this repo is public; QA, previews and production show real people).
 
 `shoot.mjs` alone works against an app someone else started: `LOOK_AUDIT_BASE_URL=http://localhost:<port> node shoot.mjs [--seed] <outName> <persona> <name=/path>...` (`--seed` only on localhost). Against a preview it shows real people: look, never publish.
 
