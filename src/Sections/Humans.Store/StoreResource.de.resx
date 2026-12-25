@@ -99,8 +99,7 @@
   <data name="Store_DepositsReturned" xml:space="preserve"><value>Zurückgegebene Kautionen</value></data>
   <data name="Store_RefundAmount" xml:space="preserve"><value>Erstattungsbetrag</value></data>
   <data name="Store_ColAction" xml:space="preserve"><value>Aktion</value></data>
-  <data name="Store_OrderYearUnresolved" xml:space="preserve"><value>Das Jahr der Bestellung konnte nicht ermittelt werden. Kontaktiere das Store-Team, bevor du Produkte hinzufügst.</value></data>
-  <data name="Store_ProductYearMismatch" xml:space="preserve"><value>Dieses Produkt gehört zu einem anderen Jahr als die Bestellung.</value></data>
+  <data name="Store_ProductYearMismatch" xml:space="preserve"><value>Dieses Produkt gehört zu einem anderen Event als die Bestellung.</value></data>
   <data name="Store_QuantityPositive" xml:space="preserve"><value>Die Menge muss größer als null sein.</value></data>
   <data name="Store_OrderMissing" xml:space="preserve"><value>Diese Bestellung existiert nicht mehr.</value></data>
   <data name="Store_OrderLinesFrozen" xml:space="preserve"><value>Positionen einer bereits fakturierten Bestellung können nicht geändert werden.</value></data>

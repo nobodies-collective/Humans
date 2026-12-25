@@ -51,7 +51,7 @@ internal sealed class CampDirectoryPageBuilder(
 
         var viewModel = new CampIndexViewModel
         {
-            Year = settings.ActiveEvent?.Year ?? settings.PublicYear,
+            EventName = settings.ActiveEvent?.EventName,
             Camps = cards,
             MyCamps = myCamps,
             Filters = filters ?? new CampFilterViewModel(),

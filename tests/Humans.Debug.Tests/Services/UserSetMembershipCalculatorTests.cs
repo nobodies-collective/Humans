@@ -263,7 +263,7 @@ public sealed class UserSetMembershipCalculatorTests
 
     private static EventParticipationInfo Participation(
         UserInfo person, ParticipationStatus status, ParticipationSource source = ParticipationSource.TicketSync) =>
-        new(person.Id, Event.Id, Event.Year, status, source,
+        new(person.Id, Event.Id, status, source,
             DeclaredAt: source == ParticipationSource.UserDeclared ? Now : null, CheckedInAt: null);
 
     private static TicketOrderInfo Order(UserInfo? person = null) =>

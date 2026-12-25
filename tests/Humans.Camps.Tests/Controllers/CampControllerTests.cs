@@ -372,7 +372,7 @@ public class CampControllerTests
         controller.ModelState.AddModelError("Name", "Required");
         Func<Task<IActionResult>> load = () => controller.Register(new CampRegisterViewModel());
         (await load()).Should().BeOfType<ViewResult>();
-        controller.ViewData["SeasonYear"].Should().Be(2026);
+        controller.ViewData["SeasonEvent"].Should().Be("Nowhere 2026");
         controller.ViewData["RegistrationInfo"].Should().Be("Registration instructions");
 
     }
@@ -810,7 +810,7 @@ public class CampControllerTests
 
         var vm = result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<CampIndexViewModel>().Subject;
-        vm.Year.Should().Be(2026);
+        vm.EventName.Should().Be("Nowhere 2026");
         vm.Camps.Should().ContainSingle(c => c.Id == matching.Id);
         vm.Camps.Single().ImageUrl.Should().Be("/cover.jpg");
         vm.Camps.Single().LeadPositionPills.Select(pill => pill.Name).Should().Equal("Priority", "Alpha", "Zebra");
@@ -819,10 +819,9 @@ public class CampControllerTests
         await _camps.Received(1).GetSettingsAsync(Arg.Any<CancellationToken>());
         await _camps.Received(1).GetCampsForEventAsync(EventIdFor(2026), Arg.Any<CancellationToken>());
 
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([matching]);
         var apiResult = await new CampApiController(_camps).GetCamps(2026);
         apiResult.Should().BeOfType<OkObjectResult>().Which.Value.Should()
-            .BeAssignableTo<IReadOnlyList<CampPublicSummary>>().Which.Single().ImageUrl.Should().Be("/cover.jpg");
+            .BeAssignableTo<IReadOnlyList<CampPublicSummary>>().Which.Single(c => string.Equals(c.Slug, "alpha", StringComparison.Ordinal)).ImageUrl.Should().Be("/cover.jpg");
     }
 
     [HumansFact]
@@ -1027,7 +1026,6 @@ public class CampControllerTests
         var target = first with
         {
             Id = Guid.NewGuid(),
-            Year = 2027,
             EventSettingsId = Event2027.EventSettingsId,
             Members = foreignMember ? [] : [member],
         };
@@ -1444,14 +1442,14 @@ public class CampControllerTests
     [HumansFact]
     public async Task Details_FutureSeasonLead_Renders()
     {
-        // A camp registered for an open future year has no PublicYear season, so the
+        // A camp registered for an open future year has no season for the active event, so the
         // public-year projection cannot answer "is this user its lead" — the slug gate
         // must authorize against the loaded camp, or it 404s the lead's own camp right
         // after registration.
         var leadUserId = Guid.NewGuid();
         var future = MakeCamp("future-camp", "Future Camp", CampSeasonStatus.Pending,
             leadUserId: leadUserId, year: 2027);
-        StubCampReadModel([]); // the PublicYear (2026) projection does not contain the camp
+        StubCampReadModel([]); // the active event's projection does not contain the camp
         _camps.GetCampBySlugAsync(future.Slug, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<CampInfo?>(future));
         _users.GetUserInfoAsync(leadUserId, Arg.Any<CancellationToken>())
@@ -1488,7 +1486,7 @@ public class CampControllerTests
         var priorSeason = renewal.Seasons.Single() with
         {
             Id = Guid.NewGuid(),
-            Year = 2026,
+            EventSettingsId = EventIdFor(2026),
             Status = CampSeasonStatus.Active,
             LeadUserIds = [leadUserId],
         };
@@ -1604,7 +1602,7 @@ public class CampControllerTests
         var actor = Guid.NewGuid();
         var older = Event2026 with { GateOpeningDate = new LocalDate(2026, 7, 1) };
         var newer = Event2027 with { Year = 2026, RegistrationOpen = true, GateOpeningDate = new LocalDate(2026, 10, 1), RegistrationInfo = "Autumn" };
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026])
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo
         {
             Events = [older, newer, Event2029 with { GateOpeningDate = new LocalDate(2029, 7, 1) }],
         });
@@ -1665,7 +1663,7 @@ public class CampControllerTests
     }
 
     /// <summary>2026 is the active event and the only one open for registration.</summary>
-    private static CampSettingsInfo Settings2026() => new(2026, [2026])
+    private static CampSettingsInfo Settings2026() => new()
     {
         ActiveEventSettingsId = Event2026.EventSettingsId,
         Events = [Event2029, Event2027, Event2026],
@@ -1687,7 +1685,6 @@ public class CampControllerTests
         var season = new CampSeasonInfo(
             Guid.NewGuid(),
             campId,
-            year,
             NameLockDate: null,
             name,
             $"{name} short",
@@ -1733,7 +1730,7 @@ public class CampControllerTests
             camp.Id,
             camp.Slug,
             season.Id,
-            season.Year,
+            season.EventName,
             season.EventSettingsId,
             IsNameLocked: false,
             season.Name,

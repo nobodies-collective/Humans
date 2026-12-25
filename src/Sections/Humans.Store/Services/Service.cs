@@ -45,7 +45,7 @@ internal sealed class Service(
         if (canEdit)
         {
             catalog = await catalogService.GetActiveCatalogAsync(
-                await storeEvents.ForRowAsync(order.EventSettingsId, order.Year, ct), ct);
+                await storeEvents.ForRowAsync(order.EventSettingsId, ct), ct);
         }
 
         // A pending async payment is excluded from BalanceEur, so without the HasPendingSettlement guard the full
@@ -72,19 +72,15 @@ internal sealed class Service(
         if (season is null)
             return RefuseCreation("Store_CampSeasonMissing", "camp season", campSeasonId, actorUserId);
 
-        // No event filter: a CampSeason already is a (camp, event) pair, and an `o.Year == season.Year` guard would wave
-        // through a legacy Year = 0 row and hand the season a second order.
+        // No event filter: a CampSeason already is a (camp, event) pair.
         var existing = await repo.GetOrdersForCampSeasonAsync(campSeasonId, ct);
         if (existing.Count > 0)
             return RefuseCreation("Store_CampOrderExists", "camp season", campSeasonId, actorUserId);
-        if (season.EventSettingsId is null)
-            return RefuseCreation("Store_CreateOrderFailed", "camp season", campSeasonId, actorUserId);
 
         var order = new Order
         {
             CampSeasonId = campSeasonId,
             TeamId = null,
-            Year = season.Year,
             EventSettingsId = season.EventSettingsId,
         };
         await PrefillBillingAsync(order, season.CampId, ct);
@@ -97,9 +93,9 @@ internal sealed class Service(
     {
         var camp = await campService.GetCampByIdAsync(campId, ct);
         if (camp is null) return;
-        var yearBySeason = camp.Seasons.ToDictionary(s => s.Id, s => s.Year);
-        var previous = (await repo.GetOrdersForCampSeasonsAsync(yearBySeason.Keys, ct))
-            .OrderByDescending(o => yearBySeason[o.CampSeasonId!.Value])
+        var eventDateBySeason = camp.Seasons.ToDictionary(s => s.Id, s => s.EventGateOpeningDate);
+        var previous = (await repo.GetOrdersForCampSeasonsAsync(eventDateBySeason.Keys, ct))
+            .OrderByDescending(o => eventDateBySeason[o.CampSeasonId!.Value])
             .ThenByDescending(o => o.CreatedAt)
             .FirstOrDefault();
         if (previous is null) return;
@@ -122,7 +118,7 @@ internal sealed class Service(
             return RefuseCreation("Store_DepartmentOnly", "team", teamId, actorUserId);
 
         var key = storeEvents.Current();
-        if (key.EventSettingsId is null)
+        if (key.EventSettingsId is not { } eventSettingsId)
             return RefuseCreation("Store_CreateOrderFailed", "team", teamId, actorUserId);
 
         var existing = await repo.GetOrderForTeamAsync(teamId, key, ct);
@@ -133,8 +129,7 @@ internal sealed class Service(
         {
             CampSeasonId = null,
             TeamId = teamId,
-            Year = key.Year,
-            EventSettingsId = key.EventSettingsId,
+            EventSettingsId = eventSettingsId,
         };
         return await SaveNewOrderAsync(order, actorUserId,
             $"Created store order for team '{team.Name}' ({key.Year})", ct);
@@ -187,14 +182,10 @@ internal sealed class Service(
             await storeCaller.RequireAsync(OrderAccess.Of(order, product.OrderableUntil), OrderOperationRequirement.AddLine, ct);
         if (plannedId is { } id && await repo.GetLineAsync(id, ct) is not null) return MutationResult.Success;
 
-        await ResolveLegacyOrderYearAsync(order, actorUserId, nameof(AddLineAsync), ct);
-        if (order.Year == 0)
-            return RefuseMutation("Store_OrderYearUnresolved", orderId, actorUserId);
-
         if (!product.IsActive)
             return RefuseMutation("Store_ProductInactive", orderId, actorUserId);
 
-        if (!SameEvent(product, order))
+        if (product.EventSettingsId != order.EventSettingsId)
             return RefuseMutation("Store_ProductYearMismatch", orderId, actorUserId);
 
         // A Store admin may edit past OrderableUntil; the audit entry says so.
@@ -288,72 +279,6 @@ internal sealed class Service(
         logger.LogWarning("Store mutation rejected for order {OrderId}, line {LineId}, actor {ActorUserId}: {ErrorKey}",
             orderId, lineId, actorUserId, errorKey);
         return MutationResult.Failure(errorKey);
-    }
-
-    public async Task<OrderYearRepairReport> GetOrderYearRepairReportAsync(CancellationToken ct = default)
-    {
-        var orders = await repo.GetOrdersWithMissingYearAsync(ct);
-        var rows = new List<OrderYearRepairRow>(orders.Count);
-        foreach (var order in orders)
-        {
-            var season = order.CampSeasonId is { } seasonId
-                ? await campService.GetCampSeasonByIdAsync(seasonId, ct)
-                : null;
-            rows.Add(new OrderYearRepairRow(
-                order.Id,
-                order.CampSeasonId,
-                season?.Name,
-                season?.Year));
-        }
-
-        return new OrderYearRepairReport(rows);
-    }
-
-    public async Task<int> RepairOrderYearsAsync(CancellationToken ct = default)
-    {
-        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
-        var orders = await repo.GetOrdersWithMissingYearAsync(ct);
-        var repaired = 0;
-        foreach (var order in orders)
-        {
-            if (await ResolveLegacyOrderYearAsync(order, actorUserId, nameof(RepairOrderYearsAsync), ct))
-                repaired++;
-        }
-
-        return repaired;
-    }
-
-    internal async Task<bool> ResolveLegacyOrderYearAsync(
-        Order order,
-        Guid actorUserId,
-        string source,
-        CancellationToken ct)
-    {
-        if (order.Year != 0 || order.CampSeasonId is not { } seasonId)
-            return false;
-
-        var season = await campService.GetCampSeasonByIdAsync(seasonId, ct);
-        if (season is null)
-            return false;
-
-        order.Year = season.Year;
-        order.EventSettingsId ??= season.EventSettingsId;
-        order.UpdatedAt = clock.GetCurrentInstant();
-        await repo.UpdateOrderAsync(order, ct);
-        var description = $"Resolved legacy store order year as {season.Year} from camp season {seasonId}";
-        await audit.LogAsync(
-            StoreAuditActions.StoreOrderYearBackfilled,
-            StoreAuditSubjectTypes.Order,
-            order.Id,
-            description,
-            actorUserId);
-        logger.LogInformation(
-            "Resolved legacy Store order {OrderId} year as {Year} from camp season {CampSeasonId} via {Source}",
-            order.Id,
-            season.Year,
-            seasonId,
-            source);
-        return true;
     }
 
     public Task<AdminMutationResult> DeleteOrderAsync(Guid orderId, CancellationToken ct = default) =>
@@ -631,10 +556,6 @@ internal sealed class Service(
     private async Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(StoreEventKey key, CancellationToken ct) =>
         key.EventSettingsId is { } eventId ? await campService.GetCampsForEventAsync(eventId, ct) : [];
 
-    /// <summary>A row without an event id matches nothing.</summary>
-    internal static bool SameEvent(Product product, Order order) =>
-        product.EventSettingsId is { } productEvent && order.EventSettingsId == productEvent;
-
     /// <summary>
     /// The fiscal year the transfer screens open on: the active event's, or the current UTC year before one exists.
     /// </summary>
@@ -644,13 +565,10 @@ internal sealed class Service(
         return activeEvent?.Year > 0 ? activeEvent.Year : clock.GetCurrentInstant().InUtc().Year;
     }
 
-    /// <summary>
-    /// Includes deactivated products from the order's event. Legacy <c>Year = 0</c> rows retain the active event's
-    /// catalog until their year is repaired by an authorized mutation.
-    /// </summary>
+    /// <summary>Includes deactivated products from the order's event.</summary>
     public async Task<IReadOnlyDictionary<Guid, BalanceCalculator.ProductPrice>> LoadCurrentPricesAsync(
         Order order, CancellationToken ct) =>
-        ToPrices(await repo.GetAllProductsForEventAsync(await storeEvents.ForRowAsync(order.EventSettingsId, order.Year, ct), ct));
+        ToPrices(await repo.GetAllProductsForEventAsync(await storeEvents.ForRowAsync(order.EventSettingsId, ct), ct));
 
     private static IReadOnlyDictionary<Guid, BalanceCalculator.ProductPrice> ToPrices(IEnumerable<Product> products) =>
         products.ToDictionary(
@@ -697,7 +615,7 @@ internal sealed class Service(
             o.TeamId,
             counterpartyType,
             displayName,
-            o.Year,
+            o.EventSettingsId,
             o.State,
             o.CounterpartyName, o.CounterpartyVatId, o.CounterpartyAddress, o.CounterpartyCountryCode, o.CounterpartyEmail,
             o.IssuedInvoiceId,
@@ -706,7 +624,7 @@ internal sealed class Service(
             balance.LinesSubtotalEur, balance.VatTotalEur, balance.DepositTotalEur,
             balance.PaymentsTotalEur, balance.BalanceEur,
             o.CreatedAt)
-        { HasCheckoutAttempt = o.HasCheckoutAttempt, TotalDueEur = balance.TotalDueEur, EventSettingsId = o.EventSettingsId };
+        { HasCheckoutAttempt = o.HasCheckoutAttempt, TotalDueEur = balance.TotalDueEur };
     }
 
     public async Task<string> ResolveCounterpartyDisplayNameAsync(Order o, CancellationToken ct)
@@ -735,12 +653,14 @@ internal sealed class Service(
         IReadOnlyDictionary<Guid, string> TeamNames,
         IReadOnlyDictionary<Guid, BalanceCalculator.ProductPrice> CurrentPrices);
 
-    private async Task<YearContext> LoadYearContextAsync(int year, CancellationToken ct)
+    private async Task<YearContext> LoadYearContextAsync(IReadOnlyList<Guid> eventIds, CancellationToken ct)
     {
-        var seasonsForYear = (await campService.GetCampsForYearAsync(year, ct))
-            .SelectMany(camp => camp.Seasons.Where(season => season.Year == year))
-            .ToDictionary(season => season.Id);
-        return await BuildContextAsync(seasonsForYear, await repo.GetAllProductsForYearAsync(year, ct), ct);
+        var products = await repo.GetAllProductsForEventsAsync(eventIds, ct);
+        var seasonsForYear = new Dictionary<Guid, CampSeasonInfo>();
+        foreach (var eventId in eventIds)
+            foreach (var season in (await campService.GetCampsForEventAsync(eventId, ct)).SelectMany(camp => camp.Seasons))
+                seasonsForYear.Add(season.Id, season);
+        return await BuildContextAsync(seasonsForYear, products, ct);
     }
 
     private async Task<YearContext> LoadEventContextAsync(StoreEventKey key, CancellationToken ct)
@@ -846,15 +766,15 @@ internal sealed class Service(
     }
 
     /// <summary>
-    /// Selected by persisted <see cref="Order.Year"/>, not through the counterparty: a since-deleted camp or reparented
-    /// department still has its money in the books.
+    /// The orders of the year's events. Selected by each order's own event, not through the counterparty: a since-deleted
+    /// camp or reparented department still has its money in the books.
     /// </summary>
     private async Task<(IReadOnlyList<Order> Orders, YearContext Context)> LoadYearOrdersForAccountingAsync(
         int year, CancellationToken ct)
     {
-        var context = await LoadYearContextAsync(year, ct);
-        var orders = await repo.GetOrdersForYearAsync(
-            year, [.. context.SeasonsForYear.Keys], ct);
+        var eventIds = await storeEvents.IdsForYearAsync(year, ct);
+        var context = await LoadYearContextAsync(eventIds, ct);
+        var orders = await repo.GetOrdersForEventsAsync(eventIds, ct);
         return (orders, context);
     }
 
@@ -863,7 +783,7 @@ internal sealed class Service(
         var (orders, context) = await LoadYearOrdersForAccountingAsync(year, ct);
         var totalsByOrder = PriceAll(orders, context);
 
-        // By id, not year: a line may point at a product deactivated or re-homed since, and the export still needs its name.
+        // By id, not event: a line may point at a product deactivated or re-homed since, and the export still needs its name.
         var products = (await repo.GetProductsByIdsAsync(
                 [.. orders.SelectMany(o => o.Lines).Select(l => l.ProductId).Distinct()], ct))
             .ToDictionary(p => p.Id);

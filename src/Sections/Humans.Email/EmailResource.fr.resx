@@ -192,13 +192,14 @@
   <data name="Email_CommPrefs_Description_TeamUpdates" xml:space="preserve"><value>Autorisations Drive, ajouts et retraits de membres des équipes.</value></data>
   <data name="Email_CommPrefs_Description_Governance" xml:space="preserve"><value>Votes du Conseil, demandes de niveau d’adhésion, attributions de rôles et vérifications à l’inscription.</value></data>
   <data name="Email_CommPrefs_Description_Marketing" xml:space="preserve"><value>Liste de diffusion et promotions.</value></data>
-  <data name="Email_CommPrefs_TicketingYear" xml:space="preserve"><value>Billetterie — {0}</value></data>
-  <data name="Email_CommPrefs_TicketingLocked" xml:space="preserve"><value>Verrouillé — tu as un billet pour cette année</value></data>
+  <data name="Email_CommPrefs_Name_Ticketing" xml:space="preserve"><value>Billetterie</value></data>
+  <data name="Email_CommPrefs_TicketingEvent" xml:space="preserve"><value>Billetterie — {0}</value></data>
+  <data name="Email_CommPrefs_TicketingLocked" xml:space="preserve"><value>Verrouillé — tu as un billet pour cet événement</value></data>
   <data name="Email_CommPrefs_Name_EventOperations" xml:space="preserve"><value>Organisation de l’événement</value></data>
   <data name="Email_CommPrefs_Name_CommunityUpdates" xml:space="preserve"><value>Actualités de la communauté</value></data>
   <data name="Email_CommPrefs_AlwaysOnCategoryCannotChange" xml:space="preserve"><value>Les catégories toujours actives ne peuvent pas être modifiées.</value></data>
   <data name="Email_CommPrefs_LoadFailed" xml:space="preserve"><value>Impossible de charger les préférences de communication.</value></data>
-  <data name="Email_CommPrefs_TicketingLockedCannotChange" xml:space="preserve"><value>Les messages de billetterie restent activés tant que tu as un billet pour cette année.</value></data>
+  <data name="Email_CommPrefs_TicketingLockedCannotChange" xml:space="preserve"><value>Les messages de billetterie restent activés tant que tu as un billet pour cet événement.</value></data>
   <data name="Email_Gallery_Description" xml:space="preserve"><value>Matrice des préférences de communication par personne. Le mode de modification (par défaut) affiche des cases à cocher qui envoient une requête POST à &lt;code&gt;{0}&lt;/code&gt;. Le mode lecture seule masque le formulaire et affiche &lt;code&gt;{1}&lt;/code&gt; + &lt;code&gt;{2}&lt;/code&gt; par catégorie ; utilisé sur &lt;code&gt;{3}&lt;/code&gt;.</value></data>
   <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>valeur par défaut : &lt;code&gt;{0}&lt;/code&gt; ; &lt;code&gt;{1}&lt;/code&gt; masque les formulaires et ajoute des colonnes sur les modifications</value></data>
   <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>contrôles désactivés dans cet exemple</value></data>

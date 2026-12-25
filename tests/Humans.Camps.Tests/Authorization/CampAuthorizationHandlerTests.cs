@@ -27,7 +27,7 @@ public sealed class CampAuthorizationHandlerTests
     {
         _handler = new CampAuthorizationHandler(_campService, _permissions);
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(2026, []) { ActiveEventSettingsId = ActiveEventId });
+            .Returns(new CampSettingsInfo { ActiveEventSettingsId = ActiveEventId });
         _campService.GetCampsForEventAsync(ActiveEventId, Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>
             {
@@ -141,7 +141,6 @@ public sealed class CampAuthorizationHandlerTests
                 new CampSeasonInfo(
                     isLeadCamp ? LeadCampSeasonId : OtherCampSeasonId,
                     campId,
-                    2026,
                     null,
                     "Camp",
                     string.Empty,
@@ -159,6 +158,7 @@ public sealed class CampAuthorizationHandlerTests
                     EeGrantedCount: null,
                     JoinedMemberCount: null)
                 {
+                    EventSettingsId = ActiveEventId,
                     LeadUserIds = isLeadCamp ? [UserId] : [],
                     WorkshopLeadUserIds = isLeadCamp ? [WorkshopUserId] : [],
                 },

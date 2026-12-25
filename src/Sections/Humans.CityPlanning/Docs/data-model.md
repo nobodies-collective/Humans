@@ -19,8 +19,7 @@ One event's schedule, switches, boundary and zones. An event without a row has n
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| Year | int | The event's year (indexed, not unique). |
-| EventSettingsId | Guid? | The event (unique). Null only on old rows. |
+| EventSettingsId | Guid | The event (unique). |
 | PlacementOverride | bool? | Column `IsPlacementOpen`. Null = follow the schedule, true = forced open, false = forced closed |
 | OpenedAt | Instant? | When an admin last forced barrio placement open |
 | ClosedAt | Instant? | When an admin last forced barrio placement closed |
@@ -34,7 +33,7 @@ One event's schedule, switches, boundary and zones. An event without a row has n
 | OfficialZonesGeoJson | text? | GeoJSON FeatureCollection — named overlay zones |
 | UpdatedAt | Instant | Last modification |
 
-**Indexes:** unique `EventSettingsId`; `Year`
+**Indexes:** unique `EventSettingsId`
 
 ## CampPolygon
 

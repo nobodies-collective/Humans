@@ -52,7 +52,7 @@ internal sealed class CityPlanningService(
         var now = clock.GetCurrentInstant();
 
         var settingsId = await repo.MutateSettingsAsync(
-            scope.Key, s => mutate(s, now), now, CancellationToken.None);
+            scope.Event.Id, s => mutate(s, now), now, CancellationToken.None);
 
         await auditLog.LogAsync(
             action, nameof(CityPlanningSettings), settingsId, $"{scope.Event.EventName}: {description}", userId);
@@ -473,29 +473,28 @@ internal sealed class CityPlanningService(
         if (await ResolveEventAsync(eventSettingsId, cancellationToken) is not { } scope)
             return null;
 
-        var settings = await repo.GetSettingsAsync(scope.Key, cancellationToken)
-            ?? new CityPlanningSettings { Id = Guid.Empty, Year = scope.Event.Year };
+        var settings = await repo.GetSettingsAsync(scope.Event.Id, cancellationToken)
+            ?? new CityPlanningSettings { Id = Guid.Empty, EventSettingsId = scope.Event.Id };
         return ToDto(settings, scope.Event);
     }
 
     public async Task<bool> IsContainerPlacementOpenAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default) =>
         await ResolveEventAsync(eventSettingsId, cancellationToken) is { } scope
-        && (await repo.GetSettingsAsync(scope.Key, cancellationToken))?.IsContainerPlacementOpen == true;
+        && (await repo.GetSettingsAsync(scope.Event.Id, cancellationToken))?.IsContainerPlacementOpen == true;
 
     /// <summary>
-    /// <paramref name="eventSettingsId"/>, or the active event when null, with the key to its settings row. Null when
-    /// there is no such event.
+    /// <paramref name="eventSettingsId"/>, or the active event when null. Null when there is no such event.
     /// </summary>
     private async Task<EventScope?> ResolveEventAsync(Guid? eventSettingsId, CancellationToken ct)
     {
         var evt = eventSettingsId is { } id
             ? await settingsService.GetEventSettingsByIdAsync(id, ct)
             : settingsService.GetActiveEventSettings();
-        return evt is null ? null : new EventScope(evt, new CityPlanningEventKey(evt.Id, evt.Year));
+        return evt is null ? null : new EventScope(evt);
     }
 
-    private sealed record EventScope(EventSettingsInfo Event, CityPlanningEventKey Key);
+    private sealed record EventScope(EventSettingsInfo Event);
 
     /// <summary>Of <paramref name="eventSettingsId"/>, or the active event when null; null when there is no such event.</summary>
     public async Task<string?> ExportAsGeoJsonAsync(Guid? eventSettingsId, CancellationToken cancellationToken = default)

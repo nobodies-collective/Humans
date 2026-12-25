@@ -33,7 +33,7 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
     public CityPlanningControllerSettingsRedirectTests()
     {
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(2026, []));
+            .Returns(new CampSettingsInfo());
 
         var service = new CityPlanningService(
             new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, _userService, Substitute.For<IAuditLogService>(), ActiveEvent(2026), NewCaller());

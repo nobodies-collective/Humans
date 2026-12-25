@@ -1,15 +1,15 @@
 using Humans.Email.Contracts;
 using Humans.Email.Models;
 using Humans.Email.Services;
+using Humans.Settings.Contracts;
 using Microsoft.AspNetCore.Mvc;
-using NodaTime;
 
 namespace Humans.Email.ViewComponents;
 
 internal sealed class CommunicationPreferencesPanelViewComponent(
     ICommunicationPreferenceManagement commPrefService,
     IEnumerable<ICommunicationPreferenceLock> locks,
-    IClock clock) : ViewComponent
+    ISettingsService settings) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId, bool readOnly = false)
     {
@@ -20,7 +20,7 @@ internal sealed class CommunicationPreferencesPanelViewComponent(
         {
             Categories = CategoryPreferenceItem.ForActiveCategories(prefs, locked),
             ReadOnly = readOnly,
-            TicketingYear = clock.GetCurrentInstant().InUtc().Year,
+            TicketingEventName = settings.GetActiveEventSettings()?.EventName,
         });
     }
 }

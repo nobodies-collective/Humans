@@ -40,7 +40,7 @@ internal sealed class WorkloadService(
         var byPerson = await BuildByPersonAsync(entries, calendar, rolePersonHours, ct);
 
         return new WorkloadReport(
-            EventYear: calendar.Year,
+            EventName: calendar.EventName,
             ByPerson: byPerson,
             ByRota: byRota,
             ByDepartment: byDepartment);

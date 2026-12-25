@@ -120,8 +120,10 @@ namespace Humans.Store.Data.Migrations
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<Guid?>("IssuedInvoiceId")
                         .HasColumnType("uuid");
@@ -142,9 +144,6 @@ namespace Humans.Store.Data.Migrations
 
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -268,8 +267,10 @@ namespace Humans.Store.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<int?>("HoldedExpenseAccountNum")
                         .HasColumnType("integer");
@@ -300,14 +301,9 @@ namespace Humans.Store.Data.Migrations
                     b.Property<decimal>("VatRatePercent")
                         .HasColumnType("numeric(5,2)");
 
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
                     b.HasIndex("EventSettingsId", "IsActive");
-
-                    b.HasIndex("Year", "IsActive");
 
                     b.ToTable("store_products", (string)null);
                 });

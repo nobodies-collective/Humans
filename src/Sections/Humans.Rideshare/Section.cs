@@ -29,7 +29,8 @@ public sealed class Section :
     ISectionRoles,
     ISectionAdminNav,
     ISectionPolicies,
-    ISectionConfiguration
+    ISectionConfiguration,
+    ISectionHandovers
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -100,6 +101,8 @@ public sealed class Section :
         registry.RegisterEnvironmentVariable("ORS_API_KEY", "Rideshare", isSensitive: true,
             importance: ConfigurationImportance.Recommended, setup: RideshareCredentials.OpenRouteServiceKey);
     }
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
