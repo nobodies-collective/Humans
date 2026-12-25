@@ -65,6 +65,8 @@ public class OnboardingWidgetControllerNamesTests
     private readonly IOnboardingService _onboardingService = Substitute.For<IOnboardingService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
 
+    private readonly IStringLocalizer<SharedResource> _sharedLocalizer = Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting();
+
     private readonly IStringLocalizer<OnboardingResource> _localizer =
         Substitute.For<IStringLocalizer<OnboardingResource>>().AddFormatting();
 
@@ -74,12 +76,14 @@ public class OnboardingWidgetControllerNamesTests
             .Returns(new ProfileEditResult(true));
         _localizer[Arg.Any<string>()].Returns(ci =>
             new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
+        _sharedLocalizer[Arg.Any<string>()].Returns(ci =>
+            new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
     }
 
     private OnboardingWidgetController BuildSut(Guid userId, OnboardingWidgetStep currentStep = OnboardingWidgetStep.Names)
     {
         _state.GetCurrentStepAsync(userId, Arg.Any<CancellationToken>()).Returns(currentStep);
-        var ctrl = new OnboardingWidgetController(_userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer, Microsoft.Extensions.Logging.Abstractions.NullLogger<OnboardingWidgetController>.Instance);
+        var ctrl = new OnboardingWidgetController(_userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer, _sharedLocalizer, Microsoft.Extensions.Logging.Abstractions.NullLogger<OnboardingWidgetController>.Instance);
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())],
@@ -96,7 +100,7 @@ public class OnboardingWidgetControllerNamesTests
         // OAuth-supplied names are unverified: the prefill reads the saved profile (none here), never claims.
         var userId = Guid.NewGuid();
         var ctrl = new OnboardingWidgetController(
-            _userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer, Microsoft.Extensions.Logging.Abstractions.NullLogger<OnboardingWidgetController>.Instance);
+            _userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer, _sharedLocalizer, Microsoft.Extensions.Logging.Abstractions.NullLogger<OnboardingWidgetController>.Instance);
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
@@ -178,6 +182,19 @@ public class OnboardingWidgetControllerNamesTests
         Assert.Equal("Burner", Assert.IsType<NamesViewModel>(view.Model).BurnerName);
         Assert.Equal("Onboarding_ProfileSaveFailed", Assert.Single(ctrl.ModelState[string.Empty]!.Errors).ErrorMessage);
         await _onboardingService.DidNotReceiveWithAnyArgs().ProfileSavedAsync(default);
+    }
+
+    [HumansFact]
+    public async Task Names_Post_InitialShowsBesideItsField()
+    {
+        var userId = Guid.NewGuid();
+        _profileEditor.SaveProfileAsync(userId, Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new ProfileEditResult(false, LegalNameRule.TooShortErrorKey, nameof(NamesViewModel.LastName)));
+        var ctrl = BuildSut(userId);
+
+        await ctrl.Names(new NamesViewModel { BurnerName = "Burner", FirstName = "First", LastName = "L" });
+
+        Assert.Single(ctrl.ModelState[nameof(NamesViewModel.LastName)]!.Errors);
     }
 
     [HumansFact]

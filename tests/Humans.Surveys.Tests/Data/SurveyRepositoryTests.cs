@@ -74,6 +74,21 @@ public sealed class SurveyRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetCompletedInvitationCounts_UnsentParticipation_IsLeftOut()
+    {
+        var survey = Survey(SurveyStatus.Open);
+        await _db.Surveys.AddAsync(survey);
+        await _db.SurveyInvitations.AddRangeAsync(
+            Invitation(survey.Id, sentAt: Now, completed: true),
+            Invitation(survey.Id, sentAt: Now),
+            Invitation(survey.Id, sentAt: null, completed: true));
+        await _db.SaveChangesAsync();
+
+        (await _repository.GetCompletedInvitationCountsAsync())[survey.Id].Should().Be(1);
+        (await _repository.GetInvitedCountsBySurveyAsync())[survey.Id].Should().Be(2);
+    }
+
+    [HumansFact]
     public async Task SetReminderSentAsync_Stamped_KeepsDeliveryState()
     {
         var survey = Survey(SurveyStatus.Open);

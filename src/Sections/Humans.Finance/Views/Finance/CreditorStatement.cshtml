@@ -1,5 +1,5 @@
 @model Humans.Finance.Models.CreditorStatementVm
-@inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
+@inject IOrgTimeZone OrgTimeZone
 @{
     ViewData["Title"] = $"Creditor {Model.Ledger.SupplierAccountNum}";
     ViewData[AdminNavComposition.ParentKey] = "Creditors";

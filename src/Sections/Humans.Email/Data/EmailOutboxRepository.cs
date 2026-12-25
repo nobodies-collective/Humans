@@ -92,7 +92,6 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
 
     public async Task<IReadOnlyList<EmailOutboxMessage>> GetProcessingBatchAsync(
         Instant now,
-        Instant staleThreshold,
         int maxRetries,
         int batchSize,
         CancellationToken ct = default)
@@ -103,7 +102,7 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
             .Where(m => m.SentAt == null
                 && m.RetryCount < maxRetries
                 && (m.NextRetryAt == null || m.NextRetryAt <= now)
-                && (m.PickedUpAt == null || m.PickedUpAt < staleThreshold))
+                && m.PickedUpAt == null)
             // Urgent mail jumps the queue: a member is waiting on it, and bulk mail drains at one send per
             // second. FIFO still holds within each class.
             .OrderBy(m => m.Urgent == true ? 0 : 1) // arch:db-sort-ok outbox priority claim batch (Take)
@@ -112,21 +111,34 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
             .ToListAsync(ct);
     }
 
-    public async Task MarkPickedUpAsync(
-        IReadOnlyCollection<Guid> messageIds, Instant pickedUpAt, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Guid>> FailInterruptedAsync(
+        Instant staleThreshold, int maxRetries, string lastError, CancellationToken ct = default)
     {
-        if (messageIds.Count == 0) return;
-
         await using var ctx = await CreateDbContextAsync(ct);
-        // Load-mutate-save rather than ExecuteUpdateAsync so the EF InMemory tests see the update.
         var messages = await ctx.EmailOutboxMessages
-            .Where(m => messageIds.Contains(m.Id))
+            .Where(m => m.SentAt == null && m.PickedUpAt < staleThreshold)
             .ToListAsync(ct);
         foreach (var message in messages)
         {
-            message.PickedUpAt = pickedUpAt;
+            message.Status = EmailOutboxStatus.Failed;
+            message.RetryCount = maxRetries;
+            message.LastError = lastError;
+            message.NextRetryAt = null;
+            message.PickedUpAt = null;
         }
         await ctx.SaveChangesAsync(ct);
+        return [.. messages.Select(m => m.Id)];
+    }
+
+    public async Task<bool> MarkPickedUpAsync(Guid messageId, Instant pickedUpAt, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var message = await ctx.EmailOutboxMessages.FindAsync([messageId], ct);
+        if (message is null || message.PickedUpAt is not null || message.SentAt is not null) return false;
+
+        message.PickedUpAt = pickedUpAt;
+        await ctx.SaveChangesAsync(ct);
+        return true;
     }
 
     public async Task<bool> MarkSentAsync(Guid messageId, Instant sentAt, CancellationToken ct = default)

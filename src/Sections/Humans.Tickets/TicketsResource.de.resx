@@ -640,4 +640,34 @@
   <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
     <value>Hier nicht dargestellt: Ticketabschnitte für die angegebene Person mit ihrem Early-Entry-Datum. Ohne gehaltene Tickets wird nichts angezeigt. Verwendet die Karte {0} oben und erscheint auf der Startseite.</value>
   </data>
+  <data name="Tickets_Forecast_Title" xml:space="preserve">
+    <value>Besucherprognose</value>
+  </data>
+  <data name="Tickets_Forecast_Expected" xml:space="preserve">
+    <value>Erwartete Personen</value>
+  </data>
+  <data name="Tickets_Forecast_AsOf" xml:space="preserve">
+    <value>Stand {0}</value>
+  </data>
+  <data name="Tickets_Forecast_GatesOpen" xml:space="preserve">
+    <value>Toröffnung</value>
+  </data>
+  <data name="Tickets_Forecast_Sold" xml:space="preserve">
+    <value>Verkaufte Tickets</value>
+  </data>
+  <data name="Tickets_Forecast_Date" xml:space="preserve">
+    <value>Datum</value>
+  </data>
+  <data name="Tickets_Forecast_Explain" xml:space="preserve">
+    <value>Der schattierte Bereich zeigt, wie viele Personen wir beim Event erwarten. Er ist anfangs breit und wird schmaler, je mehr Tickets verkauft sind und je näher das Event rückt. Wenige verkaufte Tickets am Anfang sagen daher wenig über die endgültige Zahl aus.</value>
+  </data>
+  <data name="Tickets_Forecast_ByHand" xml:space="preserve">
+    <value>An einigen Tagen hat das Ticketteam den Bereich von Hand festgelegt.</value>
+  </data>
+  <data name="Tickets_Forecast_ByDay" xml:space="preserve">
+    <value>Zahlen nach Tag</value>
+  </data>
+  <data name="Tickets_Forecast_NoDays" xml:space="preserve">
+    <value>Der erste Tag kommt in der Nacht nach dem Verkaufsstart dazu.</value>
+  </data>
 </root>

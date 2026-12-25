@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Resources;
 using System.Text.Encodings.Web;
+using AngleSharp.Html.Parser;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Base.Extensions;
 using Humans.Base.ViewComponents;
 using Humans.Governance.Domain;
+using Humans.Governance.Data;
 using Humans.Governance.Models;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
@@ -99,6 +101,35 @@ public sealed class GovernanceViewTests
         var html = await RenderAsync("/Views/Governance/Votes/_Candidates.cshtml", options, users);
 
         html.Should().Contain(Text("Governance_Votes_CandidatesHeading")).And.Contain("Sparkle Fox");
+    }
+
+    [HumansFact]
+    public async Task Ballot_StoredRanking_SelectsEachRank()
+    {
+        using var culture = new CultureScope("en");
+        var at = Instant.FromUtc(2026, 1, 1, 12, 0);
+        var vote = new AssemblyVoteDetail(Guid.NewGuid(), "Secretary", "Official text", "en", false, null,
+            AssemblyVoteKind.RankedChoice, RequiredMajority.Simple, AssemblyVoteStatus.Open, at, at, null,
+            false, false, false, [new("ana", "Ana", 0), new("ben", "Ben", 1), new("cat", "Cat", 2)], null,
+            new AssemblyVoteParticipation(3, 0, 0, 0, 0, 0, null));
+        var ballot = new AssemblyVoteDetailViewModel
+        {
+            Vote = vote,
+            RankedOptions =
+            [
+                new() { OptionKey = "ana", Label = "Ana", Selection = 2 },
+                new() { OptionKey = "ben", Label = "Ben", Selection = 1 },
+                new() { OptionKey = "cat", Label = "Cat" },
+            ],
+        };
+
+        var html = await RenderAsync("/Views/Governance/Votes/_Ballot.cshtml",
+            new AssemblyBallotFormModel(ballot, "Save"), Substitute.For<IUserService>());
+
+        var page = await new HtmlParser().ParseDocumentAsync(html);
+        page.QuerySelectorAll("#rank-fallback select").Select(select => string.Join('|', select.QuerySelectorAll("option")
+                .Select(option => option.GetAttribute("value") + (option.HasAttribute("selected") ? "*" : ""))))
+            .Should().Equal("|1|2*|3", "|1*|2|3", "|1|2|3");
     }
 
     private static (IReadOnlyList<AssemblyVoteOptionView> Options, IUserService Users) LinkedCandidates()

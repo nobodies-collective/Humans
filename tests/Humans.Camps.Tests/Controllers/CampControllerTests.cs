@@ -141,6 +141,31 @@ public class CampControllerTests
         await _camps.Received(1).GetSettingsAsync(Arg.Any<CancellationToken>());
     }
 
+    [HumansFact]
+    public async Task Contact_RenewedSeasonWithoutLeads_NotifiesEarlierLeads()
+    {
+        var senderId = Guid.NewGuid();
+        var earlierLead = Guid.NewGuid();
+        var camp = MakeCamp("alpha", "Renewed camp", CampSeasonStatus.Active);
+        var earlier = camp.Seasons[0] with
+        { Id = Guid.NewGuid(), EventSettingsId = Guid.NewGuid(), LeadUserIds = [earlierLead], };
+        camp = camp with { Seasons = [camp.Seasons[0], earlier] };
+        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
+        _users.GetUserInfoAsync(senderId, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(
+            new User { Id = senderId, BurnerName = "Sender" }, [], [], null).WithEmail("sender@example.com"));
+        _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+        _contacts.SendFacilitatedMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(),
+            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(),
+            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(false));
+
+        await BuildController(senderId).Contact(camp.Slug, new CampContactViewModel { Message = "Hello" });
+
+        await _contacts.Received(1).SendFacilitatedMessageAsync(camp.Id, camp.ContactEmail, "Renewed camp",
+            senderId, "Sender", "sender@example.com", "Hello", Arg.Any<bool>(),
+            Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { earlierLead })), $"/Barrios/{camp.Slug}");
+    }
+
     [HumansTheory]
     [InlineData(ContactSurface.Form, ContactViewer.Other)]
     [InlineData(ContactSurface.Send, ContactViewer.Other)]

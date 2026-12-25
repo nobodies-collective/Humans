@@ -186,7 +186,7 @@ internal sealed class CampController(
 
         var senderEmail = currentUser.Email!;
 
-        var leadUserIds = season.LeadUserIds;
+        var leadUserIds = camp.LeadsToAlert(season);
 
         try
         {

@@ -151,7 +151,7 @@
                 .Column("Code", r => r.Code, o => o.Code())
                 .Column("Assigned", r => r.AssignedAt, c => c.DateTime())
                 .Template("Redeemed", redeemedCell);
-            if (isAdmin)
+            if (isAdmin && Model.Campaign.Status == CampaignStatus.Active)
             {
                 // Resend POSTs are AdminOnly; don't show TicketAdmin a button that 403s.
                 grantsTableBuilder = grantsTableBuilder.Template("", resendCell, c => c.NoSort().End());
