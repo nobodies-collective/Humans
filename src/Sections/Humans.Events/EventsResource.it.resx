@@ -49,7 +49,7 @@
   <data name="Events_AddBarrioEvent" xml:space="preserve"><value>Aggiungi evento del barrio</value></data>
   <data name="Events_AddToFavourites" xml:space="preserve"><value>Aggiungi ai preferiti</value></data>
   <data name="Events_AllCategories" xml:space="preserve"><value>Tutte le categorie</value></data>
-  <data name="Events_AllTimesIn" xml:space="preserve"><value>Tutti gli orari in {0}. Potrebbe valere il Playa Time.</value></data>
+  <data name="Events_AllTimesIn" xml:space="preserve"><value>Tutti gli orari in {0}. Potrebbe valere il Playa Time!</value></data>
   <data name="Events_AllTimesInShort" xml:space="preserve"><value>Tutti gli orari in {0}</value></data>
   <data name="Events_AllVenues" xml:space="preserve"><value>Tutti i luoghi</value></data>
   <data name="Events_BrowseTitle" xml:space="preserve"><value>Sfoglia gli eventi</value></data>

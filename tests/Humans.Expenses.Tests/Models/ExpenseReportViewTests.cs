@@ -150,7 +150,7 @@ public class ExpenseReportViewTests
         });
 
         html.Contains("owed to you", StringComparison.Ordinal).Should().Be(isSubmitter);
-        html.Contains("owed to the member", StringComparison.Ordinal).Should().Be(!isSubmitter);
+        html.Contains("owed to the submitter", StringComparison.Ordinal).Should().Be(!isSubmitter);
         html.Should().Contain("Awaiting payment");
     }
 
