@@ -1968,6 +1968,50 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
 
         _repo.Refunds.Select(r => r.Refund.State).Should().Equal(RefundState.Succeeded, RefundState.Failed);
         (await _service.GetOrderDetailAsync(order.Id))!.RefundableMinor.Should().Be(12500);
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutRefunded, order.Id, "Succeeded per test");
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutRefunded, order.Id, "Failed per test");
+    }
+
+    [HumansFact]
+    public async Task DashboardRefund_FoundByReconcile_IsAudited()
+    {
+        var order = await BuyPaidOrderAsync(Buy(), _buyerId);
+        _platform.GetStatusAsync("cs_1", Arg.Any<CancellationToken>())
+            .Returns(new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", Now, RefundedMinor: 5000));
+
+        await _service.RefreshOrderAsync(order.Id);
+        await _service.RefreshOrderAsync(order.Id);
+
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutRefunded, order.Id, "refunded in total");
+    }
+
+    [HumansTheory]
+    [InlineData(false, "Succeeded")]
+    [InlineData(false, "Pending")]
+    [InlineData(false, "ManualRequired")]
+    [InlineData(true, "Succeeded")]
+    public async Task OwnRefund_PlatformReportsTotal_IsNotTakenForDashboards(bool afterDashboardRefund, string answer)
+    {
+        var order = await BuyPaidOrderAsync(Buy(), _buyerId);
+        var total = 0;
+        _platform.GetStatusAsync("cs_1", Arg.Any<CancellationToken>())
+            .Returns(_ => new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", Now, RefundedMinor: total));
+        if (afterDashboardRefund)
+        {
+            total = 1000;
+            _clock.Advance(Duration.FromHours(1));
+            await _service.RefreshOrderAsync(order.Id);
+        }
+        _audit.ClearReceivedCalls();
+        _clock.Advance(Duration.FromHours(1));
+        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new RefundResult(Enum.Parse<RefundState>(answer), "re_1", null));
+        total += 5000;
+
+        await _service.As(Caller, Guid.NewGuid()).RefundAsync(order.Id, 5000, "can't come", Guid.NewGuid());
+
+        await _audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutRefunded, Arg.Any<string>(), order.Id,
+            Arg.Is<string>(d => d.Contains("refunded in total", StringComparison.Ordinal)), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -2165,7 +2209,40 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await _service.ReconcileOpenOrdersAsync();
 
         _repo.Tickets.Should().ContainSingle(t => t.OrderId == order.Id && t.HolderUserId == _buyerId);
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutPaid, order.Id, "stopped halfway");
     }
+
+    [HumansFact]
+    public async Task PaidOrder_IssuingFails_KeepsPaymentAudited()
+    {
+        var orderId = (await _service.StartCheckoutAsync(Buy(), _buyerId)).OrderId!.Value;
+        _repo.AddTicketsThrows = true;
+
+        var pay = () => PayAsync("cs_1");
+
+        await pay.Should().ThrowAsync<InvalidOperationException>();
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutPaid, orderId, "reports the order Paid");
+    }
+
+    [HumansFact]
+    public async Task ReconcileOpenOrdersAsync_NeverReachedPlatform_AuditsExpiry()
+    {
+        _platform.CreateOrderAsync(Arg.Any<PlatformOrderRequest>(), Arg.Any<CancellationToken>())
+            .Returns<PlatformOrderSession>(_ => throw new TicketingPlatformException("down"));
+        await _service.StartCheckoutAsync(Buy(), _buyerId);
+        var order = _repo.Orders.Single();
+        order.State = TicketCheckoutOrderState.Created;
+        _clock.Advance(Duration.FromHours(2));
+
+        await _service.ReconcileOpenOrdersAsync();
+
+        order.State.Should().Be(TicketCheckoutOrderState.Expired);
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutClosed, order.Id, "never reached the platform");
+    }
+
+    private Task AssertJobAuditedAsync(AuditActionDefinition action, Guid orderId, string detail) =>
+        _audit.Received(1).LogAsync(action, "TicketCheckoutOrder", orderId,
+            Arg.Is<string>(d => d.Contains(detail, StringComparison.Ordinal)), "TicketCheckout");
 
     [HumansFact]
     public async Task PlatformOrderChangedAsync_DonationPaid_QueuesReceiptOnce()

@@ -331,8 +331,11 @@ public abstract class CheckoutServiceFixture
         public Task<bool> TryClaimPaidAsync(Guid orderId, Instant paidAt, CancellationToken ct = default) =>
             Task.FromResult(ClaimedPaid.Add(orderId));
 
+        public bool AddTicketsThrows { get; set; }
         public Task<bool> AddTicketsAsync(IReadOnlyList<TicketCheckoutTicket> tickets, CancellationToken ct = default)
         {
+            if (AddTicketsThrows)
+                throw new InvalidOperationException("Database gone");
             if (tickets.Any(n => Tickets.Any(t => t.OrderId == n.OrderId && t.LineIndex == n.LineIndex)))
                 return Task.FromResult(false);
             Tickets.AddRange(tickets);
