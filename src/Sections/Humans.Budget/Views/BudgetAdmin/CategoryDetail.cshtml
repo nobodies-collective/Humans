@@ -4,7 +4,7 @@
     ViewData["Title"] = $"Budget - {Model.Name}";
     var teams = ViewBag.Teams as IEnumerable<dynamic> ?? [];
     var lineItemTotal = Model.LineItemTotal;
-    var available = Model.AvailableAmount;
+    var available = new BudgetBalance(Model.AllocatedAmount, lineItemTotal);
     var group = Model.BudgetGroup;
     var year = group?.BudgetYear;
 
@@ -29,9 +29,9 @@
 </div>
 
 <div class="stats" style="--stats-cols: 3">
-    <partial name="_StatTile" model="@(new StatTileViewModel("Allocated (incl. VAT/IVA)", Model.AllocatedAmount.ToEuro()))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Budget (incl. VAT/IVA)", Model.AllocatedAmount.ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel("Planned", lineItemTotal.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel("Available", available.ToEuro(), Severity: available < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(available.IsIncome ? "Vs target" : "Available", available.Amount.ToEuro(), Severity: available.Severity))" />
 </div>
 
 <div class="card mb-4">
@@ -47,7 +47,7 @@
                     <input id="budgetcat-name-edit" type="text" name="name" size="30" class="form-control" value="@Model.Name" required />
                 </div>
                 <div class="col-auto">
-                    <label for="budgetcat-allocated-amount-edit" class="form-label">Allocated Amount (&euro;, incl. VAT/IVA)</label>
+                    <label for="budgetcat-allocated-amount-edit" class="form-label">Budget (&euro;, incl. VAT/IVA)</label>
                     <input type="hidden" name="__Invariant" value="allocatedAmount" />
                     <input id="budgetcat-allocated-amount-edit" type="number" name="allocatedAmount" class="form-control" step="0.01" value="@Model.AllocatedAmount.ToString(CultureInfo.InvariantCulture)" required />
                 </div>

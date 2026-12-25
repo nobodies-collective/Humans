@@ -75,7 +75,7 @@ Department coordinators hold Edit budget through their role in Roles. A holding 
 
 - **Budget year**: one plan. Statuses: Draft, Active, Closed. A closed year can also be archived.
 - **Group**: a part of the year, such as Departments. A **restricted group** hides its detail.
-- **Category**: a part of a group with an allocated amount, usually belonging to one team. Income is positive, spending negative.
+- **Category**: a part of a group with a budget of its own, usually belonging to one team. Income is positive, spending negative.
 - **Line item**: one planned cost or income inside a category.
 - **Cashflow-only line**: money that passes through but is not income or spending, such as a donation. It counts only in the cash flow.
 - **Ticketing group**: the group whose lines Humans writes from ticket sales.

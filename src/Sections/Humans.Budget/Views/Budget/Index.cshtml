@@ -1,3 +1,4 @@
+@using System.Globalization
 @using Microsoft.AspNetCore.Html
 @using Humans.Base.Models.Tables
 @model Humans.Budget.Models.DepartmentBudgetViewModel
@@ -8,11 +9,12 @@
         .OrderBy(g => g.SortOrder)
         .ToList();
     bool CanSeeAmounts(BudgetGroupDetail group) => !group.IsRestricted || Model.IsFinanceAdmin;
+    BudgetBalance Balance(BudgetCategoryDetail category) => new(category.AllocatedAmount, category.LineItemTotal);
     // The totals cover only the amounts shown, so a hidden one cannot be worked out by subtraction.
     var shownGroups = groups.Where(CanSeeAmounts).ToList();
     var totalAllocated = shownGroups.Sum(group => group.AllocatedAmount);
     var totalLineItems = shownGroups.Sum(group => group.LineItemTotal);
-    var available = totalAllocated - totalLineItems;
+    var available = new BudgetBalance(totalAllocated, totalLineItems);
 }
 
 @section Crumbs {
@@ -36,7 +38,7 @@
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalAllocated"].Value, totalAllocated.ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Planned"].Value, totalLineItems.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Available"].Value, available.ToEuro(), Severity: available < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer[available.IsIncome ? "Budget_VsTarget" : "Budget_Available"].Value, available.Amount.ToEuro(), Severity: available.Severity))" />
 </div>
 
 @if (!groups.Any())
@@ -91,9 +93,9 @@
                         }
                     </text>;
                     Func<BudgetCategoryDetail, IHtmlContent> availableCell = @<text>
-                        @{ var cellAvailable = item.AvailableAmount; }
-                        <span class="@(cellAvailable < 0 ? "text-danger" : "")">
-                            @cellAvailable.ToEuro()
+                        @{ var balance = Balance(item).Amount; }
+                        <span class="@(balance < 0 ? "text-danger" : "")">
+                            @balance.ToString("N2", CultureInfo.CurrentUICulture)
                         </span>
                     </text>;
                     Func<BudgetCategoryDetail, IHtmlContent> expenditureTypeCell = @<text>
@@ -121,7 +123,8 @@
                     {
                         tableBuilder.Column(Localizer["Budget_Allocated"].Value, c => c.AllocatedAmount, c => c.Currency().End().Phone(PhonePriority.Key))
                         .Column(Localizer["Budget_ColPlanned"].Value, c => c.LineItemTotal, c => c.Currency().End().Phone(PhonePriority.Key))
-                        .Template(Localizer["Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key));
+                        .Template(Localizer[group.Categories.Any(c => Balance(c).IsIncome) ? "Budget_VsTarget" : "Budget_Available"].Value + " (€)", availableCell, c => c.End().Phone(PhonePriority.Key),
+                            sortBy: c => Balance(c).Amount);
                     }
                     var groupTable = tableBuilder.Template(Localizer["Budget_ColType"].Value, expenditureTypeCell, c => c.Phone(PhonePriority.Key))
                         .Template("", actionsCell, c => c.NoSort().End().Phone(PhonePriority.Action))
