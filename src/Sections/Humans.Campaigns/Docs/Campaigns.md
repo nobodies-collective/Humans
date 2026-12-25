@@ -30,8 +30,8 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 - **Campaigns-6.** A failed email never takes a code away from a member and never stops the rest of the wave; the Admin is told how many failed.
 - **Campaigns-7.** Sending again to a member sends the same code, never a new one.
 - **Campaigns-8.** Code emails are always sent and have no unsubscribe link.
-- **Campaigns-9.** Discount codes can be generated only while the campaign is a Draft, as a whole percentage from 0 to 100 or a euro amount of zero or more with at most two decimals.
-- **Campaigns-10.** An import with a malformed line, or a code over 200 characters, is refused whole; a code the campaign already has is skipped.
+- **Campaigns-9.** Generate discount codes only while the campaign is a Draft. A percentage must be a whole number from 0 to 100. A euro discount needs zero or more, in whole cents.
+- **Campaigns-10.** Reject the entire import if any line is invalid or any code is longer than 200 characters. Skip codes already in the campaign.
 - **Campaigns-11.** A recorded redemption date is never changed or cleared; it disappears only with its grant.
 - **Campaigns-12.** Names and codes appear in the email exactly as they are; they can never add a link, an image or formatting.
 

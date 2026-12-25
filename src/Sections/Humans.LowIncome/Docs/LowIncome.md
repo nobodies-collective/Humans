@@ -21,7 +21,7 @@ LowIncome is where somebody with little money gets a cheaper ticket. For the mom
 
 - **LowIncome-1.** Only an Admin gives or removes a Low Income grant.
 - **LowIncome-2.** A grant can be given or removed only while the Low Income program is open.
-- **LowIncome-3.** When the page says a grant was given or removed, the person really holds it, or no longer does.
+- **LowIncome-3.** Show success only after the grant has been given or removed.
 
 ## Actors & Roles
 

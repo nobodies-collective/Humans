@@ -22,7 +22,7 @@ Didit connects Humans to [Didit](https://didit.me), an outside company that chec
 
 - **Didit-1.** This section stores and logs nothing about a check: no birth date, name or document.
 - **Didit-2.** The name on the document is never read, only whether Didit found that it differs from the member's legal name.
-- **Didit-3.** Whether a check passed is always asked of Didit itself, never taken from the address the member comes back with.
+- **Didit-3.** Humans asks Didit whether the check passed. The return link from the member's browser does not decide the result.
 - **Didit-4.** Every answer says which member the check was started for, so one member's check cannot count for another.
 - **Didit-5.** The stand-in never runs in production; there, a missing Didit key makes a check fail and never pass.
 

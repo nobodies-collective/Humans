@@ -26,7 +26,7 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 - **Cantina-1.** Only a Cantina admin or Board can open the roster, and only a Cantina admin can download it.
 - **Cantina-2.** Members see and change only their own food answers.
-- **Cantina-3.** Named allergies and intolerances, a day's totals of them, and anything a member typed under "Other" stay hidden until the viewer asks to see them; the counts per week are always shown.
+- **Cantina-3.** Weekly counts are visible. A viewer must ask to see specific allergies, intolerances, daily counts of each, or any answer typed under Other.
 - **Cantina-4.** Showing the hidden answers opens only that one week or day, only once, and is audited with who looked, at what, and at how many people.
 - **Cantina-5.** The audit entry for a roster download contains nobody’s food answers.
 - **Cantina-6.** Cantina never shows or stores medical conditions.
@@ -39,7 +39,7 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ### Who is counted
 
-- **Cantina-10.** A human is on site on every day they hold a confirmed shift, and on the day before their first confirmed shift of the event, because they arrive the day before.
+- **Cantina-10.** The food roster counts a person on the days they have confirmed shifts and on the day before their first confirmed shift of the event.
 - **Cantina-11.** Only confirmed signups count; pending, refused, cancelled, bailed and no-show signups do not.
 - **Cantina-12.** A week counts each human once, however many days they are there.
 - **Cantina-13.** Humans who declined or have not answered are still counted as people to feed, and shown as unanswered.

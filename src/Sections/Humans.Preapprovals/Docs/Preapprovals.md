@@ -25,7 +25,7 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 
 ### Promises
 
-- **Preapprovals-1.** The grants of a program that are open, claimed or used never add up to more than its ceiling, and the ceiling cannot be set below what is already promised.
+- **Preapprovals-1.** Add up the amounts of all open, claimed and used grants. That total must fit under the program's ceiling. A manager cannot lower the ceiling below that total.
 - **Preapprovals-2.** Issuing to many people at once gives every one of them a grant, or none.
 - **Preapprovals-3.** In a fixed program every grant is issued at the program's amount; in a per-grant program the manager sets the amount of each one.
 - **Preapprovals-4.** A grant's amount changes only when a manager or finance admin changes it, and the old and new amounts are recorded.
@@ -34,10 +34,10 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 
 ### Life of a grant
 
-- **Preapprovals-7.** A grant goes from Applied to Open or Declined, from Open to Claimed or Revoked, and from Claimed to Consumed, Revoked or, if the report is withdrawn or drops it, back to Open; Consumed, Declined and Revoked are final.
+- **Preapprovals-7.** An application can be approved to Open or declined. An Open grant can be claimed or revoked. A Claimed grant can be used, revoked or returned to Open if the report is withdrawn or drops it. Consumed, Declined and Revoked are final.
 - **Preapprovals-8.** A grant is held by one expense report at a time, and used up by one.
 - **Preapprovals-9.** A grant can be claimed only up to and including the claim deadline, in Madrid time, but a report that claimed it in time may be resubmitted later.
-- **Preapprovals-10.** When the deadline passes nothing changes by itself: an unused grant stays Open and still counts as promised.
+- **Preapprovals-10.** Missing the claim deadline does not change the grant's status. An unused grant stays Open and still counts toward the amount promised.
 - **Preapprovals-11.** No grant is issued or approved in a closed program or after its deadline.
 - **Preapprovals-12.** Closing a program leaves the grants already given usable until the deadline.
 

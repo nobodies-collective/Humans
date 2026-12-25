@@ -49,7 +49,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 ### Deciding entry
 
-- **Gate-4.** Humans checks the ticket again when the agent confirms, using the server's clock; what the tablet showed never admits anyone.
+- **Gate-4.** When the agent confirms, the server checks the ticket again using its own clock.
 - **Gate-5.** A ticket must be a valid ticket issued by Humans. A ticket that already came in is refused, even with an override.
 - **Gate-6.** While no general entry time is set, every otherwise valid ticket shows amber and nobody can be admitted, not even with the PIN.
 - **Gate-7.** Before general entry, a guest comes in only if their early entry has started or a supervisor overrides.
@@ -68,7 +68,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 - **Gate-15.** Searching by name shows only the ticket's own name and type. Email never matches, and picking a result runs the normal scan.
 - **Gate-16.** A verdict card never shows why a guest has early entry or who scanned the ticket before.
-- **Gate-17.** Undoing an entry needs the PIN at the door or a written reason on the report, makes the ticket scannable again, and keeps the original record.
+- **Gate-17.** At the door, undo needs the PIN. In the arrivals report, undo needs a written reason. Undo makes the ticket scannable again and keeps the original entry on record.
 
 ### Records
 

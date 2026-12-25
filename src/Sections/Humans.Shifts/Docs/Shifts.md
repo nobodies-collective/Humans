@@ -45,11 +45,11 @@ Shifts gets the work of the event done. Teams say what they need, on which day a
 - **Shifts-13.** Nobody can be signed up or assigned to a shift where they already have a pending or confirmed signup.
 - **Shifts-14.** A signup or assignment that overlaps the human's confirmed shifts is refused; a pending request for another shift does not block it.
 - **Shifts-15.** Approving a request that overlaps a confirmed shift is allowed, and warns the approver.
-- **Shifts-16.** When a volunteer signs up for a date range, one day that clashes or is already theirs refuses the whole range; when a coordinator assigns a range, those days are skipped and reported.
+- **Shifts-16.** Reject a volunteer's whole date range if any day clashes with another shift or they already have that shift. For assignments by a coordinator, skip and report those days.
 - **Shifts-17.** Full days in a date range are skipped and reported; the range is refused only when no day has room.
 - **Shifts-18.** Bailing or refusing a range covers every day of it that is still open; one day of a range can also be bailed or refused on its own.
 - **Shifts-19.** Approving a request for a shift that has since filled refuses that request; in a range, the days with room are still confirmed.
-- **Shifts-20.** After early entry closes, a volunteer cannot sign up for a shift before gate opening, or bail from one, unless they hold the shifts permission on its team; one such day locks the whole range.
+- **Shifts-20.** Once early entry closes, only people with the team's shifts permission can join or bail from shifts before gate opening. If the rule blocks one day in a range, it blocks the range.
 - **Shifts-21.** A volunteer cannot sign up for a shift that has ended; a range containing one is refused whole. A coordinator can assign a human to a shift that has already ended, so the record can be corrected; the maximum and the overlap rule still apply.
 - **Shifts-22.** Only a confirmed signup can be marked as a no-show, and only after the shift has ended.
 - **Shifts-23.** After an account merge, signups and their checks use the surviving account, even when the request names the old one.
@@ -76,7 +76,7 @@ Shifts gets the work of the event done. Teams say what they need, on which day a
 
 ### Reports
 
-- **Shifts-35.** Department coverage, the dashboard overview and the workload report count confirmed humans only up to each shift's maximum, so one overfilled shift never hides an empty one.
+- **Shifts-35.** Cap each shift's confirmed headcount at its maximum when calculating department coverage, the dashboard and workload.
 - **Shifts-36.** A team has the same colour in every volunteer-tracking export.
 - **Shifts-37.** The summary by camp names a human's camp only to people who may see where that human camps.
 

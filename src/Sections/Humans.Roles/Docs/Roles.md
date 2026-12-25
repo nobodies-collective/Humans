@@ -26,9 +26,9 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 - **Roles-2.** Someone who holds a role on a team is a member of that team.
 - **Roles-3.** A team has at most one coordinator role.
 - **Roles-4.** Only an Admin or a Roles Admin makes, changes, fills, empties or deletes a coordinator role.
-- **Roles-5.** Everyone else who manages roles does so by holding the coordinator role on that team or its department; no other role gives that right.
+- **Roles-5.** Apart from Admins and Roles Admins, only coordinators of the team or its department can manage the team's roles.
 - **Roles-6.** A role gives a permission only where that permission can apply to its team.
-- **Roles-7.** An edit never removes a place somebody holds.
+- **Roles-7.** A role edit must keep every place that already has a holder.
 - **Roles-8.** Nobody makes, edits or fills a role on an inactive team or a system team.
 
 **Who sees a role**

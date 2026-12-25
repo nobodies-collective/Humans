@@ -53,14 +53,14 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 
 **System roles**
 
-- **Auth-9.** Only an Admin gives or takes away the Admin role; a Users Admin may do so for the others.
+- **Auth-9.** Only an Admin can give or remove the Admin role. A Users Admin can give or remove the other roles.
 - **Auth-10.** Board seats are given and ended on Governance's Board page and nowhere else.
 - **Auth-11.** A person holds a role at most once at a time.
 - **Auth-12.** Ended roles stay on record.
 - **Auth-13.** A change to someone's roles or to a role's permissions counts from their next request.
 - **Auth-14.** Only an Admin ticks permissions onto a role, and no permission can give that right.
 - **Auth-15.** Admin and Board carry no ticked permissions; their rights are fixed.
-- **Auth-16.** Every role given or taken away by hand, and every permission ticked or unticked, is audited with who did it.
+- **Auth-16.** Humans records who manually gave or removed a role and who changed its permissions.
 
 **Personal data**
 

@@ -20,7 +20,7 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 ## Invariants
 
 - **LLMs-1.** Every section reaches a language model only through LLMs.
-- **LLMs-2.** Every call for an answer is recorded with the calling section, the model, the tokens used and how it ended, also when the caller stops reading halfway.
+- **LLMs-2.** Record the section, model, tokens and outcome for each call. Record calls that stop before the full answer arrives too.
 - **LLMs-3.** The record never holds the question, the answer, an error message or anything about a member.
 - **LLMs-4.** Everything a section sends is described under *What is sent to Anthropic*.
 - **LLMs-5.** When Anthropic refuses a call for lack of credit, Humans shows it until the model answers a call again.

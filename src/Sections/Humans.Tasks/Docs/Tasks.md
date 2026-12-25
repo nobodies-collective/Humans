@@ -43,7 +43,7 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 
 - **Tasks-7.** A task is created on, or moved to, an active team that is not a system team.
 - **Tasks-8.** A task needs at least one place, and its due date is never before its start date.
-- **Tasks-9.** A date counted from gate opening needs an event, and moves when that event's gate opening day moves.
+- **Tasks-9.** A date relative to gate opening needs an event. When gate opening moves, that date moves by the same amount.
 - **Tasks-10.** A blocked task says what it is blocked by.
 - **Tasks-11.** A task never waits on itself, directly or through other tasks.
 - **Tasks-12.** A task can be tied only to an event that has not been withdrawn; it keeps its event if that is withdrawn later.

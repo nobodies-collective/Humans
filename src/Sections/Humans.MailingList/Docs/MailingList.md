@@ -23,7 +23,7 @@ Mailing List decides who belongs on which mailing list. It works out groups of h
 - **MailingList-1.** Someone who opted out of marketing messages is on no list, whatever the list is for.
 - **MailingList-2.** Someone who asked for their account to be deleted is on no list while they wait.
 - **MailingList-3.** The two marketing lists hold only people who opted in; having chosen nothing is not enough for those.
-- **MailingList-4.** A ticket counts for a list only when the person is a matched attendee with a valid or used ticket for the current event; having paid for someone else's ticket does not count.
+- **MailingList-4.** A ticket list includes matched attendees with a valid or used ticket for this event. Buying a ticket for someone else does not put the buyer on the list.
 - **MailingList-5.** A shift counts for a list while the signup is pending or confirmed, not when it was refused, bailed, cancelled or missed.
 - **MailingList-6.** The Admin overview counts each account once, and there buying a ticket counts as well as holding one.
 

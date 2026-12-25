@@ -22,7 +22,7 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 ### Amounts
 
-- **Pleo-1.** The euro amount is the one Pleo charged the association, with its own sign, so a refund reduces spending and a purchase in another currency uses Pleo's conversion.
+- **Pleo-1.** Use the euro amount that Pleo reports. Refunds reduce spending. For other currencies, use Pleo's euro conversion.
 - **Pleo-2.** An entry without a euro amount is left out of the totals and counted beside them.
 - **Pleo-3.** Pending entries are listed but never counted.
 - **Pleo-4.** An entry of an unknown kind is never guessed: it is listed and counted apart.
@@ -30,7 +30,7 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 ### Categories
 
-- **Pleo-6.** An entry whose category is missing or not linked to a Holded account is unmapped, and never given a guessed account.
+- **Pleo-6.** Mark a transaction as unmapped if its category is missing or has no Holded account.
 - **Pleo-7.** A category that a person linked, unlinked or added is never changed by the nightly copy.
 - **Pleo-8.** The nightly copy never deletes or unlinks a category.
 - **Pleo-9.** Every change to a category is audited, because it decides where spending is booked.

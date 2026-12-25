@@ -24,7 +24,7 @@ Teams is how the collective organises people around shared work. It holds who be
 **Structure**
 
 - **Teams-1.** A sub-team sits under one department, and nothing sits under a sub-team.
-- **Teams-2.** Members of a sub-team count as members of its department on the team page and for Google access, but not for required documents.
+- **Teams-2.** Count sub-team members as department members on the team page and for Google access. Department membership inferred this way does not add consent documents.
 - **Teams-3.** Nobody adds, removes, joins or leaves a system team by hand.
 
 **Joining and leaving**
@@ -56,7 +56,7 @@ Teams is how the collective organises people around shared work. It holds who be
 
 **Records and personal data**
 
-- **Teams-18.** Memberships changed by hand or by the system-team sync, team pages, early entry, the sensitive mark, and every message sent as a team are audited.
+- **Teams-18.** Audit manual and automatic membership changes, team page changes, Early Entry changes, changes to the sensitive flag, and messages sent as a team.
 - **Teams-19.** The personal-data export contains a person's memberships, their own join requests with notes and history, and their early-entry grants.
 - **Teams-20.** Erasing a person ends their memberships and deletes their join requests and early-entry grants.
 - **Teams-21.** Erasing a deactivated team's members adds one audit entry with the count and no names; earlier audit entries stay.

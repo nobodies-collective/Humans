@@ -24,7 +24,7 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
 - **HiEvents-1.** Hi.Events charges exactly the lines and currency Humans asked for; otherwise the order is refused.
 - **HiEvents-2.** Creating the same order twice gives the same Hi.Events order, never a second one.
 - **HiEvents-3.** The same refund asked for twice sends the money once, and the answer is always that refund's own outcome.
-- **HiEvents-4.** A payment that lands after the order expired or was cancelled is kept and reaches Humans as paid.
+- **HiEvents-4.** If payment arrives after an order expires or is cancelled, keep the payment and report the order to Humans as paid.
 - **HiEvents-5.** An order that is paid, or whose payment is on its way, cannot be cancelled.
 - **HiEvents-6.** Nothing sells on Hi.Events' public event page: Humans refuses to sell while a product there is visible.
 - **HiEvents-7.** Buyers and holders get their mail from Humans, never from Hi.Events.

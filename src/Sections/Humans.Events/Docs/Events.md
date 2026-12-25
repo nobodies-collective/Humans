@@ -38,8 +38,8 @@ This section makes the event guide: the programme of workshops, performances, ta
 ### Review
 
 - **Events-7.** Only approved events appear in the guide, the search, the public API, the exports and the print guide.
-- **Events-8.** Only a pending event can be approved, rejected or sent back, and rejecting or sending back needs a reason.
-- **Events-9.** A submitter can change an event that is pending, rejected or sent back, not an approved one. The one exception: a camp's CSV upload can change an approved event, which then leaves the guide until it is approved again.
+- **Events-8.** Only a pending event can be approved, rejected or sent back. Give a reason when rejecting it or sending it back.
+- **Events-9.** Submitters can edit pending, rejected or returned events. A camp can edit an approved event through CSV upload. The event then leaves the guide until it is approved again.
 - **Events-10.** A moderator can correct any event without changing its status, its camp or its submitter.
 - **Events-11.** A submitter or a moderator can withdraw a pending or approved event. Withdrawal is final.
 - **Events-12.** Every moderator decision, correction and withdrawal is kept with who did it, and is never changed or deleted.
@@ -47,7 +47,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 ### The guide
 
 - **Events-13.** The guide shows one event at a time. Entries for other events are kept, and still reach their submitter's data export.
-- **Events-14.** Only an approved event can be saved as a favourite, whole or for one of its days, and only once.
+- **Events-14.** A member can favourite an approved event or a particular day of it. Each favourite can be saved once.
 - **Events-15.** A member's excluded categories are left out of what they browse and of their own results in the API.
 - **Events-16.** The public API needs no sign-in, and shows the host's name, or the submitter's burner name for an individual event.
 - **Events-17.** A category or venue that events use cannot be deleted, only taken out of use.

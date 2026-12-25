@@ -41,7 +41,7 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 
 - **Backdoor-1.** A key belongs to one person, and everything done with it is done as that person.
 - **Backdoor-2.** Only an eligible person can have a key.
-- **Backdoor-3.** Eligibility is checked on every call, not only when the key is made: losing the role or being suspended stops the key at once, and getting it back makes the key work again.
+- **Backdoor-3.** Humans checks the key owner's access on every call. The key stops working if the owner loses access and works again if they regain it.
 - **Backdoor-4.** A key of an Admin or Board member does not expire. Any other key ends 30 days after it was made or rotated.
 - **Backdoor-5.** When its owner is no longer Admin or Board, a key without an end date ends 30 days after it was made.
 - **Backdoor-6.** A key is shown once, when it is made; Humans keeps only a fingerprint, and a lost key is rotated.
@@ -54,12 +54,12 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 - **Backdoor-10.** The approval page names the app by its web address, never by the name it claims for itself.
 - **Backdoor-11.** A new connection is audited, and the person gets a notice of it.
 - **Backdoor-12.** A revoked connection stops at once.
-- **Backdoor-13.** An app must renew its access within the hour and have the person sign in again after 30 days.
+- **Backdoor-13.** An app renews its access within an hour. After 30 days, the person signs in again.
 - **Backdoor-14.** A sign-in is made out to this server, and a request for another one is refused.
 
 ### What a call may reach
 
-- **Backdoor-15.** A route or tool that does not say who it is for serves nobody.
+- **Backdoor-15.** A route or tool must say who can use it. If it does not, nobody can use it.
 - **Backdoor-16.** Apart from other people's data held back below, a call returns what the same person sees in the browser.
 - **Backdoor-17.** A person's tool list holds only tools they may use, and a tool they may not use answers as if it did not exist.
 - **Backdoor-18.** A tool that changes something runs only through `write`, and one that only reads only through `read`, so an app can ask its person before a change.
@@ -70,7 +70,7 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 
 - **Backdoor-21.** Through MCP a person is a burner name, an id, their public profile text and the contact details they show to all active members. Private contact details, emails, legal name, birthday, health and emergency contact never leave, for Admin either. The finance tools `holded_accounts`, `sepa_transfers` and `creditor_ledger` are the one exception: they give the legal name Holded holds.
 - **Backdoor-22.** The key API holds back the same, except where the work needs it: the reporter's email on an issue, the payee's name on an expense report, and for finance admins the names Holded holds, with a creditor's email, phone, address and tax code on their ledger.
-- **Backdoor-23.** A full IBAN never leaves, in no field, text or file name; only a masked one does.
+- **Backdoor-23.** The API shows only masked IBANs. The full number stays out of fields, text and filenames.
 - **Backdoor-24.** Answers to a closed secret ballot leave without names or times.
 - **Backdoor-25.** The audit entry for a survey-answer or Store order-history export names the key’s owner.
 

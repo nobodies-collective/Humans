@@ -22,10 +22,10 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 
 ### What an entry is
 
-- **Audit-1.** Every entry has an actor: a person, or automation under its own name.
+- **Audit-1.** Every audit entry says who acted. It identifies the person or names the automated job.
 - **Audit-2.** The [shared audit rules](../../../../docs/architecture/design-rules.md#audit) govern when to write an entry.
 - **Audit-3.** When an audit write fails, the failure log includes what the entry said.
-- **Audit-4.** An audit description carries personal data only about the person the entry is about; anyone else is named by id.
+- **Audit-4.** An audit description can include personal details about the person it concerns. Refer to anyone else by ID.
 - **Audit-5.** An action is never renamed or dropped, so old entries always read back.
 
 ### The two sides
@@ -36,13 +36,13 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 
 ### Reading
 
-- **Audit-9.** A history shows both sides together and marks temporary entries.
+- **Audit-9.** The history shows permanent and temporary entries together. It marks the temporary ones.
 - **Audit-10.** A person's history includes entries under every account merged into theirs; the entries themselves keep the account they were written for.
 - **Audit-11.** The [shared audit rules](../../../../docs/architecture/design-rules.md#audit) govern who can read the history.
 
 ### Personal data
 
-- **Audit-12.** A data export lists the entries where the person is actor, subject or target; it shows a description only for a temporary entry where they are not the actor, because their own actions may describe someone else.
+- **Audit-12.** The export lists entries about the member and entries where they acted or were affected. It shows the description only if the entry is temporary and someone else acted.
 - **Audit-13.** Erasing a person deletes the temporary entries that name them and keeps the permanent ones, as the record of processing (GDPR Articles 30, 17(3)(b) and 5(1)(f)).
 
 ## Actors & Roles

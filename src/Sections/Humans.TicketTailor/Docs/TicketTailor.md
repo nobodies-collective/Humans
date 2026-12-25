@@ -31,7 +31,7 @@ TicketTailor is the connection to Ticket Tailor, the outside ticket shop the ass
 ## Invariants
 
 - **TicketTailor-1.** Only production reaches the live Ticket Tailor account, whatever key is configured elsewhere.
-- **TicketTailor-2.** A code counts as made only when Ticket Tailor returns it; a missing or unreadable answer is an error.
+- **TicketTailor-2.** Count a code as created only when Ticket Tailor returns it. A missing or unreadable response is an error.
 - **TicketTailor-3.** A failed request for codes is never repeated by itself.
 
 ## Actors & Roles

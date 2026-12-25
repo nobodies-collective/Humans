@@ -31,7 +31,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Camps-4.** A season that is not Active or Full is hidden from everyone except the camp's leads, Camps Admin, Board and Admin. Its camp page answers "not found" to anyone who cannot manage the camp. There are two exceptions: searching for a camp's exact id finds it whatever its status, and City Planning's map names every camp with a season for the event.
 - **Camps-5.** On a camp's page, a signed-in human sees another member, and the roles they hold, only if that member shares their [camping plan](features/free-camping.md) with them. The camp's leads, Camps Admin and Admin see everyone.
 - **Camps-6.** In Camps, only the camp's leads, Camps Admin and Admin see which members have Early Entry.
-- **Camps-7.** The directory's lead positions are shown only to Camps Admin, Board and Admin, and only as counts, never names.
+- **Camps-7.** Only Camps Admin, Board and Admin can see the number of lead positions in the directory. The directory shows counts only.
 - **Camps-8.** A message to a camp carries the sender's email address only if the sender chose to share it.
 
 ### Registration and seasons
@@ -53,7 +53,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 ### Early Entry
 
 - **Camps-19.** A new Early Entry grant is refused once the season's slots are used. Lowering the number of slots takes nobody's Early Entry away.
-- **Camps-20.** Leaving or being removed from a camp ends the member's Early Entry and frees the slot, unless they already entered the event. A slot used at the gate stays used.
+- **Camps-20.** Leaving a camp normally takes away the member's Early Entry and frees their slot. Once the member has entered at the gate, that slot stays used.
 
 ### Deleting a camp
 

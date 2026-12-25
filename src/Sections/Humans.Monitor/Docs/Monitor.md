@@ -24,9 +24,9 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 
 ## Invariants
 
-- **Monitor-1.** Every permission change on a managed Drive folder that Humans' own Google account did not make is recorded in the audit log, with the folder, who did it and what changed.
+- **Monitor-1.** Log permission changes that other people make to managed Drive folders. For each change, record the folder, who made it and what changed.
 - **Monitor-2.** A change made by Humans itself is never reported.
-- **Monitor-3.** Each check starts where the last complete one ended; a check that could not read every folder does not move that point.
+- **Monitor-3.** Begin each check where the last complete check ended. If any folder could not be read, keep the previous starting point for the next check.
 - **Monitor-4.** Changes found by an incomplete check are still recorded.
 - **Monitor-5.** A check that could read no folder at all counts as failed, never as "nothing found".
 

@@ -26,14 +26,14 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 
 - **Agent-1.** Using the Assistant asks for no consent, and a link to its terms is always under the question box.
 - **Agent-2.** While the Assistant is switched off, members do not see it and no question is answered.
-- **Agent-3.** A member's questions are limited per hour and per day, and so is the text processed for them per day; a question over a limit never reaches Anthropic.
+- **Agent-3.** Each member has an hourly and a daily question limit, plus a daily limit on how much text the Assistant can process. The Assistant sends a question to Anthropic only if it is within those limits.
 - **Agent-4.** The Assistant can only read the documentation of an approved list of sections, feature specs and the Community FAQ, and the asking member's own history and shifts.
-- **Agent-6.** Every turn that does not end in an answer is saved with the reason: limit reached, distress reply or failed.
+- **Agent-6.** If the Assistant gives no answer, Humans records why. The member hit a limit, got the distress message, or the request failed.
 - **Agent-7.** A member can continue and read only their own conversations, and cannot find out whether somebody else's exists by reading it.
-- **Agent-8.** A handoff is only a draft: the member reviews it and files the issue, or does not.
+- **Agent-8.** The Assistant can draft an issue. The member decides whether to file it.
 - **Agent-9.** A conversation is deleted for good once its last message is older than the retention period an Admin set.
 - **Agent-11.** A turn never ends with an empty reply.
-- **Agent-14.** A turn that breaks off still counts toward the member's limits, with everything it had used.
+- **Agent-14.** If a request stops early, it still counts toward the member's limits. So does the text already processed.
 - **Agent-15.** A question with one of the known phrases about self-harm is never sent to Anthropic, and gets the fixed distress reply unless the member is over a limit.
 
 ### Personal data

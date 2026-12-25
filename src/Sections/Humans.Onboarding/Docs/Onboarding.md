@@ -45,7 +45,7 @@ Where it points them depends on what the association needs right now. The shifts
 - **Onboarding-2.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
 - **Onboarding-3.** Being in the Volunteers team never decides whether somebody reaches the app.
 - **Onboarding-4.** A signed-in person without the required names is sent to the name form, however their account was made; signing in itself is never refused for it.
-- **Onboarding-5.** An account that is not Active goes to one place for its state: the guided flow, the pending deletion, or the account status page.
+- **Onboarding-5.** Send an account that is not Active to the page for its state: onboarding, pending deletion or account status.
 - **Onboarding-6.** `/Welcome` is open to everyone; it sends a signed-in active member to the shifts and any other signed-in person to the guided flow.
 
 ### The guided flow
@@ -67,7 +67,7 @@ Where it points them depends on what the association needs right now. The shifts
 - **Onboarding-15.** Only a Consent Admin, Users Admin, Board member or Admin rejects a signup.
 - **Onboarding-16.** A rejection closes the account's access, takes the person out of the Volunteers team at once, and is audited with the reviewer and the reason.
 - **Onboarding-17.** The rejected person is told by email and by notice, in their own language; a message that fails does not undo the rejection.
-- **Onboarding-18.** A rejection that stopped halfway can be repeated and finishes with the reason first given; a finished one cannot be repeated.
+- **Onboarding-18.** If a rejection stops halfway through, retry it with the original reason. A finished rejection cannot be repeated.
 
 ### Changing one's mind
 

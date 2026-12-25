@@ -22,13 +22,13 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 ### Production stays clean
 
 - **Development-1.** In Production nobody can sign in as somebody else, and nothing creates test people or demo data.
-- **Development-2.** Dev sign-in and seeding need two things: an environment that is known not to be Production, and `DevAuth:Enabled`. An environment that cannot be read counts as Production.
+- **Development-2.** Dev sign-in and demo seeding work only outside Production, with DevAuth enabled. If Humans cannot tell which environment it is in, it treats it as Production.
 
 ### Nobody becomes Admin through a link
 
-- **Development-3.** Dev sign-in gives an Admin session only on a developer's own machine, in automated tests, and on a preview of a pull request.
-- **Development-4.** That covers both ways in: the Admin persona, and signing in as an existing person who is an Admin.
-- **Development-5.** A preview allows it only when it runs on its own copy of the database.
+- **Development-3.** Dev sign-in grants an Admin session only on a developer's machine, in automated tests or in a pull request preview.
+- **Development-4.** The Admin sign-in rule covers both the demo Admin and an existing Admin account.
+- **Development-5.** A preview must have its own database before dev sign-in can grant an Admin session.
 
 ### Personas
 
@@ -40,7 +40,7 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 
 - **Development-9.** The demo reads and changes only rows it made itself.
 - **Development-10.** Running the demo twice adds nothing.
-- **Development-11.** Resetting retires demo rows through actions the app already has, reports what it could not retire, and builds a new set.
+- **Development-11.** A reset retires the old demo records using the app's normal actions, reports any it could not retire and creates a fresh set.
 - **Development-12.** The demo runs only when an Admin starts it, one run at a time.
 - **Development-13.** A demo run stops before its first write when any section says it could reach the outside world, such as a live Google or MailerLite connection.
 

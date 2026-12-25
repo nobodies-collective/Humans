@@ -54,10 +54,10 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 
 ### Resale
 
-- **Tickets-20.** Only an adult ticket can be offered, only by its holder, and not once the gate has admitted it or a ticket attached to it.
+- **Tickets-20.** Only the holder can offer an adult ticket for resale. Refuse the offer if the gate already admitted that ticket or an attached ticket.
 - **Tickets-21.** Tickets in the queue sell oldest first, unless an invited buyer takes theirs before, at the current public price less the buyer's discounts.
 - **Tickets-22.** A sold ticket stops working and the buyer gets a new one. Its child and companion tickets are voided and refunded with it.
-- **Tickets-23.** What was paid for a sold ticket goes back through the original payment, even if the holder did not pay it, at least 12 hours after the sale, and only while the buyer's payment still stands; otherwise the ticketing team decides.
+- **Tickets-23.** Wait at least 12 hours after a resale before refunding the original payment. The money goes back the way it was paid, even if the seller did not pay it. If the buyer's payment no longer stands, the ticketing team decides.
 - **Tickets-24.** A ticket that did not sell goes back to its holder without a refund, and still admits them.
 - **Tickets-25.** A holder can invite at most ten people per ticket; an invitation works only for the invited address, and only for the buyer's own ticket.
 
@@ -74,9 +74,9 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 
 - **Tickets-31.** A buyer sees the whole order. Another holder sees only their own lines, without the totals or the payment link; everybody else is told it does not exist.
 - **Tickets-32.** A person's tickets, QR codes included, are shown to them and to the people who administer members or tickets, never on their public profile.
-- **Tickets-33.** Owning an order gives nobody a ticket: only the named holder counts as having one.
+- **Tickets-33.** The person named on a ticket is its holder. Buying it for someone else does not make the buyer its holder.
 - **Tickets-34.** An old Ticket Tailor order or ticket is linked to a person only by an address exactly one person has verified; that person can then neither remove the address nor turn ticketing mail off.
-- **Tickets-35.** An account deletion waits while its owner holds a ticket, until the post-event hold after the event has passed.
+- **Tickets-35.** If the member holds a ticket, wait until the post-event hold ends before erasing the account.
 - **Tickets-36.** Erasing a member removes their data at the payment platform first, and stops if that fails. It then voids their tickets, withdraws their offers and removes names and emails, their children's included; amounts, dates and participation stay.
 - **Tickets-37.** After the post-event hold, the platform is asked to erase what it still keeps about the event's buyers.
 - **Tickets-38.** Buyer, attendee and donor downloads follow the [shared bulk export rule](../../../../docs/architecture/design-rules.md#personal-data).

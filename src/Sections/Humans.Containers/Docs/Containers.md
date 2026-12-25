@@ -29,13 +29,13 @@ Camps and departments store their gear in shipping containers that stay with the
 - **Containers-2.** A container can be given only to a real camp or to an active department.
 - **Containers-3.** No two containers have the same registration number. A container may have none.
 - **Containers-4.** A container has at most five photos.
-- **Containers-5.** A container stays in the inventory when its camp skips an event.
+- **Containers-5.** If a camp skips an event, its containers stay in the inventory.
 
 ### Placement
 
 - **Containers-6.** A container has its own place, notes and sketch for each event.
 - **Containers-7.** A camp's leads can place, clear or annotate its containers only for an event in which they lead that camp, and only while container placement is open for it. Admin, Camps Admin and the City Planning team can at any time.
-- **Containers-8.** Clearing a container's place keeps its notes and sketch.
+- **Containers-8.** Clearing a container's location keeps its notes and sketch.
 
 ### Who sees and changes what
 
