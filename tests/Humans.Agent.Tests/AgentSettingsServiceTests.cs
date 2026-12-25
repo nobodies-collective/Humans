@@ -1,4 +1,3 @@
-using Humans.Users.Contracts;
 using Humans.Base.Authorization;
 using Humans.Auth.Contracts;
 using AwesomeAssertions;
@@ -33,7 +32,7 @@ public class AgentSettingsServiceTests
         repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<AgentSettings?>(failure));
         var store = new AgentSettingsStore();
         var service = new AgentSettingsService(repo, store, new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0)),
-            Substitute.For<IAuditLogService>(), new FakeCurrentUserContext(), Substitute.For<IUserService>(),
+            Substitute.For<IAuditLogService>(), new FakeCurrentUserContext(),
             Substitute.For<ISystemRoleService>());
         var logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<AgentSettingsStoreWarmupHostedService>>();
         using var services = new ServiceCollection().AddSingleton<IAgentSettingsService>(service)
@@ -78,7 +77,7 @@ public class AgentSettingsServiceTests
         var roles = Substitute.For<ISystemRoleService>();
         roles.IsUserAdminAsync(actorId, Arg.Any<CancellationToken>()).Returns(true);
         var service = new AgentSettingsService(repo, store, clock, audit,
-            new FakeCurrentUserContext().AsUser(actorId), Substitute.For<IUserService>(), roles);
+            new FakeCurrentUserContext().AsUser(actorId), roles);
         await service.LoadAsync(CancellationToken.None);
 
         await service.UpdateAsync(s =>
@@ -107,7 +106,7 @@ public class AgentSettingsServiceTests
         var repo = Substitute.For<IAgentRepository>();
         var service = new AgentSettingsService(repo, new AgentSettingsStore(),
             new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0)), Substitute.For<IAuditLogService>(),
-            new FakeCurrentUserContext().AsUser(Guid.NewGuid()), Substitute.For<IUserService>(),
+            new FakeCurrentUserContext().AsUser(Guid.NewGuid()),
             Substitute.For<ISystemRoleService>());
 
         await FluentActions.Awaiting(() => service.UpdateAsync(s => s.Enabled = true))

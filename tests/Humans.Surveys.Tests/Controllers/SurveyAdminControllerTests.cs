@@ -1348,7 +1348,7 @@ public sealed class SurveyAdminControllerTests
         roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(user.IsInRole(RoleNames.Board));
         roles.HasActiveRoleAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => user.IsInRole(call.ArgAt<string>(1)));
-        return new SurveysCaller(caller, users, roles, Substitute.For<IPermissionService>(), []);
+        return new SurveysCaller(caller, roles, Substitute.For<IPermissionService>(), []);
     }
 
     private sealed class FakeSurveyAuthorizationService : IAuthorizationService

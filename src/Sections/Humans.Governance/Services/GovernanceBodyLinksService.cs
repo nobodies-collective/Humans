@@ -9,10 +9,11 @@ using System.Text.RegularExpressions;
 
 namespace Humans.Governance.Services;
 
-/// <summary>Each body's Google group and files. Governance claims them in Google, so its stored copy is the source of truth.</summary>
+/// <summary>Each body's Google group and files. Governance claims them in Google, so its stored copy is the source of truth. Changes take Board or Admin.</summary>
 internal sealed class GovernanceBodyLinksService(
     IGovernanceBodyRepository repository,
     ITeamResourceService teamResources,
+    GovernanceCaller caller,
     IAuditLogService audit,
     GovernanceBodySync bodySync,
     IGoogleGroupSync groupSync,
@@ -39,8 +40,9 @@ internal sealed class GovernanceBodyLinksService(
 
     /// <summary>Sets or, with a blank value, clears the body's group. Takes the full address or the part before the @.</summary>
     public async Task<GovernanceBodyLinkResult> SetGroupAsync(
-        GovernanceBody body, string? value, Guid actorUserId, CancellationToken ct = default)
+        GovernanceBody body, string? value, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireBoardOrAdminAsync(ct);
         var prefix = value?.Trim().ToLowerInvariant() is { Length: > 0 } typed ? typed : null;
         if (prefix is not null && prefix.EndsWith($"@{DomainConstants.GoogleGroupDomain}", StringComparison.Ordinal))
             prefix = prefix[..prefix.IndexOf('@', StringComparison.Ordinal)];
@@ -66,8 +68,9 @@ internal sealed class GovernanceBodyLinksService(
 
     /// <summary>Links the Drive folder or file behind <paramref name="url"/> once Google confirms it can reach it.</summary>
     public async Task<GovernanceBodyLinkResult> AddFileAsync(
-        GovernanceBody body, string url, DrivePermissionLevel level, Guid actorUserId, CancellationToken ct = default)
+        GovernanceBody body, string url, DrivePermissionLevel level, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireBoardOrAdminAsync(ct);
         var lookup = await teamResources.LookUpDriveLinkAsync(url, ct);
         if (lookup.Item is not { } item)
             return new(false, GoogleMessage: lookup.ErrorMessage);
@@ -92,8 +95,9 @@ internal sealed class GovernanceBodyLinksService(
 
     /// <summary>Stops claiming the file. Like unlinking from a team, Google then leaves its sharing as it is.</summary>
     public async Task<GovernanceBodyLinkResult> RemoveFileAsync(
-        GovernanceBody body, Guid fileId, Guid actorUserId, CancellationToken ct = default)
+        GovernanceBody body, Guid fileId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireBoardOrAdminAsync(ct);
         var links = (await repository.GetAllAsync(ct)).SingleOrDefault(l => l.Body == body);
         if (links?.Files.SingleOrDefault(f => f.Id == fileId) is not { } file)
             return new(false, FileNotFound);

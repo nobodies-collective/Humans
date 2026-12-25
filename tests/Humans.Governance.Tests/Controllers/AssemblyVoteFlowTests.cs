@@ -88,8 +88,8 @@ public sealed class AssemblyVoteFlowTests
     public async Task Ballot_FlowLastUnvotedItem_RedirectsToSummary()
     {
         Arrange(Mine(_a, hasBallot: true), Mine(_b, hasBallot: true), Mine(_c, hasBallot: true));
-        _votes.GetVoteForMemberAsync(_c, _userId, Arg.Any<CancellationToken>()).Returns(Detail(_c));
-        _votes.CastBallotAsync(_c, _userId, AssemblyBallotChoice.Yes, null, Arg.Any<CancellationToken>())
+        _votes.GetVoteForMemberAsync(_c, Arg.Any<CancellationToken>()).Returns(Detail(_c));
+        _votes.CastBallotAsync(_c, AssemblyBallotChoice.Yes, null, Arg.Any<CancellationToken>())
             .Returns(BallotSubmissionOutcome.Recorded);
 
         var result = await Controller().Ballot(_c, new AssemblyBallotFormViewModel
@@ -107,7 +107,7 @@ public sealed class AssemblyVoteFlowTests
     public async Task Ballot_FlowDuplicateRanks_KeepsEnteredRanks()
     {
         Arrange(Mine(_a), Mine(_b), Mine(_c));
-        _votes.GetVoteForMemberAsync(_b, _userId, Arg.Any<CancellationToken>())
+        _votes.GetVoteForMemberAsync(_b, Arg.Any<CancellationToken>())
             .Returns(Detail(_b, AssemblyVoteKind.RankedChoice));
 
         var result = await Controller().Ballot(_b, new AssemblyBallotFormViewModel
@@ -121,7 +121,7 @@ public sealed class AssemblyVoteFlowTests
         var screen = result.Should().BeOfType<ViewResult>().Which.Model
             .Should().BeOfType<AssemblyVoteItemViewModel>().Subject;
         screen.Ballot.RankedOptions.Select(o => o.Selection).Should().Equal(1, 1);
-        await _votes.DidNotReceiveWithAnyArgs().CastBallotAsync(default, default, default, default);
+        await _votes.DidNotReceiveWithAnyArgs().CastBallotAsync(default, default, default);
     }
 
     [HumansFact]
@@ -133,7 +133,7 @@ public sealed class AssemblyVoteFlowTests
         var laterFirst = Item(later, 1);
         var soonSecond = Item(_assemblyId, 2);
         var soonFirst = Item(_assemblyId, 1);
-        _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns([laterFirst, soonSecond, soonFirst]);
+        _votes.GetVotesForMemberAsync(Arg.Any<CancellationToken>()).Returns([laterFirst, soonSecond, soonFirst]);
         _votes.GetAssembliesAsync(Arg.Any<CancellationToken>()).Returns(
         [
             new GeneralAssemblyListItem(later, ClosesAt + Duration.FromDays(30), "Online", null, "", null, 1, null, 0, 0),
@@ -151,9 +151,9 @@ public sealed class AssemblyVoteFlowTests
 
     private void Arrange(params AssemblyVoteListItem[] mine)
     {
-        _votes.GetAgendaAsync(_assemblyId, Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        _votes.GetAgendaAsync(_assemblyId, Arg.Any<CancellationToken>())
             .Returns(Agenda([.. mine.Select(m => m.Id)]));
-        _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns(mine);
+        _votes.GetVotesForMemberAsync(Arg.Any<CancellationToken>()).Returns(mine);
     }
 
     private GeneralAssemblyAgenda Agenda(params Guid[] voteIds) =>

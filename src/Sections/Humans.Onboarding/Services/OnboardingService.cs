@@ -34,11 +34,10 @@ internal sealed class OnboardingService(
 {
     private static readonly ResourceManager NoticeResources = new(typeof(OnboardingResource));
 
-    /// <summary>Consent Admin, Users Admin, Board or Admin, checked on the survivor of a merged-away cookie.</summary>
+    /// <summary>Consent Admin, Users Admin, Board or Admin.</summary>
     private async Task<Guid> RequireRejecterAsync(CancellationToken ct)
     {
         var id = caller.RequireUserId();
-        id = (await userService.GetUserInfoAsync(id, ct))?.Id ?? id;
         if (await roles.IsUserAdminAsync(id, ct) || await roles.IsUserBoardMemberAsync(id, ct)
             || await roles.HasActiveRoleAsync(id, ConsentRoles.ConsentAdmin, ct)
             || await roles.HasActiveRoleAsync(id, UsersRoles.UsersAdmin, ct))

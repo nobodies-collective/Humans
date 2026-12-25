@@ -162,7 +162,7 @@ internal sealed class ContactFieldService(
         Guid ownerUserId,
         CancellationToken cancellationToken = default)
     {
-        var viewerUserId = await usersCaller.RequireUserIdAsync(cancellationToken);
+        var viewerUserId = usersCaller.RequireUserId();
         if (ownerUserId == viewerUserId || await SeesAllContactFieldsAsync(viewerUserId, cancellationToken))
             return ContactFieldVisibility.BoardOnly;
 

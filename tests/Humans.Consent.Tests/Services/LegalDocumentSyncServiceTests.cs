@@ -146,7 +146,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         roles.IsUserAdminAsync(ambient, Arg.Any<CancellationToken>()).Returns(true);
         _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
-        var caller = new ConsentCaller(new FakeCurrentUserContext().AsUser(ambient), _userService, roles);
+        var caller = new ConsentCaller(new FakeCurrentUserContext().AsUser(ambient), roles);
 
         await FluentActions.Awaiting(() => DemoStory(caller).TellAsync(DemoWorld(Guid.NewGuid(), interrupt: false), CancellationToken.None))
             .Should().ThrowAsync<AccessDeniedException>();

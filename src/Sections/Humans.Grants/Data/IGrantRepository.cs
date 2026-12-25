@@ -40,7 +40,7 @@ internal interface IGrantRepository : IRepository
 
     Task UpdateGrantAsync(Grant grant, CancellationToken ct = default);
 
-    Task<bool> ManagesAnyProgramAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
+    Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default);
 
     Task<GrantUserRows> GetRowsForUsersAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 

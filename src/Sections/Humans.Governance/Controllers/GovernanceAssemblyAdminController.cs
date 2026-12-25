@@ -57,7 +57,7 @@ internal sealed class GovernanceAssemblyAdminController(
     public async Task<IActionResult> Create(GeneralAssemblyFormViewModel model, string? submitAction)
     {
         var assemblyId = ModelState.IsValid
-            ? await voteService.CreateAssemblyAsync(model.ToDraft(orgTimeZone.Zone), CurrentUserId)
+            ? await voteService.CreateAssemblyAsync(model.ToDraft(orgTimeZone.Zone))
             : null;
         if (assemblyId is null)
         {
@@ -67,7 +67,7 @@ internal sealed class GovernanceAssemblyAdminController(
 
         // Saved already, so a translation failure reports rather than re-rendering as unsaved.
         if (IsTranslate(submitAction))
-            await TranslateAsync(assemblyId.Value, CurrentUserId, "Assembly created");
+            await TranslateAsync(assemblyId.Value, "Assembly created");
         else
             SetSuccess("Assembly created. Add its agenda items below.");
 
@@ -90,13 +90,13 @@ internal sealed class GovernanceAssemblyAdminController(
     {
         model.AssemblyId = assemblyId;
         var result = ModelState.IsValid
-            ? await voteService.UpdateAssemblyAsync(assemblyId, model.ToDraft(orgTimeZone.Zone), CurrentUserId)
+            ? await voteService.UpdateAssemblyAsync(assemblyId, model.ToDraft(orgTimeZone.Zone))
             : AssemblyVoteActionResult.Invalid;
 
         switch (result)
         {
             case AssemblyVoteActionResult.Ok when IsTranslate(submitAction):
-                await TranslateAsync(assemblyId, CurrentUserId, "Assembly updated");
+                await TranslateAsync(assemblyId, "Assembly updated");
                 return RedirectToAction(nameof(Edit), new { assemblyId });
             case AssemblyVoteActionResult.Ok:
                 SetSuccess("Assembly updated.");
@@ -116,7 +116,7 @@ internal sealed class GovernanceAssemblyAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid assemblyId)
     {
-        switch (await voteService.DeleteAssemblyAsync(assemblyId, CurrentUserId))
+        switch (await voteService.DeleteAssemblyAsync(assemblyId))
         {
             case AssemblyVoteActionResult.Ok:
                 SetSuccess("Assembly deleted.");
@@ -134,7 +134,7 @@ internal sealed class GovernanceAssemblyAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Announce(Guid assemblyId, IndicativeAudience audience)
     {
-        var (result, recipients) = await voteService.AnnounceAsync(assemblyId, audience, CurrentUserId);
+        var (result, recipients) = await voteService.AnnounceAsync(assemblyId, audience);
         switch (result)
         {
             case AssemblyVoteActionResult.Ok:
@@ -159,7 +159,7 @@ internal sealed class GovernanceAssemblyAdminController(
     public async Task<IActionResult> AnnouncePreview(
         Guid assemblyId, [FromServices] IEmailPreviewService previews)
     {
-        if (await voteService.GetAnnouncementAsync(assemblyId, CurrentUserId) is not { } message) return NotFound();
+        if (await voteService.GetAnnouncementAsync(assemblyId) is not { } message) return NotFound();
         var preview = previews.RenderSystemMessage(message);
         return Json(new { subject = preview.Subject, html = preview.HtmlBody });
     }
@@ -170,7 +170,7 @@ internal sealed class GovernanceAssemblyAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> AnnounceToMe(Guid assemblyId)
     {
-        if (await voteService.MailAnnouncementToAsync(assemblyId, CurrentUserId) is { } address)
+        if (await voteService.MailAnnouncementToMeAsync(assemblyId) is { } address)
             SetSuccess($"Sent to {address} only. Nothing was announced to members.");
         else
             SetError("Not sent: your account has no email address.");
@@ -184,7 +184,7 @@ internal sealed class GovernanceAssemblyAdminController(
     public async Task<IActionResult> VotingOpenedPreview(
         Guid assemblyId, [FromServices] IEmailPreviewService previews)
     {
-        if (await voteService.GetVotingOpenedAsync(assemblyId, CurrentUserId) is not { } message) return NotFound();
+        if (await voteService.GetVotingOpenedAsync(assemblyId) is not { } message) return NotFound();
         var preview = previews.RenderSystemMessage(message);
         return Json(new { subject = preview.Subject, html = preview.HtmlBody });
     }
@@ -195,7 +195,7 @@ internal sealed class GovernanceAssemblyAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> VotingOpenedToMe(Guid assemblyId)
     {
-        if (await voteService.MailVotingOpenedToAsync(assemblyId, CurrentUserId) is { } address)
+        if (await voteService.MailVotingOpenedToMeAsync(assemblyId) is { } address)
             SetSuccess($"Sent to {address} only. Voting was not opened and nobody else was emailed.");
         else
             SetError("Not sent: your account has no email address.");
@@ -209,7 +209,7 @@ internal sealed class GovernanceAssemblyAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> OpenVoting(Guid assemblyId, bool boardOnly)
     {
-        var (result, refusedItem, earlierItem, opened) = await voteService.OpenAgendaAsync(assemblyId, boardOnly, CurrentUserId);
+        var (result, refusedItem, earlierItem, opened) = await voteService.OpenAgendaAsync(assemblyId, boardOnly);
         switch (result)
         {
             case AssemblyVoteActionResult.Ok:
@@ -237,7 +237,7 @@ internal sealed class GovernanceAssemblyAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> MailVotingOpened(Guid assemblyId)
     {
-        var (result, recipients) = await voteService.MailAgendaOpenedAsync(assemblyId, CurrentUserId);
+        var (result, recipients) = await voteService.MailAgendaOpenedAsync(assemblyId);
         switch (result)
         {
             case AssemblyVoteActionResult.Ok:
@@ -258,7 +258,7 @@ internal sealed class GovernanceAssemblyAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> StopVoting(Guid assemblyId)
     {
-        var (result, stopped) = await voteService.StopAgendaAsync(assemblyId, CurrentUserId);
+        var (result, stopped) = await voteService.StopAgendaAsync(assemblyId);
         if (result == AssemblyVoteActionResult.NotFound) return NotFound();
 
         SetSuccess($"Stopped voting on {stopped} item(s).");
@@ -291,7 +291,7 @@ internal sealed class GovernanceAssemblyAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> ChangeSeats(Guid assemblyId, Guid voteId, int seats)
     {
-        var result = await voteService.ChangeSeatsAsync(voteId, seats, CurrentUserId);
+        var result = await voteService.ChangeSeatsAsync(voteId, seats);
         switch (result)
         {
             case AssemblyVoteActionResult.Ok:
@@ -314,12 +314,12 @@ internal sealed class GovernanceAssemblyAdminController(
         string.Equals(submitAction, TranslateAction, StringComparison.Ordinal);
 
     /// <summary>Fills blank intro cultures and flashes what happened. Never throws: the assembly is already saved.</summary>
-    private async Task TranslateAsync(Guid assemblyId, Guid actorId, string saved)
+    private async Task TranslateAsync(Guid assemblyId, string saved)
     {
         try
         {
             var filled = await voteService.PreFillAssemblyTranslationsAsync(
-                assemblyId, CultureCatalog.SupportedCultureCodes, actorId);
+                assemblyId, CultureCatalog.SupportedCultureCodes);
             SetSuccess(filled > 0
                 ? $"{saved}; {filled} missing translation(s) pre-filled — review them before announcing."
                 : $"{saved} — no missing translations to fill.");
@@ -335,7 +335,7 @@ internal sealed class GovernanceAssemblyAdminController(
     {
         if (model.AssemblyId is { } id)
         {
-            model.Agenda = await voteService.GetAgendaAsync(id, viewerIsBoardOrAdmin: true);
+            model.Agenda = await voteService.GetAgendaAsync(id);
             model.Shred = await voteService.GetBallotShredAsync(id);
             model.Participation = (await voteService.GetAllForAdminAsync())
                 .Where(v => v.GeneralAssemblyId == id)

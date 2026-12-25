@@ -13,11 +13,12 @@ namespace Humans.Governance.Services;
 /// <summary>
 /// Board seats are added and ended here; Auth stores them as the Board role, which the rest of the app checks.
 /// Auth audits each seat change. The Board offices (President, …) are stored here and audited here.
-/// The caller authorizes against <c>PolicyNames.SystemRoleManage</c>.
+/// Every change takes a Users Admin or an Admin, the same as assigning any other system role.
 /// </summary>
 internal sealed class GovernanceBoardSeats(
     ISystemRoleService roles,
     ISystemRoleWrite roleWrite,
+    GovernanceCaller caller,
     IUserService users,
     IGovernanceBodyRepository repository,
     IAuditLogService audit,
@@ -29,8 +30,9 @@ internal sealed class GovernanceBoardSeats(
     internal const string BoardPositionSlice = "BoardPosition";
 
     /// <summary>Only an active account can take a seat; anything else fails with <see cref="InactiveAccount"/>.</summary>
-    public async Task<SystemRoleResult> AddAsync(Guid userId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<SystemRoleResult> AddAsync(Guid userId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireSeatManagerAsync(ct);
         if (await users.GetUserInfoAsync(userId, ct) is not { IsActive: true } member)
             return new SystemRoleResult(false, InactiveAccount);
 
@@ -43,8 +45,9 @@ internal sealed class GovernanceBoardSeats(
     }
 
     /// <summary>Ends the active Board seat and drops the office the person held.</summary>
-    public async Task<SystemRoleResult> EndAsync(Guid userId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<SystemRoleResult> EndAsync(Guid userId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireSeatManagerAsync(ct);
         var now = clock.GetCurrentInstant();
         var seat = (await roles.GetByUserIdAsync(userId, ct))
             .FirstOrDefault(a => string.Equals(a.RoleName, RoleNames.Board, StringComparison.Ordinal) && a.IsActive(now));
@@ -78,8 +81,9 @@ internal sealed class GovernanceBoardSeats(
     /// Fails with <see cref="NotOnBoard"/> for someone without an active seat.
     /// </summary>
     public async Task<SystemRoleResult> SetPositionAsync(
-        BoardPosition position, Guid? userId, Guid actorUserId, CancellationToken ct = default)
+        BoardPosition position, Guid? userId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireSeatManagerAsync(ct);
         if (userId is { } holder && !await roles.IsUserBoardMemberAsync(holder, ct))
             return new SystemRoleResult(false, NotOnBoard);
 
@@ -100,12 +104,13 @@ internal sealed class GovernanceBoardSeats(
     }
 
     /// <summary>Empties whatever office the member holds; holding none is a no-op success.</summary>
-    public async Task<SystemRoleResult> ClearPositionAsync(Guid userId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<SystemRoleResult> ClearPositionAsync(Guid userId, CancellationToken ct = default)
     {
+        await caller.RequireSeatManagerAsync(ct);
         var held = (await repository.GetBoardPositionsAsync(ct)).FirstOrDefault(p => p.UserId == userId);
         return held is null
             ? new SystemRoleResult(true)
-            : await SetPositionAsync(held.Position, null, actorUserId, ct);
+            : await SetPositionAsync(held.Position, null, ct);
     }
 
     private Task LogPositionAsync(Guid userId, string description, Guid actorUserId) =>
