@@ -66,7 +66,8 @@ internal static class TeamScenes
         var day = Math.Min(Math.Max(person.Joined, LeadDay(team)) + 1 + person.Number * 7 % 50, -75);
         var asks = new Scene(day, "People join teams", world => team.IsHidden
             ? AddAsync(world, team, person)
-            : JoinAsync(world, team.Key, person, message: null)) { Time = new LocalTime(12, 0).PlusMinutes(person.Number % 60) };
+            : JoinAsync(world, team.Key, person, message: null))
+        { Time = new LocalTime(12, 0).PlusMinutes(person.Number % 60) };
         return team.RequiresApproval
             ? new[] { asks, new Scene(day + 1, "Coordinators let people in", world => ApproveAsync(world, team, person)) }
             : [asks];

@@ -20,7 +20,13 @@ internal static class ShiftScenes
     private static readonly string[] Quirks = ["Early Bird", "Night Owl", "Sober Shift", "Work In Shade", "Physical Work OK", "No Heights"];
     private static readonly Dictionary<string, string> Languages = new(StringComparer.Ordinal)
     {
-        ["es"] = "Spanish", ["ca"] = "Catalan", ["en"] = "English", ["de"] = "German", ["it"] = "Italian", ["fr"] = "French", ["nl"] = "Dutch",
+        ["es"] = "Spanish",
+        ["ca"] = "Catalan",
+        ["en"] = "English",
+        ["de"] = "German",
+        ["it"] = "Italian",
+        ["fr"] = "French",
+        ["nl"] = "Dutch",
     };
 
     public static readonly IReadOnlyList<Scene> All =
