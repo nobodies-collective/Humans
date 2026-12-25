@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Base.Demo;
 using Humans.Gate.Data;
 using Humans.Gate.Domain;
 using Humans.Gate.Services;
@@ -18,6 +19,7 @@ public sealed class GateDemoStoryTests
     private static readonly EventSettingsInfo Event = new(Guid.NewGuid(), "Demo Event", 2027, "Europe/Madrid",
         new LocalDate(2027, 7, 6), -45, 6, 18, new Dictionary<int, int>(), null, null);
 
+    private readonly FakeClock _clock = new(Now);
     private readonly FakeDemoWorld _world = new();
     private readonly ITicketWrite _participation = Substitute.For<ITicketWrite>();
     private readonly ITicketGateLookup _tickets = Substitute.For<ITicketGateLookup>();
@@ -29,7 +31,6 @@ public sealed class GateDemoStoryTests
     {
         var settings = Substitute.For<ISettingsService>();
         settings.GetActiveEventSettings().Returns(Event);
-        var clock = new FakeClock(Now);
         _gate.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new GateSettingsDto(Now, CutoffConfigured: true));
         _tickets.GetIssuedTicketsForEventAsync(Event.Id, Arg.Any<CancellationToken>()).Returns(
         [
@@ -39,7 +40,7 @@ public sealed class GateDemoStoryTests
             Ticket(null, _world.Human(2), "Vera Arroyo"),
         ]);
         _story = new GateDemoStory(settings, _tickets, _gate,
-            new GateDemoWrites(_repository, _participation, Substitute.For<IAuditLogService>(), clock), clock);
+            new GateDemoWrites(_repository, _participation, Substitute.For<IAuditLogService>(), _clock), _clock);
     }
 
     [HumansFact]
@@ -69,6 +70,31 @@ public sealed class GateDemoStoryTests
 
         (await ScansAsync()).Should().BeEquivalentTo(before);
         _participation.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Tell_AfterAttendanceFailed_MarksTheGuest()
+    {
+        // As the real ledger does: an entry cut off before it was made runs again under the same id.
+        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var world = Substitute.For<IDemoWorld>();
+        world.MadeAsync(default!, default).ReturnsForAnyArgs(ci => _world.MadeAsync(ci.Arg<string>(), CancellationToken.None));
+        world.EnsureAsync(default!, default!, default!, default).ReturnsForAnyArgs(ci =>
+        {
+            planned.TryAdd(ci.Arg<string>(), Guid.NewGuid());
+            return ci.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(planned[ci.Arg<string>()], CancellationToken.None);
+        });
+        _participation.RecordParticipationAsync(_world.Human(1), Event.Id, ParticipationStatus.Attended, Arg.Any<Instant?>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException(new InvalidOperationException("cut off")), _ => Task.CompletedTask);
+        await FluentActions.Awaiting(() => _story.TellAsync(world, CancellationToken.None)).Should().ThrowAsync<InvalidOperationException>().WithMessage("cut off");
+        var arrivedAt = (await ScansAsync()).Single().OccurredAt;
+        _clock.AdvanceHours(1);
+
+        await _story.TellAsync(world, CancellationToken.None);
+
+        await _participation.Received(2).RecordParticipationAsync(_world.Human(1), Event.Id, ParticipationStatus.Attended,
+            arrivedAt, Arg.Any<CancellationToken>());
+        (await ScansAsync()).Select(s => s.Id).Should().BeEquivalentTo(planned.Values);
     }
 
     [HumansFact]

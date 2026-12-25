@@ -17,7 +17,10 @@ internal interface IGateDemoWrites : IApplicationService
 {
     Task<IReadOnlySet<Guid>> GetScanIdsAsync(CancellationToken ct = default);
 
-    /// <summary>A standing admit also marks the guest as attended, as at the gate.</summary>
+    /// <summary>
+    /// A standing admit also marks the guest as attended, as at the gate. Safe to repeat after a cut-off: a scan already
+    /// stored under this id is kept, and its guest is marked from it.
+    /// </summary>
     Task RecordAsync(GateScanEvent scan, Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>Undoes a standing admit and puts the guest back to ticketed; any other scan stays as it is.</summary>
@@ -34,9 +37,11 @@ internal sealed class GateDemoWrites(
 
     public async Task RecordAsync(GateScanEvent scan, Guid eventSettingsId, CancellationToken ct = default)
     {
-        await repository.RecordScanAsync(scan, ct);
-        if (scan is { IsLiveAdmit: true, GuestUserId: { } guest })
-            await tickets.RecordParticipationAsync(guest, eventSettingsId, ParticipationStatus.Attended, scan.OccurredAt, ct);
+        var stored = (await repository.GetScansSinceAsync(Instant.MinValue, ct)).FirstOrDefault(s => s.Id == scan.Id);
+        if (stored is null)
+            await repository.RecordScanAsync(scan, ct);
+        if ((stored ?? scan) is { IsLiveAdmit: true, GuestUserId: { } guest, OccurredAt: var arrivedAt })
+            await tickets.RecordParticipationAsync(guest, eventSettingsId, ParticipationStatus.Attended, arrivedAt, ct);
     }
 
     public async Task UndoAsync(Guid scanId, Guid eventSettingsId, Guid actorUserId, CancellationToken ct = default)

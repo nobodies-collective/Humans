@@ -42,8 +42,7 @@ internal sealed class GateDemoStory(
                 (id, _) => Task.FromResult(scans.Contains(id)),
                 async (planned, token) =>
                 {
-                    if (!scans.Contains(planned))
-                        await writes.RecordAsync(Build(planned, spec, ticket, now, world.ActorUserId), evt.Id, token);
+                    await writes.RecordAsync(Build(planned, spec, ticket, now, world.ActorUserId), evt.Id, token);
                     return planned;
                 }, ct);
         }
