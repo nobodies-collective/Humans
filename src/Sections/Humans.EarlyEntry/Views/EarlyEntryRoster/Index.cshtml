@@ -9,7 +9,7 @@
         one slot is redundant and can be reallocated.
     </page-header-subtitle>
     <a authorize-policy="@EarlyEntryPolicies.Manage" asp-action="Xlsx" asp-route-from="@Model.From?.ToInvariantDate()" asp-route-to="@Model.To?.ToInvariantDate()" asp-route-kind="@Model.Kind" asp-route-group="@Model.Group"
-       class="btn btn-outline-secondary"><i class="fa-solid fa-file-excel me-1" aria-hidden="true"></i>Download spreadsheet</a>
+       class="btn btn-outline-secondary"><i class="fa-solid fa-file-excel me-1" aria-hidden="true"></i>@(Model.IsFiltered ? "Download filtered spreadsheet" : "Download spreadsheet")</a>
 </page-header>
 
 <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
@@ -27,7 +27,7 @@
             <option value="">All sources</option>
             <option value="@EarlyEntrySourceKind.Camp" selected="@(Model.Kind == EarlyEntrySourceKind.Camp)">Camps</option>
             <option value="@EarlyEntrySourceKind.Shift" selected="@(Model.Kind == EarlyEntrySourceKind.Shift)">Build shifts</option>
-            <option value="@EarlyEntrySourceKind.Team" selected="@(Model.Kind == EarlyEntrySourceKind.Team)">Teams</option>
+            <option value="@EarlyEntrySourceKind.Team" selected="@(Model.Kind == EarlyEntrySourceKind.Team)">Team early entry</option>
         </select>
     </div>
     <div class="col-auto">
@@ -48,10 +48,24 @@
         }
     </div>
 </form>
+@if (Model.HasSourceFilter && Model.Rows.Count > 0)
+{
+    <p class="small text-muted">Shows everyone with early entry from this choice. Each row keeps the human's earliest date and every source.
+        @if (Model.Kind is null or EarlyEntrySourceKind.Shift)
+        {
+            <text>Early entry from build shifts counts for the team of the human's first shift.</text>
+        }
+    </p>
+}
 
 @if (Model.Rows.Count == 0)
 {
-    <p>@(Model.IsFiltered ? "No early entry grants match these filters." : "No early entry grants for the active event.")</p>
+    <p>@(Model.IsFiltered ? "No early entry grants match these filters." : "No early entry grants for the active event.")
+        @if (Model.Kind is not null && Model.Group is not null && !Model.HasDateRange)
+        {
+            <text>Choose "All sources" to see everyone for @Model.Group.</text>
+        }
+    </p>
 }
 else
 {
@@ -64,7 +78,7 @@ else
         .Build();
     <div class="mb-4 col-lg-6">
         <partial name="_Table" model="daysTable" />
-        <p class="small text-muted mb-0">On site counts everyone@(Model.HasSourceFilter ? " from this source" : "") who has arrived by that day, including before the range shown.</p>
+        <p class="small text-muted mb-0">On site counts everyone@(Model.HasSourceFilter ? " who matches the source filters and" : " who") has arrived by that day, including before the range shown.</p>
     </div>
 
     <h2 class="h5">@Model.Rows.Count @(Model.Rows.Count == 1 ? "human" : "humans")</h2>
