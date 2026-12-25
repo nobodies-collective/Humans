@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Humans.Base.Logging;
 using Humans.Debug.Mcp;
+using Serilog;
 using Serilog.Events;
 using Serilog.Parsing;
 
@@ -77,13 +78,14 @@ public class LogsToolTests
         rows.Select(r => r.Message).Should().BeEquivalentTo("Sync failed for \"Kitchen\"", "Sync failed for \"Gate\"");
     }
 
-    /// <summary>Backdoor-29.</summary>
+    /// <summary>Backdoor-29, through the enricher the app logs with.</summary>
     [HumansFact]
-    public void List_SearchForAddress_FindsItWhole()
+    public void List_AddressInMessage_IsWhole()
     {
-        Emit(LogEventLevel.Error, "Mail bounced", 0, new InvalidOperationException("No mailbox nova@example.org"));
+        using var logger = new LoggerConfiguration().Enrich.With<SecretRedactionEnricher>().WriteTo.Sink(_sink).CreateLogger();
+        logger.Error("No mailbox for {Email}", "nova@example.org");
 
-        new LogsTool(_sink).List(search: "nova@example.org").Groups.Single().Error.Should().Contain("nova@example.org");
+        new LogsTool(_sink).List(search: "nova@example.org").Groups.Single().Message.Should().Contain("nova@example.org");
     }
 
     private void Emit(LogEventLevel level, string template, int second, Exception? error = null) =>
