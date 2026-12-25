@@ -583,11 +583,13 @@ internal sealed class CampaignService(
         return new CampaignSendWaveResult(SentCount: eligibleUserIds.Count, EnqueueFailedCount: failedCount);
     }
 
-    public async Task ResendToGrantAsync(Guid grantId, CancellationToken ct = default)
+    public async Task<bool> ResendToGrantAsync(Guid grantId, CancellationToken ct = default)
     {
         var actorUserId = await caller.RequireAdminAsync(ct);
         var grant = await repository.GetGrantForResendAsync(grantId, ct)
             ?? throw new InvalidOperationException($"Grant {grantId} not found.");
+        if (grant.CampaignStatus != CampaignStatus.Active)
+            return false;
 
         await audit.LogAsync(CampaignsAuditActions.CampaignGrantResent, "CampaignGrant", grantId,
             $"Started resend for campaign {grant.CampaignId}.", actorUserId,
@@ -617,6 +619,7 @@ internal sealed class CampaignService(
         }
 
         logger.LogInformation("Resent campaign email for grant {GrantId}", grantId);
+        return true;
     }
 
     private async Task<(IReadOnlyDictionary<Guid, UserInfo> Recipients, int AlreadyGrantedCount)> GetWaveRecipientsAsync(

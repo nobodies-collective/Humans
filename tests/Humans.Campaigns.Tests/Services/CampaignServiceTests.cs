@@ -1202,6 +1202,25 @@ public sealed class CampaignServiceTests
     }
 
     [HumansFact]
+    public async Task ResendToGrantAsync_CompletedCampaign_SendsNothing()
+    {
+        var campaign = await SeedActiveCampaignWithCodesAsync(["RESEND-CODE"]);
+        var user = SeedUser();
+        var team = SeedTeam("Completed");
+        SeedTeamMember(team.Id, user.Id);
+        await _service.SendWaveAsync(campaign.Id, team.Id);
+        await _service.CompleteAsync(campaign.Id);
+        _emailService.ClearReceivedCalls();
+        _audit.ClearReceivedCalls();
+        var grant = await _campaignsDb.CampaignGrants.SingleAsync();
+
+        await _service.ResendToGrantAsync(grant.Id);
+
+        _emailService.ReceivedCalls().Should().BeEmpty();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task ResendToGrantAsync_UserUnavailable_KeepsGrant() =>
         await AssertResendFailsKeepingGrantAsync(user => _people.Remove(user.Id), "*unavailable*");
 
