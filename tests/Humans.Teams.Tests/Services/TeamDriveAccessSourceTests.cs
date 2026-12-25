@@ -15,7 +15,7 @@ public sealed class TeamDriveAccessSourceTests
     private readonly ITeamResourceService _resources = Substitute.For<ITeamResourceService>();
 
     [HumansFact]
-    public async Task SharedResource_UnionsMembersAndRollsActiveChildrenUpWithTheirMaximumLevel()
+    public async Task GetExpectedAccess_SharedResource_GrantsHighestLevel()
     {
         var sharedMember = Guid.NewGuid();
         var childMember = Guid.NewGuid();
@@ -42,7 +42,7 @@ public sealed class TeamDriveAccessSourceTests
     }
 
     [HumansFact]
-    public async Task RetiredAndNoAccessResources_KeepEmptyClaimsWhileGroupsAndUnlinkedRowsAreExcluded()
+    public async Task GetExpectedAccess_RetiredTeam_ClaimsFileWithoutAccess()
     {
         var retired = Team("retired", Guid.NewGuid()) with { IsActive = false };
         var active = Team("active", Guid.NewGuid());

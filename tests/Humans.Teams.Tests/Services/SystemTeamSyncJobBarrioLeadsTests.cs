@@ -74,7 +74,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
     [Xunit.InlineData("pt", "en")]
     [Xunit.InlineData("fr-FR", "en")]
     [Xunit.InlineData("not a culture!", "en")]
-    public async Task SyncVolunteersTeam_emails_added_members_in_supported_language(string? language, string expectedLanguage)
+    public async Task SyncVolunteersTeam_NewMember_EmailsInSupportedLanguage(string? language, string expectedLanguage)
     {
         using var culture = new CultureScope("fr");
         var member = new User { Id = Guid.NewGuid(), BurnerName = "Member", FirstName = "First", LastName = "Last", PreferredLanguage = language! };
@@ -269,7 +269,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
     }
 
     [HumansFact]
-    public async Task SyncBarrioLeadsTeam_GoogleFailure_DoesNotSkipCommittedMembershipAudits()
+    public async Task SyncBarrioLeadsTeam_GoogleFailure_StillAuditsChanges()
     {
         var removedId = Guid.NewGuid();
         var addedIds = new[] { Guid.NewGuid(), Guid.NewGuid() };
