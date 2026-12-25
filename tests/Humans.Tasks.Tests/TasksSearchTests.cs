@@ -72,7 +72,7 @@ public sealed class TasksSearchTests
     private async Task<IReadOnlyList<SearchHit>> SearchAsync(string query)
     {
         var services = new ServiceCollection().AddSingleton<ITaskService>(_kit.Service).BuildServiceProvider();
-        var category = ((ISearchContributor)new TasksSearch()).Categories().Should().ContainSingle().Subject;
+        var category = ((ISearchContributor)new Section()).Categories().Should().ContainSingle().Subject;
         category.ResultComponent.Should().Be<TasksSearchResultViewComponent>();
         return await category.SearchAsync(services, query, CancellationToken.None);
     }

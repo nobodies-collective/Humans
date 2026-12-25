@@ -24,7 +24,7 @@
   src/Sections/Humans.Camps/ViewComponents/CampsSearchResultViewComponent.cs
   src/Sections/Humans.Shifts/ViewComponents/ShiftsSearchResultViewComponent.cs
   src/Sections/Humans.Events/ViewComponents/EventsSearchResultViewComponent.cs
-  src/Sections/Humans.Tasks/TasksSearch.cs
+  src/Sections/Humans.Tasks/Section.cs
   src/Sections/Humans.Tasks/Authorization/TasksAccess.cs
   src/Sections/Humans.Workgroups/Section.cs
   src/Sections/Humans.Surveys/Section.cs
@@ -37,7 +37,7 @@
 
   The trigger list reaches outside the section because Search owns no logic of its own: every
   invariant below is implemented in someone else's file. Each category is its section's ISearchContributor
-  in that section's Section.cs, or TasksSearch.cs for Tasks (the field mask, the unbounded cap and the Events flag live there). The per-bucket visibility filters and GUID
+  in that section's Section.cs (the field mask, the unbounded cap and the Events flag live there). The per-bucket visibility filters and GUID
   branches live in the four Caching*Service classes and ShiftManagementService (whose text branch
   delegates the active-event, IsVisibleToVolunteers and ILike predicates to
   ShiftRepository.cs). The Humans score tiers live in PersonSearchMatcher. The

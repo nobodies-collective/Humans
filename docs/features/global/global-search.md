@@ -24,7 +24,7 @@
   src/Sections/Humans.Users/Section.cs
   src/Sections/Humans.Camps/Section.cs
   src/Sections/Humans.Shifts/Section.cs
-  src/Sections/Humans.Tasks/TasksSearch.cs
+  src/Sections/Humans.Tasks/Section.cs
   src/Sections/Humans.Workgroups/Section.cs
   src/Sections/Humans.Surveys/Services/SurveySearch.cs
   src/Sections/Humans.Rideshare/Section.cs
