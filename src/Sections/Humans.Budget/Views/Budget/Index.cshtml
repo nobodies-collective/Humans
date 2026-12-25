@@ -38,7 +38,7 @@
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalAllocated"].Value, totalAllocated.ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Planned"].Value, totalLineItems.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer[available.IsIncome ? "Budget_VsTarget" : "Budget_Available"].Value, available.Describe(CultureInfo.CurrentUICulture), Severity: available.Severity))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer[available.IsIncome ? "Budget_VsTarget" : "Budget_Available"].Value, available.Amount.ToEuro(), Severity: available.Severity))" />
 </div>
 
 @if (!groups.Any())
@@ -93,9 +93,9 @@
                         }
                     </text>;
                     Func<BudgetCategoryDetail, IHtmlContent> availableCell = @<text>
-                        @{ var balance = Balance(item); }
-                        <span class="@(balance.Amount < 0 ? "text-danger" : "")">
-                            @balance.Describe(CultureInfo.CurrentUICulture)
+                        @{ var balance = Balance(item).Amount; }
+                        <span class="@(balance < 0 ? "text-danger" : "")">
+                            @balance.ToString("N2", CultureInfo.CurrentUICulture)
                         </span>
                     </text>;
                     Func<BudgetCategoryDetail, IHtmlContent> expenditureTypeCell = @<text>
@@ -123,7 +123,7 @@
                     {
                         tableBuilder.Column(Localizer["Budget_Allocated"].Value, c => c.AllocatedAmount, c => c.Currency().End().Phone(PhonePriority.Key))
                         .Column(Localizer["Budget_ColPlanned"].Value, c => c.LineItemTotal, c => c.Currency().End().Phone(PhonePriority.Key))
-                        .Template(Localizer[group.Categories.Any(c => Balance(c).IsIncome) ? "Budget_VsTarget" : "Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key),
+                        .Template(Localizer[group.Categories.Any(c => Balance(c).IsIncome) ? "Budget_VsTarget" : "Budget_Available"].Value + " (€)", availableCell, c => c.End().Phone(PhonePriority.Key),
                             sortBy: c => Balance(c).Amount);
                     }
                     var groupTable = tableBuilder.Template(Localizer["Budget_ColType"].Value, expenditureTypeCell, c => c.Phone(PhonePriority.Key))

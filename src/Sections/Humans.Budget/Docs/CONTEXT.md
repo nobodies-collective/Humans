@@ -27,19 +27,21 @@ A top-level team. Each department gets a category in the Departments group; "Syn
 
 Example: Sound gets €5,000, plans speakers €3,000 and cables €500, and Holded shows €2,100 spent.
 
-**Allocated**:
-What a category is given (€5,000).
+**Budget** (of a category):
+What a category is given to spend, or expected to earn (€5,000).
+_Avoid_: allocated, allocation (they read as already spent)
 
 **Planned**:
 The total of its line items (€3,500).
 _Avoid_: detailed in line items
 
 **Available**:
-Allocated minus planned (€1,500): money given but not yet planned. The summary shows it per group as "Available in Departments".
+Budget minus planned (€1,500): money not in the plan yet. Below zero, the plan is over the budget. The summary shows it per group as "Available in Departments".
+Not on a screen yet: available against what was spent, as budget minus actual (€2,900) or planned minus actual (€1,400).
 _Avoid_: unallocated, buffer
 
 **Vs target**:
-The same comparison for income: how far planned is above or below allocated.
+The same comparison for income: planned minus budget. Below zero, the plan falls short.
 _Avoid_: available, for income
 
 **Actual**:

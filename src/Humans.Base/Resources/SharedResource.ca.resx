@@ -516,7 +516,7 @@
     <value>Transparència pressupostària</value>
   </data>
   <data name="Home_BudgetDescription" xml:space="preserve">
-    <value>Consulta com s’assignen els fons per departament. Planificació pressupostària oberta amb resums públics.</value>
+    <value>Consulta com es reparteix el pressupost entre departaments. Planificació pressupostària oberta amb resums públics.</value>
   </data>
   <data name="Home_ProfilesTitle" xml:space="preserve">
     <value>Perfils i directori</value>

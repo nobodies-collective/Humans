@@ -42,7 +42,7 @@
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalAllocated"].Value + " " + Localizer["Budget_IncludingVat"].Value, category.AllocatedAmount.ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Planned"].Value, lineItemTotal.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer[available.IsIncome ? "Budget_VsTarget" : "Budget_Available"].Value, available.Describe(CultureInfo.CurrentUICulture), Severity: available.Severity))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer[available.IsIncome ? "Budget_VsTarget" : "Budget_Available"].Value, available.Amount.ToEuro(), Severity: available.Severity))" />
 </div>
 
 @if (category.AllocatedAmount != 0)

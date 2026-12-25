@@ -199,7 +199,8 @@ up this table as checks get built.
   a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
   Units go in the header, not in every cell: a `.Currency()` column names € in its header, and `ToEuro()` writes
-  its own, so its header does not repeat it. `look`
+  its own, so its header does not repeat it. Nothing follows the figure: a word behind it ("over", "left") pushes
+  the digits out of line. `look`
 - R55. The first column names the thing and is the link that opens it. `look`
 - R56. Row actions sit in the last column as a button group or a menu, at most two visible. Never a run of text
   links. `look`
@@ -224,7 +225,7 @@ up this table as checks get built.
   a count that asks for action: it may be amber (pending, gaps, unmatched, overdue), as
   `<span class="badge bg-warning text-dark">@Model.PendingCount</span>`, or red when it reports a failure or something
   urgent, as `<span class="badge bg-danger">@Model.FailedCount</span>`. A state is still a `<status-badge>`.
-  An amount may be red when its words say it went over or fell short ("5,950.00 € over"). `lint` `look`
+  What is available may be red below zero: the minus sign says it too. `lint` `look`
 - R61. A badge is one or two words, the same word for the same state on member and admin pages, and is not a
   button. `look`
 

@@ -284,7 +284,7 @@
   <data name="Home_TicketsTitle" xml:space="preserve"><value>Ticketing &amp; Events</value></data>
   <data name="Home_TicketsDescription" xml:space="preserve"><value>Ticket sales integration, attendee matching, and discount campaigns — all linked to your profile.</value></data>
   <data name="Home_BudgetTitle" xml:space="preserve"><value>Budget Transparency</value></data>
-  <data name="Home_BudgetDescription" xml:space="preserve"><value>See how funds are allocated across departments. Open budget planning with public summaries everyone can review.</value></data>
+  <data name="Home_BudgetDescription" xml:space="preserve"><value>See how the budget is split across departments. Open budget planning with public summaries everyone can review.</value></data>
   <data name="Home_ProfilesTitle" xml:space="preserve"><value>Profiles &amp; Directory</value></data>
   <data name="Home_ProfilesDescription" xml:space="preserve"><value>Rich profiles with burner names, locations, and emergency contacts. A birthday calendar and human directory for the community.</value></data>
   <data name="Home_GettingStartedTitle" xml:space="preserve"><value>Quick onboarding</value></data>

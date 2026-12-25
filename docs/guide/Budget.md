@@ -10,7 +10,7 @@
 
 ## What this section is for
 
-Budget plans and tracks money across a fiscal year — the single source of truth for allocations, actuals, and audit history. Every change is recorded in the audit log, kept for one season.
+Budget plans and tracks money across a fiscal year — the single source of truth for budgets, plans, actuals, and audit history. Every change is recorded in the audit log, kept for one season.
 
 The structure is four fixed levels:
 
@@ -21,7 +21,7 @@ Budget Year ("2026", "2027-A", ...)
               -> Budget Line Item ("Food", "PA Rental", ...)
 ```
 
-Allocations live on the category; line items are the free-text breakdown. Positive amounts are income, negative expense. All amounts are entered **VAT/IVA-inclusive** — the gross figure actually paid or received; the VAT rate (0 / 10 / 21 %) only records the IVA portion (for projecting settlement about six weeks after the end of its quarter) and is never added on top of the amount you enter.
+The budget lives on the category; line items are the plan for spending it. Positive amounts are income, negative expense. All amounts are entered **VAT/IVA-inclusive** — the gross figure actually paid or received; the VAT rate (0 / 10 / 21 %) only records the IVA portion (for projecting settlement about six weeks after the end of its quarter) and is never added on top of the amount you enter.
 
 Only one Budget Year can be **Active** at a time. Years progress **Draft -> Active -> Closed**. Archived years are hidden from non-admin views.
 
@@ -54,7 +54,7 @@ If you hold the **Edit budget** permission on a department (its coordinators do)
 
 ### See your department's budget
 
-Open `/Budget`. You see every non-ticketing group and its categories — coordinators see peer departments for context. Each category shows allocated amount, line-item total, available amount, and an expenditure-type badge.
+Open `/Budget`. You see every non-ticketing group and its categories — coordinators see peer departments for context. Each category shows its budget, what is planned, what is still available (red and below zero when the plan is over), and an expenditure-type badge.
 
 Restricted groups (typically the Admin group holding staff and meeting costs) appear with a **Restricted** badge — you can see the group name and category names, but no amounts, and cannot drill in. Ticketing groups are hidden from this view entirely; ticketing only shows up as summary aggregates in `/Budget/Summary`.
 
@@ -62,11 +62,11 @@ Restricted groups (typically the Admin group holding staff and meeting costs) ap
 
 Inside a category you can edit, use **Add Line Item** or inline edit controls. Each line item has a description, an amount entered VAT/IVA-inclusive (positive income, negative expense — enter the gross figure, do not subtract VAT), an optional expected date that feeds the cash-flow projection, a VAT rate, an optional responsible team, and optional notes.
 
-Every edit is audit-logged. You cannot change the category's allocated amount or CapEx / OpEx flag — those belong to FinanceAdmin. Access follows child teams: Edit budget on a department covers its sub-teams' categories too, and only a holding on a department counts.
+Every edit is audit-logged. You cannot change the category's budget or CapEx / OpEx flag — those belong to FinanceAdmin. Access follows child teams: Edit budget on a department covers its sub-teams' categories too, and only a holding on a department counts.
 
 ### Track actuals against your plan
 
-Each category shows budget vs actual with the available amount. Auto-generated line items (weekly ticket-sales rollups, for example) are marked **Auto** on a lighter row — don't edit those by hand; they are overwritten on the next sync.
+Each category shows its budget, what is planned and what is still available. Auto-generated line items (weekly ticket-sales rollups, for example) are marked **Auto** on a lighter row — don't edit those by hand; they are overwritten on the next sync.
 
 ## As a Board member / Admin (Finance Admin)
 

@@ -172,32 +172,32 @@ public class BudgetSummaryViewTests
 
     public static readonly Xunit.TheoryData<decimal, decimal, string, string, bool> Balances = new()
     {
-        { -14500m, -10915.50m, "Available", "3,584.50 € left", false },
-        { -62000m, -67950m, "Available", "5,950.00 € over", true },
-        { -500m, -500m, "Available", "0.00 €", false },
-        { 0m, -500m, "Available", "500.00 € over", true },
-        { 0m, 500m, "Vs target", "500.00 € above", false },
-        { 24000m, 22550m, "Vs target", "1,450.00 € below", true },
-        { 6000m, 6400m, "Vs target", "400.00 € above", false },
+        { -14500m, -10915.50m, "Available", "3,584.50", false },
+        { -62000m, -67950m, "Available", "-5,950.00", true },
+        { -500m, -500m, "Available", "0.00", false },
+        { 0m, -500m, "Available", "-500.00", true },
+        { 0m, 500m, "Vs target", "500.00", false },
+        { 24000m, 22550m, "Vs target", "-1,450.00", true },
+        { 6000m, 6400m, "Vs target", "400.00", false },
     };
 
     [HumansTheory]
     [Xunit.MemberData(nameof(Balances))]
-    public async Task Available_EveryPage_SaysLeftOrOver(
-        decimal allocated, decimal planned, string label, string expected, bool warns)
+    public async Task Available_PlanOverBudget_IsNegative(
+        decimal budget, decimal planned, string label, string expected, bool warns)
     {
         using var culture = new CultureScope("en");
-        var category = Category("Gate", allocated, planned);
+        var category = Category("Gate", budget, planned);
 
         var index = await RenderDocumentAsync("Index", Department(Group("Departments", category)));
         var member = await RenderDocumentAsync("CategoryDetail", new CategoryDetailViewModel { Category = Snapshot(category), Teams = [] });
         var admin = await RenderDocumentAsync("CategoryDetail", Snapshot(category), "BudgetAdmin");
 
         using var assertions = new AwesomeAssertions.Execution.AssertionScope();
-        AvailableCells(index).Should().Equal((label, expected, warns));
-        AvailableTile(index).Should().Be((label, expected, warns));
-        AvailableTile(member).Should().Be((label, expected, warns));
-        AvailableTile(admin).Should().Be((label, expected, warns));
+        AvailableCells(index).Should().Equal((label + " (€)", expected, warns));
+        AvailableTile(index).Should().Be((label, expected + " €", warns));
+        AvailableTile(member).Should().Be((label, expected + " €", warns));
+        AvailableTile(admin).Should().Be((label, expected + " €", warns));
     }
 
     [HumansFact]
@@ -209,25 +209,12 @@ public class BudgetSummaryViewTests
             Group("Departments", Category("Gate", -14500m, -10915.50m), Category("Infrastructure", -62000m, -67950m)),
             Group("Other income", Category("Barrio contributions", 24000m, 22550m), Category("Bank fees", -300m, -200m))));
 
-        AvailableTile(index).Should().Be(("Available", "3,715.50 € over", true));
+        AvailableTile(index).Should().Be(("Available", "-3,715.50 €", true));
         AvailableCells(index).Should().Equal(
-            ("Available", "3,584.50 € left", false), ("Available", "5,950.00 € over", true),
-            ("Vs target", "1,450.00 € below", true), ("Vs target", "100.00 € left", false));
+            ("Available (€)", "3,584.50", false), ("Available (€)", "-5,950.00", true),
+            ("Vs target (€)", "-1,450.00", true), ("Vs target (€)", "100.00", false));
         index.QuerySelectorAll(AvailableCell).Select(cell => cell.GetAttribute("data-sort-value"))
             .Should().Equal("3584.50", "-5950", "-1450", "100");
-    }
-
-    [HumansFact]
-    public async Task Available_SpanishReader_TranslatesMemberPagesOnly()
-    {
-        using var culture = new CultureScope("es");
-        var category = Category("Gate", -62000m, -67950m);
-
-        var member = await RenderDocumentAsync("CategoryDetail", new CategoryDetailViewModel { Category = Snapshot(category), Teams = [] });
-        var admin = await RenderDocumentAsync("CategoryDetail", Snapshot(category), "BudgetAdmin");
-
-        AvailableTile(member).Text.Should().Be("Exceso de 5.950,00 €");
-        AvailableTile(admin).Text.Should().Be("5.950,00 € over");
     }
 
     [HumansFact]
@@ -248,8 +235,8 @@ public class BudgetSummaryViewTests
             .Should().Equal("-2,365.50", "-5,950.00");
     }
 
-    private static BudgetCategoryDetail Category(string name, decimal allocated, decimal planned) =>
-        new(Guid.NewGuid(), name, allocated, ExpenditureType.OpEx, null, 0,
+    private static BudgetCategoryDetail Category(string name, decimal budget, decimal planned) =>
+        new(Guid.NewGuid(), name, budget, ExpenditureType.OpEx, null, 0,
             [new BudgetLineItemDetail(Guid.NewGuid(), "Line", planned, null, null, null, 0, false, false, 0)]);
 
     private static BudgetCategorySnapshot Snapshot(BudgetCategoryDetail category) =>
@@ -269,7 +256,7 @@ public class BudgetSummaryViewTests
     private static async Task<IHtmlDocument> RenderDocumentAsync(string page, object model, string controller = "Budget") =>
         await new HtmlParser().ParseDocumentAsync(await RenderAsync(page, model, controller));
 
-    private const string AvailableCell = "td[data-label='Available'], td[data-label='Vs target']";
+    private const string AvailableCell = "td[data-label='Available (€)'], td[data-label='Vs target (€)']";
 
     private static (string Label, string Text, bool Warns) AvailableTile(IHtmlDocument page)
     {
@@ -352,7 +339,7 @@ public class BudgetSummaryViewTests
         table.QuerySelector("td[data-phone=primary]")!.TextContent.Should().Contain(category.Name);
         table.QuerySelectorAll("a").Length.Should().Be(links);
         table.QuerySelectorAll("thead tr > *").Length.Should().Be(columns);
-        table.TextContent.Contains(100m.ToEuro(), StringComparison.Ordinal).Should().Be(financeAdmin);
+        table.TextContent.Contains(100m.ToString("N2", CultureInfo.CurrentUICulture), StringComparison.Ordinal).Should().Be(financeAdmin);
         (document.QuerySelector(".card-header .text-nowrap") is not null).Should().Be(financeAdmin);
         document.QuerySelector(".stats")!.TextContent.Contains(100m.ToEuro(), StringComparison.Ordinal).Should().Be(financeAdmin);
     }

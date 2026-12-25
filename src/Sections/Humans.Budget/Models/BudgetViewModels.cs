@@ -1,7 +1,4 @@
-using System.Globalization;
-using System.Resources;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Teams.Contracts;
 using Humans.Budget.Contracts;
@@ -84,31 +81,16 @@ internal sealed class BudgetSummaryViewModel
 }
 
 /// <summary>
-/// How a plan compares with what was allocated. Spending is stored as a negative amount, so planned minus allocated is
-/// positive when all is well either way: spending with money left, or income above its target.
+/// How a plan compares with its budget. Spending is stored as a negative amount, so planned minus budget is positive
+/// when all is well either way: spending with money available, or income above its target.
 /// </summary>
-internal sealed record BudgetBalance(decimal Allocated, decimal Planned)
+internal sealed record BudgetBalance(decimal Budget, decimal Planned)
 {
-    private static readonly ResourceManager Resources = new(typeof(BudgetResource));
+    public decimal Amount => Planned - Budget;
 
-    public decimal Amount => Planned - Allocated;
-
-    public bool IsIncome => Allocated > 0 || (Allocated == 0 && Planned > 0);
+    public bool IsIncome => Budget > 0 || (Budget == 0 && Planned > 0);
 
     public TileSeverity Severity => Amount < 0 ? TileSeverity.Critical : TileSeverity.Normal;
-
-    /// <summary>Such as "5,950.00 € over". Operator-only pages pass the invariant culture to stay English.</summary>
-    public string Describe(CultureInfo language)
-    {
-        var size = Math.Abs(Amount).ToEuro();
-        if (Amount == 0)
-            return size;
-
-        var key = IsIncome
-            ? Amount > 0 ? "Budget_BalanceAbove" : "Budget_BalanceBelow"
-            : Amount > 0 ? "Budget_BalanceLeft" : "Budget_BalanceOver";
-        return string.Format(CultureInfo.CurrentUICulture, Resources.GetString(key, language)!, size);
-    }
 }
 
 /// <summary>A virtual VAT cash flow entry for a line item with VatRate &gt; 0.</summary>
