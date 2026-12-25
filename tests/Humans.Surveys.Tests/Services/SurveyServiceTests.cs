@@ -57,14 +57,11 @@ public class SurveyServiceTests
     private readonly IFileStorage _fileStorage = Substitute.For<IFileStorage>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly FakeCurrentUserContext _caller = new();
-    private readonly IUserService _callerUsers = Substitute.For<IUserService>();
     private readonly HashSet<Guid> _managers = [];
     private readonly HashSet<Guid> _seers = [];
 
     public SurveyServiceTests()
     {
-        _callerUsers.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => new ValueTask<UserInfo?>(UserFixtures.MakeUserInfo(call.Arg<Guid>())));
         _roles.HasActiveRoleAsync(Arg.Any<Guid>(), SurveysRoles.SurveysAdmin, Arg.Any<CancellationToken>())
             .Returns(call => _managers.Contains(call.Arg<Guid>()));
         _roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -113,7 +110,7 @@ public class SurveyServiceTests
 
     private SurveyInvitationDelivery CreateReminderSender() => CreateInvitationDelivery(_repo, CreateAudience());
 
-    private SurveysCaller NewCaller() => new(_caller, _callerUsers, _roles, _permissions, []);
+    private SurveysCaller NewCaller() => new(_caller, _roles, _permissions, []);
 
     /// <summary>Signs <paramref name="userId"/> in; a Surveys Admin unless <paramref name="manages"/> says not.</summary>
     private void ActAs(Guid userId, bool manages = true, bool sees = true)

@@ -51,8 +51,8 @@ internal sealed class GrantService(
         return [.. grants.Select(g => ToInfo(g, g.Program, EventOf(g.Program, events)))];
     }
 
-    public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
-        await repository.ManagesAnyProgramAsync(await AllIdsAsync(userId, ct), ct);
+    public Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
+        repository.ManagesAnyProgramAsync(userId, ct);
 
     private static ProgramInfo ToInfo(GrantProgram p, IReadOnlyList<EventSettingsInfo> events)
     {

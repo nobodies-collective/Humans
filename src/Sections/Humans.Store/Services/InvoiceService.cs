@@ -32,7 +32,7 @@ internal sealed class InvoiceService(
     [ExternalWrite]
     public async Task<AdminMutationResult> IssueInvoiceAsync(Guid orderId, CancellationToken ct = default)
     {
-        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
+        var actorUserId = storeCaller.RequireUserId();
         var result = await IssueInvoiceCoreAsync(orderId, actorUserId, ct);
         if (result.Succeeded) await BookCoreAsync(orderId, actorUserId, CancellationToken.None);
         return result;

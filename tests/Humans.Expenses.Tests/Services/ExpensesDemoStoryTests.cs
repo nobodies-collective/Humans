@@ -45,7 +45,7 @@ public class ExpensesDemoStoryTests
         var preapprovals = Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>();
         var preapprovalWrites = Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>();
         var clock = SystemClock.Instance;
-        var caller = new ExpenseCaller(new FakeCurrentUserContext(), users, roles, budget,
+        var caller = new ExpenseCaller(new FakeCurrentUserContext(), roles, budget,
             Substitute.For<IPermissionService>(), preapprovals);
         var reports = new ExpenseReportService(repo, caller, Substitute.For<IFileStorage>(), budget, users, roles, audit,
             Substitute.For<IAuditViewerService>(), holded, finance, Substitute.For<IFinanceWrite>(), preapprovals,

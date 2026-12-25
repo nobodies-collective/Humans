@@ -166,7 +166,7 @@ What the code does on purpose, and a change could easily break:
 - **Erasing goes section by section, Users last.** A failure leaves the deletion due, so the next night retries all of it.
 - **A hard delete of an account would orphan rows everywhere**: user ids in other sections have no foreign key.
 - **Raw reads return merged-away and erased accounts as stored**, and `GetUserInfosAsync` keeps erased ones so names read "Deleted User". Whoever acts on people checks `IsTombstone`.
-- **`[InternalContract]` methods check nothing.** `UsersCaller` checks who is calling and treats a merged-away session as the survivor.
+- **`[InternalContract]` methods check nothing.** `UsersCaller` checks who is calling.
 - **A confirmed `@nobodies.team` address always becomes the primary one** when the primary is repaired. No database index guards the primary, so the service does.
 - **Unlinking a Google login removes the login first, then the address.** If the first step fails, nothing changes.
 - **Gmail spellings.** Matching addresses against Google treats dots and a `+tag` as the same mailbox. Account lookup at sign-in does not; the erased list does, with a fixed prefix that can never change.

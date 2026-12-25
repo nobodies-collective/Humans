@@ -1382,10 +1382,8 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var trip = await SeedTripAsync(driver);
         var actor = string.Equals(action, "express", StringComparison.Ordinal) ? rider : driver;
         var failure = new IOException("name lookup failed");
-        // The first lookup reads who the caller is; the name lookup after the write is the one that fails.
         Users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
-            .Returns(ValueTask.FromResult(await Users.GetUserInfoAsync(actor)),
-                ValueTask.FromException<Humans.Users.Contracts.UserInfo?>(failure));
+            .Returns(ValueTask.FromException<Humans.Users.Contracts.UserInfo?>(failure));
         var expectedStatus = InterestStatus.Pending;
         if (string.Equals(action, "express", StringComparison.Ordinal))
         {

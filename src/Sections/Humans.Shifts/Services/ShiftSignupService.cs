@@ -48,10 +48,10 @@ internal sealed class ShiftSignupService(
     internal const string ShiftTagPreferences = "ShiftTagPreferences";
 
     public async Task<SignupResult> SignUpAsync(Guid shiftId) =>
-        await SignUpAsync(await shiftsCaller.RequireUserIdAsync(), shiftId);
+        await SignUpAsync(shiftsCaller.RequireUserId(), shiftId);
 
     public async Task<SignupResult> SignUpRangeAsync(Guid rotaId, int startDayOffset, int endDayOffset) =>
-        await SignUpRangeAsync(await shiftsCaller.RequireUserIdAsync(), rotaId, startDayOffset, endDayOffset);
+        await SignUpRangeAsync(shiftsCaller.RequireUserId(), rotaId, startDayOffset, endDayOffset);
 
     public Task<SignupResult> SignUpAsync(
         Guid userId,
@@ -380,7 +380,7 @@ internal sealed class ShiftSignupService(
     }
 
     public async Task<SignupResult> BailAsync(Guid signupId, string? reason) =>
-        await BailAsync(signupId, await shiftsCaller.RequireUserIdAsync(), reason);
+        await BailAsync(signupId, shiftsCaller.RequireUserId(), reason);
 
     public async Task<SignupResult> BailAsync(Guid signupId, Guid actorUserId, string? reason)
     {
@@ -393,7 +393,7 @@ internal sealed class ShiftSignupService(
 
     public async Task<BailRangeResult> BailRangeAsync(Guid signupBlockId, string? reason = null)
     {
-        var actorUserId = await shiftsCaller.RequireUserIdAsync();
+        var actorUserId = shiftsCaller.RequireUserId();
         var signups = await repo.GetBlockForMutationAsync(signupBlockId, ShiftSignupBlockMutationScope.PendingAndConfirmed);
         if (signups.Count == 0) return new();
         return new(await BailGroupAsync(signups, actorUserId, reason, "Shifts_BailRange_NotAuthorized"));

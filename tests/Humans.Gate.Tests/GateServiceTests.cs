@@ -87,7 +87,7 @@ public class GateServiceTests
     private GateCaller NewCaller()
     {
         _roles.HasActiveRoleAsync(AgentId, TicketsRoles.TicketsAdmin, Arg.Any<CancellationToken>()).Returns(true);
-        return new GateCaller(_caller, _people, _roles);
+        return new GateCaller(_caller, _roles);
     }
     private readonly IConfiguration _config = new ConfigurationBuilder().AddInMemoryCollection().Build();
     private const string SupervisorPin = "2468";

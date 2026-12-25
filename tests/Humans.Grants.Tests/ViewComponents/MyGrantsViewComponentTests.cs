@@ -31,19 +31,6 @@ public sealed class MyGrantsViewComponentTests : GrantsTestHarness
     }
 
     [HumansFact]
-    public async Task Invoke_MergedAwayId_ShowsSurvivorsGrants()
-    {
-        var archived = Guid.NewGuid();
-        var survivor = SeedUser("Survivor", mergedIds: [archived]);
-        AliasMergedId(archived, survivor);
-        var grant = await SeedGrantAsync(await SeedProgramAsync(), survivor);
-
-        var model = await CardAsync(survivor, viewerClaim: archived);
-
-        model.Grants.Select(g => g.Id).Should().Equal(grant.Id);
-    }
-
-    [HumansFact]
     public async Task RendersNothing_OnSomeoneElsesProfile()
     {
         var holder = SeedUser("Holder");
@@ -52,7 +39,7 @@ public sealed class MyGrantsViewComponentTests : GrantsTestHarness
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, SeedUser("Other").ToString())], "test")),
         };
-        var component = new MyGrantsViewComponent(NewService(), Users, FixedOrgTimeZone.Madrid)
+        var component = new MyGrantsViewComponent(NewService(), FixedOrgTimeZone.Madrid)
         {
             ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = http } },
         };
@@ -69,7 +56,7 @@ public sealed class MyGrantsViewComponentTests : GrantsTestHarness
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.NameIdentifier, (viewerClaim ?? holder).ToString())], "test")),
         };
-        var component = new MyGrantsViewComponent(NewService(), Users, FixedOrgTimeZone.Madrid)
+        var component = new MyGrantsViewComponent(NewService(), FixedOrgTimeZone.Madrid)
         {
             ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = http } },
         };
