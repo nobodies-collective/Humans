@@ -19,7 +19,7 @@ internal sealed class CachingSettingsService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingSettingsService> logger)
     : TrackedCache<int, SettingsSnapshot>("Settings.Events", warmOnStartup: true, logger),
-      ISettingsWriteService, IEventSettingsSeeding, IOrgTimeZone
+      ISettingsWriteService, IEventSettingsSeeding, IEventDemoWrites, IOrgTimeZone
 {
     public const string InnerServiceKey = "settings-inner";
 
@@ -60,6 +60,10 @@ internal sealed class CachingSettingsService(
     public Task<EventSettingsSaveResult> SaveEventSettingsAsync(
         EventSettingsInfo settings, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.SaveEventSettingsAsync(settings, cancellationToken));
+
+    public Task<EventSettingsSaveResult> SaveEventSettingsAsync(
+        EventSettingsInfo settings, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => ((IEventDemoWrites)inner).SaveEventSettingsAsync(settings, actorUserId, cancellationToken));
 
     public Task<EventSettingsSaveResult> SaveTimeZoneAsync(
         string timeZoneId, CancellationToken cancellationToken = default) =>

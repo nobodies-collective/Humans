@@ -5,11 +5,13 @@ using Humans.Agent.Health;
 using Humans.Agent.Jobs;
 using Humans.Agent.Mcp;
 using Humans.Agent.Services;
+using Humans.Agent.Services.Demo;
 using Humans.Agent.Services.Preload;
 using Humans.Agent.Services.Stores;
 using Humans.Agent.ViewComponents;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
+using Humans.Base.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -23,8 +25,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Agent.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Agent;
 
@@ -90,6 +90,9 @@ public sealed class Section :
         services.AddScoped<IAuthorizationHandler, AgentRateLimitHandler>();
 
         services.AddScoped<AgentConversationRetentionJob>();
+
+        services.AddScoped<IAgentDemoWrites, AgentDemoWrites>();
+        services.AddDemoStory<AgentDemoStory>(configuration);
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>

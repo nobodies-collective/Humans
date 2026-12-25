@@ -37,7 +37,7 @@ internal sealed class RoleService(
     IStringLocalizer<RolesResource> localizer,
     IStringLocalizerFactory localizers,
     ICurrentUserContext caller,
-    ILogger<RoleService> logger) : IRoleManagementService
+    ILogger<RoleService> logger) : IRoleManagementService, IRoleDemoWrites
 {
     internal const string ExportSection = "Roles";
     internal const string AuditSubjectType = "Role";
@@ -156,9 +156,11 @@ internal sealed class RoleService(
         return false;
     }
 
-    public async Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default)
+    public async Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default) =>
+        await CreateAsync(owner, input, caller.RequireUserId(), ct);
+
+    public async Task<RoleResult> CreateAsync(Owner owner, RoleInput input, Guid actorUserId, CancellationToken ct = default)
     {
-        var actorUserId = caller.RequireUserId();
         var tree = await GetTreeAsync(owner.Kind, ct);
         if (!tree.TryGetValue(owner.Id, out var node) || FindOwnerSection(owner.Kind) is null)
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
@@ -253,9 +255,11 @@ internal sealed class RoleService(
         return new(ToInfo(role), Warning: group.Warning);
     }
 
-    public async Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default)
+    public async Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default) =>
+        await DeleteAsync(roleId, caller.RequireUserId(), ct);
+
+    public async Task<RoleResult> DeleteAsync(Guid roleId, Guid actorUserId, CancellationToken ct = default)
     {
-        var actorUserId = caller.RequireUserId();
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.Id == roleId);
         if (role is null)
             return Refuse(localizer["Roles_Refusal_NoRole"]);
@@ -274,9 +278,11 @@ internal sealed class RoleService(
         return new(ToInfo(role));
     }
 
-    public async Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default)
+    public async Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default) =>
+        await AssignAsync(roleId, userId, caller.RequireUserId(), ct);
+
+    public async Task<RoleResult> AssignAsync(Guid roleId, Guid userId, Guid actorUserId, CancellationToken ct = default)
     {
-        var actorUserId = caller.RequireUserId();
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.Id == roleId);
         if (role is null)
             return Refuse(localizer["Roles_Refusal_NoRole"]);

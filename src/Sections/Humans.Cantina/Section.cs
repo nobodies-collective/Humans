@@ -1,11 +1,13 @@
 using Humans.Base.Authorization;
 using Humans.Base;
 using Humans.Base.Constants;
+using Humans.Base.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Cantina.Contracts;
 using Humans.Cantina.Data;
 using Humans.Cantina.Services;
+using Humans.Cantina.Services.Demo;
 using Humans.Cantina.ViewComponents;
 using Humans.Gdpr.Contracts;
 using Humans.Shifts.Contracts;
@@ -16,8 +18,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Humans.Audit.Contracts;
 using Humans.Cantina.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Cantina;
 
@@ -48,6 +48,7 @@ public sealed class Section :
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<DietaryProfileService>());
 
         services.AddScoped<ICantinaRosterService, CantinaRosterService>();
+        services.AddDemoStory<CantinaDemoStory>(configuration);
     }
 
     Type IShiftsPageBanner.Banner => typeof(DietaryMissingBannerViewComponent);

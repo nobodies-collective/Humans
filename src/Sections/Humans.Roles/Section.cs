@@ -1,5 +1,6 @@
 using Humans.Audit.Contracts;
 using Humans.Base.Constants;
+using Humans.Base.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
@@ -12,13 +13,12 @@ using Humans.Roles.Mcp;
 using Humans.Roles.Contracts;
 using Humans.Roles.Data;
 using Humans.Roles.Services;
+using Humans.Roles.Services.Demo;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Roles.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Roles;
 
@@ -76,6 +76,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         services.AddSingleton<IRoleService>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddSingleton<IRoleWrite>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddSingleton<IRoleSeeding>(sp => sp.GetRequiredService<CachingRoleService>());
+        services.AddSingleton<IRoleDemoWrites>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddSingleton<IPermissionSource>(sp => sp.GetRequiredService<CachingRoleService>());
 
         // Erasure and the merge change cached rows, so the fan-outs bind to the decorator.
@@ -86,5 +87,6 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
 
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddHostedService(sp => sp.GetRequiredService<CachingRoleService>());
+        services.AddDemoStory<RolesDemoStory>(configuration);
     }
 }

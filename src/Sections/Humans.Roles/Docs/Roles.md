@@ -102,7 +102,7 @@ What the code does on purpose, and a change could easily break:
 - **Whether a role is the coordinator role changes only while it is empty.** Otherwise an edit would hand out every right on the team.
 - **The email address field is for Admin and Roles Admin only, because saving it changes who gets the mail.**
 - **An unassigned place is deleted.** The audit log is the only history of who held a role.
-- **`IRoleWrite.RemoveAsync` checks nothing and takes the actor from the caller.** Every other write reads the signed-in person itself.
+- **`IRoleWrite.RemoveAsync` checks nothing and takes the actor from the caller.** Every other write reads the signed-in person itself, except the demo story's: it names the admin who started it, who needs the same right.
 - **A stored permission key nobody declares any more disappears at the role's next edit.**
 - **Name and address of a role are unique per owner by a check in the service**, not in the database.
 

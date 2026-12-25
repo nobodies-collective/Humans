@@ -16,7 +16,7 @@ internal sealed class Service(
     CachingSettingsService cache,
     IClock clock,
     ICurrentUserContext caller,
-    ILogger<Service> logger) : ISettingsWriteService, IEventSettingsSeeding
+    ILogger<Service> logger) : ISettingsWriteService, IEventSettingsSeeding, IEventDemoWrites
 {
     /// <summary>
     /// Settings sits below Auth, so it cannot read roles: the Admin gate is the route's. The service still refuses
@@ -105,9 +105,12 @@ internal sealed class Service(
     }
 
     public async Task<EventSettingsSaveResult> SaveEventSettingsAsync(
-        EventSettingsInfo settings, CancellationToken cancellationToken = default)
+        EventSettingsInfo settings, CancellationToken cancellationToken = default) =>
+        await SaveEventSettingsAsync(settings, RequireSignedInCaller(), cancellationToken);
+
+    public async Task<EventSettingsSaveResult> SaveEventSettingsAsync(
+        EventSettingsInfo settings, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        var actorUserId = RequireSignedInCaller();
         if (ValidateEventDates(settings) is { } dateError)
             return new(false, dateError);
 

@@ -17,7 +17,7 @@ internal sealed class CachingRoleService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingRoleService> logger)
     : TrackedCache<Guid, RoleInfo>("Roles.Role", warmOnStartup: true, logger),
-      IRoleManagementService, IPermissionSource, IUserDataContributor, IUserMerge
+      IRoleManagementService, IRoleDemoWrites, IPermissionSource, IUserDataContributor, IUserMerge
 {
     public const string InnerServiceKey = "roles-inner";
 
@@ -69,6 +69,15 @@ internal sealed class CachingRoleService(
 
     public Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.UnassignAsync(roleId, userId, ct));
+
+    public Task<RoleResult> CreateAsync(Owner owner, RoleInput input, Guid actorUserId, CancellationToken ct = default) =>
+        MutateAsync(inner => ((IRoleDemoWrites)inner).CreateAsync(owner, input, actorUserId, ct));
+
+    public Task<RoleResult> AssignAsync(Guid roleId, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
+        MutateAsync(inner => ((IRoleDemoWrites)inner).AssignAsync(roleId, userId, actorUserId, ct));
+
+    public Task<RoleResult> DeleteAsync(Guid roleId, Guid actorUserId, CancellationToken ct = default) =>
+        MutateAsync(inner => ((IRoleDemoWrites)inner).DeleteAsync(roleId, actorUserId, ct));
 
     public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.RemoveAsync(owner, userId, actorUserId, ct));

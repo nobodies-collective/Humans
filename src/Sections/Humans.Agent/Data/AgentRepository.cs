@@ -67,6 +67,12 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
         }
     }
 
+    public async Task AddConversationAsync(AgentConversation conversation, CancellationToken cancellationToken)
+    {
+        db.AgentConversations.Add(conversation);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<AgentConversation>> ListConversationsForUserAsync(Guid userId, int take, CancellationToken cancellationToken) =>
         await db.AgentConversations
             .AsNoTracking()

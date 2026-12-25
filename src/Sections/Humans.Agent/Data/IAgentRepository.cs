@@ -20,6 +20,9 @@ internal interface IAgentRepository : IRepository
 
     Task AppendMessageAsync(AgentMessage message, CancellationToken cancellationToken);
 
+    /// <summary>For the demo story: stores a whole conversation with its messages, ids and times as given.</summary>
+    Task AddConversationAsync(AgentConversation conversation, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<AgentConversation>> ListConversationsForUserAsync(Guid userId, int take, CancellationToken cancellationToken);
 
     /// <summary>For GDPR export: includes messages. Do not use from list or grid pages.</summary>

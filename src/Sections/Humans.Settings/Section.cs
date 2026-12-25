@@ -1,4 +1,5 @@
 using Humans.Base.Authorization;
+using Humans.Base.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
@@ -6,6 +7,7 @@ using Humans.Settings.Contracts;
 using Humans.Settings.Data;
 using Humans.Settings.Jobs;
 using Humans.Settings.Services;
+using Humans.Settings.Services.Demo;
 using Humans.Settings.ViewComponents;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,8 +15,6 @@ using Microsoft.Extensions.Hosting;
 using Humans.Audit.Contracts;
 using Humans.Settings.Controllers;
 using Humans.Base.Models.Tables;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Settings;
 
@@ -41,11 +41,13 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddSingleton<ISettingsWriteService>(sp => sp.GetRequiredService<CachingSettingsService>());
         services.AddSingleton<ISettingsService>(sp => sp.GetRequiredService<CachingSettingsService>());
         services.AddSingleton<IEventSettingsSeeding>(sp => sp.GetRequiredService<CachingSettingsService>());
+        services.AddSingleton<IEventDemoWrites>(sp => sp.GetRequiredService<CachingSettingsService>());
         services.AddSingleton<IOrgTimeZone>(sp => sp.GetRequiredService<CachingSettingsService>());
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingSettingsService>());
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<CachingSettingsService>());
 
         services.AddScoped<RetentionPeriodJob>();
+        services.AddDemoStory<SettingsDemoStory>(configuration);
     }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
