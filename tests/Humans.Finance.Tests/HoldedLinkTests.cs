@@ -96,7 +96,7 @@ public sealed class HoldedLinkTests
         await ctx.SaveChangesAsync();
     }
 
-    private async Task PaidAsync(string contactId, Instant? withdrawnAt = null)
+    private async Task PaidAsync(string? contactId, Instant? withdrawnAt = null)
     {
         await using var ctx = await _factory.CreateDbContextAsync();
         var file = new SepaPayoutFile { Id = Guid.NewGuid(), FileName = "f.xml", Xml = "<x/>", GeneratedAt = Now };
@@ -256,11 +256,13 @@ public sealed class HoldedLinkTests
         (await LinkedContactAsync()).Should().BeNull();
     }
 
-    [HumansFact]
-    public async Task Unlink_PaidMember_IsRefused()
+    [HumansTheory]
+    [InlineData("c1")]
+    [InlineData(null)] // a payout from before the contact was recorded
+    public async Task Unlink_PaidMember_IsRefused(string? paidContact)
     {
         await LinkAsync(_member, "c1");
-        await PaidAsync("c1");
+        await PaidAsync(paidContact);
 
         (await UnlinkAsync()).ErrorMessage.Should().Contain("permanent");
 

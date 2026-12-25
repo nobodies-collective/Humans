@@ -721,9 +721,10 @@ internal sealed class Service(
         if (await repo.GetCreditorContactByUserAsync(userId, ct) is not { } link)
             return CreditorLinkResult.Failure("This member has no Holded account linked.");
 
+        // A payout with no contact recorded is from before the column, and counts too.
         foreach (var id in await MemberIdsAsync(userId, ct))
             if ((await repo.GetSepaPayoutsForUserAsync(id, ct)).Any(p => p.WithdrawnAt is null
-                    && string.Equals(p.HoldedContactId, link.HoldedContactId, StringComparison.Ordinal)))
+                    && (p.HoldedContactId is null || string.Equals(p.HoldedContactId, link.HoldedContactId, StringComparison.Ordinal))))
                 return CreditorLinkResult.Failure("This member has been paid on this Holded account, so the link is permanent.");
 
         await repo.DeleteCreditorContactAsync(userId, ct);
