@@ -755,53 +755,50 @@ internal sealed class GoogleWorkspaceSyncService(
 
     public async Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
+        await caller.RequireAdminAsync(cancellationToken);
         var requeue = await googleSyncOutboxRepository.RequeueAsync(id, cancellationToken);
         if (requeue == OutboxRequeue.Requeued)
-            await AuditOutboxRequeueAsync(auditLogService, id, actorUserId);
+            await AuditOutboxRequeueAsync(auditLogService, id);
         return requeue;
     }
 
     public async Task<int> RequeueAllFailedOutboxEventsAsync(CancellationToken cancellationToken = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
+        await caller.RequireAdminAsync(cancellationToken);
         var count = await googleSyncOutboxRepository.RequeueAllFailedAsync(cancellationToken);
-        await AuditRequeueAllAsync(auditLogService, count, actorUserId);
+        await AuditRequeueAllAsync(auditLogService, count);
         return count;
     }
 
     public async Task<int> EnqueueUserSyncAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
+        await caller.RequireAdminAsync(cancellationToken);
         var count = await EnqueueUserSyncEventsAsync(userId, cancellationToken);
-        await AuditUserSyncRerunAsync(auditLogService, userId, count, actorUserId);
+        await AuditUserSyncRerunAsync(auditLogService, userId, count);
         return count;
     }
 
     // Admin retry audits, shared with StubGoogleSyncService so both modes leave the same trail.
-    private static Task AuditOutboxRequeueAsync(IAuditLogService auditLog, Guid id, Guid actorUserId) =>
+    private static Task AuditOutboxRequeueAsync(IAuditLogService auditLog, Guid id) =>
         auditLog.LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled,
             "GoogleSyncOutboxEvent",
             id,
-            $"Admin manually requeued Google sync outbox event {id}",
-            actorUserId);
+            $"Admin manually requeued Google sync outbox event {id}");
 
-    internal static Task AuditRequeueAllAsync(IAuditLogService auditLog, int count, Guid actorUserId) =>
+    internal static Task AuditRequeueAllAsync(IAuditLogService auditLog, int count) =>
         auditLog.LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled,
             "GoogleSyncOutbox",
             Guid.Empty,
-            $"Admin requeued all {count} permanently-failed Google sync outbox event(s)",
-            actorUserId);
+            $"Admin requeued all {count} permanently-failed Google sync outbox event(s)");
 
-    internal static Task AuditUserSyncRerunAsync(IAuditLogService auditLog, Guid userId, int count, Guid actorUserId) =>
+    internal static Task AuditUserSyncRerunAsync(IAuditLogService auditLog, Guid userId, int count) =>
         auditLog.LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled,
             AuditSubjectTypes.User,
             userId,
-            $"Admin enqueued Google sync re-run for user {userId} ({count} team event(s))",
-            actorUserId);
+            $"Admin enqueued Google sync re-run for user {userId} ({count} team event(s))");
 
     private async Task<int> EnqueueUserSyncEventsAsync(Guid userId, CancellationToken cancellationToken)
     {

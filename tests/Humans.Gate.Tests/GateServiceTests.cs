@@ -784,7 +784,7 @@ public class GateServiceTests
         row.UndoReason.Should().Be(GateService.UndoneAtGateReason);
         await _users.Received(1).UndoCheckInAsync(GuestId, _activeEvent.Id, CancellationToken.None);
         await _auditLog.Received(1).LogAsync(GateAuditActions.GateAdmitUndone, nameof(GateScanEvent), row.Id,
-            Arg.Any<string>(), AgentId, targetId: GuestId, targetType: Arg.Any<string?>());
+            Arg.Any<string>(), targetId: GuestId, targetType: Arg.Any<string?>());
         (await new GateAdmissionReads(new GateRepository(_gateDbFactory)).GetAdmittedAsync([IssuedBarcode]))
             .Should().BeEmpty();
 

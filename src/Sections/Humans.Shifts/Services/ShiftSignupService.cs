@@ -445,7 +445,6 @@ internal sealed class ShiftSignupService(
             await auditLogService.LogAsync(
                 ShiftsAuditActions.ShiftSignupRefused, nameof(ShiftSignup), signup.Id,
                 $"shift '{signup.Shift.Rota.Name}' day {signup.Shift.DayOffset} (auto-refused, at capacity)",
-                reviewerUserId,
                 signup.UserId, AuditSubjectTypes.User);
         }
 
@@ -557,7 +556,6 @@ internal sealed class ShiftSignupService(
         await auditLogService.LogAsync(
             ShiftsAuditActions.ShiftSignupNoShow, nameof(ShiftSignup), signup.Id,
             $"shift '{signup.Shift.Rota.Name}'",
-            reviewerUserId,
             signup.UserId, AuditSubjectTypes.User);
 
         return SignupResult.Ok(signup.Id);
@@ -583,7 +581,6 @@ internal sealed class ShiftSignupService(
             ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), signup.Id,
             $"shift '{signup.Shift.Rota.Name}'" +
             (reason is not null ? $": {reason}" : ""),
-            removedByUserId,
             signup.UserId, AuditSubjectTypes.User);
 
         await NotifyCoverageGapAsync(signup, signup.Shift);

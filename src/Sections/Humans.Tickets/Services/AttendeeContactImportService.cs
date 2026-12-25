@@ -56,7 +56,7 @@ internal sealed class AttendeeContactImportService(
         IReadOnlySet<Guid> selectedAttendeeIds,
         CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         var start = clock.GetCurrentInstant();
 
         // A missing archive leaves no fresh matches. Stale selections follow the vanished path.
@@ -112,8 +112,7 @@ internal sealed class AttendeeContactImportService(
         await audit.LogAsync(
             TicketsAuditActions.TicketContactsImported,
             "Tickets", Guid.Empty,
-            description: result.FormatSummary(),
-            actorUserId: actorUserId);
+            description: result.FormatSummary());
 
         return result;
     }

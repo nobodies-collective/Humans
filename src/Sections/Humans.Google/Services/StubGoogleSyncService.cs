@@ -150,17 +150,17 @@ internal sealed class StubGoogleSyncService(
 
     public async Task<int> RequeueAllFailedOutboxEventsAsync(CancellationToken cancellationToken = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
+        await caller.RequireAdminAsync(cancellationToken);
         logger.LogInformation("[STUB] Would requeue all permanently-failed Google sync outbox events");
-        await GoogleWorkspaceSyncService.AuditRequeueAllAsync(auditLogService, 0, actorUserId);
+        await GoogleWorkspaceSyncService.AuditRequeueAllAsync(auditLogService, 0);
         return 0;
     }
 
     public async Task<int> EnqueueUserSyncAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
+        await caller.RequireAdminAsync(cancellationToken);
         logger.LogInformation("[STUB] Would enqueue Google sync re-run for user {UserId}", userId);
-        await GoogleWorkspaceSyncService.AuditUserSyncRerunAsync(auditLogService, userId, 0, actorUserId);
+        await GoogleWorkspaceSyncService.AuditUserSyncRerunAsync(auditLogService, userId, 0);
         return 0;
     }
 }
