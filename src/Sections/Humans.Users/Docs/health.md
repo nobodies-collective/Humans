@@ -103,8 +103,8 @@ The shapes imply one register with one cache and one write funnel:
 
 ## 5. Seams
 
-- Drop of the shadow `users.GoogleEmail` and `user_emails` `IsGoogle` / `GoogleEmailStatus`
-  columns waits on prod verification (peterdrier/Humans#2156).
+- Drop of the shadow `user_emails` `IsGoogle` / `GoogleEmailStatus` columns waits on
+  prod verification (peterdrier/Humans#2156).
 - `Profile.Id` names no picture file; dropping it is peterdrier/Humans#2872.
 - The legacy `users.Email`, `NormalizedEmail` and `EmailConfirmed` columns and the Email index
   wait on a destructive drop PR; the `users.tombstone-state` handover reads `users."Email"`,

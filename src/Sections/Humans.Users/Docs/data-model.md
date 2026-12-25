@@ -44,8 +44,6 @@ One account. Extends ASP.NET's `IdentityUser<Guid>`.
 | State | UserState | Stored as string (50), default `Bare` |
 | MarkedFakeAt | Instant? | Set when the account is not a real person |
 
-`GoogleEmail` is mapped as a shadow property that nothing uses, so EF keeps its column.
-
 **Indexes:** `Email`; `(ContactSource, ExternalSourceId)` where the id is set; `MergedToUserId` where set.
 
 ## Identity tables

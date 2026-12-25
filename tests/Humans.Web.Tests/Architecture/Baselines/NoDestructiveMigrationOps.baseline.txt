@@ -958,6 +958,16 @@ src/Sections/Humans.Tickets/Data/Migrations/20261205212818_TicketParticipationEv
 # thread: drop User.ProfilePictureUrl (peterdrier/Humans#2802).
 src/Sections/Humans.Users/Data/Migrations/20261206153347_DropUserProfilePictureUrl.cs:DropColumn(name=ProfilePictureUrl,table=users)#1
 
+# Users: the GoogleEmail column on users (varchar 256, nullable), an old second copy of the address a
+# person used with Google.
+# Evidence: pickaxe over full history (git log -G 'GoogleEmail'): written from a194a27ad (2026-03-25)
+# until peterdrier/Humans#1514 (2026-08-25); the last reader, Google sync's fallback lookup, went in
+# peterdrier/Humans#1730 (2026-09-18). Since then only erasure touched it, to empty it. Old rows may
+# still hold an address. Down() re-adds it empty.
+# Approval: Peter, 2026-12-25, T3 thread, told that old accounts may still have an address in it:
+# "yes, the Google email column should be gone."
+src/Sections/Humans.Users/Data/Migrations/20261225170116_DropUsersGoogleEmail.cs:DropColumn(name=GoogleEmail,table=users)#1
+
 # Agent: the Model column on agent_settings, the Agent's own model choice (seed "claude-sonnet-4-6").
 # Evidence: nothing reads or writes it since the 2026-12-06 debt sweep (peterdrier/Humans#2931),
 # which moved Agent turns to the LLMs default model (set on /LLMs) and removed the settings form's
