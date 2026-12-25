@@ -2412,7 +2412,7 @@ public class SurveyServiceTests
                 m.TemplateName == "survey_invitation"
                 && m.RecipientEmail == "human@example.org"
                 // Blank custom copy for fr, so the standard localized wording stands.
-                && m.Subject.StartsWith("Survey to fill in:", StringComparison.Ordinal)),
+                && m.Subject.StartsWith("Please complete:", StringComparison.Ordinal)),
             Arg.Any<CancellationToken>());
     }
 
