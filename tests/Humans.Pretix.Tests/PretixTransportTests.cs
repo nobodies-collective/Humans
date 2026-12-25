@@ -107,6 +107,19 @@ public class PretixTransportTests
         await read.Should().ThrowAsync<OperationCanceledException>();
     }
 
+    /// <summary>Tickets lets every cancellation through its catch blocks, so a slow platform must not look like one.</summary>
+    [HumansFact]
+    public async Task Status_PlatformTimesOut_ThrowsFailedCall()
+    {
+        var pretix = new StubHandler(_ => Json(HttpStatusCode.OK, Order("ABCDEFGHJKLMNPQR"))) { Hangs = true };
+
+        var read = () => Platform(pretix, timeout: TimeSpan.FromMilliseconds(50)).GetStatusAsync(OrderId);
+
+        (await read.Should().ThrowAsync<HttpRequestException>()).WithMessage("*timed out*")
+            .WithInnerException<TaskCanceledException>();
+        pretix.Requests.Should().ContainSingle();
+    }
+
     [HumansFact]
     public async Task Check_ConnectionFails_FindingSaysWhy()
     {
@@ -152,11 +165,13 @@ public class PretixTransportTests
     {
         public List<HttpRequestMessage> Requests { get; } = [];
         public Func<Task>? BeforeAnswer { get; init; }
+        public bool Hangs { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Requests.Add(request);
             if (BeforeAnswer is not null) await BeforeAnswer();
+            if (Hangs) await Task.Delay(Timeout.Infinite, ct);
             ct.ThrowIfCancellationRequested();
             return answer(request);
         }

@@ -99,6 +99,19 @@ public class HiEventsTransportTests
         await read.Should().ThrowAsync<OperationCanceledException>();
     }
 
+    /// <summary>Tickets lets every cancellation through its catch blocks, so a slow platform must not look like one.</summary>
+    [HumansFact]
+    public async Task Status_PlatformTimesOut_ThrowsFailedCall()
+    {
+        var hiEvents = new StubHandler(_ => Json(HttpStatusCode.OK, PaidOrder())) { Hangs = true };
+
+        var read = () => Platform(hiEvents, timeout: TimeSpan.FromMilliseconds(50)).GetStatusAsync("7:42");
+
+        (await read.Should().ThrowAsync<HttpRequestException>()).WithMessage("*timed out*")
+            .WithInnerException<TaskCanceledException>();
+        hiEvents.Requests.Should().ContainSingle();
+    }
+
     [HumansFact]
     public async Task Check_ConnectionFails_FindingSaysWhy()
     {
@@ -143,11 +156,13 @@ public class HiEventsTransportTests
     {
         public List<HttpRequestMessage> Requests { get; } = [];
         public Func<Task>? BeforeAnswer { get; init; }
+        public bool Hangs { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Requests.Add(request);
             if (BeforeAnswer is not null) await BeforeAnswer();
+            if (Hangs) await Task.Delay(Timeout.Infinite, ct);
             ct.ThrowIfCancellationRequested();
             return answer(request);
         }
