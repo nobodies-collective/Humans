@@ -32,7 +32,7 @@ Teams is how the collective organises people around shared work. It holds who be
 - **Teams-4.** An open team takes a member at once; a team that requires approval takes them only through an approved request, or when someone who manages the team adds them.
 - **Teams-5.** A person has at most one pending request per team.
 - **Teams-6.** Rejecting a request needs a reason.
-- **Teams-7.** Nobody can join an inactive team or ask to join it.
+- **Teams-7.** Nobody can join an inactive team, ask to join it or be added to it.
 - **Teams-8.** Someone who leaves a team, or is removed from it, holds no role on it either.
 - **Teams-9.** Ended memberships are kept, unless an Admin erases a deactivated team's members.
 
@@ -107,7 +107,7 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
   - Coordinators: hold the coordinator role on an active department and signed what it requires.
   - Barrio Leads: lead an active camp.
 - When an Admin deactivates a team, every membership ends with an audit entry, the roles on it are emptied and its Google Group empties. A team with active sub-teams can't be deactivated.
-- When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles.
+- When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles, and an audit entry says who did it.
 - When a team gets a group address that something else in Humans already uses, it is saved with a warning, and Google stops syncing that group until one user is left. Another team's address is refused.
 - When accounts merge, memberships, requests and early-entry grants move to the surviving account. If both have a request pending for the same team, the archived account's is dropped.
 

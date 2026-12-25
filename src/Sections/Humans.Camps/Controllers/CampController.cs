@@ -186,7 +186,10 @@ internal sealed class CampController(
 
         var senderEmail = currentUser.Email!;
 
-        var leadUserIds = season.LeadUserIds;
+        // A renewed season starts without leads; the camp's earlier ones still answer for it.
+        IReadOnlyList<Guid> leadUserIds = season.LeadUserIds.Count > 0
+            ? season.LeadUserIds
+            : [.. camp.Seasons.SelectMany(s => s.LeadUserIds).Distinct()];
 
         try
         {

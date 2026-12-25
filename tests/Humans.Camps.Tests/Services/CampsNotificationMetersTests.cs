@@ -58,6 +58,24 @@ public sealed class CampsNotificationMetersTests : IDisposable
     }
 
     [HumansTheory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public async Task EarlierLead_NewSeasonHasNoLead_SeesRequests(bool newSeasonHasLead, int expected)
+    {
+        var earlierLead = Guid.NewGuid();
+        var camp = CampWithPendingRequest(Guid.NewGuid());
+        var renewed = camp.Seasons[0] with { LeadUserIds = newSeasonHasLead ? [Guid.NewGuid()] : [] };
+        var earlier = renewed with { Id = Guid.NewGuid(), EventSettingsId = Guid.NewGuid(), LeadUserIds = [earlierLead] };
+        _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>())
+            .Returns([camp with { Seasons = [renewed] }]);
+        _camps.GetCampByIdAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(camp with { Seasons = [renewed, earlier] });
+
+        var meters = await _sut.GetMetersAsync(earlierLead);
+
+        meters.Sum(meter => meter.Count).Should().Be(expected);
+    }
+
+    [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task CountsOnlyActiveAndOpenEvents_OncePerEvent(bool activeRegistrationOpen)

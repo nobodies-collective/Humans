@@ -24,13 +24,18 @@ internal sealed class CampsNotificationMeters(
         var count = 0;
         foreach (var eventId in eventIds)
         {
-            var camps = await campService.GetCampsForEventAsync(eventId, ct);
-            count += camps
+            var seasons = (await campService.GetCampsForEventAsync(eventId, ct))
                 .SelectMany(camp => camp.Seasons)
-                .Where(season =>
-                    season.Status is CampSeasonStatus.Active or CampSeasonStatus.Full &&
-                    season.IsLead(viewerId))
-                .Sum(season => season.PendingMembers.Count);
+                .Where(season => season.IsPublic && season.PendingMembers.Count > 0);
+            foreach (var season in seasons)
+            {
+                // A renewed season starts without leads, and the event read carries only that season.
+                var leads = season.LeadUserIds.Count > 0
+                    ? season.IsLead(viewerId)
+                    : (await campService.GetCampByIdAsync(season.CampId, ct))?.IsLead(viewerId) == true;
+                if (leads)
+                    count += season.PendingMembers.Count;
+            }
         }
 
         if (count == 0)
