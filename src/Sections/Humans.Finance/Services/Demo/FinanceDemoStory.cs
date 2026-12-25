@@ -48,7 +48,7 @@ internal sealed class FinanceDemoStory(
     [
         (62999001, "Low income travel support", true),
         (62999002, "Art grants", true),
-        (62999003, "Community meetups", true),
+        (62999003, "Workgroups / Welcome guide", true),
         (62999004, "Old workshop rent", false),
     ];
 

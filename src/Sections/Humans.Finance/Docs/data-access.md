@@ -165,6 +165,13 @@ Cross-section calls: `IUserService` (merge-chain resolution and the user-exists 
 `PaymentDetailsViewComponent` (the Payment Details card, contributed to `/Users/Admin/{id}` by
 `IUserPart`) reads through `IFinanceService`.
 
+### FinanceDemoStory / FinanceSeeding (Scoped, non-production only)
+
+`FinanceSeeding` writes demo rows to `HoldedManagedAccounts`, `HoldedCategoryMap`, `SepaPayoutFiles`,
+`SepaPayoutTransfers`, `ManualTodoItems` and `DailyAccountDifferences` through `IFinanceRepository`, because the normal
+writes create the account or payment in Holded first. Member IBANs go through `IFinanceWrite.SetIbanAsync`. A host with
+a Holded key (`IHoldedService.IsConfigured`) gets no demo money. Nothing here calls a bank, Holded, Stripe or Email.
+
 ### SepaPaymentFileBuilder / SepaText / SepaSchema
 
 Pure static helpers — pain.001.001.09 assembly, SEPA character folding and
