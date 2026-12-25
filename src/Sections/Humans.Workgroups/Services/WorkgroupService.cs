@@ -611,7 +611,7 @@ internal sealed class WorkgroupService(
     }
 
     // Read in all supported cultures under the localized "Budget set" badge, so it carries figures only, never English prose.
-    private static string BudgetLogBody(Workgroup w) => w.BudgetAmount is { } amount
+    internal static string BudgetLogBody(Workgroup w) => w.BudgetAmount is { } amount
         ? string.Create(CultureInfo.InvariantCulture, $"{amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR · {w.HoldedAccountNumber}")
         : "—";
 

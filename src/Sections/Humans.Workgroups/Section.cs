@@ -2,6 +2,7 @@ using Humans.Problems.Contracts;
 using Humans.Permissions.Contracts;
 using System.Globalization;
 using Humans.Base.Authorization;
+using Humans.Base.Demo;
 using Humans.Base.Hosting;
 using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
@@ -19,6 +20,7 @@ using Humans.Workgroups.Jobs;
 using Humans.Workgroups.Models;
 using Humans.Workgroups.Services;
 using Humans.Workgroups.Services.Contributors;
+using Humans.Workgroups.Services.Demo;
 using Humans.Workgroups.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -27,8 +29,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 using Humans.Workgroups.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Workgroups;
 
@@ -80,6 +80,11 @@ public sealed class Section :
 
         services.AddScoped<WorkgroupsEmails>();
         services.AddScoped<IEmailPreviewContributor, WorkgroupsEmailPreviews>();
+
+        // Its writes check no permission, so Production cannot even resolve it.
+        if (DemoRegistration.IsDemoEnvironment(configuration))
+            services.AddScoped<WorkgroupSeeding>();
+        services.AddDemoStory<WorkgroupsDemoStory>(configuration);
 
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {

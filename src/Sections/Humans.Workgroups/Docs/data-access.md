@@ -68,6 +68,12 @@ merge fold change cached rows, so both bind to the decorator, not the inner). Ex
 Single-group reads (`GetBySlugAsync`, `GetByIdAsync`) come off the cached register rather
 than a second query, since the graph is already whole.
 
+### WorkgroupSeeding (Scoped, non-production only)
+
+Repository: `IWorkgroupRepository`. The demo story's writer: stores whole groups with their past dates and ends them at a
+reset, then clears the register cache. Calls `IAuditLogService` and nothing else, so no email, Drive folder or Holded
+account comes from demo data.
+
 ### WorkgroupsEmails (Scoped, internal)
 
 No repository. Pure builder — reads `WorkgroupsResource` (via
