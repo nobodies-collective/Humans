@@ -15,7 +15,7 @@ public class NotificationMeterProviderTests
 
     public NotificationMeterProviderTests()
     {
-        _meterContributor.GetMetersAsync(default, default).ReturnsForAnyArgs([]);
+        _meterContributor.GetMetersAsync(default).ReturnsForAnyArgs([]);
         _contributors = [_meterContributor];
         _provider = new NotificationMeterProvider(
             _contributors, _caller, NullLogger<NotificationMeterProvider>.Instance);
@@ -48,7 +48,7 @@ public class NotificationMeterProviderTests
         var meters = await _provider.GetMetersAsync();
 
         meters.Should().BeEmpty();
-        await _meterContributor.DidNotReceiveWithAnyArgs().GetMetersAsync(default, default);
+        await _meterContributor.DidNotReceiveWithAnyArgs().GetMetersAsync(default);
     }
 
     [HumansFact]

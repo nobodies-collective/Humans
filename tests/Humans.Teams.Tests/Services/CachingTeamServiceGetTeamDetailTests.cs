@@ -302,12 +302,12 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                 JoinedAt = team.CreatedAt,
             });
         SeedTeams(parent, child, privateRoleChild);
-        RoleInfo Role(Team owner, string name, bool coordinator, bool visible) =>
+        RoleInfo Role(Team owner, string name, bool isCoordinator, bool visible) =>
             new(Guid.NewGuid(), TeamOwner.Of(owner.Id), name, name.ToLowerInvariant(), null, null, 1, [], 0,
-                RolePeriod.YearRound, null, visible, coordinator, [], []);
+                RolePeriod.YearRound, null, visible, isCoordinator, [], []);
         _roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([
-            Role(child, "Ordinary", coordinator: false, visible: true), Role(child, "Ärea", coordinator: true, visible: true),
-            Role(privateRoleChild, "Private", coordinator: true, visible: false)]);
+            Role(child, "Ordinary", isCoordinator: false, visible: true), Role(child, "Ärea", isCoordinator: true, visible: true),
+            Role(privateRoleChild, "Private", isCoordinator: true, visible: false)]);
 
         var page = await _pages.As(_caller, Guid.NewGuid()).GetTeamPageDetailAsync(parent.Slug);
 

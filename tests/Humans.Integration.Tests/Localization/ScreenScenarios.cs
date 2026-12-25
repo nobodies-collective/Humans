@@ -1,5 +1,6 @@
 using System.Net;
 using AngleSharp.Html.Parser;
+using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using Humans.Didit.Contracts;
 using Humans.Events.Domain;
@@ -45,7 +46,7 @@ internal sealed record ScreenScenarios(
         var resources = Substitute.For<ITeamResourceGoogleClient>();
         resources.LookupGroupAsync(ScreenRecords.GroupAddress, Arg.Any<CancellationToken>()).Returns(
             new GroupLookupResult(new ResolvedGroup("screen-group", ScreenRecords.GroupAddress, "Screen helpers",
-                $"https://groups.google.com/a/{Humans.Base.Constants.DomainConstants.GoogleGroupDomain}/g/screen-helpers"), null));
+                $"https://groups.google.com/a/{DomainConstants.GoogleGroupDomain}/g/screen-helpers"), null));
         resources.GetServiceAccountEmailAsync(Arg.Any<CancellationToken>()).Returns("stub@example.invalid");
         services.RemoveAll<ITeamResourceGoogleClient>();
         services.AddSingleton(resources);
