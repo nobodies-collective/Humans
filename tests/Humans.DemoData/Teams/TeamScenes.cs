@@ -32,6 +32,10 @@ internal static class TeamScenes
         .. WaitingForIce().Select((person, i) => new Scene(-73 + i, "Three people ask to help with the ice", world => JoinAsync(world, TeamPlans.Ice, person,
             i == 0 ? "I worked in an ice cream shop. I know what I'm getting into." : null)) { Time = new LocalTime(9, 20) }),
         new(-130, "Site Operations writes its page", WriteSitePageAsync),
+
+        // Hourly in the real app. Nobody in the story looks in between, so a few times is enough.
+        .. new[] { -690, -440, -119, -71 }.Select(day => new Scene(day, "The app sorts coordinators into their own team", world => world.AsAppAsync(
+            "SystemTeamSyncJob", services => services.GetRequiredService<ISystemTeamSync>().ExecuteAsync())) { Time = new LocalTime(23, 30) }),
     ];
 
     /// <summary>

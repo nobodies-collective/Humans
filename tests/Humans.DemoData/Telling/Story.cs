@@ -4,6 +4,7 @@ using Humans.DemoData.Events;
 using Humans.DemoData.Host;
 using Humans.DemoData.Legal;
 using Humans.DemoData.People;
+using Humans.DemoData.Shifts;
 using Humans.DemoData.Teams;
 using Humans.Development.Services;
 using NodaTime;
@@ -23,6 +24,7 @@ internal static class Story
         .. LegalScenes.All,
         .. EventScenes.All,
         .. TeamScenes.All,
+        .. ShiftScenes.All,
     ];
 
     public static async Task TellAsync(string connectionString, DemoFiles files, StartingCase start)
