@@ -30,7 +30,7 @@ namespace Humans.Integration.Tests.Infrastructure;
 /// The app with its money paths live: Stripe answered at the HTTP edge, mail kept in the outbox, a clock the test moves
 /// and one-off Cron work that waits until the test runs it.
 /// </summary>
-internal sealed class MoneyWebApplicationFactory(string connectionString) : HumansWebApplicationFactory(connectionString)
+internal class MoneyWebApplicationFactory(string connectionString) : HumansWebApplicationFactory(connectionString)
 {
     public MovableClock Clock { get; } = new();
 
