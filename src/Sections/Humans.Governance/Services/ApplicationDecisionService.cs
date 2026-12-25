@@ -287,6 +287,24 @@ internal sealed class ApplicationDecisionService(
         if (application.Status != ApplicationStatus.Submitted)
             return new ApplicationDecisionResult(false, "CannotWithdraw");
 
+        await SaveWithdrawalAsync(application, ct);
+
+        await auditLogService.LogAsync(
+            GovernanceAuditActions.TierApplicationWithdrawn,
+            GovernanceAuditSubjectTypes.Application,
+            application.Id,
+            $"{application.MembershipTier} application withdrawn",
+            userId);
+
+        logger.LogInformation(
+            "User {UserId} withdrew application {ApplicationId}",
+            userId, applicationId);
+
+        return new ApplicationDecisionResult(true);
+    }
+
+    private async Task SaveWithdrawalAsync(MemberApplication application, CancellationToken ct)
+    {
         application.Withdraw(clock);
         try
         {
@@ -297,19 +315,7 @@ internal sealed class ApplicationDecisionService(
             badgeCache.Clear();
         }
 
-        await auditLogService.LogAsync(
-            GovernanceAuditActions.TierApplicationWithdrawn,
-            GovernanceAuditSubjectTypes.Application,
-            application.Id,
-            $"{application.MembershipTier} application withdrawn",
-            userId);
-
         GovernanceMetricsService.ApplicationsProcessed.Add(1, new KeyValuePair<string, object?>("action", "withdrawn"));
-        logger.LogInformation(
-            "User {UserId} withdrew application {ApplicationId}",
-            userId, applicationId);
-
-        return new ApplicationDecisionResult(true);
     }
 
     public async Task<ApplicationDecisionResult> CastBoardVoteAsync(
@@ -417,7 +423,7 @@ internal sealed class ApplicationDecisionService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [Applications] =
-                "Partially retained: the tier, status, membership criteria ticked, term and " +
+                "An application still waiting for a decision is withdrawn. Partially retained: the tier, status, membership criteria ticked, term and " +
                 "Board-meeting dates of each application stay as the association's record of its membership decisions " +
                 "(Ley Orgánica 1/2002 Art. 14 — register of members and book of Board acts; " +
                 "GDPR Art. 17(3)(b)). Every free-text field the human wrote or that was written " +
@@ -428,8 +434,20 @@ internal sealed class ApplicationDecisionService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.ScrubFreeTextForUserAsync(userId, clock.GetCurrentInstant(), ct);
+    public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
+    {
+        foreach (var open in (await repository.GetByUserIdAsync(userId, ct)).Where(a => a.Status == ApplicationStatus.Submitted))
+        {
+            await SaveWithdrawalAsync(open, ct);
+            await auditLogService.LogAsync(
+                GovernanceAuditActions.TierApplicationWithdrawn,
+                GovernanceAuditSubjectTypes.Application,
+                open.Id,
+                $"{open.MembershipTier} application withdrawn because the account was erased");
+        }
+
+        await repository.ScrubFreeTextForUserAsync(userId, clock.GetCurrentInstant(), ct);
+    }
 
     private static readonly ResourceManager NoticeResources = new(typeof(GovernanceResource));
 

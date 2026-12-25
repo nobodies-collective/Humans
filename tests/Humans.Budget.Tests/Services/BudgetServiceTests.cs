@@ -190,7 +190,7 @@ public sealed class BudgetServiceTests
     [InlineData(true, null)]
     public async Task GroupForm_InvalidBinding_DoesNotMutate(bool update, string? invalidField)
     {
-        var (controller, budget, viewerId) = CreateAdminController();
+        var (controller, budget, _) = CreateAdminController();
         if (invalidField is not null) controller.ModelState.AddModelError(invalidField, "Invalid value.");
 
         var result = update
@@ -285,7 +285,7 @@ public sealed class BudgetServiceTests
     [InlineData(null)]
     public async Task ProjectionForm_InvalidBinding_DoesNotSaveOrRegenerate(string? invalidField)
     {
-        var (controller, budget, viewerId) = CreateAdminController();
+        var (controller, budget, _) = CreateAdminController();
         if (invalidField is not null)
             controller.ModelState.AddModelError(invalidField, "Invalid value.");
 
@@ -314,7 +314,7 @@ public sealed class BudgetServiceTests
     [InlineData("", true)]
     public async Task ProjectionForm_MissingAssumptions_IsRefused(string omitted, bool zero)
     {
-        var (controller, budget, viewerId) = CreateAdminController();
+        var (controller, budget, _) = CreateAdminController();
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
         using var services = registrations.BuildServiceProvider();
@@ -445,7 +445,7 @@ public sealed class BudgetServiceTests
     }
 
     private sealed record LoggedBudgetChange(
-        string EntityType, Guid EntityId, string Description, Guid? ActorUserId, Guid? BudgetYearId);
+        Guid EntityId, string Description, Guid? ActorUserId, Guid? BudgetYearId);
 
     /// <summary>Keeps every Budget audit call, so tests read what the service audited after each save.</summary>
     private sealed class RecordingAuditLogService : IAuditLogService
@@ -462,14 +462,14 @@ public sealed class BudgetServiceTests
         public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId,
             string description, string jobName, Guid? relatedEntityId = null, string? relatedEntityType = null)
         {
-            Entries.Add(new(entityType, entityId, $"{jobName}: {description}", null, relatedEntityId));
+            Entries.Add(new(entityId, $"{jobName}: {description}", null, relatedEntityId));
             return Task.CompletedTask;
         }
 
         public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId,
             string description, Guid actorUserId, Guid? relatedEntityId = null, string? relatedEntityType = null)
         {
-            Entries.Add(new(entityType, entityId, description, actorUserId, relatedEntityId));
+            Entries.Add(new(entityId, description, actorUserId, relatedEntityId));
             return Task.CompletedTask;
         }
     }
@@ -613,7 +613,7 @@ public sealed class BudgetServiceTests
     [InlineData(3, "vatRate", true)]
     public async Task FinancialForm_InvalidOrMissingBinding_DoesNotMutate(int action, string? invalidField, bool missingValue)
     {
-        var (controller, budget, viewerId) = CreateAdminController();
+        var (controller, budget, _) = CreateAdminController();
         var form = FinancialFormActions[action];
         if (missingValue)
         {
@@ -761,9 +761,9 @@ public sealed class BudgetServiceTests
 
     private static readonly Dictionary<string, (string Entity, Func<BudgetServiceTests, BudgetAdminController, Guid, Task<IActionResult>> Mutate)> MissingTargetMutations = new(StringComparer.Ordinal)
     {
-        ["update-group"] = ("group", (t, c, id) => c.UpdateGroup(id, "Group", 0, false)),
-        ["delete-group"] = ("group", (t, c, id) => c.DeleteGroup(id)),
-        ["update-category"] = ("category", (t, c, id) => c.UpdateCategory(id, "Category", 0m, ExpenditureType.OpEx)),
+        ["update-group"] = ("group", (_, c, id) => c.UpdateGroup(id, "Group", 0, false)),
+        ["delete-group"] = ("group", (_, c, id) => c.DeleteGroup(id)),
+        ["update-category"] = ("category", (_, c, id) => c.UpdateCategory(id, "Category", 0m, ExpenditureType.OpEx)),
         ["delete-category"] = ("category", (t, c, id) => c.DeleteCategory(id, t._yearId)),
         ["update-line"] = ("line item", (t, c, id) => c.UpdateLineItem(id, "Line", 0m, null, null, null, 0, t._yearId)),
         ["delete-line"] = ("line item", (t, c, id) => c.DeleteLineItem(id, t._yearId)),

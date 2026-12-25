@@ -83,7 +83,6 @@
   <data name="Preapprovals_Notice_Issued" xml:space="preserve"><value>You have a pre-approval</value></data>
   <data name="Preapprovals_Notice_Released" xml:space="preserve"><value>Your pre-approval is open again</value></data>
   <data name="Preapprovals_Notice_DeadlineChanged" xml:space="preserve"><value>Your pre-approval's deadline changed</value></data>
-  <data name="Preapprovals_Notice_Reminder" xml:space="preserve"><value>File your expense report soon</value></data>
   <data name="Preapprovals_Notice_Declined" xml:space="preserve"><value>Your application was declined</value></data>
   <data name="Preapprovals_Notice_Revoked" xml:space="preserve"><value>Your pre-approval was revoked</value></data>
   <data name="Preapprovals_Notice_AmountChanged" xml:space="preserve"><value>Your pre-approval's amount changed</value></data>

@@ -49,32 +49,11 @@
   <data name="Notifications_Popup_Title" xml:space="preserve">
     <value>Notificacions</value>
   </data>
-  <data name="Notifications_Popup_NeedAction" xml:space="preserve">
-    <value>requereixen acció</value>
-  </data>
   <data name="Notifications_Popup_Close" xml:space="preserve">
     <value>Tancar notificacions</value>
   </data>
-  <data name="Notifications_Popup_CaughtUp" xml:space="preserve">
-    <value>Estàs al dia.</value>
-  </data>
   <data name="Notifications_Popup_NoUnread" xml:space="preserve">
     <value>No hi ha notificacions sense llegir.</value>
-  </data>
-  <data name="Notifications_Section_NeedsAttention" xml:space="preserve">
-    <value>Requereix la teva atenció</value>
-  </data>
-  <data name="Notifications_Section_Recent" xml:space="preserve">
-    <value>Recents</value>
-  </data>
-  <data name="Notifications_Section_Informational" xml:space="preserve">
-    <value>Informatius</value>
-  </data>
-  <data name="Notifications_Section_Resolved" xml:space="preserve">
-    <value>Resolts</value>
-  </data>
-  <data name="Notifications_Section_WorkQueues" xml:space="preserve">
-    <value>Cues de treball</value>
   </data>
   <data name="Notifications_MarkAllRead" xml:space="preserve">
     <value>Marcar tot com a llegit</value>
@@ -91,29 +70,11 @@
   <data name="Notifications_Filter_All" xml:space="preserve">
     <value>Totes</value>
   </data>
-  <data name="Notifications_Filter_NeedsAction" xml:space="preserve">
-    <value>Requereix acció</value>
-  </data>
-  <data name="Notifications_Filter_Shifts" xml:space="preserve">
-    <value>Torns</value>
-  </data>
-  <data name="Notifications_Filter_Approvals" xml:space="preserve">
-    <value>Aprovacions</value>
-  </data>
-  <data name="Notifications_Filter_Resolved" xml:space="preserve">
-    <value>Resolts</value>
-  </data>
   <data name="Notifications_Tab_Unread" xml:space="preserve">
     <value>Sense llegir</value>
   </data>
-  <data name="Notifications_Tab_All" xml:space="preserve">
-    <value>Totes</value>
-  </data>
   <data name="Notifications_Inbox_Title" xml:space="preserve">
     <value>Notificacions</value>
-  </data>
-  <data name="Notifications_HandledBy" xml:space="preserve">
-    <value>Gestionat per {0}, {1}</value>
   </data>
   <data name="Notifications_DefaultActionLabel" xml:space="preserve">
     <value>Veure →</value>
@@ -130,31 +91,9 @@
   <data name="Notifications_TimeAgo_Days" xml:space="preserve">
     <value>fa {0}d</value>
   </data>
-  <data name="Notifications_Bulk_Selected" xml:space="preserve">
-    <value>{0} seleccionats</value>
-  </data>
-  <data name="Notifications_SelectNotification" xml:space="preserve"><value>Selecciona la notificació</value></data>
-  <data name="Notifications_Bulk_Resolve" xml:space="preserve">
-    <value>Resoldre seleccionats</value>
-  </data>
-  <data name="Notifications_Bulk_Dismiss" xml:space="preserve">
-    <value>Descartar seleccionats</value>
-  </data>
   <data name="Notifications_Popup_LoadError" xml:space="preserve"><value>No s’han pogut carregar les notificacions. Torna-ho a provar.</value></data>
   <data name="Notifications_SentTo" xml:space="preserve">
     <value>Per a {0}</value>
-  </data>
-  <data name="Notifications_Audience_Admin" xml:space="preserve">
-    <value>administradors</value>
-  </data>
-  <data name="Notifications_Audience_Board" xml:space="preserve">
-    <value>la Junta</value>
-  </data>
-  <data name="Notifications_Audience_ConsentAdmin" xml:space="preserve">
-    <value>administradors de consentiment</value>
-  </data>
-  <data name="Notifications_Audience_ShiftsAdmin" xml:space="preserve">
-    <value>administradors de torns</value>
   </data>
   <data name="Notifications_MyWork" xml:space="preserve"><value>La meva feina</value></data>
   <data name="Notifications_History" xml:space="preserve"><value>Historial</value></data>

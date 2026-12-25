@@ -2,6 +2,8 @@ using Humans.Base.Helpers;
 using Humans.Base.Interfaces;
 using Humans.Gdpr.Contracts;
 using Humans.Users.Contracts;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace Humans.MailerLite.Services;
 
@@ -11,7 +13,9 @@ namespace Humans.MailerLite.Services;
 /// </summary>
 internal sealed class MailerLiteGdprContributor(
     IMailerLiteService mailerLiteService,
-    IUserService userService) : IApplicationService, IUserDataContributor
+    IUserService userService,
+    IOptions<MailerLiteOptions> options,
+    IHostEnvironment environment) : IApplicationService, IUserDataContributor
 {
     /// <summary>Erasure only, so the section has a key to declare; never appears in an export.</summary>
     internal const string MailerLiteSubscriber = "MailerLiteSubscriber";
@@ -34,6 +38,15 @@ internal sealed class MailerLiteGdprContributor(
     /// </summary>
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(options.Value.ApiKey))
+        {
+            // No key outside production means no MailerLite account, so nobody is there. In production it means the key
+            // went missing, and reporting success would leave the address at MailerLite.
+            if (environment.IsProduction())
+                throw new InvalidOperationException("MailerLite:ApiKey is not set, so nobody can be erased at MailerLite.");
+            return;
+        }
+
         var info = await userService.GetRawUserInfoAsync(userId, ct);
         if (info is null) return;
         var addresses = new HashSet<string>(

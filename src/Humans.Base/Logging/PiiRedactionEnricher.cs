@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Serilog.Core;
 using Serilog.Events;
 using Humans.Base.Extensions;
@@ -7,9 +9,10 @@ namespace Humans.Base.Logging;
 /// <summary>
 /// Serilog enricher that redacts PII values from log event properties.
 /// Property names are matched case-insensitively. IDs/GUIDs are left intact for debugging.
+/// An email address is masked in every property, whatever its name, except the ones that hold a group's address.
 /// Retained prefixes stay within two UTF-16 units without splitting surrogate pairs.
 /// </summary>
-public sealed class PiiRedactionEnricher : ILogEventEnricher
+public sealed partial class PiiRedactionEnricher : ILogEventEnricher
 {
     private static readonly HashSet<string> ExactPiiProperties = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -26,12 +29,20 @@ public sealed class PiiRedactionEnricher : ILogEventEnricher
         "Recipient",
     };
 
+    /// <summary>A team's group address isn't a person, and the Google sync logs are unreadable without it.</summary>
+    private static readonly HashSet<string> GroupAddressProperties = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "GroupEmail",
+        "GroupKey",
+    };
+
     private const string ICalFeedPathPrefix = "/api/ical/";
 
     public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
     {
         var keysToRedact = new List<string>();
         var pathsToScrub = new List<(string Key, string Scrubbed)>();
+        var addressesToMask = new List<LogEventProperty>();
 
         foreach (var property in logEvent.Properties)
         {
@@ -44,6 +55,12 @@ public sealed class PiiRedactionEnricher : ILogEventEnricher
                      ScrubICalFeedToken(path) is { } scrubbed)
             {
                 pathsToScrub.Add((property.Key, scrubbed));
+            }
+            else if (!GroupAddressProperties.Contains(property.Key) &&
+                     MaskAddresses(property.Value) is var masked &&
+                     !ReferenceEquals(masked, property.Value))
+            {
+                addressesToMask.Add(new LogEventProperty(property.Key, masked));
             }
         }
 
@@ -58,7 +75,54 @@ public sealed class PiiRedactionEnricher : ILogEventEnricher
         {
             logEvent.AddOrUpdateProperty(propertyFactory.CreateProperty(key, scrubbed));
         }
+
+        foreach (var property in addressesToMask)
+        {
+            logEvent.AddOrUpdateProperty(property);
+        }
     }
+
+    private static LogEventPropertyValue MaskAddresses(LogEventPropertyValue value) => value switch
+    {
+        ScalarValue { Value: string text } => MaskText(value, text),
+        ScalarValue { Value: Uri link } => MaskText(value, link.ToString()),
+        SequenceValue list => new SequenceValue(list.Elements.Select(MaskAddresses)),
+        StructureValue record => new StructureValue(
+            record.Properties.Select(p => new LogEventProperty(p.Name, MaskAddresses(p.Value))), record.TypeTag),
+        // As text: two addresses can mask to the same key, which a dictionary refuses.
+        DictionaryValue map => MaskText(map, map.ToString(null, CultureInfo.InvariantCulture)),
+        _ => value,
+    };
+
+    private static LogEventPropertyValue MaskText(LogEventPropertyValue value, string text) =>
+        MaskAddresses(text) is var masked && string.Equals(masked, text, StringComparison.Ordinal)
+            ? value
+            : new ScalarValue(masked);
+
+    private static string MaskAddresses(string text) =>
+        EmailAddress().Replace(text, match => MaskAddress(match.Value));
+
+    /// <summary>
+    /// Retains up to 2 UTF-16 units + ***, then any +tag and @domain. A hidden tag made plus-address failures read as
+    /// plain-address ones.
+    /// </summary>
+    private static string MaskAddress(string address)
+    {
+        if (address.Contains("***", StringComparison.Ordinal))
+            return address;
+
+        var at = address.IndexOf('@', StringComparison.Ordinal);
+        if (at < 0)
+            at = address.LastIndexOf("%40", StringComparison.OrdinalIgnoreCase);
+        var plus = address.IndexOf('+', 0, at);
+        var end = plus > 0 ? plus : at;
+        return $"{address.Truncate(Math.Min(2, end))}***{address[end..]}";
+    }
+
+    /// <summary>An address anywhere in a text, its @ plain or as a URL writes it.</summary>
+    [GeneratedRegex(@"[^\s@<>()\[\]{},;:""'`/\\=|*.][^\s@<>()\[\]{},;:""`/\\=|]*(?:@|%40)(?:[\p{L}\p{N}-]+\.)+\p{L}[\p{L}\p{N}-]*",
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex EmailAddress();
 
     private static bool IsRequestPathProperty(string propertyName)
     {
@@ -102,20 +166,13 @@ public sealed class PiiRedactionEnricher : ILogEventEnricher
         if (string.IsNullOrEmpty(stringValue))
             return stringValue;
 
-        // Email-like properties: retain up to 2 UTF-16 units + ***, then any +tag and @domain. A hidden tag made
-        // plus-address failures read as plain-address ones.
         if (propertyName.Contains("email", StringComparison.OrdinalIgnoreCase) ||
             propertyName.Equals("To", StringComparison.OrdinalIgnoreCase) ||
             propertyName.Equals("Recipient", StringComparison.OrdinalIgnoreCase) ||
             propertyName.Equals("UserEmail", StringComparison.OrdinalIgnoreCase))
         {
-            var atIndex = stringValue.IndexOf('@', StringComparison.Ordinal);
-            if (atIndex > 0)
-            {
-                var plusIndex = stringValue.IndexOf('+', 0, atIndex);
-                var end = plusIndex > 0 ? plusIndex : atIndex;
-                return $"{stringValue.Truncate(Math.Min(2, end))}***{stringValue[end..]}";
-            }
+            if (stringValue.IndexOf('@', StringComparison.Ordinal) > 0)
+                return MaskAddresses(MaskAddress(stringValue));
         }
 
         // Password/secret: fully redact

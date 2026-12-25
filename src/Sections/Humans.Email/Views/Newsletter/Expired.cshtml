@@ -1,0 +1,8 @@
+@{
+    ViewData["Title"] = Localizer["Email_NewsletterConfirm_Expired"].Value;
+}
+
+<page-hero icon="fa-solid fa-clock-rotate-left">
+    <page-hero-title>@Localizer["Email_NewsletterConfirm_Expired"]</page-hero-title>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary mt-3">@Localizer["Email_Unsubscribe_BackHome"]</a>
+</page-hero>

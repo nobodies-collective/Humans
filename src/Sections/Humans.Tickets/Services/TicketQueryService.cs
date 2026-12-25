@@ -853,10 +853,6 @@ internal sealed class TicketQueryService(
             o.Attendees.Count,
             o.TotalAmount,
             o.Currency)).ToList();
-        var openTicketOrderIds = orders
-            .Where(o => o.PaymentStatus is TicketPaymentStatus.Paid or TicketPaymentStatus.Pending)
-            .Select(o => o.Id)
-            .ToList();
 
         var attendees = await ticketRepository.GetAttendeesVisibleToUserAsync(userId, ct);
         var tickets = attendees
@@ -878,7 +874,6 @@ internal sealed class TicketQueryService(
             postEventHoldDate)
         {
             OrderSummaries = orderSummaries,
-            OpenTicketOrderIds = openTicketOrderIds,
         };
     }
 

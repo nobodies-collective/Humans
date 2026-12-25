@@ -1,16 +1,26 @@
 @using Microsoft.AspNetCore.Html
 @using Humans.Consent.Services
-@model IReadOnlyList<NameCheckRow>
+@using Humans.Base.Authorization
+@model NameCheckViewModel
 @{
     ViewData["Title"] = "Name check";
 }
 
 <page-header title="Name check">
+    @if (!Model.HasStarted)
+    {
+        <form asp-action="StartFirstRun" method="post" authorize-policy="@PolicyNames.AdminOnly">
+            <button type="submit" class="btn btn-primary" data-confirm="Send every active member's legal name to Claude Haiku?">Run the first AI check</button>
+        </form>
+    }
     <a asp-action="Index" class="btn btn-outline-secondary">@Localizer["Consent_Queue_Title"]</a>
 </page-header>
 
 @{
-    Func<NameCheckRow, IHtmlContent> concernCell = @<status-badge value="@item.Concern" text="@item.Concern.Label()" />;
+    Func<NameCheckRow, IHtmlContent> concernCell = @<text>
+        <status-badge value="@item.Mark.Concern" text="@item.Mark.Concern.Label()" />
+        <small class="text-muted">@item.Mark.Reason</small>
+    </text>;
     Func<NameCheckRow, IHtmlContent> reviewCell = @<text>
         @if (item.Status is { } status)
         {
@@ -23,7 +33,7 @@
     </text>;
     Func<NameCheckRow, IHtmlContent> openCell = @<a asp-action="Detail" asp-route-userId="@item.UserId"
         class="btn btn-sm btn-outline-primary" aria-label="Review @item.LegalName">Review</a>;
-    var table = TableModel.For(Model)
+    var table = TableModel.For(Model.Rows)
         .Human("Human", r => r.UserId)
         .Column("Legal name", r => r.LegalName)
         .Template("Why", concernCell, c => c.NoSort())
@@ -34,8 +44,3 @@
         .Build();
 }
 <partial name="_Table" model="table" />
-
-<p class="text-muted small mt-3">
-    Humans whose legal name matches the hold list or looks made up, cleared ones included. Rejected signups are left out. A mark is a hint:
-    real names can look unusual. Nothing happens to anyone unless a reviewer acts.
-</p>

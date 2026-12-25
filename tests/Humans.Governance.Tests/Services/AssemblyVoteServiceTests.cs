@@ -1038,8 +1038,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     [InlineData(true, "RequiredMajority", false)]
     [InlineData(false, "IndicativeAudience", false)]
     [InlineData(true, "IndicativeAudience", false)]
-    [InlineData(false, "BallotDisclosure", false)]
-    [InlineData(true, "BallotDisclosure", false)]
     [InlineData(false, "OfficialCulture", false)]
     [InlineData(true, "OfficialCulture", false)]
     [InlineData(false, "", false)]
@@ -1053,7 +1051,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var kind = ranked ? AssemblyVoteKind.RankedChoice : AssemblyVoteKind.YesNo;
         var majority = ranked || zeroChoices ? RequiredMajority.Simple : RequiredMajority.TwoThirds;
         var audience = zeroChoices ? IndicativeAudience.None : IndicativeAudience.AllMembers;
-        var disclosure = zeroChoices ? BallotDisclosure.BoardOnly : BallotDisclosure.RosterSeesNames;
         var culture = zeroChoices ? "en" : "es";
         var baseline = new AssemblyVoteDraftFormViewModel
         {
@@ -1063,7 +1060,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Kind = kind,
             RequiredMajority = majority,
             IndicativeAudience = audience,
-            BallotDisclosure = disclosure,
             ClosesAt = new LocalDateTime(2026, 9, 2, 15, 0),
             GeneralAssemblyId = _fx.AgendaId,
             Options = [new() { Key = "a", Label = new(StringComparer.Ordinal) { ["en"] = "A", ["es"] = "A" } },
@@ -1097,7 +1093,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             ["Kind"] = ((int)kind).ToString(CultureInfo.InvariantCulture),
             ["RequiredMajority"] = ((int)majority).ToString(CultureInfo.InvariantCulture),
             ["IndicativeAudience"] = ((int)audience).ToString(CultureInfo.InvariantCulture),
-            ["BallotDisclosure"] = ((int)disclosure).ToString(CultureInfo.InvariantCulture),
             ["ClosesAt"] = "2026-09-02T15:00",
             ["GeneralAssemblyId"] = _fx.AgendaId.ToString(),
             ["Options[0].Key"] = "a",
@@ -1144,7 +1139,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         stored.Kind.Should().Be(kind);
         stored.RequiredMajority.Should().Be(majority);
         stored.IndicativeAudience.Should().Be(audience);
-        stored.BallotDisclosure.Should().Be(disclosure);
         stored.OfficialCulture.Should().Be(culture);
         (await _fx.Db.AssemblyVoteOptions.AsNoTracking().Where(o => o.VoteId == stored.Id).Select(o => o.Key).ToListAsync())
             .Should().BeEquivalentTo(ranked ? ["a", "b"] : []);
@@ -1237,7 +1231,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             AssemblyVoteKind.RankedChoice,
             RequiredMajority.Simple,
             IndicativeAudience.None,
-            BallotDisclosure.BoardOnly,
             null,
             _fx.Clock.GetCurrentInstant() + Duration.FromDays(1),
             [

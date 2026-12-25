@@ -21,8 +21,8 @@ internal sealed class GoogleResourceReconciliationJob(
 
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        // Without credentials every client is a stub that reports success, so a reconcile would
-        // log synced rows while Workspace is untouched.
+        // Without credentials a stub would report success and log synced rows while Workspace is untouched, and in
+        // Production every resource would fail and log the same error.
         if (!googleClient.IsConfigured)
         {
             logger.LogInformation("Skipping Google resource reconciliation because Google Workspace is not configured");

@@ -204,4 +204,9 @@
   <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>Standard: &lt;code&gt;{0}&lt;/code&gt;; &lt;code&gt;{1}&lt;/code&gt; blendet Formulare aus und ergänzt Spalten mit Änderungsangaben</value></data>
   <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>Bedienelemente in diesem Beispiel deaktiviert</value></data>
   <data name="Email_Gallery_AdminView" xml:space="preserve"><value>Administrationsansicht</value></data>
+  <data name="Email_NewsletterConfirm_Subject" xml:space="preserve"><value>Bestätige deine Newsletter-Anmeldung</value></data>
+  <data name="Email_NewsletterConfirm_Body" xml:space="preserve"><value>&lt;p&gt;Hallo {0},&lt;/p&gt;&lt;p&gt;&lt;a href="{1}"&gt;Anmeldung bestätigen&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Anmeldung bestätigen</value></data>
+  <data name="Email_NewsletterConfirm_Done" xml:space="preserve"><value>Danke, du bist angemeldet.</value></data>
+  <data name="Email_NewsletterConfirm_Expired" xml:space="preserve"><value>Dieser Anmeldelink ist abgelaufen</value></data>
 </root>

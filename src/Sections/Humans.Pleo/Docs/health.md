@@ -60,9 +60,9 @@ and the controller see.
    unlinks a category row (`src/Sections/Humans.Pleo/Services/Service.cs`;
    `src/Sections/Humans.Pleo/Data/Repository.cs:22`;
    `PleoSyncTests.Sync_PleoMapping_LinksCategories`).
-5. A failed category read does not stop the sweep: categories stay as they are and the error is
+5. A failed category read fails the sweep like any other: the last good copy stays and the error is
    kept on the sync row (`src/Sections/Humans.Pleo/Services/Service.cs`;
-   `PleoSyncTests.Sync_CategoryFetchFails_StillMirrorsEntries`).
+   `PleoSyncTests.Sync_CategoryFetchFails_LeavesMirror`).
 6. One sweep at a time; a second caller is told it was skipped
    (`src/Sections/Humans.Pleo/Services/Service.cs`).
 7. Any failure, a 4xx included, fails the nightly run red on `/Cron`; no retry

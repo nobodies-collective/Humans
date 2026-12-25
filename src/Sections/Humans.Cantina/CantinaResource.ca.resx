@@ -31,38 +31,6 @@
   <resheader name="version"><value>1.3</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Cantina_Roster_PageTitle" xml:space="preserve"><value>Cantina weekly roster</value></data>
-  <data name="Cantina_Roster_NoActiveEvent" xml:space="preserve"><value>No active event</value></data>
-  <data name="Cantina_Roster_TotalOnSite" xml:space="preserve"><value>unique humans on site this week</value></data>
-  <data name="Cantina_Roster_Unanswered" xml:space="preserve"><value>haven't answered yet</value></data>
-  <data name="Cantina_Roster_DietaryBreakdown" xml:space="preserve"><value>Dietary breakdown</value></data>
-  <data name="Cantina_Roster_AllergyRollup" xml:space="preserve"><value>Allergies</value></data>
-  <data name="Cantina_Roster_IntoleranceRollup" xml:space="preserve"><value>Intolerances</value></data>
-  <data name="Cantina_Roster_OtherAllergies" xml:space="preserve"><value>Other allergies (free-text)</value></data>
-  <data name="Cantina_Roster_OtherIntolerances" xml:space="preserve"><value>Other intolerances (free-text)</value></data>
-  <data name="Cantina_Roster_DownloadCsv" xml:space="preserve"><value>Download CSV</value></data>
-  <data name="Cantina_Roster_EmptyState" xml:space="preserve"><value>No humans signed up for this week yet.</value></data>
-  <data name="Cantina_Roster_WeekPickerLabel" xml:space="preserve"><value>Week</value></data>
-  <data name="Cantina_Roster_ThisWeek" xml:space="preserve"><value>This week</value></data>
-  <data name="Cantina_Roster_PrevWeek" xml:space="preserve"><value>Previous week</value></data>
-  <data name="Cantina_Roster_NextWeek" xml:space="preserve"><value>Next week</value></data>
-  <data name="Cantina_Roster_WeekOf" xml:space="preserve"><value>Week of</value></data>
-  <data name="Cantina_Roster_PerDayTable_Heading" xml:space="preserve"><value>By day</value></data>
-  <data name="Cantina_Roster_PerDayTable_Date" xml:space="preserve"><value>Day</value></data>
-  <data name="Cantina_Roster_PerDayTable_Total" xml:space="preserve"><value>On site</value></data>
-  <data name="Cantina_Roster_PerDayTable_Unanswered" xml:space="preserve"><value>Unanswered</value></data>
-  <data name="Cantina_Day_PageTitle" xml:space="preserve"><value>Daily roster</value></data>
-  <data name="Cantina_Day_TodayBadge" xml:space="preserve"><value>Today</value></data>
-  <data name="Cantina_Day_TotalOnSite" xml:space="preserve"><value>humans on site</value></data>
-  <data name="Cantina_Day_Unanswered" xml:space="preserve"><value>haven't answered yet</value></data>
-  <data name="Cantina_Day_DownloadCsv" xml:space="preserve"><value>Download matrix CSV</value></data>
-  <data name="Cantina_Day_EmptyState" xml:space="preserve"><value>No humans signed up for this day yet.</value></data>
-  <data name="Cantina_Matrix_BurnerColumn" xml:space="preserve"><value>Burner name</value></data>
-  <data name="Cantina_Matrix_OtherAllergy" xml:space="preserve"><value>Other allergy</value></data>
-  <data name="Cantina_Matrix_OtherAllergyText" xml:space="preserve"><value>Other allergy text</value></data>
-  <data name="Cantina_Matrix_OtherIntolerance" xml:space="preserve"><value>Other intolerance</value></data>
-  <data name="Cantina_Matrix_OtherIntoleranceText" xml:space="preserve"><value>Other intolerance text</value></data>
-  <data name="Cantina_Matrix_Totals" xml:space="preserve"><value>TOTALS</value></data>
   <data name="Cantina_Dietary_DietaryPreference_Label" xml:space="preserve"><value>Preferència alimentària</value></data>
   <data name="Cantina_Dietary_DietaryPreference_Omnivore" xml:space="preserve"><value>Omnívor/a</value></data>
   <data name="Cantina_Dietary_DietaryPreference_Vegetarian" xml:space="preserve"><value>Vegetarià/ana</value></data>
@@ -95,9 +63,6 @@
   <data name="Cantina_Dietary_DeclineButton" xml:space="preserve"><value>Prefereixo no respondre</value></data>
   <data name="Cantina_Dietary_Declined" xml:space="preserve"><value>Entesos: no et tornarem a preguntar per la teva informació alimentària. La pots afegir aquí quan vulguis.</value></data>
   <data name="Cantina_Dietary_DeclinedNotice" xml:space="preserve"><value>Has triat no compartir la teva informació alimentària, així que no te la demanarem. La pots omplir quan vulguis.</value></data>
-  <data name="Cantina_Roster_RevealHealth" xml:space="preserve"><value>Mostra al·lèrgies i intoleràncies</value></data>
-  <data name="Cantina_Roster_HealthHidden" xml:space="preserve"><value>Els detalls d'al·lèrgies i intoleràncies estan ocults. Mostrar-los queda registrat al registre d'auditoria.</value></data>
-  <data name="Cantina_Roster_RevealHealthNote" xml:space="preserve"><value>Mostrar-los queda registrat al registre d'auditoria.</value></data>
   <data name="Cantina_DietaryMissingBanner_Title" xml:space="preserve"><value>Ens expliques les teves preferències alimentàries?</value></data>
   <data name="Cantina_DietaryMissingBanner_Body" xml:space="preserve"><value>Estàs en un torn llarg. Si ens expliques les teves preferències alimentàries, la cantina pot planificar els teus àpats. És opcional.</value></data>
   <data name="Cantina_DietaryMissingBanner_Cta" xml:space="preserve"><value>Digues-nos-ho ara</value></data>

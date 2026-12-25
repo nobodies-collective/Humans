@@ -96,16 +96,9 @@
                 Func<AssemblyRankedBallotOptionRow, IHtmlContent> rankCell = @<text>
                     <select class="form-select" name="RankedOptions[@rankedRows.IndexOf(item)].Selection" aria-label="@item.Label">
                         <option value="">@Localizer["Governance_Votes_RankedUnranked"]</option>
-                        @for (var rank = 1; rank <= rankedRows.Count; rank++)
+                        @foreach (var rank in Enumerable.Range(1, rankedRows.Count))
                         {
-                            if (item.Selection == rank)
-                            {
-                                <option value="@rank" selected>@rank</option>
-                            }
-                            else
-                            {
-                                <option value="@rank">@rank</option>
-                            }
+                            <option value="@rank" selected="@(item.Selection == rank)">@rank</option>
                         }
                     </select>
                 </text>;

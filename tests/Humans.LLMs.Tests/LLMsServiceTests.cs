@@ -329,7 +329,7 @@ public sealed class LLMsServiceTests
 
         await FluentActions.Awaiting(() => CreateService().SetDefaultAsync("opus", "xhigh"))
             .Should().ThrowAsync<AccessDeniedException>();
-        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
     }
 
     private sealed class ScriptedClient(IReadOnlyList<LLMStreamEvent> events, Action<LLMRequest>? onRequest = null) : IAnthropicClient
