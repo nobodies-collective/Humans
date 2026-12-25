@@ -80,7 +80,10 @@ public class HumanSearchViewComponentTests
         var http = new DefaultHttpContext { RequestServices = services };
         var action = new ActionContext(http, new RouteData(), new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
         var data = new ViewDataDictionary<HumanSearchPickerViewModel>(
-            services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary()) { Model = model };
+            services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary())
+        {
+            Model = model,
+        };
         using var writer = new StringWriter();
         await view.RenderAsync(new ViewContext(action, view, data,
             new TempDataDictionary(http, Substitute.For<ITempDataProvider>()), writer, new HtmlHelperOptions()));
