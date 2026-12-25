@@ -171,7 +171,7 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
         seedPage.StatusCode.Should().Be(HttpStatusCode.Found);
         (seedPage.Headers.Location?.AbsolutePath).Should().Be("/Account/AccessDenied");
 
-        foreach (var url in new[] { $"{SeedUrl}/budget", $"{SeedUrl}/camp-roles", $"{SeedUrl}/demo", $"{SeedUrl}/scrub-contacts" })
+        foreach (var url in new[] { $"{SeedUrl}/camp-roles", $"{SeedUrl}/demo", $"{SeedUrl}/scrub-contacts" })
         {
             var response = await Client.PostAsync(url, new StringContent(string.Empty));
             response.StatusCode.Should().Be(HttpStatusCode.Found, $"POST {url} must be gated");
