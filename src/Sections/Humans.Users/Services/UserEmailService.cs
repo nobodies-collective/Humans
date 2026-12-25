@@ -370,7 +370,7 @@ internal sealed class UserEmailService(
 
         var verifiedCount = info.UserEmails.Count(e => e.IsVerified);
 
-        return info.UserEmails.Select(e => new UserEmailEditDto(
+        return [.. info.UserEmails.Select(e => new UserEmailEditDto(
             e.Id,
             e.Email,
             e.IsVerified,
@@ -381,7 +381,7 @@ internal sealed class UserEmailService(
             IsPendingVerification: !e.IsVerified && e.VerificationSentAt.HasValue,
             CanUnlink: !string.IsNullOrEmpty(e.Provider) && !string.IsNullOrEmpty(e.ProviderKey)
                 && UserEmailService.CanUnlink(verifiedCount, e.IsVerified)
-        )).ToList();
+        ))];
     }
 
     public async Task<(bool CanAdd, int MinutesUntilResend, Guid? PendingEmailId)>
@@ -412,13 +412,12 @@ internal sealed class UserEmailService(
 
         var allowed = ContactFieldVisibilityRules.GetAllowedVisibilities(accessLevel);
 
-        return info.UserEmails
+        return [.. info.UserEmails
             .Where(e => e.IsVerified && e.Visibility != null && allowed.Contains(e.Visibility.Value))
             .Select(e => new UserEmailDto(
                 e.Email,
                 e.IsPrimary,
-                e.Visibility))
-            .ToList();
+                e.Visibility))];
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetNotificationTargetEmailsAsync(
@@ -451,14 +450,13 @@ internal sealed class UserEmailService(
         // separate alternate-address pass.
         email = email.Trim();
         var infos = await userService.GetAllUserInfosAsync(cancellationToken);
-        return infos
+        return [.. infos
             .SelectMany(i => i.UserEmails
                 .Where(e => (!verifiedOnly || e.IsVerified) &&
                             (aliased
                                 ? EmailNormalization.EmailsMatch(e.Email, email)
                                 : string.Equals(e.Email, email, StringComparison.OrdinalIgnoreCase)))
-                .Select(e => ToSnapshot(i.Id, e)))
-            .ToList();
+                .Select(e => ToSnapshot(i.Id, e)))];
     }
 
     public async Task<IReadOnlyList<UserEmailRowSnapshot>> GetEntitiesByUserIdAsync(
@@ -468,7 +466,7 @@ internal sealed class UserEmailService(
         // would hand a tombstone's caller the survivor's rows stamped with the archived id.
         var info = await userService.GetRawUserInfoAsync(userId, cancellationToken);
         if (info is null) return [];
-        return info.UserEmails.Select(e => ToSnapshot(userId, e)).ToList();
+        return [.. info.UserEmails.Select(e => ToSnapshot(userId, e))];
     }
 
     private static UserEmailRowSnapshot ToSnapshot(Guid userId, UserEmailInfo email) =>
@@ -502,10 +500,9 @@ internal sealed class UserEmailService(
         IReadOnlyCollection<string> emails, CancellationToken cancellationToken = default)
     {
         var rows = await repository.GetUserEmailsByEmailsAsync(emails, cancellationToken);
-        return rows
+        return [.. rows
             .Select(r => new UserEmailMatch(
-                r.Email, r.UserId, r.IsPrimary, r.IsVerified, r.UpdatedAt))
-            .ToList();
+                r.Email, r.UserId, r.IsPrimary, r.IsVerified, r.UpdatedAt))];
     }
     public async Task<IReadOnlyList<UserEmailFlagViolation>> GetEmailFlagViolationsAsync(
         CancellationToken cancellationToken = default)
@@ -541,10 +538,9 @@ internal sealed class UserEmailService(
             .Select(u => u.Id)
             .ToHashSet();
 
-        return allEmails
+        return [.. allEmails
             .Where(e => !liveUserIds.Contains(e.UserId))
-            .Select(e => new UserEmailOrphan(e.UserId, e.Id, e.Email))
-            .ToList();
+            .Select(e => new UserEmailOrphan(e.UserId, e.Id, e.Email))];
     }
 
     // Lazy: Google's identity service reads IUserService.
@@ -623,6 +619,19 @@ internal sealed class UserEmailService(
         {
             logger.LogWarning("OAuth reconcile for user {UserId} left unchanged: the provider's address was erased", userId);
             return new OAuthReconcileResult(ReconcileOutcome.NoChange, tagged?.Email, tagged?.Id, null, null, null);
+        }
+
+        // A provider login proves the provider identity, not an address it has not verified.
+        // Keep pending rows untagged so the normal emailed confirmation can verify them.
+        if (!claimEmailVerified)
+        {
+            if (siblingAtClaim is not null)
+                return new OAuthReconcileResult(ReconcileOutcome.NoChange, null, siblingAtClaim.Id, null, null, null);
+
+            var pending = await AddEmailCoreAsync(userId, claimEmail, userId, cancellationToken);
+            if (pending.ErrorKey is not null)
+                throw new InvalidOperationException("The provider address could not be added for email confirmation.");
+            return new OAuthReconcileResult(ReconcileOutcome.NewRowCreated, null, pending.EmailId, null, null, null);
         }
 
         // 3. Build the signing user's mutation plan (in memory).
@@ -779,6 +788,12 @@ internal sealed class UserEmailService(
         Guid userId, string email, CancellationToken cancellationToken = default)
     {
         var actorUserId = await usersCaller.RequireSelfOrUsersAdminAsync(userId, cancellationToken);
+        return await AddEmailCoreAsync(userId, email, actorUserId, cancellationToken);
+    }
+
+    private async Task<AddEmailResult> AddEmailCoreAsync(
+        Guid userId, string email, Guid actorUserId, CancellationToken cancellationToken)
+    {
         email = email.Trim();
         var normalizedEmail = EmailNormalization.NormalizeForComparison(email);
         var alternateEmail = EmailLookupAliases.GetAlternate(normalizedEmail);

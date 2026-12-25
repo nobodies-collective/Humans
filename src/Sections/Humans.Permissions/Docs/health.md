@@ -77,16 +77,15 @@ Section.cs                     DI and the admin nav link
 
 ## 5. Seams
 
-- **Tasks as a permission source.** Named in `Permissions.md`; Tasks declares and checks
+- **Tasks as a permission source.** Tasks declares and checks
   `Tasks.Manage` but reports no holdings. Not built.
-- **Camps as an owner kind.** Named in `Permissions.md`. Not built.
 
 ## 6. Deliberately not done
 
 - **No stored grants.** Every answer is worked out from the sources' caches and Auth's roles.
 - **No caching decorator.** Each check reads caches the sources and Auth already keep.
 - **No write interface and no audit.** The section writes nothing; holdings change and are
-  audited in Roles, Teams, Workgroups and Auth.
+  audited in Roles, Workgroups and Auth.
 - **No localization on `/Permissions/Admin`.** Admin-only page
   (`memory/code/localization-admin-exempt.md`).
 - **No demo story.** The section owns no data; the grants it shows come from other sections'

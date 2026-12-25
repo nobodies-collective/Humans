@@ -59,21 +59,30 @@ internal sealed class TaskService(
     {
         var access = await GetAccessAsync(ct);
         if (access is null || access.UserId != viewerId || !access.IsActive) return [];
-        return (await GetTasksAsync(ct)).Where(access.Manages)
+        return [.. (await GetTasksAsync(ct)).Where(access.Manages)
             .Select(task => new NotificationMeter
             {
                 Title = localizer["Tasks_Todo_Requests_Action"],
                 Count = task.WaitingRequests.Count(),
                 ActionUrl = $"/Tasks/{task.Id}",
                 Audience = localizer["Tasks_Work_Manager", task.TeamName],
-                Priority = 3
-            }).Where(meter => meter.Count > 0).ToList();
+                Priority = 3,
+            }).Where(meter => meter.Count > 0)];
     }
+
+    public async Task<TeamInfo?> FindTeamAsync(string slugOrId, CancellationToken ct = default) =>
+        await teams.GetTeamBySlugAsync(slugOrId, ct)
+        ?? (Guid.TryParse(slugOrId, out var id) ? await teams.GetTeamAsync(id, ct) : null);
+
+    public async Task<IReadOnlyList<EventSettingsInfo>> GetPickableEventsAsync(
+        Guid? currentEventId, CancellationToken ct = default) =>
+        [.. (await settings.GetAllEventSettingsAsync(ct))
+            .Where(e => e.Status != EventSettingsStatus.Deleted || e.Id == currentEventId)];
 
     public async Task<IReadOnlyList<TaskInfo>> GetTasksAsync(CancellationToken ct = default)
     {
         var visible = await VisibleAsync(ct);
-        return (await AllAsync(ct)).Where(visible).ToList();
+        return [.. (await AllAsync(ct)).Where(visible)];
     }
 
     public async Task<TasksAccess?> GetAccessAsync(CancellationToken ct = default)
@@ -102,18 +111,17 @@ internal sealed class TaskService(
     private async Task<IReadOnlyList<TaskInfo>> AllAsync(CancellationToken ct)
     {
         var snapshot = await LoadAsync(ct);
-        return snapshot.Tasks.Values.Select(t => ToInfo(t, snapshot)).ToList();
+        return [.. snapshot.Tasks.Values.Select(t => ToInfo(t, snapshot))];
     }
 
     public IReadOnlyList<TaskInfo> Listed(IEnumerable<TaskInfo> all, TaskListScope? scope = null)
     {
         scope ??= new TaskListScope();
         var activeEventId = settings.GetActiveEventSettings()?.Id;
-        return all
+        return [.. all
             .Where(t => (scope.IncludeFinished || !t.IsFinished)
                 && (scope.AnyEvent
-                    || (scope.EventId is { } eventId ? t.EventId == eventId : t.EventId is null || t.EventId == activeEventId)))
-            .ToList();
+                    || (scope.EventId is { } eventId ? t.EventId == eventId : t.EventId is null || t.EventId == activeEventId)))];
     }
 
     public async Task<TaskInfo?> GetTaskAsync(Guid taskId, CancellationToken ct = default) =>
@@ -174,29 +182,29 @@ internal sealed class TaskService(
         return await SetStatusAsync(taskId, status, blockedNote, actor, ct);
     }
 
-    public async Task<TaskResult> DeleteAsync(Guid taskId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => DeleteAsync(taskId, actor, ct), ct);
+    public Task<TaskResult> DeleteAsync(Guid taskId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => DeleteAsync(taskId, actor, ct), ct);
 
-    public async Task<TaskResult> AssignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => AssignAsync(taskId, userId, actor, ct), ct);
+    public Task<TaskResult> AssignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => AssignAsync(taskId, userId, actor, ct), ct);
 
-    public async Task<TaskResult> UnassignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => UnassignAsync(taskId, userId, actor, ct), ct);
+    public Task<TaskResult> UnassignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => UnassignAsync(taskId, userId, actor, ct), ct);
 
     /// <summary>A task the caller cannot see is not there to wait on.</summary>
-    public async Task<TaskResult> AddDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, async actor => await GetTaskAsync(dependsOnTaskId, ct) is null
+    public Task<TaskResult> AddDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, async actor => await GetTaskAsync(dependsOnTaskId, ct) is null
             ? Refuse("Tasks_Refusal_NoTask", actor, taskId)
             : await AddDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
 
-    public async Task<TaskResult> RemoveDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => RemoveDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
+    public Task<TaskResult> RemoveDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => RemoveDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
 
-    public async Task<TaskResult> ApproveRequestAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => ApproveRequestAsync(taskId, userId, actor, ct), ct);
+    public Task<TaskResult> ApproveRequestAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => ApproveRequestAsync(taskId, userId, actor, ct), ct);
 
-    public async Task<TaskResult> DeclineRequestAsync(Guid taskId, Guid userId, string? reason, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => DeclineRequestAsync(taskId, userId, reason, actor, ct), ct);
+    public Task<TaskResult> DeclineRequestAsync(Guid taskId, Guid userId, string? reason, CancellationToken ct = default) =>
+        ManagedAsync(taskId, actor => DeclineRequestAsync(taskId, userId, reason, actor, ct), ct);
 
     /// <summary>A task the caller cannot see cannot be claimed.</summary>
     public async Task<TaskResult> ClaimAsync(Guid taskId, CancellationToken ct = default)
@@ -317,7 +325,7 @@ internal sealed class TaskService(
         if (!snapshot.Tasks.TryGetValue(taskId, out var task))
             return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
         if (!Enum.IsDefined(status))
-            return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
+            return Refuse("Tasks_Refusal_InvalidStatus", actorUserId, taskId);
 
         var note = status == TaskItemStatus.Blocked ? blockedNote?.Trim() : null;
         if (status == TaskItemStatus.Blocked)
@@ -647,15 +655,13 @@ internal sealed class TaskService(
             task.NeedsApproval,
             task.ApprovalReason,
             task.IsHidden,
-            task.Assignments
+            [.. task.Assignments
                 .OrderBy(a => a.CreatedAt)
-                .Select(a => new TaskAssignmentInfo(a.UserId, a.State == TaskAssignmentState.Confirmed, a.CreatedAt))
-                .ToList(),
-            task.Dependencies
+                .Select(a => new TaskAssignmentInfo(a.UserId, a.State == TaskAssignmentState.Confirmed, a.CreatedAt))],
+            [.. task.Dependencies
                 .Select(d => snapshot.Tasks.GetValueOrDefault(d.DependsOnTaskItemId))
                 .OfType<TaskItem>()
-                .Select(o => new TaskLinkInfo(o.Id, o.Title, o.Status))
-                .ToList());
+                .Select(o => new TaskLinkInfo(o.Id, o.Title, o.Status))]);
     }
 
     private static TaskDateInfo? DateInfo(LocalDate? fixedDate, int? offset, EventSettingsInfo? taskEvent) =>

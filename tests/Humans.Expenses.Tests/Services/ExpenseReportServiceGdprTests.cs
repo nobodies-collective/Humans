@@ -82,8 +82,8 @@ public class ExpenseReportServiceGdprTests
                 SortOrder = 1,
                 AttachmentId = null,
                 Attachment = null,
-            }
-        }
+            },
+        },
     };
 
     [HumansTheory]
@@ -94,7 +94,7 @@ public class ExpenseReportServiceGdprTests
         var report = MakeReport(UserId) with
         {
             SubmittedAt = approved ? Instant.FromUtc(2026, 4, 2, 11, 0) : null,
-            ApprovedAt = approved ? Instant.FromUtc(2026, 4, 3, 12, 0) : null
+            ApprovedAt = approved ? Instant.FromUtc(2026, 4, 3, 12, 0) : null,
         };
         _repo.GetForSubmitterAsync(UserId, Arg.Any<CancellationToken>())
             .Returns([report]);
@@ -217,9 +217,8 @@ public class ExpenseReportServiceGdprTests
         Guid subjectId,
         string description,
         Guid? actorUserId,
-        string subjectType = ExpensesAuditSubjectTypes.Report,
         Guid? targetId = null,
         string? targetType = null) =>
-        new(Guid.NewGuid(), FakeNow, action, actorUserId, null, subjectType, subjectId,
+        new(Guid.NewGuid(), FakeNow, action, actorUserId, null, ExpensesAuditSubjectTypes.Report, subjectId,
             null, null, null, null, null, targetId, targetType, description);
 }

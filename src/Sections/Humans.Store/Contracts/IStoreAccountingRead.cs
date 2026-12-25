@@ -4,8 +4,8 @@ namespace Humans.Store.Contracts;
 
 /// <summary>
 /// Read-only. Line amounts are the effective prices <c>/Store/Admin/Summary</c> shows, so an order's
-/// <see cref="AccountingOrderLineDto.LineGross"/> rows sum to the summary's total. Orders are selected by persisted
-/// year, not counterparty, so a row whose camp or team is gone is still exported as <c>(unknown camp)</c> /
+/// <see cref="AccountingOrderLineDto.LineGross"/> rows sum to the summary's total. A year covers
+/// every event of that year; orders are selected by their event, not counterparty, so a row whose camp or team is gone is still exported as <c>(unknown camp)</c> /
 /// <c>(unknown team)</c>.
 /// </summary>
 public interface IStoreAccountingRead : IApplicationService
@@ -21,4 +21,11 @@ public interface IStoreAccountingRead : IApplicationService
     /// members, so each call is audited against the caller.
     /// </summary>
     Task<IReadOnlyList<AccountingOrderHistoryDto>> GetOrderHistoryAsync(int year, CancellationToken ct = default);
+
+    /// <summary>
+    /// Camp orders of the year with their balance and, while Open, why issuing the invoice would refuse. Store
+    /// admins (Admin, Store Admin, Finance Admin) and Board: anyone else gets <see cref="Humans.Base.Authorization.AccessDeniedException"/>.
+    /// Asks Holded nothing.
+    /// </summary>
+    Task<IReadOnlyList<AccountingCampInvoicingDto>> GetCampInvoicingAsync(int year, CancellationToken ct = default);
 }

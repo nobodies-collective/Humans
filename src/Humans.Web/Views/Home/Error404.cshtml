@@ -2,9 +2,8 @@
     ViewData["Title"] = Localizer["Error404_Title"].Value;
 }
 
-<div class="text-center mt-5">
-    <h1 class="display-1 text-muted">404</h1>
-    <h2>@Localizer["Error404_Title"]</h2>
+<page-hero code="404" tone="muted">
+    <page-hero-title>@Localizer["Error404_Title"]</page-hero-title>
     <p class="lead text-muted">@Localizer["Error404_Description"]</p>
     <div class="mt-4">
         <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
@@ -12,4 +11,4 @@
             @Localizer["Common_ReturnHome"]
         </a>
     </div>
-</div>
+</page-hero>

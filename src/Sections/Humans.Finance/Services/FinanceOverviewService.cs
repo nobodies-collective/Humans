@@ -90,8 +90,7 @@ internal sealed class FinanceOverviewService(
         var firstByYear = lines.Select(l => l.Date.InZone(OrgZone).Date)
             .GroupBy(day => day.Year).ToDictionary(g => g.Key, g => g.Min());
         // A posting proves the year exists. Offer its full range only once a sweep has covered December.
-        pastYears = firstByYear.Keys.Where(y => y < today.Year && new LocalDate(y, 12, 31) <= through)
-            .OrderDescending().ToList();
+        pastYears = [.. firstByYear.Keys.Where(y => y < today.Year && new LocalDate(y, 12, 31) <= through).OrderDescending()];
         if (start > end) return Unavailable("Choose a start date on or before the end date.");
         if (end > today) return Unavailable("Choose an end date no later than today. For planned spending, open the cash forecast.");
         if (noCurrentSweep) return Unavailable($"No ledger sweep has finished in {today.Year}. Choose an earlier period or check Holded sync.");
@@ -127,18 +126,7 @@ internal sealed class FinanceOverviewService(
         var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
 
         var syncedAt = await holded.GetLedgerSyncedAtAsync(ct);
-        FinanceLedgerCardsVm? ledger = null;
-        if (syncedAt is not null)
-        {
-            var balances = await holded.GetAccountBalancesAsync(ct);
-            var chart = await holded.GetChartAsync(ct);
-            var filings = await TaxFilingsAsync(chart, today, ct);
-            var sources = StripeSources(chart.Where(a => IsStripeGateway(a.Number)).Select(a => a.Number),
-                await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetEurBalancesAsync(ct));
-            sources[PleoBooking.PleoTreasury] = PleoSource(await pleo.GetWalletBalanceAsync(ct));
-            ledger = BuildLedgerCards(chart, balances, filings, sources,
-                sepa.Value.TreasuryLedgerAccount, await BankFeedAsync(today, ct));
-        }
+        var ledger = syncedAt is null ? null : await GetCashAccountsAsync(ct);
 
         var (creditors, _, creditorsUnavailable) = await finance.ListCreditorAccountsAsync(ct);
         var recon = await finance.GetExpenseReconAsync(null, ct);
@@ -170,6 +158,21 @@ internal sealed class FinanceOverviewService(
             runway,
             income,
             BuildSepaInProgress(transfers));
+    }
+
+    /// <summary>The ledger cards behind /Finance's Cash on hand. Null when the ledger mirror never synced.</summary>
+    public async Task<FinanceLedgerCardsVm?> GetCashAccountsAsync(CancellationToken ct = default)
+    {
+        if (await holded.GetLedgerSyncedAtAsync(ct) is null) return null;
+        var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
+        var balances = await holded.GetAccountBalancesAsync(ct);
+        var chart = await holded.GetChartAsync(ct);
+        var filings = await TaxFilingsAsync(chart, today, ct);
+        var sources = StripeSources(chart.Where(a => IsStripeGateway(a.Number)).Select(a => a.Number),
+            await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetEurBalancesAsync(ct));
+        sources[PleoBooking.PleoTreasury] = PleoSource(await pleo.GetWalletBalanceAsync(ct));
+        return BuildLedgerCards(chart, balances, filings, sources,
+            sepa.Value.TreasuryLedgerAccount, await BankFeedAsync(today, ct));
     }
 
     /// <summary>Null when no treasury account is configured: there is then no feed to mirror.</summary>
@@ -217,8 +220,9 @@ internal sealed class FinanceOverviewService(
             y, mirror.LastSyncAt, feedSyncedAt, feedUnavailable,
             feed is { Count: > 0 } ? feed.Min(m => m.Date) : null,
             SupplierRecon.Duplicates(docs, y),
-            docs.Where(d => d.IsProforma && d.Date.Year == y).ToList(),
-            bankLines);
+            [.. docs.Where(d => d.IsProforma && d.Date.Year == y)],
+            bankLines,
+            docs);
     }
 
     /// <summary>/Finance/StripeRecon: every 441 account Cash on hand shows, or one linked, beside its Stripe account
@@ -362,12 +366,11 @@ internal sealed class FinanceOverviewService(
     {
         decimal Balance(int num) => balances.GetValueOrDefault(num);
 
-        List<FinanceAccountLineVm> Accounts(Func<int, bool> match) => chart
+        List<FinanceAccountLineVm> Accounts(Func<int, bool> match) => [.. chart
             .Where(a => match(a.Number) && (!a.Archived || Balance(a.Number) != 0m))
             .Select(a => new FinanceAccountLineVm(a.Number, a.Name, Balance(a.Number),
                 sources?.GetValueOrDefault(a.Number),
-                a.Number == bankFeedAccount ? bankFeed : null))
-            .ToList();
+                a.Number == bankFeedAccount ? bankFeed : null))];
 
         var receivables = ReceivableGroups
             .Select(g => new FinanceAccountLineVm(
@@ -510,7 +513,7 @@ internal sealed class FinanceOverviewService(
     }
 
     /// <summary>The 20th of the month after the quarter; Q4's 303 has until 30 January.</summary>
-    internal static LocalDate DueDate(string model, int year, int quarter) => quarter == 4
+    private static LocalDate DueDate(string model, int year, int quarter) => quarter == 4
         ? new LocalDate(year + 1, 1, string.Equals(model, "303", StringComparison.Ordinal) ? 30 : 20)
         : new LocalDate(year, quarter * 3 + 1, 20);
 
@@ -532,10 +535,9 @@ internal sealed class FinanceOverviewService(
 
     /// <summary>Sent to the bank, not booked and not withdrawn.</summary>
     internal static IReadOnlyList<FinanceSepaTransferVm> BuildSepaInProgress(
-        IReadOnlyList<SepaPayoutTransferRow> transfers) => transfers
+        IReadOnlyList<SepaPayoutTransferRow> transfers) => [.. transfers
         .Where(t => !t.IsBooked && !t.IsWithdrawn)
-        .Select(t => new FinanceSepaTransferVm(t.UserId, t.FileName, t.GeneratedAt, t.Amount))
-        .ToList();
+        .Select(t => new FinanceSepaTransferVm(t.UserId, t.FileName, t.GeneratedAt, t.Amount))];
 
     /// <summary>Ready to pay uses the same service-derived eligibility as the Creditors page and payout planning. An
     /// open transfer either has a Sabadell line paired to it (its own, or one debiting its whole file), so it can be

@@ -198,7 +198,7 @@ internal static class WordingCheckPrompt
 
     /// <summary>The survey's items in the order respondents meet them; an item's number is its index plus one.</summary>
     internal static IReadOnlyList<QuestionInput> OrderedItems(SurveyEditInput survey) =>
-        survey.Questions.OrderBy(q => q.PageNumber).ThenBy(q => q.Order).ToList();
+        [.. survey.Questions.OrderBy(q => q.PageNumber).ThenBy(q => q.Order)];
 
     internal static string Request(SurveyEditInput survey, SurveyAudienceFacts facts, string reviewerLanguage)
     {
@@ -231,7 +231,7 @@ internal static class WordingCheckPrompt
             var options = q.Options.OrderBy(o => o.Order).Select(o => (JsonNode?)Text(o.Label)).ToArray();
             if (q.Type == SurveyQuestionType.Grid)
             {
-                node["gridRows"] = new JsonArray((q.GridRows ?? []).Select(r => (JsonNode?)Text(r.Label)).ToArray());
+                node["gridRows"] = new JsonArray([.. (q.GridRows ?? []).Select(r => (JsonNode?)Text(r.Label))]);
                 node["gridColumns"] = new JsonArray(options);
                 node["oneAnswerPerRow"] = q.GridSelectionMode == GridSelectionMode.Single;
             }
@@ -322,8 +322,8 @@ internal static class WordingCheckPrompt
                 : "No public link.",
             ["teamsTheRecipientsBelongTo"] = Count(facts.RecipientTeamCount),
             ["anonymity"] = facts.Anonymity,
-            ["whoReadsNamedAnswers"] = facts.WorkGroupCoordinatorsReadAfterClose
-                ? $"{facts.NamedAnswerReaders} people who oversee all surveys (survey admins, system admins, the Board), while the survey is open and after; and the coordinators of the work group it was made for, once it closes."
+            ["whoReadsNamedAnswers"] = facts.WorkGroupReadsAfterClose
+                ? $"{facts.NamedAnswerReaders} people who oversee all surveys (survey admins, system admins, the Board), while the survey is open and after; and every member of the work group it was made for, once it closes."
                 : facts.AuthorReadsAfterClose
                 ? $"{facts.NamedAnswerReaders} people who oversee all surveys (survey admins, system admins, the Board), while the survey is open and after; and the author, once it closes."
                 : $"{facts.NamedAnswerReaders} people who oversee all surveys (survey admins, system admins, the Board), the author among them.",

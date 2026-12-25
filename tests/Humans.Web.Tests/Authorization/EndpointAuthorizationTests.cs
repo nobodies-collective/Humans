@@ -71,6 +71,7 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Google.Controllers.GoogleController"), "SyncResults", "AdminOnly" },
         { SectionType("Humans.Google.Controllers.GoogleController"), "CheckGroupSettings", "AdminOnly" },
         { SectionType("Humans.Google.Controllers.GoogleController"), "GroupSettingsResults", "AdminOnly" },
+        { SectionType("Humans.Consent.Controllers.HoldListController"), null, "AdminOnly" },
         { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), null, "ReviewQueueAccess" },
         { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Clear", "ConsentAdminBoardOrAdmin" },
         { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Flag", "ConsentAdminBoardOrAdmin" },

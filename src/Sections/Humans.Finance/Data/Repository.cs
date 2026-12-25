@@ -13,8 +13,8 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
     public async Task<IReadOnlyList<HoldedCategoryMap>> GetCategoryMapAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.HoldedCategoryMap.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task AddCategoryMapAsync(HoldedCategoryMap row, CancellationToken ct = default) =>
-        await InsertAsync(row, ct);
+    public Task AddCategoryMapAsync(HoldedCategoryMap row, CancellationToken ct = default) =>
+        InsertAsync(row, ct);
 
     public async Task<IReadOnlyList<HoldedManagedAccount>> GetManagedAccountsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.HoldedManagedAccounts.AsNoTracking().ToListAsync(ct), ct);
@@ -38,9 +38,9 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<HoldedCreditorContact?> GetCreditorContactByUserAsync(
+    public Task<HoldedCreditorContact?> GetCreditorContactByUserAsync(
         Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.HoldedCreditorContacts.AsNoTracking()
+        RunAsync(ctx => ctx.HoldedCreditorContacts.AsNoTracking()
             .FirstOrDefaultAsync(c => c.UserId == userId, ct), ct);
 
     public async Task<IReadOnlyList<HoldedCreditorContact>> GetCreditorContactsAsync(CancellationToken ct = default) =>
@@ -71,7 +71,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_holded_creditor_contacts_UserId"
+            ConstraintName: "IX_holded_creditor_contacts_UserId",
         })
         {
             // Another run bound this member after the existence check above.
@@ -92,7 +92,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_holded_creditor_contacts_UserId"
+            ConstraintName: "IX_holded_creditor_contacts_UserId",
         })
         {
             // The member is already bound; the existing binding is untouched.
@@ -118,7 +118,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_holded_creditor_contacts_UserId"
+            ConstraintName: "IX_holded_creditor_contacts_UserId",
         })
         {
             // The target was bound after the check above; its binding stands.
@@ -173,9 +173,9 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
                                    t.WithdrawnAt, t.WithdrawnByUserId))
             .ToListAsync(ct), ct);
 
-    public async Task<SepaPayoutTransfer?> GetSepaTransferAsync(
+    public Task<SepaPayoutTransfer?> GetSepaTransferAsync(
         Guid transferId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.SepaPayoutTransfers.AsNoTracking()
+        RunAsync(ctx => ctx.SepaPayoutTransfers.AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == transferId, ct), ct);
 
     public async Task SaveSepaTransferBookingAsync(
@@ -289,7 +289,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "PK_finance_pleo_booking_claims"
+            ConstraintName: "PK_finance_pleo_booking_claims",
         })
         {
             return false;
@@ -305,7 +305,51 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
     public async Task<IReadOnlyList<PleoReceiptUpload>> GetPleoReceiptUploadsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.PleoReceiptUploads.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task AddPleoReceiptUploadAsync(PleoReceiptUpload row, CancellationToken ct = default) =>
-        await InsertAsync(row, ct);
+    public Task AddPleoReceiptUploadAsync(PleoReceiptUpload row, CancellationToken ct = default) =>
+        InsertAsync(row, ct);
+
+    public async Task<IReadOnlyList<ManualTodoItem>> GetOpenManualTodoItemsAsync(CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.ManualTodoItems.AsNoTracking()
+            .Where(i => i.DoneAt == null)
+            .ToListAsync(ct), ct);
+
+    public Task AddManualTodoItemAsync(ManualTodoItem row, CancellationToken ct = default) =>
+        InsertAsync(row, ct);
+
+    public async Task<bool> MarkManualTodoItemDoneAsync(Guid id, Instant doneAt, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var existing = await ctx.ManualTodoItems.FirstOrDefaultAsync(i => i.Id == id, ct);
+        if (existing is null || existing.DoneAt is not null) return false;
+
+        existing.DoneAt = doneAt;
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<IReadOnlyList<DailyAccountDifference>> GetDailyAccountDifferencesAsync(
+        int year, CancellationToken ct = default)
+    {
+        var from = new LocalDate(year, 1, 1);
+        var to = from.PlusYears(1);
+        return await RunAsync(ctx => ctx.DailyAccountDifferences.AsNoTracking()
+            .Where(d => d.Date >= from && d.Date < to)
+            .ToListAsync(ct), ct);
+    }
+
+    public async Task UpsertDailyAccountDifferenceAsync(DailyAccountDifference row, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        if (await ctx.DailyAccountDifferences.FirstOrDefaultAsync(d => d.Date == row.Date, ct) is { } existing)
+        {
+            existing.Difference = row.Difference;
+            existing.RecordedAt = row.RecordedAt;
+        }
+        else
+        {
+            ctx.DailyAccountDifferences.Add(row);
+        }
+        await ctx.SaveChangesAsync(ct);
+    }
 }
 

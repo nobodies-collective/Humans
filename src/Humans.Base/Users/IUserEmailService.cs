@@ -123,7 +123,7 @@ public interface IUserEmailService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The verified primary row, else <c>User.Email</c>; users with neither are absent. Keyed by the requested id,
+    /// The first verified row, primary first; users with none are absent. Keyed by the requested id,
     /// with the resolved human's address: a merged-away id gets the survivor's.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, string>> GetNotificationTargetEmailsAsync(
@@ -228,7 +228,7 @@ public enum ReconcileOutcome
 /// <summary>Informational: the service writes the audit rows itself.</summary>
 /// <param name="Outcome">What happened.</param>
 /// <param name="PreviousEmail">The tagged row's old address, for EmailRewritten or TagMoved; null otherwise.</param>
-/// <param name="AffectedRowId">The signing user's row now carrying the tag; null for CrossUserBlocked.</param>
+/// <param name="AffectedRowId">The signing user's tagged or pending row; null for CrossUserBlocked.</param>
 /// <param name="BlockingUserId">The other account, for CrossUserBlocked.</param>
 /// <param name="BlockingRowId">Its confirmed row.</param>
 /// <param name="BlockingEmail">The address on that row.</param>

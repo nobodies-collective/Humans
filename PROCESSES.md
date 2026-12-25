@@ -143,6 +143,16 @@ follow docs/maintenance/freshness-sweep/README.md with --full
 /cleanup-memory report-only
 ```
 
+## Docs: section docs trim
+
+**When:** Run by the [maintenance dispatcher](docs/maintenance/dispatcher.md) on Sundays, or on demand.
+
+**What it does:** Cuts history, repeats and run-on text from the section docs that changed since the last pass, names the PRs that grew them, and opens one PR. Procedure: [`docs/maintenance/section-docs.md`](docs/maintenance/section-docs.md).
+
+```
+follow docs/maintenance/section-docs.md
+```
+
 ## Tests: `/trim-tests`
 
 **When:** A test file or section carries LLM-generated test bloat.
@@ -172,18 +182,6 @@ follow docs/maintenance/flaky-tests.md
 
 ```
 /redraw-logo Claude Opus 5.5 high
-```
-
-## Triage: `/triage`
-
-**When:** Regularly, to work user-reported problems. The logs phase also runs daily against production, started by the [maintenance dispatcher](docs/maintenance/dispatcher.md): [`docs/maintenance/prod-triage.md`](docs/maintenance/prod-triage.md).
-
-**What it does:** Five phases: application logs, closing already-shipped GitHub issues, pending feedback, the in-app Issues backlog, and agent conversations whose refusals reveal FAQ gaps.
-
-```
-/triage          # all phases
-/triage logs
-/triage issues
 ```
 
 ## Other Tools

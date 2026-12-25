@@ -5,7 +5,6 @@ using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Base.Helpers;
 using Humans.Camps.Contracts;
-using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Contracts;
@@ -43,25 +42,25 @@ public sealed class StoreCampsToolTests
     {
         var clock = new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0));
         var settings = Substitute.For<ISettingsService>();
-        var burn = BurnFixtures.Burn(year: 2026);
+        var burn = StoreTestEvents.Active;
         settings.GetActiveEventSettings().Returns(burn);
-        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn]);
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn, StoreTestEvents.LastYear]);
         var camps = Substitute.For<ICampService>();
-        camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        camps.GetCampsForEventAsync(burn.Id, Arg.Any<CancellationToken>())
             .Returns([Camp(AlphaSeason, "alpha"), Camp(BetaSeason, "Beta")]);
         var teams = Substitute.For<ITeamService>();
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
 
         Product[] products =
         [
-            new() { Id = IceId, Year = 2026, Name = "Ice", UnitPriceEur = 10m, VatRatePercent = 21m, HoldedRevenueAccountNum = 75900002 },
-            new() { Id = PalletId, Year = 2026, Name = "Pallet", UnitPriceEur = 10m, VatRatePercent = 21m, DepositAmountEur = 5m, HoldedRevenueAccountNum = 75900003 },
+            new() { Id = IceId, EventSettingsId = StoreTestEvents.Active.Id, Name = "Ice", UnitPriceEur = 10m, VatRatePercent = 21m, HoldedRevenueAccountNum = 75900002 },
+            new() { Id = PalletId, EventSettingsId = StoreTestEvents.Active.Id, Name = "Pallet", UnitPriceEur = 10m, VatRatePercent = 21m, DepositAmountEur = 5m, HoldedRevenueAccountNum = 75900003 },
         ];
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(products);
+        _repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns(products);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(products);
         _repo.GetInvoicesForOrdersAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
         _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new StoreSettings { SimplifiedInvoiceThresholdEur = 100m });
-        _repo.GetOrdersForYearAsync(2026, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_orders);
+        _repo.GetOrdersForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns(_orders);
 
         var caller = TestStoreCaller.Create(_signedIn);
         var events = new StoreEvents(settings, clock);
@@ -71,10 +70,7 @@ public sealed class StoreCampsToolTests
             Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), clock, settings, Substitute.For<IStripeService>(),
             new CatalogService(_repo, audit, clock, Substitute.For<IHoldedService>(), events, caller, NullLogger<CatalogService>.Instance),
             events, caller, NullLogger<Service>.Instance);
-        var invoices = new InvoiceService(
-            _repo, audit, clock, Substitute.For<IHoldedService>(), Substitute.For<IHoldedWrite>(), Substitute.For<IStripeService>(),
-            Substitute.For<IFinanceService>(), service, caller, NullLogger<InvoiceService>.Instance);
-        _tool = new StoreCampsTool(invoices, service, FixedOrgTimeZone.Madrid);
+        _tool = new StoreCampsTool(service, FixedOrgTimeZone.Madrid);
     }
 
     /// <summary>An Open camp order of <paramref name="qty"/> ice at EUR 12.10 each, identified unless told not to.</summary>
@@ -85,7 +81,7 @@ public sealed class StoreCampsToolTests
         {
             Id = id,
             CampSeasonId = season,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             CounterpartyName = "Camp SL",
             CounterpartyAddress = "Calle 1",
@@ -115,8 +111,8 @@ public sealed class StoreCampsToolTests
     private static StoreCampRow RowOf(StoreCampList list, Order order) => list.Camps.Single(r => r.Order == order.Id);
 
     [HumansFact]
-    public void Tool_AnyCaller_NeedsStoreManage() =>
-        typeof(StoreCampsTool).GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(StorePolicies.Manage);
+    public void Tool_AnyCaller_NeedsStoreRead() =>
+        typeof(StoreCampsTool).GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(StorePolicies.Read);
 
     [HumansFact]
     public async Task List_SettledIdentifiedOrder_IsReady()
@@ -188,7 +184,7 @@ public sealed class StoreCampsToolTests
         {
             Id = id,
             CampSeasonId = AlphaSeason,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             Lines = { new OrderLine { Id = Guid.NewGuid(), OrderId = id, ProductId = PalletId, Qty = 2, UnitPriceSnapshot = 10m, VatRateSnapshot = 21m, DepositAmountSnapshot = 5m } },
         };
@@ -279,9 +275,10 @@ public sealed class StoreCampsToolTests
             Seasons:
             [
                 new CampSeasonInfo(
-                    seasonId, campId, 2026, null, name, string.Empty, string.Empty, [],
+                    seasonId, campId, null, name, string.Empty, string.Empty, [],
                     CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                     0, null, null, null, 0, null, null)
+                { EventSettingsId = StoreTestEvents.Active.Id },
             ]);
     }
 }

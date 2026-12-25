@@ -1,3 +1,4 @@
+using Humans.Base.Constants;
 using Humans.Email.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -45,8 +46,8 @@ public class MailerLiteAdminControllerAudienceSyncTests
 
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(MailerLiteAdminController.Index));
-        ctrl.TempData["Banner"].Should().NotBeNull();
-        ctrl.TempData["Banner"]!.ToString().Should().Contain("Ticket holders without a shift");
+        ctrl.TempData[TempDataKeys.SuccessMessage].Should().NotBeNull();
+        ctrl.TempData[TempDataKeys.SuccessMessage]!.ToString().Should().Contain("Ticket holders without a shift");
     }
 
     [HumansFact]
@@ -74,7 +75,7 @@ public class MailerLiteAdminControllerAudienceSyncTests
         var result = await ctrl.SyncAudience("bad-audience");
 
         result.Should().BeOfType<RedirectToActionResult>();
-        ctrl.TempData["Banner"]!.ToString().Should().Contain("sync failed");
+        ctrl.TempData[TempDataKeys.ErrorMessage]!.ToString().Should().Contain("sync failed");
     }
 
     [HumansFact]
@@ -91,7 +92,7 @@ public class MailerLiteAdminControllerAudienceSyncTests
         var result = await controller.SyncAll();
 
         result.Should().BeOfType<RedirectToActionResult>();
-        controller.TempData["Banner"].Should().Be(
+        controller.TempData[TempDataKeys.ErrorMessage].Should().Be(
             "Push All: 2/3 audiences synced — 6 created, 8 newly assigned, 10 unassigned, 12 errors. 1 audience(s) failed — see logs.");
     }
 
@@ -104,7 +105,7 @@ public class MailerLiteAdminControllerAudienceSyncTests
 
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
                 ],
                 "test")),
         };

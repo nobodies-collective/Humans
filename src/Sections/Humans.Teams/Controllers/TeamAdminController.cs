@@ -264,251 +264,6 @@ internal sealed class TeamAdminController(
         return Json(filtered);
     }
 
-    [HttpGet("Roles")]
-    public async Task<IActionResult> Roles(string slug)
-    {
-        var (teamError, _, team) = await ResolveTeamManagementAsync(slug);
-        if (teamError is not null)
-        {
-            return teamError;
-        }
-
-        var definitions = await _teamService.GetRoleDefinitionsAsync(team.Id);
-        if (definitions.Count == 0)
-            return Redirect($"/Roles/{TeamOwner.Kind}/{team.Slug}");
-        var members = team.Members
-            .OrderBy(m => m.Role)
-            .ThenBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var memberUserIds = members.Select(m => m.UserId);
-        var memberInfos = await _userService.GetUserInfosAsync(memberUserIds);
-
-        var canToggleManagement = (await AuthorizationService.AuthorizeAsync(User, TeamsPolicies.Manage)).Succeeded;
-
-        var memberOptions = members
-            .Select(m => new TeamMemberDropdownItem
-            {
-                UserId = m.UserId,
-                BurnerName = memberInfos.TryGetValue(m.UserId, out var info) ? info.BurnerName : string.Empty
-            })
-            .OrderBy(o => o.BurnerName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var viewModel = new RoleManagementViewModel
-        {
-            TeamId = team.Id,
-            TeamName = team.Name,
-            Slug = team.Slug,
-            IsSystemTeam = team.IsSystemTeam,
-            IsChildTeam = team.ParentTeamId.HasValue,
-            CanManage = true,
-            CanToggleManagement = canToggleManagement,
-            RoleDefinitions = definitions.Select(d => TeamRoleDefinitionViewModel.FromSnapshot(d)).ToList(),
-            MemberOptions = memberOptions
-        };
-
-        return View(viewModel);
-    }
-
-    private static List<SlotPriority>? ParseRolePriorities(IEnumerable<string> values)
-    {
-        var priorities = new List<SlotPriority>();
-        foreach (var value in values)
-        {
-            if (!Enum.TryParse<SlotPriority>(value, ignoreCase: true, out var priority))
-                return null;
-            priorities.Add(priority);
-        }
-        return priorities;
-    }
-
-    [HttpPost("Roles/Create")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateRole(string slug, CreateRoleDefinitionModel model)
-    {
-        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
-        if (teamError is not null)
-        {
-            return teamError;
-        }
-
-        if (!ModelState.IsValid)
-        {
-            logger.LogWarning("Rejected malformed role creation for team {TeamId} by user {UserId}", team.Id, userId);
-            return BadRequest(ModelState);
-        }
-
-        var priorities = ParseRolePriorities(model.Priorities);
-        var result = priorities is null
-            ? new TeamRoleDefinitionMutationResult(Refusal: "Each slot priority must be a defined priority value")
-            : await _teamService.CreateRoleDefinitionAsync(
-                team.Id, model.Name, model.Description, model.SlotCount,
-                priorities, model.SortOrder, model.Period, model.IsPublic,
-                model.EstimatedHours);
-
-        if (result.Refusal is { } refusal)
-        {
-            logger.LogWarning("Role creation refused for team {TeamId} by user {UserId}: {Reason}", team.Id, userId, refusal);
-            SetError(refusal);
-        }
-        else
-        {
-            SetSuccess($"Role '{model.Name}' created.");
-        }
-
-        return RedirectToAction(nameof(Roles), new { slug });
-    }
-
-    [HttpPost("Roles/{roleId}/Edit")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EditRole(string slug, Guid roleId, EditRoleDefinitionModel model)
-    {
-        var isAjax = Request.Headers.XRequestedWith == "XMLHttpRequest";
-
-        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
-        if (teamError is not null)
-        {
-            return isAjax ? Unauthorized() : teamError;
-        }
-
-        if (!ModelState.IsValid)
-        {
-            logger.LogWarning("Rejected malformed role update for team {TeamId} by user {UserId}", team.Id, userId);
-            return BadRequest(ModelState);
-        }
-
-        bool? managementChange = (await AuthorizationService.AuthorizeAsync(User, TeamsPolicies.Manage)).Succeeded
-            ? model.IsManagement : null;
-        var priorities = ParseRolePriorities(model.Priorities);
-        var result = priorities is null
-            ? new TeamRoleDefinitionMutationResult(Refusal: "Each slot priority must be a defined priority value")
-            : await _teamService.UpdateRoleDefinitionAsync(
-                roleId, model.Name, model.Description, model.SlotCount,
-                priorities, model.SortOrder, managementChange, model.Period,
-                model.IsPublic, model.EstimatedHours);
-
-        if (result.Refusal is { } refusal)
-        {
-            logger.LogWarning("Role update refused for role {RoleId} in team {TeamId} by user {UserId}: {Reason}",
-                roleId, team.Id, userId, refusal);
-            if (isAjax)
-                return Json(new { success = false, message = refusal });
-
-            SetError(refusal);
-        }
-        else
-        {
-            if (isAjax)
-                return Json(new { success = true, message = $"Role '{model.Name}' updated." });
-
-            SetSuccess($"Role '{model.Name}' updated.");
-        }
-        return RedirectToAction(nameof(Roles), new { slug });
-    }
-
-    [HttpPost("Roles/{roleId}/Delete")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteRole(string slug, Guid roleId)
-    {
-        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
-        if (teamError is not null)
-        {
-            return teamError;
-        }
-
-        var result = await _teamService.DeleteRoleDefinitionAsync(roleId);
-        if (result.Refusal is { } refusal)
-        {
-            logger.LogWarning("Role deletion refused for role {RoleId} in team {TeamId} by user {UserId}: {Reason}",
-                roleId, team.Id, userId, refusal);
-            SetError(refusal);
-        }
-        else
-        {
-            SetSuccess("Role deleted.");
-        }
-
-        return RedirectToAction(nameof(Roles), new { slug });
-    }
-
-    [HttpPost("Roles/{roleId}/ToggleManagement")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleManagement(string slug, Guid roleId)
-    {
-        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
-        if (teamError is not null)
-        {
-            return teamError;
-        }
-
-        if (!(await AuthorizationService.AuthorizeAsync(User, TeamsPolicies.Manage)).Succeeded)
-        {
-            return Forbid();
-        }
-
-        var result = await _teamService.ToggleRoleIsManagementAsync(roleId);
-        if (result.Refusal is { } refusal)
-        {
-            logger.LogWarning("Management-role toggle refused for role {RoleId} in team {TeamId} by user {UserId}: {Reason}",
-                roleId, team.Id, userId, refusal);
-            SetError(refusal);
-        }
-        else
-        {
-            var role = result.Definition!;
-            SetSuccess(role.IsManagement
-                ? $"'{role.Name}' is now the management role. Members assigned to it will become Coordinators."
-                : $"'{role.Name}' is no longer the management role.");
-        }
-
-        return RedirectToAction(nameof(Roles), new { slug });
-    }
-
-    [HttpPost("Roles/{roleId}/Assign")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AssignRole(string slug, Guid roleId, AssignRoleModel model)
-    {
-        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
-        if (teamError is not null)
-        {
-            return teamError;
-        }
-
-        var result = await _teamService.AssignToRoleAsync(roleId, model.UserId);
-        if (result.Refusal is { } refusal)
-        {
-            logger.LogWarning("Role assignment refused for member {MemberUserId}, role {RoleId}, team {TeamId} by user {UserId}: {Reason}", model.UserId, roleId, team.Id, userId, refusal);
-            SetError(refusal);
-        }
-        else
-            SetSuccess("Member assigned to role.");
-
-        return RedirectToAction(nameof(Roles), new { slug });
-    }
-
-    [HttpPost("Roles/{roleId}/Unassign/{memberId}")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UnassignRole(string slug, Guid roleId, Guid memberId)
-    {
-        var (teamError, userId, team) = await ResolveTeamManagementAsync(slug);
-        if (teamError is not null)
-        {
-            return teamError;
-        }
-
-        var result = await _teamService.UnassignFromRoleAsync(roleId, memberId);
-        if (result.Refusal is { } refusal)
-        {
-            logger.LogWarning("Role unassignment refused for member {MemberId}, role {RoleId}, team {TeamId} by user {UserId}: {Reason}", memberId, roleId, team.Id, userId, refusal);
-            SetError(refusal);
-        }
-        else
-            SetSuccess("Member unassigned from role.");
-
-        return RedirectToAction(nameof(Roles), new { slug });
-    }
-
     [HttpGet("EditPage")]
     public async Task<IActionResult> EditPage(string slug)
     {
@@ -531,7 +286,8 @@ internal sealed class TeamAdminController(
             ShowCoordinatorsOnPublicPage = team.ShowCoordinatorsOnPublicPage,
             CanBePublic = team.CanBePublic,
             PageContent = team.PageContent,
-            CallsToAction = ctas
+            CallsToAction = ctas,
+            Images = await _teamService.GetPageImagesAsync(team.Id),
         };
 
         return View(viewModel);
@@ -555,9 +311,7 @@ internal sealed class TeamAdminController(
         var result = await _teamService.UpdateTeamPageContentAsync(
             team.Id,
             model.PageContent,
-            model.CallsToAction
-                .Select(c => new TeamPageCallToActionInput(c.Text, c.Url, c.Style))
-                .ToList(),
+            [.. model.CallsToAction.Select(c => new TeamPageCallToActionInput(c.Text, c.Url, c.Style))],
             model.IsPublicPage,
             model.ShowCoordinatorsOnPublicPage);
 
@@ -571,6 +325,36 @@ internal sealed class TeamAdminController(
         await PopulateEditTeamPageModelAsync(model, team);
         return View(model);
     }
+
+    // Called by the editor's script, so text typed but not yet saved survives: the updated list, or 400 with the reason.
+    [HttpPost("PageImages/Add")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(11 * 1024 * 1024)] // One 10 MB image plus multipart overhead; service enforces the image cap.
+    public async Task<IActionResult> AddPageImage(string slug, IFormFile file)
+    {
+        var (teamError, _, team) = await ResolveTeamManagementAsync(slug);
+        if (teamError is not null)
+            return teamError;
+
+        await using var content = file.OpenReadStream();
+        var result = await _teamService.AddPageImageAsync(team.Id, content, file.FileName, file.Length);
+        return result.ErrorMessage is { } reason ? BadRequest(reason) : await PageImagesAsync(team.Id);
+    }
+
+    [HttpPost("PageImages/Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeletePageImage(string slug, string fileName)
+    {
+        var (teamError, _, team) = await ResolveTeamManagementAsync(slug);
+        if (teamError is not null)
+            return teamError;
+
+        var result = await _teamService.DeletePageImageAsync(team.Id, fileName);
+        return result.Succeeded ? await PageImagesAsync(team.Id) : BadRequest(result.ErrorMessage);
+    }
+
+    private async Task<IActionResult> PageImagesAsync(Guid teamId) =>
+        PartialView("_PageImages", await _teamService.GetPageImagesAsync(teamId));
 
     [HttpGet("EarlyEntry")]
     public async Task<IActionResult> EarlyEntry(string slug)
@@ -740,8 +524,8 @@ internal sealed class TeamAdminController(
             Slug = team.Slug,
             TeamName = team.Name,
             Grants = rows,
-            Events = events.Where(e => e.Status != EventSettingsStatus.Deleted)
-                .OrderByDescending(e => e.GateOpeningDate).ThenBy(e => e.EventName, StringComparer.OrdinalIgnoreCase).ToList(),
+            Events = [.. events.Where(e => e.Status != EventSettingsStatus.Deleted)
+                .OrderByDescending(e => e.GateOpeningDate).ThenBy(e => e.EventName, StringComparer.OrdinalIgnoreCase)],
             ActiveEventSettingsId = activeEvent?.Id,
         };
     }
@@ -765,56 +549,12 @@ internal sealed class TeamAdminController(
         ];
     }
 
-    [HttpGet("Roles/SearchMembers")]
-    public async Task<IActionResult> SearchMembersForRole(string slug, string q)
-    {
-        var (teamError, _, team) = await ResolveTeamManagementAsync(slug);
-        if (teamError is not null)
-        {
-            return teamError;
-        }
-
-        if (!q.HasSearchTerm())
-        {
-            return Json(Array.Empty<RoleAssignmentSearchResult>());
-        }
-
-        var teamMembers = team.Members;
-        var teamMemberUserIds = teamMembers
-            .Select(m => m.UserId)
-            .ToHashSet();
-
-        // Name-only (team admins aren't global admins); uncapped, folded and relevance-ranked.
-        var allResults = await _userService.SearchUsersAsync(
-            q, PersonSearchFields.Name, limit: int.MaxValue);
-        var nameMatchIds = allResults.Select(r => r.UserId).ToHashSet();
-
-        // Team members first, matched by folded name (profiled members), by DisplayName (legacy members without a
-        // searchable profile), or by email: admins may know their own members' emails, which the global name-only
-        // search won't surface for privacy.
-        var matchingTeamMembers = teamMembers
-            .Where(m => nameMatchIds.Contains(m.UserId) ||
-                        m.DisplayName.ContainsOrdinalIgnoreCase(q) ||
-                        (m.Email?.ContainsOrdinalIgnoreCase(q) ?? false))
-            .OrderBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .Select(m => new RoleAssignmentSearchResult(m.UserId, m.DisplayName, m.Email ?? "", true))
-            .ToList();
-
-        var nonMembers = allResults
-            .Where(r => !teamMemberUserIds.Contains(r.UserId))
-            .OrderByRelevance()
-            .Select(r => new RoleAssignmentSearchResult(r.UserId, r.BurnerName, "", false))
-            .ToList();
-
-        var combined = matchingTeamMembers.Concat(nonMembers).ToList();
-        return Json(combined);
-    }
-
     private async Task PopulateEditTeamPageModelAsync(EditTeamPageViewModel model, TeamInfo team)
     {
         model.Slug = team.Slug;
         model.TeamName = await GetTeamDisplayNameAsync(team);
         model.CanBePublic = team.CanBePublic;
+        model.Images = await _teamService.GetPageImagesAsync(team.Id);
     }
 
     private async Task<string> GetTeamDisplayNameAsync(TeamInfo team)

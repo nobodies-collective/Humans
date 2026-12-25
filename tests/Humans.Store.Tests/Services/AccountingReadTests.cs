@@ -1,6 +1,9 @@
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using AwesomeAssertions;
+using Humans.Base.Constants;
 using Humans.Base.Enums;
+using Humans.Base.Helpers;
 using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Contracts;
@@ -11,6 +14,7 @@ using Humans.Teams.Contracts;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using Xunit;
 
 namespace Humans.Store.Tests.Services;
 
@@ -45,10 +49,9 @@ public class AccountingReadTests
             new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), Substitute.For<Humans.Holded.Contracts.IHoldedService>(), new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), TestStoreCaller.Create(Caller), Microsoft.Extensions.Logging.Abstractions.NullLogger<CatalogService>.Instance),
             new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), TestStoreCaller.Create(Caller), Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
-        var burn = BurnFixtures.Burn(year: 2026);
+        var burn = StoreTestEvents.Active;
         _settings.GetActiveEventSettings().Returns(burn);
-        _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn]);
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([MakeCampInfo(SeasonId, "Camp Alpha")]);
+        _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn, StoreTestEvents.LastYear]);
         _camps.GetCampsForEventAsync(burn.Id, Arg.Any<CancellationToken>()).Returns([MakeCampInfo(SeasonId, "Camp Alpha")]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo> { [DeptId] = MakeTeam(DeptId, "Ice Crew") });
@@ -57,7 +60,7 @@ public class AccountingReadTests
         var ice = new Product
         {
             Id = IceId,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             Name = "Ice",
             Description = "x",
             UnitPriceEur = 4m,
@@ -70,7 +73,7 @@ public class AccountingReadTests
         var pallet = new Product
         {
             Id = PalletId,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             Name = "Pallet",
             Description = "x",
             UnitPriceEur = 10m,
@@ -79,18 +82,19 @@ public class AccountingReadTests
             OrderableUntil = new LocalDate(2026, 12, 31),
             IsActive = true,
         };
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([ice, pallet]);
+        _repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns([ice, pallet]);
         _repo.GetAllProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>()).Returns([ice, pallet]);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([ice, pallet]);
         _repo.GetInvoicesForOrdersAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([]);
+        _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new StoreSettings());
 
         var campOrder = new Order
         {
             Id = CampOrderId,
             CampSeasonId = SeasonId,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             CounterpartyName = "Alpha SL",
             CounterpartyVatId = "B12345678",
@@ -116,7 +120,7 @@ public class AccountingReadTests
         {
             Id = TeamOrderId,
             TeamId = DeptId,
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             Lines = { new OrderLine { Id = Guid.NewGuid(), OrderId = TeamOrderId, ProductId = IceId, Qty = 5, UnitPriceSnapshot = 3m, VatRateSnapshot = 10m } },
         };
@@ -124,8 +128,8 @@ public class AccountingReadTests
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(DeptId)), Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>())
             .Returns([teamOrder]);
 
-        // The export selects by persisted Year, not through the counterparty.
-        _repo.GetOrdersForYearAsync(2026, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        // The export selects by the order's event, not through the counterparty.
+        _repo.GetOrdersForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>())
             .Returns([campOrder, teamOrder]);
     }
 
@@ -226,18 +230,18 @@ public class AccountingReadTests
     public async Task OrderLines_DeletedCamp_StillExported()
     {
         // The camp is gone (seasons cascade; Store keeps the bare CampSeasonId), so it is
-        // absent from GetCampsForYearAsync — the order must still appear, unlabeled.
+        // absent from GetCampsForEventAsync — the order must still appear, unlabeled.
         var orphanId = Guid.NewGuid();
         var orphan = new Order
         {
             Id = orphanId,
             CampSeasonId = Guid.NewGuid(),
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             Lines = { new OrderLine { Id = Guid.NewGuid(), OrderId = orphanId, ProductId = IceId, Qty = 1, UnitPriceSnapshot = 3m, VatRateSnapshot = 10m } },
             Payments = { new Payment { Id = Guid.NewGuid(), OrderId = orphanId, AmountEur = 4.40m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_orphan" } },
         };
-        _repo.GetOrdersForYearAsync(2026, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _repo.GetOrdersForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>())
             .Returns([orphan]);
 
         var line = (await _reader.GetOrderLinesAsync(2026)).Single();
@@ -253,9 +257,9 @@ public class AccountingReadTests
     [HumansFact]
     public async Task Read_EmptyYear_ReturnsNoRows()
     {
-        _camps.GetCampsForYearAsync(2025, Arg.Any<CancellationToken>()).Returns([]);
-        _repo.GetAllProductsForYearAsync(2025, Arg.Any<CancellationToken>()).Returns([]);
-        _repo.GetOrdersForYearAsync(2025, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 0), Arg.Any<CancellationToken>())
+            .Returns([]);
+        _repo.GetOrdersForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 0), Arg.Any<CancellationToken>())
             .Returns([]);
 
         (await _reader.GetOrderLinesAsync(2025)).Should().BeEmpty();
@@ -296,6 +300,54 @@ public class AccountingReadTests
             Arg.Is<string>(d => d.Contains("5 entries")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
+    [HumansFact]
+    public async Task CampInvoicing_CampOrder_PublishesInternalRead()
+    {
+        var reader = _reader.As(Caller, Guid.NewGuid());
+
+        var internalRow = (await reader.GetCampInvoicingAsync(2026)).Single();
+        var published = (await ((IStoreAccountingRead)reader).GetCampInvoicingAsync(2026)).Single();
+
+        published.Should().Be(new AccountingCampInvoicingDto(
+            2026, CampOrderId, "Camp Alpha", OrderState.Open, internalRow.Total, internalRow.Balance,
+            internalRow.Refusal, internalRow.CreatedAt));
+        published.BalanceEur.Should().Be(7.40m, "the camp still owes: positive");
+    }
+
+    [HumansFact]
+    public async Task CampInvoicing_IbanInCampName_IsMasked()
+    {
+        const string iban = "ES9121000418450200051332";
+        _camps.GetCampsForEventAsync(StoreTestEvents.Active.Id, Arg.Any<CancellationToken>()).Returns([MakeCampInfo(SeasonId, $"Camp {iban}")]);
+
+        var row = (await ((IStoreAccountingRead)_reader.As(Caller, Guid.NewGuid())).GetCampInvoicingAsync(2026)).Single();
+
+        row.CampName.Should().Be(IbanFormatter.MaskAllIn($"Camp {iban}")).And.NotContain(iban);
+    }
+
+    [HumansFact]
+    public async Task CampInvoicing_NotStoreAdmin_IsDenied()
+    {
+        var act = () => ((IStoreAccountingRead)_reader.As(Caller, null)).GetCampInvoicingAsync(2026);
+
+        await act.Should().ThrowAsync<Humans.Base.Authorization.AccessDeniedException>();
+    }
+
+    [HumansTheory]
+    [InlineData(RoleNames.Board, true)]
+    [InlineData(TeamsRoles.TeamsAdmin, false)]
+    public async Task RequireReader_Role_DecidesAccess(string role, bool allowed)
+    {
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.HasActiveRoleAsync(Arg.Any<Guid>(), role, Arg.Any<CancellationToken>()).Returns(true);
+        var caller = new FakeCurrentUserContext().AsUser(Guid.NewGuid());
+
+        var act = () => TestStoreCaller.Create(caller, roles).RequireReaderAsync();
+
+        if (allowed) await act.Should().NotThrowAsync();
+        else await act.Should().ThrowAsync<Humans.Base.Authorization.AccessDeniedException>();
+    }
+
     private static CampInfo MakeCampInfo(Guid seasonId, string name)
     {
         var campId = Guid.NewGuid();
@@ -304,9 +356,10 @@ public class AccountingReadTests
             Seasons:
             [
                 new CampSeasonInfo(
-                    seasonId, campId, 2026, null, name, string.Empty, string.Empty, [],
+                    seasonId, campId, null, name, string.Empty, string.Empty, [],
                     CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                     0, null, null, null, 0, null, null)
+                { EventSettingsId = StoreTestEvents.Active.Id },
             ]);
     }
 

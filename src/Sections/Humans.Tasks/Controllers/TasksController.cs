@@ -45,7 +45,7 @@ internal sealed class TasksController(
 
         var all = await tasks.GetTasksAsync();
         var open = tasks.Listed(all)
-            .Where(t => !t.IsFinished && t.OpenSlots > 0)
+            .Where(t => t.IsOpen)
             .ToList();
         var teamChoices = TeamsOf(open);
         var statuses = TaskRowFilter.StatusChoices(withFinished: false);
@@ -88,7 +88,7 @@ internal sealed class TasksController(
     public async Task<IActionResult> Team(string slug, [FromQuery] TaskListFilter filter)
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
-        if (await FindTeamAsync(slug) is not { } team) return NotFound();
+        if (await tasks.FindTeamAsync(slug) is not { } team) return NotFound();
 
         var all = await tasks.GetTasksAsync();
         if (!access.CanSeeTeam(team.Id, team.IsHidden, all.Where(t => t.Owner.Id == team.Id))) return NotFound();
@@ -111,7 +111,7 @@ internal sealed class TasksController(
     public async Task<IActionResult> Add(string slug, TaskForm form)
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
-        if (await FindTeamAsync(slug) is not { } team) return NotFound();
+        if (await tasks.FindTeamAsync(slug) is not { } team) return NotFound();
         if (form.TeamId != team.Id) return Forbid();
 
         var result = ModelState.IsValid ? await tasks.CreateAsync(form.ToInput()) : Unreadable();
@@ -163,50 +163,50 @@ internal sealed class TasksController(
 
     [HttpPost("{id:guid}/Assign")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Assign(Guid id, Guid userId) =>
-        await ChangeAsync(id, () => tasks.AssignAsync(id, userId), _ => "Tasks_Assigned");
+    public Task<IActionResult> Assign(Guid id, Guid userId) =>
+        ChangeAsync(id, () => tasks.AssignAsync(id, userId), _ => "Tasks_Assigned");
 
     [HttpPost("{id:guid}/Unassign")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Unassign(Guid id, Guid userId) =>
-        await ChangeAsync(id, () => tasks.UnassignAsync(id, userId), _ => "Tasks_Unassigned");
+    public Task<IActionResult> Unassign(Guid id, Guid userId) =>
+        ChangeAsync(id, () => tasks.UnassignAsync(id, userId), _ => "Tasks_Unassigned");
 
     [HttpPost("{id:guid}/Waits/Add")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddDependency(Guid id, Guid dependsOn) =>
-        await ChangeAsync(id, () => tasks.AddDependencyAsync(id, dependsOn), _ => "Tasks_DependencyAdded");
+    public Task<IActionResult> AddDependency(Guid id, Guid dependsOn) =>
+        ChangeAsync(id, () => tasks.AddDependencyAsync(id, dependsOn), _ => "Tasks_DependencyAdded");
 
     [HttpPost("{id:guid}/Waits/Remove")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RemoveDependency(Guid id, Guid dependsOn) =>
-        await ChangeAsync(id, () => tasks.RemoveDependencyAsync(id, dependsOn), _ => "Tasks_DependencyRemoved");
+    public Task<IActionResult> RemoveDependency(Guid id, Guid dependsOn) =>
+        ChangeAsync(id, () => tasks.RemoveDependencyAsync(id, dependsOn), _ => "Tasks_DependencyRemoved");
 
     // The service refuses a full, finished or already-held task in words, which a stale page needs more than a 403.
     [HttpPost("{id:guid}/Claim")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Claim(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, () => tasks.ClaimAsync(id),
+    public Task<IActionResult> Claim(Guid id, string? returnUrl) =>
+        ChangeAsync(id, () => tasks.ClaimAsync(id),
             task => task.NeedsApproval ? "Tasks_Requested" : "Tasks_Claimed", returnUrl);
 
     [HttpPost("{id:guid}/Release")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Release(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, () => tasks.ReleaseAsync(id), _ => "Tasks_Released", returnUrl);
+    public Task<IActionResult> Release(Guid id, string? returnUrl) =>
+        ChangeAsync(id, () => tasks.ReleaseAsync(id), _ => "Tasks_Released", returnUrl);
 
     [HttpPost("{id:guid}/Withdraw")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Withdraw(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, () => tasks.WithdrawRequestAsync(id), _ => "Tasks_Withdrawn", returnUrl);
+    public Task<IActionResult> Withdraw(Guid id, string? returnUrl) =>
+        ChangeAsync(id, () => tasks.WithdrawRequestAsync(id), _ => "Tasks_Withdrawn", returnUrl);
 
     [HttpPost("{id:guid}/Approve")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(Guid id, Guid userId, string? returnUrl) =>
-        await ChangeAsync(id, () => tasks.ApproveRequestAsync(id, userId), _ => "Tasks_Approved", returnUrl);
+    public Task<IActionResult> Approve(Guid id, Guid userId, string? returnUrl) =>
+        ChangeAsync(id, () => tasks.ApproveRequestAsync(id, userId), _ => "Tasks_Approved", returnUrl);
 
     [HttpPost("{id:guid}/Decline")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Decline(Guid id, Guid userId, string? reason, string? returnUrl) =>
-        await ChangeAsync(id, () => tasks.DeclineRequestAsync(id, userId, reason), _ => "Tasks_Declined", returnUrl);
+    public Task<IActionResult> Decline(Guid id, Guid userId, string? reason, string? returnUrl) =>
+        ChangeAsync(id, () => tasks.DeclineRequestAsync(id, userId, reason), _ => "Tasks_Declined", returnUrl);
 
     [HttpPost("{id:guid}/Delete")]
     [ValidateAntiForgeryToken]
@@ -261,7 +261,7 @@ internal sealed class TasksController(
                 nameof(TaskForm.SlotCount) => localizer["Tasks_Form_Slots"].Value,
                 nameof(TaskForm.Priority) => localizer["Tasks_Form_Priority"].Value,
                 "Status" => localizer["Tasks_Col_Status"].Value,
-                var field => field
+                var field => field,
             }));
         logger.LogWarning("Task form refused because these fields did not bind: {Fields}", fields);
         return new(Refusal: localizer["Tasks_Refusal_Unreadable", fields].Value);
@@ -279,7 +279,7 @@ internal sealed class TasksController(
         return new TeamPageViewModel(
             team.Id, team.Name, team.Slug, listed, filter, canAdd, addForm, await EventsAsync(addForm.EventId), statuses,
             access.PlacesOn(listed), access.BlockersOn(listed, all),
-            access.Manages(team.Id) ? RequestsOn(all.Where(t => t.Owner.Id == team.Id)) : []);
+            RequestsOn(all.Where(t => t.Owner.Id == team.Id), access));
     }
 
     private async Task<TaskPageViewModel> TaskPageAsync(
@@ -288,8 +288,7 @@ internal sealed class TasksController(
         var all = await tasks.GetTasksAsync();
         var visibleById = all.ToDictionary(t => t.Id);
         var canManage = access.Manages(task);
-        var waitingOn = task.WaitingOn
-            .Select(l => visibleById.ContainsKey(l.Id) ? new DependencyRow(l.Id, l.Title, l.Status) : new DependencyRow(l.Id, null, null))
+        var waitingOn = TasksAccess.DependenciesOn(task.WaitingOn, visibleById.Keys.ToHashSet())
             .OrderBy(r => r.Title is null)
             .ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -315,7 +314,7 @@ internal sealed class TasksController(
             canManage ? await EventsAsync(task.EventId) : [],
             statusForm ?? new StatusForm { Status = task.Status, BlockedNote = task.BlockedNote },
             access.PlaceOn(task),
-            canManage ? RequestsOn([task]) : []);
+            RequestsOn([task], access));
     }
 
     /// <summary>The teams the listed tasks belong to, for the team filter.</summary>
@@ -327,9 +326,9 @@ internal sealed class TasksController(
             .Select(t => new TeamChoice(t.Owner.Id, t.TeamName, t.TeamSlug))];
 
     /// <summary>Waiting requests, oldest first.</summary>
-    private static IReadOnlyList<RequestRow> RequestsOn(IEnumerable<TaskInfo> onTasks) =>
+    private static IReadOnlyList<RequestRow> RequestsOn(IEnumerable<TaskInfo> onTasks, TasksAccess access) =>
         [.. onTasks
-            .SelectMany(t => t.WaitingRequests.Select(a => (Task: t, Assignment: a)))
+            .SelectMany(t => access.AssignmentsOn(t).Where(a => !a.IsConfirmed).Select(a => (Task: t, Assignment: a)))
             .OrderBy(r => r.Assignment.CreatedAt)
             .Select(r => new RequestRow(r.Task, r.Assignment.UserId))];
 
@@ -342,13 +341,8 @@ internal sealed class TasksController(
 
     /// <summary>Events a task can be tied to: every one not withdrawn, plus the one the task already has.</summary>
     private async Task<IReadOnlyList<EventOption>> EventsAsync(Guid? currentEventId) =>
-        [.. (await settings.GetAllEventSettingsAsync())
-            .Where(e => e.Status != EventSettingsStatus.Deleted || e.Id == currentEventId)
+        [.. (await tasks.GetPickableEventsAsync(currentEventId))
             .OrderByDescending(e => e.GateOpeningDate)
             .Select(e => new EventOption(e.Id, e.EventName))];
 
-    /// <summary>The slug, the custom slug or the team id.</summary>
-    private async Task<TeamInfo?> FindTeamAsync(string slug) =>
-        await teams.GetTeamBySlugAsync(slug)
-        ?? (Guid.TryParse(slug, out var id) ? await teams.GetTeamAsync(id) : null);
 }

@@ -400,14 +400,14 @@ fi
 if python3 - "$SCRIPT_DIR/authorization-inventory.sh" <<'PYTEST'
 import os, pathlib, shutil, subprocess, sys, tempfile
 script = pathlib.Path(sys.argv[1]).resolve()
-real_grep = shutil.which('grep')
+real_awk = shutil.which('awk')
 for partial in (False, True):
     with tempfile.TemporaryDirectory() as directory:
-        probe = pathlib.Path(directory) / 'grep'
+        probe = pathlib.Path(directory) / 'awk'
         probe.write_text(
-            '#!/bin/bash\nif [[ "$1" == -rlE ]]; then\n'
-            + (f'{real_grep} "$@"\n' if partial else '')
-            + 'exit 42\nfi\n' + f'exec {real_grep} "$@"\n')
+            '#!/bin/bash\nif [[ "$1" == *AuthorizationHandler* ]]; then\n'
+            + (f'{real_awk} "$@"\n' if partial else '')
+            + 'exit 42\nfi\n' + f'exec {real_awk} "$@"\n')
         probe.chmod(0o755)
         env = os.environ.copy()
         env['PATH'] = directory + ':' + env['PATH']
@@ -691,14 +691,18 @@ else
 fi
 
 # A changed Reforge snapshot schema must never be appended below an old CSV
-# header, or mixed with earlier snapshots in a full rebuild. Git/Reforge are
-# stubbed: the fixture creates ordinary temporary folders, never worktrees.
+# header, or mixed with earlier snapshots in a full rebuild. Git, dotnet and
+# Reforge are stubbed: the fixture creates ordinary temporary folders, never
+# worktrees, and Reforge refuses a day that was not restored first.
 # Incremental snapshots must also exclude older author dates from later merges.
+# A day whose last commit does not load takes an earlier one, or is skipped, and
+# a column Reforge adds is left blank in the rows that predate it.
 if python3 - <<'PYTEST'
 import os, pathlib, subprocess, tempfile
 script = pathlib.Path('docs/scripts/generate-reforge-history.sh').resolve()
 for full, mode in ((False, 'same'), (False, 'changed'), (True, 'changed'), (True, 'mixed'),
-                   (False, 'backdated'), (False, 'backdated-only')):
+                   (False, 'backdated'), (False, 'backdated-only'),
+                   (False, 'widened'), (False, 'earlier-commit'), (False, 'skipped-day')):
     with tempfile.TemporaryDirectory() as directory:
         root = pathlib.Path(directory)
         (root / 'docs').mkdir()
@@ -721,6 +725,7 @@ log)
     if [ "${@: -1}" = first ]; then echo "$first_day"; else echo "$second_day"; fi
   else
     printf '%s first\n%s second\n' "$first_day" "$second_day"
+    if [ "$SCHEMA_MODE" = earlier-commit ]; then printf '%s broken\n' "$second_day"; fi
   fi;;
 worktree)
   if [ "$2" = add ]; then mkdir -p "$5"; fi;;
@@ -731,12 +736,19 @@ worktree)
 *) exit 42;;
 esac
 """)
+        dotnet = tools / 'dotnet'
+        dotnet.write_text("""#!/bin/bash
+[ "$1" = restore ] && cp selected restored
+""")
         reforge = tools / 'reforge'
         reforge.write_text("""#!/bin/bash
+cmp -s selected restored || exit 3
 commit=$(cat selected)
+if [ "$commit" = broken ] || { [ "$SCHEMA_MODE" = skipped-day ] && [ "$commit" = first ]; }; then exit 2; fi
 header=metric
+if [ "$SCHEMA_MODE" = widened ]; then header=added,metric; commit=$commit,7; fi
 if [ "$SCHEMA_MODE" = changed ] || { [ "$SCHEMA_MODE" = mixed ] && [ "$commit" = second ]; }; then header=other_metric; fi
-if [ "$commit" = first ]; then
+if [ "${commit%,*}" = first ]; then
   day=2026-01-02
   if [ "$SCHEMA_MODE" = backdated ]; then day=2025-12-31; fi
 else day=2026-01-03; fi
@@ -744,6 +756,7 @@ if [ "$SCHEMA_MODE" = backdated-only ]; then day=2025-12-31; fi
 printf 'commit_date,commit,%s\n%s,%s,2\n' "$header" "$day" "$commit" > "$5"
 """)
         git.chmod(0o755)
+        dotnet.chmod(0o755)
         reforge.chmod(0o755)
         env = {**os.environ, 'PATH': f'{tools}:{os.environ["PATH"]}', 'SCHEMA_MODE': mode}
         result = subprocess.run(['bash', str(script), *(['--full'] if full else [])],
@@ -756,19 +769,72 @@ printf 'commit_date,commit,%s\n%s,%s,2\n' "$header" "$day" "$commit" > "$5"
             assert result.returncode == 0, result
             rows = output.read_text().splitlines()
             expected = 'other_metric' if mode == 'changed' else 'metric'
+            expected = 'added,metric' if mode == 'widened' else expected
             assert rows[0] == f'commit_date,commit,{expected}', rows
-            expected_rows = 2 if mode == 'backdated-only' else 3 if full or mode == 'backdated' else 4
+            expected_rows = 2 if mode == 'backdated-only' else 3 if full or mode in ('backdated', 'skipped-day') else 4
             assert len(rows) == expected_rows, rows
             if mode == 'backdated-only':
                 assert output.read_text() == original, rows
             elif mode == 'backdated':
                 assert rows[-1] == '2026-01-03,second,2', rows
+            elif mode == 'widened':
+                assert rows[1:3] == ['2026-01-01,old,,1', '2026-01-02,first,7,2'], rows
+            elif mode in ('earlier-commit', 'skipped-day'):
+                assert rows[-1] == '2026-01-03,second,2', rows
+                assert ('2026-01-02 — skipped' in result.stdout) == (mode == 'skipped-day'), result
 PYTEST
 then
   echo "PASS [test 17]: history generator preserves schema and incremental date boundaries"
   PASS=$((PASS+1))
 else
   echo "FAIL [test 17]: history generator schema/date validation"
+  FAIL=$((FAIL+1))
+fi
+
+# Reforge adds CSV columns between versions, so the statistics generator must
+# find its counts by header name and stop when one is missing.
+if python3 - "$SCRIPT_DIR/../generate-stats.sh" <<'PYTEST'
+import os, pathlib, subprocess, sys, tempfile
+script = pathlib.Path(sys.argv[1]).resolve()
+for header, values, succeeds in (
+    ('commit_date,commit,classes,interfaces,rest', '41,7,9', True),
+    ('commit_date,commit,load_failures,clean,interfaces,classes', '0,true,7,41', True),
+    ('commit_date,commit,classes,rest', '41,9', False),
+):
+    with tempfile.TemporaryDirectory() as directory:
+        root = pathlib.Path(directory)
+        (root / 'docs').mkdir()
+        (root / 'src').mkdir()
+        (root / 'src/Example.cs').write_text('class Example {}\n')
+        doc = root / 'docs/development-stats.md'
+        doc.write_text('## Codebase Growth\n\n| Date |\n|------|\n')
+        original = doc.read_text()
+        (root / 'docs/reforge-history.csv').write_text(f'{header}\n2026-01-01T12:00:00+00:00,abc,{values}\n')
+        cloc = root / 'cloc'
+        cloc.write_text('#!/bin/bash\necho "1,C#,0,0,1"\n')
+        cloc.chmod(0o755)
+        env = os.environ | {
+            'CLOC': str(cloc), 'GIT_CONFIG_GLOBAL': os.devnull,
+            'GIT_AUTHOR_NAME': 'Test', 'GIT_AUTHOR_EMAIL': 'test@example.com',
+            'GIT_COMMITTER_NAME': 'Test', 'GIT_COMMITTER_EMAIL': 'test@example.com',
+            'GIT_AUTHOR_DATE': '2026-01-01T12:00:00+00:00', 'GIT_COMMITTER_DATE': '2026-01-01T12:00:00+00:00',
+        }
+        for command in (['init', '-q'], ['add', '.'], ['commit', '-qm', 'first']):
+            subprocess.run(['git', *command], cwd=root, env=env, check=True)
+        result = subprocess.run(['bash', str(script), '--full'], cwd=root, env=env, capture_output=True, text=True)
+        if succeeds:
+            assert result.returncode == 0, result
+            row = [cell.strip() for cell in doc.read_text().splitlines()[-1].split('|')]
+            assert row[1] == '2026-01-01' and row[16:18] == ['41', '7'], row
+        else:
+            assert result.returncode != 0 and "'interfaces'" in result.stderr, result
+            assert doc.read_text() == original, doc.read_text()
+PYTEST
+then
+  echo "PASS [test 18]: statistics generator reads reforge counts by column name"
+  PASS=$((PASS+1))
+else
+  echo "FAIL [test 18]: statistics generator reforge column lookup"
   FAIL=$((FAIL+1))
 fi
 

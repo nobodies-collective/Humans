@@ -51,7 +51,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         _budgetService.GetCategoryByIdAsync(CategoryId, Arg.Any<CancellationToken>())
             .Returns(CreateCategorySnapshot(CategoryId, TeamId));
 
-        _permissions.HoldsAsync(Arg.Any<Guid>(), ExpensesPermissions.Endorse, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+        _permissions.HoldsAsync(Arg.Any<Guid>(), ExpensesPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
             .Returns(call => (call.ArgAt<Guid>(0), call.ArgAt<Owner>(2).Id) == (CoordinatorId, TeamId)
                              || (call.ArgAt<Guid>(0), call.ArgAt<Owner>(2).Id) == (OtherCoordinatorId, OtherTeamId));
     }
@@ -564,7 +564,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
             Total = 100m,
             CreatedAt = Instant.MinValue,
             UpdatedAt = Instant.MinValue,
-            Lines = []
+            Lines = [],
         };
     }
 
@@ -585,7 +585,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
-            new(ClaimTypes.Name, "user@example.com")
+            new(ClaimTypes.Name, "user@example.com"),
         };
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
     }
@@ -596,7 +596,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         {
             new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
             new(ClaimTypes.Name, "admin@example.com"),
-            new(ClaimTypes.Role, role)
+            new(ClaimTypes.Role, role),
         };
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
     }
@@ -607,7 +607,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(ClaimTypes.Name, "admin@example.com"),
-            new(ClaimTypes.Role, role)
+            new(ClaimTypes.Role, role),
         };
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
     }

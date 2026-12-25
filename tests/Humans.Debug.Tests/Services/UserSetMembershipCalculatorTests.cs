@@ -117,7 +117,7 @@ public sealed class UserSetMembershipCalculatorTests
             participation: [
                 Participation(person, ParticipationStatus.Ticketed) with { EventSettingsId = anotherEvent },
                 Participation(person, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared)
-                    with { EventSettingsId = anotherEvent },
+                    with { EventSettingsId = anotherEvent, },
             ],
             shifts: new() { [person.Id] = Signups(Signup(SignupStatus.Confirmed) with { EventSettingsId = anotherEvent }) }));
 
@@ -256,18 +256,18 @@ public sealed class UserSetMembershipCalculatorTests
     private static TeamInfo Team(Guid id, SystemTeamType type, bool active, params UserInfo[] members) =>
         new(id, "Team", null, "team", active, type != SystemTeamType.None, type,
             false, false, false, false, UserFixtures.DefaultInstant,
-            members.Select(person => new TeamMemberInfo(Guid.NewGuid(), person.Id, "Member", null, TeamMemberRole.Member, Now)).ToList());
+            [.. members.Select(person => new TeamMemberInfo(Guid.NewGuid(), person.Id, "Member", null, TeamMemberRole.Member, Now))]);
 
     private static CommunicationPreferenceSnapshot Marketing(bool optedOut) =>
         new(MessageCategory.Marketing, optedOut, InboxEnabled: true, "Test", Now);
 
     private static EventParticipationInfo Participation(
         UserInfo person, ParticipationStatus status, ParticipationSource source = ParticipationSource.TicketSync) =>
-        new(person.Id, Event.Id, Event.Year, status, source,
+        new(person.Id, Event.Id, status, source,
             DeclaredAt: source == ParticipationSource.UserDeclared ? Now : null, CheckedInAt: null);
 
     private static TicketOrderInfo Order(UserInfo? person = null) =>
-        new(Guid.NewGuid(), null, 50, TicketPaymentStatus.Paid, Event.Id.ToString(),
+        new(Guid.NewGuid(), null, 50, TicketPaymentStatus.Paid, Event.Id,
             Now - Duration.FromDays(1), person?.Id, IsCurrentEvent: true, Attendees: []);
 
     private static ShiftSignupSummary Signup(SignupStatus status) =>

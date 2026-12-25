@@ -123,11 +123,11 @@ internal sealed partial class LegalDocumentSyncService(
 
     private async Task<LegalDocument> CreateLegalDocumentAsync(
         AdminLegalDocumentUpsertRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, Guid? plannedId = null)
     {
         var document = new LegalDocument
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             Name = request.Name,
             TeamId = request.TeamId,
             IsRequired = request.IsRequired,
@@ -135,7 +135,7 @@ internal sealed partial class LegalDocumentSyncService(
             GracePeriodDays = request.GracePeriodDays,
             GitHubFolderPath = request.GitHubFolderPath,
             CurrentCommitSha = string.Empty,
-            CreatedAt = clock.GetCurrentInstant()
+            CreatedAt = clock.GetCurrentInstant(),
         };
 
         try
@@ -148,11 +148,16 @@ internal sealed partial class LegalDocumentSyncService(
         }
     }
 
-    public async Task<AdminLegalDocumentCreateResult?> CreateLegalDocumentWithInitialSyncAsync(
-        AdminLegalDocumentUpsertRequest request,
-        CancellationToken cancellationToken = default)
+    public Task<AdminLegalDocumentCreateResult?> CreateLegalDocumentWithInitialSyncAsync(
+        AdminLegalDocumentUpsertRequest request, CancellationToken cancellationToken = default) =>
+        CreateLegalDocumentWithInitialSyncAsync(request, null, null, cancellationToken);
+
+    internal async Task<AdminLegalDocumentCreateResult?> CreateLegalDocumentWithInitialSyncAsync(
+        AdminLegalDocumentUpsertRequest request, Guid? seededActorUserId, Guid? plannedId, CancellationToken cancellationToken)
     {
-        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
+        var actorUserId = seededActorUserId is { } actor
+            ? await consentCaller.RequireBoardOrAdminAsync(actor, cancellationToken)
+            : await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         if (await teamService.GetTeamAsync(request.TeamId, cancellationToken) is null)
         {
             logger.LogWarning("Rejected legal-document creation for missing team {TeamId} by user {ActorUserId}",
@@ -160,7 +165,7 @@ internal sealed partial class LegalDocumentSyncService(
             return null;
         }
 
-        var document = await CreateLegalDocumentAsync(request, cancellationToken);
+        var document = await CreateLegalDocumentAsync(request, cancellationToken, plannedId);
         await audit.LogAsync(ConsentAuditActions.LegalDocumentCreated, "LegalDocument", document.Id,
             $"Created '{document.Name}': team {document.TeamId}, required {document.IsRequired}, " +
             $"active {document.IsActive}, grace period {document.GracePeriodDays} days, folder '{document.GitHubFolderPath}'.",
@@ -235,11 +240,14 @@ internal sealed partial class LegalDocumentSyncService(
         return await repository.GetByIdAsync(documentId, cancellationToken);
     }
 
-    public async Task<LegalDocument?> ArchiveLegalDocumentAsync(
-        Guid documentId,
-        CancellationToken cancellationToken = default)
+    public Task<LegalDocument?> ArchiveLegalDocumentAsync(Guid documentId, CancellationToken cancellationToken = default) =>
+        ArchiveLegalDocumentAsync(documentId, null, cancellationToken);
+
+    internal async Task<LegalDocument?> ArchiveLegalDocumentAsync(Guid documentId, Guid? seededActorUserId, CancellationToken cancellationToken)
     {
-        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
+        var actorUserId = seededActorUserId is { } actor
+            ? await consentCaller.RequireBoardOrAdminAsync(actor, cancellationToken)
+            : await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         LegalDocument? archived;
         bool? changed = null;
         try
@@ -394,7 +402,7 @@ internal sealed partial class LegalDocumentSyncService(
 
         var content = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["es"] = canonicalResult.Content
+            ["es"] = canonicalResult.Content,
         };
         foreach (var (lang, path) in languageFiles)
         {
@@ -425,7 +433,7 @@ internal sealed partial class LegalDocumentSyncService(
             RequiresReConsent = !isNew,
             PendingReConsentBatchId = document.IsRequired ? notificationBatchId : null,
             CreatedAt = now,
-            ChangesSummary = commitMessage ?? (isNew ? "Initial version" : "Updated from GitHub")
+            ChangesSummary = commitMessage ?? (isNew ? "Initial version" : "Updated from GitHub"),
         };
 
         bool? persisted = null;
@@ -524,7 +532,7 @@ internal sealed partial class LegalDocumentSyncService(
                         NotificationClass.Actionable,
                         NotificationPriority.High,
                         title,
-                        group.Select(u => u.Id).ToList(),
+                        [.. group.Select(u => u.Id)],
                         body: body,
                         actionUrl: "/Consent",
                         actionLabel: NoticeResources.GetString("Consent_ReviewAndConsent", culture),
@@ -560,7 +568,7 @@ internal sealed partial class LegalDocumentSyncService(
         var teamIds = documents.Select(d => d.TeamId).Distinct().ToList();
         var teams = await teamService.GetTeamsWithParentsAsync(teamIds, cancellationToken);
 
-        return documents
+        return [.. documents
             .Select(d =>
             {
                 var teamName = teams.TryGetValue(d.TeamId, out var team) ? team.Name : string.Empty;
@@ -577,8 +585,7 @@ internal sealed partial class LegalDocumentSyncService(
                     d.GracePeriodDays,
                     currentVersion?.VersionNumber,
                     lastSyncedAt);
-            })
-            .ToList();
+            })];
     }
 
     /// <summary>The version in force at <paramref name="now"/>: latest already-effective one.</summary>
@@ -605,15 +612,14 @@ internal sealed partial class LegalDocumentSyncService(
             document.GitHubFolderPath,
             document.LastSyncedAt,
             CurrentVersionAt(document, clock.GetCurrentInstant())?.VersionNumber,
-            document.Versions
+            [.. document.Versions
                 .Select(v => new AdminLegalDocumentVersionDetail(
                     v.Id,
                     v.VersionNumber,
                     v.EffectiveFrom,
                     v.ChangesSummary,
                     v.RequiresReConsent,
-                    v.Content.Keys.ToList()))
-                .ToList());
+                    [.. v.Content.Keys]))]);
     }
 
     public async Task<LegalDocumentVersionSnapshot?> GetVersionByIdAsync(
@@ -629,10 +635,9 @@ internal sealed partial class LegalDocumentSyncService(
         var now = clock.GetCurrentInstant();
         var requiredDocuments = await repository.GetActiveRequiredDocumentsForTeamAsync(teamId, cancellationToken);
 
-        return requiredDocuments
+        return [.. requiredDocuments
             .Select(d => ToLatestRequiredVersionSnapshot(d, now))
-            .OfType<RequiredDocumentVersionSnapshot>()
-            .ToList();
+            .OfType<RequiredDocumentVersionSnapshot>()];
     }
 
     private static RequiredDocumentVersionSnapshot? ToLatestRequiredVersionSnapshot(LegalDocument document, Instant now)
@@ -671,7 +676,7 @@ internal sealed partial class LegalDocumentSyncService(
         var distinctTeamIds = documents.Select(d => d.TeamId).Distinct().ToList();
         var teams = await teamService.GetTeamsWithParentsAsync(distinctTeamIds, cancellationToken);
 
-        return documents.Select(d =>
+        return [.. documents.Select(d =>
         {
             var teamName = teams.TryGetValue(d.TeamId, out var team) ? team.Name : string.Empty;
             return new ActiveRequiredLegalDocumentSnapshot(
@@ -680,7 +685,7 @@ internal sealed partial class LegalDocumentSyncService(
                 d.TeamId,
                 teamName,
                 d.LastSyncedAt,
-                d.Versions.Select(ToVersionSnapshot).ToList());
-        }).ToList();
+                [.. d.Versions.Select(ToVersionSnapshot)]);
+        })];
     }
 }

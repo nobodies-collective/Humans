@@ -14,8 +14,10 @@ using Humans.Issues.Contracts;
 using Humans.Teams.Authorization;
 using Humans.Teams.Contracts;
 using Humans.Teams.Data;
+using Humans.Teams.Domain;
 using Humans.Teams.Services;
 using Humans.Teams.Mcp;
+using Humans.Teams.Models;
 using Humans.Teams.Services.Demo;
 using Humans.Base.Demo;
 using Humans.Teams.ViewComponents;
@@ -29,7 +31,6 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
 using SlotPriority = Humans.Teams.Contracts.SlotPriority;
-using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 
 namespace Humans.Teams;
 
@@ -39,7 +40,6 @@ public sealed class Section :
     ISectionRoles,
     ISectionAccessMatrix,
     ISectionChrome,
-    ISectionBackfills,
     ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
@@ -68,10 +68,14 @@ public sealed class Section :
             [SlotPriority.Important] = "bg-warning text-dark",
             [SlotPriority.NiceToHave] = "bg-secondary",
 
-            [RolePeriod.YearRound] = "bg-light text-dark",
-            [RolePeriod.Build] = "bg-info",
-            [RolePeriod.Event] = "bg-success",
-            [RolePeriod.Strike] = "bg-secondary",
+            [TeamJoinRequestStatus.Pending] = "bg-warning text-dark",
+            [TeamJoinRequestStatus.Approved] = "bg-success",
+            [TeamJoinRequestStatus.Rejected] = "bg-danger",
+            [TeamJoinRequestStatus.Withdrawn] = "bg-secondary",
+
+            [TeamFlag.Active] = "bg-success",
+            [TeamFlag.Inactive] = "bg-secondary",
+            [TeamFlag.Hidden] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, TeamsAuditActions>();
@@ -101,7 +105,6 @@ public sealed class Section :
         services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<IOwnerKind>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<IRoleOwner>(sp => sp.GetRequiredService<CachingTeamService>());
-        services.AddSingleton<IPermissionSource>(sp => sp.GetRequiredService<CachingTeamService>());
 
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingTeamService>());
 
@@ -128,22 +131,6 @@ public sealed class Section :
 
     IEnumerable<Handover> ISectionHandovers.Handovers() => GovernanceBodyHandovers.All;
 
-    internal const string MoveRolesKey = "teams.move-roles";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(MoveRolesKey, "Teams",
-            "Move each active team's old roles and their holders to Roles, deleting each role's old rows once it lands",
-            "The old team roles pages, their fallbacks and this migration at the checkpoint; then team_role_definitions and team_role_assignments",
-            MoveRolesStatusAsync,
-            (sp, actorUserId, ct) => sp.GetRequiredService<ITeamManagementService>().MoveRolesAsync(actorUserId, ct)),
-    ];
-
-    private static async Task<BackfillStatus> MoveRolesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Team", "Role", "Person", "Waiting on"],
-            [.. (await sp.GetRequiredService<ITeamManagementService>().GetRoleMoveRowsAsync(ct))
-                .Select(r => (IReadOnlyList<string>)[r.Team, r.Role, r.Person, r.Note])]);
-
     string IIssueQueueOwner.QueueKey => "Teams";
 
     string IIssueQueueOwner.AreaLabelResourceKey => "Issues_Area_Teams";
@@ -165,12 +152,12 @@ public sealed class Section :
                 Of("View teams & join", ("Volunteer", Allowed), ("Coordinator", Allowed), ("Board", Allowed), ("TeamsAdmin", Allowed)),
                 Of("View team details", ("Volunteer", Allowed), ("Coordinator", Allowed), ("Board", Allowed), ("TeamsAdmin", Allowed)),
                 Of("Manage members", ("Volunteer", Denied), ("Coordinator", Allowed), ("Board", Denied), ("TeamsAdmin", Allowed)),
-                Of("Manage roles", ("Volunteer", Denied), ("Coordinator", Allowed), ("Board", Denied), ("TeamsAdmin", Allowed)),
+                Of("Manage roles", ("Volunteer", Denied), ("Coordinator", Allowed), ("Board", Denied), ("TeamsAdmin", Denied)),
                 Of("Create teams", ("Volunteer", Denied), ("Coordinator", Denied), ("Board", Denied), ("TeamsAdmin", Allowed)),
                 Of("Delete teams", ("Volunteer", Denied), ("Coordinator", Denied), ("Board", Denied), ("TeamsAdmin", Denied)),
                 Of("Google resource sync", ("Volunteer", Denied), ("Coordinator", Denied), ("Board", Denied), ("TeamsAdmin", Limited)),
-            ]
-        }
+            ],
+        },
     ];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;

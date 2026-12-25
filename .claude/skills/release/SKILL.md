@@ -1,6 +1,7 @@
 ---
 name: release
-description: "Release main to production: check the commit passed QA, draft the release notes, and on an explicit go publish the GitHub release that starts Deploy Production. Use for \"release\", \"ship to prod\", \"promote to production\", \"cut a release\", \"prod release\"."
+description: "Release main to production: check the commit passed QA, draft the release notes, and publish the GitHub release that starts Deploy Production."
+disable-model-invocation: true
 argument-hint: "[commit or tag on main; default: origin/main]"
 ---
 
@@ -8,7 +9,7 @@ argument-hint: "[commit or tag on main; default: origin/main]"
 
 Publishing a GitHub release on a `v*` tag starts Deploy Production, which moves production to the image QA already ran. How that works and what it refuses: [`docs/architecture/build.md`](../../../docs/architecture/build.md). This skill prepares the release and publishes it; it never builds anything.
 
-Publishing needs an explicit go from an [authorized decision-maker](../../../memory/process/authorized-decision-makers.md) for this release. Steps 1–5 need none.
+An [authorized decision-maker](../../../memory/process/authorized-decision-makers.md) typing `/release` is the go; the frontmatter keeps an agent from invoking the skill itself. Run every step without stopping to confirm; stop only where a step says so.
 
 ## Steps
 
@@ -55,10 +56,10 @@ List the new migrations per context, in apply order, for the notes. CI already p
 
 ### 5. Draft the release
 
-- **Tag:** the next version after `gh release list --limit 1`. With no earlier release, or when the scheme is unclear, ask.
+- **Tag:** the next version after `gh release list --limit 1`. Raise the minor version (`v0.9.0` → `v0.10.0`) unless the request names a tag.
 - **Notes:** one line per commit, oldest first, `` `<short sha>` <subject> ``. Qualify every reference ([`issue-refs-qualified`](../../../memory/process/issue-refs-qualified.md)): a trailing `(#NNN)` is this repository's PR, or the fork's when the commit predates 2026-12-19. Then a **DB changes** section from step 4, or "None."
 
-Show the target commit, `N`, the tag and the notes, and wait for the go.
+Draft the Discord notes (step 8) now too. Then publish.
 
 ### 6. Publish
 
@@ -66,15 +67,25 @@ Show the target commit, `N`, the tag and the notes, and wait for the go.
 gh release create "$TAG" --target "$TARGET" --title "$TAG" --notes-file "$NOTES"
 ```
 
-Then give the run's URL (`gh run list --workflow deploy-prod.yml --limit 1 --json url`). It waits for a maintainer to approve the `production` environment. Never approve it yourself.
+Then give the run's URL (`gh run list --workflow deploy-prod.yml --limit 1 --json url`). It waits for a maintainer to approve the `production` environment. Never approve it yourself. In the same message, name any destructive migration and give the Discord notes; don't hold them for the deploy.
 
 ### 7. Confirm
 
 The run must conclude `success`: it has already waited for `/api/version` to report the commit of the image it deployed. That commit is the target, or an earlier one when the newest commits changed no image input, so never compare `/api/version` with the target yourself. A failed run is reported with its failing step; never retried with `allow_rollback`.
 
+Then read production's logs through the Humans MCP: `hello` must name Production, and `logs` must start (`since`) after the run started, or it still shows the old process. Report every error group with its count and message, and every warning that is not the start-up record of migrations and the pre-migration snapshot. Without the Humans MCP, say the log check was skipped.
+
 ### 8. Discord notes
 
-Draft the member-facing notes per [`discord-release-notes-format`](../../../memory/process/discord-release-notes-format.md), as one copy-paste block. Peter posts them.
+Drafted in step 5, handed over in step 6: the member-facing notes as one copy-paste Markdown block. Peter posts them once production is live. Asked only for Discord notes: do this step and nothing else.
+
+- Header: `**🚀 Humans update — YYYY-MM-DD**`.
+- For regular members: lead with what they can see and use. Admin changes go lower and briefer.
+- Rewrite commit subjects as plain benefits ("You can now pay camp orders with SEPA…"). No SHAs, issue or PR numbers, or section names from the code.
+- Skip docs, refactors and tests. A closing "🔧 Under the hood" bullet or two may sum up invisible work.
+- Group under emoji headers by area (🛒 Store & payments, 📅 Shifts & events, 🎟️ Tickets & door, 🧭 Admin & navigation); never force an empty one.
+- 2,000 characters at most, Discord's cap. Cut admin and under-the-hood items first.
+- Event naming follows [`CONTEXT.md`](../../../CONTEXT.md#words-people-see).
 
 ## What this skill does not do
 

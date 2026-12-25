@@ -38,7 +38,7 @@ A coordinator, manager or team administrator reviews requesters and their messag
 Leave a manually managed team while retaining membership history. System-team membership follows its owning facts instead of self-service leave; Google removals follow reconciliation.
 
 ### US-6.7: Manage Team Members
-Authorized managers inspect members, remove membership and assign team-role slots, including the management role where permitted. System-team membership remains automatic.
+Authorized managers inspect members and remove membership; role slots are assigned in Roles. System-team membership remains automatic.
 
 ### US-6.8: Create Team (Admin)
 TeamsAdmin or Admin creates an initiative, chooses approval and department settings, and obtains a usable team URL.
@@ -63,7 +63,7 @@ Explore departments and subteams as a tree, read descriptions and counts, and fo
 
 ## Functional Contract
 
-[Teams invariants](../Teams.md#invariants) owns membership/request transitions, visibility, role-slot management, public content, slugs and early-entry rules. [Routing](../Teams.md#routing), [actors](../Teams.md#actors--roles), [negative access rules](../Teams.md#negative-access-rules) and [triggers](../Teams.md#triggers) are the canonical authorization and automation references; this spec does not maintain parallel workflows.
+[Teams invariants](../Teams.md#invariants) owns membership/request transitions, visibility, role-slot management, public content, slugs and early-entry rules. [Routing](../routing.md), [actors](../Teams.md#actors--roles), [negative access rules](../Teams.md#negative-access-rules) and [triggers](../Teams.md#triggers) are the canonical authorization and automation references; this spec does not maintain parallel workflows.
 
 ## Related Features
 

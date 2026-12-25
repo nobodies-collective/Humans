@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Services;
-using Humans.Shifts.Contracts;
 using NodaTime;
 using NSubstitute;
 using Humans.Users.Contracts;
@@ -28,14 +27,13 @@ public sealed class VolunteerTrackingExportServiceTests
     private static VolunteerExportRequest BuildRequest(
         Guid? departmentId = null,
         LocalDate? start = null,
-        LocalDate? end = null,
-        ShiftPeriod? period = null) =>
+        LocalDate? end = null) =>
         new(
             EventSettingsId: EventId,
             DepartmentId: departmentId,
             StartDate: start ?? Day1,
             EndDate: end ?? Day7,
-            Period: period,
+            Period: null,
             ActorUserId: ActorId,
             ActorPlayaName: "TestActor",
             GeneratedAtUtc: TestNow);
@@ -53,7 +51,7 @@ public sealed class VolunteerTrackingExportServiceTests
 
         var shiftMgmt = Substitute.For<IShiftManagement>();
         shiftMgmt.GetDepartmentsWithRotasAsync(EventId, Arg.Any<CancellationToken>())
-            .Returns(departments ?? Array.Empty<(Guid, string)>());
+            .Returns(departments ?? []);
         var burnSettings = Substitute.For<IBurnSettingsService>();
         burnSettings.GetByIdAsync(EventId, Arg.Any<CancellationToken>())
             .Returns(TestBurnSettings());
@@ -105,7 +103,7 @@ public sealed class VolunteerTrackingExportServiceTests
     [HumansFact]
     public async Task EmptyRange_ReturnsModelWithNoGroupsButFullMetadata()
     {
-        var (repo, shiftMgmt, burnSettings, users) = BuildMocks(shifts: Array.Empty<ConfirmedShiftRow>());
+        var (repo, shiftMgmt, burnSettings, users) = BuildMocks(shifts: []);
         var sut = new VolunteerTrackingExportService(repo, shiftMgmt, burnSettings, users, _audit);
 
         var model = await sut.BuildAsync(BuildRequest());
@@ -286,7 +284,7 @@ public sealed class VolunteerTrackingExportServiceTests
         var day = new LocalDate(2026, 10, 25);
         // Both endpoints display 02:30 in Madrid; the shift still lasts one real hour.
         var shifts = new[] { new ConfirmedShiftRow(Alice, TeamA,
-            Instant.FromUtc(2026, 10, 25, 0, 30), Instant.FromUtc(2026, 10, 25, 1, 30)) };
+            Instant.FromUtc(2026, 10, 25, 0, 30), Instant.FromUtc(2026, 10, 25, 1, 30)), };
         var (repo, shiftMgmt, burnSettings, users) = BuildMocks(shifts,
             departments: [(TeamA, "TeamA")],
             playaNames: new Dictionary<Guid, string> { [Alice] = "Alice" });
@@ -313,7 +311,7 @@ public sealed class VolunteerTrackingExportServiceTests
         {
             // 01:00–04:00 spans two real hours in spring and four in autumn.
             ShiftRow(Alice, TeamA, day, 1, 4),
-            new ConfirmedShiftRow(Alice, TeamB, otherStart, otherStart.Plus(Duration.FromHours(otherHours)))
+            new ConfirmedShiftRow(Alice, TeamB, otherStart, otherStart.Plus(Duration.FromHours(otherHours))),
         };
         var (repo, shiftMgmt, burnSettings, users) = BuildMocks(shifts,
             departments: [(TeamA, "TeamA"), (TeamB, "TeamB")],

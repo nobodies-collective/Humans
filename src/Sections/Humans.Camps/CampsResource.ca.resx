@@ -241,7 +241,7 @@
   <data name="Camps_Flash_RegistrationFailed" xml:space="preserve"><value>No hem pogut registrar el teu campament ara. Torna-ho a provar o contacta amb un administrador si el problema continua.</value></data>
   <data name="Camps_Flash_NoSeason" xml:space="preserve"><value>No s'ha trobat cap temporada per a aquest campament.</value></data>
   <data name="Camps_Flash_UpdateFailed" xml:space="preserve"><value>No s'ha pogut actualitzar el campament.</value></data>
-  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Campament actualitzat correctament.</value></data>
+  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Campament actualitzat.</value></data>
   <data name="Camps_Flash_OptedIn" xml:space="preserve"><value>Inscrit a la temporada {0}.</value></data>
   <data name="Camps_Flash_SeasonWithdrawn" xml:space="preserve"><value>Temporada retirada.</value></data>
   <data name="Camps_Flash_SeasonFull" xml:space="preserve"><value>Temporada marcada com a plena.</value></data>
@@ -343,6 +343,8 @@
   <data name="Camps_Meter_AudienceCampLeads" xml:space="preserve"><value>responsables de barri</value></data>
   <data name="Camps_FreeCampingPermission_Title" xml:space="preserve"><value>Gestiona l’acampada lliure</value></data>
   <data name="Camps_FreeCampingPermission_Blurb" xml:space="preserve"><value>Edita els recursos de l’esdeveniment i consulta les declaracions privades d’acampada lliure.</value></data>
+  <data name="Camps_Permission_Manage_Title" xml:space="preserve"><value>Gestiona el barri</value></data>
+  <data name="Camps_Permission_Manage_Blurb" xml:space="preserve"><value>Edita les dades, les temporades i els membres del barri.</value></data>
   <data name="Camps_Plans_Title" xml:space="preserve"><value>On acamparàs?</value></data>
   <data name="Camps_Plans_Named" xml:space="preserve"><value>Amb un barri</value></data>
   <data name="Camps_Plans_Free" xml:space="preserve"><value>Acampada lliure</value></data>

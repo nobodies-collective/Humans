@@ -61,7 +61,7 @@ public class CampAdminControllerTests
     public async Task Roles_Definitions_OrderByPositionThenName()
     {
         var camps = Substitute.For<ICampManagement>();
-        camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026]));
+        camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo());
         var roles = Substitute.For<ICampRoleService>();
         CampRoleDefinitionInfo Definition(string name, int order, bool active) =>
             new(Guid.NewGuid(), name, "", null, 1, 1, order,
@@ -95,18 +95,22 @@ public class CampAdminControllerTests
         if (hasSeason)
             camp = camp with
             {
-                Seasons = [new CampSeasonInfo(Guid.NewGuid(), camp.Id, 2026, null,
+                Seasons = [new CampSeasonInfo(Guid.NewGuid(), camp.Id, null,
                     "Camp name", "", "en", [], CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.Yes,
-                    AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { EventSettingsId = eventId, LeadUserIds = [leadId] }]
+                    AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { EventSettingsId = eventId, LeadUserIds = [leadId] }],
             };
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId, audit: audit);
         var ct = controller.HttpContext.RequestAborted;
-        camps.GetSettingsAsync(ct).Returns(new CampSettingsInfo(2026, []) { ActiveEventSettingsId = eventId });
+        camps.GetSettingsAsync(ct).Returns(new CampSettingsInfo
+        {
+            ActiveEventSettingsId = eventId,
+            Events = [new(eventId, "Summer Burn", 2026, true)],
+        });
         camps.GetCampsForEventAsync(eventId, ct).Returns(hasSeason ? [camp] : []);
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), ct)
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [leadId] = MakeUser(leadId) with { BurnerName = "Lead", IdentityEmailColumn = "lead@example.org" }
+                [leadId] = (MakeUser(leadId) with { BurnerName = "Lead" }).WithEmail("lead@example.org"),
             });
 
         var file = (await controller.ExportCamps()).Should().BeOfType<FileContentResult>().Which;
@@ -115,9 +119,9 @@ public class CampAdminControllerTests
         csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(hasSeason ? 2 : 1);
         if (hasSeason)
             csv.Should().Contain("contact@example.org").And.Contain("Lead <lead@example.org>");
-        file.FileDownloadName.Should().Be("barrios-2026.csv");
+        file.FileDownloadName.Should().Be("barrios-summer-burn.csv");
         await audit.Received(1).LogAsync(CampsAuditActions.CampsExported, "Camps", Guid.Empty,
-            $"Camp contact and lead list exported for 2026: {(hasSeason ? 1 : 0)} rows", actorId);
+            $"Camp contact and lead list exported for Summer Burn: {(hasSeason ? 1 : 0)} rows", actorId);
     }
 
     [HumansFact]
@@ -190,11 +194,19 @@ public class CampAdminControllerTests
     }
 
     [HumansTheory]
-    [InlineData(nameof(CampAdminController.SetNameLockDate), "eventSettingsId", null)]
-    [InlineData(nameof(CampAdminController.SetNameLockDate), "eventSettingsId", "invalid")]
-    [InlineData(nameof(CampAdminController.SetCampSeasonEeSlotCount), "slotCount", null)]
-    public async Task RequiredAdminForms_RejectMissingOrMalformedValuesBeforeMutation(
-        string action, string field, string? submitted)
+    [InlineData(null)]
+    [InlineData("invalid")]
+    public Task SetNameLockDate_BadDate_NeverMutates(string? submitted) =>
+        AssertFormRejectedAsync(nameof(CampAdminController.SetNameLockDate), "eventSettingsId", submitted,
+            c => c.SetNameLockDate(Guid.Empty, "2027-05-01"));
+
+    [HumansFact]
+    public Task SetEeSlotCount_MissingCount_NeverMutates() =>
+        AssertFormRejectedAsync(nameof(CampAdminController.SetCampSeasonEeSlotCount), "slotCount", null,
+            c => c.SetCampSeasonEeSlotCount(Guid.NewGuid(), 0));
+
+    private async Task AssertFormRejectedAsync(
+        string action, string field, string? submitted, Func<CampAdminController, Task<IActionResult>> invoke)
     {
         var camps = Substitute.For<ICampManagement>();
         var users = Substitute.For<IUserService>();
@@ -213,12 +225,12 @@ public class CampAdminControllerTests
         {
             Name = parameter.Name!,
             ParameterType = parameter.ParameterType,
-            ParameterInfo = parameter
+            ParameterInfo = parameter,
         };
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = parameter
+            CacheToken = parameter,
         });
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal);
         if (submitted is not null)
@@ -227,25 +239,43 @@ public class CampAdminControllerTests
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
             descriptor, metadata, value: null);
 
-        var result = action switch
-        {
-            nameof(CampAdminController.SetNameLockDate) => await controller.SetNameLockDate(Guid.Empty, "2027-05-01"),
-            nameof(CampAdminController.SetCampSeasonEeSlotCount) =>
-                await controller.SetCampSeasonEeSlotCount(Guid.NewGuid(), 0),
-            _ => throw new ArgumentOutOfRangeException(nameof(action))
-        };
+        var result = await invoke(controller);
 
         result.Should().BeOfType<BadRequestObjectResult>();
         camps.ReceivedCalls().Should().BeEmpty();
     }
 
+    public sealed class AuditedCall
+    {
+        internal AuditedCall(
+            string name, Func<CampAdminController, Guid, Task> invoke, Func<ICampManagement, Guid, Task> verify)
+        {
+            Name = name;
+            Invoke = invoke;
+            Verify = verify;
+        }
+
+        internal string Name { get; }
+        internal Func<CampAdminController, Guid, Task> Invoke { get; }
+        internal Func<ICampManagement, Guid, Task> Verify { get; }
+
+        public override string ToString() => Name;
+    }
+
+    public static IEnumerable<TheoryDataRow<AuditedCall>> AuditedActionRows() =>
+    [
+        new(new AuditedCall("Open", (c, id) => c.OpenSeason(id), (m, id) => m.Received(1).OpenSeasonAsync(id))),
+        new(new AuditedCall("Close", (c, id) => c.CloseSeason(id), (m, id) => m.Received(1).CloseSeasonAsync(id))),
+        new(new AuditedCall("LockDate", (c, id) => c.SetNameLockDate(id, "2026-03-01"),
+            (m, id) => m.Received(1).SetNameLockDateAsync(id, new LocalDate(2026, 3, 1)))),
+        new(new AuditedCall("Reactivate", (c, id) => c.Reactivate(id, null),
+            (m, id) => m.Received(1).ReactivateSeasonAsync(id))),
+        new(new AuditedCall("Delete", (c, id) => c.Delete(id), (m, id) => m.Received(1).DeleteCampAsync(id))),
+    ];
+
     [HumansTheory]
-    [InlineData("Open")]
-    [InlineData("Close")]
-    [InlineData("LockDate")]
-    [InlineData("Reactivate")]
-    [InlineData("Delete")]
-    public async Task AuditedAdminAction_SignedInUser_IsTheActor(string action)
+    [MemberData(nameof(AuditedActionRows))]
+    public async Task AuditedAdminAction_SignedInUser_IsTheActor(AuditedCall call)
     {
         var camps = Substitute.For<ICampManagement>();
         var users = Substitute.For<IUserService>();
@@ -254,27 +284,10 @@ public class CampAdminControllerTests
         camps.ReactivateSeasonAsync(targetId).Returns(new CampAdminMutationResult(true));
         camps.DeleteCampAsync(targetId).Returns(new CampAdminMutationResult(true));
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId);
-        var lockDate = new LocalDate(2026, 3, 1);
-        var eventId = Guid.NewGuid();
 
-        _ = action switch
-        {
-            "Open" => await controller.OpenSeason(eventId),
-            "Close" => await controller.CloseSeason(eventId),
-            "LockDate" => await controller.SetNameLockDate(eventId, "2026-03-01"),
-            "Reactivate" => await controller.Reactivate(targetId, null),
-            "Delete" => await controller.Delete(targetId),
-            _ => throw new ArgumentOutOfRangeException(nameof(action))
-        };
+        await call.Invoke(controller, targetId);
 
-        switch (action)
-        {
-            case "Open": await camps.Received(1).OpenSeasonAsync(eventId); break;
-            case "Close": await camps.Received(1).CloseSeasonAsync(eventId); break;
-            case "LockDate": await camps.Received(1).SetNameLockDateAsync(eventId, lockDate); break;
-            case "Reactivate": await camps.Received(1).ReactivateSeasonAsync(targetId); break;
-            case "Delete": await camps.Received(1).DeleteCampAsync(targetId); break;
-        }
+        await call.Verify(camps, targetId);
     }
 
     [HumansTheory]
@@ -314,13 +327,7 @@ public class CampAdminControllerTests
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUser(actorId)));
         var reason = string.Equals(action, "Delete", StringComparison.Ordinal) ? "Camp not found." : "Season not found.";
-        switch (action)
-        {
-            case "Approve": camps.ApproveSeasonAsync(targetId, null).Returns(new CampAdminMutationResult(false, reason)); break;
-            case "Reject": camps.RejectSeasonAsync(targetId, "Rejected").Returns(new CampAdminMutationResult(false, reason)); break;
-            case "Reactivate": camps.ReactivateSeasonAsync(targetId).Returns(new CampAdminMutationResult(false, reason)); break;
-            case "Delete": camps.DeleteCampAsync(targetId).Returns(new CampAdminMutationResult(false, reason)); break;
-        }
+        ConfigureRejection(camps, action, targetId, new CampAdminMutationResult(false, reason));
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId, logger);
 
         var result = await InvokeActionAsync(controller, action, targetId);
@@ -386,7 +393,7 @@ public class CampAdminControllerTests
             ["Slug"] = "worker",
             ["SlotCount"] = "3",
             ["MinimumRequired"] = "0",
-            ["SortOrder"] = "0"
+            ["SortOrder"] = "0",
         };
         if (omitted is not null)
             fields.Remove(omitted);
@@ -395,7 +402,7 @@ public class CampAdminControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(CampRoleDefinitionFormViewModel)
+            CacheToken = typeof(CampRoleDefinitionFormViewModel),
         });
         var context = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -519,10 +526,10 @@ public class CampAdminControllerTests
         var camps = Substitute.For<ICampManagement>();
         var roles = Substitute.For<ICampRoleService>();
         var users = Substitute.For<IUserService>();
-        camps.GetSettingsAsync().Returns(new CampSettingsInfo(2026, [2026])
+        camps.GetSettingsAsync().Returns(new CampSettingsInfo
         {
             ActiveEventSettingsId = active ? older.EventSettingsId : null,
-            Events = [older, newer]
+            Events = [older, newer],
         });
         var selected = active ? older : newer;
         IReadOnlyList<CampEventRegistration> options;
@@ -558,6 +565,19 @@ public class CampAdminControllerTests
             case "Reject": camps.RejectSeasonAsync(targetId, "Rejected").ThrowsAsync(failure); break;
             case "Reactivate": camps.ReactivateSeasonAsync(targetId).ThrowsAsync(failure); break;
             case "Delete": camps.DeleteCampAsync(targetId).ThrowsAsync(failure); break;
+            default: throw new ArgumentOutOfRangeException(nameof(action));
+        }
+    }
+
+    private static void ConfigureRejection(
+        ICampManagement camps, string action, Guid targetId, CampAdminMutationResult rejection)
+    {
+        switch (action)
+        {
+            case "Approve": camps.ApproveSeasonAsync(targetId, null).Returns(rejection); break;
+            case "Reject": camps.RejectSeasonAsync(targetId, "Rejected").Returns(rejection); break;
+            case "Reactivate": camps.ReactivateSeasonAsync(targetId).Returns(rejection); break;
+            case "Delete": camps.DeleteCampAsync(targetId).Returns(rejection); break;
             default: throw new ArgumentOutOfRangeException(nameof(action));
         }
     }

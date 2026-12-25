@@ -1,7 +1,7 @@
 @model Humans.Camps.Models.CampDetailViewModel
 @{
     ViewData["Title"] = Model.Name;
-    var membershipYear = Model.Membership.OpenSeasonYear?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
+    var membershipEvent = Model.Membership.OpenEventName ?? string.Empty;
 }
 
 @section Crumbs {
@@ -54,7 +54,7 @@
                 {
                     <p class="mb-1">
                         <a asp-action="SeasonDetails" asp-route-slug="@Model.Slug" asp-route-eventSettingsId="@seasonEventId" class="link-secondary">
-                            @Localizer["Camps_Details_SeasonLink", Model.CurrentSeason.Year]
+                            @Localizer["Camps_Details_SeasonLink", Model.CurrentSeason.EventName]
                         </a>
                     </p>
                 }
@@ -68,13 +68,13 @@
             </page-header-subtitle>
             @if (Model.IsSwissCamp)
             {
-                <span class="badge bg-danger fs-6">
+                <span class="badge bg-secondary">
                     <i class="fa-solid fa-flag me-1"></i>@Localizer["Camps_Details_SwissCampBadge"]
                 </span>
             }
             @if (Model.CurrentSeason?.Status == CampSeasonStatus.Full)
             {
-                <span class="badge bg-warning text-dark fs-6">@Localizer["Camps_Card_Full"]</span>
+                <status-badge value="@CampSeasonStatus.Full" text="@Localizer["Camps_Card_Full"]" />
             }
         </page-header>
 
@@ -147,7 +147,7 @@
                         <div class="d-flex flex-wrap gap-2">
                             @foreach (var vibe in season.Vibes)
                             {
-                                <span class="badge bg-secondary fs-6">@Localizer.EnumDisplay(vibe)</span>
+                                <span class="badge bg-secondary">@Localizer.EnumDisplay(vibe)</span>
                             }
                         </div>
                     </div>
@@ -174,7 +174,7 @@
                 </div>
             }
 
-            @if (Model.IsCurrentUserLead || Model.IsCurrentUserCampAdmin)
+            @if (Model.CanManage)
             {
                 <div class="card mb-4">
                     <div class="card-header">
@@ -187,18 +187,18 @@
                                     @if (season.SoundZone.HasValue)
                                     {
                                         <dt>@Localizer["Camps_Index_SoundZoneLabel"]</dt>
-                                        <dd><span class="badge bg-info">@SharedLocalizer.EnumDisplay(season.SoundZone.Value)</span></dd>
+                                        <dd><span class="badge bg-secondary">@SharedLocalizer.EnumDisplay(season.SoundZone.Value)</span></dd>
                                     }
                                     @if (season.SpaceRequirement.HasValue)
                                     {
                                         <dt>@Localizer["Camps_SpaceRequirementLabel"]</dt>
                                         <dd>@SharedLocalizer.EnumDisplay(season.SpaceRequirement.Value)</dd>
                                     }
-                                    @if (Model.IsCurrentUserLead || Model.IsCurrentUserCampAdmin)
+                                    @if (Model.CanManage)
                                     {
                                         <dt>@Localizer["Camps_Details_Containers"]</dt>
                                         <dd><a asp-controller="Container" asp-action="Index"
-                                               asp-route-slug="@Model.Slug" asp-route-year="@season.Year">@Localizer["Camps_Edit_ManageContainers"]</a></dd>
+                                               asp-route-slug="@Model.Slug">@Localizer["Camps_Edit_ManageContainers"]</a></dd>
                                     }
                                 </dl>
                             </div>
@@ -271,7 +271,7 @@
         {
             <div class="card mb-4">
                 <div class="card-body text-center">
-                    <i class="fa-solid fa-fire fa-2x text-warning mb-2"></i>
+                    <i class="fa-solid fa-fire text-warning mb-2"></i>
                     <h5>@Localizer["Camps_TimesParticipatingLabel"]: @Model.TimesAtNowhere</h5>
                 </div>
             </div>
@@ -296,9 +296,9 @@
                             @if (Model.IsCurrentUserLead)
                             {
                                 @* Leads are part of the camp by definition — don't prompt them to "request to join". *@
-                                <div class="alert alert-info py-2 mb-0">
+                                <div class="alert alert-info py-2 mb-0" role="status">
                                     <i class="fa-solid fa-user-shield me-1"></i>
-                                    @Localizer["Camps_Details_LeadForSeason", membershipYear]
+                                    @Localizer["Camps_Details_LeadForSeason", membershipEvent]
                                 </div>
                             }
                             else
@@ -308,23 +308,23 @@
                                    the camp, so people still need to be able to request/join. *@
                                 @if (Model.CurrentSeason is { Status: CampSeasonStatus.Full } && Model.IsActiveEventSeason)
                                 {
-                                    <div class="alert alert-secondary py-2 mb-2">
+                                    <div class="alert alert-secondary py-2 mb-2" role="status">
                                         <i class="fa-solid fa-circle-info me-1"></i>
-                                        @Localizer["Camps_Details_FullSeason", membershipYear]
+                                        @Localizer["Camps_Details_FullSeason", membershipEvent]
                                     </div>
                                 }
                                 <form asp-controller="Camp" asp-action="RequestMembership" asp-route-slug="@Model.Slug" method="post">
                                     @Html.AntiForgeryToken()
                                     <button type="submit" class="btn btn-outline-primary w-100">
-                                        <i class="fa-solid fa-hand me-1"></i> @Localizer["Camps_Details_RequestJoin", membershipYear]
+                                        <i class="fa-solid fa-hand me-1"></i> @Localizer["Camps_Details_RequestJoin", membershipEvent]
                                     </button>
                                 </form>
                             }
                             break;
                         case CampMemberStatusSummaryView.Pending:
                             <div class="d-grid gap-2">
-                                <div class="alert alert-warning py-2 mb-0">
-                                    <i class="fa-solid fa-hourglass-half me-1"></i> @Localizer["Camps_Details_PendingApproval", membershipYear]
+                                <div class="alert alert-warning py-2 mb-0" role="status">
+                                    <i class="fa-solid fa-hourglass-half me-1"></i> @Localizer["Camps_Details_PendingApproval", membershipEvent]
                                 </div>
                                 <form asp-controller="Camp" asp-action="WithdrawMembershipRequest" asp-route-slug="@Model.Slug" asp-route-campMemberId="@Model.Membership.CampMemberId" method="post">
                                     @Html.AntiForgeryToken()
@@ -336,8 +336,8 @@
                             break;
                         case CampMemberStatusSummaryView.Active:
                             <div class="d-grid gap-2">
-                                <div class="alert alert-success py-2 mb-0">
-                                    <i class="fa-solid fa-check me-1"></i> @Localizer["Camps_Details_ActiveMembership", membershipYear]
+                                <div class="alert alert-success py-2 mb-0" role="status">
+                                    <i class="fa-solid fa-check me-1"></i> @Localizer["Camps_Details_ActiveMembership", membershipEvent]
                                 </div>
                                 <form asp-controller="Camp" asp-action="LeaveMembership" asp-route-slug="@Model.Slug" asp-route-campMemberId="@Model.Membership.CampMemberId" method="post">
                                     @Html.AntiForgeryToken()
@@ -352,7 +352,7 @@
             </div>
         }
 
-        @if (Model.IsCurrentUserLead || Model.IsCurrentUserCampAdmin)
+        @if (Model.CanManage)
         {
             <div class="card mb-4">
                 <div class="card-header">
@@ -385,7 +385,7 @@
                                 </button>
                             </form>
                         }
-                        @if ((Model.IsCurrentUserLead || Model.IsCurrentUserCampAdmin) && s.Status == CampSeasonStatus.Active)
+                        @if (Model.CanManage && s.Status == CampSeasonStatus.Active)
                         {
                             <form asp-controller="Camp" asp-action="MarkFull" asp-route-slug="@Model.Slug" asp-route-seasonId="@s.Id" method="post">
                                 @Html.AntiForgeryToken()
@@ -394,9 +394,9 @@
                                 </button>
                             </form>
                         }
-                        @if (Model.IsCurrentUserCampAdmin && (s.Status == CampSeasonStatus.Withdrawn || s.Status == CampSeasonStatus.Full))
+                        @if (s.Status == CampSeasonStatus.Withdrawn || s.Status == CampSeasonStatus.Full)
                         {
-                            <form asp-controller="CampAdmin" asp-action="Reactivate" asp-route-seasonId="@s.Id" method="post">
+                            <form asp-controller="CampAdmin" asp-action="Reactivate" asp-route-seasonId="@s.Id" method="post" authorize-policy="@CampsPolicies.Manage">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="returnSlug" value="@Model.Slug" />
                                 <button type="submit" class="btn btn-outline-success w-100">

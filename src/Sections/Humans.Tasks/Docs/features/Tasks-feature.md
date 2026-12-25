@@ -34,9 +34,25 @@ An authorized Backdoor key holder bulk-loads task definitions and payload-local 
 ### Review or retire work
 TasksAdmin, Board and Admin inspect the read-only overview of teams and blocked tasks. A manager can cancel work to retain its record or delete it with its links.
 
-## Functional Contract
+## How it behaves
 
-[Tasks invariants](../Tasks.md#invariants) and [negative access rules](../Tasks.md#negative-access-rules) own visibility, management, status transitions, slot/request rules, auditing and GDPR. [Pages](../Tasks.md#pages), [Timeline](../Tasks.md#timeline) and [Bulk load](../Tasks.md#bulk-load) own routes and detailed presentation/import behavior. Tasks remain team-owned and do not grant team membership or permissions.
+The rules are in [Tasks invariants](../Tasks.md#invariants) and [negative access rules](../Tasks.md#negative-access-rules).
+
+### Lists
+Rows run from most to least urgent, then by due date, then by title. A critical task with free places is marked as short of people. A filter value that does not exist is ignored, and choosing done or cancelled brings finished tasks into the list.
+
+### Timeline
+- A task with a start and a due date is a bar; one with a single date is a marker. Tasks without dates are counted, with a link to a list of them.
+- On a phone the bars become a list grouped by week.
+- The dependency graph shows only tasks that have a link. A linked task the filters left out is drawn faded. Each link to a task the viewer cannot see gets its own nameless node, so the graph never shows that two links lead to the same hidden task.
+
+### Bulk load
+- Each task has a key that means something only inside that load; "depends on" names those keys.
+- A date is given in exactly one way: `fixed` (a calendar date), `day` (days from gate opening) or `relativeDate` (a calendar date turned into days from gate opening). The last two need an event.
+- A dry run checks everything and saves nothing.
+
+### Agent tools
+Dates are `yyyy-MM-dd`, with `~` in front when they count from gate opening. An edit changes only what is given; empty text clears a field and `none` clears the event. A person can be named by user id or burner name, and an ambiguous name is refused with the candidates. Results never contain email addresses.
 
 ## Related
 

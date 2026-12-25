@@ -21,7 +21,8 @@
     </page-header-subtitle>
     @if (runnable)
     {
-        <form authorize-policy="@PolicyNames.AdminOnly" asp-action="RunNow" asp-route-id="@job.Id" asp-route-returnTo="job" method="post" class="d-inline">
+        <form authorize-policy="@PolicyNames.AdminOnly" asp-action="RunNow" asp-route-id="@job.Id" asp-route-returnTo="job" method="post" class="d-inline"
+              data-confirm="Run the job @job.Id now? It does its real work at once and cannot be stopped from here.">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-primary"><i class="fa-solid fa-play me-1"></i>Run now</button>
         </form>
@@ -31,7 +32,7 @@
 
 @if (job.Problem is not null)
 {
-    <div class="alert alert-danger">@job.Problem</div>
+    <div class="alert alert-danger" role="alert">@job.Problem</div>
 }
 
 <div class="stats" style="--stats-cols: 3">

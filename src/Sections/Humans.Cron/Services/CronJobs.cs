@@ -56,9 +56,6 @@ internal sealed record CronJob(
     public Instant? NextAfter(Instant after) =>
         Schedule?.GetNextOccurrence(after.ToDateTimeUtc()) is { } next ? Instant.FromDateTimeUtc(next) : null;
 
-    /// <summary>Whether the schedule fell due in (<paramref name="from"/>, <paramref name="to"/>].</summary>
-    public bool FellDueBetween(Instant from, Instant to) => NextAfter(from) is { } next && next <= to;
-
     /// <summary>Sorts the job into an agenda view from its runs in the week after <paramref name="from"/>.</summary>
     public CronTiming Timing(Instant from, DateTimeZone zone)
     {
@@ -92,17 +89,12 @@ internal sealed record CronJob(
 }
 
 /// <summary>Every job sections contribute, read once at start-up.</summary>
-internal sealed class CronJobs
+internal sealed class CronJobs(IEnumerable<ISectionJobs> contributors, IServiceProvider services)
 {
-    public CronJobs(IEnumerable<ISectionJobs> contributors, IServiceProvider services)
-    {
-        All = [.. contributors
+    public IReadOnlyList<CronJob> All { get; } = [.. contributors
             .SelectMany(c => c.Jobs(services).Select(d => Describe(SectionOf(c), d)))
             .OrderBy(j => j.Section, StringComparer.Ordinal)
             .ThenBy(j => j.Id, StringComparer.Ordinal)];
-    }
-
-    public IReadOnlyList<CronJob> All { get; }
 
     public IEnumerable<CronJob> Scheduled => All.Where(j => j.State == CronJobState.Scheduled);
 

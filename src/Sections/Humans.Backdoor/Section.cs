@@ -1,3 +1,5 @@
+using Humans.Base.Demo;
+using Humans.Backdoor.Services.Demo;
 using Humans.Backdoor.Authentication;
 using Humans.Backdoor.Data;
 using Humans.Backdoor.Domain;
@@ -5,11 +7,13 @@ using Humans.Backdoor.Filters;
 using Humans.Backdoor.Jobs;
 using Humans.Backdoor.OAuth;
 using Humans.Backdoor.Mcp;
+using Humans.Backdoor.Models;
 using Humans.Backdoor.Services;
 using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Humans.Gdpr.Contracts;
@@ -26,19 +30,26 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 using Humans.Audit.Contracts;
 using Humans.Backdoor.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Backdoor;
 
 public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, ISectionJobs
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [BackdoorKeyState.Active] = "bg-success",
+            [BackdoorKeyState.Disabled] = "bg-warning text-dark",
+            [BackdoorKeyState.Expired] = "bg-warning text-dark",
+            [BackdoorKeyState.Revoked] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, BackdoorAuditActions>();
         services.AddSectionDbContext<BackdoorDbContext>(sentinelTable: "backdoor_api_keys");
 
         services.AddSingleton<IBackdoorApiKeyRepository, BackdoorApiKeyRepository>();
         services.AddScoped<BackdoorApiKeyService>();
+        services.AddDemoStory<BackdoorDemoStory>(configuration);
         services.AddScoped<IBackdoorApiKeyService>(sp => sp.GetRequiredService<BackdoorApiKeyService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<BackdoorApiKeyService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<BackdoorApiKeyService>());
@@ -201,8 +212,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<BackdoorController>("API keys", nameof(BackdoorController.Index), "fa-solid fa-key", PolicyNames.BoardOrAdmin)
-        ])
+            AdminLink<BackdoorController>("API keys", nameof(BackdoorController.Index), "fa-solid fa-key", PolicyNames.BoardOrAdmin),
+        ]),
     ];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)

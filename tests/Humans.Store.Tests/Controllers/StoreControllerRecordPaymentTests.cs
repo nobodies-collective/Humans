@@ -56,7 +56,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         Id = Guid.NewGuid(),
         CampSeasonId = Guid.NewGuid(),
-        Year = 2026,
+        EventSettingsId = StoreTestEvents.Active.Id,
         State = OrderState.Open,
         Lines = [],
         Payments = [],
@@ -65,9 +65,9 @@ public sealed class StoreControllerRecordPaymentTests
     private StoreController BuildController(string role)
     {
         var settings = Substitute.For<ISettingsService>();
-        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        var storeBurn = StoreTestEvents.Active;
         settings.GetActiveEventSettings().Returns(storeBurn);
-        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn, StoreTestEvents.LastYear]);
         var camps = Substitute.For<ICampService>();
         camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
         var teams = Substitute.For<ITeamService>();
@@ -229,8 +229,8 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(RoleNames.Admin);
         Product[] products = [
-            new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Tent" },
-            new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Blanket" }
+            new Product { Id = Guid.NewGuid(), EventSettingsId = StoreTestEvents.Active.Id, Name = "Tent" },
+            new Product { Id = Guid.NewGuid(), EventSettingsId = StoreTestEvents.Active.Id, Name = "Blanket" },
         ];
         _repo.GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns(products);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns(products);
@@ -426,28 +426,31 @@ public sealed class StoreControllerRecordPaymentTests
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.DidNotReceive().DeletePaymentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
-    [HumansTheory]
-    [InlineData("record")]
-    [InlineData("payment-delete")]
-    [InlineData("order-delete")]
-    public async Task Controller_RepositoryFault_IsNotShownAsRefusal(string operation)
+
+    [HumansFact]
+    public Task RecordPayment_RepositoryFault_IsNotShownAsRefusal() =>
+        AssertFaultPropagatesAsync(false,
+            (c, _) => c.RecordPayment(_order.Id, PaymentMethod.Refund, "10", "refund-ref", null, null, null));
+
+    [HumansFact]
+    public Task DeletePayment_RepositoryFault_IsNotShownAsRefusal() =>
+        AssertFaultPropagatesAsync(true, (c, payment) => c.DeletePayment(_order.Id, payment.Id));
+
+    [HumansFact]
+    public Task Delete_RepositoryFault_IsNotShownAsRefusal() =>
+        AssertFaultPropagatesAsync(false, (c, _) => c.Delete(_order.Id));
+
+    private async Task AssertFaultPropagatesAsync(
+        bool addPayment, Func<StoreController, Payment, Task<IActionResult>> operation)
     {
         var controller = BuildController(RoleNames.Admin);
         var failure = new InvalidOperationException("Private persistence diagnostic");
         var payment = new Payment { Id = Guid.NewGuid(), OrderId = _order.Id, MethodName = PaymentMethod.Stripe };
-        if (string.Equals(operation, "payment-delete", StringComparison.Ordinal)) _order.Payments.Add(payment);
+        if (addPayment) _order.Payments.Add(payment);
         _repo.AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.DeletePaymentAsync(payment.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.DeleteOrderAsync(_order.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
-        Func<Task> action = async () =>
-        {
-            _ = operation switch
-            {
-                "record" => await controller.RecordPayment(_order.Id, PaymentMethod.Refund, "10", "refund-ref", null, null, null),
-                "payment-delete" => await controller.DeletePayment(_order.Id, payment.Id),
-                _ => await controller.Delete(_order.Id)
-            };
-        };
+        Func<Task> action = () => operation(controller, payment);
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
         controller.TempData["ErrorMessage"].Should().BeNull();
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));

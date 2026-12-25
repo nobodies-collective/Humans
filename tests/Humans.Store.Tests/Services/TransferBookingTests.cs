@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Budget.Contracts;
@@ -129,11 +130,11 @@ public class TransferBookingTests
             .ReturnsForAnyArgs(new HoldedJournalEntryOutcome(true));
 
         var repo = Substitute.For<IStoreRepository>();
-        repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
+        repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns([]);
 
         var sut = new StoreTransferBooking(FixedOrgTimeZone.Madrid, orders, repo, budget, finance, holded, write,
             Substitute.For<IAuditLogService>(), new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)),
-            TestStoreCaller.Create(Caller),
+            Events(), TestStoreCaller.Create(Caller),
             NullLogger<StoreTransferBooking>.Instance);
 
         var (lines, refused) = await sut.As(Caller, Guid.NewGuid()).BookAsync(2026);
@@ -144,13 +145,30 @@ public class TransferBookingTests
             StoreTransferBooking.Description(2026, new YearMonth(2026, 6), Team, Ice, "Ice Crew", "Ice"),
             Arg.Any<CancellationToken>());
     }
+
+    private static StoreEvents Events()
+    {
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([StoreTestEvents.Active]);
+        return new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)));
+    }
+
+    private static string MayDescription() =>
+        StoreTransferBooking.Description(2026, new YearMonth(2026, 5), Team, Ice, "Ice Crew", "Ice");
+
+    public static IEnumerable<object[]> MalformedKeys()
+    {
+        var description = MayDescription();
+        yield return [description.Replace("2026-05", "2026-00", StringComparison.Ordinal)];
+        yield return [description.Replace("2026-05", "2026-13", StringComparison.Ordinal)];
+        yield return [description.Replace("2026-05", "٢٠٢٦-05", StringComparison.Ordinal)];
+        yield return [description.Replace(Team.ToString("N"), "not-a-team", StringComparison.Ordinal)];
+        yield return ["Store transfer 2026 missing key"];
+    }
+
     [HumansTheory]
-    [Xunit.InlineData("zero-month")]
-    [Xunit.InlineData("invalid-month")]
-    [Xunit.InlineData("unicode-year")]
-    [Xunit.InlineData("invalid-team")]
-    [Xunit.InlineData("missing-key")]
-    public async Task Book_MalformedTransferKeys_AreBlocked(string corruption)
+    [Xunit.MemberData(nameof(MalformedKeys))]
+    public async Task Book_MalformedTransferKeys_AreBlocked(string malformed)
     {
         var orders = Substitute.For<IStoreAccountingRead>();
         orders.GetOrderLinesAsync(2026, Arg.Any<CancellationToken>()).Returns([Line(40m, 5), Line(20m, 6)]);
@@ -162,15 +180,7 @@ public class TransferBookingTests
         var finance = Substitute.For<IFinanceService>();
         finance.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns(
             [new CategoryAccountRow(DeptCategory, "Ice Crew", "Departments", DeptAccount, "acc", "tag", Instant.MinValue)]);
-        var description = StoreTransferBooking.Description(2026, new YearMonth(2026, 5), Team, Ice, "Ice Crew", "Ice");
-        var malformed = corruption switch
-        {
-            "zero-month" => description.Replace("2026-05", "2026-00", StringComparison.Ordinal),
-            "invalid-month" => description.Replace("2026-05", "2026-13", StringComparison.Ordinal),
-            "unicode-year" => description.Replace("2026-05", "٢٠٢٦-05", StringComparison.Ordinal),
-            "invalid-team" => description.Replace(Team.ToString("N"), "not-a-team", StringComparison.Ordinal),
-            _ => "Store transfer 2026 missing key"
-        };
+        var description = MayDescription();
         var validLine = new HoldedLedgerLineInfo(7, 2, TransferAccount, Instant.MinValue, null, description, 0m, 40m);
         var holded = Substitute.For<IHoldedService>();
         holded.IsConfigured.Returns(true);
@@ -179,13 +189,13 @@ public class TransferBookingTests
         holded.GetLedgerLinesAsync(TransferAccount, Arg.Any<CancellationToken>()).Returns(
             [validLine, new HoldedLedgerLineInfo(8, 2, TransferAccount, Instant.MinValue, null, malformed, 0m, 20m)]);
         var repo = Substitute.For<IStoreRepository>();
-        repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
+        repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns([]);
         var write = Substitute.For<IHoldedWrite>();
         write.PostJournalEntryAsync(default, 0, 0, 0m, "", default)
             .ReturnsForAnyArgs(new HoldedJournalEntryOutcome(true));
         var audit = Substitute.For<IAuditLogService>();
         var sut = new StoreTransferBooking(FixedOrgTimeZone.Madrid, orders, repo, budget, finance, holded, write,
-            audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)), TestStoreCaller.Create(Caller), NullLogger<StoreTransferBooking>.Instance);
+            audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)), Events(), TestStoreCaller.Create(Caller), NullLogger<StoreTransferBooking>.Instance);
 
         var preview = await sut.GetPlanAsync(2026);
         preview.Rows.Should().BeEmpty();

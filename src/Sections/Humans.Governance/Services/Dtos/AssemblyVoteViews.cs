@@ -54,9 +54,12 @@ internal sealed record AssemblyVoteDetail(
 /// </summary>
 internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order, Guid? UserId = null, string? Url = null);
 
-/// <summary>A member's own ballot, with the full revision history they are entitled to see.</summary>
+/// <summary>
+/// A member's own ballot, with the revision history they are entitled to see. <paramref name="Choice"/> is
+/// null once the assembly's ballots are shredded; the history is empty from close on.
+/// </summary>
 internal sealed record AssemblyBallotView(
-    AssemblyBallotChoice Choice,
+    AssemblyBallotChoice? Choice,
     IReadOnlyList<string>? Ranking,
     int Revision,
     Instant UpdatedAt,
@@ -167,7 +170,7 @@ internal enum AssemblyVoteActionResult
     /// Voting on an assembly's agenda cannot open before the agenda is announced: the opening
     /// email links to the agenda page, which members cannot see until then.
     /// </summary>
-    NotAnnounced = 9
+    NotAnnounced = 9,
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>
@@ -186,5 +189,5 @@ internal enum BallotSubmissionOutcome
     VoteNotOpen = 3,
 
     /// <summary>The ballot itself was malformed — duplicate ranks, unknown option keys, wrong kind.</summary>
-    InvalidBallot = 4
+    InvalidBallot = 4,
 }

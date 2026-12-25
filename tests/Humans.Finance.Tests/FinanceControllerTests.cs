@@ -64,23 +64,27 @@ public class FinanceControllerTests
         _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = Ana }, [], [], profile: null));
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<ExpenseReportDto>());
+            .Returns([]);
         _finance.GetExpenseReconAsync(Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(ExpenseRecon.Unavailable(null, "never synced"));
         _finance.GetSepaTransfersAsync(Arg.Any<CancellationToken>())
-            .Returns((Array.Empty<SepaPayoutTransferRow>(), null));
+            .Returns(([], null));
         _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns((Array.Empty<SepaPayoutTransferRow>(), null, [], null, null));
+            .Returns(([], null, [], null, null));
     }
 
-    private FinanceController MakeController() =>
-        new(FixedOrgTimeZone.Madrid, _users, _finance, _connector, _holdedLedger, _expenses,
-            new CashFlowService(_budget, Substitute.For<ITicketService>()),
-            new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _expenses, _budget,
-                new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
-                Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
-                Substitute.For<Data.IFinanceRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new()),
-                SystemClock.Instance),
+    private FinanceController MakeController()
+    {
+        var overview = new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _expenses, _budget,
+            new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
+            Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
+            Substitute.For<Data.IFinanceRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new()),
+            SystemClock.Instance);
+        return new(FixedOrgTimeZone.Madrid, _users, _finance, _connector, _holdedLedger, _expenses,
+            new CashFlowService(_budget, Substitute.For<ITicketService>()), overview,
+            new FinanceTodoService(FixedOrgTimeZone.Madrid, SystemClock.Instance, overview, TestPleo.Booking(), _finance,
+                Substitute.For<Humans.Store.Contracts.IStoreAccountingRead>(), Substitute.For<Data.IFinanceRepository>(),
+                Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new())),
             TestPleo.Booking(), TestPleo.Runner(), SepaRunner, _cron,
             NullLogger<FinanceController>.Instance)
         {
@@ -93,6 +97,7 @@ public class FinanceControllerTests
                 },
             },
         };
+    }
 
     /// <summary>A controller wired with a real HttpContext and TempData, for actions
     /// (<see cref="FinanceController.GenerateSepa"/>) that need <c>GetCurrentUserId</c> or
@@ -133,7 +138,7 @@ public class FinanceControllerTests
         BookSepaFileMatches,
         BindCreditor,
         UnbindCreditor,
-        RevealIban
+        RevealIban,
     }
 
     [HumansFact]
@@ -256,7 +261,7 @@ public class FinanceControllerTests
             ["fileId"] = Guid.NewGuid().ToString(),
             ["supplierAccountNum"] = "40000001",
             ["bankMovementId"] = "bank",
-            ["days"] = "7"
+            ["days"] = "7",
         };
         if (omitted) fields.Remove(invalidField);
         else fields[invalidField] = "invalid";
@@ -275,12 +280,12 @@ public class FinanceControllerTests
             {
                 Name = parameter.Name!,
                 ParameterType = parameter.ParameterType,
-                ParameterInfo = parameter
+                ParameterInfo = parameter,
             };
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             var binding = await services.GetRequiredService<ParameterBinder>().BindModelAsync(
                 controller.ControllerContext, binder,
@@ -320,7 +325,7 @@ public class FinanceControllerTests
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
             ["blockStart"] = "62900100",
-            ["addAll"] = addAll.ToString(CultureInfo.InvariantCulture)
+            ["addAll"] = addAll.ToString(CultureInfo.InvariantCulture),
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var arguments = new object[] { 0, false };
@@ -333,12 +338,12 @@ public class FinanceControllerTests
             {
                 Name = parameter.Name!,
                 ParameterType = parameter.ParameterType,
-                ParameterInfo = parameter
+                ParameterInfo = parameter,
             };
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             var binding = await services.GetRequiredService<ParameterBinder>().BindModelAsync(controller.ControllerContext, binder,
                 new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -585,12 +590,12 @@ public class FinanceControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = metadata
+            CacheToken = metadata,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal)
             {
-                ["selected"] = new StringValues(["40000004", "not-an-account"])
+                ["selected"] = new StringValues(["40000004", "not-an-account"]),
             }), CultureInfo.InvariantCulture), metadata, bindingInfo: null, modelName: "selected");
         await binder.BindModelAsync(binding);
         var selected = Assert.IsType<int[]>(binding.Result.Model);
@@ -1106,7 +1111,7 @@ public class FinanceControllerTests
         var bookedBy = Guid.NewGuid();
         var withdrawnBy = Guid.NewGuid();
         foreach (var (id, name) in new[] { (Ana, "Member <b>&"), (generatedBy, "Generator <b>&"),
-                     (bookedBy, "Booker <b>&"), (withdrawnBy, "Withdrawer <b>&") })
+                     (bookedBy, "Booker <b>&"), (withdrawnBy, "Withdrawer <b>&"), })
             _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(id, name));
         var fileId = Guid.NewGuid();
         var booked = Transfer(fileId, "f.xml", Stamp(1), generatedBy, Ana, 40000002) with

@@ -1,3 +1,4 @@
+using Humans.Base.Constants;
 using Humans.Email.Contracts;
 using System.Security.Claims;
 using System.Text.Json;
@@ -50,7 +51,7 @@ public class MailerLiteAdminControllerTests
 
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actorUserId.ToString())
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actorUserId.ToString()),
                 ],
                 "test")),
         };
@@ -97,7 +98,7 @@ public class MailerLiteAdminControllerTests
         var result = all ? await controller.SyncAll() : await controller.SyncAudience("test");
 
         result.Should().BeOfType<RedirectToActionResult>();
-        controller.TempData["Banner"].Should().BeOfType<string>().Which.Should().Contain("timed out");
+        controller.TempData[TempDataKeys.ErrorMessage].Should().BeOfType<string>().Which.Should().Contain("timed out");
         if (all)
             await _audienceSync.Received(1).SyncAllAsync(CancellationToken.None);
         else
@@ -150,7 +151,7 @@ public class MailerLiteAdminControllerTests
         Assert.Equal(nameof(MailerLiteAdminController.Import), redirect.ActionName);
         Assert.Equal(
             "Plan changed since preview — review and re-confirm.",
-            ctrl.TempData["Banner"]);
+            ctrl.TempData[TempDataKeys.ErrorMessage]);
         await _importService.DidNotReceive().ApplyAsync(
             Arg.Any<ImportPlan>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
@@ -168,9 +169,7 @@ public class MailerLiteAdminControllerTests
         // Humans-side dependencies still succeed — 7 users sourced from MailerLite.
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyCollection<UserInfo>>(
-                Enumerable.Range(0, 7)
-                    .Select(_ => MakeUserInfoWithContactSource(ContactSource.MailerLite))
-                    .ToList()));
+                [.. Enumerable.Range(0, 7).Select(_ => MakeUserInfoWithContactSource(ContactSource.MailerLite))]));
         _prefs.GetCountAsync(
                 Arg.Any<MessageCategory>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(3);
@@ -198,17 +197,17 @@ public class MailerLiteAdminControllerTests
     {
         var timeout = new TaskCanceledException("MailerLite read timed out", null);
         _mlService.GetAccountSummaryAsync().Returns(new MailerLiteAccountSummary(1, 0, 0, 0, 0));
-        _mlService.ListGroupsAsync().Returns(Array.Empty<MailerLiteGroup>());
+        _mlService.ListGroupsAsync().Returns([]);
         if (boundary is MailerLiteIndexBoundary.Summary)
             _mlService.GetAccountSummaryAsync().ThrowsAsync(timeout);
         else if (boundary is MailerLiteIndexBoundary.Groups)
             _mlService.ListGroupsAsync().ThrowsAsync(timeout);
         else
             _importService.ComputeDriftAsync().ThrowsAsync(timeout);
-        _userService.GetAllUserInfosAsync().Returns(Array.Empty<UserInfo>());
+        _userService.GetAllUserInfosAsync().Returns([]);
         _prefs.GetCountAsync(MessageCategory.Marketing, false).Returns(7);
         _prefs.GetCountAsync(MessageCategory.Marketing, true).Returns(3);
-        _audienceSync.ComputeAllStatsAsync().Returns(Array.Empty<AudienceStats>());
+        _audienceSync.ComputeAllStatsAsync().Returns([]);
         var ctrl = BuildSut();
         Func<Task<IActionResult>> read = () => ctrl.Index();
 
@@ -218,6 +217,22 @@ public class MailerLiteAdminControllerTests
         model.HumansMarketingOptedIn.Should().Be(7);
         model.HumansMarketingOptedOut.Should().Be(3);
         model.Drift.Should().BeNull();
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Import_MailerLiteUnreadable_RedirectsWithReason(bool commit)
+    {
+        _importService.BuildPlanAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("MailerLite:ApiKey must be a valid HTTP header value."));
+        var ctrl = BuildSut();
+
+        var result = commit ? await ctrl.Commit(maxPerOutcome: null) : await ctrl.Import();
+
+        Assert.Equal(nameof(MailerLiteAdminController.Index), Assert.IsType<RedirectToActionResult>(result).ActionName);
+        Assert.Contains("MailerLite:ApiKey", ctrl.TempData[TempDataKeys.ErrorMessage] as string, StringComparison.Ordinal);
+        await _importService.DidNotReceiveWithAnyArgs().ApplyAsync(default!, default, default);
     }
 
     [HumansFact]
@@ -230,7 +245,7 @@ public class MailerLiteAdminControllerTests
         await _mlService.Received(1).RefreshAsync(Arg.Any<CancellationToken>());
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(MailerLiteAdminController.Index), redirect.ActionName);
-        Assert.Equal("MailerLite cache refreshed.", ctrl.TempData["Banner"]);
+        Assert.Equal("MailerLite cache refreshed.", ctrl.TempData[TempDataKeys.SuccessMessage]);
     }
 
     [HumansFact]
@@ -248,7 +263,7 @@ public class MailerLiteAdminControllerTests
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(MailerLiteAdminController.Index), redirect.ActionName);
-        var banner = ctrl.TempData["Banner"] as string;
+        var banner = ctrl.TempData[TempDataKeys.ErrorMessage] as string;
         Assert.NotNull(banner);
         Assert.Contains("Refresh failed", banner, StringComparison.Ordinal);
         Assert.Contains("429", banner, StringComparison.Ordinal);
@@ -268,7 +283,7 @@ public class MailerLiteAdminControllerTests
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(MailerLiteAdminController.Index), redirect.ActionName);
-        var banner = ctrl.TempData["Banner"] as string;
+        var banner = ctrl.TempData[TempDataKeys.ErrorMessage] as string;
         Assert.NotNull(banner);
         Assert.Contains("timed out", banner, StringComparison.Ordinal);
     }

@@ -23,7 +23,7 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     {
         var campService = Substitute.For<ICampService>();
         campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(PublicYear: 2026, OpenSeasons: []));
+            .Returns(new CampSettingsInfo());
         var repo = new CityPlanningRepository(CityPlanningDbFactory);
         var options = new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" };
         _sut = new CityPlanningService(

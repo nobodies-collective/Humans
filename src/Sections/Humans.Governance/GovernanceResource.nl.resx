@@ -359,9 +359,6 @@
   <data name="Governance_Votes_Kind_RankedChoice" xml:space="preserve">
     <value>Voorkeursstemming</value>
   </data>
-  <data name="Governance_Votes_ClosesAt" xml:space="preserve">
-    <value>Sluit op {0}</value>
-  </data>
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Gesloten op {0}</value>
   </data>
@@ -398,9 +395,6 @@
   <data name="Governance_Votes_TranslationNotice" xml:space="preserve">
     <value>Dit wordt weergegeven als vertaling. De tekst in het {0} is de bindende versie.</value>
   </data>
-  <data name="Governance_Votes_YourBallotHeading" xml:space="preserve">
-    <value>Breng je stem uit</value>
-  </data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve">
     <value>Ja</value>
   </data>
@@ -409,6 +403,9 @@
   </data>
   <data name="Governance_Votes_Choice_Abstain" xml:space="preserve">
     <value>Onthouden</value>
+  </data>
+  <data name="Governance_Votes_ChoiceShredded" xml:space="preserve">
+    <value>Je hebt gestemd. Wat je koos wordt niet meer bewaard.</value>
   </data>
   <data name="Governance_Votes_Choice_Ranked" xml:space="preserve">
     <value>Gerangschikt</value>
@@ -425,11 +422,9 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve">
     <value>Rang</value>
   </data>
+  <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>Geen kandidaten bij deze verkiezing. Het bestuur voegt ze toe voordat de stemming opent.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Niet gerangschikt</value>
-  </data>
-  <data name="Governance_Votes_Submit" xml:space="preserve">
-    <value>Stembiljet indienen</value>
   </data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve">
     <value>Deze stemming kiest 1 persoon.</value>
@@ -605,6 +600,7 @@
   <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
     <value>Rondes</value>
   </data>
+  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>Geen ronde geteld: niemand heeft een kandidaat gerangschikt.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Ronde</value>
   </data>
@@ -723,21 +719,6 @@
 &lt;p&gt;Bedankt voor je blijvende inzet!&lt;br/&gt;Het Humans-team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
-  <data name="Governance_Email_AssemblyVoteOpened_Subject" xml:space="preserve"><value>Er staat een stemming open: {0}</value><comment>{0} = vote title</comment></data>
-  <data name="Governance_Email_AssemblyVoteOpened_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
-&lt;p&gt;Hoi {0},&lt;/p&gt;
-&lt;p&gt;Er staat een stemming open in de algemene ledenvergadering. Deze sluit op &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-{4}
-&lt;p&gt;&lt;a href="{3}"&gt;Breng je stem uit&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Bedankt,&lt;br/&gt;Het Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = vote title, {2} = closing time, {3} = vote URL, {4} = indicative-ballot note HTML, empty when official</comment></data>
-  <data name="Governance_Email_AssemblyVoteReminder_Subject" xml:space="preserve"><value>Stemming sluit binnenkort: {0}</value><comment>{0} = vote title</comment></data>
-  <data name="Governance_Email_AssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
-&lt;p&gt;Hoi {0},&lt;/p&gt;
-&lt;p&gt;De stemming &lt;strong&gt;{1}&lt;/strong&gt; sluit over ongeveer 24 uur en je hebt nog niet gestemd.&lt;/p&gt;
-&lt;p&gt;Deze sluit op &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-{4}
-&lt;p&gt;&lt;a href="{3}"&gt;Breng je stem uit&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Bedankt,&lt;br/&gt;Het Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = vote title, {2} = closing time, {3} = vote URL, {4} = indicative-ballot note HTML, empty when official</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Stemming geannuleerd: {0}</value><comment>{0} = vote title</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Hoi {0},&lt;/p&gt;
@@ -795,6 +776,33 @@
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve">
     <value>Beschrijf je belangrijkste bijdrage voor een Asociado-aanvraag.</value>
   </data>
+  <data name="Governance_Application_AsociadoCriteria" xml:space="preserve">
+    <value>Aan welke lidmaatschapscriteria voldoe je?</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
+    <value>Het lidmaatschapsbeleid vraagt er minstens één. Vink alles aan wat van toepassing is; het bestuur ziet bij het stemmen wat je hebt aangevinkt. Een Event is een Elsewhere- of Nobodies Collective-event, of een van hun voorgangers, uit de afgelopen drie jaar.</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
+    <value>Vink minstens één lidmaatschapscriterium aan waaraan je voldoet.</value>
+  </data>
+  <data name="Governance_ApplicationDetail_AsociadoCriteria" xml:space="preserve">
+    <value>Lidmaatschapscriteria waaraan voldaan is</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_OriginalElector" xml:space="preserve">
+    <value>Ik was Original Elector bij de bestuursverkiezing (Junta Directiva) van Nobodies Collective in januari 2026.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_EventLead" xml:space="preserve">
+    <value>Ik ben Spanish Burn Lead of Barrio Lead geweest bij een of meer Events, tot de geslaagde afronding van het Event.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_VolunteerAndBurnContributor" xml:space="preserve">
+    <value>Ik ben Spanish Burn Volunteer geweest bij twee of meer Events en heb bijgedragen aan minstens één andere burn in een betekenisvolle coördinerende, leidinggevende, operationele of deskundige rol.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_RepeatAttendeeAndBurnLead" xml:space="preserve">
+    <value>Ik heb drie of meer Events bijgewoond en ben Lead geweest bij een andere burn.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_SustainedRole" xml:space="preserve">
+    <value>Ik heb minstens drie opeenvolgende maanden een vastgestelde coördinerende, leidinggevende, bestuurs- of deskundige rol vervuld voor de Vereniging of een Barrio, ter voorbereiding of ondersteuning van een komend Event.</value>
+  </data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve">
     <value>Wat is volgens jou, in je eigen woorden, de rol van een Asociado, en waarom wil je die verantwoordelijkheid?</value>
   </data>
@@ -814,7 +822,7 @@
     <value>Je moet bevestigen dat je gegevens kloppen.</value>
   </data>
   <data name="Governance_Application_Submitted" xml:space="preserve">
-    <value>Je aanvraag is ingediend!</value>
+    <value>Je aanvraag is ingediend.</value>
   </data>
   <data name="Governance_Application_SubmitError" xml:space="preserve">
     <value>Er is iets misgegaan bij het indienen van je aanvraag. Probeer het opnieuw.</value>
@@ -1069,7 +1077,6 @@
   <data name="Governance_Votes_ItemHeader" xml:space="preserve"><value>Punt</value></data>
   <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>Jouw stem</value></data>
   <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Opkomst</value></data>
-  <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Andere stemmingen</value></data>
   <data name="Governance_Results_In" xml:space="preserve"><value>De uitslag is bekend</value></data>
   <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>stemming gesloten</value></data>
   <data name="Governance_Results_See" xml:space="preserve"><value>Bekijk de uitslag</value></data>

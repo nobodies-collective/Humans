@@ -113,6 +113,33 @@
   <data name="Shifts_DayFilter_AllDays" xml:space="preserve">
     <value>Tous les jours</value>
   </data>
+  <data name="Shifts_MyDays_GroupLabel" xml:space="preserve">
+    <value>Dates à afficher</value>
+  </data>
+  <data name="Shifts_MyDays_Mine" xml:space="preserve">
+    <value>Mes jours</value>
+  </data>
+  <data name="Shifts_MyDays_AllDates" xml:space="preserve">
+    <value>Toutes les dates</value>
+  </data>
+  <data name="Shifts_MyDays_Showing" xml:space="preserve">
+    <value>Affichage des quarts aux jours où vous êtes disponible.</value>
+  </data>
+  <data name="Shifts_MyDays_Change" xml:space="preserve">
+    <value>Modifier mes jours</value>
+  </data>
+  <data name="Shifts_MyDays_Prompt" xml:space="preserve">
+    <value>Indiquez les jours où vous êtes disponible et cette page commencera par les quarts de ces jours-là.</value>
+  </data>
+  <data name="Shifts_MyDays_Mark" xml:space="preserve">
+    <value>Indiquer mes jours</value>
+  </data>
+  <data name="Shifts_MyDays_NoMatch" xml:space="preserve">
+    <value>Aucun quart ne correspond aux jours que vous avez indiqués.</value>
+  </data>
+  <data name="Shifts_MyDays_ShowAllDates" xml:space="preserve">
+    <value>Afficher toutes les dates</value>
+  </data>
   <data name="Shifts_PieCoverage_RowAria" xml:space="preserve">
     <value>Couverture par département — cliquez sur un cercle pour filtrer</value>
   </data>
@@ -1059,10 +1086,10 @@
     <value>Mes créneaux</value>
   </data>
   <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve">
-    <value>place</value>
+    <value>{0} place</value>
   </data>
   <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve">
-    <value>places</value>
+    <value>{0} places</value>
   </data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve">
     <value>Participe</value>
@@ -1126,9 +1153,11 @@
   <data name="Shifts_Bail_AlreadyBailed" xml:space="preserve"><value>Cette inscription a déjà été annulée.</value></data>
   <data name="Shifts_Signup_AlreadySignedUp" xml:space="preserve"><value>Vous êtes déjà inscrit à ce créneau.</value></data>
   <data name="Shifts_Signup_ShiftNotFound" xml:space="preserve"><value>Créneau introuvable.</value></data>
+  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>Tu ne peux pas t'inscrire à un créneau déjà terminé.</value></data>
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>La consultation des créneaux n’est pas ouverte actuellement.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>Ce créneau est réservé aux coordinateurs et aux administrateurs.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Les inscriptions pour l’entrée anticipée sont closes.</value></data>
+  <data name="Shifts_EndedBadge" xml:space="preserve"><value>Terminé</value></data>
   <data name="Shifts_Signup_AtCapacity" xml:space="preserve"><value>Ce créneau est complet.</value></data>
   <data name="Shifts_Signup_RotaNotFound" xml:space="preserve"><value>Planning introuvable.</value></data>
   <data name="Shifts_Signup_RangeEmpty" xml:space="preserve"><value>Aucun créneau trouvé dans la période indiquée.</value></data>
@@ -1234,14 +1263,20 @@
   <data name="Shifts_Search_Category" xml:space="preserve"><value>Quarts</value></data>
   <data name="Shifts_NameRequiredBeforeShifts" xml:space="preserve"><value>Ajoutez d'abord votre nom — nous en avons besoin avant que vous puissiez vous inscrire aux quarts.</value></data>
   <data name="Shifts_Permission_Manage_Title" xml:space="preserve"><value>Gérer les quarts</value></data>
-  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Créer et modifier les rotations et les quarts de l'équipe, et écrire à ses bénévoles.</value></data>
-  <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Approuver les inscriptions</value></data>
-  <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Approuver, refuser et affecter les inscriptions aux quarts de l'équipe.</value></data>
+  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Créer et modifier les rotations et les quarts de l'équipe, écrire à ses bénévoles, et approuver, refuser et affecter les inscriptions.</value></data>
   <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Trouver du renfort pour {0}</value></data>
   <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Coordination de l’équipe</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Tes créneaux pour {0} sont prêts à être revus</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Tes plannings ont été copiés de la dernière édition et sont masqués aux bénévoles. Ajuste-les, puis utilise le bouton en forme d'œil pour afficher chaque planning aux bénévoles.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revoir les créneaux →</value></data>
+  <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Résumé hebdomadaire des créneaux : {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Nouvelles inscriptions : {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestBails" xml:space="preserve"><value>Désistements : {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestPending" xml:space="preserve"><value>En attente de validation : {0}, la plus ancienne depuis le {1}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestUnderMinimum" xml:space="preserve"><value>Créneaux de la semaine à venir sous leur minimum : {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupTitle" xml:space="preserve"><value>Résumé hebdomadaire des créneaux pour {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupLine" xml:space="preserve"><value>{0} : nouvelles {1} · désistements {2} · en attente {3} · sous le minimum {4}</value></data>
+  <data name="Shifts_Notification_OpenDashboard" xml:space="preserve"><value>Ouvrir le tableau de bord →</value></data>
   <data name="Shifts_Gallery_Header" xml:space="preserve">
     <value>En-tête du planning avec nom, description, priorité et règles d’inscription.</value>
   </data>

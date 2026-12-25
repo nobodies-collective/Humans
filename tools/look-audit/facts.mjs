@@ -2,10 +2,13 @@
 // element it sits on. Serialized into the page by page.evaluate, so it must not use anything from outside itself.
 export function collect({ phone }) {
   const all = s => [...document.querySelectorAll(s)];
+  // checkVisibility is false inside a closed <details>: it still has a box there, but no text and no place in the image.
   const shown = e => {
     const r = e.getBoundingClientRect();
     const st = getComputedStyle(e);
-    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !e.closest('[aria-hidden=true],[inert]');
+    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !e.closest('[aria-hidden=true],[inert]')
+      // Inside a closed <details> a box still measures, but nothing is drawn and innerText is empty.
+      && (e.checkVisibility?.() ?? true);
   };
   // visually-hidden content is 1px and clipped: there, but not seen.
   const seen = e => shown(e) && e.getBoundingClientRect().width > 1 && e.getBoundingClientRect().height > 1;
@@ -22,20 +25,24 @@ export function collect({ phone }) {
   const facts = [];
   const add = (rule, what, e, t) => facts.push({ rule, what, el: sel(e), text: t ?? text(e), y: Math.round(e.getBoundingClientRect().top + scrollY) });
   const adminShell = document.body.classList.contains('admin-shell');
+  // R100: the kiosk layout's body. A kiosk is exempt from R11, and from R33 for a field with an aria-label.
+  const kiosk = document.body.classList.contains('gate-kiosk');
   const main = document.querySelector('main') ?? document.body;
 
   // R11: one h1, a title that names the page, no skipped heading levels.
-  const h1 = all('h1').filter(shown);
-  if (h1.length !== 1) facts.push({ rule: 'R11', what: `${h1.length} h1 on the page`, el: 'h1', text: h1.map(text).join(' | ') });
-  const brand = document.title.split(' - ').at(-1);
-  if (!document.title.trim() || document.title.trim() === brand || /^\s*-/.test(document.title))
-    facts.push({ rule: 'R11', what: 'title does not name the page', el: 'title', text: document.title });
-  const headings = all('main h1, main h2, main h3, main h4, main h5, main h6').filter(shown);
-  headings.forEach((h, i) => {
-    const level = Number(h.tagName[1]);
-    const prev = i ? Number(headings[i - 1].tagName[1]) : 1;
-    if (level > prev + 1) add('R11', `heading skips h${prev} to h${level}`, h);
-  });
+  if (!kiosk) {
+    const h1 = all('h1').filter(shown);
+    if (h1.length !== 1) facts.push({ rule: 'R11', what: `${h1.length} h1 on the page`, el: 'h1', text: h1.map(text).join(' | ') });
+    const brand = document.title.split(' - ').at(-1);
+    if (!document.title.trim() || document.title.trim() === brand || /^\s*-/.test(document.title))
+      facts.push({ rule: 'R11', what: 'title does not name the page', el: 'title', text: document.title });
+    const headings = all('main h1, main h2, main h3, main h4, main h5, main h6').filter(shown);
+    headings.forEach((h, i) => {
+      const level = Number(h.tagName[1]);
+      const prev = i ? Number(headings[i - 1].tagName[1]) : 1;
+      if (level > prev + 1) add('R11', `heading skips h${prev} to h${level}`, h);
+    });
+  }
 
   // R16: on a phone nothing scrolls sideways and nothing is cut off at the right edge.
   const overflow = Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -77,12 +84,15 @@ export function collect({ phone }) {
     if (labels.length || by.length) continue;
     const ph = f.getAttribute('placeholder');
     const aria = f.getAttribute('aria-label')?.trim();
+    if (kiosk && aria) continue;
     // An aria-label that repeats words on screen is a tie: a toggle named "Email — Marketing" in the Marketing row,
     // or a rich editor's own input named after the visible label of the field it replaces.
     const near = (f.closest('tr, li, .list-group-item, [role=row]')?.innerText ?? '').toLowerCase();
     const onScreen = all('label, legend').filter(seen).map(l => l.innerText.trim().toLowerCase());
     if (aria && (onScreen.includes(aria.toLowerCase()) || aria.split(/\s+[—–-]\s+/).some(p => p.length > 2 && near.includes(p.toLowerCase())))) continue;
-    add('R33', 'no visible label tied to it', f, ph ? `placeholder "${ph}"` : aria ? `aria-label "${aria}"` : '');
+    // A label beside the field that names no control is a different fix (add for) from no label at all.
+    const loose = [f.parentElement, f.parentElement?.parentElement].flatMap(p => [...(p?.querySelectorAll('label') ?? [])]).find(l => !l.control && seen(l) && text(l));
+    add('R33', loose ? `label "${text(loose)}" is on screen but not tied to it (no for)` : 'no visible label tied to it', f, ph ? `placeholder "${ph}"` : aria ? `aria-label "${aria}"` : '');
   }
 
   // R34: a radio or checkbox group sits in a fieldset with a legend.
@@ -97,6 +107,11 @@ export function collect({ phone }) {
   // R45: an alert carries role="alert" (error) or role="status" (the rest).
   for (const a of all('.alert').filter(shown))
     if (!a.closest('[role=alert],[role=status],[role=log]')) add('R45', 'alert with no role', a);
+
+  // R57: a table that sorts by one column only; its other order may be one nobody wants. site.js puts a button in
+  // each sortable header.
+  const loneSort = t => t?.querySelectorAll('.sortable-table-button').length === 1;
+  for (const t of all('table').filter(t => shown(t) && loneSort(t))) add('R57', 'the table sorts by this column only', t.querySelector('.sortable-table-button'));
 
   // R62: a page the nav links to is marked current there. Pages outside the nav have nothing to mark.
   const here = location.pathname.replace(/\/$/, '').toLowerCase() || '/';
@@ -121,7 +136,11 @@ export function collect({ phone }) {
     const target = e => e.classList.contains('stretched-link') ? e.parentElement.closest('.card, .position-relative, li, tr') ?? e
       : e.matches('input[type=checkbox], input[type=radio]') ? e.closest('label, .form-check') ?? e : e;
     const controls = [...main.querySelectorAll('button, a[href], [role=button], input:not([type=hidden]), select, summary')]
-      .filter(e => shown(e) && !inSentence(e) && !e.matches('.visually-hidden-focusable, .btn-check'));
+      .filter(e => shown(e) && !inSentence(e) && !e.matches('.visually-hidden-focusable, .btn-check'))
+      // A map library draws its own zoom, compass and attribution controls; the page does not size them.
+      .filter(e => !e.closest('.maplibregl-control-container'))
+      // R57 reports a lone sort button: the question is whether it stays, not how tall it is.
+      .filter(e => !(e.matches('.sortable-table-button') && loneSort(e.closest('table'))));
     for (const e of controls) {
       const t = target(e);
       const h = t.getBoundingClientRect().height;

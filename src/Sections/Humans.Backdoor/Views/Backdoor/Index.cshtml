@@ -17,31 +17,33 @@
     Func<BackdoorKeyRow, IHtmlContent> statusCell = @<text>
         @if (item.IsRevoked)
         {
-            <span class="badge bg-secondary">@Localizer["Backdoor_Status_Revoked", Stamp(item.RevokedAt)]</span>
+            <status-badge value="@BackdoorKeyState.Revoked" text="@Localizer["Backdoor_Status_Revoked", Stamp(item.RevokedAt)].Value" />
         }
         else if (!item.IsOwnerEligible)
         {
-            <span class="badge bg-warning text-dark" title="@Localizer["Backdoor_Status_DisabledHint"]">@Localizer["Backdoor_Status_Disabled"]</span>
+            <status-badge value="@BackdoorKeyState.Disabled" text="@Localizer["Backdoor_Status_Disabled"].Value" title="@Localizer["Backdoor_Status_DisabledHint"]" />
         }
         else if (item.IsExpired)
         {
-            <span class="badge bg-warning text-dark">@Localizer["Backdoor_Status_Expired"]</span>
+            <status-badge value="@BackdoorKeyState.Expired" text="@Localizer["Backdoor_Status_Expired"].Value" />
         }
         else
         {
-            <span class="badge bg-success">@Localizer["Backdoor_Status_Active"]</span>
+            <status-badge value="@BackdoorKeyState.Active" text="@Localizer["Backdoor_Status_Active"].Value" />
         }
     </text>;
     Func<BackdoorKeyRow, IHtmlContent> actionsCell = @<text>
         @if (item.IsRotatable)
         {
-            <form asp-action="Rotate" asp-route-id="@item.Id" method="post" class="d-inline">
+            <form asp-action="Rotate" asp-route-id="@item.Id" method="post" class="d-inline"
+                  data-confirm="@Localizer["Backdoor_RotateConfirm", item.Label].Value">
                 <button type="submit" class="btn btn-sm btn-outline-secondary">@Localizer["Backdoor_Rotate"]</button>
             </form>
         }
         @if (item.ViewerMayManage && !item.IsRevoked)
         {
-            <form asp-action="Revoke" asp-route-id="@item.Id" method="post" class="d-inline">
+            <form asp-action="Revoke" asp-route-id="@item.Id" method="post" class="d-inline"
+                  data-confirm="@Localizer["Backdoor_RevokeConfirm", item.Label].Value">
                 <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Backdoor_Revoke"]</button>
             </form>
         }
@@ -59,13 +61,15 @@
         .Template(Localizer["Backdoor_Actions"], actionsCell, o => o.NoSort().Css("text-end").HeaderCss("text-end"))
         .RowCss(k => k.IsUsable ? null : "text-muted")
         .Css("align-middle")
+        .Empty(Localizer["Backdoor_Empty"].Value)
         .Build();
 
     Func<BackdoorConnectionRow, IHtmlContent> connectedCell = @<text>@Stamp(item.CreatedAt)</text>;
     Func<BackdoorConnectionRow, IHtmlContent> connectionActionsCell = @<text>
         @if (item.ViewerMayManage)
         {
-            <form asp-action="RevokeConnection" asp-route-id="@item.Id" method="post" class="d-inline">
+            <form asp-action="RevokeConnection" asp-route-id="@item.Id" method="post" class="d-inline"
+                  data-confirm="@Localizer["Backdoor_Connections_RevokeConfirm", item.ClientName].Value">
                 <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Backdoor_Revoke"]</button>
             </form>
         }
@@ -78,6 +82,7 @@
         .Template(Localizer["Backdoor_Connections_Connected"], connectedCell, c => c.Css("text-nowrap"), sortBy: c => c.CreatedAt)
         .Template(Localizer["Backdoor_Actions"], connectionActionsCell, o => o.NoSort().Css("text-end").HeaderCss("text-end"))
         .Css("align-middle")
+        .Empty(Localizer["Backdoor_Connections_Empty"].Value)
         .Build();
 }
 
@@ -107,7 +112,7 @@ else
             <form asp-action="Create" method="post" class="row g-2 align-items-end">
                 @if (Model.EligibleUsers.Count > 0)
                 {
-                    <div class="col-md-4">
+                    <div class="col-auto">
                         <label class="form-label" for="ownerUserId">Owner</label>
                         <select class="form-select" id="ownerUserId" name="ownerUserId">
                             <option value="">Me</option>
@@ -118,12 +123,12 @@ else
                         </select>
                     </div>
                 }
-                <div class="col-md-5">
+                <div class="col-auto">
                     <label class="form-label" for="label">@Localizer["Backdoor_Label"]</label>
-                    <input class="form-control" id="label" name="label" maxlength="100" required
+                    <input class="form-control" id="label" name="label" size="40" maxlength="100" required
                            placeholder="@Localizer["Backdoor_LabelPlaceholder"]" />
                 </div>
-                <div class="col-md-3">
+                <div class="col-auto">
                     <button type="submit" class="btn btn-primary w-100">
                         <i class="fa-solid fa-plus me-1"></i>@Localizer["Backdoor_Create"]
                     </button>
@@ -132,14 +137,7 @@ else
         </div>
     </div>
 
-    @if (Model.Keys.Count == 0)
-    {
-        <empty-state>@Localizer["Backdoor_Empty"]</empty-state>
-    }
-    else
-    {
-        <partial name="_Table" model="keysTable" />
-    }
+    <partial name="_Table" model="keysTable" />
 }
 
 @if (Model.ShowsKeys)
@@ -158,14 +156,7 @@ else
     </div>
 </div>
 
-@if (Model.Connections.Count == 0)
-{
-    <empty-state>@Localizer["Backdoor_Connections_Empty"]</empty-state>
-}
-else
-{
-    <partial name="_Table" model="connectionsTable" />
-}
+<partial name="_Table" model="connectionsTable" />
 
 @if (Model.ShowsKeys)
 {

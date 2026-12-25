@@ -153,7 +153,8 @@ What the shapes say about the inside:
 - Board, `FinanceAdmin` and `Admin` read every `/Finance/*` page this controller serves; every POST
   needs `FinanceAdmin` or `Admin` (`src/Sections/Humans.Finance/Controllers/FinanceController.cs:17`,
   `src/Sections/Humans.Finance/Section.cs:134`, `src/Sections/Humans.Finance/Section.cs:137`).
-- Only `Admin` sees a member's IBAN unmasked, and every reveal is audited
+- The creditor statement shows the full IBAN on purpose (Finance-3). On a member's admin page only
+  `Admin` can reveal it, and every reveal is audited
   (`src/Sections/Humans.Finance/Controllers/PaymentDetailsAdminController.cs:12`,
   `src/Sections/Humans.Finance/Services/PaymentDetailsService.cs:52`).
 - A purchase invoice is attributed as a whole, by its first line's booked account, then by tag, then
@@ -240,9 +241,9 @@ Specified, not built. Not ranked, not struck.
 - **No unique DB index on `SupplierAccountNum`.** The automatic writers run inside the outbox drain,
   where a constraint violation strands a created Holded document as permanently-failed, and the index
   would have to be created against production rows that may already collide. Enforcement lives in the
-  service ([`db-enforcement-minimal`](../../../../memory/architecture/db-enforcement-minimal.md)).
+  service ([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)).
 - **No concurrency token on the binding row**
-  ([`no-concurrency-tokens`](../../../../memory/architecture/no-concurrency-tokens.md)); the mitigation
+  ([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)); the mitigation
   is the re-read immediately before each write.
 - **No caching decorator over the service.** The one repeated vendor call is cached at its own call
   site with a 2-minute TTL.

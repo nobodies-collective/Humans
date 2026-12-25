@@ -16,11 +16,11 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
         await RunAsync(ctx => ctx.EventParticipations.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task<bool> UpsertAsync(
-        Guid userId, ParticipationEventKey key, ParticipationStatus status, ParticipationSource source,
+        Guid userId, Guid eventSettingsId, ParticipationStatus status, ParticipationSource source,
         Instant? declaredAt, Instant? checkedInAt, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        var existing = await OfEvent(ctx.EventParticipations, key)
+        var existing = await OfEvent(ctx.EventParticipations, eventSettingsId)
             .FirstOrDefaultAsync(ep => ep.UserId == userId, ct);
         if (existing is null)
         {
@@ -28,8 +28,7 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
             {
                 Id = Guid.NewGuid(),
                 UserId = userId,
-                Year = key.Year,
-                EventSettingsId = key.EventSettingsId,
+                EventSettingsId = eventSettingsId,
                 Status = status,
                 Source = source,
                 DeclaredAt = declaredAt,
@@ -50,7 +49,6 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
                 existing.Source = source;
                 existing.DeclaredAt = declaredAt;
             }
-            existing.EventSettingsId = key.EventSettingsId;
             // Arrival is write-once, including when attendance was known before its timestamp.
             existing.CheckedInAt ??= checkedInAt;
         }
@@ -59,10 +57,10 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
         return true;
     }
 
-    public async Task<bool> UndoCheckInAsync(Guid userId, ParticipationEventKey key, CancellationToken ct = default)
+    public async Task<bool> UndoCheckInAsync(Guid userId, Guid eventSettingsId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        var existing = await OfEvent(ctx.EventParticipations, key)
+        var existing = await OfEvent(ctx.EventParticipations, eventSettingsId)
             .FirstOrDefaultAsync(ep => ep.UserId == userId, ct);
         if (existing is not { Status: ParticipationStatus.Attended })
             return false;
@@ -71,17 +69,16 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
         existing.Source = ParticipationSource.TicketSync;
         existing.DeclaredAt = null;
         existing.CheckedInAt = null;
-        existing.EventSettingsId = key.EventSettingsId;
         await ctx.SaveChangesAsync(ct);
         return true;
     }
 
     public async Task<bool> ClearAsync(
-        Guid userId, ParticipationEventKey key, ParticipationSource requiredSource,
+        Guid userId, Guid eventSettingsId, ParticipationSource requiredSource,
         CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        var existing = await OfEvent(ctx.EventParticipations, key)
+        var existing = await OfEvent(ctx.EventParticipations, eventSettingsId)
             .FirstOrDefaultAsync(ep => ep.UserId == userId, ct);
         if (existing?.Status is null
             || existing.Source != requiredSource
@@ -97,14 +94,14 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
     }
 
     public async Task<IReadOnlyList<(Guid UserId, ParticipationStatus Status)>> BackfillAsync(
-        ParticipationEventKey key, IReadOnlyList<(Guid UserId, ParticipationStatus Status)> entries,
+        Guid eventSettingsId, IReadOnlyList<(Guid UserId, ParticipationStatus Status)> entries,
         CancellationToken ct = default)
     {
         if (entries.Count == 0)
             return [];
 
         await using var ctx = await CreateDbContextAsync(ct);
-        var existing = await OfEvent(ctx.EventParticipations, key)
+        var existing = await OfEvent(ctx.EventParticipations, eventSettingsId)
             .ToDictionaryAsync(ep => ep.UserId, ct);
 
         // Compare each touched record's final state with where it started, so a user listed twice
@@ -118,13 +115,11 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
                 {
                     Id = Guid.NewGuid(),
                     UserId = userId,
-                    Year = key.Year,
-                    EventSettingsId = key.EventSettingsId,
+                    EventSettingsId = eventSettingsId,
                 };
                 ctx.EventParticipations.Add(ep);
                 existing[userId] = ep;
             }
-            ep.EventSettingsId = key.EventSettingsId;
             before.TryAdd(userId, (ep.Status, ep.Source, ep.DeclaredAt));
 
             if (ep.Status == ParticipationStatus.Attended)
@@ -152,8 +147,8 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
             .Where(ep => ep.UserId == sourceUserId || ep.UserId == targetUserId)
             .ToListAsync(ct);
 
-        var sourceByEvent = rows.Where(ep => ep.UserId == sourceUserId).ToDictionary(EventOf);
-        var targetByEvent = rows.Where(ep => ep.UserId == targetUserId).ToDictionary(EventOf);
+        var sourceByEvent = rows.Where(ep => ep.UserId == sourceUserId).ToDictionary(ep => ep.EventSettingsId);
+        var targetByEvent = rows.Where(ep => ep.UserId == targetUserId).ToDictionary(ep => ep.EventSettingsId);
         foreach (var (evt, sourceRow) in sourceByEvent)
         {
             if (sourceRow.Status is null)
@@ -168,7 +163,6 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
                 {
                     Id = Guid.NewGuid(),
                     UserId = targetUserId,
-                    Year = sourceRow.Year,
                     EventSettingsId = sourceRow.EventSettingsId,
                 };
                 ctx.EventParticipations.Add(targetRow);
@@ -188,33 +182,9 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<int>> GetUnstampedYearsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EventParticipations.AsNoTracking()
-            .Where(ep => ep.EventSettingsId == null)
-            .Select(ep => ep.Year)
-            .Distinct()
-            .ToListAsync(ct), ct);
-
-    public async Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var years = eventByYear.Keys.ToList();
-        var rows = await ctx.EventParticipations
-            .Where(ep => ep.EventSettingsId == null && years.Contains(ep.Year))
-            .ToListAsync(ct);
-        foreach (var row in rows) row.EventSettingsId = eventByYear[row.Year];
-        await ctx.SaveChangesAsync(ct);
-        return rows.Count;
-    }
-
     private static IQueryable<EventParticipation> OfEvent(
-        IQueryable<EventParticipation> rows, ParticipationEventKey key) =>
-        rows.Where(ep => ep.EventSettingsId == key.EventSettingsId
-            || (key.OwnsUnstampedRows && ep.EventSettingsId == null && ep.Year == key.Year));
-
-    /// <summary>A stamped row's event, else its year: the merge folds rows of the same event.</summary>
-    private static (Guid? EventSettingsId, int Year) EventOf(EventParticipation ep) =>
-        (ep.EventSettingsId, ep.EventSettingsId is null ? ep.Year : 0);
+        IQueryable<EventParticipation> rows, Guid eventSettingsId) =>
+        rows.Where(ep => ep.EventSettingsId == eventSettingsId);
 
     private static int StatusPrecedence(ParticipationStatus? status) => status switch
     {
@@ -222,6 +192,6 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
         ParticipationStatus.Ticketed => 3,
         ParticipationStatus.NoShow => 2,
         ParticipationStatus.NotAttending => 1,
-        _ => 0
+        _ => 0,
     };
 }

@@ -12,7 +12,7 @@
 }
 
 <page-header>
-    <page-header-title>@Localizer["Camps_Edit_MembersRolesHeading"] — @Model.Name <small class="text-muted">(@Model.Year)</small></page-header-title>
+    <page-header-title>@Localizer["Camps_Edit_MembersRolesHeading"] — @Model.Name <small class="text-muted">(@Model.EventName)</small></page-header-title>
 </page-header>
 
 
@@ -22,7 +22,7 @@
         {
             <div class="card mb-4">
                 <div class="card-header">
-                    <i class="fa-solid fa-list-check me-1"></i> @Localizer["Camps_Members_Roles"] (@Model.Year)
+                    <i class="fa-solid fa-list-check me-1"></i> @Localizer["Camps_Members_Roles"] (@Model.EventName)
                 </div>
                 <div class="card-body">
                     @if (Model.RolesPanel.Rows.Count == 0)
@@ -53,7 +53,7 @@
                                     <small class="text-muted">@Localizer["Camps_Members_RoleSlotsFilled", role.CurrentCount, role.Definition.SlotCount]</small>
                                     @if (role.OverCapacity)
                                     {
-                                        <span class="badge bg-warning text-dark" title="@Localizer["Camps_Members_RoleOverCapacityTitle"]">@Localizer["Camps_Members_RoleOverCapacityBadge"]</span>
+                                        <status-badge value="@CampRoleSlotState.OverCapacity" title="@Localizer["Camps_Members_RoleOverCapacityTitle"]" text="@Localizer["Camps_Members_RoleOverCapacityBadge"]" />
                                     }
                                     @if (!string.IsNullOrWhiteSpace(role.Definition.Description))
                                     {
@@ -104,19 +104,21 @@
                                 {
                                     var alreadyInRole = role.FilledSlots.Select(s => s.UserId).ToList();
                                     <div class="collapse mt-2" id="@addId">
-                                        <form asp-action="AssignRoleByUser" asp-route-slug="@Model.Slug" method="post" class="d-flex gap-2" style="max-width: 22rem;">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="eventSettingsId" value="@Model.EventSettingsId" />
-                                            <input type="hidden" name="roleDefinitionId" value="@role.Definition.Id" />
-                                            <vc:human-search field-name="userId"
-                                                             instance-key="@($"role-{role.Definition.Id:N}")"
-                                                             placeholder="@SharedLocalizer["Search_Title"].Value"
-                                                             exclude-user-ids="@alreadyInRole"
-                                                             scope="Name" />
-                                            <button class="btn btn-sm btn-outline-primary" type="submit" title="@Localizer["Camps_Members_AssignHelp"]">
-                                                <i class="fa-solid fa-check"></i>
-                                            </button>
-                                        </form>
+                                        <div class="row">
+                                            <form asp-action="AssignRoleByUser" asp-route-slug="@Model.Slug" method="post" class="d-flex gap-2 col-md-6">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="eventSettingsId" value="@Model.EventSettingsId" />
+                                                <input type="hidden" name="roleDefinitionId" value="@role.Definition.Id" />
+                                                <vc:human-search field-name="userId"
+                                                                 instance-key="@($"role-{role.Definition.Id:N}")"
+                                                                 placeholder="@SharedLocalizer["Search_Title"].Value"
+                                                                 exclude-user-ids="@alreadyInRole"
+                                                                 scope="Name" />
+                                                <button class="btn btn-sm btn-outline-primary" type="submit" title="@Localizer["Camps_Members_AssignHelp"]">
+                                                    <i class="fa-solid fa-check"></i>
+                                                </button>
+                                            </form>
+                                        </div>
                                     </div>
                                 }
                             </div>
@@ -151,7 +153,7 @@
 
         <div class="card mb-4">
             <div class="card-header">
-                <i class="fa-solid fa-users-gear me-1"></i> @Localizer["Camps_Members_SeasonHumans"] (@Model.Year)
+                <i class="fa-solid fa-users-gear me-1"></i> @Localizer["Camps_Members_SeasonHumans"] (@Model.EventName)
             </div>
             <div class="card-body p-0">
                 <div class="px-3 py-2">
@@ -193,7 +195,7 @@
 
                 <div class="px-3 pt-3 pb-2 d-flex justify-content-between align-items-center gap-2">
                     <strong class="text-muted small">@Localizer["Camps_Members_ActiveHumans"] (@Model.ActiveMembers.Count)</strong>
-                    <span class="badge bg-light text-dark border" title="@Localizer["Camps_Members_EeSlotsHelp", Model.Year]">
+                    <span class="badge bg-light text-dark border" title="@Localizer["Camps_Members_EeSlotsHelp", Model.EventName]">
                         EE: @Model.EeGrantedCount/@Model.EeSlotCount
                     </span>
                 </div>

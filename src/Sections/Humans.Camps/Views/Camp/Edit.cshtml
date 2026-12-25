@@ -11,7 +11,7 @@
 }
 
 <page-header>
-    <page-header-title>@SharedLocalizer["Common_Edit"] @Model.Name <small class="text-muted">(@Model.Year)</small></page-header-title>
+    <page-header-title>@SharedLocalizer["Common_Edit"] @Model.Name <small class="text-muted">(@Model.EventName)</small></page-header-title>
 </page-header>
 
 
@@ -24,7 +24,6 @@
             <input type="hidden" asp-for="CampId" />
             <input type="hidden" asp-for="SeasonId" />
             <input type="hidden" asp-for="Slug" />
-            <input type="hidden" asp-for="Year" />
             <input type="hidden" asp-for="EventSettingsId" />
 
             <div class="card mb-4">
@@ -74,7 +73,7 @@
                             }
                             @if (!hasWebsite)
                             {
-                                <div class="alert alert-warning mt-2 mb-0">
+                                <div class="alert alert-warning mt-2 mb-0" role="status">
                                     <i class="fa-solid fa-triangle-exclamation me-1"></i> @Localizer["Camps_Edit_WebsiteNudge"]
                                 </div>
                             }
@@ -215,11 +214,11 @@
                             </select>
                         </div>
                         <div class="col-12">
-                            <div class="alert alert-info mb-0">
+                            <div class="alert alert-info mb-0" role="status">
                                 <i class="fa-solid fa-box me-1"></i>
                                 @Localizer["Camps_Edit_ContainersSeparate"]
                                 <a asp-controller="Container" asp-action="Index"
-                                   asp-route-slug="@Model.Slug" asp-route-year="@Model.Year"
+                                   asp-route-slug="@Model.Slug"
                                    class="alert-link">@Localizer["Camps_Edit_ManageContainers"]</a>
                             </div>
                         </div>
@@ -276,8 +275,8 @@
                     {
                         <li class="list-group-item">
                             <div class="d-flex align-items-center gap-2">
-                                <img src="@image.Url" alt="@Localizer["Camps_Edit_ImageAlt"]" class="rounded"
-                                     style="width: 60px; height: 60px; object-fit: cover;" />
+                                <img src="@image.Url" alt="@Localizer["Camps_Edit_ImageAlt"]" class="rounded object-fit-cover"
+                                     width="60" height="60" />
                                 <span class="text-muted small">#@(image.SortOrder + 1)</span>
                                 <div class="ms-auto d-flex gap-1">
                                     <form asp-action="ReorderImages" asp-route-slug="@Model.Slug" method="post" class="d-inline">

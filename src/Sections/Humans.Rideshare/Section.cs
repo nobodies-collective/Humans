@@ -1,8 +1,12 @@
+using Humans.Base.Demo;
+using Humans.Rideshare.Services.Demo;
+using Humans.Base.Configuration;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models.Tables;
+using Humans.Rideshare.Models;
 using Humans.Gdpr.Contracts;
 using Humans.Rideshare.Contracts;
 using Humans.Rideshare.Data;
@@ -18,15 +22,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Rideshare.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Rideshare;
 
 public sealed class Section :
     SectionBase,
     ISectionRoles,
     ISectionAdminNav,
-    ISectionPolicies
+    ISectionPolicies,
+    ISectionConfiguration,
+    ISectionHandovers
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -58,6 +62,7 @@ public sealed class Section :
         services.AddScoped<INotificationMeterContributor>(sp =>
             (RideshareService)sp.GetRequiredKeyedService<IRideshareService>(CachingRideshareService.InnerServiceKey));
         services.AddSingleton<CachingRideshareService>();
+        services.AddDemoStory<RideshareDemoStory>(configuration);
         services.AddSingleton<IRideshareService>(sp => sp.GetRequiredService<CachingRideshareService>());
 
         // GDPR and account-merge fan-outs bind to the decorator, not the inner: erasure and
@@ -78,6 +83,7 @@ public sealed class Section :
             [InterestStatus.Accepted] = "bg-success",
             [InterestStatus.Declined] = "bg-secondary",
             [InterestStatus.Withdrawn] = "bg-dark",
+            [RideRequestMatch.Matched] = "bg-success",
         });
     }
 
@@ -85,9 +91,18 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<RideshareAdminController>("Settings & stats", nameof(RideshareAdminController.Index), "fa-solid fa-car", RidesharePolicies.Read),
-            AdminLink<RideshareAdminController>("Day roster", nameof(RideshareAdminController.Day), "fa-solid fa-calendar-day", RidesharePolicies.Read)
-        ])
+            AdminLink<RideshareAdminController>("Day roster", nameof(RideshareAdminController.Day), "fa-solid fa-calendar-day", RidesharePolicies.Read),
+        ]),
     ];
+
+    void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
+    {
+        configuration.GetOptionalSetting(registry, "Rideshare:RouteProvider:BaseUrl", "Rideshare");
+        registry.RegisterEnvironmentVariable("ORS_API_KEY", "Rideshare", isSensitive: true,
+            importance: ConfigurationImportance.Recommended, setup: RideshareCredentials.OpenRouteServiceKey);
+    }
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {

@@ -1,12 +1,7 @@
 using AwesomeAssertions;
-using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
-using Humans.Permissions.Contracts;
-using Humans.Tasks.Contracts;
-using Humans.Teams.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using NSubstitute;
 using static Humans.Tasks.Tests.TaskTestKit;
 
 namespace Humans.Tasks.Tests;
@@ -47,26 +42,19 @@ public sealed class TasksThingsToDoTests
     }
 
     private readonly TaskTestKit _kit = new();
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly Guid _manager = Guid.NewGuid();
     private readonly Guid _sam = Guid.NewGuid();
 
     private async Task<IReadOnlyList<ThingsToDoEntry>> EntriesAsync(Guid? userId, params Guid[] managedTeams)
     {
-        _permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns(managedTeams.Select(t => new Owner(TeamOwner.Kind, t)).ToList());
         if (userId is { } signedIn)
             _kit.SignIn(signedIn, managedTeams);
         using var services = new ServiceCollection()
-            .AddSingleton(_permissions)
             .AddSingleton<Services.ITaskService>(_kit.Service)
             .AddSingleton<IStringLocalizer<TasksResource>>(new ResourceLocalizer())
-            .AddSingleton<ICurrentUserContext>(userId is { } id
-                ? new FakeCurrentUserContext().AsUser(id)
-                : new FakeCurrentUserContext().AsNobody())
             .BuildServiceProvider();
 
-        return (await ((ISectionThingsToDo)new Section()).EntriesAsync(services)).ToList();
+        return [.. (await ((ISectionThingsToDo)new Section()).EntriesAsync(services))];
     }
 
     private async Task<Guid> RequestAsync(Guid team, string title, bool hidden = false)
@@ -125,7 +113,6 @@ public sealed class TasksThingsToDoTests
         await RequestAsync(Production, "Bar");
 
         (await EntriesAsync(userId: null, Production)).Should().BeEmpty();
-        await _permissions.DidNotReceiveWithAnyArgs().GetOwnersAsync(default!, default);
     }
 
     [HumansFact]

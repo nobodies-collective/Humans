@@ -7,7 +7,6 @@ using Humans.Auth.Domain;
 using Humans.Teams.Data;
 using Humans.Notifications.Data;
 using Humans.Consent.Data;
-using Humans.Budget.Data;
 using Humans.Campaigns.Data;
 using Humans.Governance.Data;
 using Humans.Tickets.Contracts;
@@ -40,7 +39,6 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
         var sharedEmail = $"shared-{runTag}@example.com";
         var sourceLoginKey = $"login-src-{runTag}";
         var auditDescription = $"audit-src-{runTag}";
-        var budgetDescription = $"budget-src-{runTag}";
         var sharedRole = $"role-shared-{runTag}";
         var sourceOnlyRole = $"role-src-{runTag}";
 
@@ -51,7 +49,6 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
         Guid sourceOnlyNotificationId;
         Guid contestedCampaignId;
         Guid sourceOnlyCampaignId;
-        Guid budgetYearId;
         Guid documentVersionId;
 
         // Rows that need no ad-hoc parent.
@@ -63,12 +60,12 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             b.WithSourceEmail(sourceOnlyEmail, verified: true);
 
             b.WithSourceContactField(ContactFieldType.Telegram, $"@src-{runTag}");
-            b.WithTargetContactField(ContactFieldType.Phone, $"+34 600 100 {runTag.Substring(0, 3)}");
-            b.WithSourceContactField(ContactFieldType.Phone, $"+34 600 100 {runTag.Substring(0, 3)}");
+            b.WithTargetContactField(ContactFieldType.Phone, $"+34 600 100 {runTag[..3]}");
+            b.WithSourceContactField(ContactFieldType.Phone, $"+34 600 100 {runTag[..3]}");
 
             b.WithSourceVolunteerHistory(2024, $"BurnFest-{runTag}");
 
-            b.WithSourceLanguage($"x-{runTag.Substring(0, 4)}", LanguageProficiency.Native);
+            b.WithSourceLanguage($"x-{runTag[..4]}", LanguageProficiency.Native);
 
             b.WithSourceCommPref(MessageCategory.VolunteerUpdates, optedOut: true);
 
@@ -94,9 +91,9 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             var builder = new MergeFixtureBuilder(seedScope, sourceId, targetId);
 
             // Shared (source slot drops) plus source-only (re-FKs).
-            sharedTeamId = builder.SeedTeamNow($"Shared-{runTag}".Substring(0, 12));
-            sourceOnlyTeamId = builder.SeedTeamNow($"SrcOnly-{runTag}".Substring(0, 12));
-            joinTeamId = builder.SeedTeamNow($"Join-{runTag}".Substring(0, 12));
+            sharedTeamId = builder.SeedTeamNow($"Shared-{runTag}"[..12]);
+            sourceOnlyTeamId = builder.SeedTeamNow($"SrcOnly-{runTag}"[..12]);
+            joinTeamId = builder.SeedTeamNow($"Join-{runTag}"[..12]);
             builder.WithSourceTeamMember(sharedTeamId);
             builder.WithTargetTeamMember(sharedTeamId);
             builder.WithSourceTeamMember(sourceOnlyTeamId);
@@ -116,11 +113,8 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             builder.WithTargetCampaignGrant(contestedCampaignId);
             builder.WithSourceCampaignGrant(sourceOnlyCampaignId);
 
-            // Append-only, as is the consent record below; chain-follow at read time.
-            budgetYearId = builder.SeedBudgetYearNow($"BY-{runTag}".Substring(0, 6));
-            builder.WithSourceBudgetChange(budgetYearId, budgetDescription);
-
-            documentVersionId = builder.SeedDocumentVersionNow($"Doc-{runTag}".Substring(0, 16));
+            // Append-only; chain-follow at read time.
+            documentVersionId = builder.SeedDocumentVersionNow($"Doc-{runTag}"[..16]);
             builder.WithSourceConsentRecord(documentVersionId);
 
             await builder.SaveAllAsync();
@@ -147,7 +141,6 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
         var campaignsDb = assertScope.ServiceProvider.GetRequiredService<CampaignsDbContext>();
         var authDb = assertScope.ServiceProvider.GetRequiredService<AuthDbContext>();
         var notificationsDb = assertScope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
-        var budgetDb = assertScope.ServiceProvider.GetRequiredService<BudgetDbContext>();
         var legalDb = assertScope.ServiceProvider.GetRequiredService<LegalDbContext>();
         var auditLogDb = assertScope.ServiceProvider.GetRequiredService<AuditLogDbContext>();
         var emailDb = assertScope.ServiceProvider.GetRequiredService<Email.Data.EmailDbContext>();
@@ -207,9 +200,6 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             .Should().Be(1, "audit log is append-only — source row stays for chain-follow");
         (await legalDb.ConsentRecords.AsNoTracking().CountAsync(c => c.UserId == sourceId))
             .Should().BeGreaterThan(0, "consent records are append-only — source rows stay for chain-follow");
-        (await budgetDb.BudgetChanges.AsNoTracking()
-                .CountAsync(b => b.Description == budgetDescription && b.ActorUserId == sourceId))
-            .Should().Be(1, "budget audit log is append-only — source row stays for chain-follow");
 
         // The target picked up the source's content, one assertion per fold rule.
         (await db.UserEmails.AsNoTracking().AnyAsync(e =>
@@ -248,7 +238,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             .Should().BeTrue("source legacy CommPref folded into target's Email row");
 
         (await ticketsDb.EventParticipations.AsNoTracking()
-                .AnyAsync(ep => ep.UserId == targetId && ep.Year == 2024
+                .AnyAsync(ep => ep.UserId == targetId && ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2024)
                     && ep.Status == ParticipationStatus.Attended))
             .Should().BeTrue("source event participation folded into target by Tickets");
 

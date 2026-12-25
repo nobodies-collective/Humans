@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Humans.Campaigns.Contracts;
 using Humans.Campaigns.Data;
 using Humans.Campaigns.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -8,13 +7,6 @@ using NodaTime.Testing;
 
 namespace Humans.Campaigns.Tests.Data;
 
-/// <summary>
-/// Repository-level guards for the grant matching and account-merge logic that
-/// lives in <see cref="CampaignRepository"/> rather than the service:
-/// <c>MarkGrantsRedeemedAsync</c> (ticket-sync redemption matching),
-/// <c>ReassignGrantsToUserAsync</c> (merge fold), and the status filtering of
-/// the two per-user grant reads.
-/// </summary>
 public sealed class CampaignRepositoryTests
 {
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 31, 12, 0));
@@ -29,129 +21,6 @@ public sealed class CampaignRepositoryTests
     {
         _db = _factory.CreateDbContext();
         _repository = new CampaignRepository(_factory);
-    }
-
-    [HumansFact]
-    public async Task MarkGrantsRedeemedAsync_MatchesCodesCaseInsensitively()
-    {
-        var campaign = await SeedCampaignAsync(CampaignStatus.Active);
-        var grant = await SeedGrantAsync(campaign, "AbC-123");
-
-        var count = await _repository.MarkGrantsRedeemedAsync(
-            [new DiscountCodeRedemption("abc-123", _clock.GetCurrentInstant())]);
-
-        count.Should().Be(1);
-        (await ReloadGrantAsync(grant.Id)).RedeemedAt.Should().Be(_clock.GetCurrentInstant());
-    }
-
-    [HumansFact]
-    public async Task MarkGrantsRedeemedAsync_IgnoresDraftCampaignGrants()
-    {
-        var campaign = await SeedCampaignAsync(CampaignStatus.Draft);
-        var grant = await SeedGrantAsync(campaign, "DRAFT-CODE");
-
-        var count = await _repository.MarkGrantsRedeemedAsync(
-            [new DiscountCodeRedemption("DRAFT-CODE", _clock.GetCurrentInstant())]);
-
-        count.Should().Be(0);
-        (await ReloadGrantAsync(grant.Id)).RedeemedAt.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task MarkGrantsRedeemedAsync_SkipsAlreadyRedeemedGrants()
-    {
-        var earlier = Instant.FromUtc(2026, 1, 1, 0, 0);
-        var campaign = await SeedCampaignAsync(CampaignStatus.Completed);
-        var grant = await SeedGrantAsync(campaign, "USED", redeemedAt: earlier);
-        var pendingCampaign = await SeedCampaignAsync(CampaignStatus.Active);
-        var pending = await SeedGrantAsync(pendingCampaign, "USED");
-
-        var count = await _repository.MarkGrantsRedeemedAsync(
-            [new DiscountCodeRedemption("USED", _clock.GetCurrentInstant())]);
-
-        count.Should().Be(0);
-        (await ReloadGrantAsync(grant.Id)).RedeemedAt.Should().Be(earlier);
-        (await ReloadGrantAsync(pending.Id)).RedeemedAt.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task MarkGrantsRedeemedAsync_CodeInTwoCampaigns_NewestWins()
-    {
-        var older = await SeedCampaignAsync(CampaignStatus.Active, Instant.FromUtc(2025, 1, 1, 0, 0));
-        var newer = await SeedCampaignAsync(CampaignStatus.Active, Instant.FromUtc(2026, 1, 1, 0, 0));
-        var olderGrant = await SeedGrantAsync(older, "SHARED");
-        var newerGrant = await SeedGrantAsync(newer, "SHARED");
-
-        var count = await _repository.MarkGrantsRedeemedAsync(
-            [new DiscountCodeRedemption("SHARED", _clock.GetCurrentInstant())]);
-
-        count.Should().Be(1);
-        (await ReloadGrantAsync(newerGrant.Id)).RedeemedAt.Should().NotBeNull();
-        (await ReloadGrantAsync(olderGrant.Id)).RedeemedAt.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task MarkGrantsRedeemedAsync_SameCodeRedeemedTwice_RedeemsTwoGrants()
-    {
-        var first = await SeedCampaignAsync(CampaignStatus.Active);
-        var second = await SeedCampaignAsync(CampaignStatus.Active);
-        var grantA = await SeedGrantAsync(first, "MULTI");
-        var grantB = await SeedGrantAsync(second, "MULTI");
-
-        var count = await _repository.MarkGrantsRedeemedAsync(
-            [
-                new DiscountCodeRedemption("MULTI", _clock.GetCurrentInstant()),
-                new DiscountCodeRedemption("MULTI", _clock.GetCurrentInstant())
-            ]);
-
-        count.Should().Be(2);
-        (await ReloadGrantAsync(grantA.Id)).RedeemedAt.Should().NotBeNull();
-        (await ReloadGrantAsync(grantB.Id)).RedeemedAt.Should().NotBeNull();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task MarkGrantsRedeemedAsync_RepeatedSnapshotsOnlyRedeemNewPurchases(bool sameTimestamp)
-    {
-        var originalTime = _clock.GetCurrentInstant();
-        var nextTime = sameTimestamp ? originalTime : originalTime + Duration.FromMinutes(1);
-        var oldest = await SeedCampaignAsync(CampaignStatus.Active, originalTime - Duration.FromDays(3));
-        var middle = await SeedCampaignAsync(CampaignStatus.Completed, originalTime - Duration.FromDays(2));
-        var newest = await SeedCampaignAsync(CampaignStatus.Active, originalTime - Duration.FromDays(1));
-        var draft = await SeedCampaignAsync(CampaignStatus.Draft, originalTime);
-        var oldestGrant = await SeedGrantAsync(oldest, "SHARED");
-        var middleGrant = await SeedGrantAsync(middle, "shared");
-        var newestGrant = await SeedGrantAsync(newest, "Shared");
-        var draftGrant = await SeedGrantAsync(draft, "SHARED");
-        var original = new DiscountCodeRedemption("shared", originalTime);
-        var next = new DiscountCodeRedemption("SHARED", nextTime);
-
-        (await _repository.MarkGrantsRedeemedAsync([original])).Should().Be(1);
-        (await _repository.MarkGrantsRedeemedAsync([original])).Should().Be(0);
-        (await ReloadGrantAsync(newestGrant.Id)).RedeemedAt.Should().Be(originalTime);
-        (await ReloadGrantAsync(middleGrant.Id)).RedeemedAt.Should().BeNull();
-        (await ReloadGrantAsync(oldestGrant.Id)).RedeemedAt.Should().BeNull();
-
-        // The new order may appear before the old one in the next complete snapshot.
-        (await _repository.MarkGrantsRedeemedAsync([next, original])).Should().Be(1);
-        (await _repository.MarkGrantsRedeemedAsync([original, next])).Should().Be(0);
-        (await ReloadGrantAsync(newestGrant.Id)).RedeemedAt.Should().Be(originalTime);
-        (await ReloadGrantAsync(middleGrant.Id)).RedeemedAt.Should().Be(nextTime);
-        (await ReloadGrantAsync(oldestGrant.Id)).RedeemedAt.Should().BeNull();
-        (await ReloadGrantAsync(draftGrant.Id)).RedeemedAt.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task MarkGrantsRedeemedAsync_BlankCodes_RedeemNothing()
-    {
-        var campaign = await SeedCampaignAsync(CampaignStatus.Active);
-        await SeedGrantAsync(campaign, "REAL");
-
-        var count = await _repository.MarkGrantsRedeemedAsync(
-            [new DiscountCodeRedemption("", _clock.GetCurrentInstant())]);
-
-        count.Should().Be(0);
     }
 
     [HumansFact]
@@ -230,7 +99,7 @@ public sealed class CampaignRepositoryTests
         codes.Should().NotContain(c => c.Id == granted.CampaignCodeId);
     }
 
-    private async Task<Campaign> SeedCampaignAsync(CampaignStatus status, Instant? createdAt = null)
+    private async Task<Campaign> SeedCampaignAsync(CampaignStatus status)
     {
         var campaign = new Campaign
         {
@@ -239,8 +108,8 @@ public sealed class CampaignRepositoryTests
             EmailSubject = "Subject",
             EmailBodyTemplate = "Body",
             Status = status,
-            CreatedAt = createdAt ?? _clock.GetCurrentInstant(),
-            CreatedByUserId = Guid.NewGuid()
+            CreatedAt = _clock.GetCurrentInstant(),
+            CreatedByUserId = Guid.NewGuid(),
         };
         _db.Campaigns.Add(campaign);
         await _db.SaveChangesAsync();
@@ -249,14 +118,14 @@ public sealed class CampaignRepositoryTests
     }
 
     private async Task<CampaignGrant> SeedGrantAsync(
-        Campaign campaign, string code, Guid? userId = null, Instant? redeemedAt = null)
+        Campaign campaign, string code, Guid? userId = null)
     {
         var codeRow = new CampaignCode
         {
             Id = Guid.NewGuid(),
             CampaignId = campaign.Id,
             Code = code,
-            ImportedAt = _clock.GetCurrentInstant()
+            ImportedAt = _clock.GetCurrentInstant(),
         };
         var grant = new CampaignGrant
         {
@@ -265,7 +134,6 @@ public sealed class CampaignRepositoryTests
             CampaignCodeId = codeRow.Id,
             UserId = userId ?? Guid.NewGuid(),
             AssignedAt = _clock.GetCurrentInstant(),
-            RedeemedAt = redeemedAt
         };
         _db.CampaignCodes.Add(codeRow);
         _db.CampaignGrants.Add(grant);
@@ -280,10 +148,7 @@ public sealed class CampaignRepositoryTests
         CampaignId = campaign.Id,
         Code = code,
         ImportOrder = importOrder,
-        ImportedAt = _clock.GetCurrentInstant()
+        ImportedAt = _clock.GetCurrentInstant(),
     };
 
-    private async Task<CampaignGrant> ReloadGrantAsync(Guid grantId) =>
-        await _db.CampaignGrants.AsNoTracking()
-            .SingleAsync(g => g.Id == grantId);
 }

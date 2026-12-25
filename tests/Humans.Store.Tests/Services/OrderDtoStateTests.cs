@@ -26,7 +26,7 @@ public class OrderDtoStateTests
             .Select(_ => new OrderPaymentDto(Guid.NewGuid(), 5m, PaymentMethod.BankTransfer,
                 PaymentStatus.Paid, null, null, At, null))
             .ToList();
-        return new OrderDto(id, Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", 2026, state,
+        return new OrderDto(id, Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", StoreTestEvents.Active.Id, state,
             null, null, null, null, null, null, lineDtos, paymentDtos, 0m, 0m, 0m, 0m, balance, At);
     }
 

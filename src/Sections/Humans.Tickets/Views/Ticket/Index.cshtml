@@ -81,7 +81,7 @@
                 <i class="fa-solid fa-chart-bar"></i> Daily Ticket Sales
             </div>
             <div class="card-body">
-                <div style="position: relative; height: 500px; width: 100%;">
+                <div class="position-relative h-500 w-100">
                     <canvas id="dailySalesChart"></canvas>
                 </div>
             </div>
@@ -155,14 +155,8 @@
                         Func<RecentOrder, IHtmlContent> recentAmountCell =
                             @<text>@item.Currency @item.Amount.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>;
                         Func<RecentOrder, IHtmlContent> recentMatchedCell = @<text>
-                            @if (item.IsMatched)
-                            {
-                                <span class="badge bg-success"><i class="fa-solid fa-check"></i></span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary"><i class="fa-solid fa-xmark"></i></span>
-                            }
+                            <status-badge value="@(item.IsMatched ? OrderMatchState.Matched : OrderMatchState.Unmatched)"
+                                          text="@(item.IsMatched ? "Yes" : "No")" />
                         </text>;
                         var recentOrdersTable = TableModel.For(stats.RecentOrders.ToList())
                             .Column("Date", o => o.PurchasedAt, c => c.Date())

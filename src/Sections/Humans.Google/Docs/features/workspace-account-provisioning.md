@@ -8,7 +8,7 @@
 
 # Workspace Account Provisioning
 
-Managed @nobodies.team accounts are provisioned where a person's work needs one. [Google.md](../Google.md#account-recovery) owns the responsibility caution, authorization, creation, credential delivery, recovery and audit rules.
+Managed @nobodies.team accounts are provisioned where a person's work needs one. [Google's invariants](../Google.md#invariants) own who may provision and where credentials go. The detailed [rules](#rules) are below.
 
 ## User Stories
 
@@ -39,6 +39,25 @@ As an Admin helping someone who lost access, I reset their password, copy the on
 ### US-32.7: Recover an account without enrolled 2FA
 
 As an Admin helping a locked-out person who has not enrolled in 2FA, I request a password reset plus one backup code and deliver both with the enrollment guide. If backup-code generation fails after the password reset, I still receive the new password and the warning about the incomplete recovery.
+
+## Rules
+
+### Creating an account
+
+- An account is granted when a role requires one or the person handles others' personal data. It is not a default benefit or a self-service request.
+- Before provisioning, the operator explains to the person that 2FA is required, that the account becomes their primary one for Humans and Google access, and that they will run a personal and an organisational mailbox side by side. The screens do not say this.
+- A username has at most 64 characters, no leading, trailing or repeated periods, and is not `abuse` or `postmaster`. For a member's account, accents are removed and German letters are spelled out (`ä` becomes `ae`, `ß` becomes `ss`).
+- An account that was merged away or deleted cannot be given an address.
+- Google requires a new password at first sign-in and after every reset.
+- If the credentials email could not be queued, or there is no personal address, the account still exists. The operator and the member are told to ask an Admin for a password reset. The password is not stored for a later attempt.
+
+### Recovering an account
+
+- Only an Admin links, suspends, reactivates or resets accounts.
+- The combined recovery asks Google for the live 2FA state before it changes anything, and audits a refusal. If that check fails, nothing changes.
+- If the password reset fails, no backup code is requested. If only the backup code fails, the Admin still gets the new password, with a warning.
+- Only the first backup code is shown. Issuing codes replaces all of the account's earlier ones.
+- Credentials are shown once. The Admin must confirm secure delivery before closing them.
 
 ## Related Features
 

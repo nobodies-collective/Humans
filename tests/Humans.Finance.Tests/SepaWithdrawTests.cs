@@ -54,14 +54,14 @@ public class SepaWithdrawTests
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [UserId] = new(
+                [UserId] = new UserInfo(
                     Id: UserId, BurnerName: "Paul", PreferredLanguage: "fr",
                     CreatedAt: FixedNow, LastSignInAt: null,
                     DeletionRequestedAt: null, DeletionScheduledFor: null,
                     DeletionEligibleAfter: null,
                     ContactSource: null,
-                    ExternalSourceId: null, MergedToUserId: null, MergedAt: null, IdentityEmailColumn: "paul@example.org",
-                    UserEmails: [], ExternalLogins: [], Profile: null),
+                    ExternalSourceId: null, MergedToUserId: null, MergedAt: null, IdentityEmailColumn: null,
+                    UserEmails: [], ExternalLogins: [], Profile: null).WithEmail("paul@example.org"),
             });
     }
 
@@ -120,28 +120,23 @@ public class SepaWithdrawTests
     }
 
     [HumansTheory]
-    [InlineData("booked")]
-    [InlineData("bankline")]
-    [InlineData("payments")]
-    [InlineData("withdrawn")]
-    public async Task Withdraw_RowNoLongerUnbooked_IsRefused(string state)
+    [InlineData(true, null, null, false, "is booked in Holded")]
+    [InlineData(false, "mov-1", null, false, "tied to Sabadell line mov-1")]
+    [InlineData(false, null, "pay-1", false, "already posted Holded payment(s) pay-1")]
+    [InlineData(false, null, null, true, "already withdrawn")]
+    public async Task Withdraw_RowNoLongerUnbooked_IsRefused(
+        bool booked, string? movementId, string? paymentRefs, bool withdrawn, string expectedMessage)
     {
         Seed(
-            bookedAt: string.Equals(state, "booked", StringComparison.Ordinal) ? FixedNow : null,
-            movementId: string.Equals(state, "bankline", StringComparison.Ordinal) ? "mov-1" : null,
-            paymentRefs: string.Equals(state, "payments", StringComparison.Ordinal) ? "pay-1" : null,
-            withdrawnAt: string.Equals(state, "withdrawn", StringComparison.Ordinal) ? FixedNow : null);
+            bookedAt: booked ? FixedNow : null,
+            movementId: movementId,
+            paymentRefs: paymentRefs,
+            withdrawnAt: withdrawn ? FixedNow : null);
 
         var result = await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId);
 
         result.Succeeded.Should().BeFalse();
-        result.Message.Should().Contain(state switch
-        {
-            "booked" => "is booked in Holded",
-            "bankline" => "tied to Sabadell line mov-1",
-            "payments" => "already posted Holded payment(s) pay-1",
-            _ => "already withdrawn",
-        });
+        result.Message.Should().Contain(expectedMessage);
         await _repo.DidNotReceiveWithAnyArgs().SaveSepaTransfersWithdrawnAsync(default!, default, default);
         _audit.ReceivedCalls().Should().BeEmpty();
         _emailService.ReceivedCalls().Should().BeEmpty();
@@ -213,7 +208,7 @@ public class SepaWithdrawTests
         Seed();
         var members = await _users.GetUserInfosAsync([UserId]);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, UserInfo> { [UserId] = members[UserId] with { IdentityEmailColumn = null } });
+            .Returns(new Dictionary<Guid, UserInfo> { [UserId] = members[UserId].WithEmail(null) });
 
         var result = await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId);
 
@@ -262,7 +257,7 @@ public class SepaWithdrawTests
         };
         _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(rows);
         var file = new SepaPayoutFileVm(fileId, "f.xml", GeneratedAt, Actor,
-            rows.Select(row => new SepaTransferVm(row, "Member")).ToList(), null);
+            [.. rows.Select(row => new SepaTransferVm(row, "Member"))], null);
         file.IsCancelled.Should().Be(!booked);
         file.CanCancel.Should().BeFalse();
         file.SummaryTransferCount.Should().Be(2);

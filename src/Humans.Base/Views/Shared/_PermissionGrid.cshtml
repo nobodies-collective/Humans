@@ -1,0 +1,81 @@
+@model Humans.Base.Models.PermissionGridViewModel
+@{
+    // A verb no noun declares gets no column: nothing is declared before something needs it.
+    var showView = Model.Rows.Any(r => r.View is not null);
+    var showManage = Model.Rows.Any(r => r.Manage is not null);
+    var showAdmin = Model.Rows.Any(r => r.Admin is not null);
+
+    string CellId(Humans.Base.Models.PermissionGridCell cell) => $"{Model.IdPrefix}-{cell.Key.Replace('.', '-')}";
+}
+
+<div class="table-responsive">
+    @* screen-rules: hand-written table (a page script keeps View and Manage in step) *@
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <td></td>
+                @if (showView) { <th scope="col" class="text-center">@Model.ViewHeader</th> }
+                @if (showManage) { <th scope="col" class="text-center">@Model.ManageHeader</th> }
+                @if (showAdmin) { <th scope="col" class="text-center">@Model.AdminHeader</th> }
+            </tr>
+        </thead>
+        <tbody>
+            @* A noun is one row. One key: that permission's own title and blurb. Several: the noun's name over a line per key. *@
+            @foreach (var row in Model.Rows)
+            {
+                var single = row.Cells.Take(2).Count() == 1 ? row.Cells.First() : null;
+                string? viewId = row.View is null ? null : CellId(row.View);
+                string? manageId = row.Manage is null ? null : CellId(row.Manage);
+
+                <tr>
+                    <td>
+                        @if (single is not null)
+                        {
+                            <span class="fw-semibold">@single.Title</span>
+                            <span class="d-block small text-muted">@single.Blurb</span>
+                        }
+                        else
+                        {
+                            <span class="fw-semibold">@row.Label</span>
+                            @if (row.View is not null) { <span class="d-block small text-muted">@Model.ViewHeader — @row.View.Blurb</span> }
+                            @if (row.Manage is not null) { <span class="d-block small text-muted">@Model.ManageHeader — @row.Manage.Blurb</span> }
+                            @if (row.Admin is not null) { <span class="d-block small text-muted">@Model.AdminHeader — @row.Admin.Blurb</span> }
+                        }
+                    </td>
+                    @if (showView)
+                    {
+                        <td class="text-center">
+                            @if (row.View is { } cell)
+                            {
+                                <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(cell)" name="@Model.FieldName" value="@cell.Key"
+                                       aria-label="@cell.Title" checked="@cell.Checked"
+                                       data-manage="@manageId" /></label>
+                            }
+                        </td>
+                    }
+                    @if (showManage)
+                    {
+                        <td class="text-center">
+                            @if (row.Manage is { } cell)
+                            {
+                                <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(cell)" name="@Model.FieldName" value="@cell.Key"
+                                       aria-label="@cell.Title" checked="@cell.Checked"
+                                       data-view="@viewId" /></label>
+                            }
+                        </td>
+                    }
+                    @if (showAdmin)
+                    {
+                        <td class="text-center">
+                            @if (row.Admin is { } cell)
+                            {
+                                <label class="d-block py-2"><input type="checkbox" class="form-check-input" id="@CellId(cell)" name="@Model.FieldName" value="@cell.Key"
+                                       aria-label="@cell.Title" checked="@cell.Checked" /></label>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

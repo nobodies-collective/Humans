@@ -125,8 +125,8 @@ public sealed class CampRepositoryTests : IDisposable
                 CampId = camp.Id,
                 Name = "Old Name",
                 Source = CampNameSource.Manual,
-                CreatedAt = _clock.GetCurrentInstant()
-            }
+                CreatedAt = _clock.GetCurrentInstant(),
+            },
         };
 
         await _repo.CreateCampAsync(camp, season, member, assignment, history);
@@ -180,24 +180,19 @@ public sealed class CampRepositoryTests : IDisposable
     [HumansFact]
     public async Task EventScopedWrites_OtherEvents_AreIgnored()
     {
-        var camp = await SeedCampAsync("unassigned");
+        var camp = await SeedCampAsync("other-event");
         var current = BuildSeason(camp.Id, CampSeasonStatus.Active, 2026);
-        var unassigned = BuildSeason(camp.Id, CampSeasonStatus.Active, 2026);
         var other = BuildSeason(camp.Id, CampSeasonStatus.Active, 2026);
-        current.EventSettingsId = Guid.NewGuid();
-        other.EventSettingsId = Guid.NewGuid();
-        _dbContext.CampSeasons.AddRange(current, unassigned, other);
+        _dbContext.CampSeasons.AddRange(current, other);
         await _dbContext.SaveChangesAsync();
 
         (await _repo.SeasonExistsAsync(camp.Id, Guid.NewGuid())).Should().BeFalse();
-        (await _repo.SeasonExistsAsync(camp.Id, current.EventSettingsId.Value)).Should().BeTrue();
+        (await _repo.SeasonExistsAsync(camp.Id, current.EventSettingsId)).Should().BeTrue();
         var lockDate = new LocalDate(2026, 6, 1);
-        (await _repo.SetNameLockDateForEventAsync(current.EventSettingsId.Value, lockDate)).Should().Be(1);
+        (await _repo.SetNameLockDateForEventAsync(current.EventSettingsId, lockDate)).Should().Be(1);
         await _dbContext.Entry(current).ReloadAsync();
-        await _dbContext.Entry(unassigned).ReloadAsync();
         await _dbContext.Entry(other).ReloadAsync();
         current.NameLockDate.Should().Be(lockDate);
-        unassigned.NameLockDate.Should().NotBe(lockDate);
         other.NameLockDate.Should().NotBe(lockDate);
     }
 
@@ -233,7 +228,7 @@ public sealed class CampRepositoryTests : IDisposable
             StoragePath = "a",
             ContentType = "image/jpeg",
             SortOrder = 0,
-            UploadedAt = _clock.GetCurrentInstant()
+            UploadedAt = _clock.GetCurrentInstant(),
         });
         _dbContext.CampImages.Add(new CampImage
         {
@@ -243,7 +238,7 @@ public sealed class CampRepositoryTests : IDisposable
             StoragePath = "b",
             ContentType = "image/jpeg",
             SortOrder = 1,
-            UploadedAt = _clock.GetCurrentInstant()
+            UploadedAt = _clock.GetCurrentInstant(),
         });
         await _dbContext.SaveChangesAsync();
 
@@ -255,7 +250,7 @@ public sealed class CampRepositoryTests : IDisposable
     {
         _dbContext.CampSettings.Add(new CampSettings
         {
-            Id = Guid.NewGuid()
+            Id = Guid.NewGuid(),
         });
         await _dbContext.SaveChangesAsync();
 
@@ -296,7 +291,7 @@ public sealed class CampRepositoryTests : IDisposable
             RegistrationOpen = true,
             RegistrationInfo = "Registration details",
             FreeCampingMapUrl = mapUrl,
-            FreeCampingGuide = "Guide"
+            FreeCampingGuide = "Guide",
         });
     }
 
@@ -311,7 +306,7 @@ public sealed class CampRepositoryTests : IDisposable
         (await _repo.GetEventSettingsAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(new CampEventSettings
         {
             EventSettingsId = eventId,
-            FreeWaterUrl = waterUrl
+            FreeWaterUrl = waterUrl,
         });
     }
 
@@ -346,7 +341,7 @@ public sealed class CampRepositoryTests : IDisposable
             Id = Guid.NewGuid(),
             EventSettingsId = eventId,
             UserId = user,
-            Choice = CampingChoice.Free
+            Choice = CampingChoice.Free,
         };
         var replacement = new CampingPlan
         {
@@ -355,7 +350,7 @@ public sealed class CampRepositoryTests : IDisposable
             UserId = user,
             Choice = CampingChoice.Named,
             Visibility = CampingVisibility.Group,
-            CampMemberId = member.Id
+            CampMemberId = member.Id,
         };
 
         (await _repo.SaveCampingPlanAsync(plan)).Should().BeTrue();
@@ -369,7 +364,7 @@ public sealed class CampRepositoryTests : IDisposable
             UserId = user,
             Choice = CampingChoice.Named,
             Visibility = CampingVisibility.Group,
-            CampMemberId = member.Id
+            CampMemberId = member.Id,
         });
     }
 
@@ -387,7 +382,7 @@ public sealed class CampRepositoryTests : IDisposable
             EventSettingsId = eventId,
             UserId = user,
             Choice = CampingChoice.Named,
-            CampMemberId = member.Id
+            CampMemberId = member.Id,
         });
         await _dbContext.SaveChangesAsync();
 
@@ -411,7 +406,7 @@ public sealed class CampRepositoryTests : IDisposable
             EventSettingsId = eventId,
             UserId = user,
             Choice = CampingChoice.Named,
-            CampMemberId = currentMember.Id
+            CampMemberId = currentMember.Id,
         };
         _dbContext.CampingPlans.Add(plan);
         await _dbContext.SaveChangesAsync();
@@ -449,7 +444,7 @@ public sealed class CampRepositoryTests : IDisposable
             EventSettingsId = Guid.NewGuid(),
             UserId = source,
             Choice = CampingChoice.Free,
-            Visibility = CampingVisibility.Everyone
+            Visibility = CampingVisibility.Everyone,
         });
         await _dbContext.SaveChangesAsync();
 
@@ -494,7 +489,7 @@ public sealed class CampRepositoryTests : IDisposable
             UserId = source,
             Choice = CampingChoice.Named,
             CampMemberId = original.Id,
-            Visibility = CampingVisibility.Group
+            Visibility = CampingVisibility.Group,
         });
         await _dbContext.SaveChangesAsync();
 
@@ -586,7 +581,7 @@ public sealed class CampRepositoryTests : IDisposable
         var targetAssignments = await _dbContext.CampRoleAssignments.AsNoTracking()
             .Where(a => a.CampMemberId == targetMember.Id).ToListAsync();
         targetAssignments.Select(a => a.CampRoleDefinitionId)
-            .Should().BeEquivalentTo(new[] { leadDef.Id, workshopDef.Id });
+            .Should().BeEquivalentTo([leadDef.Id, workshopDef.Id]);
         // Nothing left dangling on the deleted source member.
         (await _dbContext.CampRoleAssignments.AsNoTracking()
             .CountAsync(a => a.CampMemberId == sourceMember.Id)).Should().Be(0);
@@ -609,7 +604,7 @@ public sealed class CampRepositoryTests : IDisposable
         var targetMembers = await _dbContext.CampMembers.AsNoTracking()
             .Where(m => m.UserId == target && m.CampSeasonId == season.Id).ToListAsync();
         targetMembers.Select(m => m.Status)
-            .Should().BeEquivalentTo(new[] { CampMemberStatus.Active, CampMemberStatus.Removed });
+            .Should().BeEquivalentTo([CampMemberStatus.Active, CampMemberStatus.Removed]);
     }
 
     [HumansFact]
@@ -734,14 +729,14 @@ public sealed class CampRepositoryTests : IDisposable
         ContactPhone = "+34600000000",
         CreatedByUserId = Guid.NewGuid(),
         CreatedAt = _clock.GetCurrentInstant(),
-        UpdatedAt = _clock.GetCurrentInstant()
+        UpdatedAt = _clock.GetCurrentInstant(),
     };
 
     private CampSeason BuildSeason(Guid campId, CampSeasonStatus status, int year) => new()
     {
         Id = Guid.NewGuid(),
         CampId = campId,
-        Year = year,
+        EventSettingsId = Guid.NewGuid(),
         Name = $"Season-{year}",
         Status = status,
         BlurbLong = "long",
@@ -755,7 +750,7 @@ public sealed class CampRepositoryTests : IDisposable
         AdultPlayspace = AdultPlayspacePolicy.No,
         MemberCount = 10,
         CreatedAt = _clock.GetCurrentInstant(),
-        UpdatedAt = _clock.GetCurrentInstant()
+        UpdatedAt = _clock.GetCurrentInstant(),
     };
 
     private async Task<CampRoleDefinition> SeedSpecialRoleDefinitionAsync(CampSpecialRole specialRole)
@@ -783,8 +778,8 @@ public sealed class CampRepositoryTests : IDisposable
         var def = new CampRoleDefinition
         {
             Id = Guid.NewGuid(),
-            Name = $"Regular Role {Guid.NewGuid():N}".Substring(0, 30),
-            Slug = $"regular-{Guid.NewGuid():N}".Substring(0, 20),
+            Name = $"Regular Role {Guid.NewGuid():N}"[..30],
+            Slug = $"regular-{Guid.NewGuid():N}"[..20],
             SlotCount = 1,
             MinimumRequired = 0,
             SortOrder = 100,

@@ -5,7 +5,9 @@
 
 # Notifications machine API
 
-An external integration can check pending notices and live work queues for the person it represents. [Notifications.md](../Notifications.md#machine-inbox-read) owns the current read and response contract; [Backdoor.md](../../../Humans.Backdoor/Docs/Backdoor.md) owns key eligibility and authentication.
+An external integration can check pending notices and live work queues for the person it represents. [Notifications.md](../Notifications.md#invariants) owns what counts as unread and as waiting work; [Backdoor.md](../../../Humans.Backdoor/Docs/Backdoor.md) owns key eligibility and authentication.
+
+The answer holds the unread alerts and, separately, the waiting work. If a section could not say what is waiting, the answer is an error instead of a short list: the API returns 503, and the MCP tool reports an error that can be retried.
 
 ## Use Cases
 

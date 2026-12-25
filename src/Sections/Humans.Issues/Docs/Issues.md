@@ -8,218 +8,113 @@
   Issue lifecycle, auto-reopen, role-based section routing, screenshot validation, and reporter-vs-handler authorization — review when Issues service/entities/controllers change.
 -->
 
-# Issues — Section Invariants
+# Issues
 
-In-app issue tracker (bugs, features, questions) with screenshots, role-routed triage, and a reporter↔handler conversation thread.
+## Purpose
 
-## Concepts
+Issues is where a member says that something in Humans is broken, missing or unclear, and gets an answer. The report goes to the people who look after that part of the app, and they talk it through with the reporter in one thread.
 
-- An **Issue** is an in-app submission from a human — a bug report, feature request, or question. It is routed to the section's role-holders based on `Issue.Section` and stays in their queue until terminal.
-- An **IssueComment** is one entry in an issue's conversation thread, posted by either the reporter or a handler. There is no admin/reporter flag on the row — sender role is derived by comparing `SenderUserId` to `Issue.ReporterUserId`.
-- **Section** is a string drawn from whatever `IIssueQueueOwner` implementations DI discovers, or `null`, enforced on both write paths. The declared set is not hand-listed here — it's whatever sections register, pinned by `tests/Humans.Web.Tests/Sections/IssueQueueOwnerTests.cs`. Stored as a string so the set of queues can change without migrations. A key with no registered owner is coerced to `null`; null-section issues fall to the Admin queue only.
-- A **Handler** is a user who can triage, assign, change status of, or comment as a non-reporter on an issue: `Admin`, or any role the owning section listed on its `IIssueQueueOwner` declaration (`IssueSectionRouting.RolesFor(issue.Section)`).
-- **Ball-in-court** is **derived**, not stored: compare the latest comment's `SenderUserId` to `Issue.ReporterUserId`. There is no boolean column for "needs reply" — it is computed at read time.
-- The Detail view's **activity thread has no event table**: creation and status/assignee/section/GitHub-link events are reconstructed at read time from the audit log (the `IssuesAuditActions.Issue*` values, fetched via `IAuditViewerService.GetFilteredAsync`) and merged chronologically with `IssueComment` rows in `IssuesService`. The audit log is the source of truth for inline events — do not add an issue-events schema.
-- **Issue status** tracks the lifecycle: Triage, Open, InProgress, Resolved, WontFix, Duplicate. Resolved/WontFix/Duplicate are terminal.
-- The Admin dashboard counts all nonterminal issues visible to the viewer, including work in progress. The user-menu badge counts only Triage and Open.
+**What good looks like.** A member files a report from the page they are on, without knowing who is responsible. It lands with the right people, someone answers, and the reporter is told how it ended. Nobody has to chase a report through chat.
 
-## Data Model
+**Deliberate choices.** Each section says which roles handle its reports; Issues keeps no list of its own. A report nobody claims goes to Admin, so none is lost. A reporter sees only their own reports, because reports often contain personal details. A reporter who comments on a closed report opens it again. Closed reports are not kept forever.
 
-### Issue
+**Out of scope.** Planning the work (that happens on GitHub; an issue can link to it), questions the Assistant can answer (Agent), and problems Humans finds by itself (Problems).
 
-**Table:** `issues`
+What members and handlers do here is in the [feature spec](features/issues-system.md).
 
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| ReporterUserId | Guid | No FK, no nav property — bare column (`memory/architecture/no-cross-section-ef-joins.md`). |
-| Section | string? | A declared queue key (`IssueSectionRouting.AllKnownSections`) or null. Max 64. Indexed. |
-| Category | IssueCategory | Bug, Feature, Question. Stored as string (max 32). |
-| Title | string | Issue title (max 200) |
-| Description | string | Issue body (max 5000) |
-| PageUrl | string? | URL captured by the floating widget (max 2000); null for `/Issues/New` and API submissions |
-| UserAgent | string? | Browser user agent (max 1000) |
-| AdditionalContext | string? | Extra context captured at submission (e.g., reporter's roles) (max 2000 UTF-16 units; truncation preserves surrogate pairs) |
-| ScreenshotFileName | string? | Original filename (max 256) |
-| ScreenshotStoragePath | string? | `IFileStorage` key `uploads/issues/{issueId}/{guid}.{ext}` (max 512); bytes are read only through `GET /Issues/{id}/Screenshot`, never as a static URL |
-| ScreenshotContentType | string? | MIME type (`image/jpeg`, `image/png`, `image/webp`) (max 64) |
-| Status | IssueStatus | Triage (default), Open, InProgress, Resolved, WontFix, Duplicate. Stored as string (max 32). |
-| GitHubIssueNumber | int? | Positive linked GitHub issue number (org-scoped), or null to clear. Nonpositive numbers are refused before writes or link-change audit entries, preserving the current link. |
-| DueDate | LocalDate? | Optional handler-set deadline |
-| AssigneeUserId | Guid? | No FK, no nav property — bare column. |
-| CreatedAt | Instant | Submission timestamp |
-| UpdatedAt | Instant | Last modification |
-| ResolvedAt | Instant? | When resolved/won't-fix/duplicate |
-| ResolvedByUserId | Guid? | No FK, no nav property — bare column. |
+## Invariants
 
-**Indexes:** `Status`, `CreatedAt`, `ReporterUserId`, `AssigneeUserId`, `Section`, `(Section, Status)`.
+"Handler" means an Admin, or someone with a role that the issue's section names for its queue.
 
-**Cross-section FKs:** none. `ReporterUserId`, `AssigneeUserId`, `ResolvedByUserId` are bare `Guid`/`Guid?` columns — no `HasOne<User>()`, no delete behavior, nothing for EF to join across (`memory/architecture/no-cross-section-ef-joins.md`). Application code stitches display names via `IUserService.GetUserInfosAsync`.
+### Who sees an issue
 
-### IssueComment
+- **Issues-1.** A member sees the issues they reported; a handler also sees every issue in their queues; an Admin sees all.
+- **Issues-2.** An issue whose area no section claims, or that has no area, is handled by Admin only.
+- **Issues-3.** An issue somebody may not see looks the same to them as one that does not exist.
+- **Issues-4.** A screenshot is shown only to people who may see its issue, never through a direct file address.
+- **Issues-5.** An API key or agent tool sees and does exactly what its owner may.
 
-**Table:** `issue_comments`
+### Who changes an issue
 
-Conversation thread between reporter and handlers. Aggregate-local (same section as Issue). `Issue.Comments ↔ IssueComment.Issue` is a legal `.Include` inside the repository.
+- **Issues-6.** Only a handler changes the status, area, assignee or GitHub link; the reporter may only comment.
+- **Issues-7.** A handler may move an issue out of their own queue, but the area of a closed issue cannot change.
+- **Issues-8.** Only an active member who can handle the issue's current queue can be its assignee, and moving the issue removes an assignee who cannot handle the new one.
+- **Issues-9.** Every issue belongs to a known human, also when somebody else files it for them.
 
-| Property | Type | Notes |
-|----------|------|-------|
-| Id | Guid | PK |
-| IssueId | Guid | FK → Issue, Cascade on delete |
-| SenderUserId | Guid? | No FK, no nav property — bare column. Null on comments the author left on someone else's issue after their own account was purged. |
-| Content | string | Comment body, authored as Markdown and rendered sanitized (max 5000) |
-| CreatedAt | Instant | When the comment was posted |
+### Lifecycle
 
-There is no per-comment reporter/handler flag — reporter-vs-handler is derived by comparing `SenderUserId` to `Issue.ReporterUserId`. Ball-in-court is derived from the latest comment's sender.
+- **Issues-10.** An issue starts in Triage and ends as Resolved, Won't fix or Duplicate; a handler may set any status at any time.
+- **Issues-11.** A comment by the reporter on a closed issue opens it again.
+- **Issues-12.** A closed issue is deleted 180 days after it was closed, with its comments and screenshot.
 
-**Indexes:** `IssueId`, `CreatedAt`.
+### Input
 
-**Cross-section FKs:** none. `SenderUserId` is a bare `Guid?` column, no navigation property.
+- **Issues-13.** A screenshot is a JPEG, PNG or WebP of at most 10 MB; anything else is refused with a reason.
+- **Issues-14.** An issue form requires a category and status.
 
-### IssueStatus
+### Personal data
 
-| Value | Description |
-|-------|-------------|
-| Triage | Default for new submissions; not yet picked up by a handler |
-| Open | Acknowledged by a handler, not yet started |
-| InProgress | Being worked on |
-| Resolved | Fixed or addressed (terminal) |
-| WontFix | Will not be addressed (terminal) |
-| Duplicate | Closed as a duplicate of another issue (terminal) |
-
-`IssueStatus.IsTerminal()` returns true for Resolved, WontFix, Duplicate.
-
-### IssueCategory
-
-| Value | Description |
-|-------|-------------|
-| Bug | Bug report |
-| Feature | Feature request |
-| Question | General question |
-
-## Routing
-
-Two controllers and three MCP tools serve this section:
-
-- `IssuesController` (`/Issues`, `/Issues/New`, `/Issues/{id}`, `/Issues/{id}/Screenshot`, `/Issues/{id}/Comments`, `/Issues/{id}/Status`, `/Issues/{id}/Assignee`, `/Issues/{id}/Section`, `/Issues/{id}/GitHubIssue`) — cookie-authenticated humans.
-- `BackdoorIssuesController` (`/api/backdoor/issues/*`, including `GET /api/backdoor/issues/{id}/screenshot`, the target of the payload's `ScreenshotUrl`) — API-key authenticated; the key resolves to its owner, who becomes the request principal. Used by Claude Code agents and external integrations.
-- MCP tools `issues`, `issue` and `issue_update` (`Mcp/IssuesTool.cs`, any signed-in member) call `IIssueTriage`, which reads the caller and their roles itself, so they reach exactly what the caller's Issues pages reach. `issues` lists unfinished issues unless a status or `includeClosed` is given, 20 by default. Burner names only, no emails.
-- `issue_update` is the one write: a comment (5000 characters at most), then section, assignee, GitHub link and status, in that order, each only when given. It stops at the first refusal, so what came before it stays applied. The caller is the actor on every audit entry.
-
-Member submission required-field and length errors use shared translations in all supported cultures, for both the form and widget validation response. Existing input limits are unchanged.
-
-Known area labels in the member submission form, issue list and detail view use the viewer’s UI culture. Dropdowns sort the localized labels; stored `Issue.Section` routing keys stay unchanged. The index controller also orders the admin reporter dropdown alphabetically; the service returns names and counts without display ordering.
-
-`Issue.Section` selects which roles see the issue in their queue (see `IssueSectionRouting.RolesFor`); a null section is Admin-only. Section is editable by handlers as long as the issue is non-terminal — re-routing an issue is just changing its `Section` string.
+- **Issues-15.** A data export holds the member's own issues with their whole thread and the browser details stored with them, and only the member's own comments from other people's issues.
+- **Issues-16.** Erasing a member deletes the issues they reported, with comments and screenshots; their comments on other people's issues stay without their name.
+- **Issues-17.** A merge moves reports, assignments and comments to the surviving account.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any authenticated human | Submit an issue (with optional screenshot). View, comment on, and reopen by commenting on issues they reported. Cannot triage or change status. |
-| Section role-holder (e.g., `TicketsAdmin`, `CampsAdmin`, `TeamsAdmin`, `Board`, …) | All reporter capabilities. Additionally: list, view, comment on, change status, assign, change section, link GitHub issue **on issues whose `Section` maps to their role** (per `IssueSectionRouting.RolesFor`). |
-| Admin | All section-role-holder capabilities, on every section including null-section issues. |
-| API (key auth) | List, get, create, post comments, update status, update assignee, set GitHub issue, change section via `/api/backdoor/issues/*`. The controller lives in `Humans.Backdoor` and calls this section through `IIssueTriage`; the key resolves to a human, who is recorded as the actor on every write **and whose capabilities the key inherits exactly** — a key held by a `TicketsAdmin` is a `TicketsAdmin`, not an admin. |
-
-## Invariants
-
-- An authorized screenshot read returns no image for an absent file; storage I/O or access failures propagate rather than becoming a missing screenshot.
-
-- The queue detail panel accepts only the latest selection request’s response; earlier successes and unavailable responses cannot replace the selected item’s content or wire stale forms.
-
-- Browser mutation result wrappers distinguish known missing/inaccessible issues and section-rule rejections from unexpected failures. Known rejections log Warning without exception stacks; unexpected failures retain Error logs and their exceptions and return generic failure text, never persistence diagnostics or false missing results. Every browser triage action returns 404 if the issue disappears after preflight.
-- Assignment requires an active member who can handle the current queue (Admin or its owning role). Reporter status confers no handling rights. The picker, browser, Backdoor and MCP use this service rule. Transfer clears an assignee who cannot handle the destination; revoked eligibility returns live work to the current queue.
-- Browser status, assignee, section and GitHub-link updates reject invalid model binding/validation with HTTP 400 and a Warning before calling the mutation service. Existing issue lookup and handler authorization run first; malformed values never become default status or cleared optional fields.
-
-- Submission categories and status updates must be defined enum values; invalid service inputs fail before persistence or notifications. Browser submissions (page and floating widget) require an explicit category after resolving the reporter; omission cannot create a Bug by default. Explicit Bug remains valid.
-- Browser triage requires the status field to be posted explicitly; omission cannot reset an issue to Triage or clear resolution metadata. Explicit Triage remains valid after handler authorization.
-- Every issue is linked to the human who submitted it (`ReporterUserId` is required). Backdoor creation requires an explicit, non-empty reporter ID and resolves it through Users before filing; unknown reporters return HTTP 400 without a mutation.
-- The GDPR export includes stored browser user agent and submission context alongside the reporter’s issues and comments. Issues reported by other people stay excluded.
-- Status flows Triage → Open → InProgress → Resolved/WontFix/Duplicate. Transitioning out of a terminal status clears `ResolvedAt` and `ResolvedByUserId`.
-- An account merge moves the merged-away account's reported issues, assignments and comments to the survivor (`IssuesService.ReassignAsync`, an `IUserMerge`), so reporter ownership, the reporter and assignee filters, reporter labels and auto-reopen compare against the current id only. Filtering by an assignee never bypasses the viewer’s queue restrictions.
-- A reporter posting a comment on a terminal issue **auto-reopens** it to `Open` (audit-logged as `IssuesAuditActions.IssueStatusChanged` with actor = the reporter).
-- A handler may post a comment and atomically mark the issue resolved in the same request ("Comment & mark resolved"). The comment and resolution fields commit in one repository save, before follow-up messages. The status change is audit-logged after that save.
-- Visibility: a regular human sees only the issues they reported. A section role-holder sees all issues whose `Section` maps to one of their roles. Admin sees every issue.
-- Mutation: only handlers (Admin or section role-holders) may change status, assignee, section, or GitHub link, or post a comment as a non-reporter. The reporter may post a comment but cannot change other fields.
-- Both rules above are enforced in `IssuesService`, not in a controller: every member that answers for a person (the per-item reads and mutations, the queue, the badge count) reads the signed-in caller and their active roles from Auth through `IssuesCaller`. A system or anonymous caller sees nothing and changes nothing; comments, status changes and new issues are always attributed to the caller. `IssuesAuthorizationHandler` asks the same `IssuesCaller`, so the browser and a Backdoor key cannot drift apart. Out of reach and gone are the same answer: a read returns null, mutations return the same missing result as for a deleted issue, while thread reads throw the same not-found exception, so an id is not an oracle for issues outside the caller's queue.
-- Machine creation requires a known reporter. `IssuesService.CreateIssueAsync` returns null for an empty or unknown reporter ID before creating a row, notifying handlers or writing an audit entry; Backdoor translates that refusal to HTTP 400.
-- A mutation is authorized against the section the issue is **in**, not the one it is moving to, so a handler may route an issue out of their own queue.
-- `Section` is editable in any non-terminal state (handlers may re-route at any time before the issue closes).
-- Screenshots are validated for allowed file types (JPEG, PNG, WebP) and a max size of 10 MB before storage, and are written and deleted only through `IFileStorage`.
-- Screenshot writes use the shared atomic `IFileStorage`. After a failed Issue-row save, non-cancellable verification removes the upload only when no row exists. A committed row or failed verification preserves the file; verification/cleanup faults are logged without replacing the persistence error.
-- Screenshot submissions return localized upload refusals before file or row writes: at most 10 MB, PNG/JPEG/WebP only, and a basename of at most 256 characters. Both the full form and floating widget show the refusal instead of reporting a server failure; path prefixes are not stored as filenames, and supported MIME types are matched case-insensitively and stored canonically.
-- Retention captures screenshot references before row removal and verifies each issue is absent before best-effort file cleanup, including after a lost save acknowledgement. Existing or unverifiable rows retain their files; one verification/storage failure does not stop the remaining cleanup. Verification and cleanup ignore caller cancellation and preserve the deletion result or original exception. GDPR erasure instead deletes owned screenshots before removing their rows; storage errors propagate with the keys intact for retry. Once erasure deletion begins, screenshot and row removal ignore caller cancellation.
-- A screenshot is served only by `GET /Issues/{id}/Screenshot` (cookie) or `GET /api/backdoor/issues/{id}/screenshot` (API key, same reach check) to a viewer who may see the issue (a handler of its section, or its reporter; everyone else gets 404, same as Detail). The Shell blocks the static `/uploads/issues/` path, so a known URL grants nothing. Screenshot responses use `Cache-Control: private, no-store`; the file key comes from the authorized issue record, never a caller-supplied path.
-- All issue mutations are audit-logged via `IAuditLogService.LogAsync` (`IssuesAuditActions.IssueStatusChanged`, `IssuesAuditActions.IssueAssigneeChanged`, `IssuesAuditActions.IssueSectionChanged`, `IssuesAuditActions.IssueGitHubLinked`). Audit writes happen **after** the business save, never before — see `coding-rules.md` "audit-after-save".
-- Creation is audited only on the machine path (`CreateIssueAsync`, `IssuesAuditActions.IssueCreated`), where the filer and the reporter can differ and the entry is the filer's only durable record. The in-app reporter is their own filer, so `Issue.ReporterUserId` says it all and `SubmitIssueAsync` writes no creation audit.
-- API-initiated changes are audit-logged with the key's owner as actor — the key resolves to a human before any handler runs, so nothing on this path writes as nobody.
-
-- Browser and machine field mutations use the same result-returning contract: missing/inaccessible, rule-rejected, successful, or a logged dependency failure with a safe message. Cancellation before persistence propagates. After saving, notifications, email and alert resolution finish independently of request cancellation. Actionable counts read current rows on each request. Neither controller classifies failures from exception types or diagnostic text; the machine path returns 404/422/500 respectively.
-- Comment posting returns an explicit missing outcome; unexpected dependency failures reach the controller's generic failure handling. A failed comment-and-resolve operation reports failure even if the comment was already saved.
+| Any signed-in human, also before their membership is active | Report an issue with a screenshot. See, comment on and reopen their own |
+| Handler | On issues in their queues: see, comment, change status, area and GitHub link, assign, and reply and resolve in one step |
+| Admin | A handler's rights on every issue, and the filter by reporter |
+| Personal API key, agent tools | What the owner may do. The API can also file an issue for another human |
 
 ## Negative Access Rules
 
-- A regular human **cannot** see issues they did not report — even in sections they do not own.
-- A section role-holder **cannot** see, comment on, or mutate issues whose `Section` does not map to one of their roles. (Their elevated access is scoped to their section; null-section issues are Admin-only.)
-- Status, assignee, section and GitHub-link actions share one controller triage gate: read the visible issue, authorize Handle, then validate the form before mutation.
-- A regular human **cannot** change an issue's status, assignee, section, or GitHub link — even on issues they reported. (They may comment, and that comment may auto-reopen a terminal issue, but the status field itself is handler-only.)
-- An API client **cannot** call `/Issues/*` (the cookie-authenticated controller) — and a cookie-authenticated user **cannot** call `/api/backdoor/issues/*` without an API key.
-- An MCP caller **cannot** change the status, assignee, section or GitHub link of an issue outside their queue with `issue_update`, their own reports included: it answers "You may not change this issue", and an issue they cannot see at all answers "Not found" before anything is written.
-- A key holder **cannot** reach an issue by id that their own queue would not have listed: `GET {id}`, its comments, `POST {id}/comments` and every `PATCH` all answer 404, the same as the browser shows them nothing.
+- A handler **cannot** see issues of another queue, unless they reported them.
+- A reporter **cannot** change the status, area, assignee or GitHub link of their own report, or be assigned to it for being its reporter.
+- A handler of the old queue **cannot** follow an issue after moving it, unless they also handle the new queue.
+
+## Concepts
+
+- **Area**: the part of the app an issue is about. It decides the queue.
+- **Queue**: the open issues of one area. A section that wants a queue declares its name and the roles that handle it.
+- **Reporter**: the human the issue belongs to.
+- **Triage**: the status of an issue nobody has picked up yet.
+- **Closed**: Resolved, Won't fix or Duplicate.
+- **Thread**: comments and changes in order of time.
 
 ## Triggers
 
-- `CleanupIssuesJob` stays internal to the section; registration and scheduling use its runtime type through `ISectionJobs`.
-
-- Unassigned issues appear as live work for the routed owning roles; Admin fallback applies only to queues with no owning role. An eligible assignment gives work exclusively to its handler. Reporter replies raise that work's priority. Closing removes it; reopening restores it.
-- Assignment by another person sends a neutral `IssueAssignmentPrompt`, keyed by issue ID. Assignment changes, transfers and terminal decisions resolve the preceding occurrence. Prompt visibility always requires the current eligible assignment.
-- Terminal decisions send the reporter a neutral `IssueDecisionNotice`. Neither new source includes titles, descriptions, comments or screenshots. `IssueSubmitted`, `IssueAssigned`, `IssueComment` and `IssueStatusChanged` are retired; Notifications excludes their retained content from interactive readers and export.
-- Handler replies retain the reporter email in their supported language, with English fallback. Routine submissions, comments and intermediate status changes send no inbox alert. Email or alert failure never undoes a committed reply or resolution.
-- Personal notices resolve merge aliases and exclude the resolved actor. Assignment stores the survivor ID and rechecks their handling rights.
-- When a reporter comments on a terminal issue, the issue is auto-reopened to `Open` and an audit row records the implicit status change with actor = the reporter.
-- `CountActionableAsync` filters on status, section and reporter. Creation, status changes, reopening, routing and erasure are visible on the next count read; assignment does not move the count.
-- **Retention.** The cleanup job uses internal `IIssuesService` through its existing scoped registration, without a separate public retention contract or DI alias. Issues that have been in a terminal state (Resolved / WontFix / Duplicate) for at least 6 months are deleted by `CleanupIssuesJob` (daily Cron job at 05:00 UTC). Comments cascade via FK; the screenshot file (via `IFileStorage.DeleteAsync` on the row's stored key) is removed best-effort in the same pass. A reporter comment that auto-reopens a terminal issue clears `ResolvedAt`, which automatically excludes the issue from the retention sweep. Failures and shutdown show on the job's Cron run history (`/Cron/issues-cleanup`).
-- When a user is purged via `IAccountDeletionService.PurgeAsync`, `IssuesService.EraseForUserAsync` deletes their reported issues outright (comments cascade via `FK_issue_comments_issues_IssueId`; the screenshot file is removed). Comments they left on other people's issues keep the row with `SenderUserId` nulled; `AssigneeUserId` / `ResolvedByUserId` on other people's issues are nulled the same way — in C#, not by a DB delete behavior, since there is none.
-
-## Cross-Section Dependencies
-
-- **Audit actions:** declared on `IssuesAuditActions` (`src/Sections/Humans.Issues/IssuesAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `IssueStatusChanged`, `IssueAssigneeChanged`, `IssueSectionChanged`, `IssueGitHubLinked`, `IssueCreated`.
-- **Users/Identity:** Browser detail rows carry reporter, assignee, resolver and thread-actor ids and render names through the shared Human component. Resolver and thread attribution has no profile links; reporter and assignee links retain their existing destinations. Null audit actors retain the localized System label; missing human identities use the shared localized unknown label. The controller does not bulk-load display users. `IUserService.GetUserInfosAsync` still supplies machine-API names, email data, audit descriptions and assignee-picker labels (cross-domain navs are stripped per `design-rules.md`, *No cross-domain joins*).
-- Handler-reply emails skip missing or tombstoned reporters even when an address remains readable. The committed comment and any requested resolution remain saved; live merged recipients still use the survivor’s email.
-- Reporter comment emails use the same `UserInfo` snapshot for canonical email, name and supported culture; no second email-only lookup.
-- **Auth:** `ISystemRoleService` — used by the section-routing logic to fan out notifications to the set of users who currently hold a role mapped to the issue's `Section`.
-- **Email:** transport only. Issues owns its one template — `IssuesEmails` (internal) builds the `EmailMessage` from Issues' own `Issues_Email_*` keys in `IssuesResource`, rendered in the recipient's culture via `CultureScope`, and `IssuesEmailPreviews` (`IEmailPreviewContributor`, registered in `Section.Register`) lists it at `/Email/EmailPreview` (`memory/architecture/email-templates-live-in-sender.md`, peterdrier/Humans#1651). `IEmailService.SendAsync` with `IssuesEmails.IssueComment` — comment-thread emails (queued through the outbox in production).
-- **Notifications:** `INotificationEmitter` — `IssuesNotificationSources.IssueSubmitted`, `IssuesNotificationSources.IssueComment`, `IssuesNotificationSources.IssueStatusChanged`, `IssuesNotificationSources.IssueAssigned` in-app notifications; `INotificationAutoResolve` — resolves the `IssueSubmitted` notifications when the issue goes terminal. Its sources are declared in `IssuesNotificationSources` (`src/Sections/Humans.Issues/IssuesNotificationSources.cs`), one `NotificationSourceDefinition` each: `IssueComment` (informational, to issue participants: comment added to an issue); `IssueStatusChanged` (informational, to issue participants: issue status changed); `IssueAssigned` (actionable, to the assignee: issue assigned to a user); `IssueSubmitted` (actionable, to admins + section role-holders: new issue submitted).
-- **Audit Log:** `IAuditLogService.LogAsync` for writes and `IAuditViewerService.GetFilteredAsync` for the thread read — every mutation (`IssuesAuditActions.IssueCreated`, `IssuesAuditActions.IssueStatusChanged`, `IssuesAuditActions.IssueAssigneeChanged`, `IssuesAuditActions.IssueSectionChanged`, `IssuesAuditActions.IssueGitHubLinked`).
-- **GDPR:** implements `IUserDataContributor` to export the user's reported issues and their threads under `IssuesService.Issues`. Their own comments on other people's issues are exported separately under `IssuesService.IssueComments`, with only comment content, timestamp and issue reference; other authors' comments and issue submission context are excluded. Both slices recognize merged account IDs and include each issue/comment once. `EraseForUserAsync` deletes own issues and detaches authorship on comments retained in other people's threads; each slice declares that existing erasure behavior.
-- **Base:** `ISectionCatalog` — tells the unrouted-section warning whether the value names a real section.
+- **A handler's comment** emails the reporter in their own language. A reporter's comment sends no email; it raises the issue in the handlers' live work.
+- **Assigning** somebody else alerts them. The alert goes away when the issue is reassigned, moved or closed.
+- **Closing** an issue tells its reporter, unless they closed it themselves.
+- **An open issue without an assignee** is live work for everyone with the queue's roles; with one, only for that person.
+- **A change** of status, area, assignee or GitHub link writes an audit entry. So does filing through the API, because the filer may not be the reporter; filing in the app and commenting do not.
+- **Every day at 05:00 UTC** expired closed issues are deleted.
+- **A failed email or alert** never undoes the comment or change.
 
 ## Architecture
 
-**Owning services:** `IssuesService`
+**Owning services:** `IssuesService` (every rule, read and write), `IssuesCaller` (who is asking, with their roles), `IssueSectionRouting` (which roles handle which queue)
 **Owned tables:** `issues`, `issue_comments`
-**Status:** Own project — `src/Sections/Humans.Issues`, with the cross-section surface in its `Contracts/` folder.
+**Caching:** none; the badge count is read fresh each time.
 
-- `IssuesService` (`Humans.Issues.Services`, `internal sealed`) depends only on Application-layer abstractions and its own repository — no `DbContext`, no `IDbContextFactory<>`. `IssuesService` owns recipient lookup, culture-grouped notification/email delivery and submitted-alert resolution, using the existing dependencies without a DI registration. `IssuesService` owns retention, GDPR export/erasure and screenshot deletion; the facade resolves merged user IDs before export. `IssuesService` owns viewer-scoped detail, screenshot, queue, thread, reporter and badge reads, including merged-identity visibility checks reused by comments, triage and GDPR export. Triage persistence and audit writes remain in the facade. These owners reuse the existing dependencies without DI registrations; visibility, delivery order, detached tokens, deletion verification and failure handling are unchanged.
-- `IIssuesRepository` (impl `src/Sections/Humans.Issues/Data/IssuesRepository.cs`) is the only code path that touches `issues` and `issue_comments` via `DbContext`. Singleton + `IDbContextFactory<IssuesDbContext>` per `design-rules.md`, *Section caching pattern*.
-- **Issue lookup:** reads and mutations share the detached issue-with-comments query. Saves attach that aggregate to their own context; no tracking context spans the service operation.
+| Public interface | For |
+|---|---|
+| `IIssueTriage` | The Backdoor API and the agent tools |
+| `IIssueQueueOwner` (in Base) | Sections that declare a queue |
 
-- **Aggregate-local navs kept:** `Issue.Comments ↔ IssueComment.Issue`. Both sides live in Issues-owned tables, so `.Include(i => i.Comments)` is legal inside the repository.
-- **Decorator decision — no caching decorator.** Issues are per-section queues triaged by handlers, not a hot bulk-read path. Same rationale as User / Governance.
-- **No cross-domain navs:** `Issue.Reporter`, `.Assignee`, `.ResolvedByUser`, `IssueComment.SenderUser` do not exist as nav properties. The repository does not `.Include()` them; `IssuesService` resolves display data in memory via `IUserService.GetUserInfosAsync` (design-rules.md, *No cross-domain joins*). There is no FK to configure — `ReporterUserId`/`AssigneeUserId`/`ResolvedByUserId`/`SenderUserId` are bare columns.
-- **Cross-section calls** — the public interfaces this section consumes: `IUserService`, `ISystemRoleService`, `IEmailService`, `INotificationEmitter`, `INotificationAutoResolve`, `IAuditLogService`, `IAuditViewerService`, `ISectionCatalog`.
-- **Nav-badge counts:** `IssuesService` reads current actionable counts through the repository for the viewer’s owned queues plus their own reports (all queues for admins). Counts are not cached: an in-flight read cannot republish an old count after a mutation, retention purge or erasure.
-- **Cross-section surface** — The `Contracts/` folder carries `IIssueTriage` (the machine door), `IssueStatus` and `IssueCategory` (named by `Humans.Agent`'s `handoff` draft), and the read models the machine door serialises. `IIssueQueueOwner` (section-owned queue declarations) lives in Base (`src/Humans.Base/Issues/`, namespace `Humans.Issues.Contracts`), so a section declares a queue without referencing Issues. Everything else is internal to the section — the actionable count is on the internal-only `IIssuesService`, read by this section's own `IssuesUserMenuViewComponent`.
-- **Architecture test** — `tests/Humans.Issues.Tests/Architecture/IssuesArchitectureTests.cs` pins the shape: the constructor takes the cross-section read interfaces (`IUserService`, `ISystemRoleService`), and audit discriminators are literals.
+What the code does on purpose, and a change could easily break:
 
-### Touch-and-clean guidance
+- **The area is stored as plain text, and an unknown one becomes empty** instead of being refused, so queues can come and go without a migration.
+- **Two queues carry old names**: `Profiles` belongs to Users and `Legal` to Consent, because stored issues use them.
+- **The thread's events come from the audit log.** There is no table for them.
+- **`issue_update` applies its changes one by one and stops at the first refusal**; what came before stays.
+- **The menu badge counts Triage and Open only**; the admin dashboard also counts work in progress.
+- **After a failed save the screenshot is deleted only once the issue is known to be missing.** Erasure works the other way round: files first, so a storage error can be retried.
 
-- Do **not** reintroduce `.Include(i => i.Reporter | i.Assignee | i.ResolvedByUser)` or `.Include(c => c.SenderUser)` anywhere — new read paths should go through the repository's existing methods (or extend the repository with a new narrowly-shaped query) and stitch display data in `IssuesService` via `IUserService`.
-- Aggregate-local `.Include(i => i.Comments)` is fine — `issue_comments` is Issues-owned.
-- `IssuesUserMenuViewComponent` needs no count cache or role-holder lookup for invalidation.
-- A section gains a queue by implementing `IIssueQueueOwner` (in Base, so the section needs no Issues reference) on its own `Section` entry point — a queue key, the roles that own it, its Area-label resource key and first-segment page-path aliases. Routing holds no list of sections: `IssueSectionRouting` is a lookup over the `IEnumerable<IIssueQueueOwner>` DI discovered, so a section joins or leaves the routing table without an edit here. Area dropdowns, labels and page-path inference consume the same discovered declarations; a new queue needs no central mapping edit. Do not invent free-form section strings outside the declared set.
-- **`Issue.Section` is validated on every write** (nobodies-collective/Humans#1509). Both write paths — the reporter's Area dropdown and a handler re-routing — go through `IssuesService.NormalizeSection`, which trims, canonicalizes casing against `IssueSectionRouting.Resolve`, and coerces anything unrouted to `null` (the Admin queue) with a logged warning. Over 64 characters (the column width) is a hard failure: no dropdown and no handler produces it, so it throws rather than being silently truncated. Coercing rather than rejecting an unknown value is deliberate — the routing table is meant to change without a migration.
-- **A queue exists because a section declared it, so the table cannot drift from the section list.** `IIssueQueueOwner` derives from `ISectionAnnotations` and publishes its own "Issue queue" annotation, so `/Debug/Sections` still shows where a reported issue lands — contributed by the owning section, not by Issues. A queue key need not equal its section's name: `Profiles` (merged into Users) and `Legal` (renamed Consent) are declared by Users and Consent under the spelling their stored rows carry, so those queues keep routing to `UsersAdmin` and `ConsentAdmin` with no migration — and `/Debug/Sections` lists both as unmatched annotations, which is the rename showing rather than hiding. A key nobody declares falls through to the Admin-only queue. Validation still keys off `IssueSectionRouting`, not `ISectionCatalog`: the catalog is the set of sections that exist, the routing lookup is the set of queues they declared.
-- New tables that logically belong to Issues must be added to this doc's Architecture block; do not silently grow the section's footprint.
+## Reference
 
-Section-change refusals return a resource key and optional character limit; the member controller localizes terminal-state and length feedback in all supported cultures. Unexpected failures use the generic localized error. Existing safe English API reasons, refusal HTTP status, authorization, unchanged-data and audit/badge behavior remain.
+- [Issues feature](features/issues-system.md): what people do here
+- [Data model](data-model.md): tables and fields
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which service uses which table and which other sections

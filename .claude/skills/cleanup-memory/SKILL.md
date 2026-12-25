@@ -1,6 +1,6 @@
 ---
 name: cleanup-memory
-description: "Two-phase memory hygiene. Phase 1: scan external Claude Code memory (~/.claude/projects/<slug>/memory/) for durable rules to migrate into the repo and entries already duplicated by repo atoms. Phase 2: audit in-repo memory/, CLAUDE.md, docs/architecture/, and docs/sections/ for dead links, duplication, drift, and bloat."
+description: "Two-phase memory hygiene. Phase 1: scan external Claude Code memory (~/.claude/projects/<slug>/memory/) for durable rules to migrate into the repo and entries the repo already states. Phase 2: audit in-repo memory/, AGENTS.md, docs/architecture/, and section docs for dead links, duplication, drift, and bloat."
 argument-hint: "[external] [repo] [report-only]"
 ---
 
@@ -10,7 +10,7 @@ Two surfaces:
 - **External** — `~/.claude/projects/<slug>/memory/` (per-machine; never hardcode the path)
 - **Repo** — `memory/`, `AGENTS.md`, `REVIEW.md`, `.claude/` (skills, agents, hooks, checklists), `docs/architecture/design-rules.md`, `docs/architecture/code-review-rules.md`, `src/Sections/*/Docs/<Section>.md`
 
-Repo `memory/` is the source of truth for durable project rules (syncs via git). External holds only about-Peter / user-pref entries and active-PR working state. Read `memory/META.md` before working.
+The repo is the source of truth for durable project rules (syncs via git): section docs and canonical docs first, `memory/` last ([routing order](../../../memory/META.md#where-a-rule-goes)). External holds only about-Peter / user-pref entries and active-PR working state. Read `memory/META.md` before working.
 
 ## Arguments
 
@@ -59,22 +59,22 @@ Classify every file in `$EXT_DIR`:
 
 | Bucket | Criteria | Action |
 |--------|----------|--------|
-| **A. Already in repo** | Body substantively present in a repo atom (verify content, not filename) | Delete from external after Peter approves |
+| **A. Already in repo** | Body substantively present in a repo doc, skill or atom (verify content, not filename) | Delete from external after Peter approves |
 | **B. About-Peter / user-pref** | Working style, tool preferences, interaction rules | Keep |
 | **C. Active-PR / ephemeral** | Mentions in-flight branch/PR/worktree or "in progress" state | Keep |
 | **D. Durable rule, not in repo** | Imperative rule with `Why:`/`How to apply:`, architecture/process/code-convention | Migrate |
 
-If a repo atom is weaker than the external version (drops a constraint or "why"), treat as D and propose strengthening the atom — don't just mark it A.
+If the repo's statement is weaker than the external version (drops a constraint or "why"), treat as D and propose strengthening it — don't just mark it A.
 
 ### Procedure
 
 1. `ls "$EXT_DIR"`. Read `MEMORY.md` first — it indexes everything and often pre-classifies files.
 2. Read every `*.md` under `$EXT_DIR`.
-3. Cross-reference against `memory/**/*.md` by *content* (naming conventions diverge: external uses `feedback_foo_bar.md`, repo uses `bucket/foo-bar.md`).
+3. Cross-reference against the section docs, canonical docs, skills and `memory/**/*.md` by *content* (naming conventions diverge: external uses `feedback_foo_bar.md`, repo uses `bucket/foo-bar.md`).
 4. Build a per-file table: filename | bucket | reason | proposed action. Surface it to Peter and pause.
 5. Apply approved actions:
    - **A deletions:** `rm "$EXT_DIR/<file>"`. Update `$EXT_DIR/MEMORY.md` to drop index lines.
-   - **D migrations:** Enter the workspace — locally create the worktree and `EnterWorktree` into it (mandatory; without this, edits land in the main checkout), in a cloud run just check the branch out in the repo root — then write `memory/<bucket>/<kebab-name>.md` (frontmatter per `memory/META.md`), add INDEX line (alphabetical within bucket), commit, push, open PR. Do NOT delete the external file in the same PR — wait until the migration PR merges.
+   - **D migrations:** Enter the workspace — locally create the worktree and `EnterWorktree` into it (mandatory; without this, edits land in the main checkout), in a cloud run just check the branch out in the repo root — then put the rule in the first home that fits `memory/META.md`'s routing order (an atom plus its INDEX line, alphabetical within bucket, only as the last resort), commit, push, open PR. Do NOT delete the external file in the same PR — wait until the migration PR merges.
 
 ---
 
@@ -91,17 +91,17 @@ Each finding: severity (BLOCK / IMPORTANT / NIT), location, what's wrong, propos
 1. **Dead INDEX entries.** Every `memory/INDEX.md` line → verify file exists. Missing → BLOCK.
 2. **Orphan atoms.** Every `memory/<bucket>/*.md` → verify INDEX entry exists. Missing → BLOCK.
 3. **Description sanity.** Strictly parse every YAML header. Block invalid or missing names and descriptions. Quote ambiguous scalars. Compare both triggers before rebuilding and reconcile lost discovery terms in the atom. Keep descriptions within 180 characters. Hold unresolved differences. Project only decoded description text into matching bucket/slug rows, preserve surrounding prose and check that a second pass is byte-identical. Keep the survival check above.
-4. **Bucket misplacement.** Atom lives under wrong bucket (`architecture/`, `code/`, `process/`, `product/`) per `META.md` definitions → IMPORTANT.
-5. **Content duplication.** Two or more atoms, or an atom plus a skill, hook or doc, stating the same rule → IMPORTANT. Merge into one atom and leave one-line pointers everywhere else; a rule restated in many places drifts and reads as many rules.
+4. **Bucket misplacement.** Atom lives under wrong bucket (`architecture/`, `code/`, `process/`) per `META.md` definitions → IMPORTANT.
+5. **Content duplication.** Two or more atoms, or an atom plus a skill, hook or doc, stating the same rule → IMPORTANT. Keep it in the home the routing order gives and leave one-line pointers everywhere else; a rule restated in many places drifts and reads as many rules.
 5a. **Stale code references.** Grep atoms and `.claude/**` for project, namespace and path names, and check each still exists in `src/`/`tests/` → IMPORTANT.
 6. **Atom vs constitution drift.** For each atom, check against `docs/architecture/design-rules.md`:
    - Consistent → fine
    - Conflicts → BLOCK
    - Strictly redundant (verbatim, no new "why"/"how to apply") → NIT, propose deletion or 1-line pointer
 7. **AGENTS.md bloat.** It is paid on every turn (`CLAUDE.md` only imports it). Flag anything that does not apply to every conversation, and any rule stated there in more than one sentence when an atom already carries it → IMPORTANT.
-8. **Stale stub.** `docs/architecture/coding-rules.md` should be a redirect-only stub to `memory/INDEX.md`. Any crept-in content → IMPORTANT.
+8. **Stale stub.** `docs/architecture/coding-rules.md` should only redirect to the docs that hold the rules (`design-rules.md`, `code-analysis.md`, `code-review-rules.md`, `conventions.md`, `database-changes.md`, `memory/INDEX.md`). Any crept-in content → IMPORTANT.
 9. **Stale cross-references.** Grep for `coding-rules.md` references pointing at it for substantive content → IMPORTANT.
-10. **Atom size.** Atoms >80 lines are narrative, not a rule: split them, or move section facts to the owning `Docs/<Section>.md` → NIT.
+10. **Atom size and home.** An atom well over 100 words, or one a section doc or canonical doc should own, moves there; so do dated quotes and PR history → IMPORTANT.
 11. **Section invariants alignment.** Each `src/Sections/*/Docs/<Section>.md` — dead citations to atoms or design-rules sections → IMPORTANT.
 
 ### Outputs
@@ -122,6 +122,6 @@ Consolidated report grouped by severity → present to Peter → apply approved 
 
 ## What This Skill Is NOT
 
-- Not for inventing new rules — use `memory/process/rules-maintenance.md`
+- Not for inventing new rules — use the routing order in `memory/META.md`
 - Not an AGENTS.md rewrite — Phase 2 finds candidates; the rewrite is a separate focused PR
 - Not a doc-freshness sweep — that's `/freshness-sweep`

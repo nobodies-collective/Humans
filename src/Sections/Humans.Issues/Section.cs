@@ -1,3 +1,5 @@
+using Humans.Base.Demo;
+using Humans.Issues.Services.Demo;
 using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Models.Tables;
@@ -21,8 +23,6 @@ using Humans.Audit.Contracts;
 using Humans.Issues.Controllers;
 using Humans.Issues.Mcp;
 using Humans.Users.Contracts;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Issues;
 
@@ -54,6 +54,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
         services.AddScoped<IEmailPreviewContributor, IssuesEmailPreviews>();
 
         services.AddScoped<IssuesCaller>();
+        services.AddDemoStory<IssuesDemoStory>(configuration);
         services.AddScoped<IssuesService>();
         services.AddScoped<IIssuesService>(sp => sp.GetRequiredService<IssuesService>());
         services.AddMcpServer().WithTools<IssuesTool>();
@@ -76,8 +77,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
     [
         new("issues.open", "Issues", OpenAsync, PolicyNames.AnyAdminRole, Weight: 40)
         {
-            Tools = [IssuesLink with { Label = "Open issues", RouteValues = new { view = IssueViewMode.Open } }]
-        }
+            Tools = [IssuesLink with { Label = "Open issues", RouteValues = new { view = IssueViewMode.Open } }],
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> OpenAsync(IServiceProvider sp, CancellationToken ct)

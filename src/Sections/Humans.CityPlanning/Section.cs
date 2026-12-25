@@ -1,12 +1,16 @@
+using Humans.Base.Demo;
+using Humans.CityPlanning.Services.Demo;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models;
+using Humans.Base.Models.Tables;
 using Humans.Camps.Contracts;
 using Humans.CityPlanning.Authorization;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Data;
+using Humans.CityPlanning.Models;
 using Humans.CityPlanning.Services;
 using Humans.CityPlanning.ViewComponents;
 using Humans.Issues.Contracts;
@@ -19,9 +23,6 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
 using Humans.CityPlanning.Controllers;
-using System.Globalization;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.CityPlanning;
 
@@ -36,11 +37,11 @@ public sealed class Section :
     ISectionAdminNav,
     ISectionConfiguration,
     ISectionEndpoints,
+    ISectionHandovers,
     ISectionHelp,
     ISectionNav,
     ISectionPolicies,
-    ISectionSettings,
-    ISectionBackfills
+    ISectionSettings
 {
     public override string DisplayName => "City Planning";
 
@@ -48,6 +49,15 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [BarrioPlacementState.Closed] = "bg-secondary",
+            [BarrioPlacementState.Open] = "bg-success",
+            [BarrioPlacementState.Changeable] = "bg-warning text-dark",
+            [ContainerPhaseState.Open] = "bg-success",
+            [ContainerPhaseState.Closed] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, CityPlanningAuditActions>();
         services.Configure<CityPlanningOptions>(configuration.GetSection(CityPlanningOptions.SectionName));
 
@@ -56,6 +66,7 @@ public sealed class Section :
         services.AddSingleton<ICityPlanningRepository, CityPlanningRepository>();
         services.AddScoped<CityPlanningCaller>();
         services.AddScoped<CityPlanningService>();
+        services.AddDemoStory<CityPlanningDemoStory>(configuration);
         services.AddScoped<ICampDeletionListener>(sp => sp.GetRequiredService<CityPlanningService>());
         services.AddScoped<ICityPlanningService>(sp => sp.GetRequiredService<CityPlanningService>());
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<CityPlanningService>());
@@ -86,7 +97,7 @@ public sealed class Section :
                 Of("Measure distances", ("Volunteer", Allowed), ("Barrio Lead", Allowed), ("Map Admin", Allowed)),
                 Of("Navigate to barrio placement", ("Volunteer", Denied), ("Barrio Lead", Limited), ("Map Admin", Allowed)),
                 Of("Navigate to container placement", ("Volunteer", Denied), ("Barrio Lead", Limited), ("Map Admin", Allowed)),
-            ]
+            ],
         },
         new()
         {
@@ -106,7 +117,7 @@ public sealed class Section :
                 Of("Configure settings (dates, zones, limit zone)", ("Barrio Lead", Denied), ("Map Admin", Allowed)),
                 Of("Manage containers", ("Barrio Lead", Denied), ("Map Admin", Allowed)),
                 Of("Export GeoJSON", ("Barrio Lead", Denied), ("Map Admin", Allowed)),
-            ]
+            ],
         },
         new()
         {
@@ -121,16 +132,16 @@ public sealed class Section :
                 Of("Place / move any container", ("Barrio Lead", Denied), ("Map Admin", Allowed)),
                 Of("Clear container placement", ("Barrio Lead", Allowed), ("Map Admin", Allowed)),
                 Of("Measure distances", ("Barrio Lead", Allowed), ("Map Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
             // The page also admits city-planning team members; they reach it from the member-side City page.
-            AdminLink<CityPlanningController>("Barrio map", nameof(CityPlanningController.Admin), "fa-solid fa-map", CampsPolicies.Manage)
-        ])
+            AdminLink<CityPlanningController>("Barrio map", nameof(CityPlanningController.Admin), "fa-solid fa-map", CampsPolicies.Manage),
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
@@ -164,25 +175,8 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("city-planning", "Settings_TabCityPlanning", typeof(CityPlanningSettingsTabViewComponent), PolicyNames.CityPlanningMapAdmin)
+        new SettingsTab("city-planning", "Settings_TabCityPlanning", typeof(CityPlanningSettingsTabViewComponent), PolicyNames.CityPlanningMapAdmin),
     ];
 
-    internal const string EventIdsKey = "city-planning.event-ids";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(EventIdsKey, "City Planning",
-            "Give every city planning settings row the event of its year",
-            "City planning settings rows without an event id, and the year fallback that reads them",
-            EventIdsStatusAsync, ApplyEventIdsAsync),
-    ];
-
-    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Row", "Year", "Event"],
-            [.. (await sp.GetRequiredService<CityPlanningService>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[
-                    p.Id.ToString(), p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
-
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<CityPlanningService>().StampEventIdsAsync(ct);
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 }

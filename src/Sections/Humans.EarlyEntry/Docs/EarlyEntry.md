@@ -23,134 +23,77 @@
   every invariant here is about who contributes grants.
 -->
 
-# Early Entry — Section Invariants
+# Early Entry
 
-Cross-source Early Entry (EE): who may enter the site before gates open, on which day, and
-because of what. The section owns no data — it fans out over every contributing section.
+## Purpose
 
-## Concepts
+Early Entry answers one question: may this human enter the site before the gates open, and from which day? Camps, build shifts and team projects each give people a reason to come early. This section brings those reasons together, so there is one answer per human.
 
-- An **EE grant** (`EarlyEntryGrant`) is one source's claim that a human may enter on a given
-  `LocalDate`, with a display label `Source` (`"Camp: Flaming Lotus"`, `"Shift: Flags"`,
-  `"{TeamName}: {ProjectName}"`) rendered verbatim. A projection, never a row this section stores.
-- An **EE provider** (`IEarlyEntryProvider`) is a section that contributes grants; one with
-  nothing to contribute returns an empty list.
-- A **roster row** (`EarlyEntryRosterRow`) is one human's grants collapsed: earliest date, the
-  distinct source labels, and `HasMultiple` when more than one source grants them EE — the flag
-  the roster uses to surface reallocatable slots.
-- **User EE** uses the same `EarlyEntryRosterRow` as the roster, including `UserId` and `HasMultiple`, or `null` when the human holds none.
+**What good looks like.** A member sees their own date and trusts it. The gate sees the same date. Whoever plans arrivals sees how many people come each day, and spots humans holding early entry from more than one source, whose place could go to someone else.
 
-## Data Model
+**Deliberate choices.** This section keeps no list of its own; it reads the answer fresh from the places that gave it, so nobody has to keep two lists in step. When a human has several dates, the earliest counts. The downloaded roster has no legal names, because a file travels further than a page.
 
-None — no tables, no `DbContext`. Every grant is derived at read time from the contributing
-sections' own data.
+**Out of scope.** Deciding who gets early entry, which camps, shifts and teams each do for themselves; and letting anyone in, which is the gate's job.
 
-## Routing
+## Invariants
 
-`/Shifts/Admin/EarlyEntry` — the cross-source roster. The URL predates the section and is kept
-verbatim; the nav entry is the section's own "Early Entry" group. The route is no ownership claim.
-
-- `GET /Shifts/Admin/EarlyEntry?from=&to=` — the roster plus **arrivals by day**: per entry date, how many arrive
-  and how many are on site by then. Both dates are optional and inclusive, and filter on each human's earliest entry date.
-- `GET /Shifts/Admin/EarlyEntry/Xlsx?from=&to=` — the same range as a workbook: an "Arrivals by day" sheet and a
-  "Roster" sheet (entry date, burner name, sources). Legal names stay on the page: a downloaded file travels beyond
-  Humans and nobody planning arrivals needs them. Every download writes an
-  `EarlyEntryRosterExported` audit row naming the actor, row count and range.
+- **EarlyEntry-1.** Only a human with the early entry roster permission can see everyone's early entry; managing early entry for one team does not open it.
+- **EarlyEntry-2.** Only an Early Entry Admin or Admin can download the roster.
+- **EarlyEntry-3.** The page shows burner names and legal names; the download holds burner names only.
+- **EarlyEntry-4.** A human with early entry from several sources may enter from the earliest date, and every source is listed.
+- **EarlyEntry-5.** Working a build shift gives early entry from the day before the human's first confirmed build shift.
+- **EarlyEntry-8.** Anyone who can see an early entry grant can see which camp gave it.
+- **EarlyEntry-7.** Members see their own early entry on their own profile, with or without a ticket.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any authenticated human | Sees their own EE date on their own profile sidebar (`EarlyEntryCardViewComponent`, an `IUserPart` on `UserPartSlots.ProfileSidebar`), ticket or not, and on ticket-stub surfaces (homepage strip, holdings, my-tickets page). The stub and holdings view components answer for the user they are invoked with; an admin profile view shows the profiled user's. |
-| Gate / Scanner staff | Sees the *scanned attendee's* EE on the gate card (`ScannerController`, `GateService`). |
-| `EarlyEntryPolicies.Roster` (Admin, Board, EarlyEntryAdmin, and any system role carrying `EarlyEntry.Roster`) | Reads the full cross-source roster at `/Shifts/Admin/EarlyEntry`. |
-| `EarlyEntryPolicies.Manage` (Admin, EarlyEntryAdmin) | Downloads the roster spreadsheet. Board membership alone grants no export access. |
-| `EarlyEntryAdmin` | The grantable role this section declares (`EarlyEntryRoles`): grants, edits and revokes early-entry grants on any team with early entry enabled. Also reads and downloads the roster from the admin shell's Early Entry group. |
-
-## Invariants
-
-- The section owns no tables and injects no repository; the orchestrator's only dependency is
-  the provider fan-out. Its one write is the export audit row, through the Audit crosscut.
-- The fan-out is sequential — a simplicity choice, not a thread-safety requirement
-  (design-rules.md, *Crosscuts, orchestrators and fan-out*); each provider reads through its own section.
-- **Nothing outlives the request.** The scoped service fans out over the providers once per
-  request scope, so a grant written in any contributing section shows
-  on the next request and no section has to tell this one about its writes
-  (`EarlyEntryServiceTests.GetForUserAsync_SameScope_GathersOnce`,
-  `EarlyEntryArchitectureTests.Section_RegistersOrchestratorPerRequest`).
-- An arrival day's **on site** count runs over the whole roster, so a range that starts mid-way still
-  counts the people who arrived before it (`EarlyEntryRosterControllerTests.Index_DateRange_OnSiteCountsEarlierArrivals`).
-  It assumes nobody leaves before the gate opens.
-- Per human: earliest date wins, sources are distinct and ordinal-compared in provider order,
-  and `HasMultiple` is `Sources.Count > 1`.
-- The roster is gated by the section's own `EarlyEntryPolicies.Roster`: the system-wide permission
-  `EarlyEntry.Roster`, declared here through `ISectionPermissions` with `AdminRoles: [Board, EarlyEntryAdmin]`, so
-  Admin, Board and Early Entry Admin hold it in code and any other system role holds it once Admin ticks it onto the
-  role (Auth's `/Auth/Admin/Roles/Permissions`). The spreadsheet download stays role-gated (`EarlyEntryPolicies.Manage`).
-  Early entry references no Shifts or Permissions project; the permission contracts are in Base.
-- The roster is an admin page with inline English
-  ([`localization-admin-exempt`](../../../../memory/code/localization-admin-exempt.md)). The member-facing
-  profile card and the roster permission's title and blurb are localized through `EarlyEntryResource` in all seven
-  cultures.
+| Any signed-in human | See their own early entry on their profile and with their tickets |
+| Gate and scanner staff | See the early entry of the human whose ticket they scan |
+| Board, Teams Admin | Read the whole roster |
+| Early Entry Admin | Read and download the roster; give, change and take away early entry on any team that has it enabled |
+| Admin | All of the above, and can give the roster permission to another system role |
 
 ## Negative Access Rules
 
-- The profile card renders only for `ProfileCardViewMode.Self`; any other viewer gets nothing, even if a
-  host page puts it in front of them (`EarlyEntryCardViewComponentTests.InvokeAsync_OtherViewer_RendersNothing`).
-- The stub and holdings view
-  components answer for the user they are invoked with, so who may see another member's EE
-  there is the invoking page's gate, not this section's. The gate card is the deliberate
-  staff-facing exception.
-- A human without Admin, Board, EarlyEntryAdmin or a system role carrying `EarlyEntry.Roster` **cannot** reach
-  `/Shifts/Admin/EarlyEntry`; Shifts Admin alone cannot (`RosterPolicyTests`).
-- The section exposes no write path, so no write **cannot**-clause applies.
+- Coordinators and camp leads **cannot** open the roster, even when they give early entry to their own people.
+- Shifts Admin **cannot** open the roster through that role.
+- Board and Teams Admin **cannot** download it.
+- Members **cannot** see another member's early entry on that member's profile.
+
+## Concepts
+
+- **Early entry**: permission to enter the site before the gates open, from a given day.
+- **Source**: why someone has it: a camp, a build shift or a team's project.
+- **Roster**: everyone with early entry, one line per human.
+- **Arrivals by day**: how many humans arrive on each day, and how many are on site by then, assuming nobody leaves.
 
 ## Triggers
 
-None. Every request derives grants live from the providers, so a camp EE flag, a build-shift
-signup, a team grant, a team flag or rename, a shift edit or an event-settings save shows on
-the next request with no signal to this section.
-
-## Cross-Section Dependencies
-
-Outbound (the `.csproj` references `Humans.Base` only):
-
-- **Users** — `IUserService` through `HumansControllerBase.FindUserInfoByIdAsync`, for the
-  roster's legal-name column.
-
-Inbound, all through `Contracts/`:
-
-- **Camps** — `CachingCampService` implements `IEarlyEntryProvider`.
-- **Shifts** — `VolunteerTrackingExportService` implements `IEarlyEntryProvider`.
-- **Teams** — `TeamService` implements `IEarlyEntryProvider`; only grants explicitly bound to the active Settings event contribute. Unassigned legacy grants require operator review in Teams before contributing.
-- **Gate** — `GateService` calls `IEarlyEntryService.GetForUserAsync` for the scanned attendee.
-- **Scanner** — `ScannerController` calls `GetForUserAsync` for the scanned attendee.
-- **Tickets** — `MyTicketStubsViewComponent`,
-  `TicketHoldingsViewComponent` and `TicketBuyController` (the my-tickets page, `Mine`) call
-  `GetForUserAsync` for the viewer.
+- **Downloading the roster** writes an audit entry with the number of people and the date range.
+- **A change to a camp, shift or team grant** shows the next time any page is opened.
 
 ## Architecture
 
-**Owning services:** `EarlyEntryService` (orchestrator, Scoped, no decorator)
-**Owned tables:** None — orchestrator over every registered `IEarlyEntryProvider`.
-**Status:** (A) Migrated.
+**Owning services:** `EarlyEntryService`
+**Owned tables:** none
+**Caching:** none beyond one page load.
 
-### Cross-section read interface
+| Public interface | For |
+|---|---|
+| `IEarlyEntryService` | Who may enter and from when: Gate, Scanner, Tickets |
+| `IEarlyEntryProvider` | Implemented by each section that gives early entry: Camps, Shifts, Teams |
 
-The whole outward surface is read-only, so there is no read/write split to make. The
-contracts live in `Contracts/`, the house shape (design-rules.md, *Layers and projects*).
+What the code does on purpose, and a change could easily break:
 
-| Read interface | Methods | Notes |
-|---|---:|---|
-| `IEarlyEntryService` | 2 | `GetRosterAsync`, `GetForUserAsync` — both live |
+- **The count of people on site covers everyone**, also when the page shows a date range, or people who came earlier would be missing.
+- **The roster's address is `/Shifts/Admin/EarlyEntry`**, but it is not a Shifts page and Shifts roles do not open it.
+- **Holding a team's early-entry permission on every team also opens the roster.** That is why Teams Admin can read it. Holding it on one team does not, and that is accepted as it is.
+- **Camps gives no early entry while the event has no early-entry start date** in Settings.
 
-### For (A) Migrated sections
+## Reference
 
-- **No repository, no `DbContext`.**
-- **Decorator decision** — Option A, no decorator. A per-human cache here could only be kept
-  true by every contributing section evicting it on its writes; a request costs one provider
-  pass (a few small queries), which this scale affords on every ticket page and gate scan.
-- **Cross-section calls** — `IUserService`.
-- **Architecture test** — `tests/Humans.EarlyEntry.Tests/EarlyEntryArchitectureTests.cs`; the
-  rendered page is pinned by `tests/Humans.Integration.Tests/Controllers/EarlyEntryPageRenderTests.cs`
-  (a PR check).
+- Pages: `/Shifts/Admin/EarlyEntry?from=&to=` (roster and arrivals by day) and `/Shifts/Admin/EarlyEntry/Xlsx` (download)
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which other sections it reads

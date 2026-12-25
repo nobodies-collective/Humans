@@ -8,6 +8,7 @@ using Humans.Expenses.Authorization;
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Data;
 using Humans.Expenses.Jobs;
+using Humans.Expenses.Models;
 using Humans.Expenses.Services;
 using Humans.Expenses.Services.Demo;
 using Humans.Base.Demo;
@@ -62,6 +63,19 @@ public sealed class Section :
             [ExpenseReportStatus.CoordinatorEndorsed] = "bg-info text-dark",
             [ExpenseReportStatus.Approved] = "bg-success",
             [ExpenseReportStatus.Withdrawn] = "bg-secondary",
+            [ExpenseHoldedSyncState.NotQueued] = "bg-secondary",
+            [ExpenseHoldedSyncState.Queued] = "bg-secondary",
+            [ExpenseHoldedSyncState.Retrying] = "bg-warning text-dark",
+            [ExpenseHoldedSyncState.Failed] = "bg-danger",
+            [ExpenseHoldedSyncState.Pushed] = "bg-success",
+            [ExpenseHoldedSyncState.NotConfigured] = "bg-secondary",
+            [LineFlag.Declined] = "bg-danger",
+            [LineFlag.PartlyBooked] = "bg-warning text-dark",
+            [ProofCoverage.Covered] = "bg-success",
+            [ProofCoverage.Short] = "bg-warning text-dark",
+            [ReceiptState.Attached] = "bg-success",
+            [ReceiptState.Missing] = "bg-warning text-dark",
+            [ExpenseReviewMark.SelfEndorsed] = "bg-warning text-dark",
         });
 
         services.AddScoped<HoldedExpenseOutboxJob>();
@@ -73,8 +87,8 @@ public sealed class Section :
         AdminGroup([
             // The finance-admin door to the review queue, so it keeps the admin policy. Members reach the same page
             // from /Expenses.
-            AdminLink<ExpensesController>("Review", nameof(ExpensesController.Review), "fa-solid fa-magnifying-glass-dollar", FinancePolicies.Manage)
-        ])
+            AdminLink<ExpensesController>("Review", nameof(ExpensesController.Review), "fa-solid fa-magnifying-glass-dollar", FinancePolicies.Manage),
+        ]),
     ];
 
 
@@ -87,7 +101,7 @@ public sealed class Section :
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(ExpensesPermissions.Endorse, "Expenses_Permission_Endorse_Title", "Expenses_Permission_Endorse_Blurb",
+        new(ExpensesPermissions.Manage, "Expenses_Permission_Endorse_Title", "Expenses_Permission_Endorse_Blurb",
             [TeamOwner.Kind], TopLevelOnly: false, AdminRoles: [FinanceRoles.FinanceAdmin], typeof(ExpensesResource)),
     ];
 }

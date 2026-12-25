@@ -36,9 +36,15 @@ internal interface ICalendarService : IApplicationService
     // would be doing the service's job.
     Task<CalendarEventMutationResult> CreateEventWithResultAsync(CreateCalendarEventDto dto, CancellationToken ct = default);
 
+    // The non-production demo runner supplies its captured admin actor and planned row ID.
+    Task<CalendarEventMutationResult> CreateEventWithResultAsync(
+        CreateCalendarEventDto dto, Guid? actorUserId, Guid? plannedId, CancellationToken ct);
+
     Task<CalendarEventMutationResult> UpdateEventWithResultAsync(Guid id, CreateCalendarEventDto dto, CancellationToken ct = default);
 
     Task DeleteEventAsync(Guid id, CancellationToken ct = default);
+
+    Task DeleteEventAsync(Guid id, Guid? actorUserId, CancellationToken ct);
 
     /// <summary>Returns false for a missing series or invalid occurrence identity; dependency faults propagate.</summary>
     Task<bool> CancelOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, CancellationToken ct = default, LocalDate? originalDate = null);

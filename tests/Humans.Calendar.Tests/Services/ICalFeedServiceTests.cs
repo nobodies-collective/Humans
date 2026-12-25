@@ -134,22 +134,6 @@ public class ICalFeedServiceTests
     }
 
     [HumansFact]
-    public async Task GetFeedIcsAsync_MergedUser_ReturnsNull()
-    {
-        var tombstoneId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        var tombstoneToken = Guid.NewGuid();
-        // The read resolves the tombstone forward, so the row that comes back is the
-        // survivor's — the URL minted for the merged-away account stops working.
-        StubUser(tombstoneId, icalToken: Guid.NewGuid(), resolvedId: survivorId);
-        var service = CreateService();
-
-        var ics = await service.GetFeedIcsAsync(tombstoneId, tombstoneToken);
-
-        ics.Should().BeNull();
-    }
-
-    [HumansFact]
     public async Task GetFeedIcsAsync_MergedUserToken_ReturnsNull()
     {
         var tombstoneId = Guid.NewGuid();
@@ -182,7 +166,7 @@ public class ICalFeedServiceTests
             return [
                 MakeItem("later@humans.nobodies.team", "Events", Instant.FromUtc(2026, 7, 3, 8, 0)),
                 MakeItem("shift-1@humans.nobodies.team", "Shifts", Instant.FromUtc(2026, 7, 2, 8, 0))
-                    with { Summary = $"Owner language {CultureInfo.CurrentUICulture.Name}" },
+                    with { Summary = $"Owner language {CultureInfo.CurrentUICulture.Name}", },
             ];
         });
         var service = CreateService(contributor);
@@ -240,7 +224,7 @@ public class ICalFeedServiceTests
         var rule = $"FREQ=DAILY;UNTIL={cutoff}";
         var item = MakeItem("finite@humans.nobodies.team", "Workgroups", Instant.FromUtc(2026, 3, 1, 17, 0))
             with
-        { RecurrenceRule = rule, RecurrenceTimezone = "Europe/Madrid" };
+        { RecurrenceRule = rule, RecurrenceTimezone = "Europe/Madrid", };
 
         var ics = await CreateService(new FakeContributor(item)).GetFeedIcsAsync(userId, token);
 

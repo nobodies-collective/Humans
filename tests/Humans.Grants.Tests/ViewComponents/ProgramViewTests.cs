@@ -41,14 +41,14 @@ public sealed class ProgramViewTests
         var revoker = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         foreach (var (id, name) in new[] { (first, "First <script>&"), (second, "Second <b>&"),
-                     (issuer, "Issuer <b>&"), (revoker, "Revoker <b>&") })
+                     (issuer, "Issuer <b>&"), (revoker, "Revoker <b>&"), })
             users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(
                 UserInfo.Create(new User { Id = id, BurnerName = name }, [], [], null));
         var now = Instant.FromUtc(2027, 3, 1, 12, 0);
         var programId = Guid.NewGuid();
-        var grant = new GrantInfo(Guid.NewGuid(), programId, "Program", "Entitlement", 2027,
+        var grant = new GrantInfo(Guid.NewGuid(), programId, "Program", "Entitlement", "Event",
             Guid.NewGuid(), null, null, now, issuer, null, now, revoker, "Reason");
-        var program = new ProgramInfo(programId, "Program", "Entitlement", null, 2027, Guid.NewGuid(), "Event",
+        var program = new ProgramInfo(programId, "Program", "Entitlement", null, Guid.NewGuid(), "Event", new LocalDate(2027, 7, 1),
             GrantIssuer.Managers, null, null, GrantProgramStatus.Open,
             [first, second, missing], [grant]);
         object model = form ? ProgramFormViewModel.From(program) : new AdminProgramViewModel

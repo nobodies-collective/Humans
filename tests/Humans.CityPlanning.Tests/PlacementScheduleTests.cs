@@ -47,7 +47,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         _settingsService.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => events.FirstOrDefault(e => e.Id == call.Arg<Guid>()));
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(2026, []));
+            .Returns(new CampSettingsInfo());
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
         _sut = new CityPlanningService(
@@ -61,7 +61,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
         {
-            Year = year,
+            EventSettingsId = EventIdOf(year),
             PlacementOverride = placementOverride,
             PlacementOpensOffset = opens,
             PlacementClosesOffset = closes,
@@ -321,14 +321,14 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         var season = MakeCampSeasonInfo(seasonId, campId, 2026) with { LeadUserIds = [leadId] };
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>()).Returns(season);
         _camps.Add(new CampInfo(campId, $"camp-{campId:N}", string.Empty, string.Empty, false, 0, [season]));
-        _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>()).Returns(_camps.ToList());
+        _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>()).Returns([.. _camps]);
         return (leadId, seasonId);
     }
 
     private readonly List<CampInfo> _camps = [];
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid id, Guid campId, int year) =>
-        new(id, campId, year, null, "Camp", string.Empty, string.Empty,
+        new(id, campId, null, "Camp", string.Empty, string.Empty,
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
         { EventSettingsId = EventIdOf(year) };

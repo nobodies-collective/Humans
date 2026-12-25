@@ -20,19 +20,19 @@ The goal is to identify cross-section table overlap, duplicated caching, and cac
 >
 > | DbContext | Owns |
 > |-----------|------|
-> | `UsersDbContext` | `Profiles`, `ContactFields`, `UserEmails`, `VolunteerHistoryEntries`, `AccountMergeRequests`, `ProfileLanguages`, plus the Identity base (`IdentityDbContext<User, IdentityRole<Guid>, Guid>`: `users`/`roles`/`user_roles`/`user_claims`/`user_logins`/`role_claims`/`user_tokens`). Own project, `src/Sections/Humans.Users/` (Profiles folded in — no separate Profiles project). |
-> | `TeamsDbContext` | `Teams`, `TeamMembers`, `TeamJoinRequests`, `TeamJoinRequestStateHistories`, `TeamRoleDefinitions`, `TeamRoleAssignments`, `TeamEarlyEntryGrants` — owned by `src/Sections/Humans.Teams`; `TeamRepository` injects `IDbContextFactory<TeamsDbContext>` |
+> | `UsersDbContext` | `Profiles`, `ContactFields`, `UserEmails`, `VolunteerHistoryEntries`, `AccountMergeRequests`, `ProfileLanguages`, `ErasedAddresses`, plus the Identity base (`IdentityDbContext<User, IdentityRole<Guid>, Guid>`: `users`/`roles`/`user_roles`/`user_claims`/`user_logins`/`role_claims`/`user_tokens`). Own project, `src/Sections/Humans.Users/` (Profiles folded in — no separate Profiles project). |
+> | `TeamsDbContext` | `Teams`, `TeamMembers`, `TeamJoinRequests`, `TeamJoinRequestStateHistories`, `TeamRoleDefinitions` and `TeamRoleAssignments` (old roles, kept until the drop), `TeamEarlyEntryGrants` — owned by `src/Sections/Humans.Teams`; `TeamRepository` injects `IDbContextFactory<TeamsDbContext>` |
 > | `AuditLogDbContext` | `AuditLogEntries`, `TemporaryAuditLogEntries` (`audit_log_temporary_entries`) — owned by `src/Sections/Humans.Audit` (a *horizontal* section — see [AuditLog](../../src/Sections/Humans.Audit/Docs/data-access.md)) |
-> | `LegalDbContext` | `LegalDocuments`, `DocumentVersions`, `ConsentRecords`, `consent_reviews`, `consent_reminders` — own project, `src/Sections/Humans.Consent/Data/`. `ConsentRecords` lives here (not a separate Consent context) — Consent has never owned its own DbContext. |
+> | `LegalDbContext` | `LegalDocuments`, `DocumentVersions`, `ConsentRecords`, `consent_reviews`, `consent_reminders`, `consent_hold_names` — own project, `src/Sections/Humans.Consent/Data/`. `ConsentRecords` lives here (not a separate Consent context) — Consent has never owned its own DbContext. |
 > | `ShiftsDbContext` | `EventSettings`, `Rotas`, `Shifts`, `ShiftSignups`, `ShiftTags`, `RotaShiftTags` (`shift_rota_tags` — the implicit many-to-many mapped by `ShiftTagConfiguration` via `UsingEntity`), `VolunteerEventProfiles`, `GeneralAvailability`, `VolunteerBuildStatuses`, `VolunteerTagPreferences` (own project, `src/Sections/Humans.Shifts/`) |
 > | `TicketsDbContext` | `TicketOrders`, `TicketAttendees`, `TicketSyncStates`, `TicketSettings`, `TicketTransferRequests`, `EventParticipations` (`ticket_event_participations`), `TicketingSettings` (`ticket_sales_events`), `TicketCheckoutOrders`, `TicketCheckoutRefunds`, `TicketCheckoutOrderEvents`, `TicketCheckoutTickets`, `TicketResaleOffers`, `TicketCompanionRequests` — owned by `src/Sections/Humans.Tickets`, alongside a `src/Sections/Humans.Tickets.Contracts` leaf and the `src/Sections/Humans.TicketTailor` vendor adapter (see [Tickets](../../src/Sections/Humans.Tickets/Docs/data-access.md)) |
-> | `AuthDbContext` | `SystemRoles` (`auth_role_assignments`) (own project, `src/Sections/Humans.Auth/`) |
-> | `GovernanceDbContext` | `Applications`, `ApplicationStateHistories`, `BoardVotes`, `AssemblyVotes`, `AssemblyVoteOptions`, `AssemblyVoteRosterEntries`, `AssemblyBallots`, `AssemblyBallotHistories`, `AssemblyVotePeeks`, `governance_membership_tiers`, `governance_body_links`, `governance_body_files`, `governance_board_positions` (own project, `src/Sections/Humans.Governance/`) |
+> | `AuthDbContext` | `SystemRoles` (`auth_role_assignments`), `SystemRolePermissions` (`auth_role_permissions`) (own project, `src/Sections/Humans.Auth/`) |
+> | `GovernanceDbContext` | `Applications`, `BoardVotes`, `AssemblyVotes`, `AssemblyVoteOptions`, `AssemblyVoteRosterEntries`, `AssemblyBallots`, `AssemblyBallotHistories`, `AssemblyVotePeeks`, `governance_membership_tiers`, `governance_body_links`, `governance_body_files`, `governance_board_positions` (own project, `src/Sections/Humans.Governance/`) |
 > | `CampaignsDbContext` | `Campaigns`, `CampaignCodes`, `CampaignGrants` (own project, `src/Sections/Humans.Campaigns/`) |
-> | `GoogleIntegrationDbContext` | `GoogleResources`, `GoogleSyncOutboxEvents`, `SyncServiceSettings`, `GoogleSyncLog`, `google_workspace_identities` (own project, `src/Sections/Humans.Google/`; owns no table beyond these — see [Monitor](../../src/Sections/Humans.Monitor/Docs/data-access.md) for the related horizontal section) |
+> | `GoogleIntegrationDbContext` | `GoogleResources`, `GoogleSyncOutboxEvents`, `SyncServiceSettings`, `GoogleSyncLog`, `DriveSyncRejections`, `google_workspace_identities` (own project, `src/Sections/Humans.Google/`; owns no table beyond these — see [Monitor](../../src/Sections/Humans.Monitor/Docs/data-access.md) for the related horizontal section) |
 > | `CityPlanningDbContext` | `CityPlanningSettings`, `CampPolygons`, `CampPolygonHistories` (own project, `src/Sections/Humans.CityPlanning/`) |
-> | `BudgetDbContext` | `BudgetYears`, `BudgetGroups`, `BudgetCategories`, `BudgetLineItems`, `BudgetChanges`, `TicketingProjections` (own project, `src/Sections/Humans.Budget/`) |
-> | `CampsDbContext` | `Camps`, `CampSeasons`, `CampHistoricalNames`, `CampImages`, `CampSettings`, `CampEventSettings`, `CampMembers`, `CampRoleDefinitions`, `CampRoleAssignments` (own project, `src/Sections/Humans.Camps/`) |
+> | `BudgetDbContext` | `BudgetYears`, `BudgetGroups`, `BudgetCategories`, `BudgetLineItems`, `TicketingProjections` (own project, `src/Sections/Humans.Budget/`) |
+> | `CampsDbContext` | `Camps`, `CampSeasons`, `CampHistoricalNames`, `CampImages`, `CampSettings`, `CampEventSettings`, `CampingPlans`, `CampMembers`, `CampRoleDefinitions`, `CampRoleAssignments` (own project, `src/Sections/Humans.Camps/`) |
 > | `GateDbContext` | `GateScanEvents`, `GateSettings` (own project, `src/Sections/Humans.Gate/`, table names `gate_scan_events` / `gate_settings`) |
 > | `SystemDbContext` | `DataProtectionKeys` — ASP.NET Data Protection key ring storage, wired directly in `src/Humans.Web/Program.cs`; **no owning Application section, no repository, no service** |
 > | `EmailDbContext` | `EmailOutboxMessages`, `EmailDailySendCounts` (`email_daily_send_counts`), `CommunicationPreferences` (`email_communication_preferences`) (own project, `src/Sections/Humans.Email/`) |
@@ -40,6 +40,8 @@ The goal is to identify cross-section table overlap, duplicated caching, and cac
 > | `NotificationsDbContext` | `Notifications`, `NotificationRecipients` (own project, `src/Sections/Humans.Notifications/`) |
 > | `IssuesDbContext` | `Issues`, `IssueComments` (own project, `src/Sections/Humans.Issues/`) |
 > | `SurveysDbContext` | `Surveys`, `SurveyQuestions`, `SurveyQuestionOptions`, `SurveyInvitations`, `SurveyResponses`, `SurveyAnswers` (own project, `src/Sections/Humans.Surveys/`) |
+> | `CronDbContext` | `CronRuns` (`cron_runs`) (own project, `src/Sections/Humans.Cron/`) |
+> | `LLMsDbContext` | `LLMCalls` (`llm_calls`) (own project, `src/Sections/Humans.LLMs/`) |
 > | `AgentDbContext` | `AgentConversations`, `AgentMessages`, `AgentSettings` (own project, `src/Sections/Humans.Agent/`) |
 > | `SettingsDbContext` | `Setting`, `EventSettings` — tables `settings_system_values` and `settings_events` (own project, `src/Sections/Humans.Settings/`) |
 > | `ContainersDbContext` | `Containers`, `ContainerPlacements`, `ContainerImages` (own project, `src/Sections/Humans.Containers/`) |
@@ -169,12 +171,11 @@ Every table is owned by exactly one repository; there are no HUM0025
    `ICampService`, `ITicketService`, `IGoogleSyncService`
    (foreign writes go through `IGoogleSyncWrite`), `ITeamResourceService`, `IFinanceService`
    (writes via `IFinanceWrite`),
-   `ICampaignService` (consumed by `TicketQueryService`; writes via
-   `ICampaignWrite`),
+   `ICampaignService` (consumed by `TicketQueryService`),
    `IEventService` (consumed by `EventsCardViewComponent`
    for the camp detail page's events card),
    `ICityPlanningService` (exposes `IsContainerPlacementOpenAsync` /
-   `GetLegacyRegistrationInfoAsync` / `IsCityPlanningTeamMemberAsync` — current
+   `IsCityPlanningTeamMemberAsync` — current
    consumers are Web-layer controllers/handlers, no Application-layer
    service consumer yet), and
    Governance's `IGovernanceService`
@@ -293,11 +294,9 @@ Every table is owned by exactly one repository; there are no HUM0025
     routes through Calendar's own `ICalendarFeedTokenService`
     (`CalendarFeedTokens`); `IUserService.GetUserInfoAsync` is only the
     missing/merged-user guard.
-    Shift and Event items are contributed by `ShiftSignupService` and
-    `EventService` respectively, each reading their own owned tables through
-    their own repositories — `ShiftsDbContext` for Shifts,
-    `EventGuideDbContext` for Events. The sequential (non-parallel) fan-out
-    pattern mirrors `GdprService` and `EarlyEntryService`: each
+    Items come from `ICalendarFeedContributor` implementations in the
+    sections that own the dates, each reading only its own section's tables.
+    The sequential (non-parallel) fan-out pattern mirrors `GdprService` and `EarlyEntryService`: each
     contributor uses its own DbContext instance. EF forbids concurrent
     operations against the same instance, not independent contexts;
     sequential iteration is a consistency and simplicity choice.
@@ -392,11 +391,13 @@ separately below the key table.
 | `TrackedCache<Guid, CachedUserTicketHoldings>` | Tickets | `Tickets.UserHoldings` | Per-User (5-min freshness in value) | CachingTicketQueryService lazy load | own write pass-throughs (both users on merge; clear-all otherwise) |
 | `TrackedCache<Guid, CampInfo>` + settings slot | Camps | `Camp.CampInfo` | Per-Entity / Static | CachingCampService warmup + lazy load | own writes, role writes, merge, GDPR erasure (`RefreshAll`) |
 | `TrackedCache<Guid, RoleInfo>` | Roles | `Roles.Role` | Per-Entity | CachingRoleService warmup | full `Clear()` after every write, merge and GDPR erasure |
-| `TrackedCache<Guid, CalendarEventInfo>` | Calendar | `Calendar.Event` | Per-Entity | CachingCalendarService warmup + lazy load | per-event `ReplaceAsync` after delegated write |
+| `TrackedCache<Guid, CalendarEventInfo>` | Calendar | `Calendar.Event` | Per-Entity | CachingCalendarService warmup + lazy load | per-event `ReplaceAsync` after delegated write; full `Clear()` when a write fails or is refused |
 | `TrackedCache<Guid, ApprovedEventView>` + category/venue/settings snapshots | Events | `Event.ApprovedEventView` | Per-Entity / Static | CachingEventService warmup + lazy load | inline per write |
 | `TrackedCache<Guid, UserConsentInfo>` | Consent | `Consent.UserConsentInfo` | Per-User | CachingConsentService lazy load | synchronous per-user evict on submit; merge reloads via `UserInfo.AllUserIds` |
 | `TrackedCache<Guid, ActiveRequiredLegalDocumentSnapshot>` | Legal | `Legal.LegalDocumentInfo` | Per-Entity | CachingLegalDocumentSyncService warmup + lazy load | `CachingLegalDocumentSyncService.InvalidateAll` (called directly by `LegalDocumentSyncService` after each write) |
 | `TrackedCache<Guid, HeldRoles>` | Auth | `Auth.HeldRoles` | Per-Entity | CachingSystemRoleService warmup + lazy load | wholesale `Clear()` by the inner `SystemRoleService` after each repository write |
+| `TrackedCache<byte, IReadOnlyList<SystemRolePermissionRow>>` | Auth | `Auth.SystemRolePermissions` | Single entry | CachingSystemRoleService lazy load | `Clear()` after every `SetRolePermissionsAsync`, and `ReloadRolePermissions` after the role-key handover |
+| `TrackedCache<string, Fetch>` | Governance | `Governance.GitHubPullRequests` | Per-Entity (10-min freshness in value; 1 min after a failure) | GitHubPullRequestSource lazy read | expiry, checked on read |
 | `TrackedCache<Guid, RideshareSnapshot>` | Rideshare | `Rideshare.Snapshot` | Per-Event | CachingRideshareService lazy load | full `Clear()` after every delegated write |
 | `TrackedCache<byte, IReadOnlyList<WorkgroupInfo>>` | Workgroups | `Workgroups.Register` | Single entry | CachingWorkgroupService lazy load | full `Clear()` after every delegated write |
 | `TrackedCache<string, CachedVendorEventSummary>` | Tickets | `Tickets.VendorEventSummary` | Per-Entity (15-min freshness in value) | CachingTicketVendorService lazy load | expiry, checked on read |

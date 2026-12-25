@@ -46,8 +46,7 @@ Data/                      GrantRepository over GrantsDbContext; the only table 
 ViewComponents/, Views/    two profile cards and three admin pages
 ```
 
-- Every read and audit line that names a year uses one rule: the program's current event year,
-  else its stored year.
+- Every read and audit line that says which event a program is for names that event.
 - Manual and source issuance converge on one persist → audit → notice step.
 
 ## 4. Invariants

@@ -34,3 +34,9 @@ As a Board member, I open the applicant's details and contribute my position thr
 ### US-3.6: Renew a commitment
 
 As a Colaborador or Asociado approaching term expiry, I receive a reminder and submit a new application for Board review so my commitment can continue.
+
+## Detailed rules
+
+- A motivation is 50 to 2,000 characters. Additional information is optional, up to 1,000.
+- An Asociado application also needs the applicant's most significant contribution and what they understand the role to be, up to 2,000 characters each. Somebody can apply for Asociado without having been a Colaborador.
+- The reminder concerns only the latest approved application for a tier, so an older term never brings it back.

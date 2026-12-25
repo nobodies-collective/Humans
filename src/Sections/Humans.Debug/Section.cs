@@ -9,6 +9,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Base.Models;
+using Humans.Base.Models.Tables;
+using Humans.Debug.Models;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Debug.Controllers;
@@ -29,12 +31,19 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             Features =
             [
                 Of("Configuration status", ("Board", Allowed), ("Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [BackfillState.Done] = "bg-success",
+            [ConfigGroupState.AllSet] = "bg-success",
+            [SectionState.Unmet] = "bg-danger",
+        });
+
         services.AddSingleton<IAuditActionContributor, DebugAuditActions>();
         // Scoped: the backfills' delegates resolve the request's services.
         services.AddScoped<BackfillService>();
@@ -56,7 +65,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             AdminLink<UsersDebugController>("All users", nameof(UsersDebugController.Index), "fa-solid fa-bug-slash", PolicyNames.BoardOrAdmin, weight: 82),
             AdminLink<BackfillsController>("Backfills", nameof(BackfillsController.Index), "fa-solid fa-right-left", PolicyNames.BoardOrAdmin, weight: 85),
             new("Health",        null,    null,            null, "/health/ready", "fa-solid fa-heart-pulse",       PolicyNames.BoardOrAdmin, Weight: 100),
-        ])
+        ]),
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>

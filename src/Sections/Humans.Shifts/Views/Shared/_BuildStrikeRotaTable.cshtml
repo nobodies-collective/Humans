@@ -1,4 +1,5 @@
 @model Humans.Shifts.Models.BuildStrikeRotaTableViewModel
+@inject IClock Clock
 @if (Model.Interaction == ShiftSignupInteraction.InstantToggle)
 {
     var allDayShifts = Model.RotaGroup.Shifts
@@ -6,6 +7,7 @@
         .OrderBy(s => s.Shift.DayOffset)
         .ToList();
     <div class="table-responsive">
+        @* screen-rules: hand-written table (shifts.js replaces a day row on each sign-up) *@
         <table class="table table-sm">
             <thead>
                 <tr>
@@ -37,7 +39,8 @@ else
     var rotaGroup = Model.RotaGroup;
     var es = Model.EventSettings;
     var allDayShifts = rotaGroup.Shifts.Where(s => s.Shift.IsAllDay).OrderBy(s => s.Shift.DayOffset).ToList();
-    var availableShifts = allDayShifts.Where(s => s.RemainingSlots > 0 && !Model.UserSignupShiftIds.Contains(s.Shift.Id)).ToList();
+    var now = Clock.GetCurrentInstant();
+    var availableShifts = allDayShifts.Where(s => s.RemainingSlots > 0 && s.AbsoluteEnd > now && !Model.UserSignupShiftIds.Contains(s.Shift.Id)).ToList();
     // Strike shifts are never early-entry.
     var earlyEntryLocked = Model.EarlyEntrySignupsClosed && availableShifts.Any(s => s.Shift.IsEarlyEntry);
 @if (availableShifts.Count > 0)
@@ -293,6 +296,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
         }
     }
 <div class="table-responsive">
+    @* screen-rules: hand-written table (the page script opens the days under each date range) *@
     <table class="table table-sm">
         <thead>
             <tr><th>@Localizer["Shifts_Date"]</th><th>@Localizer["Shifts_Filled"]</th><th>@SharedLocalizer["Common_Status"]</th><th>@Localizer["Shifts_SignedUp"]</th></tr>
@@ -332,11 +336,11 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                         <td>
                             @if (userSignedUpDays == range.Count)
                             {
-                                <span class="badge bg-info">@Localizer["Shifts_SignedUpAllDays", range.Count]</span>
+                                <status-badge value="@MyShiftState.SignedUp" text="@Localizer["Shifts_SignedUpAllDays", range.Count].Value" />
                             }
                             else if (userSignedUpDays > 0)
                             {
-                                <span class="badge bg-info">@Localizer["Shifts_SignedUpPartial", userSignedUpDays, range.Count]</span>
+                                <status-badge value="@MyShiftState.SignedUpPartly" text="@Localizer["Shifts_SignedUpPartial", userSignedUpDays, range.Count].Value" />
                             }
                             else if (allRangeFull)
                             {
@@ -344,7 +348,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                             }
                             else if (daysNeedingHelp > 0)
                             {
-                                <span class="badge bg-warning text-dark">@Localizer[daysNeedingHelp == 1 ? "Shifts_DayNeedsHelp" : "Shifts_DaysNeedHelp", daysNeedingHelp]</span>
+                                <status-badge value="@MyShiftState.NeedsHelp" text="@Localizer[daysNeedingHelp == 1 ? "Shifts_DayNeedsHelp" : "Shifts_DaysNeedHelp", daysNeedingHelp].Value" />
                             }
                         </td>
                         <td><small class="text-muted fst-italic">@Localizer["Shifts_ClickToExpand"]</small></td>
@@ -370,7 +374,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                             <td>
                                 @if (Model.UserSignupShiftIds.Contains(item.Shift.Id))
                                 {
-                                    <span class="badge bg-info">@Localizer["Shifts_SignedUp"]</span>
+                                    <status-badge value="@MyShiftState.SignedUp" text="@Localizer["Shifts_SignedUp"].Value" />
                                 }
                                 else if (isFull)
                                 {
@@ -378,7 +382,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                                 }
                                 else if (understaffed)
                                 {
-                                    <span class="badge bg-warning text-dark">@Localizer["Shifts_NeedsHelp"]</span>
+                                    <status-badge value="@MyShiftState.NeedsHelp" text="@Localizer["Shifts_NeedsHelp"].Value" />
                                 }
                             </td>
                             @if (item.Signups.Count > 0)
@@ -429,7 +433,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                         <td>
                             @if (Model.UserSignupShiftIds.Contains(item.Shift.Id))
                             {
-                                <span class="badge bg-info">@Localizer["Shifts_SignedUp"]</span>
+                                <status-badge value="@MyShiftState.SignedUp" text="@Localizer["Shifts_SignedUp"].Value" />
                             }
                             else if (isFull)
                             {
@@ -437,7 +441,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                             }
                             else if (understaffed)
                             {
-                                <span class="badge bg-warning text-dark">@Localizer["Shifts_NeedsHelp"]</span>
+                                <status-badge value="@MyShiftState.NeedsHelp" text="@Localizer["Shifts_NeedsHelp"].Value" />
                             }
                         </td>
                         @if (item.Signups.Count > 0)

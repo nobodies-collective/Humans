@@ -241,7 +241,7 @@
   <data name="Camps_Flash_RegistrationFailed" xml:space="preserve"><value>Non è stato possibile registrare il tuo camp ora. Riprova o contatta un amministratore se il problema persiste.</value></data>
   <data name="Camps_Flash_NoSeason" xml:space="preserve"><value>Nessuna stagione trovata per questo camp.</value></data>
   <data name="Camps_Flash_UpdateFailed" xml:space="preserve"><value>Impossibile aggiornare il camp.</value></data>
-  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Camp aggiornato correttamente.</value></data>
+  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Camp aggiornato.</value></data>
   <data name="Camps_Flash_OptedIn" xml:space="preserve"><value>Iscrizione alla stagione {0} effettuata.</value></data>
   <data name="Camps_Flash_SeasonWithdrawn" xml:space="preserve"><value>Stagione ritirata.</value></data>
   <data name="Camps_Flash_SeasonFull" xml:space="preserve"><value>Stagione contrassegnata come piena.</value></data>
@@ -343,6 +343,8 @@
   <data name="Camps_Meter_AudienceCampLeads" xml:space="preserve"><value>responsabili di barrio</value></data>
   <data name="Camps_FreeCampingPermission_Title" xml:space="preserve"><value>Gestisci il campeggio libero</value></data>
   <data name="Camps_FreeCampingPermission_Blurb" xml:space="preserve"><value>Modifica le risorse dell’evento e visualizza le dichiarazioni private di campeggio libero.</value></data>
+  <data name="Camps_Permission_Manage_Title" xml:space="preserve"><value>Gestisci il barrio</value></data>
+  <data name="Camps_Permission_Manage_Blurb" xml:space="preserve"><value>Modifica i dati, le stagioni e i membri del barrio.</value></data>
   <data name="Camps_Plans_Title" xml:space="preserve"><value>Dove campeggerai?</value></data>
   <data name="Camps_Plans_Named" xml:space="preserve"><value>Con un camp</value></data>
   <data name="Camps_Plans_Free" xml:space="preserve"><value>Campeggio libero</value></data>

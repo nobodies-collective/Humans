@@ -46,7 +46,7 @@ internal static class CheckoutOrderProjection
         BuyerEmail: order.BuyerEmail,
         TotalAmount: Euros(order.TotalMinor - ReturnedMinor(order)),
         PaymentStatus: PaymentStatus(order),
-        VendorEventId: eventSettingsId.ToString(),
+        EventSettingsId: eventSettingsId,
         PurchasedAt: PurchasedAt(order),
         MatchedUserId: order.BuyerUserId,
         IsCurrentEvent: eventSettingsId == activeEventId,
@@ -73,7 +73,7 @@ internal static class CheckoutOrderProjection
     [
         .. sales.SelectMany(s => s.Orders
             .Where(o => o.State == TicketCheckoutOrderState.Paid)
-            .Select(o => SalesRow(o, [.. s.TicketsByOrder[o.Id]])))
+            .Select(o => SalesRow(o, [.. s.TicketsByOrder[o.Id]]))),
     ];
 
     internal static CheckoutSalesRow SalesRow(TicketCheckoutOrder order, IReadOnlyList<TicketCheckoutTicket> tickets)

@@ -96,7 +96,7 @@ public abstract class GrantsTestHarness : IDisposable
             null, null, null, null, null, null,
             null, null, null, [], [],
             UserFixtures.Profile())
-        { IdentityEmailColumn = $"{userId}@example.org", MergedUserIds = mergedIds ?? [] };
+        { MergedUserIds = mergedIds ?? [] }.WithEmail($"{userId}@example.org");
         return userId;
     }
 
@@ -120,7 +120,6 @@ public abstract class GrantsTestHarness : IDisposable
             Id = Guid.NewGuid(),
             Name = name,
             Entitles = "a ticket at the build-crew price",
-            Year = 2027,
             EventSettingsId = Event2027.Id,
             IssuedBy = issuedBy,
             SourceKey = issuedBy == GrantIssuer.Source ? sourceKey ?? "low-income" : null,
@@ -128,7 +127,7 @@ public abstract class GrantsTestHarness : IDisposable
             Status = status,
             CreatedByUserId = SeedUser("Creator"),
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         foreach (var manager in managers)
             program.Managers.Add(new GrantProgramManager { ProgramId = program.Id, UserId = manager, AddedByUserId = program.CreatedByUserId, AddedAt = now });
@@ -152,7 +151,7 @@ public abstract class GrantsTestHarness : IDisposable
             IssuedByUserId = program.CreatedByUserId,
             NotifiedAt = now,
             RevokedAt = revoked ? now : null,
-            RevokedByUserId = revoked ? program.CreatedByUserId : null
+            RevokedByUserId = revoked ? program.CreatedByUserId : null,
         };
         Db.Grants.Add(grant);
         await Db.SaveChangesAsync();

@@ -39,20 +39,38 @@ internal sealed class ViewMarkup
         return new ViewMarkup(masked, ReadTags(new string(scan)), styleBodies);
     }
 
-    /// <summary>The text between a start tag and the next end tag of the same name, or null when there is none.</summary>
+    /// <summary>
+    /// The text between a start tag and its end tag, same-name elements inside it skipped; the next end tag of the name
+    /// when Razor branches leave them unbalanced, or null when there is none.
+    /// </summary>
     public (int Start, int End)? Content(ViewTag start)
     {
         if (start.SelfClosing)
             return null;
 
-        var index = Tags.IndexOf(start);
-        for (var i = index + 1; i < Tags.Count; i++)
+        var depth = 0;
+        int? firstEnd = null;
+        for (var i = Tags.IndexOf(start) + 1; i < Tags.Count; i++)
         {
-            if (Tags[i].IsEnd && string.Equals(Tags[i].Name, start.Name, StringComparison.OrdinalIgnoreCase))
-                return (start.End, Tags[i].Start);
+            var tag = Tags[i];
+            if (!string.Equals(tag.Name, start.Name, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (!tag.IsEnd)
+            {
+                if (!tag.SelfClosing)
+                    depth++;
+                continue;
+            }
+
+            if (depth == 0)
+                return (start.End, tag.Start);
+
+            depth--;
+            firstEnd ??= tag.Start;
         }
 
-        return null;
+        return firstEnd is { } end ? (start.End, end) : null;
     }
 
     private static void Blank(char[] text, string open, string close)
@@ -65,7 +83,7 @@ internal sealed class ViewMarkup
             end = end < 0 ? s.Length : end + close.Length;
             for (var i = at; i < end; i++)
             {
-                if (text[i] != '\n' && text[i] != '\r')
+                if (text[i] is not '\n' and not '\r')
                     text[i] = ' ';
             }
 
@@ -99,7 +117,7 @@ internal sealed class ViewMarkup
             bodies?.Add((bodyStart, bodyEnd));
             for (var i = bodyStart; i < bodyEnd; i++)
             {
-                if (scan[i] != '\n' && scan[i] != '\r')
+                if (scan[i] is not '\n' and not '\r')
                     scan[i] = ' ';
             }
 
@@ -269,7 +287,7 @@ internal sealed class ViewMarkup
                 if (depth == 0)
                     return p;
             }
-            else if (c == '"' || c == '\'')
+            else if (c is '"' or '\'')
             {
                 var verbatim = p > 0 && (text[p - 1] == '@' || (text[p - 1] == '$' && p > 1 && text[p - 2] == '@'));
                 var interpolated = p > 0 && (text[p - 1] == '$' || (text[p - 1] == '@' && p > 1 && text[p - 2] == '$'));

@@ -9,6 +9,8 @@ Consent Admin, Board and Admin can open `/Consent/ReviewQueue`. A human in the q
 3. **Flag** records a concern for follow-up. Neither action changes access.
 4. **Reject** blocks access. Give the reason when rejecting a signup.
 
+A mark beside a legal name, such as "Fictional name" or "Hold list", means it deserves a second look. Real names can look unusual: a mark decides nothing. **Name check** lists every marked name, cleared ones included.
+
 ### What Happens Automatically
 
 A new human completes their profile names to open the main app. The scheduled team sync checks the required names and signatures and excludes rejected or suspended humans. Clearing a review does not grant team membership or Google access.

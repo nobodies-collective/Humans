@@ -1,4 +1,6 @@
 using Humans.Base.Constants;
+using Humans.Base.Demo;
+using Humans.Grants.Services.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -18,11 +20,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Grants.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Grants;
 
-public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, IUserPart
+public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, IUserPart, ISectionHandovers
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -34,8 +34,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<GrantsAdminController>("Programs", nameof(GrantsAdminController.Index), "fa-solid fa-gift", GrantProgramsPolicy.Name)
-        ])
+            AdminLink<GrantsAdminController>("Programs", nameof(GrantsAdminController.Index), "fa-solid fa-gift", GrantProgramsPolicy.Name),
+        ]),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -48,6 +48,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
 
         services.AddScoped<GrantsCaller>();
         services.AddScoped<GrantService>();
+        services.AddDemoStory<GrantsDemoStory>(configuration);
         services.AddScoped<IGrantManagement>(sp => sp.GetRequiredService<GrantService>());
         services.AddScoped<IGrantWrite>(sp => sp.GetRequiredService<GrantService>());
         services.AddScoped<IGrantService>(sp => sp.GetRequiredService<GrantService>());
@@ -69,6 +70,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             [GrantProgramStatus.Closed] = "bg-secondary",
         });
     }
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {

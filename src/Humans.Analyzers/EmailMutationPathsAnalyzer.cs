@@ -23,7 +23,7 @@ public sealed class EmailMutationPathsAnalyzer : DiagnosticAnalyzer
         title: "IUserEmailService.ReconcileOAuthIdentityAsync may only be called from ExternalLoginService",
         messageFormat:
             "IUserEmailService.ReconcileOAuthIdentityAsync may only be called from ExternalLoginService " +
-            "(the OAuth sign-in callback's decision service). See memory/architecture/email-mutation-paths.md.",
+            "(the OAuth sign-in callback's decision service). See src/Sections/Humans.Users/Docs/Users.md#invariants.",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -38,7 +38,7 @@ public sealed class EmailMutationPathsAnalyzer : DiagnosticAnalyzer
         messageFormat:
             "IUserRepository.ApplyUserEmailReconcilePlanAsync may only be called from UserService " +
             "or UserEmailService. " +
-            "See memory/architecture/email-mutation-paths.md.",
+            "See src/Sections/Humans.Users/Docs/Users.md#invariants.",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -46,7 +46,7 @@ public sealed class EmailMutationPathsAnalyzer : DiagnosticAnalyzer
             "The repository primitive is the atomic apply step. UserEmailService owns OAuth " +
             "policy and audit writes; UserService owns storage mutation and invariant repair.");
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [ServiceCallerRule, RepositoryCallerRule
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [ServiceCallerRule, RepositoryCallerRule,
     ];
 
     private const string ServiceInterface = "Humans.Users.Contracts.IUserEmailService";

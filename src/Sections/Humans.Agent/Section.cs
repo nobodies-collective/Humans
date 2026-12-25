@@ -12,6 +12,8 @@ using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
+using Humans.Agent.Models;
 using Humans.Base.Services;
 using Humans.Gdpr.Contracts;
 using Humans.Settings.Contracts;
@@ -39,6 +41,14 @@ public sealed class Section :
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [AgentSwitch.Enabled] = "bg-success",
+            [AgentSwitch.Disabled] = "bg-secondary",
+            [AgentStoreWarmth.Warm] = "bg-success",
+            [AgentStoreWarmth.Cold] = "bg-warning text-dark",
+        });
+
         services.AddSingleton<IAuditActionContributor, AgentAuditActions>();
         services.AddSectionDbContext<AgentDbContext>(sentinelTable: "agent_conversations");
 
@@ -86,8 +96,8 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<AdminAgentController>("Status", nameof(AdminAgentController.Status), "fa-solid fa-gauge-high", PolicyNames.BoardOrAdmin),
-            AdminLink<AgentController>("History", nameof(AgentController.Conversations), "fa-solid fa-comments", PolicyNames.BoardOrAdmin)
-        ])
+            AdminLink<AgentController>("History", nameof(AgentController.Conversations), "fa-solid fa-comments", PolicyNames.BoardOrAdmin),
+        ]),
     ];
 
     IEnumerable<SectionAnnotation> ISectionAnnotations.Annotations() =>
@@ -107,7 +117,8 @@ public sealed class Section :
         configuration.GetOptionalSetting(registry, "CommunityFaq:Owner", "Community FAQ");
         configuration.GetOptionalSetting(registry, "CommunityFaq:Repository", "Community FAQ");
         configuration.GetOptionalSetting(registry, "CommunityFaq:Branch", "Community FAQ");
-        configuration.GetOptionalSetting(registry, "CommunityFaq:AccessToken", "Community FAQ", isSensitive: true);
+        configuration.GetOptionalSetting(registry, "CommunityFaq:AccessToken", "Community FAQ", isSensitive: true,
+            setup: AgentCredentials.CommunityFaqToken);
     }
 
     void ISectionHealthChecks.AddHealthChecks(IHealthChecksBuilder builder, IConfiguration configuration)
@@ -124,6 +135,6 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("agent", "Settings_TabAgent", typeof(AgentSettingsTabViewComponent), PolicyNames.AdminOnly)
+        new SettingsTab("agent", "Settings_TabAgent", typeof(AgentSettingsTabViewComponent), PolicyNames.AdminOnly),
     ];
 }

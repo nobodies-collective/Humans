@@ -107,7 +107,6 @@ graph LR
     Budget --> Audit
     Budget --> Auth
     Budget --> Settings
-    Budget -.-> Camps
     Budget -.-> Finance
     Budget -.-> Teams
     Budget -.-> Tickets
@@ -126,7 +125,6 @@ graph LR
     Camps --> Notifications
     Camps --> Settings
     Camps --> Shifts
-    Camps -.-> CityPlanning
     Camps -.-> Teams
     Camps -.-> Tickets
     Cantina --> Settings
@@ -188,6 +186,7 @@ graph LR
     Finance --> Holded
     Finance --> Pleo
     Finance --> Settings
+    Finance --> Store
     Finance --> Stripe
     Finance -.-> Tickets
     Gate --> Auth
@@ -259,6 +258,7 @@ graph LR
     Rideshare --> Notifications
     Rideshare --> Settings
     Roles --> Auth
+    Roles --> Google
     Scanner --> Calendar
     Scanner --> Consent
     Scanner --> EarlyEntry

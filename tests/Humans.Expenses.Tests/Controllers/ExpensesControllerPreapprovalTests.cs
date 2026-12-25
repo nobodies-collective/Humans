@@ -47,11 +47,11 @@ public sealed class ExpensesControllerPreapprovalTests
             UserInfo.Create(new User { Id = _actorId }, [], [], null));
         _reports.GetForSubmitterAsync(_actorId, Arg.Any<CancellationToken>()).Returns([]);
         _review.GetCoordinatorQueueAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _permissions.GetOwnersAsync(ExpensesPermissions.Endorse, Arg.Any<CancellationToken>()).Returns([]);
+        _permissions.GetOwnersAsync(ExpensesPermissions.Manage, Arg.Any<CancellationToken>()).Returns([]);
         _finance.ListExpenseAccountsAsync(activeOnly: true, Arg.Any<CancellationToken>())
             .Returns([new ExpenseAccountOption(62900001, "acc-1", "Materials", true, true)]);
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => _grantStore.Values.ToList());
+            .Returns(_ => [.. _grantStore.Values]);
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
             .Returns(AuthorizationResult.Failed());
         _localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -117,21 +117,50 @@ public sealed class ExpensesControllerPreapprovalTests
         }
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("Edit", true)]
-    [Xunit.InlineData("Edit", false)]
-    [Xunit.InlineData("AddLine", true)]
-    [Xunit.InlineData("AddLine", false)]
-    [Xunit.InlineData("UpdateLine", true)]
-    [Xunit.InlineData("UpdateLine", false)]
-    [Xunit.InlineData("RemoveLine", true)]
-    [Xunit.InlineData("RemoveLine", false)]
-    [Xunit.InlineData("AttachFile", true)]
-    [Xunit.InlineData("AttachFile", false)]
-    [Xunit.InlineData("RemoveAttachment", true)]
-    [Xunit.InlineData("RemoveAttachment", false)]
-    public async Task Edits_AuthorizeBeforeDispatch(string action, bool permitted)
+    public sealed class EditCall
     {
+        internal EditCall(
+            string name, bool permitted, string expectedCommand,
+            Func<ExpensesController, Guid, Guid, IFormFile, Task<IActionResult>> invoke)
+        {
+            Name = $"{name} permitted={permitted}";
+            Permitted = permitted;
+            ExpectedCommand = expectedCommand;
+            Invoke = invoke;
+        }
+
+        internal string Name { get; }
+        internal bool Permitted { get; }
+        internal string ExpectedCommand { get; }
+        internal Func<ExpensesController, Guid, Guid, IFormFile, Task<IActionResult>> Invoke { get; }
+
+        public override string ToString() => Name;
+    }
+
+    public static IEnumerable<Xunit.TheoryDataRow<EditCall>> EditCalls() =>
+    [
+        .. new[] { true, false }.SelectMany(permitted => new Xunit.TheoryDataRow<EditCall>[]
+        {
+            new(new EditCall("Edit", permitted, "UpdateHeaderAsync", (c, report, _, _) =>
+                c.Edit(report, new ExpenseEditViewModel { HoldedAccountNumber = 62900001, Note = "Updated" }))),
+            new(new EditCall("AddLine", permitted, "AddLineAsync", (c, report, _, _) =>
+                c.AddLine(report, new AddLineInputModel { Description = "Item", Amount = 10m }, null))),
+            new(new EditCall("UpdateLine", permitted, "UpdateLineAsync", (c, report, line, _) =>
+                c.UpdateLine(report, new EditLineInputModel { LineId = line, Description = "Updated", Amount = 20m }))),
+            new(new EditCall("RemoveLine", permitted, "RemoveLineAsync", (c, report, line, _) =>
+                c.RemoveLine(report, line))),
+            new(new EditCall("AttachFile", permitted, "AttachFileToLineAsync", (c, report, line, upload) =>
+                c.AttachFile(report, line, upload))),
+            new(new EditCall("RemoveAttachment", permitted, "RemoveAttachmentFromLineAsync", (c, report, line, _) =>
+                c.RemoveAttachment(report, line))),
+        }),
+    ];
+
+    [HumansTheory]
+    [Xunit.MemberData(nameof(EditCalls))]
+    public async Task Edits_AuthorizeBeforeDispatch(EditCall call)
+    {
+        var permitted = call.Permitted;
         var report = ReviewRow(null) with { Status = ExpenseReportStatus.Draft };
         var lineId = Guid.NewGuid();
         _reports.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
@@ -155,16 +184,7 @@ public sealed class ExpensesControllerPreapprovalTests
         { Headers = new HeaderDictionary(), ContentType = "application/pdf" };
         var controller = Build();
 
-        var result = action switch
-        {
-            "Edit" => await controller.Edit(report.Id, new ExpenseEditViewModel { HoldedAccountNumber = 62900001, Note = "Updated" }),
-            "AddLine" => await controller.AddLine(report.Id, new AddLineInputModel { Description = "Item", Amount = 10m }, null),
-            "UpdateLine" => await controller.UpdateLine(report.Id, new EditLineInputModel { LineId = lineId, Description = "Updated", Amount = 20m }),
-            "RemoveLine" => await controller.RemoveLine(report.Id, lineId),
-            "AttachFile" => await controller.AttachFile(report.Id, lineId, upload),
-            "RemoveAttachment" => await controller.RemoveAttachment(report.Id, lineId),
-            _ => throw new InvalidOperationException(action)
-        };
+        var result = await call.Invoke(controller, report.Id, lineId, upload);
         var commands = new[]
         {
             "UpdateHeaderAsync",
@@ -183,19 +203,9 @@ public sealed class ExpensesControllerPreapprovalTests
             return;
         }
         result.Should().BeOfType<RedirectToActionResult>();
-        var expectedCommand = action switch
-        {
-            "Edit" => "UpdateHeaderAsync",
-            "AddLine" => "AddLineAsync",
-            "UpdateLine" => "UpdateLineAsync",
-            "RemoveLine" => "RemoveLineAsync",
-            "AttachFile" => "AttachFileToLineAsync",
-            "RemoveAttachment" => "RemoveAttachmentFromLineAsync",
-            _ => throw new InvalidOperationException(action)
-        };
         mutations.Should().ContainSingle();
         var dispatched = mutations.Single();
-        dispatched.GetMethodInfo().Name.Should().Be(expectedCommand);
+        dispatched.GetMethodInfo().Name.Should().Be(call.ExpectedCommand);
         dispatched.GetArguments()[0].Should().Be(report.Id);
         dispatched.GetArguments()[^1].Should().Be(CancellationToken.None);
     }
@@ -205,13 +215,13 @@ public sealed class ExpensesControllerPreapprovalTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, _actorId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, _actorId.ToString())], "test")),
         };
         return new ExpensesController(_permissions, _users, _reports, _review, _budget, _finance, _preapprovals,
             _authorization, TestClock, FixedOrgTimeZone.Madrid, logger ?? NullLogger<ExpensesController>.Instance, _localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
     }
 
@@ -537,6 +547,6 @@ public sealed class ExpensesControllerPreapprovalTests
         Total = 0,
         CreatedAt = default,
         UpdatedAt = default,
-        Lines = []
+        Lines = [],
     };
 }

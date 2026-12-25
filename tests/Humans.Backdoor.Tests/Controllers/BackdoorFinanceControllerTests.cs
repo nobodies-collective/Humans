@@ -101,18 +101,18 @@ public class BackdoorFinanceControllerTests
         _expenses.GetHoldedTimelineAsync(report.Id, Arg.Any<CancellationToken>()).Returns(timeline ?? Timeline());
 
     private static ExpenseReportDto Report(
-        Guid? id = null, Guid? submitterUserId = null, string iban = "ES7921000813610123456789",
-        ExpenseReportStatus status = ExpenseReportStatus.Submitted, decimal total = 100m) => new()
+        Guid? submitterUserId = null,
+        ExpenseReportStatus status = ExpenseReportStatus.Submitted) => new()
         {
-            Id = id ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             SubmitterUserId = submitterUserId ?? Guid.NewGuid(),
             HoldedAccountNumber = 0,
             BudgetCategoryId = Guid.NewGuid(),
             BudgetYearId = Guid.NewGuid(),
             Status = status,
             PayeeName = "Ana Torres",
-            PayeeIban = iban,
-            Total = total,
+            PayeeIban = "ES7921000813610123456789",
+            Total = 100m,
             SubmittedAt = Instant.FromUtc(2026, 5, 1, 9, 0),
             CreatedAt = Instant.FromUtc(2026, 4, 30, 9, 0),
             UpdatedAt = Instant.FromUtc(2026, 5, 1, 9, 0),
@@ -538,7 +538,7 @@ public class BackdoorFinanceControllerTests
         _finance.GetExpenseReconAsync(2026, Arg.Any<CancellationToken>()).Returns(new ExpenseReconReport(
             2026, Instant.FromUtc(2026, 10, 29, 2, 45), null, [2024, 2026, 2025],
             [line with { ExpenseReportId = Guid.NewGuid(), LineId = Guid.NewGuid(), Status = ExpenseReconLineStatus.Booked,
-                HoldedDocId = "booked", DuplicateEntryNumbers = [], ExcessAmount = 0m }, line],
+                HoldedDocId = "booked", DuplicateEntryNumbers = [], ExcessAmount = 0m, }, line],
             [orphan with { EntryNumber = 3, Date = orphan.Date.PlusDays(-1) }, orphan],
             [warning with { UserId = Guid.NewGuid(), MemberName = "Aardvark", LedgerBalance = -100m, Status = ExpenseReconMemberStatus.Balanced },
                 warning with { UserId = Guid.NewGuid(), MemberName = "Zed" }, warning],

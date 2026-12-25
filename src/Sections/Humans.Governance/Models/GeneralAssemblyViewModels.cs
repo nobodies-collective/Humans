@@ -30,6 +30,10 @@ internal sealed class GeneralAssemblyFormViewModel
     [BindNever]
     public IReadOnlyDictionary<Guid, AssemblyVoteParticipation> Participation { get; set; } = new Dictionary<Guid, AssemblyVoteParticipation>();
 
+    /// <summary>Ballots still holding a choice and when they may be shredded; filled by the controller, never posted.</summary>
+    [BindNever]
+    public BallotShred? Shred { get; set; }
+
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
 
     public GeneralAssemblyDraft ToDraft(DateTimeZone orgZone) =>
@@ -42,7 +46,7 @@ internal sealed class GeneralAssemblyFormViewModel
             AssemblyId = assemblyId,
             StartsAt = draft.StartsAt.InZone(orgZone).LocalDateTime,
             Location = draft.Location,
-            Intro = new Dictionary<string, string>(draft.Intro, StringComparer.OrdinalIgnoreCase)
+            Intro = new Dictionary<string, string>(draft.Intro, StringComparer.OrdinalIgnoreCase),
         };
     }
 }
@@ -80,7 +84,7 @@ internal enum AssemblyItemOutcome
     Tied = 3,
     Elected = 4,
     NobodyElected = 5,
-    Cancelled = 6
+    Cancelled = 6,
 }
 
 /// <summary>
@@ -111,7 +115,7 @@ internal sealed record AssemblyItemResult(
                 {
                     AssemblyVoteVerdict.Passed => AssemblyItemOutcome.Passed,
                     AssemblyVoteVerdict.Failed => AssemblyItemOutcome.NotPassed,
-                    _ => AssemblyItemOutcome.Tied
+                    _ => AssemblyItemOutcome.Tied,
                 });
             case AssemblyVoteMethod.InstantRunoff:
                 return official.WinnerKey is { } winner ? With(AssemblyItemOutcome.Elected, [Label(winner)])
@@ -199,3 +203,18 @@ internal sealed record AssemblyResultsViewModel(AssemblyResults Results, bool Wa
 /// <summary>The cards for the assemblies on /Governance and the home page: upcoming or voting, then recent results.</summary>
 internal sealed record AssemblyCardsViewModel(
     IReadOnlyList<AssemblyVotingViewModel> Upcoming, IReadOnlyList<AssemblyResultsViewModel> Recent);
+
+/// <summary>An assembly state shown as a badge.</summary>
+internal enum AssemblyFlag
+{
+    NotAnnounced,
+    VotingOpen,
+    ResultsIn,
+}
+
+/// <summary>Whether the viewer has voted on an item, shown as a badge.</summary>
+internal enum BallotFlag
+{
+    Voted,
+    NotVoted,
+}

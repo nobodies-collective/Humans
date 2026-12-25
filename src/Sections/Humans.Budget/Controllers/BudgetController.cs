@@ -32,7 +32,7 @@ internal sealed class BudgetController(
         try
         {
             var isFinanceAdmin = (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
-            var editableTeamIds = (await permissions.GetOwnersAsync(BudgetPermissions.Edit))
+            var editableTeamIds = (await permissions.GetOwnersAsync(BudgetPermissions.Manage))
                 .Select(o => o.Id).ToHashSet();
             if (!isFinanceAdmin && editableTeamIds.Count == 0)
                 return RedirectToAction(nameof(Summary));
@@ -48,7 +48,7 @@ internal sealed class BudgetController(
             {
                 Year = activeYear,
                 EditableTeamIds = editableTeamIds,
-                IsFinanceAdmin = isFinanceAdmin
+                IsFinanceAdmin = isFinanceAdmin,
             };
             return View(model);
         }
@@ -75,7 +75,7 @@ internal sealed class BudgetController(
             var visibleGroups = activeYear.Groups.OrderBy(group => group.SortOrder).ToList();
             var summary = budgetService.ComputeBudgetSummaryWithAvailable(visibleGroups);
 
-            var canEditSomewhere = (await permissions.GetOwnersAsync(BudgetPermissions.Edit)).Count > 0;
+            var canEditSomewhere = (await permissions.GetOwnersAsync(BudgetPermissions.Manage)).Count > 0;
 
             var model = new BudgetSummaryViewModel
             {
@@ -83,11 +83,9 @@ internal sealed class BudgetController(
                 TotalIncome = summary.TotalIncome,
                 TotalExpenses = summary.TotalExpenses,
                 NetBalance = summary.NetBalance,
-                IncomeSlices = summary.IncomeSlices.OrderBy(slice => slice.BudgetCategoryId is null)
-                    .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
-                ExpenseSlices = summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null)
-                    .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
-                CanEditBudget = canEditSomewhere || (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded
+                IncomeSlices = [.. summary.IncomeSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
+                ExpenseSlices = [.. summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
+                CanEditBudget = canEditSomewhere || (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded,
             };
             return View(model);
         }
@@ -115,10 +113,9 @@ internal sealed class BudgetController(
             {
                 Category = category,
                 CanEdit = canEdit,
-                Teams = (await teamService.GetTeamsAsync()).Values
+                Teams = [.. (await teamService.GetTeamsAsync()).Values
                     .Where(team => team.IsActive)
-                    .OrderBy(t => t.Name, StringComparer.Ordinal)
-                    .ToList()
+                    .OrderBy(t => t.Name, StringComparer.Ordinal)],
             };
             return View(model);
         }

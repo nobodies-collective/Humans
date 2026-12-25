@@ -18,7 +18,7 @@ internal sealed class CachingCalendarService(
         Instant from, Instant to, DateTimeZone viewerZone, Guid? teamId = null, CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct);
-        return await ComposeOccurrencesAsync(Snapshot().Select(kvp => kvp.Value).ToList(), from, to, viewerZone, teamId, ct);
+        return await ComposeOccurrencesAsync([.. Snapshot().Select(kvp => kvp.Value)], from, to, viewerZone, teamId, ct);
     }
 
     public Task<IReadOnlyList<CalendarOccurrence>> ComposeOccurrencesAsync(
@@ -29,16 +29,23 @@ internal sealed class CachingCalendarService(
     public async Task<IReadOnlyList<CalendarEventInfo>> GetAllEventInfosAsync(CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct);
-        return AsReadOnlyDictionary.Values.ToList();
+        return [.. AsReadOnlyDictionary.Values];
     }
 
     public async Task<CalendarEventInfo?> GetEventInfoAsync(Guid id, CancellationToken ct = default) =>
         await GetAsync(id, ct);
 
-    public async Task<CalendarEventMutationResult> CreateEventWithResultAsync(
-        CreateCalendarEventDto dto, CancellationToken ct = default)
+    public Task<CalendarEventMutationResult> CreateEventWithResultAsync(
+        CreateCalendarEventDto dto, CancellationToken ct = default) =>
+        CreateAsync(inner => inner.CreateEventWithResultAsync(dto, ct));
+
+    public Task<CalendarEventMutationResult> CreateEventWithResultAsync(
+        CreateCalendarEventDto dto, Guid? actorUserId, Guid? plannedId, CancellationToken ct) =>
+        CreateAsync(inner => inner.CreateEventWithResultAsync(dto, actorUserId, plannedId, ct));
+
+    private async Task<CalendarEventMutationResult> CreateAsync(Func<ICalendarService, Task<CalendarEventMutationResult>> create)
     {
-        var result = await MutateWithResultAsync(inner => inner.CreateEventWithResultAsync(dto, ct));
+        var result = await MutateWithResultAsync(create);
         if (result.Succeeded && result.Event is not null)
             await ReplaceAsync(result.Event.Id, CancellationToken.None);
         return result;
@@ -58,6 +65,15 @@ internal sealed class CachingCalendarService(
         await MutateEventAsync(id, async inner =>
         {
             await inner.DeleteEventAsync(id, ct);
+            return true;
+        });
+    }
+
+    public async Task DeleteEventAsync(Guid id, Guid? actorUserId, CancellationToken ct)
+    {
+        await MutateEventAsync(id, async inner =>
+        {
+            await inner.DeleteEventAsync(id, actorUserId, ct);
             return true;
         });
     }

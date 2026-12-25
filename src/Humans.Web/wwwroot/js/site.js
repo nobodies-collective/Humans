@@ -129,7 +129,7 @@
 (function () {
     var banner = document.getElementById('cookieConsent');
     if (banner && !document.cookie.split(';').some(function (c) { return c.trim().startsWith('cookieConsent='); })) {
-        banner.style.display = 'block';
+        banner.hidden = false;
     }
 
     var acceptBtn = document.getElementById('cookieAcceptBtn');
@@ -138,7 +138,7 @@
             var expires = new Date();
             expires.setFullYear(expires.getFullYear() + 1);
             document.cookie = 'cookieConsent=accepted; expires=' + expires.toUTCString() + '; path=/; SameSite=Lax';
-            banner.style.display = 'none';
+            banner.hidden = true;
         });
     }
 })();
@@ -170,6 +170,14 @@ document.addEventListener('change', function (e) {
     if (e.target.closest('.js-auto-submit') && e.target.form) {
         e.target.form.submit();
     }
+});
+
+// Permission grid: ticking Manage ticks View; unticking View unticks Manage.
+document.addEventListener('change', function (e) {
+    var box = e.target.closest('input[data-view], input[data-manage]');
+    if (!box) return;
+    var other = document.getElementById(box.dataset.view || box.dataset.manage);
+    if (other && box.checked === Boolean(box.dataset.view)) other.checked = box.checked;
 });
 
 // Clickable table rows via [data-href]
@@ -1076,7 +1084,7 @@ document.addEventListener('click', function (e) {
 })();
 
 // Ties each validation message (asp-validation-for) to its field, so a screen reader reads the error when the
-// field gets focus, and marks fields the server rejected as invalid. jQuery Validate keeps aria-invalid current
+// field gets focus, and marks fields the server rejected as invalid. _ValidationScriptsPartial keeps aria-invalid current
 // client-side once it runs.
 (function () {
     document.querySelectorAll('[data-valmsg-for]').forEach(function (message) {

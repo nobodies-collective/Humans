@@ -75,7 +75,7 @@ internal sealed class ExpenseReportService(
                 ActionUrl = $"/Expenses/{report.Id}",
                 Audience = resources.GetString("Expenses_Work_Submitter", CultureInfo.CurrentUICulture)!,
                 Priority = 5,
-                PromptKeys = [(prompt.Source, prompt.SourceKey)]
+                PromptKeys = [(prompt.Source, prompt.SourceKey)],
             });
         }
         return meters;
@@ -168,7 +168,7 @@ internal sealed class ExpenseReportService(
                 PayeeIban = "",
                 Total = 0m,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             };
             attemptedId = report.Id;
             await repo.AddDraftAsync(report, ct);
@@ -334,7 +334,7 @@ internal sealed class ExpenseReportService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [ExpenseReports] = FiscalRetention,
-            [ExpenseAuditLog] = FiscalRetention
+            [ExpenseAuditLog] = FiscalRetention,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -358,7 +358,7 @@ internal sealed class ExpenseReportService(
     private static readonly HashSet<string> AllowedExtensions =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ".pdf", ".jpg", ".jpeg", ".png", ".heic"
+            ".pdf", ".jpg", ".jpeg", ".png", ".heic",
         };
 
     public async Task<ExpenseReportDto?> GetReportOwningAttachmentAsync(
@@ -387,7 +387,7 @@ internal sealed class ExpenseReportService(
             : new ExpenseAttachmentDownload(bytes, attachment.ContentType, attachment.OriginalFileName);
     }
 
-    internal async Task CleanupUnlinkedAttachmentsAsync(
+    private async Task CleanupUnlinkedAttachmentsAsync(
         IEnumerable<(Guid Id, string Extension)> attachments, Guid lineId)
     {
         foreach (var attachment in attachments.Distinct())
@@ -415,10 +415,10 @@ internal sealed class ExpenseReportService(
 
     private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "application/pdf", "image/jpeg", "image/jpg", "image/png", "image/heic"
+        "application/pdf", "image/jpeg", "image/jpg", "image/png", "image/heic",
     };
 
-    internal static (string? Extension, ExpenseError? Refusal) ValidateAttachmentUpload(
+    private static (string? Extension, ExpenseError? Refusal) ValidateAttachmentUpload(
         string originalFileName, string contentType, Stream content)
     {
         if (content.Length == 0)
@@ -437,7 +437,7 @@ internal sealed class ExpenseReportService(
         return (extension, null);
     }
 
-    internal async Task<ExpenseError?> StoreAttachmentAsync(
+    private async Task<ExpenseError?> StoreAttachmentAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         Guid lineId, string originalFileName, string contentType,
         Stream content, CancellationToken ct = default)
@@ -477,7 +477,7 @@ internal sealed class ExpenseReportService(
             SizeBytes = content.Length,
             // The uploader, not the owner: an admin filing on a member's behalf uploads.
             UploadedByUserId = actorUserId,
-            UploadedAt = clock.GetCurrentInstant()
+            UploadedAt = clock.GetCurrentInstant(),
         };
         ExpenseAttachment? replacedAttachment;
         try
@@ -547,7 +547,7 @@ internal sealed class ExpenseReportService(
         return null;
     }
 
-    internal async Task<ExpenseMutationResult> RemoveAsync(
+    private async Task<ExpenseMutationResult> RemoveAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         Guid lineId, CancellationToken ct)
     {
@@ -773,7 +773,7 @@ internal sealed class ExpenseReportService(
     }
 
     /// <summary>Requires the command's edit window; the caller authorizes the actor.</summary>
-    internal async Task<(ExpenseReportDto? Report, ExpenseMutationResult? Refusal)> GetEditableReportAsync(
+    private async Task<(ExpenseReportDto? Report, ExpenseMutationResult? Refusal)> GetEditableReportAsync(
         Guid reportId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses, CancellationToken ct)
     {
         var report = await repo.GetByIdAsync(reportId, ct);
@@ -785,7 +785,7 @@ internal sealed class ExpenseReportService(
     }
 
     /// <summary>Submitted, not yet approved: has a payee snapshot and a booked year, but is not final.</summary>
-    internal static bool IsPendingApproval(ExpenseReportStatus status) =>
+    private static bool IsPendingApproval(ExpenseReportStatus status) =>
         status is ExpenseReportStatus.Submitted or ExpenseReportStatus.CoordinatorEndorsed;
 
     /// <summary>
@@ -793,7 +793,7 @@ internal sealed class ExpenseReportService(
     /// claimable by the submitter today; the one a draft already holds (<paramref name="heldGrantId"/>) is always kept,
     /// so a rejected report can be corrected after the deadline it met.
     /// </summary>
-    internal async Task<(ExpenseBooking? Booking, ExpenseMutationResult? Refusal)> ResolveGrantBookingAsync(
+    private async Task<(ExpenseBooking? Booking, ExpenseMutationResult? Refusal)> ResolveGrantBookingAsync(
         Guid grantId, Guid submitterUserId, Guid? heldGrantId, CancellationToken ct)
     {
         var grant = await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId, ct);
@@ -859,7 +859,7 @@ internal sealed class ExpenseReportService(
     }
 
     /// <summary>Best-effort display name for an audit of an already committed edit.</summary>
-    internal async Task<string> DescribeMemberAsync(Guid userId, CancellationToken ct)
+    private async Task<string> DescribeMemberAsync(Guid userId, CancellationToken ct)
     {
         try
         {
@@ -881,7 +881,7 @@ internal sealed class ExpenseReportService(
     /// An edit to somebody else's report owes them a trail naming both; a member editing their own leaves none.
     /// <paramref name="whatChanged"/> is the sentence opener, e.g. "Added line 'Fuel'".
     /// </summary>
-    internal async Task AuditOnBehalfEditAsync(
+    private async Task AuditOnBehalfEditAsync(
         ExpenseReportDto report, Guid actorUserId, string whatChanged, CancellationToken ct)
     {
         if (report.SubmitterUserId == actorUserId) return;
@@ -900,10 +900,10 @@ internal sealed class ExpenseReportService(
             ? $" Authorized maximum {cap.ToString("0.00", CultureInfo.InvariantCulture)} EUR."
             : "";
 
-    internal static string DescribeGrant(Guid? grantId) =>
+    private static string DescribeGrant(Guid? grantId) =>
         grantId is { } id ? $" Filed against pre-approval {id}." : "";
 
-    internal static string DescribeNote(string? note) =>
+    private static string DescribeNote(string? note) =>
         string.IsNullOrWhiteSpace(note) ? "cleared" : $"\"{note}\"";
 
     internal const string ExpenseReports = "ExpenseReports";
@@ -956,10 +956,9 @@ internal sealed class ExpenseReportService(
                 ct: ct));
         }
 
-        auditEntries = auditEntries
+        auditEntries = [.. auditEntries
             .DistinctBy(e => e.Id)
-            .OrderByDescending(e => e.OccurredAt)
-            .ToList();
+            .OrderByDescending(e => e.OccurredAt)];
 
         var shapedReports = allReports
             .OrderBy(r => r.CreatedAt)
@@ -997,8 +996,8 @@ internal sealed class ExpenseReportService(
                             l.Attachment.OriginalFileName,
                             l.Attachment.ContentType,
                             l.Attachment.SizeBytes,
-                        }
-                }).ToList()
+                        },
+                }).ToList(),
             }).ToList();
 
         var shapedAudit = auditEntries
@@ -1008,7 +1007,7 @@ internal sealed class ExpenseReportService(
                 e.SubjectType,
                 e.SubjectId,
                 Description = IbanFormatter.MaskAllIn(e.Description),
-                OccurredAt = e.OccurredAt.ToIso8601()
+                OccurredAt = e.OccurredAt.ToIso8601(),
             }).ToList();
 
         return
@@ -1050,7 +1049,7 @@ internal sealed class ExpenseReportService(
             Amount = amount,
             LineType = lineType,
             ParentLineId = parentLineId,
-            NoReceiptReason = noReceiptReason
+            NoReceiptReason = noReceiptReason,
         };
         try
         {
@@ -1163,7 +1162,7 @@ internal sealed class ExpenseReportService(
         }
     }
 
-    internal async Task<ExpenseMutationResult> AddNoReceiptLineCoreAsync(
+    private async Task<ExpenseMutationResult> AddNoReceiptLineCoreAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         string description, decimal amount, string reason,
         CancellationToken ct = default)
@@ -1180,7 +1179,7 @@ internal sealed class ExpenseReportService(
         return ExpenseMutationResult.Success;
     }
 
-    internal async Task<ExpenseMutationResult> UpdateLineCoreAsync(
+    private async Task<ExpenseMutationResult> UpdateLineCoreAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         Guid lineId, string description, decimal amount, string? noReceiptReason = null,
         CancellationToken ct = default)
@@ -1208,7 +1207,7 @@ internal sealed class ExpenseReportService(
             ExpenseReportId = reportId,
             Description = description,
             Amount = amount,
-            NoReceiptReason = isNoReceipt ? noReceiptReason!.Trim() : null
+            NoReceiptReason = isNoReceipt ? noReceiptReason!.Trim() : null,
         };
         var ok = await repo.UpdateLineAsync(reportId, line, ct);
         if (!ok) throw new InvalidOperationException("Failed to update line.");
@@ -1222,7 +1221,7 @@ internal sealed class ExpenseReportService(
         return ExpenseMutationResult.Success;
     }
 
-    internal async Task<ExpenseMutationResult> RemoveLineCoreAsync(
+    private async Task<ExpenseMutationResult> RemoveLineCoreAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses, Guid lineId,
         CancellationToken ct = default)
     {
@@ -1259,7 +1258,7 @@ internal sealed class ExpenseReportService(
     // ExpenseReviewService: submit, withdraw, header edits and approval must not interleave.
     internal static readonly TrackedLock TransitionLock = new("Expenses.ReportTransitions");
 
-    internal async Task<ExpenseMutationResult> UpdateHeaderCoreAsync(
+    private async Task<ExpenseMutationResult> UpdateHeaderCoreAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         int holdedAccountNumber, string? note,
         Guid? preapprovalGrantId = null,
@@ -1311,7 +1310,7 @@ internal sealed class ExpenseReportService(
             BudgetYearId = booking.BudgetYearId,
             PreapprovalGrantId = preapprovalGrantId,
             Note = note,
-            UpdatedAt = clock.GetCurrentInstant()
+            UpdatedAt = clock.GetCurrentInstant(),
         };
 
         // Dropping a holding grant completes its prompt after the report commits. Revocation stays terminal.

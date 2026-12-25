@@ -41,7 +41,7 @@ internal sealed class TasksTool(TasksMcpKit kit, ITaskService tasks)
 
         if (team is not null)
         {
-            var found = await kit.FindTeamAsync(team, ct);
+            var found = await tasks.FindTeamAsync(team, ct);
             if (found is null || !access.CanSeeTeam(found.Id, found.IsHidden, all.Where(t => t.Owner.Id == found.Id)))
                 throw TasksMcpKit.Fail("No such team.");
             filter.Team = found.Id;
@@ -49,7 +49,7 @@ internal sealed class TasksTool(TasksMcpKit kit, ITaskService tasks)
 
         var shown = tasks.Listed(all, filter.ToScope())
             .Where(t => filter.Matches(t)
-                && (!openSlotsOnly || (!t.IsFinished && t.OpenSlots > 0))
+                && (!openSlotsOnly || t.IsOpen)
                 && (!mine || t.Assignments.Any(a => a.UserId == access.UserId)));
         return TaskRowOrder.Order(shown).Take(Math.Clamp(limit, 1, MaxItems)).Select(t => TasksMcpKit.Row(t, access)).ToList();
     }

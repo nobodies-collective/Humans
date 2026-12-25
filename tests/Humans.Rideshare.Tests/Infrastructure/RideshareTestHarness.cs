@@ -25,7 +25,7 @@ public abstract class RideshareTestHarness : IDisposable
 {
     public const int Year = 2026;
 
-    /// <summary>The active event, of <see cref="Year"/>. Seeded rows carry no event id, so they reach it through the year fallback.</summary>
+    /// <summary>The active event, of <see cref="Year"/>; seeded rows belong to it.</summary>
     private protected static readonly EventSettingsInfo Burn = BurnFixtures.Burn(eventName: "Test Burn", year: Year);
 
     private protected static Guid EventId => Burn.Id;
@@ -112,20 +112,19 @@ public abstract class RideshareTestHarness : IDisposable
     }
 
     /// <summary>The year's destination and windows: inbound 1–10 July, outbound 12–20 July.</summary>
-    private protected async Task<RideshareSettings> SeedSettingsAsync(int year = Year)
+    private protected async Task<RideshareSettings> SeedSettingsAsync()
     {
         var settings = new RideshareSettings
         {
             Id = Guid.NewGuid(),
-            Year = year,
-            EventSettingsId = year == Year ? EventId : null,
+            EventSettingsId = EventId,
             DestinationLabel = "Elsewhere",
             DestinationLatitude = 43.2,
             DestinationLongitude = -2.4,
-            InboundWindowStart = new LocalDate(year, 7, 1),
-            InboundWindowEnd = new LocalDate(year, 7, 10),
-            OutboundWindowStart = new LocalDate(year, 7, 12),
-            OutboundWindowEnd = new LocalDate(year, 7, 20),
+            InboundWindowStart = new LocalDate(Year, 7, 1),
+            InboundWindowEnd = new LocalDate(Year, 7, 10),
+            OutboundWindowStart = new LocalDate(Year, 7, 12),
+            OutboundWindowEnd = new LocalDate(Year, 7, 20),
             UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.Settings.Add(settings);
@@ -139,22 +138,20 @@ public abstract class RideshareTestHarness : IDisposable
         LocalDate? departure = null,
         int seatsOffered = 3,
         int durationDays = 1,
-        TripStatus status = TripStatus.Active,
-        int year = Year)
+        TripStatus status = TripStatus.Active)
     {
         var now = Clock.GetCurrentInstant();
         var trip = new RideshareTrip
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            Year = year,
-            EventSettingsId = year == Year ? EventId : null,
+            EventSettingsId = EventId,
             Direction = direction,
             MemberPlaceLabel = "Paris",
             MemberLatitude = DefaultPoint.Latitude,
             MemberLongitude = DefaultPoint.Longitude,
             RouteGeoJson = DefaultRouteJson,
-            DepartureDate = departure ?? new LocalDate(year, 7, 3),
+            DepartureDate = departure ?? new LocalDate(Year, 7, 3),
             ExpectedDurationDays = durationDays,
             VehicleType = VehicleType.Car,
             SeatsOffered = seatsOffered,
@@ -174,21 +171,19 @@ public abstract class RideshareTestHarness : IDisposable
         RideshareDirection direction = RideshareDirection.Inbound,
         LocalDate? desiredDate = null,
         int partySize = 1,
-        RequestStatus status = RequestStatus.Active,
-        int year = Year)
+        RequestStatus status = RequestStatus.Active)
     {
         var now = Clock.GetCurrentInstant();
         var request = new RideshareRequest
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            Year = year,
-            EventSettingsId = year == Year ? EventId : null,
+            EventSettingsId = EventId,
             Direction = direction,
             PickupPlaceLabel = "Lyon",
             PickupLatitude = 45.76,
             PickupLongitude = 4.84,
-            DesiredDate = desiredDate ?? new LocalDate(year, 7, 3),
+            DesiredDate = desiredDate ?? new LocalDate(Year, 7, 3),
             PartySize = partySize,
             LuggageLoad = LuggageSize.Minimal,
             Status = status,
@@ -254,10 +249,9 @@ public abstract class RideshareTestHarness : IDisposable
 
     /// <summary>Every point list handed to the route provider, in call order.</summary>
     private protected IReadOnlyList<IReadOnlyList<GeoPoint>> RoutedPointLists() =>
-        RouteProvider.ReceivedCalls()
+        [.. RouteProvider.ReceivedCalls()
             .Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IRouteProvider.GetRouteGeoJsonAsync), StringComparison.Ordinal))
-            .Select(c => (IReadOnlyList<GeoPoint>)c.GetArguments()[0]!)
-            .ToList();
+            .Select(c => (IReadOnlyList<GeoPoint>)c.GetArguments()[0]!)];
 
     private static UserInfo UserInfoFor(Guid id, string burnerName) => new(
         id, burnerName, "en", Instant.FromUtc(2026, 1, 1, 0, 0),

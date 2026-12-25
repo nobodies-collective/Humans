@@ -8,461 +8,164 @@
   tests/Humans.Web.Tests/Architecture/TicketVendorPortArchitectureTests.cs
 -->
 <!-- freshness:flag-on-change
-  Historical ticket reporting, contact import, vendor health and discount codes, and EventParticipation rules.
+  Who may buy and at what price, refunds, resale, chargebacks, ticket validity at the gate, ticket access and erasure, participation, and historical ticket reporting.
 -->
 
-# Tickets — Section Invariants
-
-Humans ticket sales and event participation, plus historical Ticket Tailor orders, attendees and fee reports.
+# Tickets
 
 ## Purpose
-
-The Admin dashboard shows viewers with Tickets read access how many humans hold a ticket
-for the active event. With no active event the count is absent.
 
 Tickets answers who may come to the event, what they paid, and how the money reconciles. Humans decides who may buy each ticket and at what price, owns the order and the named ticket, and uses a ticketing platform (Box Office on Stripe, pretix or Hi.Events) to take payments and issue refunds. The platforms are interchangeable behind one port, so the collective can switch platform without moving its rules.
 
 **What good looks like.** A member buys at their own price in a few clicks and gets a ticket with a QR code. Every ticket names a person, and the gate admits exactly the tickets Humans issued and still holds valid. The ticketing team can find any order, see its whole history, refund it and run the resale queue without opening the platform's dashboard. Every cent our side recorded matches what the platform says it charged, refunded, lost to chargebacks, kept as fees and paid out, per period, and a difference can be drilled into.
 
-**Deliberate choices.** Prices are computed in Humans and sent as exact amounts; a platform never discounts or adds a fee. Tickets are named and never renamed by a holder; where resale is on, a ticket is resold through Humans' resale queue, which voids it and issues a new one. The ticketing team may correct a holder's legal name or, as the exception, move a full price ticket to another person; moving a class priced ticket is an Admin override. A signed-out buyer signs in before paying; there is no guest checkout. Platform connection settings are server configuration, never stored in Humans; the per-event platform choice is part of the event's ticketing settings. Every order step lands on an append-only timeline. Schemes another organisation running Humans may not use are per-event switches in the ticketing settings (`TicketingSwitches`, #2519): resale (`Off` / `Queue` / `QueueAndDirected`), tickets for others, donations, the mailing-list opt-in and companion tickets, enforced at checkout, not only hidden. Which child ticket types and donation purposes exist is per-event configuration too (A29, checkout.md "Ticket types per event"). Beside them sit mode (`Closed` / `InvitedOnly` / `Open` / `ResaleOnly`); resale itself opens by hand on the resale queue page (`ResaleOpenedAt`), never on a threshold, and a directed resale link has no expiry.
+**Deliberate choices.** Prices are computed in Humans and sent as exact amounts; a platform never discounts or adds a fee. Tickets are named and never renamed by a holder; where resale is on, a ticket is resold through Humans' resale queue, which voids it and issues a new one. The ticketing team may correct a holder's legal name or, as the exception, move a full price ticket to another person; moving a class priced ticket is an Admin override. A signed-out buyer signs in before paying; there is no guest checkout. Platform connection settings are server configuration, never stored in Humans; the per-event platform choice is part of the event's ticketing settings. Every order step lands on an append-only timeline. Schemes another organisation running Humans may not use are per-event switches in the ticketing settings: resale, tickets for others, donations, the mailing-list opt-in and companion tickets. Which child ticket types and donation purposes exist is per-event configuration too. Resale opens by hand, never on a threshold, and a directed resale link has no expiry.
 
-**Out of scope.** Signing anything at checkout or at the gate, and any use of Consent for ticketing (Peter, 2026-11-21). Manual IBAN payment. Discount codes in Humans' own checkout (the vendor mirror still mints them for Campaigns). Orders that bypass Humans' price rule. The admission record itself, which is Gate's scan row.
+**Out of scope.** Signing anything at checkout or at the gate, and any use of Consent for ticketing. Manual IBAN payment. Discount codes in Humans' own checkout (Ticket Tailor still makes them for Campaigns). Orders that bypass Humans' price rule. The admission record itself, which is Gate's.
 
-Checkout methods that write to a ticketing platform carry `[ExternalWrite]`. Buyer cancel, admin refund, ticket void and the BoxOffice, Hi.Events and pretix webhooks call them with `CancellationToken.None` after the actor lookup or signature check. Buyer/holder and admin order GETs read platform status with the request token: they update local totals and fulfil newly observed payments, but never cancel platform orders or replay refunds. Webhooks and background reconciliation recover lapsed orders and settle pending refunds; an open order retains its reservation until platform cancellation is confirmed. A started recovery cancellation and its local outcome finish even during job shutdown. Paid donation-only orders enqueue the existing buyer receipt without tickets or holder invitations. Recovery includes missing donation receipts in the same 30-minute grace and seven-day retry window, stopping at the delivery timeline marker. Resale admission checks include valid children and companions across the event, including dependents on separate orders, before offering, inviting or accepting a directed checkout. The sales-close instant also closes new resale offers and invitations, including at the exact boundary. Member controls, directed links, stock selection and the admin selling status use that same snapshot-time rule. A holder may still offer while resale is paused before closing; invitations wait until resale is selling. An unaddressed companion receives its QR through its live adult holder even on a separate order. Adult initial/resend and renamed-ticket mail include valid unaddressed dependents across the event; profile cards likewise find attached tickets across orders, while public profiles remain empty. Receipts and follow-up invitations stay scoped to the delivered order. Cancellation notices and timelines say a refund needs manual handling for failed or manual-required outcomes, including retries from saved refund state.
+## Invariants
 
-Bulk cache warmups publish through the shared mutation guard. A refresh, deletion, eviction or clear overlapping the load discards the partial attempt and reloads the full snapshot and derived indexes before a read can treat the cache as warmed.
+"The ticketing team" means a human with the Tickets Admin or Admin role.
 
-Configured ticket rules must be available before checkout. Successful GitHub reads are cached for ten minutes;
-a failed refresh replaces the cached rules with an unavailable result for one minute. Buy pages and checkout
-report `Tickets_Buy_TermsUnavailable` rather than accepting an older rules version.
+### Price and buying
 
-Support-page ordering belongs to `TicketsSupportAdminController`: newest refunds first, waiting resale offers by queue
-position followed by newest closed offers, and report tables by count/label, purpose or state. The report calculator
-retains queue-position calculation and paid-day chronology for running totals.
+- **Tickets-1.** A buyer's own ticket costs the price wave of the day, or their cheapest class price instead, minus all their discounts, and never less than zero.
+- **Tickets-2.** A price the buyer was granted early stays theirs: a wave pin gives them the wave of the day they got the grant when that is cheaper.
+- **Tickets-3.** A ticket for another adult always costs the public price.
+- **Tickets-4.** The payment platform charges exactly the lines Humans sends, and Humans refuses to sell when it cannot.
+- **Tickets-5.** In early sales only people with an early access grant can buy, only for themselves and their children, and only one early access discount applies, the largest.
+- **Tickets-6.** A person holds at most one adult or companion ticket per event; a ticket in resale or on an unpaid order counts. A late payment can still give them a second, which the ticketing team is told about.
+- **Tickets-7.** A buyer can add up to 10 other people, who must already be in Humans with that verified email and a legal name; no account is made for them.
+- **Tickets-8.** A buyer can add up to 6 children, only beside their own ticket; Humans records the child's name and ticket type, and no birth date.
+- **Tickets-9.** No order starts that would put the event over capacity. A payment that arrives late still gets its tickets, even one over, and is flagged for the ticketing team.
+- **Tickets-10.** When an event has ticket rules, nobody buys without accepting the exact version in force; when they cannot be read, nothing is sold.
+- **Tickets-11.** The part of a VIP ticket above the ticket price is a donation, without VAT.
+- **Tickets-12.** A paid order stays paid, and each of its tickets is issued once.
+- **Tickets-13.** An unpaid order holds its tickets for an hour; one whose payment is on its way holds them until it succeeds or fails, and nobody can cancel it.
 
-Raw checkout order, holder-ticket, event-ticket, offer and refund reads return repository rows without presentation
-ordering. The admin order list sorts newest first; lookup tickets and dependent-ticket panels sort by issue time.
-Order-detail and delivery-card presentation ordering belongs to their rendering callers.
+### Refunds and chargebacks
 
-Refund audit entries record human refund and refunded-void callers in `ActorUserId`; automated refund attempts use the `TicketCheckout` job identity.
+- **Tickets-14.** Only the ticketing team refunds an order from its page, only a paid one, always with a reason.
+- **Tickets-15.** Refunds never add up to more than an order's tickets cost, less what the buyer's bank has taken back; donations are not refunded.
+- **Tickets-16.** Asking for a refund twice never sends the money twice, and a refund whose outcome is unknown counts as sent until it is known.
+- **Tickets-17.** A refund alone never voids a ticket. Voiding asks what to refund, and when that refund is declined nothing is voided.
+- **Tickets-18.** A chargeback never voids a ticket by itself. The ticketing team is told, and the order's tickets cannot be offered for resale while it stands.
+- **Tickets-19.** Cancelling an event voids every ticket, refunds the tickets of every paid order, emails the buyers and closes sales for good; donations are not refunded.
 
-Operator controllers order companion requests pending-first/newest-first, cancellation refund groups by state,
-and backend lists by key. Backend status pages order orders and stuck orders newest-first and refunds oldest-first;
-the reconciliation start date is the minimum order timestamp in the organisation's zone, independent of row order.
-Cancellation processing still uses oldest-paid-first work order.
+### Resale
 
-Buy-page read models carry the event's gate-opening date. `TicketBuyController` orders public and signed-in sales
-by that date and each normal or directed buy page's order history newest-first; service reads do not choose those
-presentation orders.
+- **Tickets-20.** Only an adult ticket can be offered, only by its holder, and not once the gate has admitted it or a ticket attached to it.
+- **Tickets-21.** Tickets in the queue sell oldest first, unless an invited buyer takes theirs before, at the current public price less the buyer's discounts.
+- **Tickets-22.** A sold ticket stops working and the buyer gets a new one. Its child and companion tickets are voided and refunded with it.
+- **Tickets-23.** What was paid for a sold ticket goes back through the original payment, even if the holder did not pay it, at least 12 hours after the sale, and only while the buyer's payment still stands; otherwise the ticketing team decides.
+- **Tickets-24.** A ticket that did not sell goes back to its holder without a refund, and still admits them.
+- **Tickets-25.** A holder can invite at most ten people per ticket; an invitation works only for the invited address, and only for the buyer's own ticket.
 
-Ticket families on “My tickets” are ordered in the controller by the holder ticket's issue time within each event,
-with dependents beside that holder. Order pages and profile child lists choose their own kind/issue-time ordering;
-admin refund rows are oldest-first. Email rendering keeps the recipient card first and orders dependent cards by
-kind and issue time. Checkout reads supply rows without these presentation sorts; audit streams and FIFO
-allocation, settlement and cancellation processing retain their domain ordering.
+### Tickets and the gate
 
-## Concepts
+- **Tickets-26.** The gate admits only valid tickets issued by Humans.
+- **Tickets-43.** A ticket in resale cannot be used until it is taken off the market.
+- **Tickets-27.** A holder never renames a ticket. The ticketing team can correct the holder's legal name, or move a full price ticket with nothing attached to it to another person who holds none.
+- **Tickets-28.** A companion ticket is free, one per adult ticket, within capacity, approved by the ticketing team, never resold alone, and voided with the adult's.
+- **Tickets-29.** Only an Admin override restores a voided ticket, moves a reduced price ticket, or issues a companion ticket past capacity; each needs a reason and is audited.
+- **Tickets-30.** Every change to an order or its tickets is on the order's timeline, except erasure and account merges; the timeline only grows and holds no names or emails.
 
-- **Ticket Orders** and **Ticket Attendees** are historical records imported from Ticket Tailor. All-event and explicit vendor-event reports include them. Vendor-order upserts are retired; contact import still updates existing attendees.
-- A **Ticket Order** represents a purchase. It carries the gross total, currency, vendor discount and donation amounts, locally computed VAT and any Stripe fee data captured at import.
-- A **Ticket Attendee** represents an individual ticket holder (one per issued ticket, multiple per order). Tickets above `TicketConstants.VipThresholdEuros` (315 EUR) are treated as VIP — the portion above the threshold is a VAT-free donation, the portion at-or-below is taxable at `TicketConstants.VatRate` (10%) inclusive.
-- **Auto-matching** links orders to humans by buyer email and attendees to humans by attendee email. The lookup runs only against **verified** `UserEmails` rows under `NormalizingEmailComparer` so gmail/googlemail aliases collapse. A normalized verified email is supposed to be owned by exactly one user — if a normalized email maps to multiple verified users (data-integrity error, should not happen), the email is left unmatched and a `LogError` is emitted. Unverified emails never participate in matching.
-- **TicketTransferRequest** is a retired 2026 record: a member asked the ticket team to move a TicketTailor ticket to another Humans member. The request pages, service and emails are gone and nothing creates or changes a request; directed resale replaces them. The `ticket_transfer_requests` table and its 2026 rows stay until the old system is cleaned up: approved rows still name who a voided ticket went to, and account merge and GDPR erasure still reach every row.
-- **Vendor connector** is a thin adapter (`Humans.TicketTailor`) behind `ITicketVendorService` for health probes and campaign discount-code generation. See [TicketTailor](../../Humans.TicketTailor/Docs/TicketTailor.md) for its environment bindings.
-- **Attendee Contact Import** is a manually-triggered admin job (`IAttendeeContactImportService`) that creates a no-profile Humans user for each unmatched ticket attendee whose email doesn't already resolve to an existing UserEmail. Mirrors the MailerLite import's plan/apply shape with squatter protection (Users atomically replaces an unverified row and provisions the new verified owner, preserving the original row if provisioning fails). It runs only when a permitted operator applies the preview.
+### Access and personal data
 
-- **Selling in Humans** (2027 ticketing; spec [features/checkout.md](features/checkout.md)): Humans sells tickets itself. Tickets owns the price rule, the orders and the named ticket lines, and routes each order to the event's **ticketing platform**, an adapter section implementing `ITicketingPlatform` (Contracts leaf): `boxoffice` (Stripe direct, `Humans.BoxOffice`), `pretix`, `hievents`. A platform only charges the lines it is given, reports the outcome and refunds an exact amount. Connection settings (instance URL, keys, secrets) are each adapter's server configuration, never Tickets' tables (Peter, 2026-11-21); each adapter describes them through the port's `Setup` and tests them with `CheckAsync`, and the per-event platform choice is part of the event's ticketing settings. Its webhook is a nudge to `ITicketingPlatformEvents`; Tickets always re-reads the platform's status, and `TicketCheckoutReconcileJob` polls open orders every 5 minutes for missed webhooks. **Reconciliation** compares Humans' orders on each platform with the platform's own list per period (see checkout.md); `TicketReconJob` runs it daily over the whole sale, with each platform's Stripe fees and payouts, and mails the ticketing team what does not balance.
-- **Ticketing settings** (`TicketingSettings`) are one Settings event's ticketing configuration: platform key, the event's id inside the platform, mode (`Closed` / `InvitedOnly` / `Open` / `ResaleOnly`), sales close instant, capacity, ticket VAT, dated **waves**, **VIP totals** (`VipTotalsMinor`, the VIP ticket buttons) and **price rules** mapping a Grants program to a class price, a discount, a wave pin or early access. `InvitedOnly` is early sales: only people with an `EarlyAccess` grant buy, fresh stock only, with the rule's amount off while they do (the largest one when several apply, never the sum); no tickets for others, no resale, nothing on the public page, and ticketing settings in this mode need at least one `EarlyAccess` rule.
-- **Young adult price:** a `ClassPrice` rule on the Grants program whose source key is `young-adult`. [YoungAdult](../../Humans.YoungAdult/Docs/YoungAdult.md) issues that grant after an ID check through Didit, offered by its banner on `/Tickets/Buy`; checkout needs nothing new.
-- **Price rule:** wave price on the pricing date (today in the event's zone; the last wave holds until sales close), replaced by the cheapest class price among the buyer's active grants, minus every discount, floored at 0. A partner's ticket always costs the public price. A VIP ticket is the buyer's ticket plus the rest of its total as a VAT-free donation line; a free donation with a purpose may be added or bought alone.
-- An **order** (`TicketCheckoutOrder`) is everything one buyer pays for at once: buyer, platform key and id, state (`Created` → `Pending` → (`Processing` →) `Paid` | `Failed` | `Expired` | `Cancelled`; `Processing` is a payment on its way, which holds the tickets and cannot be cancelled), total, fee, method, refunded and charged-back totals, and its lines (ticket lines carry the holder's legal name, email, user id, pricing facts and, for children, the adult line they ride on). A paid order never leaves `Paid` and issues its tickets once.
-- A **ticket** (`TicketCheckoutTicket`) is what the gate scans: one per paid ticket line, unique barcode, `Valid` → `Offered` (in the resale queue; refused at the gate while it can still sell) → `Resold` | `Void`. Never renamed by a holder; resale voids it and issues a new one. Gate reads it through `ITicketGateLookup`; Tickets reads Gate's `IGateAdmissions` so a used ticket is never offered or sold. See checkout.md, At the gate.
-- A **Resale Offer** is a holder's ticket waiting in the queue, oldest first; it may be directed to up to ten invited emails, each with its own link, and the first to buy gets it. The holder's refund goes out in the evening batch once the buyer's order has held. A zero-total order is paid at once without a platform.
-- **Ticket delivery** (spec [features/ticket-delivery.md](features/ticket-delivery.md)): once a paid order's tickets are issued, `ITicketDelivery` queues one ticket email per named holder (QR of the ticket's barcode, holder name, kind, ticket rules), one receipt to the buyer (ticket lines with their VAT, donations without), and schedules a volunteer invitation to each holder two days later. Members see their tickets with QR codes at `/Tickets/Buy/Mine` and on their profile sidebar.
+- **Tickets-31.** A buyer sees the whole order. Another holder sees only their own lines, without the totals or the payment link; everybody else is told it does not exist.
+- **Tickets-32.** A person's tickets, QR codes included, are shown to them and to the people who administer members or tickets, never on their public profile.
+- **Tickets-33.** Owning an order gives nobody a ticket: only the named holder counts as having one.
+- **Tickets-34.** An old Ticket Tailor order or ticket is linked to a person only by an address exactly one person has verified; that person can then neither remove the address nor turn ticketing mail off.
+- **Tickets-35.** An account deletion waits while its owner holds a ticket, until the post-event hold after the event has passed.
+- **Tickets-36.** Erasing a member removes their data at the payment platform first, and stops if that fails. It then voids their tickets, withdraws their offers and removes names and emails, their children's included; amounts, dates and participation stay.
+- **Tickets-37.** After the post-event hold, the platform is asked to erase what it still keeps about the event's buyers.
+- **Tickets-38.** Buyer, attendee and donor downloads follow the [shared bulk export rule](../../../../docs/architecture/design-rules.md#personal-data).
 
-## Data Model
+### Participation and reports
 
-### TicketingSettings
-
-**Table:** `ticket_sales_events` — one per Settings event (`EventSettingsId` unique). `Waves`, `PriceRules` and `ChildTypes` (name, under age, price) are jsonb; `VipTotalsMinor` is `bigint[]` and `DonationPurposes` is `text[]`. `Switches` (jsonb, nullable; null reads as the defaults) holds the event's ticketing switches: resale scheme (`Off`, `Queue`, `QueueAndDirected`), tickets for others (`PartnerTickets`), donations, mailing list opt-in, companion tickets (`CompanionTickets`, null reads as on) (see checkout.md). Amounts are minor units (cents) throughout 2027 ticketing. The ticketing settings editor reads prices and VAT in invariant HTML-number format, accepting exponent notation and rejecting grouping separators. It rounds euro inputs to cents away from zero and refuses values outside the signed 64-bit minor-unit range with the existing field error. `PersonalDataErasedAt` is set when the event's platform erased the event's personal data after the post-event hold; the settings form never changes it.
-
-### TicketCheckoutOrder
-
-**Table:** `ticket_checkout_orders` — `Lines` is jsonb. Unique (`PlatformKey`, `PlatformOrderId`). `TermsFolder` and `TermsVersion` (a legal repo commit) record the ticket rules the buyer accepted. `CancellationEmailedAt` marks the buyer emailed after an event cancellation. `BuyerUserId` and each line's `HolderUserId` (stored as `AttendeeUserId` in the jsonb) are bare user ids (no FK).
-
-### TicketCheckoutRefund
-
-**Table:** `ticket_checkout_refunds` — one row per refund request, saved before the platform call so a crash still counts it; `Id` is the platform's idempotency key.
-
-### TicketCheckoutTicket
-
-**Table:** `ticket_checkout_tickets` — unique `Barcode`; unique (`OrderId`, `LineIndex`), so a paid order issues each line once; indexes on `TicketingSettingsId`, `HolderUserId`, `ParentTicketId`. `ParentTicketId` links a child or companion to its adult. Erasure tombstones `HolderName` and `HolderEmail`, children's names included.
-
-### TicketResaleOffer
-
-**Table:** `ticket_resale_offers` — one per time a ticket goes into resale (`Open` → `Reserved` → `Sold`, or `Withdrawn`). `directed_invites` (jsonb) lists each invited email with the SHA-256 of its link's token; the token is never stored. `DirectedInviteCount`, summed over a ticket's offers, caps its invitations at ten. `RefundId` is set by the evening refund batch; `UnsoldNotifiedAt` once the holder is told it did not sell. Erasure clears every invitation on the erased holder's offers and their own address from anyone else's.
-
-### TicketCompanionRequest
-
-**Table:** `ticket_companion_requests` — a holder's ask for a free companion ticket for someone already in Humans (`Pending` → `Approved` / `Declined`, or `Withdrawn`). `Note` is the holder's reason, `DecisionNote` the team's (required to decline). Approval issues the companion ticket to the named account (`CompanionTicketId`); no account is ever created. Erasure withdraws a pending request and tombstones `Note` where the member is holder or companion; merge reassigns holder, companion and decider.
-
-### TicketCheckoutOrderEvent
-
-**Table:** `ticket_checkout_order_events` — the order's timeline, append-only (the repository has no update or delete): created, checkout opened, platform refused, state changed, refunded total changed, refund requested and settled, cancelled. `ActorUserId` is the person, null for automation. `Detail` holds amounts, states and platform refs, never names or emails, so erasure leaves it; merge reassigns `ActorUserId`. Checkout timeline details and bounded reasons truncate without splitting a Unicode surrogate pair.
-
-### TicketOrder
-
-**Table:** `ticket_orders`
-
-Historical Ticket Tailor purchase order. `VendorOrderId` identifies the order and `StripePaymentIntentId` links its Stripe payment. Stored payment enrichment includes `PaymentMethod`, `PaymentMethodDetail`, `StripeFee`, `ApplicationFee`, `FeeTax` and `WithheldTax`. `DonationAmount` comes from standalone donation lines and `DiscountAmount` from the absolute value of gift-card lines. `VatAmount` stores the locally calculated VIP split.
-
-Cross-domain nav `TicketOrder.MatchedUser` stripped (FK `MatchedUserId` retained; nav property removed). No FK-join in `ITicketRepository`; the order and attendee grids carry only `MatchedUserId` and render the current name through `<vc:human>`, without a service-side name lookup.
-Aggregate-local: `TicketOrder.Attendees`.
-
-### TicketAttendee
-
-**Table:** `ticket_attendees`
-
-Historical issued ticket, identified by `VendorTicketId` and linked to its order. `AttendeeEmail`, `Barcode` and the imported gate-scan time `CheckedInAt` can be null. `Status` is `Valid`, `CheckedIn` or `Void`. Only `Valid` and `CheckedIn` count toward revenue and historical holdings. The barcode remains searchable on `/Tickets/Attendees`.
-
-Cross-domain nav `TicketAttendee.MatchedUser` stripped (FK `MatchedUserId` retained; nav property removed). No FK-join in `ITicketRepository`; the order and attendee grids carry only `MatchedUserId` and render the current name through `<vc:human>`, without a service-side name lookup.
-Aggregate-local: `TicketAttendee.TicketOrder`.
-
-`AttendeeName` accepts up to 513 characters, matching the retired transfer's full legal-name snapshot.
-
-The Codes and Humans & Tickets display rows carry recipient/user IDs for `<vc:human>`, without copied member names. Name search runs against the upstream campaign facts or private report rows before projecting the display rows.
-
-**Barcode lookup:** `ITicketService.FindCurrentEventAttendeeByBarcodeAsync` owns the shared Teams/Scanner lookup: trim input, reject blank codes, restrict to current-event orders and compare ordinally. It returns the first matching attendee regardless of status (including void transfer cards). The caching decorator uses its existing order snapshot; the inner service applies the same rule to its projection.
-
-**`TicketAttendeeInfo` read projection** (part of `TicketOrderInfo`): carries `Barcode` and `CheckedInAt` plus, for `Void` attendees, `TransferredToName` and `TransferredAt` sourced from the Approved `TicketTransferRequest` for the attendee (read via `ITicketTransferRepository` in `TicketQueryService.GetTicketOrdersAsync`). These fields are used by the Scanner ticket-lookup card (`/Scanner/Tickets`).
-
-### TicketSyncState
-
-**Table:** `ticket_sync_states`
-
-Singleton (`Id` always 1) holding the archived import state. The dashboard can display its `LastSyncAt` timestamp and contact import reads its vendor event id.
-
-### TicketSettings
-
-**Table:** `ticket_settings`
-
-Singleton (`Id` always 1, seeded) of admin-editable section settings, edited on `/Settings#tickets` (TicketsPolicies.Manage). `IsScheduledSyncEnabled` is historical data. `PostEventHoldDays` (null reads as 30) is the post-event hold: how many days after an event's strike a holder's deletion waits, and after which the event's personal data is erased at its platform; each change is audited as `TicketPostEventHoldSet`.
-
-### TicketTransferRequest
-
-**Table:** `ticket_transfer_requests`
-
-Retired 2026 transfer request (no writer). `OriginalTicketAttendeeId` FK → `ticket_attendees`. `SenderUserId` / `ReceiverUserId` / `DecidedByUserId` → users. `ReceiverLegalName` / `ReceiverEmail` are the request-time receiver snapshot. `Status` is `TicketTransferStatus` (`Pending` / `Approved` / `Rejected` / `Cancelled`); only `Approved` rows are read, for the void attendee's `TransferredToName` / `TransferredAt`. `SenderReason` and `AdminNotes` are free text. `VendorResult` / `VendorMessage` / `NewVendorTicketId` / `VendorHoldId` / `VendorStepsJson` held the TicketTailor void+reissue outcome and are unread. The table is kept, not dropped, while it holds 2026 data.
-
-**Indexes:** `(SenderUserId, Status)` and `Status`, from when the pages existed.
-
-**Cross-section FKs:** `SenderUserId`, `ReceiverUserId`, `DecidedByUserId` → Users (FK only, no nav).
-
-### EventParticipation
-
-**Table:** `ticket_event_participations`
-
-One record per `(UserId, EventSettingsId)` (unique index; no FK). `Year` is the event's year. Rows written before events had ids carry only `Year` (null `EventSettingsId`): the earliest non-deleted event of that year owns them, reads report them under that event's id, and the owner's first write stamps them. The `tickets.event-ids` backfill stamps the rest; rows of a year with no event stay unstamped and only the GDPR export shows them. A later PR drops the year fallback. `Status` is `ParticipationStatus` (`NotAttending` / `Ticketed` / `Attended` / `NoShow`), stored as string, nullable: historical cleared rows have null status and read as unknown; new removals delete the row. `Source` is `ParticipationSource` (`UserDeclared` / `TicketSync` / `AdminBackfill`). `DeclaredAt` stamps a self-declaration; `CheckedInAt` is the first gate check-in (write-once). `ParticipationStatus` / `ParticipationSource` live in `Humans.Tickets.Contracts`.
-
-Lifecycle: `Attended` is permanent outside Gate's explicit mistaken-admit undo (`ITicketWrite.UndoCheckInAsync`, reverting to Ticketed and clearing `CheckedInAt`); otherwise only a missing `CheckedInAt` may be filled; a clear needs a matching `Source` and never touches an `Attended` record. Checkout and Gate write rows with the persisted `TicketSync` source value (see Triggers); the member declares `NotAttending` (`UserDeclared`); the admin backfill writes `AdminBackfill`.
+- **Tickets-39.** Holding a ticket marks a person as ticketed for the event, even after they said they were not coming; losing the last one clears only that mark.
+- **Tickets-40.** An arrival keeps its first time, and only the gate's own undo removes it.
+- **Tickets-41.** Only paid orders count in the sales totals. Refunded orders appear in the accountant's report with what went back and the fees we still paid.
+- **Tickets-42.** Money taken on a payment platform is compared with Humans' orders every day, and a difference is mailed to the ticketing team until it is settled.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any authenticated member | Declare or withdraw their own `NotAttending` for the active event year (`/Tickets/DeclareNotAttending`, `/Tickets/UndoNotAttending`); see their own "Onsite since" chip on their profile |
-| TicketsAdmin, Board, Admin | View the ticket dashboard, orders, attendees, codes, gate list, sales aggregates, and the "Who Hasn't Bought" report (controller-wide policy `TicketsPolicies.Read`) |
-| TicketsAdmin, Admin | Export attendee/order CSV (each download audits the actor, export kind and row count). Generate discount codes for campaigns (Campaign section, policy `TicketsPolicies.Manage`). Import attendee contacts (preview + selectively apply) from `/Tickets/Admin/Contacts` (policy `TicketsPolicies.Manage`). Set/rotate the gate-terminal password from `/Tickets/Admin/Gate` (policy `TicketsPolicies.Manage`; see `src/Sections/Humans.Scanner/Docs/features/gate-terminal-login.md`) |
-| Any authenticated member | Buy a ticket for themselves and/or for up to 10 other people already in Humans (refused before payment if one already holds a ticket) for any event that is not Closed (several can sell at once; nothing assumes the active event), see orders they paid for or hold a line in, cancel their own unpaid order, put their own adult ticket up for resale, withdraw it and invite one or more buyers for it; ask for a companion ticket for someone already in Humans on their own valid adult ticket (one pending ask at a time) and withdraw the ask; see the Humans-issued tickets they hold (and the child tickets attached to them), with QR codes, at `/Tickets/Buy/Mine` and on their own profile. Never sees another buyer's order or acts on another holder's ticket |
-| TicketsAdmin, Board, Admin (Read) | See ticketing settings, orders and refunds, find orders, the refund list, the resale queue, the companion requests, the sales report and any ticket. Board can never save ticketing settings, refund, rename, void or issue a ticket |
-| TicketsAdmin, Admin (Manage) | Save ticketing settings; open or pause resale; refund a paid order up to its ticket lines (donations never); rename a ticket as an exception, void a ticket, issue a free companion ticket (each with a reason, timelined and audited); approve or decline a holder's companion request (a decline needs a note; audited `TicketCompanionRequestDecided`); resend an order's ticket emails and receipt (audited `TicketDeliveryResent`) |
-| Admin (overrides) | Repair what the rules do not cover, each with a reason and audited `TicketOverride`: restore a voided ticket, move a class priced ticket to another person, issue a companion past capacity |
-| Admin | Cancel an event (`/Tickets/Admin/Sales/{id}/Cancel`): every ticket voided, every paid order refunded its ticket lines, every buyer emailed. Open and submit the participation backfill page (`/Tickets/Participation/Backfill`). Download the donor list CSV (`/Tickets/Export/Donations`, audited) |
-
-## Invariants
-
-- The member-accessible component gallery localizes its descriptions, parameter help and sample attendee name in every supported culture. Components without parameters reuse the shared localized hint. Sample email addresses and component identifiers remain stable.
-
-- Existing vendor participation remains historical. Checkout reconciliation updates holders checkout touched and uses live Humans-issued tickets for the event.
-- Historical vendor holdings remain visible on private profile cards. Current-event status and post-event deletion holds come from Humans-issued holdings.
-- `/Tickets` reports across events from stored orders and shows the archived import timestamp when available. It works without Ticket Tailor credentials.
-
-- Ticketing adapters classify Stripe reporting categories through `PaymentLedgerEntry.KindOf` on the existing ledger contract.
-- Ticketing settings require explicit event, platform, sales mode, capacity, VAT, resale scheme, checkout switches and each posted price-rule kind. Binding errors return 400 with a Warning after actor resolution and before conversion or saving; missing values never apply form defaults. Explicit zero/false values, optional text, wholly blank spare rows and disabled wave-pin amounts retain their existing meanings.
-- Admin refund and ticket-void forms reuse the bounded invariant-culture euro parser used for ticket prices. The parser accepts invariant dot decimals and exponent notation, rejecting grouping separators rather than treating a comma decimal as a larger refund. Amounts round to cents away from zero before range checking and conversion, so malformed, nonpositive or unrepresentable refunds never reach checkout. Binding failures return 400 with a Warning; semantic amount refusals warn and show operator feedback. Refund requires an amount and voiding requires an explicit refund/no-refund choice. Explicit no-refund voids ignore the unused amount. The service still enforces the order's refundable cap.
-- Resale open/pause and companion decisions require an explicit true/false command. Malformed binding returns 400 with a Warning before mutation.
-- Buyer checkout rejects binding errors before creating an order. Donations use the HTML number field's invariant dot-decimal format (including exponent notation) in every request culture, without grouping separators; invalid or unrepresentable amounts refuse checkout instead of becoming zero. Blank or missing donations remain zero, nonpositive amounts retain their zero behavior, the existing donation cap applies before conversion, and cents round away from zero. Optional checkboxes, friend addresses and paired child fields retain their form semantics.
-
-- Checkout refunds observe cancellation before an attempt starts, then finish the platform mutation, saved outcome, timeline and order refresh independently of request or job cancellation. Initial status reads retain the caller token. Settlement replays use the same protected mutation boundary and stop before the next refund when cancellation is requested.
-
-- Single-row selection uses the newest approved transfer decision per attendee, the oldest backend order when none is recorded, and the cheapest eligible class price. Direct extrema selectors retain the first source row on equal keys.
-
-- Section-owned resource keys use the `Tickets_` prefix in all supported cultures.
-- The gate credential page links to the Gate admissions terminal and explains that the shared account can record admissions. The kiosk is restricted to Gate and its sign-in/sign-out pages; it cannot browse Scanner or ticket administration.
-
-- Shared table currency and number cells use the selected UI culture; numeric sort values stay invariant. Guest order totals, dashboard cards, order and attendee amounts, VIP splits, fee rates and sales aggregate totals use the same UI culture; chart JSON stays numeric.
-- The Codes controller orders campaign summaries newest first. Sales campaign rows retain unattributed-last, discount-descending and title ordering, with campaign creation time descending as the final tie-breaker. Campaigns supplies creation metadata; report services do not impose these display orders.
-- Ticket vendor health probes propagate caller cancellation. Vendor request timeouts arrive as statusless `HttpRequestException` and report Unhealthy through the API-unreachable path.
-- The member dashboard's ticket card (`MemberTicketStatusViewComponent`) renders nothing while the active event is off season (the admin switch on the active event settings) and no event is on sale. While any event's sales mode is not Closed it links to `/Tickets/Buy`. Checkout owns its Humans-issued ticket count: held tickets for the active event and any unclosed sale, or every event when none is active. `TicketCheckoutTicket.IsHeld` means Valid or Offered and is shared by buy eligibility, stock, the holder list, delivery, support reports, cancellation, erasure and deletion holds; gate admission keeps its separate resale guard. The card uses only that checkout count; historical vendor holdings remain on the profile and cannot supply current ticket status.
-- `OnsiteChipViewComponent` ("Onsite since {time}", nobodies-collective/Humans#736) is contributed to Users' `UserPartSlots.Profile` slot. It renders for the member on their own profile (`ProfileCardViewMode.Self`, inside their ticket holdings card rather than as its own part) or a viewer passing `TicketsPolicies.Read`, and only when the active event's participation is `Attended` with a check-in. Nothing for anyone else.
-- Participation reads return the section's rows unordered. Event lookups, sets and counts do not depend on list order; the GDPR export projection owns ascending year order.
-- `TicketHoldingsViewComponent` is contributed (`Humans.Tickets/Section.cs`, `IUserPart`) to Users' `user-profile-sidebar` and `user-admin-detail-sidebar` slots. It renders nothing for `ProfileCardViewMode.Public` — its only visibility check — and shows an empty-holdings card only for `Admin`.
-- `TicketOrderInfo.IsForEvent(..., paidOnly: true)` owns paid-order selection for Budget actuals and Finance cash flow: only Paid orders count; a configured vendor event id matches ordinally, including when that event is no longer current; null selects `IsCurrentEvent`. Its default includes every payment status, so Budget can distinguish missing event data from an event whose orders were all refunded.
-- `GetTicketOrdersAsync` returns the historical Ticket Tailor orders and checkout's orders together; `IsCheckout` tells them apart. A checkout order counts once it took money or is taking it (Paid, or Processing read as Pending): its `VendorEventId` is the Settings event id, `IsCurrentEvent` is that event being the active one, `TotalAmount` is net of refunds and chargebacks, and it reads Refunded only once nothing is left (a free order stays Paid). Its attendees are its issued tickets: Valid while held (Valid or Offered), Void once resold or voided, never CheckedIn (Gate's scans are the admission record). Ticket Tailor orders are always historical, including before the active event has checkout settings and on warm-cache reads. Explicit vendor-event and all-event reports retain them. The full mapping: [checkout.md](features/checkout.md#reports-and-other-sections).
-- Order and attendee grid search is a case-insensitive literal substring match, including regex characters in names, emails, discount codes and barcodes. Escaped matching stays in the database before counting and paging; InMemory uses explicit invariant matching. Duplicate-ticket email grouping uses `OrdinalIgnoreCase` over the bounded unmatched-attendee identity projection; matched humans remain grouped by user id.
-- Stripe fees enter the EUR reports only when their balance transaction and fee entries
-  explicitly declare EUR. A currency refusal uses the existing per-order Warning and leaves
-  missing fees eligible for retry; no foreign amounts are relabeled or converted.
-- `FeeTax` (Stripe's `tax` bucket: VAT on its fees) and `WithheldTax` (Stripe's `withheld_tax`) are kept apart from `StripeFee`, never folded into it. Both are money Stripe keeps, so dashboard `NetRevenue` deducts them with the fees. The Net Revenue card's breakdown line, the monthly recap and both CSV exports show them as separate figures; the per-payment-method fee breakdown (and its effective rate) covers `StripeFee`/`ApplicationFee` only. Orders enriched before these buckets were captured carry null for both (treated as zero).
-- VAT is computed locally per order using VIP-split logic on attendees with `Status` in (`Valid`, `CheckedIn`): ticket base = Σ min(price, 315) minus the order's `DiscountAmount` (floored at 0), VAT = base × 10/110 rounded once per order. Discount codes reduce the taxable ticket part, never the VIP donation. Orders not in `Paid` status carry `VatAmount = 0`. The vendor's tax line is intentionally ignored.
-- Dashboard list and reporting pages render the section's service DTO rows directly; page models carry only paging/filter state and presentation metadata. The attendees view renders the VIP badge and split only above `TicketConstants.VipThresholdEuros`.
-- All `/Tickets` dashboard aggregate metrics (`TicketsSold`, `Revenue`, `NetRevenue`, fee totals, `UnmatchedOrderCount`, the daily-sales chart, the per-payment-method fee breakdown, Recent Orders) and `/Tickets/SalesAggregates` count paid checkout orders alongside historical orders, split as [checkout.md](features/checkout.md#reports-and-other-sections) says. They are computed only over orders with `PaymentStatus == Paid`; ticket counts within those are further restricted to attendees with `Status` in (`Valid`, `CheckedIn`). Refunded/Cancelled/Pending orders are visible on `/Tickets/Orders` (with their status on Recent Orders) but never contribute to dashboard totals. The "unmatched orders" badge links to `/Tickets/Orders?filterMatched=false&filterPaymentStatus=Paid` so the count and the drill-down agree.
-- The monthly accountant recap on `/Tickets/SalesAggregates` (and its `/Tickets/Export/AccountantReport` CSV) is the one exception to that: it buckets by purchase month in **Europe/Madrid**, and refunded orders contribute their original gross (`Refunded Gross`) and their Stripe/Ticket Tailor fees, which a refund does not return. `Ticket Income incl VAT` is built over the `Valid`/`CheckedIn` seats using the VIP-split VAT base — Σ min(price, 315) less the order's `DiscountAmount`, floored at zero per order — so it equals the base `VatAmount` was charged on. The order gross cannot stand in for it: a transfer voids a seat and adds a live replacement at the same price without changing `TotalAmount`; `ex VAT` is that less the VAT. The derivation lives once in `TicketQueryService`; the view and the CSV only render it. Their grand totals share the monthly aggregate’s calculation, including fees on refunded orders, fee VAT and withheld tax.
-- Holdings rows carry attendee name, email and status for display. Attendee ids and scan timestamps stay on the stored attendees.
-- Ticket renderers own holdings ordering (non-void first, then attendee name ignoring case), team-filter names and the fee table (Stripe fees descending). Service holdings keep ownership filtering, while callers that only need counts avoid display sorting.
-- Campaign average discounts derive from each aggregate’s total discount divided by paid redemptions, rounded to two decimals; an unused campaign reads zero. Attributed and vendor-only rows use the same calculation.
-- Average Gross Price is paid gross revenue divided by the counted tickets, or zero when no tickets were sold. The Sales Aggregates By Ticket Type projection groups paid attendee rows by type and listed price: FaceValue sums those prices, excluding order-level discounts and separate donations, so it is not a reconciliation to Gross Revenue.
-- The Sales Aggregates controller owns ticket-type ordering (face value descending) and campaign ordering (discount descending, then title ignoring case; unattributed vendor codes last). The query service computes their rows without display sorting.
-- Weekly and quarterly rows share their paid-sales fields and net ticket revenue (gross less VAT, standalone donations and VIP donations). Their rows and footers use that same net calculation; it does not subtract processor fees.
-- Sales aggregate reads return buckets without presentation sorting. The sales controller orders weeks by their start date, quarters by year/quarter, and months by ISO label; the accountant CSV applies the same month order.
-- Monthly sales labels use Base’s invariant `yyyy-MM` formatter; purchase/refund bucketing stays in Europe/Madrid.
-- Auto-matching uses normalized email comparison (`NormalizingEmailComparer`) against verified UserEmails rows only. Collisions among verified rows (a data-integrity error, should not happen) leave the email unmatched and emit `LogError`; nobody gets the ticket match. Buyer match writes `TicketOrder.MatchedUserId`; attendee match writes `TicketAttendee.MatchedUserId` independently.
-- A user "has a ticket" iff at least one `Valid` or `CheckedIn` `TicketAttendee` is matched to their `UserId`. Buyer-only matches do not count — purchasing tickets for others does not give the buyer ticket coverage.
-- On every **holder-facing** stub surface (homepage strip, holdings list) the Early Entry pill is the **viewer's own** earliest entry date, never the attendee's: both go through the single `TicketStubInfo.From(row, holderEarlyEntry)` mapper, which stamps one value the caller resolved from `IEarlyEntryService` for the *current* viewer. The pill can never be present on one holder surface and missing on another.
-- The **Scanner gate card is the deliberate exception**: it is staff-facing and must show the *scanned attendee's* EE, not the operator's. `ScannerController` resolves `IEarlyEntryService` for `hit.MatchedUserId` and constructs `TicketStubInfo` directly instead of going through `From`. Do not "consolidate" it onto the shared mapper — that would blank the pill for gate staff.
-- Ticket-holdings reads retain caller cancellation through matched-attendee counts, the verified-email fallback (attendee emails and user index), and each checkout event used for the post-event deletion hold. Callers that supply no cancellation retain that behavior; these helpers perform no writes.
-- Every stub shows the active event's configured `EventName` through `ISettingsService.GetActiveEventSettings`, falling back to the localized Tickets title when no event is configured. Its admission text, status badges and Early Entry label — like the holdings card's title, order count and empty state — use `TicketsResource` in all supported cultures.
-- The donor CSV is `ticketing-donations.csv` with `Date, Order ID, Name, Email, Type, Amount` and a final Total row. Peter chose the endpoint, Admin-only disclosure and columns on 2026-09-30; every download records `TicketDonationsExported` with actor, donation-row count and EUR total. Only Paid orders contribute. TicketTailor VIP donation is the sum above `TicketConstants.VipThresholdEuros` across Valid/CheckedIn seats; a standalone donation is a separate row, so one order can yield two. Paid Humans orders add one row per donation line, type `Donation: <purpose>` (General fallback), using the receipt reference and PaidAt (UpdatedAt fallback). Dates are Europe/Madrid; retained/tombstoned buyer labels do not erase amounts. Ordering is documented with the export projection below.
-- Ticket email cards show event, holder, kind, barcode text/QR, My Tickets link and the named-ticket/photo-ID, no-outside-resale and Humans resale rules; they identify the payer when someone else bought. Receipts show reference, paid date in the event zone, method, ticket lines/VAT, donation lines without VAT, total and refund so far, and explicitly say they are not invoices. Mail QR images use anonymous `/Tickets/Code/{token}` with a Data Protection `TicketCodeImage` token and Q error correction; invalid tokens return 404. My Tickets embeds the same PNG as a data URI. Ticket delivery provides no PDF attachment, and donation certificates have no collected donor tax ID.
+| Signed-out visitor | See what is on sale at the public price and ask for a sign-in link |
+| Any signed-in human | Buy tickets, see and cancel their own unpaid order, see their tickets and QR codes, offer a ticket for resale and invite buyers, ask for a companion ticket, say they are not attending and take that back |
+| Board | Read orders, attendees, refunds, resale, reports, settings, reconciliation, the gate terminal's status and who is onsite |
+| Tickets Admin | All Board capabilities. Additionally: ticketing settings, opening and pausing resale, refunds, voids, renames, companion tickets, resending emails, the post-event hold, attendee, order and accountant downloads, contact import, the gate terminal password, and issues filed on Tickets |
+| Admin | All Tickets Admin capabilities. Additionally: overrides, cancelling an event, the donor list, and the participation import |
+| Gate terminal account | The Gate pages only; it has no role |
 
 ## Negative Access Rules
 
-- Board **cannot** export CSV or open the participation backfill page.
-- A member **cannot** declare or withdraw `NotAttending` for anyone but themselves: both endpoints act on the signed-in user only, need the antiforgery token, and refuse when no active event year is set. A declaration never overrides an `Attended` record, and a withdrawal only clears the member's own `UserDeclared` `NotAttending`. A refused declaration displays the localized already-attended error; success feedback is shown only when the write succeeds.
-- A non-admin viewer of someone else's profile **cannot** see the onsite chip (only Self or `TicketsPolicies.Read`).
-- Board **cannot** apply a contact import. Applying one requires `TicketsPolicies.Manage`.
-- Board **cannot** set or rotate the gate-terminal password (`SetPassword` is `TicketsPolicies.Manage`); it reads the credential status and the contacts preview (`TicketsPolicies.Read`).
-- The gate-terminal account **cannot** reach any `/Tickets/*` page: the kiosk restriction redirects it to `/Gate`, including the onsite roster that its underlying `ScannerAccess` policy would otherwise admit.
-- TicketsAdmin **cannot** open the participation backfill page (`AdminOnly`).
-- Nobody can edit ticket configuration (vendor `EventId`, API key) from inside the app — those values come from `appsettings`'s `TicketVendor` section and the `TICKET_VENDOR_API_KEY` environment variable, set at deploy time.
-- Regular humans have no access to `/Tickets/*` (dashboard, orders, attendees, codes, gate list, who-hasn't-bought, sales aggregates) — the controller-wide policy is `TicketsPolicies.Read`.
-- A member **cannot** see another person's Humans-issued tickets: `/Tickets/Buy/Mine` reads the signed-in holder only, and the profile card renders nothing to a Public viewer (Self and Admin views only). The anonymous code image (`/Tickets/Code/{token}`) renders only a Data Protection token Humans minted for an issued barcode, never arbitrary text.
-- Board **cannot** resend ticket emails (`Resend` is `TicketsPolicies.Manage`).
-- TicketsAdmin **cannot** cancel an event (`PolicyNames.AdminOnly`) or use an override (both `PolicyNames.AdminOnly`). Board can open the cancel page and see its progress, never submit it.
-- A cancelled event **cannot** change its ticketing settings, reopen resale, or restore a ticket.
+- Members **cannot** open the ticket administration pages.
+- Board **cannot** change settings, refund, void, rename, issue, resend, import contacts, set the gate password, or download buyers and attendees.
+- Tickets Admin **cannot** use an override, cancel an event, download the donor list, or import participation.
+- A member **cannot** act on another holder's ticket, or say for somebody else that they are not attending.
+- A holder **cannot** withdraw an offer while a buyer's unpaid order holds it.
+- An Admin **cannot** refund a donation, or change the settings, reopen resale or restore a ticket after an event is cancelled.
+- An Admin **cannot** see or change a payment platform's keys in Humans; they are only shown as set or missing.
 
-## Routing
+## Concepts
 
-| Route | Method | Auth Policy | Purpose |
-|-------|--------|-------------|---------|
-| `/Tickets` | GET | `TicketsPolicies.Read` | Summary dashboard |
-| `/Tickets/Orders` | GET | `TicketsPolicies.Read` | Paginated order list |
-| `/Tickets/Attendees` | GET | `TicketsPolicies.Read` | Paginated attendee list |
-| `/Tickets/Codes` | GET | `TicketsPolicies.Read` | Discount code redemption tracking; code and recipient-name search ignores surrounding whitespace |
-| `/Tickets/WhoHasntBought` | GET | `TicketsPolicies.Read` | Active Volunteers without a ticket |
-| `/Tickets/SalesAggregates` | GET | `TicketsPolicies.Read` | Weekly + monthly + quarterly aggregate reports, by ticket type, discount codes by campaign |
-| `/Tickets/PostEventHold` | POST | `TicketsPolicies.Manage` | Set the post-event hold in days, 0 to 3650 (the `/Settings#tickets` form) |
-| `/Tickets/Admin/Contacts` | GET | `TicketsPolicies.Read` | Preview attendee-contact-import plan |
-| `/Tickets/Admin/Contacts/Apply` | POST | `TicketsPolicies.Manage` | Apply selected attendees |
-| `/Tickets/Admin/Onsite` | GET | `ScannerAccess` | "Who's Onsite" roster |
-| `/Tickets/Admin/Gate` | GET | `TicketsPolicies.Read` | Gate-terminal account status card |
-| `/Tickets/Admin/Gate/SetPassword` | POST | `TicketsPolicies.Manage` | Set/rotate the gate-terminal password |
-| `/Tickets/Participation/Backfill` | GET + POST | `AdminOnly` | CSV import of participation records |
-| `/Tickets/DeclareNotAttending` | POST | `[Authorize]` | The signed-in member declares they are not attending the active event (`TicketParticipationController`; the dashboard ticket card posts it) |
-| `/Tickets/UndoNotAttending` | POST | `[Authorize]` | The signed-in member withdraws their own `NotAttending` declaration |
-| `/Tickets/Export/Attendees` | GET | `TicketsPolicies.Manage` | CSV export of attendees |
-| `/Tickets/Export/Orders` | GET | `TicketsPolicies.Manage` | CSV export of orders |
-| `/Tickets/Export/AccountantReport` | GET | `TicketsPolicies.Manage` | CSV of monthly ticket income for the accountant: gross split into taxable ticket income, 10% VAT, VIP + standalone donations, fees, and refunded gross by purchase month |
-| `/Tickets/Export/Donations` | GET | `AdminOnly` | CSV donor list for the accountant: one row per donation on a paid order (type `VIP ticket` = amount above the threshold over live seats, `Separate donation` = TicketTailor donation line, or `Donation: <purpose>` = a donation line on a paid Humans order) — purchase date in Europe/Madrid (same bucketing as the monthly report), order id, buyer name, email, type, amount, plus a total row. Every download writes a `TicketDonationsExported` audit entry (actor, donation row count, total). Spec: `Docs/features/accountant-donor-list.md` |
-| `/Tickets/Buy` | GET + POST | `[Authorize]` | One section per selling event; the POST names its `settingsId`: own ticket at the member's price, optional other people already in Humans (by verified email) at the public price, a VIP ticket, donation; POST redirects to the platform's payment page |
-| `/Tickets/Buy/Order/{id}` | GET | `[Authorize]` | The checkout service checks buyer/holder access before refreshing the platform; its buyer-page read returns all lines and tickets to the buyer, only the holder's own lines and tickets otherwise, with totals and payment URL withheld; anyone else 404 |
-| `/Tickets/Buy/Order/{id}/Cancel` | POST | `[Authorize]` | The buyer abandons an unpaid order |
-| `/Tickets/Buy/Public` | GET + POST | Anonymous | Signed-out way in: events on sale at today's public price, and an email form that sends the Auth sign-in or sign-up link returning to `/Tickets/Buy`; the POST never says whether the address has an account. A signed-out `/Tickets/Buy` redirects here |
-| `/Tickets/Buy/Mine` | GET | `[Authorize]` | The member's live Humans-issued tickets with their QR codes, resale queue position and actions |
-| `/Tickets/Buy/Mine/{ticketId}/Companion`, `/Companion/Withdraw` | POST | `[Authorize]` | Holder only (anyone else 404): ask for a companion ticket for a person in Humans by email with a note, or withdraw the pending ask |
-| `/Tickets/Buy/Mine/{ticketId}/Offer`, `/Withdraw`, `/Invite`, `/CancelInvite` | POST | `[Authorize]` | Holder only (anyone else 404): put a ticket up for resale, take it back (not while an unpaid order holds it), invite buyers by email (several separated by commas), cancel the invitations |
-| `/Tickets/Buy/Resale/{token}` | GET | `[Authorize]` | Buy page for a directed offer; only the invited email, while resale is selling; once someone else bought it, the next ticket in the queue |
-| `/Tickets/Admin/Sales` | GET | `TicketsPolicies.Read` | Ticketing settings per event and each registered platform's configured state |
-| `/Tickets/Admin/Sales/Platforms` | GET | `TicketsPolicies.Read` | Every registered platform's `Setup`: hosting, settings (secrets only as set or missing), webhook URL, setup notes, the events selling through it |
-| `/Tickets/Admin/Platforms/{key}` | GET | `TicketsPolicies.Read` | One platform's status page, the target of its own admin sidebar row (each platform section contributes one through `TicketsPlatformAdminNav`): its `Setup`, order counts and money by state, paid-order tiles that leave free orders out (as reconciliation does), stuck orders (Created or Pending more than 15 minutes past expiry; the rules are `ITicketReconService.GetPlatformLedgerAsync`), unsettled refunds (Pending or ManualRequired), failed refunds with no later attempt on the order that went through, every order on it newest first, and a link to its reconciliation from the oldest order's day. 404 for an unknown key |
-| `/Tickets/Admin/Platforms/{key}/Check` | POST | `TicketsPolicies.Manage` | The platform's read-only `CheckAsync`, optionally for one platform event id, shown on the status page; changes nothing and is not audited |
-| `/Tickets/Admin/Sales/Edit/{id?}` | GET + POST | Read / `TicketsPolicies.Manage` | Edit an event's ticketing settings (audited `TicketSalesEventSaved`) |
-| `/Tickets/Admin/Sales/{id}/Orders` | GET | `TicketsPolicies.Read` | Orders and totals for one event |
-| `/Tickets/Admin/Sales/Recon` | GET | `TicketsPolicies.Read` | Reconciliation of one or every platform in use for a date range: both sides' paid totals and each differing order; for a platform whose payment account Humans reads, its movements, fees, fees not on a payment and payouts, with each differing one. Reads the platforms, changes nothing |
-| `/Tickets/Admin/Sales/Order/{id}` | GET | `TicketsPolicies.Read` | One order with lines and refunds, refreshed from the platform |
-| `/Tickets/Admin/Sales/Order/{id}/Refund` | POST | `TicketsPolicies.Manage` | Refund an exact amount through the order's platform, capped at the ticket lines net of earlier refunds (audited `TicketCheckoutRefunded`) |
-| `/Tickets/Admin/Sales/Order/{id}/Resend` | POST | `TicketsPolicies.Manage` | Queue every ticket email and the receipt of a paid order again (audited `TicketDeliveryResent`) |
-| `/Tickets/Code/{token}` | GET | `[AllowAnonymous]` | PNG QR of the barcode in a Humans-minted token; what the ticket email's image loads. 404 for any other token |
-| `/Tickets/Admin/Sales/Lookup?q=` | GET | `TicketsPolicies.Read` | Find orders across every event by buyer or holder name or email (substring, 3+ characters), order id, platform reference or ticket code (exact); newest 100. Its "Find an order" tab also places the support pages (report, refunds, resale queue, order, ticket) in the admin shell, under Sales |
-| `/Tickets/Admin/Sales/{id}/Refunds?state=` | GET | `TicketsPolicies.Read` | Every refund asked for on the event, newest first, filterable Pending / Done / Failed / Manual |
-| `/Tickets/Admin/Sales/{id}/Resale` | GET | `TicketsPolicies.Read` | The resale queue: waiting offers in selling order with place, waiting since and refund owed; an invited offer also shows the invited emails (it keeps its place; whoever buys first gets it); a reserved offer links the buyer's order and is marked Stuck once that order closed or stopped holding its tickets (a payment on its way still holds); Manage can take an open offer out; an Open resale / Pause resale button; then sold and withdrawn offers with their refund |
-| `/Tickets/Admin/Sales/{id}/Resale/{offerId}/Withdraw` | POST | `TicketsPolicies.Manage` | Take an open offer out of the queue for its holder, with a reason; the ticket works again. Refused while an unpaid order holds it. Timeline `ResaleWithdrawn`, audit `TicketResaleWithdrawnByTeam` related to the holder |
-| `/Tickets/Admin/Sales/{id}/Cancel` | GET + POST | Read / `PolicyNames.AdminOnly` | Cancel the event: GET shows what a cancellation would do, then its progress and where the ticket money is (taken = chargebacks + refunded + in flight + still refundable, the difference flagged). POST needs a reason and the event name typed; closes sales and resale for good (audited `TicketSalesEventCancelled`); the reconcile job then voids, refunds and emails each paid order |
-| `/Tickets/Admin/Sales/{id}/Resale/Open` | POST | `TicketsPolicies.Manage` | Open (`open=true`) or pause resale by hand; opening is refused while resale is switched off, pausing in Resale only mode (audited `TicketResaleOpenSet`) |
-| `/Tickets/Admin/Sales/{id}/Companions` | GET | `TicketsPolicies.Read` | Companion requests: waiting ones with the holder's note, then answered ones |
-| `/Tickets/Admin/Sales/{id}/Companions/{requestId}` | POST | `TicketsPolicies.Manage` | Approve (issues the free companion ticket to the named account, rechecked) or decline with a note |
-| `/Tickets/Admin/Sales/{id}/Report` | GET | `TicketsPolicies.Read` | Issued tickets by wave or class (children by child type, companions by kind), live tickets against capacity, paid by day (event time zone), donations by purpose, refunds by state, resale offers by state. No admissions yet |
-| `/Tickets/Admin/Sales/Order/{orderId}/Ticket/{ticketId}` | GET | `TicketsPolicies.Read` | One ticket: holder, price facts, parent and dependents, latest resale offer |
-| `/Tickets/Admin/Sales/Order/{orderId}/Ticket/{ticketId}/Rename` | POST | `TicketsPolicies.Manage` | Rename a valid adult ticket: the same person's legal name corrected, or, as the exception, a full price ticket without dependents moved to a new holder (account found or created; refused if they already hold one). The order line follows the ticket. Timeline `Renamed`, audit `TicketCheckoutTicketRenamed` with a row related to each holder |
-| `/Tickets/Admin/Sales/Order/{orderId}/Ticket/{ticketId}/Void` | POST | `TicketsPolicies.Manage` | Void a valid or offered ticket with its dependents, withdrawing an open offer (refused while an unpaid order holds it, and for a dependent whose adult is offered, since the offer's refund includes it). Takes a refund (suggested: the ticket and its dependents, capped at what the order can still refund) or an explicit no refund. The refund goes first; one the platform turns down voids nothing. Timeline `Voided` says what was refunded or that no money goes back; audit `TicketCheckoutTicketVoided` related to the holder |
-| `/Tickets/Admin/Sales/Order/{orderId}/Ticket/{ticketId}/Restore` | POST | `PolicyNames.AdminOnly` | Override: a voided ticket works again, whatever was refunded for it; refused on a cancelled event, under a void parent, or when the holder holds another ticket. Timeline `Restored`, audit `TicketOverride` |
-| `/Tickets/Admin/Sales/Order/{orderId}/Ticket/{ticketId}/OverrideRename` | POST | `PolicyNames.AdminOnly` | Override: rename that skips the full price rule (class price or discounts). Audit `TicketOverride` |
-| `/Tickets/Admin/Sales/Order/{orderId}/Ticket/{ticketId}/OverrideCompanion` | POST | `PolicyNames.AdminOnly` | Override: companion ticket past capacity. Audit `TicketOverride` |
-| `/Tickets/Admin/Sales/Order/{orderId}/Ticket/{ticketId}/Companion` | POST | `TicketsPolicies.Manage` | Free companion ticket attached to a valid adult ticket, one per adult, within capacity, never for someone already holding a ticket, on its own zero-total paid order bought by the adult's holder; delivered like any order, never resold alone and voided with the adult. Timeline `CompanionIssued` on both orders, audit `TicketCompanionIssued` related to the adult's holder |
-| `/Welcome` | GET | `[AllowAnonymous]` | Post-purchase landing page (`WelcomeController`, Onboarding section) |
-
-`/Welcome` is an intentional post-purchase landing route owned by Tickets logic while physically handled by `WelcomeController` in `Humans.Onboarding`; it is documented here to avoid it being treated as a routing boundary drift in future alignments.
+- **Ticketing settings**: how one event sells: platform, sales mode (closed, early sales, open, resale only), capacity, price waves, price rules, VIP totals, child ticket types, donation purposes, ticket rules and switches.
+- **Wave**: a public price that holds until a date; the last one holds until sales close.
+- **Price rule**: what a grant is worth at checkout: a **class price**, a **discount**, a **wave pin** or **early access**.
+- **Order**: everything one **buyer** pays for at once. **Ticket**: what the gate scans; the person it names is its **holder**.
+- **Companion ticket**: a free ticket for someone who comes with a holder, for example as a carer.
+- **Payment on its way**: the buyer finished paying with a method that settles later, such as a bank debit.
+- **Post-event hold**: the days after an event's strike in which ticket data is kept for disputes; 30 unless the ticketing team sets another number.
+- **Historical orders**: what was sold through Ticket Tailor. They count in reports, never as a ticket for the current event. Ticket Tailor still makes the discount codes for Campaigns.
 
 ## Triggers
 
-- Delayed volunteer invitations require a resolved, non-tombstoned holder account. A stored ticket address cannot make a missing or tombstoned account eligible; a live merge uses the survivor’s email identity so preferences apply to that human.
-- When a paid order's tickets are issued, checkout calls `ITicketDelivery.TicketsIssuedAsync`, which starts a run of the no-schedule Cron job `tickets-delivery` (not retried; checkout's reconcile hands the order over again if its tickets were never emailed) that sends a `ticket_issued` email per valid or offered ticket with an email, to its holder, carrying any child ticket without an email that rides on it (holder's language once signed in, else the order's; System category), a `ticket_order_receipt` to the buyer (order's language; System), both with a delivery id derived from the ticket or order so a repeated call reuses the outbox row; one `TicketDeliverySent` audit row counting the mails handed to Email and any ticket skipped for lack of an address; and sets each non-child ticket's `JoinInvitationDueAt` two days ahead; the daily `tickets-join-invitations` job sends each due `ticket_join_invitation` and clears the date (VolunteerUpdates category, so the opt-out applies and is never locked) only if the ticket is still `Valid`, audited `TicketJoinInvitationSent`.
-
-- Delivery retries use stable template/subject delivery IDs while Email retains the original outbox row. A missing ticket address is logged/skipped and counted on `TicketMailSkipped`; the order timeline also records `TicketsEmailed`. Admin resend requires a Paid order with a held ticket, queues fresh ticket/receipt IDs, records `TicketsResent` and `TicketDeliveryResent` with the actor, and schedules no second invitation. Receipt-only recovery retains the grace/window described in the checkout-recovery rules above. Holder culture uses a signed-in holder's supported preference, otherwise the order culture, with English fallback; receipts use the order culture. Templates live in Tickets' seven-culture resources and have preview samples.
-- Other delivery handoffs send System messages for a failed/expired payment (`ticket_payment_ended`, buyer), a sold resale (`ticket_resale_sold`, holder, refund follows the evening batch), an unsold resale (`ticket_resale_unsold`, holder, no refund and ticket retained), and a corrected ticket (`ticket_issued`, fresh delivery ID). Payment/resale handoffs have stable IDs and recheck the expected current state before sending; payment/resale/rename notices record `TicketHolderNotified`. Event cancellation sends an urgent System `ticket_event_cancelled` to each buyer, explaining void tickets, refund/by-hand status and donations. Email applies preferences; delivery audits describe the handoff, not a confirmed inbox delivery.
-- Daily at 19:00 UTC (`tickets-resale-refund-batch`), `TicketResaleRefundJob` runs the evening resale refund batch (checkout.md) and audits its totals per event.
-- Daily at 05:10 UTC (`tickets-event-erasure`), after Users' midnight account deletions, `TicketEventErasureJob` asks each event's platform once, after its post-event hold, to erase the event's personal data (`EraseEventPersonalDataAsync`), sets `PersonalDataErasedAt` and audits `TicketEventPersonalDataErased`. A platform failure is logged and retried on the next run; an event on a retired platform is logged and skipped.
-- When a platform read (webhook, return page, admin refresh or reconcile) shows a paid order's `ChargedBackMinor` opened or grew, checkout records it on the timeline and audit log and queues one `ticket_chargeback_alert` email (English, System) to the ticketing team's mailbox: order reference, event, buyer, amount taken back, the order's tickets and the admin order link. A re-read of the same amount sends nothing; a decrease (dispute won) is only recorded. Tickets are never voided automatically.
-- Daily at 04:45 UTC (`tickets-checkout-recon`), `TicketReconJob` reconciles every platform any event's ticketing settings use, from the first ticketing settings to the start of today: its orders, and its payment account's fees and payouts where Humans holds its Stripe read key (Box Office, pretix, Hi.Events). It logs an error for each check out of balance or unreadable and, when any is, queues one `ticket_reconciliation_alert` email (English, System) to the ticketing team's mailbox listing them, with a link to the reconciliation page for that range; it repeats nightly until everything balances. It then re-reads each paid order with a chargeback from its platform and, when any is still open (`ChargedBackMinor > 0`) and its order holds a live ticket, queues one `ticket_chargeback_reminder` email (English, System) to the same mailbox listing each with its admin order link; a won dispute (back to 0) or voided tickets end the reminder. It changes nothing else.
-
-- `EventParticipation` for 2027 checkout tickets (`TicketHolderParticipation`, keyed by the ticketing settings' `EventSettingsId`): whenever a checkout ticket changes who holds it or whether it is held (issuance on a paid order, companion issue, rename to another person, void with its dependents, restore, resale completion, event cancellation), each affected holder is reconciled: holding any live ticket (`Valid` or `Offered`) of the event records `Ticketed` (`TicketSync`) unless the row is already `Ticketed` from any source or `Attended`; holding none clears only a `(TicketSync, Ticketed)` row for someone checkout touched. Historical vendor tickets cannot retain that row; vendor-only historical participation stays unchanged. `Attended`, `UserDeclared` and `AdminBackfill` rows are never cleared; a ticket supersedes a `NotAttending` declaration for that event. Ids resolve through `IUserService.GetUserInfosAsync`, so a merged-away holder counts as the survivor, and an erased member is skipped: GDPR erasure voids their tickets but their participation is retained (the `EventParticipations` slice's declared retention). A reconcile failure is logged and never undoes the ticket change; the 5-minute `TicketCheckoutReconcileJob` ends with a sweep of every event sold through Humans that heals missed reconciles.
-- "Who Hasn't Bought" lists active Volunteers-team members (`ITeamService.GetTeamAsync(SystemTeamIds.Volunteers)`, active members only) minus those whose `EventParticipation.Status` for the active event is `NotAttending`. `HasTicket` uses only held checkout tickets for the active Settings event. Historical Ticket Tailor rows never count, including before checkout is configured. Buyer-only, void and prior-event matches do not count.
-- Event participation reads (`ITicketService.GetParticipationsAsync`, forward-resolving a merged-away id; `GetAllParticipationsAsync`) are implemented by `TicketQueryService` through `IEventParticipationRepository`, remain uncached through the decorator, and use only `ticket_event_participations`. Historical null-status rows read as unknown; writes replace them, and removals delete records rather than writing cleared markers.
-- When an account merge accepts, `EventParticipationService.ReassignAsync` (via `IUserMerge`) folds each source event into the target (an unstamped row by its year) by precedence `Attended > Ticketed > NoShow > NotAttending` (the higher status brings its `Source` and `DeclaredAt`; the first `CheckedInAt` is kept), then deletes the source's records, including historical cleared rows. Retrying the fold leaves the same target records.
-- Ticket ownership merges preserve order, attendee and transfer timestamps. Repository reassignment takes source/target IDs and cancellation; the shared merge callback retains its actor/time contract.
-- When an account merge accepts, `TicketQueryService.ReassignAsync` re-FKs `TicketOrder.MatchedUserId`, `TicketAttendee.MatchedUserId`, and `TicketTransferRequest.SenderUserId` / `TicketTransferRequest.ReceiverUserId` from source to target. Order/attendee and transfer-row reassignment share one transaction, so a failed transfer update cannot leave ownership half moved; the caching decorator, which is the section's `IUserMerge` and forwards the fold to it, then drops the order projection and both users' `UserTicketHoldings` tracked entries. The per-user eviction is required: without it a merged user's homepage tickets card and holdings widget lag up to 5 minutes behind the fold. `AccountMergeService.MergeAsync` fans out across all `IUserMerge` registrations; the Tickets section participates through `CachingTicketQueryService`.
-- The attendee contact preview reads the last imported vendor event. Installations with no vendor history show an empty preview with no Apply form. If the event identifier disappears after preview, the import skips stale selections without provisioning accounts.
-- On attendee contact import apply: selected historical attendees receive `MatchedUserId`, Users provisions contacts through its existing verified-email rules, the query cache is invalidated and `TicketContactsImported` audits the batch. Import never derives participation from the active event: its form has no explicit historical event selection. Historical participation remains available through the event-selected CSV backfill tool.
-- Tickets admin writes and exports read the caller (`ICurrentUserContext`), never an actor argument, through `TicketsCaller`, and throw `AccessDeniedException` (shown as Forbid) when it refuses: nobody and system callers are always refused. Settings, resale switch, refund, void, offer withdrawal, companion decisions, post-event hold settings, the attendee/order exports and contact import take Tickets Admin or Admin; restore, event cancel, the donation export, the participation import, and rename or companion issue with an override take Admin. Merged sessions use the surviving account for audit and provisioning attribution. Gate-password rotation still resolves the account in the controller and answers Challenge when it is missing. Actor lookup cancellation propagates before any data read or mutation; existing operation tokens and import confirmation remain unchanged.
-- After preflight, provisioning, attendee links, participation and the summary audit finish independently of a closed tab; dependency failures retain the existing error/retry behaviour.
-- Contact import excludes erased attendees from both preview and apply rechecks, including legacy name/email tombstones without `PiiErasedAt`; their retained sales rows never provision contacts or write participation.
-- Contact import skips multiple verified owners or multiple matching unverified rows (including aliases on one user). The preview marks them ambiguous with no selection checkbox; apply records them as skipped without deleting emails, provisioning users, or attaching tickets. An address on Users' erased list provisions nothing and is counted as erased; a checkout ticket for one gets the generic "cannot take a ticket" note.
-- Contact import groups addresses using Users' matching equivalence: case-insensitive, trimmed, and `gmail.com`/`googlemail.com` variants. Apply uses the same comparison when checking fresh group members, so one replacement/provisioning operation links the entire group. Gmail dots and `+tags` remain distinct, as in the existing Users lookup.
-- On GDPR erasure (`IUserDataContributor.EraseForUserAsync`), buyer and attendee names and emails and the transfer request's receiver snapshot are tombstoned in place (`ITicketRepository.EraseUserPiiAsync`, `ITicketTransferRepository.ErasePiiForUserAsync`). Sales rows and vendor ids are retained for finance. Contact import excludes tombstoned attendees. The `EventParticipations` slice is retained.
-
-- The AdminOnly participation CSV tool at `/Tickets/Participation/Backfill` imports for one event, picked from the non-deleted events (active first by default). It first shows parsed valid rows, then requires an explicit confirm POST; the service takes the Admin from the caller. `UserParticipationBackfillService` parses; `EventParticipationService` writes and logs one `ParticipationBackfilled` audit per changed member (entity `User`, the admin as actor) — a member listed twice reports once, with the committed status. Preview writes nothing and serializes the valid rows in input order through CsvHelper with the shared `HumansCsv` write configuration (CRLF records), ready for the confirmation POST. The result counts unique changed records, excluding protected Attended rows and no-op re-imports.
-
-## Cross-Section Dependencies
-
-Outbound (what Tickets injects; the project references are the authority — `Humans.Tickets.csproj`):
-
-- **Configuration:** `Section.Register` binds the port's `TicketVendorSettings` (`TicketVendor:*`, plus `TICKET_VENDOR_API_KEY`).
-
-- **Audit actions:** declared on `TicketsAuditActions` (`src/Sections/Humans.Tickets/TicketsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `TicketContactsImported`, `TicketDonationsExported`, `GateTerminalPasswordSet`, `TicketAttendeesExported`, `TicketOrdersExported`, `ParticipationBackfilled`, `TicketScheduledSyncEnabled`, `TicketScheduledSyncDisabled`, `TicketPostEventHoldSet`, `TicketEventPersonalDataErased`; and for 2027 ticketing `TicketSalesEventSaved`, `TicketSalesEventCancelled`, `TicketResaleOpenSet`, `TicketCheckoutPaid`, `TicketCheckoutClosed`, `TicketCheckoutRefunded`, `TicketCheckoutNeedsAttention`, `TicketResaleOffered`, `TicketResaleWithdrawn`, `TicketResaleWithdrawnByTeam`, `TicketResaleRefundBatch`, `TicketCheckoutTicketRenamed`, `TicketCheckoutTicketVoided`, `TicketCompanionIssued`, `TicketCompanionRequestDecided`, `TicketOverride`, `TicketDeliverySent`, `TicketDeliveryResent`, `TicketJoinInvitationSent`, `TicketHolderNotified`. The `TicketTransfer*` actions are retired: nothing writes them, and they stay declared so stored 2026 rows keep their name.
-- **Campaigns:** `ICampaignService.GetCodeTrackingAsync` for the Codes page. Campaigns requests discount-code generation through `ITicketDiscountCodes.GenerateAsync` (served by `TicketVendorGateway`); `/Tickets/Codes` only reports redemption status, it does not create codes.
-- **Users:** `IUserService` — `GetAllUserInfosAsync` builds the verified-email → user index (`VerifiedEmailLookup`, used by the per-user ticket-count fallback) and hydrates reports. `IUserWrite.MarkFakeAsync` marks the gate-terminal account as not a person on every password set, which keeps it out of Consent's review queue. `IUserEmailService` — `GetNotificationEmailsByUserIdsAsync` hydrates the who-hasn't-bought report; `FindByAddressAsync` (aliased, verified-only then all rows) drives contact-import matching. `IAccountProvisioningService.FindOrCreateUserByEmailAsync` provisions unmatched attendees; `ReplaceUnverifiedEmailAsync` atomically replaces unverified-address claims. Both return the matched user's id (`AccountProvisioningResult.UserId`), which import stamps on `TicketAttendee.MatchedUserId`. `IProfileEditorService.SaveProfileAsync`, `IAccountProvisioningService.CreateAccountAsync` and `IUserSignInService` (password check/set) are used only by `GateTerminalAccountSeeder`.
-- **Teams:** `ITeamService.GetTeamAsync(SystemTeamIds.Volunteers)` for the Volunteers cohort used by the Who-Hasn't-Bought list; `GetTeamsAsync` for team labels on the report and the onsite roster.
-- **Settings:** `ISettingsService.GetActiveEventSettings` — the narrow read-only supplier of the active event (`EventSettingsInfo`) for the who-hasn't-bought report and the onsite roster; `GetAllEventSettingsAsync` / `GetEventSettingsByIdAsync` for the event a legacy year row belongs to and the backfill page's event list. Do not reach for `IShiftManagement`.
-- **Camps:** `ICampService.GetVisibleCampingAsync` for camping declarations on the onsite roster.
-- **Auth:** `ISystemRoleService.GetActiveForUserAsync` for role labels on the onsite roster.
-- **Budget (inbound):** `Humans.Budget.Services.TicketingBudgetService` reads through `ITicketService` and writes through Budget's `IBudgetManagement`.
-- **EarlyEntry:** `IEarlyEntryService.GetForUserAsync` — the viewer's own earliest entry date on the holder-facing stub surfaces (see Invariants).
-- **Audit:** `IAuditLogService.LogAsync` — `TicketContactsImported` and `TicketAttendeesExported`, `TicketOrdersExported`, `TicketDonationsExported` (each personal-data CSV download; no export without a signed-in caller).
-- **Email:** `IEmailService.SendAsync` with the section's own `TicketsEmails` builder (including the reconciliation's `ReconciliationAlert` and the `ChargebackAlert` to the ticketing team, English). Tickets owns this copy and its `/Email/EmailPreview` samples (peterdrier/Humans#1651), and implements Email's `ICommunicationPreferenceLock` (`TicketingPreferenceLock`) so a matched ticket holder cannot switch Ticketing mail off on the preference pages; the member-facing copy lives in `TicketsResource` in all supported cultures and renders in the recipient's supported saved language, falling back to English for blank, invalid or unsupported preferences.
-- **GDPR:** `TicketQueryService` implements `IUserDataContributor` — export slices `TicketOrders` and `TicketAttendeeMatches`; erasure tombstones as described under Triggers. `EventParticipationService` implements it too — export slice `EventParticipations` (year, event id, status, source, declared and checked-in times; always a list); retained on erasure.
-- **Users (email lock, inbound-by-registration):** `TicketEmailLock` implements Users' `IUserEmailLock` from `ITicketService.GetTicketOrdersAsync`: a human's matched Ticket Tailor order-buyer and attendee addresses cannot be deleted from their account, and the Emails grid hides their Delete action. Checkout orders name their account and lock nothing.
-- **Admin dashboard:** the `tickets.holders` tile (`ISectionAdminTiles`) counts living users (`IUserService` snapshot) with a ticket participation for the active event (`ISettingsService`); 0 with no active event.
-- **Users (account merge, inbound-by-registration):** `EventParticipationService` implements `IUserMerge` (the participation fold under Triggers). `CachingTicketQueryService` implements `IUserMerge` and delegates archival ticket ownership reassignment to `TicketQueryService`.
-
-Inbound (who injects `Humans.Tickets.Contracts`):
-
-- **`PolicyNames.ScannerAccess` / `PolicyNames.GateAdmit`** — registered by Tickets' `ISectionPolicies` (TicketsAdmin, Admin, Board for reads only, or the gate-terminal account by id) because every consumer depends on Tickets: Gate, Scanner, and Tickets' own onsite roster.
-
-- **`ITicketService`** (`GetTicketOrdersAsync`, `GetUserTicketHoldingsAsync`, `FindCurrentEventAttendeeByBarcodeAsync`, `GetParticipationsAsync`, `GetAllParticipationsAsync`; no `SurfaceBudget` pinned) — Users (profile, guest orders, account deletion hold, audiences, the admin ticket-holder tile), MailerLite audiences, Shifts (volunteer tracking), Camps (early-entry "has entered"), Surveys, Teams admin, Budget, Gate (`GateService` barcode admits), Scanner (`/Scanner/Tickets` lookup card and check-in time), Debug (user grid, membership card), Agent. Read-only.
-- **`ITicketWrite`** (`RecordParticipationAsync`, `UndoCheckInAsync`) — Gate's admit records `Attended` with the check-in time; Gate's undo of a mistaken admit reverts it to `Ticketed`. The member declaration, checkout holder reconciliation and the admin backfill stay internal (`IEventParticipationManagement`).
-- **`ITicketsBuyBanner`** — a section's banner above the sales on `/Tickets/Buy` (not on a directed-resale page), invoked by type with `TicketsBuyBannerArgs(userId)`; the component decides whether to render. YoungAdult offers its age check here.
-- **`ITicketDiscountCodes`** — Campaigns' grant waves.
-
-Donation export rows carry their purchase instant internally; the CSV controller orders them oldest first, preserving VIP-before-separate-donation order within each purchase. The CSV keeps its date-only column in the organization time zone.
+- **A paid order** emails each holder their ticket and the buyer a receipt, and two days later invites each holder to volunteer, unless they turned such mail off.
+- **A failed or lapsed payment, a sold or unsold resale, a corrected ticket and a cancelled event** each email the person concerned.
+- **A chargeback that opens or grows** emails the ticketing team, again every night while the order still has a working ticket.
+- **Every five minutes** open orders are checked with their platform; **every evening** resale refunds go out; **every night** money is reconciled and platform data past the post-event hold is erased.
+- **Settings, refunds, voids, renames, overrides, resale changes, companion decisions, resends, downloads, imports and the gate password** each write an audit entry.
+- **A gate admission** marks the holder as attended and shows "Onsite since" to them and to people who may read tickets.
+- **A data export** holds the member's orders, tickets, offers, companion requests and participation. It never tells one holder who paid.
+- **An account merge** moves everything to the surviving account; when both have participation for an event, attended wins over ticketed, and that over not coming.
 
 ## Architecture
 
-`TicketQueryService` owns the Who Hasn't Bought report and its current-event holder lookup, combining Volunteer membership, participation exclusions, visible-team names, tiers and verified-email search through existing section interfaces. `TicketQueryService` delegates its existing report entry point. Read order, candidate selection, ticket matching, filters, paging and cancellation are unchanged.
+**Owning services:** `TicketCheckoutService` (orders, tickets, refunds, resale, companions, cancellation), `TicketReconService` (reconciliation), `TicketGateLookup` (what the gate may admit), the delivery services (emails, QR codes, invitations), `TicketQueryService` (reports, holdings, export and erasure), `EventParticipationService` (participation), `AttendeeContactImportService` (contacts from old orders), `TicketVendorGateway` (the only user of Ticket Tailor)
+**Owned tables:** `ticket_sales_events`, `ticket_checkout_orders`, `ticket_checkout_tickets`, `ticket_checkout_refunds`, `ticket_checkout_order_events`, `ticket_resale_offers`, `ticket_companion_requests`, `ticket_event_participations`, `ticket_settings`, and the archive of Ticket Tailor sales: `ticket_orders`, `ticket_attendees`, `ticket_sync_states`, `ticket_transfer_requests`
+**Caching:** historical orders are held in memory, and each person's holdings for five minutes. Checkout orders are always read live.
 
-**Owning services (all in `Humans.Tickets.Services`, all `internal sealed`):**
-- `TicketQueryService` owns the dashboard, orders, attendees, codes, Who Hasn't Bought, sales aggregates, per-user holdings, post-event hold settings, historical ownership reassignment, and GDPR export and erasure. Weekly and quarterly sales use UTC, and monthly sales use Europe/Madrid. The deletion hold is the latest future hold over events where the person has a valid or offered Humans-issued ticket. Each event's hold runs from strike end plus the configured `PostEventHoldDays`. The GDPR slices preserve identifiers, status values and ISO timestamps.
-- `TicketVendorGateway` — the section's forwarding edge onto its vendor port, and the only place in the codebase that names both the application's ticketing vocabulary (`TicketDiscountCodeRequest` / `TicketDiscountKind`) and the port's (`DiscountCodeSpec` / `DiscountType`). Serves `ITicketDiscountCodes` (Campaigns' grant waves).
-- `AttendeeContactImportService` — manually-triggered admin job that classifies unmatched ticket attendees and provisions Humans users for them via `IAccountProvisioningService` (plan + apply pattern mirroring the MailerLite import; squatter protection uses Users' atomic replacement-and-provisioning operation).
-- `OnsiteRosterService` joins active-event participations with `OnsiteSince` set to user, team, camping and role labels. The row labels and camp filter only include declarations visible to the viewer, with Free Camping localized. The service deduplicates and filters names ignoring case. The controller orders rows newest check-in first and sorts name lists and filter options with ordinal comparison ignoring case.
-- `EventParticipationService` — participation writes (`ITicketWrite`, the member declaration, checkout holder reconciliation and admin backfill), the export slice and the merge fold (internal `IEventParticipationManagement`). Export reads use `ITicketService`; the retained-on-erasure policy stays here.
-- `UserParticipationBackfillService` — parses the `/Tickets/Participation/Backfill` CSV and hands valid rows to `EventParticipationService`.
-- `TicketCheckoutService` (`Services/Checkout/`) — Humans' own ticket sales: ticketing settings, orders through the `ITicketingPlatform` platforms, issued tickets, resale, companions, team tools and the reconcile sweep; also serves `ITicketingPlatformEvents` and the checkout GDPR slice. Every write to checkout tickets goes through it, because those tickets feed `CachingTicketQueryService`'s holdings slice.
-- `TicketHolderParticipation` (`Services/Checkout/`) — reconciles 2027 checkout holders' `EventParticipation` through `IEventParticipationManagement` after each held-status change and in the reconcile job's sweep; preserves historical vendor-only rows and Attended (see Triggers).
-- `TicketReconService` (`Services/Checkout/`, `ITicketReconService`) — reads only: the registered platforms, a platform's read-only check, its ledger page, and order and payment reconciliation against Humans' orders (the Recon page and `TicketReconJob`).
-- `TicketGateLookup` (`Services/Checkout/`) — reads only: Gate's `ITicketGateLookup` over checkout tickets.
-- `TicketDeliveryHandOff` / `TicketDeliveryService` (`Services/Delivery/`) — `ITicketDelivery`: queues and sends the ticket emails with their code image, receipts, resale and payment notices and the volunteer invitation.
-- `GateTerminalAccountSeeder` — provisions the roleless gate-terminal user lazily on first password set and rotates its password. Until a password exists, every attempt completes account and profile setup on the existing user; a refused setup step returns failure before setting a password or auditing success. Every password set marks the account fake in Users, which keeps it out of the Consent Admin review queue. Established-account rotations do not repeat setup, and a rejected password leaves the existing credential intact. Backs `/Tickets/Admin/Gate`.
+| Public interface | For |
+|---|---|
+| `ITicketService` | Orders, holdings and participation (Users, Budget, Finance, Shifts, Camps, Teams, Surveys, MailingList, Gate, Scanner, Agent, Debug) |
+| `ITicketWrite` | Recording and undoing an arrival (Gate) |
+| `ITicketGateLookup` | Which tickets the gate may admit (Gate) |
+| `ITicketDiscountCodes` | Making Ticket Tailor codes (Campaigns) |
+| `ITicketingPlatform` | Taking payment and refunding; implemented by BoxOffice, Pretix and HiEvents |
+| `ITicketingPlatformEvents` | How those sections say an order changed |
+| `ITicketVendorService` | The Ticket Tailor connection; implemented by TicketTailor, used only here |
+| `ITicketsBuyBanner` | A banner on the buy page (YoungAdult) |
+| `TicketsPlatformAdminNav` | The admin menu row of each payment platform |
 
-**Owned tables:** `ticket_orders`, `ticket_attendees`, `ticket_sync_states`, `ticket_settings`, `ticket_transfer_requests`, `ticket_event_participations`, `ticket_sales_events`, `ticket_checkout_orders`, `ticket_checkout_refunds`, `ticket_checkout_order_events`, `ticket_checkout_tickets`, `ticket_resale_offers`, `ticket_companion_requests`
+What the code does on purpose, and a change could easily break:
 
-**Vendor connectors — their own section, `Humans.TicketTailor`:**
-Tickets owns the vendor health and discount-code port, `ITicketVendorService` (`Humans.Tickets/Contracts/`). The Ticket Tailor adapter implements it. Cross-section callers use `ITicketDiscountCodes` from `Humans.Tickets.Contracts`. Native checkout uses `ITicketingPlatform`, implemented by the Box Office, pretix and Hi.Events sections. Platform order requests carry the platform event reference; Tickets keeps Humans event identity on its settings and order records.
+- **A webhook is only a nudge.** Tickets reads the platform again, and one conditional update moves the order to paid, so of several callers seeing the same payment only one issues tickets.
+- **A refund is saved before the platform is called**, and its id is the platform's idempotency key. That is what makes a retry safe.
+- **Every ticket write goes through `TicketCheckoutService`**, which refreshes the holder's participation and cached holdings. A write past it can let an account be deleted while its ticket still works.
+- **Holdings never fall back to the order's buyer.** That would show a buyer other people's tickets as their own.
+- **The switches are stored as JSON.** A switch missing from old settings reads as the .NET default, so a new one must default to off or be nullable.
+- **Some stored names are older than our words** (`BackendKey`, `SalesEventId`, `DisputedMinor`). The [data model](data-model.md) lists them.
+- **The Early Entry date on a holder's ticket is the viewer's own.** The Scanner card shows the scanned person's instead, on purpose.
+- **The gate terminal has no lockout.** Its username is public, so a lockout would let anybody close the gate; failed attempts are limited per address instead. A new password ends its open sessions.
+- **A participation record from before events had ids is filed under an event at start-up.** If that would give a person two records for one event, start-up stops.
 
-- `TicketTailorService` — production HTTP client; bound when the host environment is Production.
-- `StubTicketVendorService` — deterministic stand-in; bound everywhere else. The stub fills in placeholder `EventId`/`ApiKey` so `TicketVendorSettings.IsConfigured` returns true even without env vars.
+## Reference
 
-`Section.Register` in the adapter reads the environment name out of `IConfiguration`
-(`ISection.Register` has no `IHostEnvironment`) and fails closed: anything but an exactly-Production
-environment name gets the stub, so a developer holding a real `TICKET_VENDOR_API_KEY` still cannot
-write to a live ticketing account. The port's `IOptions<TicketVendorSettings>` binding lives in
-Tickets' own `Section.Register`. See [TicketTailor](../../Humans.TicketTailor/Docs/TicketTailor.md) for the adapter contract.
-
-**Only `Humans.Tickets` may inject `ITicketVendorService`.** `TicketVendorHealthCheck` reads the event summary through `CachingTicketVendorService`, which caches it by event id for 15 minutes. `TicketVendorGateway` sends discount-code requests through the same port without caching. Pinned by
-`tests/Humans.Web.Tests/Architecture/TicketVendorPortArchitectureTests.cs`.
-
-**`TicketsGateAdminController` writes no Tickets table.** `/Tickets/Admin/Gate` drives this section's
-`GateTerminalAccountSeeder` to set the shared gate terminal's password, and sits under this route prefix
-because ticket admins are who rotate that credential. Whether it eventually lands in `Humans.Gate` is Gate's call.
-
-**Public surface:** the `Humans.Tickets.Contracts` leaf publishes `ITicketService`,
-`ITicketDiscountCodes`, `ITicketWrite`, `ITicketingPlatform` (the port each ticketing platform section implements), `ITicketingPlatformEvents` (platforms report a changed order) and `ITicketGateLookup` (Gate's read of Humans-issued tickets), with `EventParticipationInfo` and the participation enums, and `TicketsPlatformAdminNav`, which a ticketing platform section calls for its admin sidebar row so the route to Tickets' platform status page stays Tickets' own. The `TicketDashboardDtos` surface is internal.
-Tickets ships both a `.Contracts` leaf *and* a `Contracts/` folder: the
-leaf carries what cross-section consumers need, the folder carries public surface that is ASP.NET plumbing
-(`TicketStubViewComponent`) or the vendor port. The split is a judgement about what cross-section consumers should
-have to see, **not** a compiler constraint: every leaf referencing `Humans.Base` resolves `Microsoft.AspNetCore.App` transitively. All section services route every database
-read/write through `ITicketRepository` / `ITicketTransferRepository` / `IEventParticipationRepository` / `ITicketCheckoutRepository`; no service imports `Microsoft.EntityFrameworkCore` or references `TicketsDbContext`.
-
-**Caching:** `CachingTicketQueryService` (`Services/Stores/`, Singleton — `ApplicationServicesTakeNoMemoryCacheRule` sweeps `Humans.*.Services` and would flag it in `Services/`) wraps a keyed-inner `TicketQueryService` (Scoped) and composes two tracked slices: `OrdersCache : TrackedCache<Guid, TicketOrderInfo>` (with `warmOnStartup: true`) keyed by ticket order id, and `UserHoldingsCache : TrackedCache<Guid, CachedUserTicketHoldings>` keyed by user id. The order slice owns the per-order `TicketOrderInfo` projection with attendees embedded; the user slice owns `UserTicketHoldings` and stores the 5-minute freshness deadline in the tracked value. The order slice holds historical Ticket Tailor orders (warmed from `ITicketManagement.GetVendorTicketOrdersAsync`); every `GetTicketOrdersAsync` and barcode lookup merges it with checkout's orders read live (`GetCheckoutTicketOrdersAsync`), since checkout writes them and never passes this decorator. Vendor orders are forced historical at both projection and merge, including a warm snapshot with an old current flag. Composition (multiple inner caches with different shapes) precludes inheriting `TrackedCache` directly, so the decorator implements `IHostedService` itself and forwards `StartAsync` to both tracked caches; the user slice has `warmOnStartup: false`. It takes no `IMemoryCache` of its own. The decorator also fronts the post-event hold settings and `IAttendeeContactImportService` and is the section's `IUserDataContributor` and `IUserMerge`; each inner is keyed under the same `InnerServiceKey`, and every write pass-through evicts in a `finally`. The one invalidation seam outside the decorator is `InvalidateHoldings`: 2027 ticketing (`TicketCheckoutService`) calls it for each person who gains a Humans-issued ticket (issued on payment, a companion, a rename), because those tickets feed the holdings' deletion hold and a deletion falling due inside the TTL must see them.
-
-**Architecture tests:**
-- `tests/Humans.Tickets.Tests/Architecture/TicketQueryArchitectureTests.cs` — runtime registration checks verify `ITicketManagement` and `ITicketService` share the cache instance, and write paths (post-event hold settings, contact import, GDPR contributor, merge fold) resolve to it.
-- `tests/Humans.Web.Tests/Architecture/TicketVendorPortArchitectureTests.cs` pins the vendor port's consumers in Tickets and the live and stub adapters behind its caching decorator.
-- `tests/Humans.TicketTailor.Tests/Architecture/TicketVendorArchitectureTests.cs` — pins the port in `Humans.Tickets.Contracts` (the `Humans.Tickets` assembly, not the leaf), no HTTP/vendor-SDK type in its signatures.
-- `tests/Humans.Integration.Tests/Controllers/TicketsPageRenderTests.cs` — render check: every admin page, the member's `/Tickets/Buy/Mine` copy in English and Spanish, the Shell access-matrix widget invoked by name, and the volunteer's `302 → /Account/AccessDenied`.
-
-### Gate terminal credentials
-
-`GateTerminalAccountSeeder` creates the shared `SystemUserIds.GateTerminal` account lazily on the first password set. Its minimal Gate/Terminal profile is saved through Users' canonical profile path so the stored account is Active. Each password set marks it fake in Users to exclude it from the consent-review queue. Incomplete initial setup resumes on the same row; creation and profile save must succeed before the first password is written. Credential writes reload the account in a fresh Identity scope, preserving the saved profile and state. Rotation of an established account does not repeat provisioning.
-
-The credential is the existing Identity password hash. Reset-token replacement preserves the previous password if the new one fails policy; a successful reset updates the security stamp, ending existing sessions at the next security-stamp validation. Account lockout is disabled after each successful set. Every successful password set audits `TicketsAuditActions.GateTerminalPasswordSet` with the acting admin.
-
-Shell's `/Account/GateSignIn` accepts the fixed username `gate`, checks the password without per-account lockout, records `LastSignInAt`, creates a persistent session and redirects to `/Gate`. `GateSignInThrottle` allows ten failed attempts per source IP in a one-minute window; a successful sign-in clears that source's failures. The shared-account username must not let an attacker lock out every gate device. Devices sharing a public IP share the throttle window; feedback explains the wait and directs staff to the ticket team. Deployment's forwarded headers supply the client IP.
-
-The account has no admin roles. `ScannerAccess` admits its stable ID as well as TicketsAdmin/Board/Admin, while `GateAdmit` excludes Board from admissions writes. Shell's kiosk restriction allows only `/Gate/*`, gate sign-in, logout and access-denied paths; all other navigation returns to `/Gate`. This blocks Scanner and the onsite roster despite their read policy. The [operator journeys](../../Humans.Scanner/Docs/features/gate-terminal-login.md) describe use of the shared credential.
-
-### Repositories
-
-- **`ITicketRepository`** (Tickets-owned) — owns reads/writes for `ticket_orders`, `ticket_attendees`, `ticket_sync_states`, `ticket_settings`. Aggregate-local navs kept (`TicketOrder.Attendees`, `TicketAttendee.TicketOrder`). Cross-domain `MatchedUser` nav properties have been stripped from both entities; FK (`MatchedUserId`) is retained; grid views render it through `<vc:human>` without copying a user name into the row.
-- **`ITicketTransferRepository`** (Tickets-owned) — owns `ticket_transfer_requests`: the approved-row read for the order projection, merge reassignment and GDPR erasure. Nothing creates a request.
-- **`IEventParticipationRepository`** (Tickets-owned, Singleton) — owns reads/writes for `ticket_event_participations`, including the lifecycle rules and the merge fold.
-
-The Tickets→Budget bridge is Budget's: `Humans.Budget.Services.TicketingBudgetService` reads paid-order data through `ITicketService` and delegates all writes to Budget's `IBudgetManagement`; its tests live at `tests/Humans.Budget.Tests/Services/TicketingBudgetServiceTests.cs`.
-
-### Touch-and-clean guidance
-
-- New cross-section data needs always go through the owning section's interface — `ICampaignService` / `ICampaignWrite`, `IUserService` / `IUserWrite`, `IUserEmailService`, `ITeamService`, `ISettingsService`, `IBudgetService`, `ICampService`, `ISystemRoleService`, `IEarlyEntryService`. The `MatchedUser` nav properties have been stripped from both entities; do not re-add them. Pass `MatchedUserId` to `<vc:human>` for display.
-- The order and user-holdings slices live in `TrackedCache` instances owned by `CachingTicketQueryService`. The inner services are cache-free. The decorator evicts after writes, and checkout calls `InvalidateHoldings` when a holder gains an issued ticket.
-- `CachingTicketQueryService.GetDashboardStatsAsync` is a pass-through to the inner, so dashboard statistics are computed on each render.
-- When extending the Tickets→Budget bridge, remember it lives in Budget: source new read data from `ITicketService` (adding methods there only if the existing `GetTicketOrdersAsync` read model is insufficient), and edit `TicketingBudgetService` in `src/Sections/Humans.Budget/Services/`. Projection/line-item writes stay Budget-owned.
-- The vendor split is doctrinal: business code talks to `ITicketVendorService` and never to "Ticket Tailor" directly. Any new vendor capability needs an interface method first, then a `TicketTailorService` impl plus a deterministic `StubTicketVendorService` impl so dev/preview environments still exercise the call.
-
-## Issue queue
-
-`Section` also declares this queue’s Area-label resource key and page-path aliases; Issues discovers both with the queue.
-
-Tickets owns the `Tickets` issue queue: it implements `IIssueQueueOwner` (Issues' `Contracts/`
-folder) on its `Section` entry point, declaring the queue key and the roles that handle
-issues filed against it — `TicketsAdmin`, plus `Admin`, which handles every queue. Issues
-discovers the declaration through DI and holds no list of sections; dropping the seam
-sends this section's stored issues to the Admin-only queue.
-
+- [Routes](routing.md): pages and actions
+- [Data model](data-model.md): tables and fields
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which service uses which table and which other sections
+- Features: [checkout, resale and reconciliation](features/checkout.md), [ticket delivery](features/ticket-delivery.md), [participation](features/event-participation.md), [historical sales reports](features/ticket-vendor-integration.md), [donor list](features/accountant-donor-list.md)
+- [Glossary](../../../../CONTEXT.md)

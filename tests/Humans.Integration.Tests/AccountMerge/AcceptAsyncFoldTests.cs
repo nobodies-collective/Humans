@@ -7,7 +7,6 @@ using Humans.Auth.Data;
 using Humans.Auth.Domain;
 using Humans.Teams.Data;
 using Humans.Notifications.Data;
-using Humans.Budget.Data;
 using Humans.Campaigns.Data;
 using Humans.Governance.Data;
 using Humans.Tickets.Contracts;
@@ -344,9 +343,9 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
             .ToListAsync();
 
         targetEvents.Should().HaveCount(3);
-        targetEvents.Single(ep => ep.Year == 2024).Status.Should().Be(ParticipationStatus.Attended);
-        targetEvents.Single(ep => ep.Year == 2025).Status.Should().Be(ParticipationStatus.Ticketed);
-        targetEvents.Single(ep => ep.Year == 2023).Status.Should().Be(ParticipationStatus.Attended);
+        targetEvents.Single(ep => ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2024)).Status.Should().Be(ParticipationStatus.Attended);
+        targetEvents.Single(ep => ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2025)).Status.Should().Be(ParticipationStatus.Ticketed);
+        targetEvents.Single(ep => ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2023)).Status.Should().Be(ParticipationStatus.Attended);
 
         var sourceEvents = await db.EventParticipations
             .AsNoTracking()
@@ -701,38 +700,6 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
                 && (g.CampaignId == contestedCampaignId || g.CampaignId == sourceOnlyCampaignId))
             .ToListAsync();
         sourceGrants.Should().BeEmpty();
-    }
-
-    [HumansFact(Timeout = 30_000)]
-    public async Task MergeAsync_BudgetChange_StaysAtSourceId()
-    {
-        var description = $"budget-source-action-{Guid.NewGuid():N}";
-
-        var (sourceId, targetId) = await Factory.SeedMergeFixtureAsync();
-
-        await using (var scope = Factory.Services.CreateAsyncScope())
-        {
-            var builder = new MergeFixtureBuilder(scope, sourceId, targetId);
-            var budgetYearId = builder.SeedBudgetYearNow($"BY-{Guid.NewGuid():N}".Substring(0, 6));
-            builder.WithSourceBudgetChange(budgetYearId, description);
-            await builder.SaveAllAsync();
-        }
-
-        var requestId = await Factory.SeedMergeRequestAsync(sourceId, targetId);
-
-        var adminId = await SeedAdminUserAsync();
-        await MergeRequestedPairAsync(requestId, adminId);
-
-        await using var assertScope = Factory.Services.CreateAsyncScope();
-        var budgetDb = assertScope.ServiceProvider.GetRequiredService<BudgetDbContext>();
-
-        // Append-only: the fold never mutates it; chain-follow stitches at read time.
-        var rows = await budgetDb.BudgetChanges
-            .AsNoTracking()
-            .Where(l => l.Description == description)
-            .ToListAsync();
-        rows.Should().HaveCount(1);
-        rows[0].ActorUserId.Should().Be(sourceId);
     }
 
     [HumansFact(Timeout = 60_000)]

@@ -3,7 +3,7 @@
 @{
     if (Model is null)
     {
-        <div class="alert alert-warning">Community figures are unavailable. Try again later.</div>
+        <div class="alert alert-warning" role="status">Community figures are unavailable. Try again later.</div>
         return;
     }
     var season = Model.EventName is not null;
@@ -56,8 +56,8 @@
                     @if (roster.Count > 0)
                     {
                         <div class="row g-3 align-items-center">
-                            <figure class="col-md-6 mb-0 text-center">
-                                <svg viewBox="0 0 516 265" class="w-100" aria-hidden="true">
+                            <figure class="col-md-auto mb-0 text-center">
+                                <svg width="516" viewBox="0 0 516 265" class="mw-100 h-auto" aria-hidden="true">
                                     <g id="roster-dots"></g>
                                     <text id="roster-count" x="258" y="221" text-anchor="middle" fill="currentColor"
                                           font-family="var(--h-font-display)" font-weight="700" font-size="54">@Number(roster.Count)</text>
@@ -65,7 +65,7 @@
                                 </svg>
                                 <figcaption class="text-muted small mt-1">One dot per Volunteer</figcaption>
                             </figure>
-                            <div class="col-md-6">
+                            <div class="col-md">
                                 @foreach (var lens in Model.Breakdowns)
                                 {
                                     <div data-breakdown hidden="@(lens != Model.Breakdowns[0])">
@@ -77,7 +77,7 @@
                                                 <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="@colors[index]" /></svg>
                                                 <span class="text-start me-auto">@slice.Label</span>
                                                 <strong>@Number(slice.Count)</strong>
-                                                <span class="text-muted text-end col-2">@Percent(slice.Count, roster.Count)</span>
+                                                <span class="text-muted text-end col-auto">@Percent(slice.Count, roster.Count)</span>
                                             </button>
                                         }
                                     </div>
@@ -118,16 +118,16 @@
                         else
                         {
                             <div class="row align-items-center g-3">
-                                <div class="col-md-6">
+                                <div class="col-md-auto">
                                     <div class="h1 mb-1">@Percent(contacts.Committed, contacts.Count)</div>
                                     <p class="mb-2"><strong>@Number(contacts.Committed) of @Number(contacts.Count)</strong> known contacts have a linked ticket, recorded arrival or shift signup.</p>
-                                    <div class="progress progress-mini w-100" aria-hidden="true">
+                                    <div class="progress progress-mini" aria-hidden="true">
                                         <svg class="w-100 h-100" viewBox="0 0 @contacts.Count 1" preserveAspectRatio="none">
                                             <rect width="@contacts.Committed" height="1" fill="var(--h-sage-dark)" />
                                         </svg>
                                     </div>
                                 </div>
-                                <dl class="col-md-6 mb-0">
+                                <dl class="col-md mb-0">
                                     @foreach (var (label, count) in new[] { ("Ticket or recorded arrival", contacts.Holders), ("Bought a ticket", contacts.Buyers), ("Signed up for a shift", contacts.SignedUp), ("Said they aren’t coming", contacts.Declined) })
                                     {
                                         <div class="d-flex gap-2 justify-content-between py-1"><dt class="fw-normal">@label</dt><dd class="fw-bold mb-0">@Number(count)</dd></div>
@@ -165,7 +165,7 @@
                         else
                         {
                             <div class="h3 mb-1">@Number(n) <small class="text-muted">/ @Number(total)</small></div>
-                            <div class="progress progress-mini w-100 my-2" aria-hidden="true">
+                            <div class="progress progress-mini my-2" aria-hidden="true">
                                 <svg class="w-100 h-100" viewBox="0 0 @total 1" preserveAspectRatio="none"><rect width="@n" height="1" fill="var(--h-sage-dark)" /></svg>
                             </div>
                         }
@@ -192,7 +192,7 @@
                         <div class="row align-items-center mb-2">
                             <div class="col-4 col-md-2">@LanguageName(language.Label)</div>
                             <div class="col">
-                                <div class="progress progress-mini w-100" aria-hidden="true"><svg class="w-100 h-100" viewBox="0 0 @roster.Count 1" preserveAspectRatio="none"><rect width="@language.Count" height="1" fill="var(--h-blue-muted)" /></svg></div>
+                                <div class="progress progress-mini" aria-hidden="true"><svg class="w-100 h-100" viewBox="0 0 @roster.Count 1" preserveAspectRatio="none"><rect width="@language.Count" height="1" fill="var(--h-blue-muted)" /></svg></div>
                             </div>
                             <strong class="col-auto">@Number(language.Count)</strong>
                         </div>
@@ -222,7 +222,7 @@
                         </div>
                     </div>
                     <p class="text-muted" id="empty-chart" hidden>No activity recorded over these four weeks.</p>
-                    <svg id="community-chart" class="w-100" height="160" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"></svg>
+                    <svg id="community-chart" class="mw-100" width="600" height="160" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"></svg>
                     <div class="row g-1 text-center">
                         @for (var week = 0; week < 4; week++)
                         {

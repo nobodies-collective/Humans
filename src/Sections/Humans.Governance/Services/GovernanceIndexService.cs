@@ -12,7 +12,6 @@ namespace Humans.Governance.Services;
 internal sealed class GovernanceIndexService(
     IGovernanceManagement applicationDecisionService,
     ILegalDocumentService legalDocService,
-    IAssemblyVoteService assemblyVotes,
     ISystemRoleService roleAssignments,
     IUserService users,
     GovernanceBodyLinksService bodyLinks,
@@ -32,11 +31,6 @@ internal sealed class GovernanceIndexService(
         var unvoted = boardMemberIds.Contains(userId)
             ? await applicationDecisionService.GetUnvotedApplicationCountAsync(userId, ct)
             : 0;
-
-        var openVotes = (await assemblyVotes.GetVotesForMemberAsync(userId, ct))
-            // An assembly's items are voted from its own card, not from "Needs a decision".
-            .Where(v => v.Status == AssemblyVoteStatus.Open && v.GeneralAssemblyId is null)
-            .ToList();
 
         var currentTier = rosters[GovernanceBody.Asociados].Contains(userId) ? MembershipTier.Asociado
             : isApprovedColaborador ? MembershipTier.Colaborador
@@ -63,7 +57,6 @@ internal sealed class GovernanceIndexService(
             colaboradores.Count,
             rosters[GovernanceBody.Asociados].Count,
             boardMemberIds,
-            openVotes,
             unvoted,
             yourAccess,
             currentTier,

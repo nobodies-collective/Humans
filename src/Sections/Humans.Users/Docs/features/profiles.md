@@ -64,10 +64,18 @@ Members maintain their personal information while using burner names in communit
 
 ## Functional contract
 
-[Users](../Users.md) owns the profile model, field visibility, editor validation and save rules. [Profile editing and discovery](../Users.md#profile-editing-and-discovery) describes the form, location selection, private-card fields and calendar. [Contact fields](contact-fields.md) and [pictures and birthdays](profile-pictures-birthdays.md) cover the corresponding member journeys.
+The rules are in [Users](../Users.md#invariants), the fields in the [data model](../data-model.md#profile).
+
+- Burner, first and last name are required, up to 100 characters each. A bio is up to 1,000 characters.
+- The burner CV needs at least one entry, or a tick that this is the first burn.
+- The legal name, emergency contact and notes to the Board show only to the member, Teams Admins, the Board and Admins, and to a Consent Admin for someone in the consent review.
+- A place chosen in the form puts the member on the map, where every active member can see it. Suspended members are left out.
+- Names, details and burner CV are saved together, then contact fields, then languages. A database failure in between keeps the part already saved.
+
+[Contact fields](contact-fields.md) and [pictures and birthdays](profile-pictures-birthdays.md) cover the corresponding member journeys.
 
 Account state belongs to User, not Profile; Governance owns association tier. Consent review is an independent annotation and does not gate Volunteer admission.
 
 ## Data rights
 
-Members reach export and deletion through My Data. [Gdpr](../../../Humans.Gdpr/Docs/Gdpr.md) owns the routes and orchestration surface; [Users](../Users.md) owns account deletion, its grace period and ticket-hold floor, merge-chain erasure, audits and confirmation delivery. Each section exports and erases its own data through the existing contributor seam. Cancelling deletion does not restore revoked memberships; ordinary admission rules decide subsequent access.
+Members reach export and deletion through My Data. [Gdpr](../../../Humans.Gdpr/Docs/Gdpr.md) owns the routes and orchestration surface; [Users](../Users.md) owns [account deletion](account-lifecycle.md#deletion). Each section exports and erases its own data through the existing contributor seam. Cancelling deletion does not restore revoked memberships; ordinary admission rules decide subsequent access.

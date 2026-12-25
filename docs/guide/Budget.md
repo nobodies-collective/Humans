@@ -56,7 +56,7 @@ If you hold the **Edit budget** permission on a department (its coordinators do)
 
 Open `/Budget`. You see every non-ticketing group and its categories — coordinators see peer departments for context. Each category shows allocated amount, line-item total, available amount, and an expenditure-type badge.
 
-Restricted groups (typically the Admin group holding staff and meeting costs) appear with a **Restricted** badge — you can see the group name and category names but cannot drill in. Ticketing groups are hidden from this view entirely; ticketing only shows up as summary aggregates in `/Budget/Summary`.
+Restricted groups (typically the Admin group holding staff and meeting costs) appear with a **Restricted** badge — you can see the group name and category names, but no amounts, and cannot drill in. Ticketing groups are hidden from this view entirely; ticketing only shows up as summary aggregates in `/Budget/Summary`.
 
 ### Add, edit, and remove line items
 
@@ -78,7 +78,7 @@ Financial structure, year lifecycle, restricted groups, and the audit log live w
 
 ### Create and structure a Budget Year
 
-From the `/Budget/Admin/Years` page use **Create Budget Year**. On creation, a **Departments** group is auto-populated with one category per team flagged `HasBudget`, and a **Ticketing** group is auto-created with two starter categories (**Ticket Revenue** and **Processing Fees**) plus a zero-defaulted projection row. Neither auto-created group is marked Restricted — create a Restricted group manually (typically named "Admin") if you need to keep salary and meeting lines out of coordinator and public drill-in views.
+From the `/Budget/Admin/Years` page use the **Create New Budget Year** form. On creation, a **Departments** group is auto-populated with one category per team flagged `HasBudget`, and a **Ticketing** group is auto-created with two starter categories (**Ticket Revenue** and **Processing Fees**) plus a zero-defaulted projection row. Neither auto-created group is marked Restricted — create a Restricted group manually (typically named "Admin") if you need to keep salary and meeting lines out of coordinator and public drill-in views.
 
 Add further groups and categories from the year detail. Categories carry a CapEx / OpEx flag (default OpEx) and an optional linked team — that link drives coordinator edit rights. If you add a budget-flagged team later, use **Sync Departments** to generate a category for any team with `HasBudget` that does not already have one in the Departments group. If you create a year without ticketing or remove the ticketing group, **Add Ticketing Group** on the year detail re-creates it.
 
@@ -88,11 +88,11 @@ A year moves **Draft -> Active -> Closed**. Only one is Active at a time. Closin
 
 ### Configure the ticketing projection
 
-On the Ticketing group's panel, open **Projection Parameters** to set event start, event date, initial sales count, daily sales rate, average ticket price, VAT rate, and Stripe / TicketTailor fees. Saving rebuilds projected weekly revenue and per-week Stripe / TicketTailor fee lines through to the event date (VAT settles automatically in the cash-flow view from each line's VAT rate — it is not stored as its own line item). The ticketing sync job (`TicketingBudgetSyncJob`, daily at 04:30 cron `30 4 * * *`) materialises completed ISO weeks of actual sales into auto-generated line items and refreshes the remaining-week projections in the same pass; **Sync Actuals** on the year detail triggers it manually (Active year only). It counts only the paid orders of that year's event — the current ticket event unless you set a **Ticket Vendor Event ID** on the year in `/Budget/Admin/Years`.
+On the Ticketing group's panel, open **Projection Parameters** to set event start, event date, initial sales count, daily sales rate, average ticket price, VAT rate, Stripe fees and the platform fee (labelled **TT Fee**). Saving rebuilds projected weekly revenue and per-week Stripe and platform fee lines through to the event date (VAT settles automatically in the cash-flow view from each line's VAT rate — it is not stored as its own line item). The ticketing sync job (`TicketingBudgetSyncJob`, daily at 04:35 cron `35 4 * * *`) materialises completed ISO weeks of actual sales into auto-generated line items and refreshes the remaining-week projections in the same pass; **Sync Actuals** on the year detail triggers it manually (Active year only). It counts only the paid orders of that year's event — the current ticket event unless you set a **Ticketing platform event ID** on the year in `/Budget/Admin/Years`.
 
 ### See real spend from the accounting system
 
-Each category on the year detail shows a **Holded** figure next to budget, actual, and remaining whenever real spend has been booked against it in the accounting system — so you can compare what was planned with what was actually invoiced; expand the category to see the Holded documents behind that figure, each linking to Holded. The figure is refreshed by a nightly pull; the Finance section's own pages, reached from its navigation, cover **Holded Accounts** (provision the accounting-side accounts), **Unmatched** (documents that could not be tied to a budget category), **Creditor Accounts** (per-person creditor statements) and **SEPA Transfers** (payout files and their booking) for working through the gaps.
+Each category on the year detail shows a **Holded** figure next to budget, actual, and remaining whenever real spend has been booked against it in the accounting system — so you can compare what was planned with what was actually invoiced; expand the category to see the Holded documents behind that figure, each linking to Holded. The figure is refreshed by a nightly pull; the Finance section's own pages, reached from its navigation, cover **Account map** (provision the accounting-side accounts), **Unmatched docs** (documents that could not be tied to a budget category), **Creditors** (per-person creditor statements) and **SEPA payouts** (payout files and their booking) for working through the gaps.
 
 ### Watch cash flow
 

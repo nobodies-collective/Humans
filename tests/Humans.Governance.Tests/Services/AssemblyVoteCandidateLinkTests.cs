@@ -103,19 +103,6 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
     }
 
     [HumansFact]
-    public async Task FindDraftProblemAsync_StandaloneRankedEmptyText_Refuses()
-    {
-        var vote = await _fx.AddVoteAsync(AssemblyVoteStatus.Draft, AssemblyVoteKind.RankedChoice);
-        var draft = _fx.DraftFor(vote, AssemblyVoteKind.RankedChoice, ["ana", "ben"]) with
-        {
-            OfficialText = new Dictionary<string, string>(StringComparer.Ordinal)
-        };
-
-        (await _fx.Service.FindDraftProblemAsync(draft))
-            .Should().Be("The text is empty in the official language (en).");
-    }
-
-    [HumansFact]
     public async Task FindDraftProblemAsync_BadCandidateLink_NamesTheLink()
     {
         var vote = await _fx.AddVoteAsync(AssemblyVoteStatus.Draft, AssemblyVoteKind.RankedChoice);
@@ -145,7 +132,7 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
     {
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.RankedChoice, []) with
         {
-            Options = [.. candidates.Select((c, order) => c with { Order = order })]
+            Options = [.. candidates.Select((c, order) => c with { Order = order })],
         };
         (await _fx.Service.UpdateDraftAsync(vote.Id, draft, Guid.NewGuid())).Should().Be(AssemblyVoteActionResult.Ok);
     }

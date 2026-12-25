@@ -11,10 +11,11 @@
         }</text>;
     var grantsTable = TableModel.For(Model.Grants)
         .Template("Program", programCell)
-        .Column("Year", g => g.Year)
+        .Column("Event", g => g.EventName)
         .Column("Entitles", g => g.Entitles)
         .Template("State", stateCell)
         .Column("Issued", g => g.IssuedAt, c => c.Date())
+        .Empty("No grants yet. Grant programs issue them.")
         .Build();
 }
 <div class="card mb-4">

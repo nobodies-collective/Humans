@@ -55,12 +55,14 @@ test.describe('Teams — Membership (06-teams)', () => {
 });
 
 test.describe('Teams — Management (06-teams)', () => {
-  test('US-6.7: teams-admin sees the Team Management card with Manage Roles', async ({ page }) => {
+  test('US-6.7: teams-admin sees the Team Management card with Edit team, not Manage Roles', async ({ page }) => {
     await loginAs(page, 'teams-admin');
     await page.goto(`/Teams/${DEPT_SLUG}`);
 
     await expect(page.getByText('Team Management', { exact: false })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Manage Roles/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Edit team', exact: true })).toBeVisible();
+    // Roles decides who manages roles, and TeamsAdmin does not: a link here would lead to a refusal.
+    await expect(page.getByRole('link', { name: /Manage Roles/i })).toHaveCount(0);
   });
 
   test('volunteer does NOT see the Team Management card', async ({ page }) => {
@@ -93,17 +95,6 @@ test.describe('Teams — Management (06-teams)', () => {
     expect(new URL(page.url()).pathname).toBe('/Teams/Summary');
     await expect(page.getByRole('heading', { name: 'Teams summary', exact: true })).toBeVisible();
     await expect(page.getByText('Dev Test Department', { exact: true }).first()).toBeVisible();
-  });
-});
-
-test.describe('Teams — Cross-Team Views', () => {
-  // /Teams/Roster hands over to the Roles board once no active team has old roles left.
-  test('cross-team Roster page loads at /Teams/Roster or the Roles board', async ({ page }) => {
-    await loginAs(page, 'volunteer');
-    await page.goto('/Teams/Roster');
-
-    expect(['/Teams/Roster', '/Roles']).toContain(new URL(page.url()).pathname);
-    await expect(page.locator('h1, h2').first()).toBeVisible();
   });
 });
 

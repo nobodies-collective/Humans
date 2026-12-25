@@ -4,7 +4,7 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/lib/maplibre-gl/5.24.1/maplibre-gl.css" />
+    <link rel="stylesheet" href="~/lib/maplibre-gl/6.22.0/maplibre-gl.css" />
 }
 
 @section Crumbs {
@@ -42,7 +42,7 @@
 
             <div class="mb-3">
                 <div class="form-text mb-1">@Localizer["Rideshare_PickOnMap"]</div>
-                <div id="pick-map" class="rounded border" style="height: 280px;"
+                <div id="pick-map" class="h-280 rounded border"
                      data-lat-input="Latitude" data-lng-input="Longitude" data-place-input="MemberPlaceLabel"></div>
                 <div class="row g-2 mt-1">
                     <div class="col-6 col-md-4">
@@ -134,6 +134,5 @@
 </div>
 
 @section Scripts {
-    <script src="~/lib/maplibre-gl/5.24.1/maplibre-gl.js"></script>
     <script type="module" src="~/_content/Humans.Rideshare/js/rideshare/pick-point.js" asp-append-version="true"></script>
 }

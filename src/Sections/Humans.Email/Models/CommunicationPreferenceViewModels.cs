@@ -17,8 +17,8 @@ internal sealed class CommunicationPreferencesViewModel
     /// <summary>Admin view: values only, no forms, with who changed each row and when.</summary>
     public bool ReadOnly { get; set; }
 
-    /// <summary>Current year, shown on the Ticketing row's label.</summary>
-    public int TicketingYear { get; set; }
+    /// <summary>The active event, shown on the Ticketing row's label; null when none is active.</summary>
+    public string? TicketingEventName { get; set; }
 }
 
 internal sealed class CategoryPreferenceItem
@@ -48,7 +48,7 @@ internal sealed class CategoryPreferenceItem
         IReadOnlyList<CommunicationPreferenceSnapshot> prefs, IReadOnlySet<MessageCategory> lockedCategories)
     {
         var prefsByCategory = prefs.ToDictionary(p => p.Category);
-        return MessageCategoryExtensions.ActiveCategories.Select(category =>
+        return [.. MessageCategoryExtensions.ActiveCategories.Select(category =>
         {
             var pref = prefsByCategory.GetValueOrDefault(category);
             var locked = lockedCategories.Contains(category);
@@ -65,6 +65,6 @@ internal sealed class CategoryPreferenceItem
                 UpdateSource = pref?.UpdateSource,
                 UpdatedAt = pref?.UpdatedAt,
             };
-        }).ToList();
+        })];
     }
 }

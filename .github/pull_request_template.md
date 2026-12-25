@@ -10,7 +10,7 @@ Delete every <!-- --> comment in this template, this one included, before openin
 _Requested by **<name>** · [session](<link>)_
 
 <!--
-Thanks for the PR! The checklist below mirrors the durable rules in `memory/INDEX.md`.
+Thanks for the PR! The checklist below mirrors the project rules (`AGENTS.md`, `memory/INDEX.md`).
 Tick items as you go, or strike through (`~~item~~`) with a reason if a row genuinely does not apply.
 -->
 
@@ -26,9 +26,9 @@ Tick items as you go, or strike through (`~~item~~`) with a reason if a row genu
 
 <!-- List existing services/components/helpers/routes/DTOs considered before adding new surface. Use "No new durable surface" when true. -->
 
-## UI changes / screenshots
+## UI changes
 
-<!-- Drop screenshots or short clips for any user-visible change. Delete this section if there are none. -->
+<!-- What a user sees change, in words. Images go only in the "Screens" comment that the screen-review skill posts (tools/look-audit/publish.sh), from a local seeded demo run ONLY (`tools/look-audit/local.sh`), never QA, a preview or production (R91: those show real people); never here. For new or reshaped views, include the `## Screen review` block from `.claude/skills/screen-review/SKILL.md`. Delete this section if there are none. -->
 
 ## Checklist
 
@@ -39,13 +39,14 @@ Tick items as you go, or strike through (`~~item~~`) with a reason if a row genu
 - [ ] **Section labeled** — issue and PR carry a `section:<name>` label.
 - [ ] **Branched off `origin/main`, targeting `main`** — `memory/process/no-direct-to-main.md`.
 - [ ] **Issue refs are qualified** (`owner/repo#N`) — `memory/process/issue-refs-qualified.md`.
-- [ ] **NuGet packages updated?** If yes, `Views/About/Index.cshtml` updated with new versions + licenses — `memory/process/about-page-license-attribution.md`.
-- [ ] **New project rule?** Captured as a `memory/<bucket>/<name>.md` atom **in this PR**, with a one-line entry added to `memory/INDEX.md`. See `memory/META.md`.
+- [ ] **NuGet packages updated?** If yes, `Views/About/Index.cshtml` updated with new versions + licenses — `docs/maintenance/dependency-upgrades.md`, *Scope*.
+- [ ] **New project rule?** Added in this PR to the first home that fits: the section's `Docs/<Section>.md`, the canonical doc or skill, or a `memory/` atom with its INDEX line as the last resort. See `memory/META.md`.
 - [ ] **Reuse-first checked** — no unnecessary new files, public types, interface methods, service/repository methods, DTOs/view models, helpers, endpoints, dependencies, or DI registrations. See `memory/process/reuse-first-change-discipline.md`.
 - [ ] **Build + test pass locally**: `dotnet build Humans.slnx -v quiet` and `dotnet test Humans.slnx -v quiet`.
 - [ ] **Nav coverage** — any new page is reachable from navigation (no orphan pages).
+- [ ] **UI / screen rules** — any new or reshaped `.cshtml` follows `docs/design/DESIGN.md` and `docs/design/screen-rules.md` (shared components from `/Development/Components`, local-demo `screen-review` run; no QA/preview screenshots per R91).
 - [ ] **No magic strings** — `nameof()` / constants used where applicable.
-- [ ] **Dates/times via NodaTime**, icons via Font Awesome 6.
+- [ ] **Dates/times via NodaTime**, icons via Font Awesome 7.
 
 ## Reviewer notes
 

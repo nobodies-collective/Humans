@@ -114,7 +114,7 @@ public class HoldedClientTests
             ContactName = "Alice",
             Date = Instant.FromUtc(2026, 5, 10, 0, 0),
             Notes = "Expense report abc-123",
-            Lines = [new() { Description = "Train", Amount = 19.52m, AccountId = "acc-629001" }]
+            Lines = [new() { Description = "Train", Amount = 19.52m, AccountId = "acc-629001" }],
         });
 
         id.Should().Be("doc-123");
@@ -360,7 +360,7 @@ public class HoldedClientTests
     {
         // The message becomes the outbox LastError, the audit description and the finance-admin
         // card. A 4xx on a contact create can echo the IBAN we just sent
-        // (memory/code/iban-mask-in-logs.md). ResponseBody keeps the untouched body.
+        // (src/Sections/Humans.Expenses/Docs/Expenses.md#invariants). ResponseBody keeps the untouched body.
         var body = escaped
             ? System.Text.Json.JsonSerializer.Serialize(new { status = 0, info = "invalid iban E S 9 1 2100\u00a00418\n4502 0005 1332" })
             : """{"status":0,"info":"invalid iban ES9121000418450200051332"}""";

@@ -82,12 +82,11 @@ internal sealed class SystemTeamSyncJob(
     }
 
     /// <summary>
-    /// TeamMember.Role is Coordinator exactly when the member holds an IsManagement role assignment or sits in the
-    /// team's coordinator role in Roles.
+    /// TeamMember.Role is Coordinator exactly when the member sits in the team's coordinator role in Roles.
     /// </summary>
     public async Task ReconcileCoordinatorRolesAsync(SyncReport? report = null, CancellationToken cancellationToken = default)
     {
-        logger.LogDebug("Reconciling coordinator roles with IsManagement assignments");
+        logger.LogDebug("Reconciling coordinator roles with Roles' coordinator holders");
         var step = new SyncStepResult("Coordinator Role Reconciliation");
 
         var memberships = await teamService
@@ -96,8 +95,7 @@ internal sealed class SystemTeamSyncJob(
             .Where(r => r.IsCoordinator && string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal))
             .SelectMany(r => r.Holders.Select(h => (TeamId: r.Owner.Id, h.UserId)))
             .ToHashSet();
-        bool Coordinates(TeamRoleReconciliationMembership tm) =>
-            tm.HasManagementRoleAssignment || rolesCoordinators.Contains((tm.TeamId, tm.UserId));
+        bool Coordinates(TeamRoleReconciliationMembership tm) => rolesCoordinators.Contains((tm.TeamId, tm.UserId));
 
         var shouldBeCoordinator = memberships
             .Where(tm =>
@@ -127,7 +125,7 @@ internal sealed class SystemTeamSyncJob(
             .Concat(shouldBeMember.Select(member => (Member: member, Role: TeamMemberRole.Member)))
             .ToList();
         var changedMemberIds = (await teamService.ApplyMemberRoleChangesAsync(
-            plannedChanges.Select(change => (change.Member.TeamMemberId, change.Role)).ToList(), cancellationToken))
+            [.. plannedChanges.Select(change => (change.Member.TeamMemberId, change.Role))], cancellationToken))
             .ToHashSet();
 
         foreach (var change in plannedChanges.Where(change => changedMemberIds.Contains(change.Member.TeamMemberId)))
@@ -139,14 +137,14 @@ internal sealed class SystemTeamSyncJob(
             {
                 step.Fixed(member.UserId, $"Promoted to Coordinator on {member.TeamName}");
                 logger.LogInformation(
-                    "Reconciled {UserName} to Coordinator on team {TeamId} (had IsManagement role assignment)",
+                    "Reconciled {UserName} to Coordinator on team {TeamId} (in the team's coordinator role)",
                     userName, member.TeamId);
             }
             else
             {
-                step.Fixed(member.UserId, $"Demoted to Member on {member.TeamName} (no IsManagement role)");
+                step.Fixed(member.UserId, $"Demoted to Member on {member.TeamName} (not in the team's coordinator role)");
                 logger.LogInformation(
-                    "Reconciled {UserName} to Member on team {TeamId} (no IsManagement role assignment)",
+                    "Reconciled {UserName} to Member on team {TeamId} (not in the team's coordinator role)",
                     userName, member.TeamId);
             }
 
@@ -185,11 +183,11 @@ internal sealed class SystemTeamSyncJob(
         var eligibleSet = await ConsentService.GetConsentedUsersForTeamAsync(
             candidateIds, SystemTeamIds.Volunteers, cancellationToken);
 
-        await SyncTeamMembershipAsync(team, eligibleSet.ToList(), cancellationToken, step: step);
+        await SyncTeamMembershipAsync(team, [.. eligibleSet], cancellationToken, step: step);
         report?.Steps.Add(step);
     }
 
-    private async Task SyncCoordinatorsTeamAsync(SyncReport? report = null, CancellationToken cancellationToken = default)
+    private async Task SyncCoordinatorsTeamAsync(SyncReport? report, CancellationToken cancellationToken = default)
     {
         logger.LogDebug("Syncing Coordinators team");
         var step = new SyncStepResult("Coordinators");
@@ -212,7 +210,7 @@ internal sealed class SystemTeamSyncJob(
         var eligibleSet = await ConsentService.GetConsentedUsersForTeamAsync(
             leadUserIds, SystemTeamIds.Coordinators, cancellationToken);
 
-        await SyncTeamMembershipAsync(team, eligibleSet.ToList(), cancellationToken, step: step);
+        await SyncTeamMembershipAsync(team, [.. eligibleSet], cancellationToken, step: step);
         report?.Steps.Add(step);
     }
 
@@ -230,7 +228,7 @@ internal sealed class SystemTeamSyncJob(
             SystemTeamType.Volunteers => SyncVolunteersMembershipForUserAsync(userId, cancellationToken),
             SystemTeamType.Coordinators => SyncCoordinatorsMembershipForUserAsync(userId, cancellationToken),
             SystemTeamType.BarrioLeads => SyncBarrioLeadsMembershipForUserAsync(userId, cancellationToken),
-            _ => throw new ArgumentOutOfRangeException(nameof(teamType), teamType, "System team does not support per-user sync.")
+            _ => throw new ArgumentOutOfRangeException(nameof(teamType), teamType, "System team does not support per-user sync."),
         };
     }
 
@@ -327,7 +325,7 @@ internal sealed class SystemTeamSyncJob(
         (await teamService.GetTeamsAsync(cancellationToken)).Values
             .Where(t => t.SystemTeamType == teamType)
             .Select(t => new SystemTeamMembershipSnapshot(
-                t.Id, t.Name, t.Slug, t.IsHidden, t.Members.Select(m => m.UserId).ToList()))
+                t.Id, t.Name, t.Slug, t.IsHidden, [.. t.Members.Select(m => m.UserId)]))
             .FirstOrDefault();
 
     private async Task SyncTeamMembershipAsync(SystemTeamMembershipSnapshot team, List<Guid> eligibleUserIds,

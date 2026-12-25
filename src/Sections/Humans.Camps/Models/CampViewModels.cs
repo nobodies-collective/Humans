@@ -7,7 +7,7 @@ namespace Humans.Camps.Models;
 
 internal sealed class CampIndexViewModel
 {
-    public int Year { get; set; }
+    public string? EventName { get; set; }
     public List<CampCardViewModel> Camps { get; set; } = [];
     public List<CampCardViewModel> MyCamps { get; set; } = [];
     public CampFilterViewModel Filters { get; set; } = new();
@@ -72,7 +72,7 @@ internal sealed class CampDetailViewModel
     public CampRolesPanelViewModel? RolesPanel { get; set; }
     /// <summary>Active members of the displayed season. Populated only when CanSeeFullCamp is true.</summary>
     public List<CampMemberRowViewModel> Roster { get; set; } = [];
-    /// <summary>True when the viewer may see all roles + the roster: CampAdmin (any camp) or an Active member of this camp.</summary>
+    /// <summary>True when the viewer may see all roles + the roster: holds Camp.Manage on it, or an Active member of this camp.</summary>
     public bool CanSeeFullCamp { get; set; }
     public CampSeasonDetailViewModel? CurrentSeason { get; set; }
     /// <summary>The event membership requests are accepted for (Settings' active event).</summary>
@@ -82,7 +82,8 @@ internal sealed class CampDetailViewModel
     public bool IsActiveEventSeason =>
         CurrentSeason?.EventSettingsId is { } eventSettingsId && eventSettingsId == ActiveEventSettingsId;
     public bool IsCurrentUserLead { get; set; }
-    public bool IsCurrentUserCampAdmin { get; set; }
+    /// <summary>The viewer holds <c>Camp.Manage</c> on this camp.</summary>
+    public bool CanManage { get; set; }
     public CampMembershipStateViewModel Membership { get; set; } = new();
 }
 
@@ -92,7 +93,7 @@ internal sealed class CampDetailViewModel
 /// </summary>
 internal sealed class CampMembershipStateViewModel
 {
-    public int? OpenSeasonYear { get; set; }
+    public string? OpenEventName { get; set; }
     public Guid? CampMemberId { get; set; }
     public CampMemberStatusSummaryView Status { get; set; } = CampMemberStatusSummaryView.NoOpenSeason;
 }
@@ -102,13 +103,13 @@ internal enum CampMemberStatusSummaryView
     NoOpenSeason,
     None,
     Pending,
-    Active
+    Active,
 }
 
 internal sealed class CampSeasonDetailViewModel
 {
     public Guid Id { get; set; }
-    public int Year { get; set; }
+    public string EventName { get; set; } = string.Empty;
     public Guid? EventSettingsId { get; set; }
     public CampSeasonStatus Status { get; set; }
     public string BlurbLong { get; set; } = string.Empty;
@@ -187,7 +188,7 @@ internal sealed class CampEditViewModel : CampRegisterViewModel
     public Guid CampId { get; set; }
     public string Slug { get; set; } = string.Empty;
     public Guid SeasonId { get; set; }
-    public int Year { get; set; }
+    public string EventName { get; set; } = string.Empty;
     public Guid? EventSettingsId { get; set; }
     public bool IsNameLocked { get; set; }
     public IReadOnlyList<CampImageSummary> Images { get; set; } = [];
@@ -223,7 +224,7 @@ internal sealed class CampMemberRowViewModel
         2 => "bg-success bg-opacity-25 text-success-emphasis border border-success-subtle",
         3 => "bg-success bg-opacity-50 text-dark border border-success",
         4 => "bg-success bg-opacity-75 text-white border border-success",
-        _ => "bg-success text-white"
+        _ => "bg-success text-white",
     };
 }
 

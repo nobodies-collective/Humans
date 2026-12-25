@@ -10,8 +10,7 @@ email template, loads codes into it (CSV upload, or asks the ticket vendor to mi
 it is still a draft), switches it on, and then — team by team — fires "waves": every member of
 the chosen team who doesn't already hold a code from this campaign gets the next free code, an
 email, and an in-app notice in their own language. The admin watches delivery (sent/failed,
-with per-grant resend and a retry-all), and the ticket-sync job later marks which codes were
-actually used in a purchase. Every admin action lands in the audit log under the admin who
+with per-grant resend and a retry-all). Every admin action lands in the audit log under the admin who
 took it. Members see their own codes on their profile; campaign mail is always-on (no
 unsubscribe). When an account merge folds two people together, the survivor keeps one grant
 per campaign. Grants are personal data: exported for GDPR, hard-deleted on erasure.
@@ -25,11 +24,10 @@ per campaign. Grants are personal data: exported for GDPR, hard-deleted on erasu
 | Sending | SendWave (preview + confirm), Resend (one grant) |
 | Copy it owns | the campaign-code email (`CampaignsEmails`, gallery sample via `CampaignsEmailPreviews`), the localized `CampaignReceived` notice (`CampaignsResource`) |
 | Reads other assemblies render | `GetGrantsForUserAsync` (profile), `GetAllGrantsForUserAsync` (admin user detail), `GetCodeTrackingAsync` (Tickets dashboard) |
-| Writes other assemblies drive | `MarkGrantsRedeemedAsync` (ticket sync) |
 | Platform obligations | GDPR export/erasure (`IUserDataContributor`), account-merge fold (`IUserMerge`) |
 
 The CRUD/lifecycle, code-loading and sending shapes are the internal admin app; the
-cross-assembly reads, writes and platform obligations are the section's service to the rest
+cross-assembly reads and platform obligations are the section's service to the rest
 of the platform. The `Contracts/` folder carries exactly that outward surface (plus the DTOs it
 returns) and nothing of the admin app — that split is correct and worth defending.
 
@@ -39,7 +37,7 @@ The shapes imply what is already there, and nothing more:
 
 - A controller (admin routes only), a service, a repository, and a DbContext over
   `campaigns`, `campaign_codes`, `campaign_grants`.
-- A `Contracts/` folder with the public `ICampaignService` (reads) and `ICampaignWrite` (the two writes) plus the
+- A `Contracts/` folder with the public `ICampaignService` (reads) plus the
   cross-assembly DTOs; everything else `internal`.
 - One code-loading path: CSV import and vendor generation both end in the same
   "append codes after the highest `ImportOrder`, skip ones already present, audit" step.
@@ -47,8 +45,7 @@ The shapes imply what is already there, and nothing more:
   member-facing notice copy.
 - Admin pages plus a shared Create/Edit form-fields partial; view-local sorting/formatting;
   badge colours from the shared `EnumBadgeMap` registry.
-- No caching decorator (admin-only, cold), no background jobs of its own (ticket sync and
-  outbox live elsewhere and call in through the contract).
+- No caching decorator (admin-only, cold), no background jobs of its own.
 
 No structural delta remains: vendor generation now ends in the CSV import step. The rest
 of the residual weight was prose — doc and comment claims that drifted when the contracts

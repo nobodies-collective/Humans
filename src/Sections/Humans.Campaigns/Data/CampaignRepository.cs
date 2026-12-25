@@ -2,33 +2,32 @@ using Microsoft.EntityFrameworkCore;
 using Humans.Base.Enums;
 using NodaTime;
 using Humans.Base.Data;
-using Humans.Campaigns.Contracts;
 using Humans.Campaigns.Domain;
 
 namespace Humans.Campaigns.Data;
 
 internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> factory) : SectionRepository<CampaignsDbContext>(factory), ICampaignRepository
 {
-    public async Task<Campaign?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Campaigns
+    public Task<Campaign?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Campaigns
             .Include(c => c.Codes)
             .Include(c => c.Grants).ThenInclude(g => g.Code)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.Id == id, ct), ct);
 
-    public async Task<Campaign?> FindForMutationAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Campaigns
+    public Task<Campaign?> FindForMutationAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Campaigns
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == id, ct), ct);
 
-    public async Task<Campaign?> FindForMutationWithCodesAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Campaigns
+    public Task<Campaign?> FindForMutationWithCodesAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Campaigns
             .AsNoTracking()
             .Include(c => c.Codes)
             .FirstOrDefaultAsync(c => c.Id == id, ct), ct);
 
-    public async Task<List<Campaign>> GetAllAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Campaigns
+    public Task<List<Campaign>> GetAllAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Campaigns
             .Include(c => c.Codes)
             .Include(c => c.Grants)
             .AsSplitQuery()
@@ -56,8 +55,8 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
                 g.RedeemedAt))
             .ToListAsync(ct), ct);
 
-    public async Task AddCampaignAsync(Campaign campaign, CancellationToken ct = default) =>
-        await InsertAsync(campaign, ct);
+    public Task AddCampaignAsync(Campaign campaign, CancellationToken ct = default) =>
+        InsertAsync(campaign, ct);
 
     public async Task UpdateCampaignAsync(Campaign campaign, CancellationToken ct = default)
     {
@@ -86,8 +85,8 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
             .Take(limit)
             .ToListAsync(ct), ct);
 
-    public async Task<int> CountAvailableCodesAsync(Guid campaignId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampaignCodes
+    public Task<int> CountAvailableCodesAsync(Guid campaignId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.CampaignCodes
             .Where(c => c.CampaignId == campaignId
                 && !ctx.CampaignGrants.Any(g => g.CampaignCodeId == c.Id))
             .CountAsync(ct), ct);
@@ -111,9 +110,9 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
             .Where(g => g.UserId == userId)
             .ToListAsync(ct), ct);
 
-    public async Task<GrantWithSendContext?> GetGrantForResendAsync(
+    public Task<GrantWithSendContext?> GetGrantForResendAsync(
         Guid grantId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampaignGrants
+        RunAsync(ctx => ctx.CampaignGrants
             .AsNoTracking()
             .Where(g => g.Id == grantId)
             .Select(g => new GrantWithSendContext(
@@ -125,9 +124,9 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
                 g.Campaign.ReplyToAddress))
             .FirstOrDefaultAsync(ct), ct);
 
-    public async Task<Guid?> GetCampaignIdForGrantAsync(
+    public Task<Guid?> GetCampaignIdForGrantAsync(
         Guid grantId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampaignGrants
+        RunAsync(ctx => ctx.CampaignGrants
             .AsNoTracking()
             .Where(g => g.Id == grantId)
             .Select(g => (Guid?)g.CampaignId)
@@ -143,72 +142,11 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
             .Select(g => g.UserId)
             .Distinct()
             .ToListAsync(ct);
-        return list.ToHashSet();
+        return [.. list];
     }
 
-    public async Task AddGrantAsync(CampaignGrant grant, CancellationToken ct = default) =>
-        await InsertAsync(grant, ct);
-
-    public async Task<int> MarkGrantsRedeemedAsync(
-        IReadOnlyCollection<DiscountCodeRedemption> redemptions,
-        CancellationToken ct = default)
-    {
-        if (redemptions.Count == 0)
-            return 0;
-
-        var codeStrings = redemptions
-            .Where(r => !string.IsNullOrEmpty(r.Code))
-            .Select(r => r.Code)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        if (codeStrings.Count == 0)
-            return 0;
-
-        await using var ctx = await CreateDbContextAsync(ct);
-
-        // Filter by code in memory so the query stays simple and collation-independent.
-        var matchingGrants = (await ctx.CampaignGrants
-            .Include(g => g.Code)
-            .Include(g => g.Campaign)
-            .Where(g => g.Campaign.Status == CampaignStatus.Active || g.Campaign.Status == CampaignStatus.Completed)
-            .ToListAsync(ct))
-            .Where(g => codeStrings.Contains(g.Code.Code))
-            .ToList();
-
-        var redeemedCount = 0;
-        foreach (var purchases in redemptions.Where(r => !string.IsNullOrEmpty(r.Code))
-                     .GroupBy(r => r.Code, StringComparer.OrdinalIgnoreCase))
-        {
-            var grants = matchingGrants
-                .Where(g => string.Equals(g.Code.Code, purchases.Key, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            var redeemed = grants.Where(g => g.RedeemedAt != null).ToList();
-            var pending = purchases.ToList();
-            var matched = 0;
-            // Tickets sends the full snapshot. Match recorded timestamps first so an out-of-order new purchase
-            // keeps its date; the remaining redeemed count also covers corrected purchase timestamps.
-            foreach (var grant in redeemed)
-            {
-                var index = pending.FindIndex(purchase => purchase.RedeemedAt == grant.RedeemedAt);
-                if (index < 0) continue;
-                pending.RemoveAt(index);
-                matched++;
-            }
-
-            var available = grants.Where(g => g.RedeemedAt == null)
-                .OrderByDescending(g => g.Campaign.CreatedAt); // arch:db-sort-ok newest-campaign grant allocation
-            foreach (var (purchase, grant) in pending.Skip(redeemed.Count - matched).Zip(available))
-            {
-                grant.RedeemedAt = purchase.RedeemedAt;
-                redeemedCount++;
-            }
-        }
-
-        if (redeemedCount > 0)
-            await ctx.SaveChangesAsync(ct);
-
-        return redeemedCount;
-    }
+    public Task AddGrantAsync(CampaignGrant grant, CancellationToken ct = default) =>
+        InsertAsync(grant, ct);
 
     public async Task<IReadOnlyList<GrantExportRow>> GetGrantsForUserExportAsync(
         Guid userId, CancellationToken ct = default) =>

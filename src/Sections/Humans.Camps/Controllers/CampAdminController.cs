@@ -200,10 +200,10 @@ internal sealed class CampAdminController(
             .OrderBy(d => d.SortOrder).ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
         var settings = await campService.GetSettingsAsync();
-        var year = settings.PublicYear;
+        var year = settings.ActiveEvent?.Year;
         CampRoleDefinitionListRowViewModel MapRow(CampRoleDefinitionInfo d) =>
             new(d.Id, d.Name, d.Slug, d.Description, d.SlotCount, d.MinimumRequired, d.SortOrder,
-                string.IsNullOrWhiteSpace(d.Slug) ? null : campRoleService.BuildGroupKey(year, d.Slug));
+                year is null || string.IsNullOrWhiteSpace(d.Slug) ? null : campRoleService.BuildGroupKey(year.Value, d.Slug));
         var active = defs.Where(d => d.IsActive).Select(MapRow).ToList();
         var deactivated = defs.Where(d => !d.IsActive).Select(MapRow).ToList();
         return View(new CampRoleDefinitionListViewModel
@@ -246,14 +246,12 @@ internal sealed class CampAdminController(
             Event = data.Event,
             GroupEmail = data.GroupEmail,
             EventOptions = events,
-            Camps = data.Rows
+            Camps = [.. data.Rows
                 .OrderBy(r => r.CampName, StringComparer.OrdinalIgnoreCase)
                 .Select(r => new CampRoleDrillDownCampRowViewModel(
-                    r.CampName, r.CampSlug, r.Assignees
+                    r.CampName, r.CampSlug, [.. r.Assignees
                         .OrderBy(a => a.AssignedAt)
-                        .Select(a => a.UserId)
-                        .ToList()))
-                .ToList(),
+                        .Select(a => a.UserId)]))],
         };
         return View("RoleDrillDown", vm);
     }

@@ -28,18 +28,6 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
         ("/Teams/Create", "Create team"),          // AdminCreateTeam_Title
     ];
 
-    [HumansFact(Timeout = 120000)]
-    public async Task Roster_NoOldRoles_RedirectsToRoles()
-    {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-
-        var response = await Client.GetAsync("/Teams/Roster", ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.Location?.OriginalString.Should().Be("/Roles");
-    }
-
     [HumansFact(Timeout = 180000)]
     public async Task TeamsPages_Render_NoRawKeys()
     {
@@ -90,6 +78,23 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
             response.Headers.Location?.AbsolutePath.Should().Be("/Account/AccessDenied",
                 because: $"GET {url} must be denied, not sent to sign in");
         }
+    }
+
+    [HumansFact(Timeout = 120000)]
+    public async Task TeamPage_TeamsAdminOnly_NoRolesManageLink()
+    {
+        // The coordinator persona seeds dev-test-department and holds its coordinator role.
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Coordinator);
+        const string manageLink = "href=\"/Roles/Team/dev-test-department\"";
+        (await (await Client.GetAsync("/Teams/dev-test-department")).Content.ReadAsStringAsync())
+            .Should().Contain(manageLink, "Roles lets the team's coordinator manage its roles");
+
+        // TeamsAdmin manages the team, but Roles refuses /Roles/Team/{slug} to anyone not Admin, RolesAdmin or coordinator.
+        await Factory.SignInAsFullyOnboardedAsync(Client, "teams-admin");
+        var response = await Client.GetAsync("/Teams/dev-test-department");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync()).Should().NotContain(manageLink);
     }
 
     [HumansFact(Timeout = 120000)]

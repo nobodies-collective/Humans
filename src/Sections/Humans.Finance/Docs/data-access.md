@@ -12,7 +12,9 @@ Folder: `src/Sections/Humans.Finance/Services/` (namespace
 `HoldedCategoryMap`, `HoldedCreditorContacts`,
 `HoldedManagedAccounts`, `SepaPayoutFiles`, `SepaPayoutTransfers`, `StripeLedgerLinks` (`finance_stripe_ledger_links`),
 `Settings` (`finance_settings`), `PleoBookingClaims` (`finance_pleo_booking_claims`), `PleoReceiptUploads`
-(`finance_pleo_receipt_uploads`).
+(`finance_pleo_receipt_uploads`), `ManualTodoItems` (`finance_manual_todo_items`), `DailyAccountDifferences`
+(`finance_daily_account_differences`). The last two back `/Finance/ToDo` and hold no personal data, so they have no
+GDPR export contributor.
 `PaymentDetailsRepository` (`Data/PaymentDetailsRepository.cs`, implements
 `IPaymentDetailsRepository`) owns `PaymentDetails` (`finance_payment_details`) on the same context.
 
@@ -43,11 +45,21 @@ mirror through `IHoldedService` (`GetLedgerSyncedAtAsync`, `GetAccountBalancesAs
 `GetLedgerLinesAsync` for the calendar’s 472/477/4751 accounts), this section's own `IFinanceService`
 (`ListCreditorAccountsAsync`, `GetExpenseReconAsync` and `GetActualsForYearAsync`),
 `IExpenseReportService.GetReviewQueueAsync`, `IBudgetService`, `CashFlowService` and
-`IPleoService.GetWalletBalanceAsync` (the Pleo card). Injected by `FinanceController` only.
+`IPleoService.GetWalletBalanceAsync` (the Pleo card). Injected by `FinanceController`, `FinanceTodoService` and
+`FinanceSettingsTabViewComponent`.
 
 `/Finance/TaxForms` uses the same Holded contract to read lines for every mirrored account, including
 zero-net accounts. It checks each account against its mirror balance before selecting the Madrid period
 and grouping the complete entries. Counterpart accounts distinguish sales and purchases from settlements.
+
+### FinanceTodoService (Scoped, section-internal)
+
+No cache. Composes `/Finance/ToDo` from `FinanceOverviewService` (`GetCashAccountsAsync`,
+`GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync`, this section's own
+`IFinanceService.ListCreditorAccountsAsync` and Store's `IStoreAccountingRead.GetCampInvoicingAsync`; the rules are
+the pure `FinanceTodo`. Reads and writes `finance_manual_todo_items` and `finance_daily_account_differences` through
+`IFinanceRepository`, sorting what the repository returns unordered. Injected by `FinanceController` and
+`DailyDifferenceJob`.
 
 ### PleoBooking (Scoped, section-internal) · PleoBookingState, PleoBookingRunner (Singleton)
 
@@ -59,7 +71,8 @@ contact and purchase-document mirrors; refreshes the purchase mirror and 5720000
 `UploadPurchaseAttachmentAsync`, `EnsureExpenseAccountAsync` (only for its Holded id) and `PostJournalEntryAsync`. Reads
 and writes `finance_settings`, `finance_pleo_booking_claims` and `finance_pleo_receipt_uploads` through
 `IFinanceRepository`. `PleoBookingState` holds the current/last run; `PleoBookingRunner` runs `RunAsync` in its own
-scope off the request. Injected by `FinanceController` and `FinanceSettingsTabViewComponent`.
+scope off the request. Injected by `FinanceController`, `FinanceTodoService`, `PleoEntriesTool` and
+`FinanceSettingsTabViewComponent`.
 
 ### SepaBookingRunner (Singleton, section-internal)
 
@@ -110,7 +123,7 @@ too: no other section calls them. The SEPA methods,
 screens, so also not cross-section surface. `BookSepaTransferAsync` is marked
 `[ExternalWrite]` and takes no `CancellationToken`: it posts payments to Holded
 and has to finish once it has started
-([`cancellation-token-propagation`](../../../../memory/architecture/cancellation-token-propagation.md)).
+([`design-rules.md`, *Cancellation*](../../../../docs/architecture/design-rules.md#cancellation)).
 Reads go sync-then-mirror through `IHoldedService`:
 `SyncBankMovementsAsync` / `GetBankMovementsAsync` (find and match the bank line; `GET /Finance/Sepa`
 reads the mirror without syncing), `SyncAccountLedgerAsync` / `GetLedgerLinesAsync` (balance and what

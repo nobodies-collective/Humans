@@ -60,7 +60,7 @@
   <data name="Store_OpenOrder" xml:space="preserve"><value>Open</value></data>
   <data name="Store_StartOrder" xml:space="preserve"><value>Start order</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Store</value></data>
-  <data name="Store_CheckoutFailed" xml:space="preserve"><value>Could not start Stripe checkout. Please try again or contact an admin.</value></data>
+  <data name="Store_CheckoutFailed" xml:space="preserve"><value>Could not start Stripe checkout. Try again or contact an admin.</value></data>
   <data name="Store_InvoiceIssued" xml:space="preserve"><value>Invoice issued in Holded. The order is now frozen.</value></data>
   <data name="Store_InvoiceFailed" xml:space="preserve"><value>Could not issue the invoice in Holded. Check the logs and try again.</value></data>
   <data name="Store_OrderCreated" xml:space="preserve"><value>Order created.</value></data>
@@ -139,8 +139,7 @@
   <data name="Store_DepositsReturned" xml:space="preserve"><value>Deposits returned</value></data>
   <data name="Store_RefundAmount" xml:space="preserve"><value>Refund amount</value></data>
   <data name="Store_ColAction" xml:space="preserve"><value>Action</value></data>
-  <data name="Store_OrderYearUnresolved" xml:space="preserve"><value>The order year could not be resolved. Contact the store team before adding products.</value></data>
-  <data name="Store_ProductYearMismatch" xml:space="preserve"><value>This product belongs to a different year from the order.</value></data>
+  <data name="Store_ProductYearMismatch" xml:space="preserve"><value>This product belongs to a different event from the order.</value></data>
   <data name="Store_QuantityPositive" xml:space="preserve"><value>Quantity must be greater than zero.</value></data>
   <data name="Store_OrderMissing" xml:space="preserve"><value>This order no longer exists.</value></data>
   <data name="Store_OrderLinesFrozen" xml:space="preserve"><value>Lines cannot be changed on an invoiced order.</value></data>

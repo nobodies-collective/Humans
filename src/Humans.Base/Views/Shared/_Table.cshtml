@@ -101,14 +101,14 @@
     <form method="get" class="row g-2 mb-3">
         @if (Model.HasSearchBox)
         {
-            <div class="col-md-3">
+            <div class="col-auto">
                 <input type="text" name="@Model.SearchParamName" value="@Model.SearchValue"
                        class="form-control" placeholder="@Model.SearchPlaceholder" aria-label="@Model.SearchPlaceholder" />
             </div>
         }
         @foreach (var col in cols.Where(c => c.FilterKind == ColumnFilterKind.Select))
         {
-            <div class="col-md-2">
+            <div class="col-auto">
                 <select name="@col.FilterParamName" class="form-select js-auto-submit" aria-label="@Localizer["Common_FilterColumn", col.Header]">
                     <option value="">@Localizer["Common_All"]</option>
                     @foreach (var opt in col.FilterOptions)
@@ -120,7 +120,7 @@
         }
         @foreach (var col in cols.Where(c => c.FilterKind == ColumnFilterKind.Text))
         {
-            <div class="col-md-2">
+            <div class="col-auto">
                 <input type="text" name="@col.FilterParamName" value="@col.FilterValue"
                        class="form-control" placeholder="@col.Header" aria-label="@Localizer["Common_FilterColumn", col.Header]" />
             </div>
@@ -147,7 +147,7 @@
 <div class="table-component">
     @if (Model.Mode == TableMode.Client && Model.HasSearchBox)
     {
-        <input type="search" class="form-control form-control-sm mb-2" style="max-width: 20rem;"
+        <input type="search" class="form-control form-control-sm mb-2 mw-280"
                placeholder="@Model.SearchPlaceholder" aria-label="@Model.SearchPlaceholder" data-table-search />
     }
     <div class="table-responsive">
@@ -232,9 +232,14 @@
                         if (rowIndex == 0 || !string.Equals(groupKey, lastGroupKey, StringComparison.Ordinal))
                         {
                             lastGroupKey = groupKey;
-                            <tr class="table-light" role="@Role("row")" data-table-group>
+                            <tr class="@Model.GroupHeadingCss(row)" role="@Role("row")" data-table-group>
                                 <th scope="rowgroup" colspan="@colspan" role="@Role("rowheader")">@Model.GroupHeading(row)</th>
                             </tr>
+                        }
+                        if (Model.HeadingOnly(row))
+                        {
+                            rowIndex++;
+                            continue;
                         }
                     }
                     var detail = Model.Detail(row);

@@ -190,7 +190,7 @@ The 2026 records synced in from TicketTailor. Kept as history; nothing new is bu
 
 ## Tasks
 
-> From the 2026-11-22 Tasks design. Code uses these words; screen wording stays within `memory/product/humans-terminology.md`.
+> From the 2026-11-22 Tasks design. Code uses these words; screen wording stays within `CONTEXT.md`, *Words people see*.
 
 **Task**:
 A piece of work with an end. In code the type is `TaskItem`, because `Task` is taken by .NET.
@@ -228,6 +228,25 @@ Shown automatically when a task this one depends on is not finished.
 
 **Manager** (of a task):
 Anyone who holds `Tasks.Manage` for the task's team. Not Teams' sub-team manager.
+
+## Words people see
+
+**Humans**:
+What public-facing text calls the people here, in every language. Admin screens may say "users" for the users table.
+_Avoid_: members, volunteers (in member-facing copy)
+
+**Membership tier**:
+Volunteer, Colaborador or Asociado: a commitment, not a rank.
+_Avoid_: tier status, standing, level, upgrade
+
+**Elsewhere**:
+The current event's name.
+_Avoid_: Nowhere, Nowhere Festival (never in anything a person reads)
+
+**Where to get help**:
+The help button first, then a coordinator or Discord. humans@nobodies.team is third-level support and the last resort, never a general contact.
+
+Member copy does not mention Google-provided avatars (unused) or the Consent Admin review (it gates nothing for the member).
 
 ## Flagged ambiguities
 

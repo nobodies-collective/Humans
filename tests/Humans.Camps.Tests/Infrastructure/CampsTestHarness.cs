@@ -54,6 +54,17 @@ public abstract class CampsTestHarness : IDisposable
         _campsDb = _dbs.Add<CampsDbContext>(o => new(o));
         Clock = new FakeClock(now ?? Instant.FromUtc(2026, 3, 1, 12, 0));
         SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        // Camp.Manage as the permission engine answers it: Admin and Camps Admin on every camp, a lead on their camp.
+        Permissions.HasAsync(CampsPermissions.Manage, Arg.Any<Humans.Base.Authorization.Owner>(), Arg.Any<CancellationToken>())
+            .Returns(async call => Caller.UserId is { } id
+                && (await SystemRoles.IsUserAdminAsync(id)
+                    || await SystemRoles.HasActiveRoleAsync(id, CampsRoles.CampsAdmin)
+                    || (await CampReads.GetCampByIdAsync(call.Arg<Humans.Base.Authorization.Owner>().Id))?.IsLead(id) == true));
+        // Season-scoped writes find the season's camp before asking for Camp.Manage on it.
+        CampReads.GetCampSeasonByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(async call => await new CampRepository(CampsDbFactory).GetSeasonByIdAsync(call.Arg<Guid>()) is { } season
+                ? CampService.CreateCampSeasonInfo(season, BurnFixtures.Burn(id: season.EventSettingsId))
+                : null);
     }
 
     /// <summary>
@@ -103,7 +114,7 @@ public abstract class CampsTestHarness : IDisposable
             Id = userId,
             UserName = $"test-{userId}@test.com",
             Email = $"test-{userId}@test.com",
-            PreferredLanguage = "en"
+            PreferredLanguage = "en",
         };
         LegacyDisplayNameProperty.SetValue(user, displayName);
         Db.Users.Add(user);

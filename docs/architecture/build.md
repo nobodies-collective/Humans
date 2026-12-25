@@ -62,7 +62,7 @@ Publishing a GitHub release on a `v*` tag starts it. It proves the tagged commit
 | `e2e.yml` | daily | Playwright against QA |
 | `localization.yml` | twice a month | hard-coded string report |
 | `test-fork.yml` | on request | unit tests for one reviewed commit of a fork pull request |
-| `prox-worker.yml` | with PR and Deploy QA | the same unit tests on the fast runner; the hosted job is the fallback |
+| `prox-worker.yml` | with PR and Deploy QA | the same unit tests on the fast runner; the hosted job is the fallback. A busy runner is never queued for: the worker skips itself and the hosted job starts at once |
 | `claude-review.yml`, `pr-labels.yml`, `merge-conflicts.yml`, `surface-report*.yml`, `board-tidy.yml` | pull request events and schedules | review, labels and reports; none of them builds or deploys |
 
 ## Invariants
@@ -136,17 +136,19 @@ gh api repos/{owner}/{repo}/actions/runners --jq '.runners[] | "\(.name) \(.stat
 
 **What is in production.** `curl -s https://humans.nobodies.team/api/version` gives the commit production's image was built from. `git log --oneline <commit>..origin/main` is what QA has and production does not, plus any released commits after it that changed no image input.
 
-**Release.** Use the `/release` skill. It needs an explicit go from an [authorized decision-maker](../../memory/process/authorized-decision-makers.md). By hand: `gh release create <v-tag> --target <commit on main> --generate-notes`, then approve the `production` deployment on the run.
+**Release.** Use the `/release` skill. An [authorized decision-maker](../../memory/process/authorized-decision-makers.md) running it is the go. By hand: `gh release create <v-tag> --target <commit on main> --generate-notes`, then approve the `production` deployment on the run.
 
 **Roll back.** `gh workflow run deploy-prod.yml -f ref=<earlier tag or commit> -f allow_rollback=true`. The earlier commit must still have its attested image. A rollback does not undo a migration.
 
-**Integration tests on a branch.** `gh workflow run integration.yml --ref <branch>`.
+**Build inputs.** The Docker context has no `.git`: never `COPY .git`. The commit arrives as the `SOURCE_COMMIT` build arg, and the `SourceRevisionId` target in `Directory.Build.props` must keep its condition so that value wins. Never stamp a version, tag or timestamp into generated compile inputs: a design-time build (`dotnet format`, an IDE) lacks it, and the next build then recompiles everything. Builds keep only the host's Magick.NET natives in `bin/`; pass `-p:KeepAllRuntimeAssets=true` for a `bin/` that runs on another OS.
+
+**Integration tests on a branch.** `gh workflow run integration.yml --ref <branch>`. Locally the suite is opt-in: with Docker running, `HUMANS_INTEGRATION_TESTS=1 dotnet test tests/Humans.Integration.Tests -v quiet --filter "FullyQualifiedName~<TestClass>"`. Without the variable `dotnet test Humans.slnx` builds it and runs nothing. A red run you started, or on a `main` your merge was part of, is yours: fix the code or the test, never skip or weaken it. Seed through the owning section's seeding interfaces, never its `DbContext`, because sections cache their data. A test one section can run alone belongs in that section's test project.
 
 **A fork pull request.** Leave the fork's own workflow runs unapproved: approving them lets the contributor's workflow file choose what runs. Review the diff, workflow and build files included, then run `gh workflow run test-fork.yml -f fork_pr=<number> -f fork_sha=<full reviewed commit>` from `main`. To land it or give it a preview, push that exact commit to a branch in this repository and open a pull request from it; that branch runs trusted automation, so this is the approval that counts.
 
 **Rebuild or remove a preview.** `gh workflow run pr-preview.yml -f pr_number=<number>` reconciles one pull request from its current state. With no number it sweeps every preview without an eligible pull request.
 
-**Changing the workflows.** PR and PR Preview, and Surface Report and Post Surface Report, find each other by display name; `prox-build.py` reads Unit Tests step names. The comments at the top of each file say which names are load-bearing.
+**Changing the workflows.** Judge a change by clock time from merge to production. Work beside the deploy costs nothing; work the deploy waits on is probably a no. A new check or gate is Peter's call. PR and PR Preview, and Surface Report and Post Surface Report, find each other by display name; `prox-build.py` reads Unit Tests step names. The comments at the top of each file say which names are load-bearing.
 
 ## History
 

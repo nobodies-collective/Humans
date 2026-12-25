@@ -29,7 +29,6 @@ public sealed class GovernanceIndexServiceTests
     private readonly IApplicationRepository _tierApplications = Substitute.For<IApplicationRepository>();
     private readonly ILegalDocumentService _legalDocuments = Substitute.For<ILegalDocumentService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
-    private readonly IAssemblyVoteService _votes = Substitute.For<IAssemblyVoteService>();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly HashSet<Guid> _inactive = [];
     private readonly GovernanceBodyRepository _bodies = new(new TestDbContextFactory<GovernanceDbContext>(
@@ -47,7 +46,7 @@ public sealed class GovernanceIndexServiceTests
                 .ToDictionary(id => id, id => UserInfo.Create(
                     new User { Id = id, BurnerName = "Member", CreatedAt = clock.GetCurrentInstant() },
                     [], [], _inactive.Contains(id) ? null : UserFixtures.Profile()))));
-        return new GovernanceIndexService(_applications, _legalDocuments, _votes, _roles, _users, BodyLinks(),
+        return new GovernanceIndexService(_applications, _legalDocuments, _roles, _users, BodyLinks(),
             new GovernanceBodyRosters(_tierApplications, _roles, clock));
     }
 
@@ -57,7 +56,7 @@ public sealed class GovernanceIndexServiceTests
             Body = body,
             GoogleGroupPrefix = prefix,
             Files = [new GovernanceBodyFile { Id = Guid.NewGuid(), Body = body, GoogleId = "f", Name = "Folder",
-                ResourceType = GoogleResourceType.DriveFolder, PermissionLevel = DrivePermissionLevel.Viewer }],
+                ResourceType = GoogleResourceType.DriveFolder, PermissionLevel = DrivePermissionLevel.Viewer, }],
         });
 
     [HumansTheory]
@@ -85,7 +84,7 @@ public sealed class GovernanceIndexServiceTests
     }
 
     [HumansFact]
-    public async Task A_member_who_is_not_Board_or_Admin_cannot_change_a_bodys_links()
+    public async Task BodyLinks_NonBoardNonAdmin_CannotChange()
     {
         var viewer = Guid.NewGuid();
         _users.GetUserInfoAsync(viewer, Arg.Any<CancellationToken>())
@@ -105,7 +104,7 @@ public sealed class GovernanceIndexServiceTests
     }
 
     [HumansFact]
-    public async Task A_board_member_is_a_member_since_the_earlier_of_their_seat_and_approval()
+    public async Task BoardMemberSince_IsEarlierOfSeatOrApproval()
     {
         var viewer = Guid.NewGuid();
         var approved = Instant.FromUtc(2026, 9, 12, 0, 0);
@@ -127,7 +126,7 @@ public sealed class GovernanceIndexServiceTests
     }
 
     [HumansFact]
-    public async Task Rosters_leave_out_inactive_accounts_and_your_access_lists_only_your_bodies()
+    public async Task Rosters_OmitInactiveAccounts_ScopedToYourBodies()
     {
         var viewer = Guid.NewGuid();
         var gone = Guid.NewGuid();
@@ -162,40 +161,6 @@ public sealed class GovernanceIndexServiceTests
         data.ColaboradorCount.Should().Be(1);
         data.AsociadoCount.Should().Be(2);
         data.IsApprovedColaborador.Should().BeTrue();
-    }
-
-    private static AssemblyVoteListItem Vote(AssemblyVoteStatus status, int closesOnDay) =>
-        new(Guid.NewGuid(), $"{status} {closesOnDay}", status,
-            Instant.FromUtc(2026, 11, closesOnDay, 12, 0), IsOnRoster: true, HasBallot: false,
-            new AssemblyVoteParticipation(0, 0, 0, 0, 0, 0, null));
-
-    [HumansFact]
-    public async Task GetIndexDataAsync_lists_only_open_votes()
-    {
-        var userId = Guid.NewGuid();
-        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
-        var later = Vote(AssemblyVoteStatus.Open, 20);
-        var sooner = Vote(AssemblyVoteStatus.Open, 10);
-        _votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([later, Vote(AssemblyVoteStatus.Closed, 1), sooner, Vote(AssemblyVoteStatus.Cancelled, 5)]);
-
-        var data = await CreateService().GetIndexDataAsync(userId);
-
-        data.OpenVotes.Should().BeEquivalentTo([later, sooner]);
-    }
-
-    [HumansFact]
-    public async Task GetIndexDataAsync_AssemblyVote_IsLeftOut()
-    {
-        var userId = Guid.NewGuid();
-        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
-        var standalone = Vote(AssemblyVoteStatus.Open, 10);
-        _votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([standalone, Vote(AssemblyVoteStatus.Open, 11) with { GeneralAssemblyId = Guid.NewGuid() }]);
-
-        var data = await CreateService().GetIndexDataAsync(userId);
-
-        data.OpenVotes.Should().Equal(standalone);
     }
 
     [HumansTheory]
@@ -234,7 +199,7 @@ public sealed class GovernanceIndexServiceTests
     }
 
     [HumansFact]
-    public async Task GetIndexDataAsync_leaves_the_term_expiry_null_when_none_is_stored()
+    public async Task GetIndexDataAsync_NoStoredExpiry_LeavesTermExpiryNull()
     {
         var userId = Guid.NewGuid();
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
@@ -266,7 +231,7 @@ public sealed class GovernanceIndexServiceTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
-                }
+                },
             },
         };
 }

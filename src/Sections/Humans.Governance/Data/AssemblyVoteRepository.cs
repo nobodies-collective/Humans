@@ -20,8 +20,8 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .Include(v => v.Options)
             .ToListAsync(ct), ct);
 
-    public async Task AddAsync(AssemblyVote vote, CancellationToken ct = default) =>
-        await InsertAsync(vote, ct);
+    public Task AddAsync(AssemblyVote vote, CancellationToken ct = default) =>
+        InsertAsync(vote, ct);
 
     public async Task<bool> UpdateAsync(
         AssemblyVote vote,
@@ -129,14 +129,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .Where(v => v.Status == AssemblyVoteStatus.Open && v.ClosesAt <= now)
             .ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyList<AssemblyVote>> GetOpenVotesClosingBetweenAsync(
-        Instant from, Instant to, CancellationToken ct = default) =>
-        await WithContextAsync(async ctx => await ctx.AssemblyVotes
-            .AsNoTracking()
-            .Include(v => v.Options)
-            .Where(v => v.Status == AssemblyVoteStatus.Open && v.ClosesAt > from && v.ClosesAt <= to)
-            .ToListAsync(ct), ct);
-
     public async Task<bool> OpenWithRosterAsync(
         AssemblyVote vote, IReadOnlyList<AssemblyVoteRoster> roster, CancellationToken ct = default)
     {
@@ -206,15 +198,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<AssemblyVoteRoster>> GetRosterNeedingReminderAsync(
-        Guid voteId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.AssemblyVoteRosterEntries
-            .AsNoTracking()
-            .Where(r => r.VoteId == voteId
-                && r.ReminderSentAt == null
-                && !ctx.AssemblyBallots.Any(b => b.RosterId == r.Id))
-            .ToListAsync(ct), ct);
-
     /// <summary>
     /// Writes a member's ballot and its history row. Returns null when the vote is no longer
     /// accepting ballots.
@@ -255,7 +238,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
                 Ranking = ranking,
                 Revision = 1,
                 CastAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             };
             ctx.AssemblyBallots.Add(ballot);
         }
@@ -274,7 +257,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             Revision = ballot.Revision,
             Choice = choice,
             Ranking = ranking,
-            RecordedAt = now
+            RecordedAt = now,
         });
 
         await ctx.SaveChangesAsync(ct);
@@ -295,6 +278,38 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .AsNoTracking()
             .Where(b => b.VoteId == voteId)
             .ToListAsync(ct), ct);
+
+    public async Task DeleteBallotHistoryAsync(Guid voteId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        ctx.AssemblyBallotHistories.RemoveRange(await ctx.AssemblyBallotHistories
+            .Where(h => h.Ballot.VoteId == voteId)
+            .ToListAsync(ct));
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<int> ShredBallotsAsync(Guid voteId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var ballots = await ctx.AssemblyBallots
+            .Include(b => b.History)
+            .Where(b => b.VoteId == voteId)
+            .ToListAsync(ct);
+
+        var emptied = 0;
+        foreach (var ballot in ballots)
+        {
+            ctx.AssemblyBallotHistories.RemoveRange(ballot.History);
+            if (ballot.Choice is null && ballot.Ranking is null) continue;
+
+            ballot.Choice = null;
+            ballot.Ranking = null;
+            emptied++;
+        }
+
+        await ctx.SaveChangesAsync(ct);
+        return emptied;
+    }
 
     /// <summary>
     /// Aggregates over roster and ballot metadata only — <c>Choice</c>/<c>Ranking</c> never
@@ -461,7 +476,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
 
         // Actor columns move, or the acta and peek list name a tombstone. A new actor column
         // joins both the predicate and the loop; a test
-        // (ReassignAsync_MovesEachActorColumn_WhenItIsTheOnlyOneOnTheVote) catches them drifting.
+        // (ReassignAsync_MovesEachActorColumn_WhenSoleActorOnVote) catches them drifting.
         var acted = await ctx.AssemblyVotes
             .Where(v => v.CreatedByUserId == sourceUserId
                 || v.ClosedByUserId == sourceUserId
@@ -491,8 +506,8 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .AsNoTracking()
             .ToListAsync(ct), ct);
 
-    public async Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default) =>
-        await InsertAsync(assembly, ct);
+    public Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default) =>
+        InsertAsync(assembly, ct);
 
     public async Task<bool> UpdateAssemblyAsync(
         GeneralAssembly assembly, LocalDate assemblyDate, Instant itemClosesAt, CancellationToken ct = default)
@@ -528,8 +543,8 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         return true;
     }
 
-    private async Task<T> WithContextAsync<T>(
+    private Task<T> WithContextAsync<T>(
         Func<GovernanceDbContext, Task<T>> action,
         CancellationToken ct) =>
-        await RunAsync(ctx => action(ctx), ct);
+        RunAsync(ctx => action(ctx), ct);
 }

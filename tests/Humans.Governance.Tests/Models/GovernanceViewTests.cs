@@ -34,7 +34,7 @@ public sealed class GovernanceViewTests
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(false, true)]
     [Xunit.InlineData(false, false)]
-    public async Task TermStatus_KeepsExpiryWarningButOnlyOffersRenewalWithoutAPendingApplication(bool expired, bool pending)
+    public async Task TermStatus_OffersRenewalOnlyWithoutPendingApplication(bool expired, bool pending)
     {
         using var culture = new CultureScope("en");
         var model = new MemberTermStatusViewModel(MembershipTier.Colaborador,
@@ -110,13 +110,13 @@ public sealed class GovernanceViewTests
             new AssemblyElections(election, null));
         results = results with
         {
-            Vote = results.Vote with { Options = [new("ana", "Ana", 0, member), new("ben", "Ben", 1)] }
+            Vote = results.Vote with { Options = [new("ana", "Ana", 0, member), new("ben", "Ben", 1)] },
         };
 
         var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, users);
 
         html.Should().Contain(Text("Governance_Votes_CandidatesHeading"))
-            .And.MatchRegex(@"badge bg-success"">Ana</span>\s*<span>Sparkle Fox</span>");
+            .And.MatchRegex(@"badge [^""]*"">Ana</span>\s*<span>Sparkle Fox</span>");
     }
 
     [HumansFact]

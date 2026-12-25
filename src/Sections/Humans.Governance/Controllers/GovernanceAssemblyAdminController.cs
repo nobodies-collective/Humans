@@ -49,7 +49,7 @@ internal sealed class GovernanceAssemblyAdminController(
     public IActionResult Create() => View(EditView, new GeneralAssemblyFormViewModel
     {
         // Today at 19:00, so the picker opens on a real date instead of year 1.
-        StartsAt = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date.At(new LocalTime(19, 0))
+        StartsAt = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date.At(new LocalTime(19, 0)),
     });
 
     [HttpPost("Create")]
@@ -265,6 +265,26 @@ internal sealed class GovernanceAssemblyAdminController(
         return RedirectToAction(nameof(Edit), new { assemblyId });
     }
 
+    [HttpPost("{assemblyId:guid}/ShredBallots")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ShredBallots(Guid assemblyId)
+    {
+        var (result, shredded) = await voteService.ShredBallotsAsync(assemblyId);
+        switch (result)
+        {
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess($"Shredded the choices of {shredded} ballot(s). Who voted and the results are kept.");
+                break;
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            default:
+                SetError("Ballots can only be shredded 41 days after the assembly's last item closed.");
+                break;
+        }
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
     /// <summary>TEMPORARY (December 2026 test GA): fixes the seat count of an open election.</summary>
     [HttpPost("{assemblyId:guid}/Items/{voteId:guid}/Seats")]
     [ValidateAntiForgeryToken]
@@ -316,6 +336,7 @@ internal sealed class GovernanceAssemblyAdminController(
         if (model.AssemblyId is { } id)
         {
             model.Agenda = await voteService.GetAgendaAsync(id, viewerIsBoardOrAdmin: true);
+            model.Shred = await voteService.GetBallotShredAsync(id);
             model.Participation = (await voteService.GetAllForAdminAsync())
                 .Where(v => v.GeneralAssemblyId == id)
                 .ToDictionary(v => v.Id, v => v.Participation);

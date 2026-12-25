@@ -1,5 +1,6 @@
 // Shows official zones and camps always; containers and camp limits are togglable.
 
+import * as maplibregl from '/lib/maplibre-gl/6.22.0/maplibre-gl.mjs';
 import { CONFIG } from './config.js';
 import { parseCampFeature } from './shared/camp-geometry.js';
 import { loadContainers } from './container-map/api.js';
@@ -69,7 +70,7 @@ async function init() {
 
     wireToggle('toggle-camp-limits', LAYER_GROUPS.campLimits, map);
 
-    const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    const css = v => getComputedStyle(document.getElementById('map-page')).getPropertyValue(v).trim();
     const containerColor = css('--container-fill') || '#8b7355';
 
     const containersResp = await loadContainers(CONFIG.EVENT_ID);

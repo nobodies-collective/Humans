@@ -62,9 +62,9 @@ public class ServiceIssueInvoiceTests
 
     public ServiceIssueInvoiceTests()
     {
-        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        var storeBurn = StoreTestEvents.Active;
         _shifts.GetActiveEventSettings().Returns(storeBurn);
-        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn, StoreTestEvents.LastYear]);
         _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
         _holdedService.IsConfigured.Returns(true);
@@ -108,7 +108,7 @@ public class ServiceIssueInvoiceTests
     private Product IceProduct(decimal unitPrice = 5m, decimal vat = 21m, decimal? deposit = null, int? account = IceAccountNum) => new()
     {
         Id = _productId,
-        Year = 2026,
+        EventSettingsId = StoreTestEvents.Active.Id,
         Name = "Ice",
         UnitPriceEur = unitPrice,
         VatRatePercent = vat,
@@ -126,7 +126,7 @@ public class ServiceIssueInvoiceTests
         {
             Id = id,
             CampSeasonId = Guid.NewGuid(),
-            Year = 2026,
+            EventSettingsId = StoreTestEvents.Active.Id,
             State = OrderState.Open,
             CounterpartyName = identified ? "Camp Frío SL" : null,
             CounterpartyVatId = identified ? "B12345678" : null,
@@ -170,7 +170,7 @@ public class ServiceIssueInvoiceTests
             });
         }
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
-        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == product.Year), Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.EventSettingsId == product.EventSettingsId), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { product });
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { product });
@@ -209,14 +209,15 @@ public class ServiceIssueInvoiceTests
     }
 
     [HumansTheory]
-    [InlineData(2026)]
-    [InlineData(2025)]
-    public async Task Issue_Success_FreezesOrder(int year)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Issue_Success_FreezesOrder(bool lastYear)
     {
         var order = CampOrder();
-        order.Year = year;
+        var evt = lastYear ? StoreTestEvents.LastYear : StoreTestEvents.Active;
+        order.EventSettingsId = evt.Id;
         var product = IceProduct();
-        product.Year = year;
+        product.EventSettingsId = evt.Id;
         Arrange(order, product);
         Invoice? savedInvoice = null;
         Order? savedOrder = null;
@@ -592,12 +593,12 @@ public class ServiceIssueInvoiceTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test"))
+            [new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test")),
         };
         var controller = new StoreController(_orders, _catalog, _service, _camps, authorization, users, logger, localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         order.State = OrderState.InvoiceIssued;
 
@@ -617,34 +618,31 @@ public class ServiceIssueInvoiceTests
         await _repo.DidNotReceive().SaveIssuedInvoiceAsync(Arg.Any<Invoice>(), Arg.Any<Order>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [InlineData("lookup")]
-    [InlineData("chart")]
-    [InlineData("issue")]
-    [InlineData("save")]
-    public async Task Issue_DependencyInvalidOperation_Propagates(string stage)
+    [HumansFact]
+    public Task Issue_LookupInvalidOperation_Propagates() => AssertFaultPropagatesAsync(failure =>
+        _holded.FindSalesDocumentsByTagAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<IReadOnlyList<(HoldedSalesDocumentKind, HoldedSalesDocumentDto)>>(failure)));
+
+    [HumansFact]
+    public Task Issue_ChartSyncInvalidOperation_Propagates() => AssertFaultPropagatesAsync(failure =>
+        _holdedService.SyncChartAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(failure)));
+
+    [HumansFact]
+    public Task Issue_DocumentInvalidOperation_Propagates() => AssertFaultPropagatesAsync(failure =>
+        _holded.IssueSalesDocumentAsync(Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<HoldedSalesDocumentDto>(failure)));
+
+    [HumansFact]
+    public Task Issue_SaveInvalidOperation_Propagates() => AssertFaultPropagatesAsync(failure =>
+        _repo.SaveIssuedInvoiceAsync(Arg.Any<Invoice>(), Arg.Any<Order>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(failure)));
+
+    private async Task AssertFaultPropagatesAsync(Action<InvalidOperationException> arrangeFault)
     {
         var order = CampOrder();
         Arrange(order, IceProduct());
         var failure = new InvalidOperationException("Private Holded diagnostic");
-        switch (stage)
-        {
-            case "lookup":
-                _holded.FindSalesDocumentsByTagAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-                    .Returns(Task.FromException<IReadOnlyList<(HoldedSalesDocumentKind, HoldedSalesDocumentDto)>>(failure));
-                break;
-            case "chart":
-                _holdedService.SyncChartAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
-                break;
-            case "issue":
-                _holded.IssueSalesDocumentAsync(Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
-                    .Returns(Task.FromException<HoldedSalesDocumentDto>(failure));
-                break;
-            case "save":
-                _repo.SaveIssuedInvoiceAsync(Arg.Any<Invoice>(), Arg.Any<Order>(), Arg.Any<CancellationToken>())
-                    .Returns(Task.FromException(failure));
-                break;
-        }
+        arrangeFault(failure);
         Func<Task> action = async () => await _service.As(Caller, _actor).IssueInvoiceAsync(order.Id);
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
     }

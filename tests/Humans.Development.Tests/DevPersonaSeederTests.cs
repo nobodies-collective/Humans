@@ -50,7 +50,7 @@ public class DevPersonaSeederTests
     public DevPersonaSeederTests()
     {
         _provisioning.CreateAccountAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Instant>(), Arg.Any<Instant?>())
-            .Returns(Array.Empty<string>());
+            .Returns([]);
         _userEmails.AddVerifiedEmailAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(Guid.NewGuid(), true, false));
         _profileEditor.SaveProfileAsync(Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>())
@@ -248,7 +248,7 @@ public class DevPersonaSeederTests
         // Parallel testers must never share one guest account.
         var created = new List<Guid>();
         _provisioning.CreateAccountAsync(Arg.Do<Guid>(created.Add), Arg.Any<string>(), Arg.Any<Instant>(), Arg.Any<Instant?>())
-            .Returns(Array.Empty<string>());
+            .Returns([]);
         var sut = BuildSut();
 
         var first = await sut.EnsureFreshGuestAsync("Guest (No Profile)");
@@ -279,6 +279,15 @@ public class DevPersonaSeederTests
         Guid.NewGuid(), slug, null, slug, IsActive: true, IsSystemTeam: false, SystemTeamType.None, RequiresApproval: true,
         IsPublicPage: true, IsHidden: false, IsPromotedToDirectory: false, CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
         Members: []);
+
+    [HumansFact]
+    public async Task GetUsersForChooserAsync_ManyUsers_ReturnsEveryone()
+    {
+        var everyone = Enumerable.Range(0, 150).Select(_ => NamedUserInfo(Guid.NewGuid(), UserState.Active)).ToList();
+        _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(everyone);
+
+        (await BuildSut().GetUsersForChooserAsync()).Should().HaveCount(150);
+    }
 
     [HumansFact]
     public async Task ResetLegalNamesAsync_KeepsBurnerName()

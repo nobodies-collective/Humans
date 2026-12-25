@@ -1,6 +1,9 @@
+using Humans.Base.Demo;
+using Humans.Consent.Services.Demo;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Models.Tables;
+using Humans.Consent.Models;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
@@ -25,8 +28,6 @@ using Humans.Users.Contracts;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Consent.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Consent;
 
@@ -54,8 +55,7 @@ public sealed class Section :
     [
         new(ConsentRoles.ConsentAdmin, "Consent Admin",
             "Guardians of trust and safety. They review every new human's consent journey, ensuring our community standards are understood and upheld from day one.",
-            "fa-solid fa-shield-heart",
-            FormerNames: ["ConsentCoordinator"]),
+            "fa-solid fa-shield-heart"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -65,6 +65,22 @@ public sealed class Section :
             [ConsentCheckStatus.Pending] = "bg-warning text-dark",
             [ConsentCheckStatus.Cleared] = "bg-success",
             [ConsentCheckStatus.Flagged] = "bg-danger",
+
+            [NameConcern.HoldList] = "bg-warning text-dark",
+            [NameConcern.Fictional] = "bg-warning text-dark",
+            [NameConcern.NotAName] = "bg-warning text-dark",
+            [NameConcern.Unlikely] = "bg-warning text-dark",
+
+            [MemberConsentFlag.Consented] = "bg-success",
+            [MemberConsentFlag.ActionRequired] = "bg-warning text-dark",
+            [SigningProgress.Complete] = "bg-success",
+            [SigningProgress.Pending] = "bg-warning text-dark",
+            [SigningProgress.Incomplete] = "bg-secondary",
+            [LegalDocumentFlag.Required] = "bg-warning text-dark",
+            [LegalDocumentFlag.Optional] = "bg-secondary",
+            [LegalDocumentFlag.ReConsent] = "bg-warning text-dark",
+            [LegalDocumentFlag.Active] = "bg-success",
+            [LegalDocumentFlag.Archived] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, ConsentAuditActions>();
@@ -84,6 +100,7 @@ public sealed class Section :
             (LegalDocumentSyncService)sp.GetRequiredKeyedService<ILegalDocumentSyncManagement>(
                 CachingLegalDocumentSyncService.InnerServiceKey));
         services.AddSingleton<CachingLegalDocumentSyncService>();
+        services.AddDemoStory<ConsentDemoStory>(configuration);
         services.AddSingleton<ILegalDocumentSyncManagement>(sp =>
             sp.GetRequiredService<CachingLegalDocumentSyncService>());
         services.AddSingleton<ICacheStats>(sp =>
@@ -124,6 +141,10 @@ public sealed class Section :
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<ConsentReviewService>());
         services.AddScoped<IConsentReviewQueueService, ConsentReviewQueueService>();
 
+        services.AddSingleton<IHoldNameRepository, HoldNameRepository>();
+        services.AddScoped<HoldListService>();
+        services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<HoldListService>());
+
         services.AddSingleton<IConsentReminderRepository, ConsentReminderRepository>();
         services.AddScoped<ConsentReminderService>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<ConsentReminderService>());
@@ -161,7 +182,7 @@ public sealed class Section :
                 Of("Clear consent checks", ("ConsentAdmin", Allowed), ("Board", Allowed)),
                 Of("Flag / reject signup", ("ConsentAdmin", Allowed), ("Board", Allowed)),
                 Of("Board voting", ("ConsentAdmin", Denied), ("Board", Allowed)),
-            ]
+            ],
         },
         new()
         {
@@ -172,8 +193,8 @@ public sealed class Section :
             Features =
             [
                 Of("Legal documents", ("Board", Allowed), ("Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -181,8 +202,9 @@ public sealed class Section :
         AdminGroup([
             AdminLink<ConsentReviewQueueController>("Review queue", nameof(ConsentReviewQueueController.Index), "fa-solid fa-clipboard-check", PolicyNames.ReviewQueueAccess,
                 pillCount: ReviewQueuePillCountAsync),
-            AdminLink<AdminLegalDocumentsController>("Legal documents", nameof(AdminLegalDocumentsController.LegalDocuments), "fa-solid fa-scale-balanced", PolicyNames.BoardOrAdmin)
-        ])
+            AdminLink<AdminLegalDocumentsController>("Legal documents", nameof(AdminLegalDocumentsController.LegalDocuments), "fa-solid fa-scale-balanced", PolicyNames.BoardOrAdmin),
+            AdminLink<HoldListController>("Hold list", nameof(HoldListController.Index), "fa-solid fa-user-secret", PolicyNames.AdminOnly),
+        ]),
     ];
 
     private static async ValueTask<int?> ReviewQueuePillCountAsync(IServiceProvider sp)

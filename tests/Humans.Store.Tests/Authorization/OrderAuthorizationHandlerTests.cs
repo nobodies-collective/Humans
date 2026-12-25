@@ -44,9 +44,9 @@ public class OrderAuthorizationHandlerTests
 
     public OrderAuthorizationHandlerTests()
     {
-        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        var storeBurn = StoreTestEvents.Active;
         _shifts.GetActiveEventSettings().Returns(storeBurn);
-        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn, StoreTestEvents.LastYear]);
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _handler = new OrderAuthorizationHandler(new StoreCaller(Caller, _users, _roles, _campService, _permissions, _shifts, _clock));
@@ -71,7 +71,7 @@ public class OrderAuthorizationHandlerTests
         var ownerId = accountExists && survivorOwns ? survivorId : cookieId;
         if (teamOrder)
         {
-            _permissions.HasAsync(StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, order.TeamId!.Value),
+            _permissions.HasAsync(StorePermissions.Manage, new Owner(TeamOwner.Kind, order.TeamId!.Value),
                 Arg.Any<CancellationToken>()).Returns(survivorOwns);
         }
         else
@@ -79,7 +79,6 @@ public class OrderAuthorizationHandlerTests
             var camp = MakeCampInfo(Guid.NewGuid(), order.CampSeasonId!.Value, ownerId);
             _campService.GetCampSeasonByIdAsync(order.CampSeasonId.Value, Arg.Any<CancellationToken>())
                 .Returns(camp.Seasons[0]);
-            _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([camp]);
         }
         var context = new AuthorizationHandlerContext(
             [OrderOperationRequirement.AddLine], Principal(role: null, cookieId), order);
@@ -99,16 +98,15 @@ public class OrderAuthorizationHandlerTests
         var order = MakeOrder(team: false);
         var target = MakeCampInfo(campId, order.CampSeasonId!.Value, leadsTargetSeason ? userId : Guid.NewGuid())
             .Seasons[0] with
-        { EventSettingsId = Guid.NewGuid() };
+        { EventSettingsId = Guid.NewGuid(), };
         var other = MakeCampInfo(campId, Guid.NewGuid(), userId).Seasons[0] with { EventSettingsId = Guid.NewGuid() };
         var camp = MakeCampInfo(campId, target.Id, userId) with { Seasons = [target, other] };
         _campService.GetCampSeasonByIdAsync(target.Id, Arg.Any<CancellationToken>()).Returns(target);
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([camp]);
         var resources = new (object Resource, OrderOperationRequirement[] Operations)[]
         {
             (order, [OrderOperationRequirement.View, OrderOperationRequirement.Pay, OrderOperationRequirement.EditCounterparty]),
             (new OrderCreateContext(target.Id), [OrderOperationRequirement.Create]),
-            (new OrderLineContext(order, FutureDeadline), [OrderOperationRequirement.AddLine, OrderOperationRequirement.RemoveLine])
+            (new OrderLineContext(order, FutureDeadline), [OrderOperationRequirement.AddLine, OrderOperationRequirement.RemoveLine]),
         };
 
         foreach (var (resource, operations) in resources)
@@ -125,6 +123,26 @@ public class OrderAuthorizationHandlerTests
     [HumansFact]
     public Task View_TeamsAdminCampOrder_IsAllowed() =>
         AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.View, expectAllowed: true);
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task View_Board_IsAllowed(bool team) =>
+        AssertOutcomeAsync(RoleNames.Board, MakeOrder(team), OrderOperationRequirement.View, expectAllowed: true);
+
+    [HumansFact]
+    public async Task Change_Board_IsDenied()
+    {
+        foreach (var op in new[]
+        {
+            OrderOperationRequirement.AddLine, OrderOperationRequirement.RemoveLine, OrderOperationRequirement.EditCounterparty,
+            OrderOperationRequirement.Pay, OrderOperationRequirement.Delete, OrderOperationRequirement.IssueInvoice,
+            OrderOperationRequirement.RecordPayment, OrderOperationRequirement.DeletePayment,
+        })
+        {
+            await AssertOutcomeAsync(RoleNames.Board, MakeOrder(team: false), op, expectAllowed: false);
+        }
+    }
 
     [HumansFact]
     public Task Edit_TeamsAdminCampOrder_IsDenied() =>
@@ -228,7 +246,7 @@ public class OrderAuthorizationHandlerTests
             (FinanceRoles.FinanceAdmin, PaymentMethod.Refund, true),
             (FinanceRoles.FinanceAdmin, PaymentMethod.WriteOff, true),
             (RoleNames.Admin, PaymentMethod.WriteOff, true),
-            (TeamsRoles.TeamsAdmin, PaymentMethod.DepositReturn, false)
+            (TeamsRoles.TeamsAdmin, PaymentMethod.DepositReturn, false),
         };
         foreach (var (role, method, allowed) in cases)
             await AssertOutcomeAsync(role, new OrderPaymentContext(MakeOrder(team: false), method),
@@ -309,8 +327,6 @@ public class OrderAuthorizationHandlerTests
         var camp = MakeCampInfo(Guid.NewGuid(), seasonId, leadUserId: otherCampsLead);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(camp.Seasons[0]);
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
-            .Returns([camp]);
 
         var context = new AuthorizationHandlerContext([requirement], Principal(role: null, Guid.NewGuid()), order);
 
@@ -369,8 +385,6 @@ public class OrderAuthorizationHandlerTests
         var camp = MakeCampInfo(campId, seasonId, userId);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(camp.Seasons[0]);
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
-            .Returns([camp]);
 
         var context = new AuthorizationHandlerContext(
             [OrderOperationRequirement.AddLine],
@@ -391,8 +405,6 @@ public class OrderAuthorizationHandlerTests
         var camp = MakeCampInfo(Guid.NewGuid(), seasonId, userId);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(camp.Seasons[0]);
-        _campService.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
-            .Returns([camp]);
 
         var context = new AuthorizationHandlerContext([requirement], Principal(role: null, userId), order);
 
@@ -411,7 +423,7 @@ public class OrderAuthorizationHandlerTests
             _roles.HasActiveRoleAsync(id, role, Arg.Any<CancellationToken>()).Returns(true);
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, id.ToString())
+            new(ClaimTypes.NameIdentifier, id.ToString()),
         };
         if (role is not null)
             claims.Add(new Claim(ClaimTypes.Role, role));
@@ -431,7 +443,6 @@ public class OrderAuthorizationHandlerTests
                 new CampSeasonInfo(
                     seasonId,
                     campId,
-                    2026,
                     null,
                     "Camp Alpha",
                     string.Empty,
@@ -449,8 +460,9 @@ public class OrderAuthorizationHandlerTests
                     EeGrantedCount: null,
                     JoinedMemberCount: null)
                 {
-                    LeadUserIds = [leadUserId]
-                }
+                    EventSettingsId = StoreTestEvents.Active.Id,
+                    LeadUserIds = [leadUserId],
+                },
             ]);
 
     private static OrderDto MakeOrder(bool team, OrderState state = OrderState.Open) =>
@@ -460,7 +472,7 @@ public class OrderAuthorizationHandlerTests
             TeamId: team ? Guid.NewGuid() : null,
             CounterpartyType: team ? OrderCounterpartyType.Team : OrderCounterpartyType.Camp,
             CounterpartyDisplayName: "x",
-            Year: 2026,
+            EventSettingsId: StoreTestEvents.Active.Id,
             State: state,
             CounterpartyName: null,
             CounterpartyVatId: null,

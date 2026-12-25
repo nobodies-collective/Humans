@@ -22,12 +22,13 @@ For each issue in the work order (sequentially, never parallel):
 1. Read the issue spec carefully. Identify every acceptance criterion and behavioral requirement.
 2. Explore the codebase to understand existing patterns and relevant files.
 3. Implement the feature/fix. Follow all project rules — scan `memory/INDEX.md` and read any atom whose description matches the change you're making. The architecture story is in `docs/architecture/design-rules.md`.
+   Before adding or reshaping a `.cshtml` view, read `docs/design/DESIGN.md` and follow `.claude/skills/design-page/SKILL.md` (steps 1–5): build from the shared components (`/Development/Components`) and check the `read`-tagged rules in `docs/design/screen-rules.md`.
    Before adding durable surface (new file, public type, interface method, service/repository method, DTO/view model, helper, endpoint, dependency, or DI registration), read `memory/process/reuse-first-change-discipline.md` and audit the existing owner/surface.
 3.5. **Escape valve — privilege OR broader spec change.** STOP, do NOT commit, do NOT push, and report back to the orchestrator if EITHER of these fires during exploration or implementation:
 
    a. **Privilege change.** The change crosses into privilege territory — bumping a default permission tier, modifying `[Authorize]` requirements, expanding a role grant, adding to a CORS allowlist beyond clearly-internal dev origins, adding an admin flag, lowering an auth bar, granting move/delete/admin on shared resources. Per `memory/process/privilege-changes-need-explicit-approval.md`.
 
-   b. **Spec change derived from user feedback.** The issue body includes an `fb:` feedback reference AND the change alters what the system does or allows beyond a mechanical fix — adds/removes a workflow step, changes eligibility rules, changes what data is shown or collected, adds a new public endpoint, changes a default behavior, removes a consent step. Per `memory/process/triage-protocol.md`.
+   b. **Spec change derived from user feedback.** The issue body includes an `fb:` feedback reference AND the change alters what the system does or allows beyond a mechanical fix — adds/removes a workflow step, changes eligibility rules, changes what data is shown or collected, adds a new public endpoint, changes a default behavior, removes a consent step. Per `.claude/create-issue.md`, *From a member report*.
 
    When you stop, report: the specific concern, the line(s) that would need to change, a one-line summary of what changes for whom, and (if a privilege change) which user(s) would gain the capability. The orchestrator escalates to Peter; you do not. The orchestrator's pre-flight gates should have caught these — if you're hitting this path, either a gate missed something or the spec was misleading. Either way, the worker is not the layer that decides.
 
@@ -83,6 +84,7 @@ After all issues are implemented and spec-reviewed:
    - Migration integrity (if applicable)
    - Service method parity
    - Type safety in views
+   - Screen rules on added/reshaped `.cshtml` (`docs/design/DESIGN.md`, `read`-tagged rules in `docs/design/screen-rules.md`, no QA/preview screenshots per R91)
    - CSP compliance
    - Dead code
 4. Review the full batch diff against `docs/architecture/reuse-review-rules.md`. Confirm no unnecessary durable surface remains.

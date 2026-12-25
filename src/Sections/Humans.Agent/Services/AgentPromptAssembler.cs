@@ -112,7 +112,7 @@ internal sealed class AgentPromptAssembler : IAgentPromptAssembler
             Description: "Fetch a feature specification by its filename stem (e.g. \"shift-management\"). A miss lists every stem you may ask for.",
             JsonSchema: """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}"""),
         new(Name: AgentToolNames.FetchSectionDoc,
-            Description: "Fetch the long procedural guide for a given section key.",
+            Description: "Fetch the main doc for a given section key: its rules, who can do what, and its concepts.",
             JsonSchema: """{"type":"object","properties":{"section":{"type":"string"}},"required":["section"]}"""),
         new(Name: AgentToolNames.FetchCommunityFaq,
             Description: "Fetch a community-sourced FAQ topic by its topic key from the Community FAQ index. CALL THIS for questions about the Elsewhere event, the association, on-site facilities and logistics, travel, tickets/waves, community practices, jargon, or the org's history — anything not purely about Humans-app mechanics. Match the question (and any expanded abbreviations) against each topic's `covers:` keywords in the index, and fetch every plausibly-relevant topic before concluding you cannot help. Content is crowd-sourced from the community Discord and is NOT official — it may be outdated; prefer fetch_section_doc when an authoritative section guide covers the question, and tell the user when an answer comes from community discussion.",
@@ -125,6 +125,6 @@ internal sealed class AgentPromptAssembler : IAgentPromptAssembler
             JsonSchema: """{"type":"object","properties":{"shiftId":{"type":"string","format":"uuid"}},"required":["shiftId"]}"""),
         new(Name: AgentToolNames.Handoff,
             Description: "Hand off a question the agent cannot answer to the Issues system. Does NOT create the issue — the system pre-fills an issue submission form so the user can review and submit. Use Question for general help requests, Bug for things that look broken, Feature for missing capabilities.",
-            JsonSchema: """{"type":"object","properties":{"title":{"type":"string","description":"Short one-line title (max 200 chars)."},"category":{"type":"string","enum":["Bug","Feature","Question"],"description":"Issue category."},"description":{"type":"string","description":"Detailed description of what the user asked and any relevant context (max 5000 chars)."}},"required":["title","category","description"]}""")
+            JsonSchema: """{"type":"object","properties":{"title":{"type":"string","description":"Short one-line title (max 200 chars)."},"category":{"type":"string","enum":["Bug","Feature","Question"],"description":"Issue category."},"description":{"type":"string","description":"Detailed description of what the user asked and any relevant context (max 5000 chars)."}},"required":["title","category","description"]}"""),
     ];
 }

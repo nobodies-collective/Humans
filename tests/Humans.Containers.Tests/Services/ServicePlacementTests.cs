@@ -357,13 +357,13 @@ public sealed class ServicePlacementTests
     {
         var id = Guid.NewGuid();
         var repo = Substitute.For<IContainerRepository>();
-        repo.GetPlacementAsync(id, TestEvents.Key, Arg.Any<CancellationToken>()).Returns(_ => new ContainerPlacement
+        repo.GetPlacementAsync(id, TestEvents.Event.Id, Arg.Any<CancellationToken>()).Returns(_ => new ContainerPlacement
         {
             ContainerId = id,
-            Year = TestEvents.Event.Year,
+            EventSettingsId = TestEvents.Event.Id,
             PlacementImageStoragePath = "uploads/containers/original.jpg",
             CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         });
         repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new Container { Id = id, CampId = CampId, Name = "Container" });
         repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>())
@@ -463,46 +463,6 @@ public sealed class ServicePlacementTests
         await act.Should().NotThrowAsync();
     }
 
-    private async Task SeedLegacyPlacementAsync(Guid containerId, int year)
-    {
-        await using var ctx = new ContainersDbContext(_containersOptions);
-        ctx.ContainerPlacements.Add(new ContainerPlacement
-        {
-            ContainerId = containerId,
-            Year = year,
-            LocationGeoJson = GeoJson,
-            CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant(),
-        });
-        await ctx.SaveChangesAsync();
-    }
-
-    [HumansFact]
-    public async Task GetPlacementsForEventAsync_LegacyYearRow_IsRead()
-    {
-        var container = await SeedContainerAsync();
-        await SeedLegacyPlacementAsync(container.Id, 2026);
-
-        (await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id)).Should().ContainSingle();
-        (await _sut.GetPlacementsForEventAsync(TestEvents.NextEvent.Id)).Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task StampEventIdsAsync_StampsLegacyRowsWithTheirYearsEvent()
-    {
-        var container = await SeedContainerAsync();
-        await SeedLegacyPlacementAsync(container.Id, 2026);
-        await SeedLegacyPlacementAsync(container.Id, 2019);
-
-        var stamped = await _sut.StampEventIdsAsync();
-
-        stamped.Should().Be(1);
-        await using var ctx = new ContainersDbContext(_containersOptions);
-        var rows = await ctx.ContainerPlacements.AsNoTracking().ToListAsync();
-        rows.Single(r => r.Year == 2026).EventSettingsId.Should().Be(TestEvents.Event.Id);
-        rows.Single(r => r.Year == 2019).EventSettingsId.Should().BeNull();
-    }
-
     [HumansFact]
     public async Task DeleteAsync_AlsoRemovesAssociatedPlacements()
     {
@@ -522,6 +482,7 @@ public sealed class ServicePlacementTests
         _caller.AsNobody();
         Func<Task>[] writes =
         [
+            () => _sut.CreateAsync(new ContainerData(CampId, "New container", null)),
             () => _sut.SavePlacementAsync(container.Id, TestEvents.Event.Id, GeoJson),
             () => _sut.ClearPlacementAsync(container.Id, TestEvents.Event.Id),
             () => _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "notes", null, false),
@@ -566,7 +527,7 @@ public sealed class ServicePlacementTests
         using var json = System.Text.Json.JsonDocument.Parse(geoJson!);
         json.RootElement.GetProperty("features").EnumerateArray()
             .Select(feature => feature.GetProperty("properties").GetProperty("containerId").GetGuid())
-            .Should().BeEquivalentTo(isAdmin ? new[] { mine.Id, theirs.Id } : new[] { mine.Id });
+            .Should().BeEquivalentTo(isAdmin ? new[] { mine.Id, theirs.Id } : [mine.Id]);
     }
 
     [HumansFact]
@@ -591,7 +552,7 @@ public sealed class ServicePlacementTests
     private static CampInfo Camp(Guid campId, bool lead) =>
         new(campId, $"camp-{campId}", string.Empty, string.Empty, false, 0,
         [
-            new CampSeasonInfo(Guid.NewGuid(), campId, TestEvents.Event.Year, null, "Camp", string.Empty, string.Empty,
+            new CampSeasonInfo(Guid.NewGuid(), campId, null, "Camp", string.Empty, string.Empty,
                 [], CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                 0, null, null, null, 0, null, null)
             { LeadUserIds = lead ? [ActorUserId] : [], EventSettingsId = TestEvents.Event.Id },

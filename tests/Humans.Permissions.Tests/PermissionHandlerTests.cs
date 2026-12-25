@@ -12,7 +12,7 @@ namespace Humans.Permissions.Tests;
 public sealed class PermissionHandlerTests
 {
     private static readonly Permission TeamsManage = new(
-        "Teams.Manage", "Manage the team", "", ["Team"], TopLevelOnly: false, AdminRoles: [], typeof(PermissionHandlerTests));
+        "Team.Manage", "Manage the team", "", ["Team"], TopLevelOnly: false, AdminRoles: [], typeof(PermissionHandlerTests));
 
     private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly IPermissionService _callerPermissions = Substitute.For<IPermissionService>();
@@ -40,7 +40,7 @@ public sealed class PermissionHandlerTests
     public async Task Handle_NoOwnerResource_ChecksCaller(bool held, bool expected)
     {
         var roster = new Permission(
-            "EarlyEntry.Roster", "See the roster", "", [], TopLevelOnly: false, AdminRoles: [], typeof(PermissionHandlerTests));
+            "EarlyEntry.View", "See the roster", "", [], TopLevelOnly: false, AdminRoles: [], typeof(PermissionHandlerTests));
         _callerPermissions.HasAsync(roster.Key, Arg.Any<CancellationToken>()).Returns(held);
         var requirement = new PermissionRequirement(roster);
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test"));

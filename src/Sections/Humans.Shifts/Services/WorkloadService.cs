@@ -1,7 +1,6 @@
 using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Shifts.Domain;
 using Humans.Shifts.Data;
 using Humans.Users.Contracts;
 using Humans.Roles.Contracts;
@@ -17,8 +16,6 @@ internal sealed class WorkloadService(
     IUserService userService,
     EventCalendarResolver calendarResolver) : IWorkloadService
 {
-    private static readonly decimal AllDayShiftHours = (decimal)Shift.AllDayWindowHours;
-
     public async Task<WorkloadReport?> GetForActiveEventAsync(CancellationToken ct = default)
     {
         var calendar = await calendarResolver.GetActiveAsync(ct);
@@ -43,14 +40,11 @@ internal sealed class WorkloadService(
         var byPerson = await BuildByPersonAsync(entries, calendar, rolePersonHours, ct);
 
         return new WorkloadReport(
-            EventYear: calendar.Year,
+            EventName: calendar.EventName,
             ByPerson: byPerson,
             ByRota: byRota,
             ByDepartment: byDepartment);
     }
-
-    private static decimal HoursOf(ShiftInfo shift) =>
-        shift.IsAllDay ? AllDayShiftHours : (decimal)shift.DurationHours;
 
     private static (int PlannedSlots, int FilledSlots, int Pending, decimal PlannedHours, decimal FilledHours)
         SumShiftWorkload(IEnumerable<EventShift> shifts)
@@ -60,7 +54,7 @@ internal sealed class WorkloadService(
         {
             foreach (var shift in shifts)
             {
-                var hours = HoursOf(shift.Shift);
+                var hours = (decimal)shift.Shift.WorkingHours;
                 var filled = Math.Min(shift.ConfirmedCount, shift.Shift.MaxVolunteers);
                 totals.PlannedSlots += shift.Shift.MaxVolunteers;
                 totals.FilledSlots += filled;
@@ -76,7 +70,7 @@ internal sealed class WorkloadService(
     private static List<WorkloadByRotaRow> BuildByRota(
         IReadOnlyList<EventShift> entries,
         IReadOnlyDictionary<Guid, TeamInfo> teamLookup) =>
-        entries
+        [.. entries
             .GroupBy(e => e.Rota.Id)
             .Select(g =>
             {
@@ -92,8 +86,7 @@ internal sealed class WorkloadService(
                     PendingSignupCount: totals.Pending,
                     PlannedHours: totals.PlannedHours,
                     FilledHours: totals.FilledHours);
-            })
-            .ToList();
+            })];
 
     private static List<WorkloadByDepartmentRow> BuildByDepartment(
         IReadOnlyList<EventShift> entries,
@@ -140,7 +133,7 @@ internal sealed class WorkloadService(
                     FilledHours: role.FilledHours);
         }
 
-        return rows.Values.ToList();
+        return [.. rows.Values];
     }
 
     private async Task<List<WorkloadByPersonRow>> BuildByPersonAsync(
@@ -153,7 +146,7 @@ internal sealed class WorkloadService(
         var perUser = new Dictionary<Guid, (int Confirmed, int Pending, decimal YearRound, decimal Build, decimal Event, decimal Strike)>();
         foreach (var shift in entries)
         {
-            var hours = HoursOf(shift.Shift);
+            var hours = (decimal)shift.Shift.WorkingHours;
             var period = shift.Shift.GetShiftPeriod(es);
             foreach (var signup in shift.Signups)
             {
@@ -195,7 +188,7 @@ internal sealed class WorkloadService(
 
         var users = await userService.GetUserInfosAsync(perUser.Keys, ct);
 
-        return perUser
+        return [.. perUser
             .Select(kvp =>
             {
                 var name = users.TryGetValue(kvp.Key, out var user)
@@ -210,8 +203,7 @@ internal sealed class WorkloadService(
                     BuildHours: kvp.Value.Build,
                     EventHours: kvp.Value.Event,
                     StrikeHours: kvp.Value.Strike);
-            })
-            .ToList();
+            })];
     }
 
     private sealed record RolePersonHours(decimal YearRound, decimal Build, decimal Event, decimal Strike);
@@ -222,24 +214,14 @@ internal sealed class WorkloadService(
         Guid TeamId, string TeamName, string TeamSlug, int SlotCount, int? EstimatedHours, RolePeriod Period,
         IReadOnlyList<Guid> HolderIds);
 
-    // Old Teams roles still to move, plus Roles' team roles. Deactivation doesn't clear old role assignments, so a
-    // retired team's stale holders would otherwise leak in.
+    // Roles' team roles on active teams.
     private static List<TeamRoleHours> ActiveRoles(
-        IReadOnlyDictionary<Guid, TeamInfo> allTeams, IReadOnlyList<RoleInfo> roles)
-    {
-        var old = allTeams.Values
-            .Where(t => t.IsActive)
-            .SelectMany(t => t.RoleDefinitions ?? [])
-            .Select(r => new TeamRoleHours(r.TeamId, r.TeamName, r.TeamSlug, r.SlotCount, r.EstimatedHours,
-                (RolePeriod)(int)r.Period,
-                r.Assignments.Select(a => a.AssignedUserId).OfType<Guid>().ToList()));
-        var moved = roles
+        IReadOnlyDictionary<Guid, TeamInfo> allTeams, IReadOnlyList<RoleInfo> roles) =>
+        [.. roles
             .Where(r => string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal)
                         && allTeams.TryGetValue(r.Owner.Id, out var team) && team.IsActive)
             .Select(r => new TeamRoleHours(r.Owner.Id, allTeams[r.Owner.Id].Name, allTeams[r.Owner.Id].Slug,
-                r.SlotCount, r.EstimatedHours, r.Period, r.Holders.Select(h => h.UserId).ToList()));
-        return [.. old, .. moved];
-    }
+                r.SlotCount, r.EstimatedHours, r.Period, [.. r.Holders.Select(h => h.UserId)]))];
 
     // Each holder gets the role's full annual estimate.
     private static Dictionary<Guid, RolePersonHours> BuildRolePersonHours(IEnumerable<TeamRoleHours> roles)

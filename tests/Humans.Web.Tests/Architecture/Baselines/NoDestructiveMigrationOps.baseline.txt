@@ -985,3 +985,108 @@ src/Sections/Humans.Shifts/Data/Migrations/20261208031918_DropEventSettingsDeadC
 # zero payments missing MethodName. Down() re-adds the column with every value 0, not the old ones.
 # Approval: Peter, 2026-12-11, per-drop yes to "drop the number Method column from store_payments" (peterdrier/Humans#1925).
 src/Sections/Humans.Store/Data/Migrations/20261211151321_DropStorePaymentMethod.cs:DropColumn(name=Method,table=store_payments)#1
+
+# Budget: the budget_audit_logs table (entity BudgetChange), Budget's legacy per-field change log
+# (year, entity, field, old/new value, description, actor user id, time).
+# Evidence: no writer since peterdrier/Humans#2773 (33c6827c0, 2026-11-28) moved budget changes to
+# Audit's temporary side (pickaxe for 'BudgetChanges.Add' and 'BudgetAuditLogs.Add' ends there). The
+# backfill budget.audit-log-to-audit copied the rows inside the audit retention period into Audit;
+# nobodies-collective/Humans#1365 retired it and its reader, and this PR removes the last one (the
+# GDPR export). Rows older than the retention period were never copied, by design, and are lost.
+# No trigger, handover or other section names the table. Down() recreates it empty.
+# Approval: production GET /api/backfills, read 2026-12-19: budget.audit-log-to-audit pending 0,
+# done true; "Standing approval: a backfill reporting done" in
+# memory/architecture/destructive-drops-need-approval.md. For discarding the uncopied rows: Peter,
+# 2026-12-19, "Drop it, text is wrong".
+src/Sections/Humans.Budget/Data/Migrations/20261219204022_DropBudgetAuditLogs.cs:DropTable(name=budget_audit_logs)#1
+
+# City Planning: the RegistrationInfo column on city_settings, the Markdown text once shown at the top
+# of the barrio Register page, per event.
+# Evidence: no writer since peterdrier/Humans#2472 (63e5f735d, 2026-11-20) moved the text to Camps'
+# camp_event_settings (pickaxe for 'RegistrationInfo =' under City Planning ends there). The backfill
+# camps.registration-info-from-city-planning copied it onto Camps' rows; nobodies-collective/Humans#1365
+# retired it with the Register page's fallback, the last reader, and re-registered the copy as a
+# retired handover under the same key. That handover names this migration as its Before, so start-up
+# copies any rows still to move before the column goes. Down() re-adds the column empty.
+# Approval: production GET /api/backfills, read 2026-12-19 19:04 UTC:
+# camps.registration-info-from-city-planning pending 0, done true (nobodies-collective/Humans#1365);
+# "Standing approval: a backfill reporting done" in memory/architecture/destructive-drops-need-approval.md.
+src/Sections/Humans.CityPlanning/Data/Migrations/20261220205045_DropCityPlanningRegistrationInfo.cs:DropColumn(name=RegistrationInfo,table=city_settings)#1
+
+# Store: the Year columns on store_products and store_orders, and the index IX_store_products_Year_IsActive.
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The store.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYear.cs:DropIndex(name=IX_store_products_Year_IsActive,table=store_products)#1
+src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYear.cs:DropColumn(name=Year,table=store_products)#1
+src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYear.cs:DropColumn(name=Year,table=store_orders)#1
+
+# City Planning: the Year column on city_settings and its index IX_city_settings_Year.
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The city-planning.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.CityPlanning/Data/Migrations/20261223122421_RequireCityPlanningEventDropYear.cs:DropIndex(name=IX_city_settings_Year,table=city_settings)#1
+src/Sections/Humans.CityPlanning/Data/Migrations/20261223122421_RequireCityPlanningEventDropYear.cs:DropColumn(name=Year,table=city_settings)#1
+
+# Containers: the Year column on container_placements, its index IX_container_placements_Year, and
+# the key PK_container_placements, rebuilt in the same migration on (ContainerId, EventSettingsId).
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The containers.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.cs:DropPrimaryKey(name=PK_container_placements,table=container_placements)#1
+src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.cs:DropIndex(name=IX_container_placements_Year,table=container_placements)#1
+src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.cs:DropColumn(name=Year,table=container_placements)#1
+
+# Tickets: the Year column on ticket_event_participations and its index
+# IX_ticket_event_participations_UserId_Year.
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The tickets.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Tickets/Data/Migrations/20261223122425_RequireParticipationEventDropYear.cs:DropIndex(name=IX_ticket_event_participations_UserId_Year,table=ticket_event_participations)#1
+src/Sections/Humans.Tickets/Data/Migrations/20261223122425_RequireParticipationEventDropYear.cs:DropColumn(name=Year,table=ticket_event_participations)#1
+
+# Rideshare: the Year columns on rideshare_trips, rideshare_requests and rideshare_settings, and the
+# indexes IX_rideshare_trips_Year, IX_rideshare_requests_Year and IX_rideshare_settings_Year.
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The rideshare.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropIndex(name=IX_rideshare_trips_Year,table=rideshare_trips)#1
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropIndex(name=IX_rideshare_settings_Year,table=rideshare_settings)#1
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropIndex(name=IX_rideshare_requests_Year,table=rideshare_requests)#1
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropColumn(name=Year,table=rideshare_trips)#1
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropColumn(name=Year,table=rideshare_settings)#1
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropColumn(name=Year,table=rideshare_requests)#1
+
+# Grants: the Year column on grant_programs.
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The grants.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Grants/Data/Migrations/20261223122424_RequireGrantProgramEventDropYear.cs:DropColumn(name=Year,table=grant_programs)#1
+
+# Camps: the Year column on camp_seasons and its index IX_camp_seasons_CampId_Year.
+# Year said which event a season belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The camps.event-ids handover names this
+# migration as its Before, so start-up first gives any season still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventDropYear.cs:DropIndex(name=IX_camp_seasons_CampId_Year,table=camp_seasons)#1
+src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventDropYear.cs:DropColumn(name=Year,table=camp_seasons)#1

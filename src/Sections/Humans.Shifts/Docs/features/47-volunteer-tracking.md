@@ -32,7 +32,33 @@ On another human's profile, Admins, Shifts Admins and callers who can manage or 
 
 ## Functional Contract
 
-[Shifts invariants](../Shifts.md#invariants) owns cohort membership, cell precedence, gaps, sort order and export semantics. Its [VolunteerBuildStatus reference](../Shifts.md#volunteerbuildstatus) owns marker/day-off persistence and write rules; [routing](../Shifts.md#routing) owns the read, export and mutation policies. The profile strip has its own projection and is not the tracking page's cohort filter.
+Who may read, change and download this is in the [access rules](../Shifts.md#actors--roles).
+
+**Camp set-up and days off.**
+
+- The start of camp set-up must be before the gates open, and not before the volunteer's first pending or confirmed build shift. A note of at most 500 characters can go with it.
+- Setting or moving that start removes the days off on or after it. Each removal is audited.
+- A day off can only be a build day on which the volunteer has no pending or confirmed build shift. Its reason is cut off at 200 characters. Marking the day again replaces the reason.
+- An Admin or Shifts Admin can add available days for a volunteer only within the build. Volunteers themselves can choose any day from the first build day to the last strike day.
+
+**Who is listed.** The page covers the build days of the active event and counts pending or confirmed signups on Build and All rotas.
+
+- The main list has everyone with such a signup, except humans who declared they are not attending.
+- The unbooked list has humans with a ticket, or recorded as attended, who declared build availability and have no such signup.
+
+**What a day shows.** The first match wins.
+
+- Main list: camp set-up, outside the expected days, confirmed, pending, day off, gap. The expected days run from the first signup to camp set-up or gate opening. Future gaps count too.
+- Unbooked list: camp set-up, then available. An available day counts as unbooked only once it has passed.
+- Profile strip: camp set-up, signup, day off, gap, available. It shows one human whether or not either list includes them.
+
+**Export.**
+
+- A row is a human with confirmed work in the range. They appear under the team they worked the most hours for in that range, and each day takes the colour of that day's main team.
+- The day before their first shift in the range counts as arrival. The on-site total counts arrival and working days.
+- Hours are split at midnight event time and use real elapsed time, so clock changes do not distort them.
+- A department filter covers that team's own rotas, not its sub-teams'.
+- A phase overrides any dates sent with it. With no phase and no dates, the export covers the whole event.
 
 ## Related Features
 

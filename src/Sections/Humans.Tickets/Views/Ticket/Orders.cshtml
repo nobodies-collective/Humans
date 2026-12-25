@@ -85,14 +85,14 @@
             }
         </text>;
         Func<object?, IHtmlContent> extraFilters = @<text>
-            <div class="col-md-2">
+            <div class="col-auto">
                 <select name="filterMatched" class="form-select js-auto-submit" aria-label="Filter by matched">
                     <option value="">All</option>
                     <option value="true" selected="@(Model.FilterMatched == true ? "selected" : null)">Matched</option>
                     <option value="false" selected="@(Model.FilterMatched == false ? "selected" : null)">Unmatched</option>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-auto">
                 <select name="pageSize" class="form-select js-auto-submit" aria-label="Page size">
                     <option value="25" selected="@(Model.PageSize == 25 ? "selected" : null)">25 per page</option>
                     <option value="50" selected="@(Model.PageSize == 50 ? "selected" : null)">50 per page</option>

@@ -3,6 +3,7 @@ using Humans.Teams.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Budget.Services;
+using Humans.Settings.Contracts;
 using NodaTime;
 
 namespace Humans.Budget.Models;
@@ -22,6 +23,14 @@ internal sealed class FinanceOverviewViewModel
     /// <summary>Keyed by BudgetCategoryId.</summary>
     public IReadOnlyDictionary<Guid, CategoryActualRow> HoldedActualsByCategory { get; init; } =
         new Dictionary<Guid, CategoryActualRow>();
+}
+
+/// <summary><paramref name="Events"/> holds deleted ones too, so a year still names the one it is linked to.</summary>
+internal sealed record BudgetYearsViewModel(
+    IReadOnlyList<BudgetYearSummarySnapshot> Years, IReadOnlyList<EventSettingsInfo> Events)
+{
+    public IEnumerable<EventSettingsInfo> Choices(Guid? linked) =>
+        Events.Where(e => e.Status != EventSettingsStatus.Deleted || e.Id == linked);
 }
 
 internal sealed class TicketingProjectionUpdateForm
@@ -89,7 +98,14 @@ internal sealed class VatProjection
                 VatAmount = VatCalculation.ComputePortion(li.Amount, li.VatRate),
                 SettlementDate = VatCalculation.ComputeSettlementDate(li.ExpectedDate!.Value),
                 VatRate = li.VatRate,
-                IsExpense = li.Amount > 0
+                IsExpense = li.Amount > 0,
             })
             .OrderBy(v => v.SettlementDate)];
+}
+
+/// <summary>Whether the viewer may change a category, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum CategoryAccess
+{
+    Editable,
+    ReadOnly,
 }

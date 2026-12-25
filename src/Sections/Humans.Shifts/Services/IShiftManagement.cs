@@ -23,6 +23,7 @@ internal interface IShiftManagement
 
     /// <summary>
     /// Excludes admin-only shifts and hidden rotas unless asked; the role-protected dashboard opts in.
+    /// <paramref name="onlyDayOffsets"/> keeps the shifts on those days; null or empty keeps every day.
     /// </summary>
     Task<IReadOnlyList<UrgentShiftInfo>> GetUrgentShiftsAsync(
         Guid eventSettingsId, int? limit = null,
@@ -30,7 +31,8 @@ internal interface IShiftManagement
         LocalDate? startDate = null, LocalDate? endDate = null,
         ShiftPeriod? period = null,
         BuildSubPeriod? subPeriod = null,
-        bool includeRestricted = false, CancellationToken ct = default);
+        bool includeRestricted = false,
+        IReadOnlyCollection<int>? onlyDayOffsets = null, CancellationToken ct = default);
 
     Task<ShiftStaffingSnapshot> GetStaffingSnapshotAsync(
         Guid eventSettingsId, Guid? departmentId = null, ShiftPeriod? period = null,
@@ -63,7 +65,7 @@ internal interface IShiftManagement
     /// <summary>The caller manages the team. Validates the team and event.</summary>
     Task CreateRotaAsync(Rota rota, IReadOnlyList<Guid>? tagIds = null);
 
-    /// <summary>The caller holds <see cref="ShiftsPermissions.Approve"/> on the team.</summary>
+    /// <summary>The caller holds <see cref="ShiftsPermissions.Manage"/> on the team.</summary>
     Task<bool> CanApproveSignupsAsync(Guid departmentTeamId, CancellationToken ct = default);
 
     /// <summary>Tags change only when <see cref="UpdateRotaInput.TagIds"/> is non-null. False when the rota doesn't exist.</summary>
@@ -119,12 +121,14 @@ internal interface IShiftManagement
     /// <summary>
     /// One pie per top-level department or promoted sub-team; other sub-teams roll up to their parent. AdminOnly shifts and
     /// hidden rotas are excluded. Rows have no display order; the view model orders departments and places promoted
-    /// sub-teams by their parent.
+    /// sub-teams by their parent. <paramref name="onlyDayOffsets"/> keeps the shifts on those days;
+    /// null or empty keeps every day.
     /// </summary>
     Task<IReadOnlyList<DepartmentCoveragePie>> GetDepartmentCoveragePiesAsync(
         Guid eventSettingsId,
         LocalDate? fromDate = null,
         LocalDate? toDate = null,
+        IReadOnlyCollection<int>? onlyDayOffsets = null,
         CancellationToken ct = default);
 
     Task<DashboardOverview> GetDashboardOverviewAsync(Guid eventSettingsId, ShiftPeriod? period = null, BuildSubPeriod? subPeriod = null, CancellationToken ct = default);

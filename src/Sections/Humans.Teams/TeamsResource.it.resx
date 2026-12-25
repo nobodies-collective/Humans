@@ -196,7 +196,7 @@
     <value>La Sua richiesta di adesione è stata inviata ed è in attesa di approvazione.</value>
   </data>
   <data name="Teams_Team_Joined" xml:space="preserve">
-    <value>Si è unito/a al team con successo!</value>
+    <value>Si è unito/a al team.</value>
   </data>
   <data name="Teams_Team_Left" xml:space="preserve">
     <value>Ha lasciato il team.</value>
@@ -332,6 +332,9 @@
   <data name="Teams_TeamAdmin_SystemTeamRolesInfo" xml:space="preserve">
     <value>Questo è un team gestito dal sistema. I ruoli dei membri non possono essere modificati manualmente.</value>
   </data>
+  <data name="Teams_TeamAdmin_ProvisionEmail" xml:space="preserve">
+    <value>Crea account @nobodies.team</value>
+  </data>
   <data name="Teams_TeamAdmin_RemoveConfirm" xml:space="preserve">
     <value>Rimuovere questo human dal team?</value>
   </data>
@@ -388,9 +391,6 @@
     <value>Humans tramite sottoteam ({0})</value>
     <comment>{0} = count</comment>
   </data>
-  <data name="Teams_TeamDetail_ManageRoles" xml:space="preserve">
-    <value>Gestisci ruoli</value>
-  </data>
   <data name="Teams_TeamDetail_SubTeams" xml:space="preserve">
     <value>Sottogruppi</value>
   </data>
@@ -419,7 +419,7 @@
     <value>Digita un nome o email...</value>
   </data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve">
-    <value>Membro aggiunto con successo.</value>
+    <value>Membro aggiunto.</value>
   </data>
   <data name="Teams_TeamAdmin_Add" xml:space="preserve">
     <value>Aggiungi</value>
@@ -428,21 +428,6 @@
     <value>Biglietto #{0}</value>
     <comment>{0} = ticket barcode; shown as the detail line on a ticket-resolved person-picker result</comment>
   </data>
-  <data name="Teams_Roster_All" xml:space="preserve"><value>Tutti</value></data>
-  <data name="Teams_Roster_ColAssignedTo" xml:space="preserve"><value>Assegnato a</value></data>
-  <data name="Teams_Roster_ColPeriod" xml:space="preserve"><value>Periodo</value></data>
-  <data name="Teams_Roster_ColPriority" xml:space="preserve"><value>Priorità</value></data>
-  <data name="Teams_Roster_ColRole" xml:space="preserve"><value>Ruolo</value></data>
-  <data name="Teams_Roster_ColSlot" xml:space="preserve"><value>Slot</value></data>
-  <data name="Teams_Roster_ColTeam" xml:space="preserve"><value>Team</value></data>
-  <data name="Teams_Roster_NoSlots" xml:space="preserve"><value>Nessuno slot di ruolo definito nei team.</value></data>
-  <data name="Teams_Roster_PeriodFilter" xml:space="preserve"><value>Periodo: {0}</value></data>
-  <data name="Teams_Roster_PriorityFilter" xml:space="preserve"><value>Priorità: {0}</value></data>
-  <data name="Teams_Roster_SlotOpen" xml:space="preserve"><value>Aperto</value></data>
-  <data name="Teams_Roster_StatusFilled" xml:space="preserve"><value>Occupato</value></data>
-  <data name="Teams_Roster_StatusFilter" xml:space="preserve"><value>Stato: {0}</value></data>
-  <data name="Teams_Roster_StatusOpen" xml:space="preserve"><value>Aperto</value></data>
-  <data name="Teams_Roster_Title" xml:space="preserve"><value>Elenco del team</value></data>
   <data name="Teams_Departments" xml:space="preserve"><value>Dipartimenti</value></data>
   <data name="Teams_HiddenTeams" xml:space="preserve"><value>Team nascosti</value></data>
   <data name="Teams_HiddenTeamsNote" xml:space="preserve"><value>(visibile solo agli admin)</value></data>
@@ -487,7 +472,6 @@
   <data name="Teams_EditTeam_SensitiveHelp" xml:space="preserve"><value>Quando attivato, l'aggiunta o l'approvazione di persone mostra una conferma con il registro di controllo che verrà creato. Questa opzione non è visibile agli utenti non amministratori.</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Abilita l'ingresso anticipato</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Quando attivato, i coordinatori di questo team e gli amministratori dell'ingresso anticipato possono concedere l'ingresso anticipato ai progetti di questo team.</value></data>
-  <data name="Teams_TeamDetail_Roles" xml:space="preserve"><value>Ruoli</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>La tua richiesta di unirti a {0} è stata approvata</value></data>
   <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Ti diamo il benvenuto in {0}!</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Visualizza il team</value></data>
@@ -542,9 +526,6 @@
   <data name="Teams_Work_Coordinator" xml:space="preserve"><value>Coordinatori del team</value></data>
   <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
     <value>Distintivo del ruolo nel team, nelle varianti coordinatore e membro.</value>
-  </data>
-  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
-    <value>oro di avviso</value>
   </data>
   <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
     <value>grigio secondario</value>

@@ -9,45 +9,45 @@ public class CalendarEventExceptionTests
     private static readonly Instant When = Instant.FromUtc(2026, 2, 10, 18, 0);
 
     [HumansFact]
-    public void Exception_Empty_IsInvalid()
-    {
-        var ex = new CalendarEventException
-        {
-            OriginalOccurrenceStartUtc = When,
-            IsCancelled = false
-        };
-
-        var errors = ex.Validate();
-
-        errors.Should().NotBeEmpty();
-    }
-
-    [HumansFact]
-    public void Exception_Cancelled_IsValid()
-    {
-        var ex = new CalendarEventException
-        {
-            OriginalOccurrenceStartUtc = When,
-            IsCancelled = true
-        };
-
-        var errors = ex.Validate();
-
-        errors.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public void Exception_Override_IsValid()
+    public void HasChanges_Empty_ReturnsFalse()
     {
         var ex = new CalendarEventException
         {
             OriginalOccurrenceStartUtc = When,
             IsCancelled = false,
-            OverrideTitle = "Moved!"
         };
 
-        var errors = ex.Validate();
+        var hasChanges = ex.HasChanges();
 
-        errors.Should().BeEmpty();
+        hasChanges.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public void HasChanges_Cancelled_ReturnsTrue()
+    {
+        var ex = new CalendarEventException
+        {
+            OriginalOccurrenceStartUtc = When,
+            IsCancelled = true,
+        };
+
+        var hasChanges = ex.HasChanges();
+
+        hasChanges.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public void HasChanges_Override_ReturnsTrue()
+    {
+        var ex = new CalendarEventException
+        {
+            OriginalOccurrenceStartUtc = When,
+            IsCancelled = false,
+            OverrideTitle = "Moved!",
+        };
+
+        var hasChanges = ex.HasChanges();
+
+        hasChanges.Should().BeTrue();
     }
 }

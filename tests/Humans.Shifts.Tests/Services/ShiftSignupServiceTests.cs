@@ -34,6 +34,38 @@ namespace Humans.Shifts.Tests.Services;
 public sealed class ShiftSignupServiceTests : ShiftsTestHarness
 {
 
+    [HumansTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task SignUp_ShiftEndBoundary_RefusesEnded(int secondsAfterEnd)
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.Public);
+        await ShiftsDb.SaveChangesAsync();
+        Clock.Advance(Instant.FromUtc(2026, 7, 2, 12, 0) - TestNow + Duration.FromSeconds(secondsAfterEnd));
+
+        var result = await _service.SignUpAsync(Guid.NewGuid(), shift.Id);
+
+        result.Success.Should().BeFalse();
+        result.Error.Should().Be("Shifts_Signup_Ended");
+        (await ShiftsDb.ShiftSignups.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task SignUpRange_EndedShift_RefusesWholeSelection()
+    {
+        var (_, rota, _) = SeedShiftScenario(SignupPolicy.Public);
+        SeedAllDayShift(rota, 1);
+        SeedAllDayShift(rota, 2);
+        await ShiftsDb.SaveChangesAsync();
+        Clock.Advance(Instant.FromUtc(2026, 7, 2, 22, 0) - TestNow);
+
+        var result = await _service.SignUpRangeAsync(Guid.NewGuid(), rota.Id, 1, 2);
+
+        result.Success.Should().BeFalse();
+        result.Error.Should().Be("Shifts_Signup_Ended");
+        (await ShiftsDb.ShiftSignups.CountAsync()).Should().Be(0);
+    }
+
     public enum CanonicalNotice { Assignment, CoverageGap }
 
     [HumansTheory]
@@ -147,7 +179,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     public enum SignupWrite
     {
         SignUp, Approve, Refuse, Bail, Voluntell, VoluntellRange, NoShow, Remove,
-        SignUpRange, ApproveRange, RefuseRange, BailRange, BulkCancel, Merge
+        SignUpRange, ApproveRange, RefuseRange, BailRange, BulkCancel, Merge,
     }
 
     [HumansTheory]
@@ -211,7 +243,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             SignupWrite.BailRange => () => service.As(Caller, userId).BailRangeAsync(blockId),
             SignupWrite.BulkCancel => () => service.CancelActiveSignupsForUserAsync(userId, "Cancelled"),
             SignupWrite.Merge => () => service.ReassignAsync(userId, actorId, actorId, TestNow, CancellationToken.None),
-            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
         (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -227,13 +259,13 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             SignupWrite.Bail or SignupWrite.BailRange => SignupStatus.Bailed,
             SignupWrite.NoShow => SignupStatus.NoShow,
             SignupWrite.Remove or SignupWrite.BulkCancel => SignupStatus.Cancelled,
-            _ => SignupStatus.Confirmed
+            _ => SignupStatus.Confirmed,
         });
     }
 
     public enum ErasureSave
     {
-        ClearReasons = 1, CancelSignups = 2, DeleteProfile = 3, DeleteTracking = 4, DeleteTags = 5
+        ClearReasons = 1, CancelSignups = 2, DeleteProfile = 3, DeleteTracking = 4, DeleteTags = 5,
     }
 
     [HumansTheory]
@@ -302,7 +334,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Status = SignupStatus.Cancelled,
             CreatedAt = TestNow,
             UpdatedAt = TestNow + Duration.FromHours(1),
-            StatusReason = "Shift cancelled"
+            StatusReason = "Shift cancelled",
         });
         await ShiftsDb.SaveChangesAsync();
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
@@ -337,7 +369,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
                 Notes = "Setup plan",
                 SetByUserId = coordinator,
                 SetAt = TestNow,
-                DayOffs = [new DayOffEntry(-3, "Rest", coordinator, TestNow)]
+                DayOffs = [new DayOffEntry(-3, "Rest", coordinator, TestNow)],
             },
             new VolunteerBuildStatus { Id = Guid.NewGuid(), UserId = target, EventSettingsId = secondEvent.Id },
             new VolunteerBuildStatus { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), EventSettingsId = firstEvent.Id, Notes = "Other human" });
@@ -407,7 +439,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             TeamId = Guid.NewGuid(),
             Name = "Event rota",
             Policy = SignupPolicy.Public,
-            Period = RotaPeriod.Event
+            Period = RotaPeriod.Event,
         };
         var shift = new Shift
         {
@@ -416,7 +448,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             DayOffset = 1,
             IsAllDay = true,
             MinVolunteers = 0,
-            MaxVolunteers = sameUser ? 2 : 1
+            MaxVolunteers = sameUser ? 2 : 1,
         };
         var firstUserId = Guid.NewGuid();
         var secondUserId = sameUser ? firstUserId : Guid.NewGuid();
@@ -436,7 +468,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
                     SignupBlockId = blockId,
                     Status = SignupStatus.Pending,
                     CreatedAt = TestNow,
-                    UpdatedAt = TestNow
+                    UpdatedAt = TestNow,
                 });
             await seed.SaveChangesAsync();
         }
@@ -457,7 +489,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             "voluntell" => service.As(Caller, Guid.NewGuid()).VoluntellAsync(userId, shift.Id),
             "voluntell-range" => service.As(Caller, Guid.NewGuid()).VoluntellRangeAsync(userId, rota.Id, 1, 1),
             "approve" => service.As(Caller, Guid.NewGuid()).ApproveAsync(pendingId),
-            _ => service.As(Caller, Guid.NewGuid()).ApproveRangeAsync(blockId)
+            _ => service.As(Caller, Guid.NewGuid()).ApproveRangeAsync(blockId),
         };
         var first = EnrollAsync(NewService(firstDb), firstPath, firstUserId);
         Task<SignupResult> second;
@@ -506,11 +538,41 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         }
     }
 
-    [HumansTheory]
-    [InlineData("blocked")]
-    [InlineData("partial")]
-    [InlineData("empty")]
-    public async Task SignUpRange_DuplicateOrEmpty_SummaryIsLocalized(string scenario)
+    [HumansFact]
+    public async Task SignUpRange_AllDuplicate_ErrorIsLocalized()
+    {
+        var (resources, spanish) = LocalizeRangeSummaries();
+        var (userId, rotaId) = await SeedDuplicateRangeAsync(seedSecondDay: false);
+
+        var result = await _service.SignUpRangeAsync(userId, rotaId, -3, -2, flags: ShiftSignupRequestFlags.None);
+
+        result.Error.Should().Be(resources.GetString("Shifts_Signup_RangeDuplicate", spanish));
+    }
+
+    [HumansFact]
+    public async Task SignUpRange_NothingToAdd_ErrorIsLocalized()
+    {
+        var (resources, spanish) = LocalizeRangeSummaries();
+        var (userId, rotaId) = await SeedDuplicateRangeAsync(seedSecondDay: false);
+
+        var result = await _service.SignUpRangeAsync(userId, rotaId, -3, -2, flags: ShiftSignupRequestFlags.SkipConflicts);
+
+        result.Error.Should().Contain(resources.GetString("Shifts_Signup_RangeNothingToAdd", spanish)!);
+    }
+
+    [HumansFact]
+    public async Task SignUpRange_PartialDuplicate_WarningIsLocalized()
+    {
+        LocalizeRangeSummaries();
+        var (userId, rotaId) = await SeedDuplicateRangeAsync(seedSecondDay: true);
+
+        var result = await _service.SignUpRangeAsync(userId, rotaId, -3, -2, flags: ShiftSignupRequestFlags.SkipConflicts);
+
+        result.Success.Should().BeTrue();
+        result.Warning.Should().StartWith("Ya te has apuntado para estos días:");
+    }
+
+    private (ResourceManager Resources, CultureInfo Spanish) LocalizeRangeSummaries()
     {
         var resources = new ResourceManager(typeof(ShiftsResource));
         var spanish = CultureInfo.GetCultureInfo("es");
@@ -519,28 +581,20 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         const string warningKey = "Shifts_Signup_RangeDuplicateWarning";
         _localizer[warningKey, Arg.Any<object[]>()].Returns(call => new LocalizedString(warningKey,
             string.Format(spanish, resources.GetString(warningKey, spanish)!, call.Arg<object[]>())));
+        return (resources, spanish);
+    }
+
+    private async Task<(Guid UserId, Guid RotaId)> SeedDuplicateRangeAsync(bool seedSecondDay)
+    {
         var (_, rota, _) = SeedShiftScenario(SignupPolicy.Public);
         rota.Period = RotaPeriod.Build;
         var first = SeedAllDayShift(rota, -3);
-        if (string.Equals(scenario, "partial", StringComparison.Ordinal))
+        if (seedSecondDay)
             SeedAllDayShift(rota, -2);
         var userId = Guid.NewGuid();
         SeedSignup(userId, first.Id, SignupStatus.Confirmed);
         await SaveAllAsync();
-
-        var result = await _service.SignUpRangeAsync(userId, rota.Id, -3, -2,
-            flags: string.Equals(scenario, "blocked", StringComparison.Ordinal)
-                ? ShiftSignupRequestFlags.None : ShiftSignupRequestFlags.SkipConflicts);
-
-        if (string.Equals(scenario, "blocked", StringComparison.Ordinal))
-            result.Error.Should().Be(resources.GetString("Shifts_Signup_RangeDuplicate", spanish));
-        else if (string.Equals(scenario, "empty", StringComparison.Ordinal))
-            result.Error.Should().Contain(resources.GetString("Shifts_Signup_RangeNothingToAdd", spanish)!);
-        else
-        {
-            result.Success.Should().BeTrue();
-            result.Warning.Should().StartWith("Ya te has apuntado para estos días:");
-        }
+        return (userId, rota.Id);
     }
 
     [HumansTheory]
@@ -640,7 +694,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         Saved(result).ReviewedAt.Should().BeNull();
         if (range) Saved(result).SignupBlockId.Should().NotBeNull();
         else Saved(result).SignupBlockId.Should().BeNull();
-        await _permissions.Received(1).HoldsAsync(userId, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>());
+        await _permissions.Received(1).HoldsAsync(userId, ShiftsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -754,34 +808,56 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         result.Error.Should().Be("Shifts_Signup_Restricted");
     }
 
-    [HumansTheory]
-    [InlineData("single")]
-    [InlineData("range")]
-    [InlineData("toggle")]
-    public async Task HiddenRota_SelfSignupRefusesWithoutWrites(string path)
+    [HumansFact]
+    public async Task HiddenRota_SingleSelfSignup_RefusesWithoutWrites()
+    {
+        var (_, rota, shift) = SeedShiftScenario(SignupPolicy.Public);
+        var userId = await HideRotaFromUnrelatedApproverAsync(rota);
+
+        var result = await _service.SignUpAsync(userId, shift.Id);
+
+        await AssertHiddenRotaRefusedAsync(result.Success, result.Error, "Shifts_Signup_Restricted");
+    }
+
+    [HumansFact]
+    public async Task HiddenRota_RangeSelfSignup_RefusesWithoutWrites()
+    {
+        var (_, rota, _) = SeedShiftScenario(SignupPolicy.Public);
+        rota.Period = RotaPeriod.Strike;
+        SeedAllDayShift(rota, 1);
+        var userId = await HideRotaFromUnrelatedApproverAsync(rota);
+
+        var result = await _service.SignUpRangeAsync(userId, rota.Id, 1, 1);
+
+        await AssertHiddenRotaRefusedAsync(result.Success, result.Error, "Shifts_Signup_RangeRestricted");
+    }
+
+    [HumansFact]
+    public async Task HiddenRota_ToggleSelfSignup_RefusesWithoutWrites()
     {
         var (es, rota, shift) = SeedShiftScenario(SignupPolicy.Public);
+        var userId = await HideRotaFromUnrelatedApproverAsync(rota);
+
+        var result = (await _service.ToggleDayAsync(userId, shift.Id, es.Id, privileged: false)).Result;
+
+        await AssertHiddenRotaRefusedAsync(result.Success, result.Error, "Shifts_Signup_Restricted");
+    }
+
+    private async Task<Guid> HideRotaFromUnrelatedApproverAsync(Rota rota)
+    {
         rota.IsVisibleToVolunteers = false;
-        if (string.Equals(path, "range", StringComparison.Ordinal))
-        {
-            rota.Period = RotaPeriod.Strike;
-            shift = SeedAllDayShift(rota, 1);
-        }
         var userId = Guid.NewGuid();
         // Approving on another department grants no access to this hidden rota.
-        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, Guid.NewGuid()), Arg.Any<CancellationToken>())
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, Guid.NewGuid()), Arg.Any<CancellationToken>())
             .Returns(true);
         await SaveAllAsync();
+        return userId;
+    }
 
-        var result = path switch
-        {
-            "range" => await _service.SignUpRangeAsync(userId, rota.Id, 1, 1),
-            "toggle" => (await _service.ToggleDayAsync(userId, shift.Id, es.Id, privileged: false)).Result,
-            _ => await _service.SignUpAsync(userId, shift.Id)
-        };
-
-        result.Success.Should().BeFalse();
-        result.Error.Should().Be(string.Equals(path, "range", StringComparison.Ordinal) ? "Shifts_Signup_RangeRestricted" : "Shifts_Signup_Restricted");
+    private async Task AssertHiddenRotaRefusedAsync(bool success, string? error, string expectedError)
+    {
+        success.Should().BeFalse();
+        error.Should().Be(expectedError);
         (await ShiftsDb.ShiftSignups.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
         Notifier.ReceivedCalls().Should().BeEmpty();
@@ -803,7 +879,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         }
         var userId = Guid.NewGuid();
         if (departmentCoordinator)
-            _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
+            _permissions.HoldsAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
                 .Returns(true);
         var flags = departmentCoordinator ? ShiftSignupRequestFlags.None : ShiftSignupRequestFlags.Privileged;
         await SaveAllAsync();
@@ -815,7 +891,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         result.Success.Should().BeTrue();
         (await ShiftsDb.ShiftSignups.CountAsync()).Should().Be(1);
         await _permissions.Received(departmentCoordinator ? 1 : 0)
-            .HoldsAsync(userId, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>());
+            .HoldsAsync(userId, ShiftsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -975,7 +1051,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         var signup = SeedSignup(Guid.NewGuid(), shift.Id, SignupStatus.Pending);
         var reviewerId = Guid.NewGuid();
         _systemRoleService.HasActiveRoleAsync(reviewerId, RoleNames.Admin).Returns(true);
-        _permissions.HoldsAsync(reviewerId, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HoldsAsync(reviewerId, ShiftsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>()).Returns(true);
         await SaveAllAsync();
 
         var result = await _service.As(Caller, reviewerId).ApproveAsync(signup.Id);
@@ -1035,27 +1111,68 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     }
 
     [HumansTheory]
-    [InlineData("refuse", 1000)]
-    [InlineData("refuse", 1001)]
-    [InlineData("bail", 1000)]
-    [InlineData("bail", 1001)]
-    [InlineData("remove", 1000)]
-    [InlineData("remove", 1001)]
-    [InlineData("refuseRange", 1000)]
-    [InlineData("refuseRange", 1001)]
-    [InlineData("bailRange", 1000)]
-    [InlineData("bailRange", 1001)]
-    public async Task StatusChange_ReasonTooLong_ChangesNothing(string operation, int length)
+    [InlineData(1000)]
+    [InlineData(1001)]
+    public Task RefuseAsync_ReasonLimit_RejectsOnlyOverLimit(int length) =>
+        AssertReasonLimitAsync(length, SignupStatus.Pending, SignupStatus.Refused, range: false, async call =>
+        {
+            var result = await _service.As(Caller, call.UserId).RefuseAsync(call.SignupId, call.Reason);
+            return (result.Success, result.Error);
+        });
+
+    [HumansTheory]
+    [InlineData(1000)]
+    [InlineData(1001)]
+    public Task BailAsync_ReasonLimit_RejectsOnlyOverLimit(int length) =>
+        AssertReasonLimitAsync(length, SignupStatus.Confirmed, SignupStatus.Bailed, range: false, async call =>
+        {
+            var result = await _service.BailAsync(call.SignupId, call.UserId, call.Reason);
+            return (result.Success, result.Error);
+        });
+
+    [HumansTheory]
+    [InlineData(1000)]
+    [InlineData(1001)]
+    public Task RemoveSignupAsync_ReasonLimit_RejectsOnlyOverLimit(int length) =>
+        AssertReasonLimitAsync(length, SignupStatus.Confirmed, SignupStatus.Cancelled, range: false, async call =>
+        {
+            var result = await _service.As(Caller, call.UserId).RemoveSignupAsync(call.SignupId, call.Reason);
+            return (result.Success, result.Error);
+        });
+
+    [HumansTheory]
+    [InlineData(1000)]
+    [InlineData(1001)]
+    public Task RefuseRangeAsync_ReasonLimit_RejectsOnlyOverLimit(int length) =>
+        AssertReasonLimitAsync(length, SignupStatus.Pending, SignupStatus.Refused, range: true, async call =>
+        {
+            var result = await _service.As(Caller, call.UserId).RefuseRangeAsync(call.BlockId, call.Reason);
+            return (result.Success, result.Error);
+        });
+
+    [HumansTheory]
+    [InlineData(1000)]
+    [InlineData(1001)]
+    public Task BailRangeAsync_ReasonLimit_RejectsOnlyOverLimit(int length) =>
+        AssertReasonLimitAsync(length, SignupStatus.Confirmed, SignupStatus.Bailed, range: true, async call =>
+        {
+            var result = await _service.As(Caller, call.UserId).BailRangeAsync(call.BlockId, call.Reason);
+            return (result.ErrorKey is null, result.ErrorKey);
+        });
+
+    private sealed record StatusChangeCall(Guid UserId, Guid SignupId, Guid BlockId, string Reason);
+
+    private async Task AssertReasonLimitAsync(
+        int length, SignupStatus initialStatus, SignupStatus changedStatus, bool range,
+        Func<StatusChangeCall, Task<(bool Success, string? Error)>> change)
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.Public);
         var userId = Guid.NewGuid();
-        var isRefusal = operation.StartsWith("refuse", StringComparison.Ordinal);
-        var initialStatus = isRefusal ? SignupStatus.Pending : SignupStatus.Confirmed;
         var signup = SeedSignup(userId, shift.Id, initialStatus);
         var signups = new List<ShiftSignup> { signup };
         var blockId = Guid.NewGuid();
         signup.SignupBlockId = blockId;
-        if (operation.EndsWith("Range", StringComparison.Ordinal))
+        if (range)
         {
             var second = SeedSignup(userId, SeedAllDayShift(rota, 1).Id, initialStatus);
             second.SignupBlockId = blockId;
@@ -1063,26 +1180,8 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         }
         await SaveAllAsync();
         var reason = new string('x', length);
-        bool success;
-        string? error;
-        if (string.Equals(operation, "bailRange", StringComparison.Ordinal))
-        {
-            var result = await _service.As(Caller, userId).BailRangeAsync(blockId, reason);
-            success = result.ErrorKey is null;
-            error = result.ErrorKey;
-        }
-        else
-        {
-            var result = operation switch
-            {
-                "refuse" => await _service.As(Caller, userId).RefuseAsync(signup.Id, reason),
-                "bail" => await _service.BailAsync(signup.Id, userId, reason),
-                "remove" => await _service.As(Caller, userId).RemoveSignupAsync(signup.Id, reason),
-                _ => await _service.As(Caller, userId).RefuseRangeAsync(blockId, reason)
-            };
-            success = result.Success;
-            error = result.Error;
-        }
+
+        var (success, error) = await change(new StatusChangeCall(userId, signup.Id, blockId, reason));
 
         success.Should().Be(length <= 1000);
         var ids = signups.Select(s => s.Id).ToList();
@@ -1100,11 +1199,9 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         }
         else
         {
-            var expected = isRefusal ? SignupStatus.Refused
-                : string.Equals(operation, "remove", StringComparison.Ordinal) ? SignupStatus.Cancelled : SignupStatus.Bailed;
             stored.Should().AllSatisfy(s =>
             {
-                s.Status.Should().Be(expected);
+                s.Status.Should().Be(changedStatus);
                 s.StatusReason.Should().Be(reason);
             });
             AuditLog.ReceivedCalls().Should().HaveCount(signups.Count);
@@ -1122,7 +1219,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         var userId = Guid.NewGuid();
         var signup = SeedSignup(userId, shift.Id, SignupStatus.Confirmed);
         CallerHoldsAll = false;
-        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Manage, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
         await SaveAllAsync();
 
         var result = await _service.As(Caller, userId).BailAsync(signup.Id, null);
@@ -1142,7 +1239,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         foreach (var day in new[] { -3, -2 })
             SeedSignup(userId, SeedAllDayShift(rota, day).Id, SignupStatus.Confirmed).SignupBlockId = block;
         CallerHoldsAll = false;
-        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Manage, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
         await SaveAllAsync();
 
         var result = await _service.As(Caller, userId).BailRangeAsync(block);
@@ -1300,16 +1397,14 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Voluntell_NoApproval_IsDenied(bool signedIn)
+    public async Task Voluntell_NoManageOnTeam_IsDenied(bool signedIn)
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         await SaveAllAsync();
         CallerHoldsAll = false;
         var actor = Guid.NewGuid();
         Caller.AsUser(actor);
-        _permissions.HoldsAsync(actor, ShiftsPermissions.Manage, TeamOwner.Of(rota.TeamId),
-            Arg.Any<CancellationToken>()).Returns(true);
-        _permissions.HoldsAsync(actor, ShiftsPermissions.Approve, TeamOwner.Of(Guid.NewGuid()),
+        _permissions.HoldsAsync(actor, ShiftsPermissions.Manage, TeamOwner.Of(Guid.NewGuid()),
             Arg.Any<CancellationToken>()).Returns(true);
         if (!signedIn) Caller.AsNobody();
 
@@ -1329,7 +1424,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await SaveAllAsync();
         CallerHoldsAll = false;
         Caller.AsUser(Guid.NewGuid());
-        _permissions.HoldsAsync(Caller.UserId!.Value, ShiftsPermissions.Approve, TeamOwner.Of(Guid.NewGuid()),
+        _permissions.HoldsAsync(Caller.UserId!.Value, ShiftsPermissions.Manage, TeamOwner.Of(Guid.NewGuid()),
             Arg.Any<CancellationToken>()).Returns(true);
 
         var write = () => _service.VoluntellRangeAsync(Guid.NewGuid(), rota.Id, -3, -1);
@@ -1349,7 +1444,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await SaveAllAsync();
         Caller.AsUser(actor);
         CallerHoldsAll = false;
-        _permissions.HoldsAsync(actor, ShiftsPermissions.Approve, TeamOwner.Of(rota.TeamId),
+        _permissions.HoldsAsync(actor, ShiftsPermissions.Manage, TeamOwner.Of(rota.TeamId),
             Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await _service.VoluntellAsync(target, shift.Id);
@@ -1400,28 +1495,42 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         Saved(result).SignupBlockId.Should().BeNull();
     }
 
-    [HumansTheory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    public async Task VoluntellNotices_LongNamesDispatchFullCopy(int rangeCount)
+    [HumansFact]
+    public async Task VoluntellNotices_LongNameSingleDay_DispatchFullCopy()
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         rota.Name = new string('x', 168) + "😀" + new string('x', 86);
-        if (rangeCount > 0)
-        {
-            rota.Period = RotaPeriod.Build;
-            SeedAllDayShift(rota, -3);
-            if (rangeCount > 1) SeedAllDayShift(rota, -2);
-        }
         var volunteerId = Guid.NewGuid();
         await SaveAllAsync();
 
-        var result = rangeCount > 0
-            ? await _service.As(Caller, Guid.NewGuid()).VoluntellRangeAsync(volunteerId, rota.Id, -3, -3 + rangeCount - 1)
-            : await _service.As(Caller, Guid.NewGuid()).VoluntellAsync(volunteerId, shift.Id);
+        var result = await _service.As(Caller, Guid.NewGuid()).VoluntellAsync(volunteerId, shift.Id);
 
         result.Success.Should().BeTrue();
+        var date = Calendars[rota.EventSettingsId].GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth();
+        AssertFullCopyNotices(rota.Name, $"You were assigned to {rota.Name} on {date}");
+    }
+
+    [HumansTheory]
+    [InlineData(1, "1 shift")]
+    [InlineData(2, "2 shifts")]
+    public async Task VoluntellNotices_LongNameRange_DispatchFullCopy(int rangeCount, string shiftsText)
+    {
+        var (_, rota, _) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        rota.Name = new string('x', 168) + "😀" + new string('x', 86);
+        rota.Period = RotaPeriod.Build;
+        for (var day = -3; day < -3 + rangeCount; day++)
+            SeedAllDayShift(rota, day);
+        var volunteerId = Guid.NewGuid();
+        await SaveAllAsync();
+
+        var result = await _service.As(Caller, Guid.NewGuid()).VoluntellRangeAsync(volunteerId, rota.Id, -3, -3 + rangeCount - 1);
+
+        result.Success.Should().BeTrue();
+        AssertFullCopyNotices(rota.Name, $"You were assigned to {rota.Name} ({shiftsText})");
+    }
+
+    private void AssertFullCopyNotices(string rotaName, string assignedTitle)
+    {
         var notices = Notifier.ReceivedCalls().Where(call => call.GetArguments()[0] is NotificationSourceDefinition)
             .Select(call => call.GetArguments()).ToList();
         notices.Should().NotBeEmpty();
@@ -1429,18 +1538,13 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         {
             if ((NotificationSourceDefinition)args[0]! == ShiftsNotificationSources.ShiftAssigned)
             {
-                args[3].Should().Be(rangeCount switch
-                {
-                    0 => $"You were assigned to {rota.Name} on {Calendars[rota.EventSettingsId].GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth()}",
-                    1 => $"You were assigned to {rota.Name} (1 shift)",
-                    _ => $"You were assigned to {rota.Name} ({rangeCount} shifts)"
-                });
+                args[3].Should().Be(assignedTitle);
                 args[5].Should().BeNull();
             }
             else
             {
-                args[3].Should().Be($"Shift signup change: {rota.Name}");
-                ((string)args[5]!).Should().Contain(rota.Name);
+                args[3].Should().Be($"Shift signup change: {rotaName}");
+                ((string)args[5]!).Should().Contain(rotaName);
             }
         }
     }
@@ -1887,7 +1991,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Policy = SignupPolicy.Public,
             TeamId = buildRota.TeamId,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         otherRota.EventSettings = es; // nav property for in-memory provider
         ShiftsDb.Rotas.Add(otherRota);
@@ -1903,7 +2007,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             MaxVolunteers = 5,
             IsAllDay = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         conflictingShift.Rota = otherRota; // nav property for in-memory provider
         ShiftsDb.Shifts.Add(conflictingShift);
@@ -1984,7 +2088,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Policy = SignupPolicy.Public,
             TeamId = buildRota.TeamId,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         otherRota.EventSettings = es;
         ShiftsDb.Rotas.Add(otherRota);
@@ -2000,7 +2104,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             MaxVolunteers = 5,
             IsAllDay = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         crossRotaShift.Rota = otherRota;
         ShiftsDb.Shifts.Add(crossRotaShift);
@@ -2055,7 +2159,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Policy = SignupPolicy.Public,
             TeamId = buildRota.TeamId,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         otherRota.EventSettings = es;
         ShiftsDb.Rotas.Add(otherRota);
@@ -2071,7 +2175,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             MaxVolunteers = 5,
             IsAllDay = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         conflictingShift.Rota = otherRota;
         ShiftsDb.Shifts.Add(conflictingShift);
@@ -2657,24 +2761,24 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await AssertNoShiftSignupChangeAsync(coordinatorId);
     }
 
-    private async Task AssertReviewNoticeSentAsync(Guid volunteerId, string? body) =>
-        await Notifier.Received(1).SendAsync(
+    private Task AssertReviewNoticeSentAsync(Guid volunteerId, string? body) =>
+        Notifier.Received(1).SendAsync(
             ShiftsNotificationSources.ShiftSignupReviewed,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.SequenceEqual(new[] { volunteerId })),
             body, "/Shifts/Mine", Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
-    private async Task AssertNoReviewNoticeSentAsync() =>
-        await Notifier.DidNotReceive().SendAsync(
+    private Task AssertNoReviewNoticeSentAsync() =>
+        Notifier.DidNotReceive().SendAsync(
             ShiftsNotificationSources.ShiftSignupReviewed,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
-    private async Task AssertNoShiftSignupChangeAsync(Guid coordinatorId) =>
-        await Notifier.DidNotReceive().SendAsync(
+    private Task AssertNoShiftSignupChangeAsync(Guid coordinatorId) =>
+        Notifier.DidNotReceive().SendAsync(
             ShiftsNotificationSources.ShiftSignupChange,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(c => c.Contains(coordinatorId)),
@@ -2690,7 +2794,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Members:
             [
                 new(Guid.NewGuid(), coordinatorUserId, string.Empty, null, TeamMemberRole.Coordinator,
-                    Instant.MinValue)
+                    Instant.MinValue),
             ]);
 
     [HumansFact]
@@ -2927,9 +3031,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         auckland.AbsoluteStart.Should().Be(Instant.FromUtc(2025, 1, 15, 21, 0));
     }
 
-    private (EventSettings es, Rota rota, Shift shift) SeedShiftScenario(
-        SignupPolicy policy,
-        ShiftPriority priority = ShiftPriority.Normal)
+    private (EventSettings es, Rota rota, Shift shift) SeedShiftScenario(SignupPolicy policy)
     {
         var es = new EventSettings
         {
@@ -2959,7 +3061,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             SystemTeamType = SystemTeamType.None,
             ParentTeamId = null,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(team);
 
@@ -2969,11 +3071,11 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             EventSettingsId = es.Id,
             TeamId = team.Id,
             Name = "Test Rota",
-            Priority = priority,
+            Priority = ShiftPriority.Normal,
             Policy = policy,
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Rotas.Add(rota);
 
@@ -2996,7 +3098,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             MinVolunteers = 2,
             MaxVolunteers = 5,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         shift.Rota = rota;
         ShiftsDb.Shifts.Add(shift);
@@ -3017,7 +3119,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             MinVolunteers = 2,
             MaxVolunteers = 5,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         shift.Rota = rota;
         ShiftsDb.Shifts.Add(shift);
@@ -3033,22 +3135,22 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             ShiftId = shiftId,
             Status = status,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.ShiftSignups.Add(signup);
         return signup;
     }
 
-    private static async Task AssertShiftAssignedSentAsync(INotificationEmitter n, int times) =>
-        await n.Received(times).SendAsync(
+    private static Task AssertShiftAssignedSentAsync(INotificationEmitter n, int times) =>
+        n.Received(times).SendAsync(
             ShiftsNotificationSources.ShiftAssigned,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
-    private static async Task AssertShiftAssignedNotSentAsync(INotificationEmitter n) =>
-        await n.DidNotReceive().SendAsync(
+    private static Task AssertShiftAssignedNotSentAsync(INotificationEmitter n) =>
+        n.DidNotReceive().SendAsync(
             ShiftsNotificationSources.ShiftAssigned,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),

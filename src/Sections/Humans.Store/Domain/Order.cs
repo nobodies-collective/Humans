@@ -13,17 +13,8 @@ internal sealed class Order
     /// <summary>Non-billable department orders.</summary>
     public Guid? TeamId { get; set; }
 
-    /// <summary>
-    /// Always set on write: the camp season's year, or the active year at create for team orders. Legacy rows at
-    /// <c>0</c> are repaired by the operator screen or the next add-line write; reads never repair.
-    /// </summary>
-    public int Year { get; set; }
-
-    /// <summary>
-    /// The Settings event the order belongs to. Null on rows written before orders carried one; those belong to the
-    /// earliest event of their <see cref="Year"/> until the <c>store.event-ids</c> backfill stamps them.
-    /// </summary>
-    public Guid? EventSettingsId { get; set; }
+    /// <summary>The Settings event the order belongs to: the camp season's, or the active one at create for team orders.</summary>
+    public Guid EventSettingsId { get; set; }
 
     public OrderState State { get; set; } = OrderState.Open;
 

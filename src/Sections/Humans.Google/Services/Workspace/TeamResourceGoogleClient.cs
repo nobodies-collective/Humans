@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Google.Apis.CloudIdentity.v1;
 using Google.Apis.Drive.v3;
 using Google.Apis.Services;
@@ -129,19 +128,7 @@ internal sealed class TeamResourceGoogleClient(
             return _serviceAccountEmail;
         }
 
-        var json = await GoogleCredentialLoader.GetServiceAccountJsonAsync(_settings, ct);
-
-        if (json is not null)
-        {
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("client_email", out var emailElement))
-            {
-                _serviceAccountEmail = emailElement.GetString() ?? "unknown@serviceaccount.iam.gserviceaccount.com";
-                return _serviceAccountEmail;
-            }
-        }
-
-        _serviceAccountEmail = "unknown@serviceaccount.iam.gserviceaccount.com";
+        _serviceAccountEmail = await GoogleCredentialLoader.GetServiceAccountEmailAsync(_settings, ct);
         return _serviceAccountEmail;
     }
 
@@ -157,7 +144,7 @@ internal sealed class TeamResourceGoogleClient(
         _driveService = new DriveService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,
-            ApplicationName = "Humans"
+            ApplicationName = "Humans",
         });
 
         return _driveService;
@@ -176,7 +163,7 @@ internal sealed class TeamResourceGoogleClient(
         _cloudIdentityService = new CloudIdentityService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,
-            ApplicationName = "Humans"
+            ApplicationName = "Humans",
         });
 
         return _cloudIdentityService;

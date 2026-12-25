@@ -10,17 +10,17 @@
     <p class="text-muted">Active humans and their ticket purchase status.</p>
 
     <form method="get" class="row g-2 mb-3">
-        <div class="col-md-3">
-            <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search name or email..." />
+        <div class="col-auto">
+            <input type="text" name="search" value="@Model.Search" class="form-control" size="30" placeholder="Search name or email..." />
         </div>
-        <div class="col-md-2">
+        <div class="col-auto">
             <select name="filterTicketStatus" class="form-select">
                 <option value="" selected="@(string.IsNullOrEmpty(Model.FilterTicketStatus) ? "selected" : null)">All</option>
                 <option value="bought" selected="@(Model.FilterTicketStatus == "bought" ? "selected" : null)">Has ticket</option>
                 <option value="not_bought" selected="@(Model.FilterTicketStatus == "not_bought" ? "selected" : null)">No ticket</option>
             </select>
         </div>
-        <div class="col-md-2">
+        <div class="col-auto">
             <select name="filterTeam" class="form-select">
                 <option value="">All Teams</option>
                 @foreach (var team in Model.AvailableTeams)
@@ -29,7 +29,7 @@
                 }
             </select>
         </div>
-        <div class="col-md-2">
+        <div class="col-auto">
             <select name="filterTier" class="form-select">
                 <option value="">All Tiers</option>
                 <option value="Volunteer" selected="@(Model.FilterTier == "Volunteer" ? "selected" : null)">Volunteer</option>
@@ -53,14 +53,8 @@
         Func<WhoHasntBoughtRowDto, IHtmlContent> tierCell =
             @<text><span class="badge bg-secondary">@item.Tier</span></text>;
         Func<WhoHasntBoughtRowDto, IHtmlContent> ticketCell = @<text>
-            @if (item.HasTicket)
-            {
-                <span class="badge bg-success"><i class="fa-solid fa-check"></i></span>
-            }
-            else
-            {
-                <span class="badge bg-warning text-dark"><i class="fa-solid fa-xmark"></i></span>
-            }
+            <status-badge value="@(item.HasTicket ? TicketHoldingState.HasTicket : TicketHoldingState.NoTicket)"
+                          text="@(item.HasTicket ? "Yes" : "No")" />
         </text>;
         var pager = new PagerViewModel(Model.TotalPages, Model.Page, "WhoHasntBought");
         var table = TableModel.For(Model.Humans.ToList())

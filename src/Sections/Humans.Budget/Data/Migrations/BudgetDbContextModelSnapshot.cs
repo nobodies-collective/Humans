@@ -18,7 +18,7 @@ namespace Humans.Budget.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -66,56 +66,6 @@ namespace Humans.Budget.Data.Migrations
                     b.HasIndex("BudgetGroupId", "SortOrder");
 
                     b.ToTable("budget_categories", (string)null);
-                });
-
-            modelBuilder.Entity("Humans.Budget.Domain.BudgetChange", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("ActorUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("BudgetYearId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("EntityId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("EntityType")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("FieldName")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("NewValue")
-                        .HasColumnType("text");
-
-                    b.Property<Instant>("OccurredAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("OldValue")
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ActorUserId");
-
-                    b.HasIndex("BudgetYearId");
-
-                    b.HasIndex("OccurredAt");
-
-                    b.HasIndex("EntityType", "EntityId");
-
-                    b.ToTable("budget_audit_logs", (string)null);
                 });
 
             modelBuilder.Entity("Humans.Budget.Domain.BudgetGroup", b =>
@@ -225,11 +175,13 @@ namespace Humans.Budget.Data.Migrations
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("EventSettingsId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
@@ -246,7 +198,6 @@ namespace Humans.Budget.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Year")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
@@ -326,17 +277,6 @@ namespace Humans.Budget.Data.Migrations
                     b.Navigation("BudgetGroup");
                 });
 
-            modelBuilder.Entity("Humans.Budget.Domain.BudgetChange", b =>
-                {
-                    b.HasOne("Humans.Budget.Domain.BudgetYear", "BudgetYear")
-                        .WithMany("Changes")
-                        .HasForeignKey("BudgetYearId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("BudgetYear");
-                });
-
             modelBuilder.Entity("Humans.Budget.Domain.BudgetGroup", b =>
                 {
                     b.HasOne("Humans.Budget.Domain.BudgetYear", "BudgetYear")
@@ -384,8 +324,6 @@ namespace Humans.Budget.Data.Migrations
 
             modelBuilder.Entity("Humans.Budget.Domain.BudgetYear", b =>
                 {
-                    b.Navigation("Changes");
-
                     b.Navigation("Groups");
                 });
 #pragma warning restore 612, 618

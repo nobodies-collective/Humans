@@ -8,6 +8,13 @@ using NodaTime;
 
 namespace Humans.Expenses.Models;
 
+/// <summary>A flag shown beside a report's status; its badge colour is registered in <c>Section.cs</c>.</summary>
+internal enum ExpenseReviewMark
+{
+    /// <summary>The report's endorser is its submitter.</summary>
+    SelfEndorsed,
+}
+
 internal sealed class ExpensesIndexViewModel
 {
     public required IReadOnlyList<ExpenseReportDto> Reports { get; init; }
@@ -282,3 +289,27 @@ internal sealed record PreapprovalBannerModel(GrantOption Grant, LocalDate Today
 }
 
 internal sealed record PreapprovalSelectModel(IReadOnlyList<GrantOption> Grants, Guid? SelectedGrantId, string AccountSelectId);
+
+/// <summary>A row of the report's line table. <c>Number</c> is null on a proof under its invoice.</summary>
+internal sealed record ExpenseLineRow(ExpenseLineDto Line, ExpenseLineDto Invoice, int? Number);
+
+/// <summary>What happened to a line at review, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum LineFlag
+{
+    Declined,
+    PartlyBooked,
+}
+
+/// <summary>Whether the receipts behind an invoice reach its amount.</summary>
+internal enum ProofCoverage
+{
+    Covered,
+    Short,
+}
+
+/// <summary>Whether a receipt line has its file.</summary>
+internal enum ReceiptState
+{
+    Attached,
+    Missing,
+}

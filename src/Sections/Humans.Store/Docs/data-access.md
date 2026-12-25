@@ -13,7 +13,7 @@ Folder: `src/Sections/Humans.Store/Services/` (namespace
 
 ### StoreEvents
 
-Resolves the event for catalog and order operations through `ISettingsService` and the clock. Without an active event, `CurrentAsync` uses unstamped rows for the current UTC year. No direct repository reads, writes or cache keys.
+Resolves the event for catalog and order operations through `ISettingsService` and the clock. Without an active event, `Current` returns a key that matches no row. No direct repository reads, writes or cache keys.
 
 ### CatalogService (Scoped — `IApplicationService`)
 
@@ -75,15 +75,10 @@ Checkout sessions against recorded `store_payments` and classifies each row
 as Recorded / RecordedPending / RecordedFailed / Missing / Unmatched / Unpaid;
 `RecordMissingStripePaymentsAsync` back-fills missing `store_payments` rows
 and writes a `StorePaymentsReconciled` audit entry. **Repricing** — Open
-orders reprice live against the single active event-year catalog
-(`store_products`), so legacy `Year = 0` orders still reprice correctly.
+orders reprice live against their own event's catalog
+(`store_products`).
 All surfaces read/write only Store-owned tables through `IStoreRepository`;
 reconciliation reads live Stripe sessions via `IStripeService`.
-
-Legacy `store_orders.Year = 0` rows are reviewed and repaired through
-`/Store/Admin/OrderYears`. `IStoreRepository.GetOrdersWithMissingYearAsync` reads the
-Store-owned candidates; the service resolves each cross-section season through
-`ICampService`, updates only resolvable rows, and audits every confirmed repair.
 
 `IssueInvoiceAsync` reprices the order's line snapshots from the live catalog, builds one Holded
 line per order line (plus one 21% line per product's kept deposit), creates **and approves** the

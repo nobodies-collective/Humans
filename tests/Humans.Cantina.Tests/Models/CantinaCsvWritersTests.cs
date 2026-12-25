@@ -17,17 +17,16 @@ public sealed class CantinaCsvWritersTests
 
     private static RosterPersonDto Person(
         string burnerName,
-        string? dietary = "Omnivore",
         IReadOnlyList<string>? allergies = null,
         string? allergyOther = null) =>
         new(
             BurnerName: burnerName,
             ArrivesOn: WeekStart,
-            NoShift: Array.Empty<LocalDate>(),
-            DietaryPreference: dietary,
-            Allergies: allergies ?? Array.Empty<string>(),
+            NoShift: [],
+            DietaryPreference: "Omnivore",
+            Allergies: allergies ?? [],
             AllergyOtherText: allergyOther,
-            Intolerances: Array.Empty<string>(),
+            Intolerances: [],
             IntoleranceOtherText: null);
 
     private static WeeklyRosterDto Roster(params RosterPersonDto[] people) =>
@@ -102,9 +101,9 @@ public sealed class CantinaCsvWritersTests
             ArrivesOn: arrivalDay,
             NoShift: noShiftDays,
             DietaryPreference: "Vegan",
-            Allergies: Array.Empty<string>(),
+            Allergies: [],
             AllergyOtherText: null,
-            Intolerances: Array.Empty<string>(),
+            Intolerances: [],
             IntoleranceOtherText: null);
 
         var roster = new WeeklyRosterDto(

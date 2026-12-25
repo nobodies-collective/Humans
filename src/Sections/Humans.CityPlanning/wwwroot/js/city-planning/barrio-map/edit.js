@@ -1,4 +1,5 @@
 // Editing mode: toolbar state, draw label updates, popup, button handlers.
+import * as maplibregl from '/lib/maplibre-gl/6.22.0/maplibre-gl.mjs';
 import { appState } from './state.js';
 import { CONFIG } from './config.js';
 import { parseCampFeature } from '../shared/camp-geometry.js';
@@ -177,7 +178,7 @@ export function updateSaveButton() {
     const poly = getAreaFeature(features);
     const editing = poly && appState.activeCampSeasonId;
     const saveButton = document.getElementById('save-btn');
-    saveButton.disabled = !editing || saveButton.dataset.saving === 'true';
+    if (saveButton) saveButton.disabled = !editing || saveButton.dataset.saving === 'true';
     document.getElementById('cancel-btn')?.classList.toggle('d-none', !appState.activeCampSeasonId);
 
     if (poly) {

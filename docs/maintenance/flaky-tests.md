@@ -1,6 +1,6 @@
 # Flaky tests
 
-Weekly unattended hunt for tests that both passed and failed on the same commit, with a fix for the worst one. The [maintenance dispatcher](dispatcher.md) starts it; anyone can run it by hand: "follow docs/maintenance/flaky-tests.md". Read CLAUDE.md and AGENTS.md first and follow them. Never merge, never force-push, never stall on a prompt ([`unattended-runs-never-prompt`](../../memory/process/unattended-runs-never-prompt.md)).
+Weekly unattended hunt for tests that both passed and failed on the same commit, with a fix for the worst one. The [maintenance dispatcher](dispatcher.md) starts it; anyone can run it by hand: "follow docs/maintenance/flaky-tests.md". Read CLAUDE.md and AGENTS.md first and follow them. Never merge, never force-push, never stall on a prompt ([`dispatcher.md`, *Unattended runs never prompt*](dispatcher.md#unattended-runs-never-prompt)).
 
 ## Rules
 

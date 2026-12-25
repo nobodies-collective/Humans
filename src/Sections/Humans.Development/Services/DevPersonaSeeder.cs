@@ -82,7 +82,7 @@ internal sealed class DevPersonaSeeder(
 
         var isCoordinatorPersona = string.Equals(slug, "coordinator", StringComparison.OrdinalIgnoreCase);
         var roleName = isCoordinatorPersona ? null : RoleNameFromSlug(slug);
-        var roles = roleName is not null ? new[] { roleName } : Array.Empty<string>();
+        var roles = roleName is not null ? [roleName] : Array.Empty<string>();
 
         var errors = await accountProvisioning.CreateAccountAsync(id, displayName, now, lastSignInAt: now);
         if (errors.Count > 0)
@@ -124,7 +124,7 @@ internal sealed class DevPersonaSeeder(
                     CustomLabel: null,
                     Value: $"@dev_{slug}",
                     Visibility: ContactFieldVisibility.MyTeams,
-                    DisplayOrder: 1)
+                    DisplayOrder: 1),
             ]);
 
         await systemTeamSync.SyncMembershipForUserAsync(id, SystemTeamType.Volunteers);
@@ -536,7 +536,7 @@ internal sealed class DevPersonaSeeder(
         await roleSeeding.SeedCoordinatorsAsync(TeamOwner.Of(team.Id), [userId]);
     }
 
-    /// <summary>First 100 by display name, without the ephemeral guest accounts.</summary>
+    /// <summary>Everyone by display name, without the ephemeral guest accounts.</summary>
     public async Task<IReadOnlyList<(Guid Id, string DisplayName, string Email)>> GetUsersForChooserAsync(
         CancellationToken ct = default)
     {
@@ -545,7 +545,6 @@ internal sealed class DevPersonaSeeder(
         IReadOnlyList<(Guid Id, string DisplayName, string Email)> result = users
             .Where(u => !(u.Email ?? string.Empty).StartsWith("dev-guest-", StringComparison.OrdinalIgnoreCase))
             .OrderBy(u => u.BurnerName, StringComparer.Ordinal)
-            .Take(100)
             .Select(u => (u.Id, u.BurnerName, u.Email ?? string.Empty))
             .ToList();
         return result;

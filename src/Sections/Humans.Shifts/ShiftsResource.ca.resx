@@ -113,6 +113,33 @@
   <data name="Shifts_DayFilter_AllDays" xml:space="preserve">
     <value>Tots els dies</value>
   </data>
+  <data name="Shifts_MyDays_GroupLabel" xml:space="preserve">
+    <value>Quines dates mostrar</value>
+  </data>
+  <data name="Shifts_MyDays_Mine" xml:space="preserve">
+    <value>Els meus dies</value>
+  </data>
+  <data name="Shifts_MyDays_AllDates" xml:space="preserve">
+    <value>Totes les dates</value>
+  </data>
+  <data name="Shifts_MyDays_Showing" xml:space="preserve">
+    <value>Es mostren els torns dels dies que has marcat com a disponibles.</value>
+  </data>
+  <data name="Shifts_MyDays_Change" xml:space="preserve">
+    <value>Canvia els meus dies</value>
+  </data>
+  <data name="Shifts_MyDays_Prompt" xml:space="preserve">
+    <value>Marca els dies que estàs disponible i aquesta pàgina començarà pels torns d'aquells dies.</value>
+  </data>
+  <data name="Shifts_MyDays_Mark" xml:space="preserve">
+    <value>Marca els meus dies</value>
+  </data>
+  <data name="Shifts_MyDays_NoMatch" xml:space="preserve">
+    <value>Cap torn coincideix en els dies que has marcat.</value>
+  </data>
+  <data name="Shifts_MyDays_ShowAllDates" xml:space="preserve">
+    <value>Mostra totes les dates</value>
+  </data>
   <data name="Shifts_PieCoverage_RowAria" xml:space="preserve">
     <value>Cobertura per departament — fes clic en un cercle per filtrar</value>
   </data>
@@ -1059,10 +1086,10 @@
     <value>Els meus torns</value>
   </data>
   <data name="Shifts_Dashboard_SlotsSingular" xml:space="preserve">
-    <value>plaça</value>
+    <value>{0} plaça</value>
   </data>
   <data name="Shifts_Dashboard_SlotsPlural" xml:space="preserve">
-    <value>places</value>
+    <value>{0} places</value>
   </data>
   <data name="Shifts_Dashboard_GetInvolved" xml:space="preserve">
     <value>Participa</value>
@@ -1126,9 +1153,11 @@
   <data name="Shifts_Bail_AlreadyBailed" xml:space="preserve"><value>Aquesta inscripció ja s’ha cancel·lat.</value></data>
   <data name="Shifts_Signup_AlreadySignedUp" xml:space="preserve"><value>Ja t’has inscrit en aquest torn.</value></data>
   <data name="Shifts_Signup_ShiftNotFound" xml:space="preserve"><value>No s’ha trobat el torn.</value></data>
+  <data name="Shifts_Signup_Ended" xml:space="preserve"><value>No et pots apuntar a un torn que ja ha acabat.</value></data>
   <data name="Shifts_Signup_BrowsingClosed" xml:space="preserve"><value>La consulta de torns no està oberta actualment.</value></data>
   <data name="Shifts_Signup_Restricted" xml:space="preserve"><value>Aquest torn està reservat a coordinadors i administradors.</value></data>
   <data name="Shifts_Signup_EarlyEntryClosed" xml:space="preserve"><value>Les inscripcions d’entrada anticipada estan tancades.</value></data>
+  <data name="Shifts_EndedBadge" xml:space="preserve"><value>Acabat</value></data>
   <data name="Shifts_Signup_AtCapacity" xml:space="preserve"><value>Aquest torn està complet.</value></data>
   <data name="Shifts_Signup_RotaNotFound" xml:space="preserve"><value>No s’ha trobat la rota.</value></data>
   <data name="Shifts_Signup_RangeEmpty" xml:space="preserve"><value>No s’han trobat torns en l’interval de dates indicat.</value></data>
@@ -1234,14 +1263,20 @@
   <data name="Shifts_Search_Category" xml:space="preserve"><value>Torns</value></data>
   <data name="Shifts_NameRequiredBeforeShifts" xml:space="preserve"><value>Afegeix primer el teu nom — el necessitem abans que puguis apuntar-te a torns.</value></data>
   <data name="Shifts_Permission_Manage_Title" xml:space="preserve"><value>Gestionar torns</value></data>
-  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Crear i editar les rotacions i els torns de l'equip, i escriure als seus voluntaris.</value></data>
-  <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Aprovar inscripcions</value></data>
-  <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Aprovar, rebutjar i assignar inscripcions als torns de l'equip.</value></data>
+  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Crear i editar les rotacions i els torns de l'equip, escriure als seus voluntaris, i aprovar, rebutjar i assignar inscripcions.</value></data>
   <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Buscar cobertura per a {0}</value></data>
   <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Coordinadors de l’equip</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Els teus torns per a {0} estan llestos per revisar</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Les teves rotes s'han copiat de l'última edició i estan ocultes per als voluntaris. Ajusta-les i després fes servir el botó de l'ull per mostrar cada rota als voluntaris.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revisar torns →</value></data>
+  <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Resum setmanal de torns: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Inscripcions noves: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestBails" xml:space="preserve"><value>Baixes: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestPending" xml:space="preserve"><value>Esperant aprovació: {0}, la més antiga des del {1}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestUnderMinimum" xml:space="preserve"><value>Torns de la setmana vinent per sota del mínim: {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupTitle" xml:space="preserve"><value>Resum setmanal de torns de {0}</value></data>
+  <data name="Shifts_Notification_WeeklyDigestRollupLine" xml:space="preserve"><value>{0}: noves {1} · baixes {2} · en espera {3} · sota el mínim {4}</value></data>
+  <data name="Shifts_Notification_OpenDashboard" xml:space="preserve"><value>Obre el tauler →</value></data>
   <data name="Shifts_Gallery_Header" xml:space="preserve">
     <value>Capçalera del torn amb nom, descripció, prioritat i política d’inscripció.</value>
   </data>

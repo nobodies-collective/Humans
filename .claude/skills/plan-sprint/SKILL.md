@@ -67,7 +67,7 @@ Use an existing non-stale `## Sprint Metadata` section if the body has one; othe
 
 **Business importance:** Critical (blocking users / data loss / security / prod broken) · High
 (active user pain, coordinator blocker, deadline) · Medium (UX, requested feature, prevention) ·
-Low (nice-to-have, tech debt). Weight `/triage`-originated community reports higher.
+Low (nice-to-have, tech debt). Weight member-reported issues higher.
 
 **Size:** XS (<30 min) · S (≤2 h) · M (2–6 h) · L (6–16 h) · XL (16+ h).
 
@@ -80,7 +80,7 @@ items batch normally but never dispatch unattended; a comment from Peter giving 
 as approval — cite it and mark `gate: clear (per comment YYYY-MM-DD)`.
 
 **Privilege / spec-change carve-out.** Capability grants ([`memory/process/privilege-changes-need-explicit-approval.md`](../../../memory/process/privilege-changes-need-explicit-approval.md))
-and `fb:`-derived spec changes ([`memory/process/triage-protocol.md`](../../../memory/process/triage-protocol.md))
+and `fb:`-derived spec changes ([`create-issue.md`, *From a member report*](../../create-issue.md#from-a-member-report))
 are never `direct`/`lightweight`: owner-authored with explicit approval → `thorough` +
 `🔒 privilege change — owner-authored` flag; otherwise → a separate **Needs Owner Review**
 section, body verbatim, never batched.

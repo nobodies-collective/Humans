@@ -92,7 +92,7 @@
     <value>El mandat venç</value>
   </data>
   <data name="Governance_RejectedMessage" xml:space="preserve">
-    <value>La teva sol·licitud no va ser aprovada. Si tens preguntes, si us plau, contacta amb la junta directiva.</value>
+    <value>La teva sol·licitud no va ser aprovada. Si tens preguntes, contacta amb la junta directiva.</value>
   </data>
   <data name="Governance_WhatIsAsociado" xml:space="preserve">
     <value>Què és un associat?</value>
@@ -153,7 +153,7 @@
     <value>Col·laboradors i Associats assumeixen responsabilitats de governança. Tria la categoria que millor s'adapti al teu nivell de participació.</value>
   </data>
   <data name="Governance_Create_MotivationPlaceholder" xml:space="preserve">
-    <value>Si us plau, comparteix la teva motivació per unir-te...</value>
+    <value>Comparteix la teva motivació per unir-te...</value>
   </data>
   <data name="Governance_Create_MotivationHelp" xml:space="preserve">
     <value>Mínim 50 caràcters. Explica'ns sobre tu i per què vols formar part del col·lectiu.</value>
@@ -359,9 +359,6 @@
   <data name="Governance_Votes_Kind_RankedChoice" xml:space="preserve">
     <value>Vot ordenat</value>
   </data>
-  <data name="Governance_Votes_ClosesAt" xml:space="preserve">
-    <value>Tanca {0}</value>
-  </data>
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Tancada {0}</value>
   </data>
@@ -398,9 +395,6 @@
   <data name="Governance_Votes_TranslationNotice" xml:space="preserve">
     <value>Això es mostra traduït. El text en {0} és la versió vinculant.</value>
   </data>
-  <data name="Governance_Votes_YourBallotHeading" xml:space="preserve">
-    <value>Emet el teu vot</value>
-  </data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve">
     <value>Sí</value>
   </data>
@@ -409,6 +403,9 @@
   </data>
   <data name="Governance_Votes_Choice_Abstain" xml:space="preserve">
     <value>Abstenció</value>
+  </data>
+  <data name="Governance_Votes_ChoiceShredded" xml:space="preserve">
+    <value>Vas votar. El que vas triar ja no es conserva.</value>
   </data>
   <data name="Governance_Votes_Choice_Ranked" xml:space="preserve">
     <value>Ordenat</value>
@@ -425,11 +422,9 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve">
     <value>Posició</value>
   </data>
+  <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>No hi ha candidatures en aquesta elecció. La junta directiva les afegeix abans d'obrir la votació.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Sense ordenar</value>
-  </data>
-  <data name="Governance_Votes_Submit" xml:space="preserve">
-    <value>Envia el vot</value>
   </data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve">
     <value>Aquesta votació elegeix 1 persona.</value>
@@ -605,6 +600,7 @@
   <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
     <value>Rondes</value>
   </data>
+  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>No s'ha comptat cap ronda: ningú no ha ordenat cap candidatura.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Ronda</value>
   </data>
@@ -723,21 +719,6 @@
 &lt;p&gt;Gràcies per la teva participació!&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
-  <data name="Governance_Email_AssemblyVoteOpened_Subject" xml:space="preserve"><value>Hi ha una votació oberta: {0}</value><comment>{0} = vote title</comment></data>
-  <data name="Governance_Email_AssemblyVoteOpened_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
-&lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;Hi ha una votació oberta a l'Assemblea General. Es tanca el &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-{4}
-&lt;p&gt;&lt;a href="{3}"&gt;Emet el teu vot&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Gràcies,&lt;br/&gt;El Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = vote title, {2} = closing time, {3} = vote URL, {4} = indicative-ballot note HTML, empty when official</comment></data>
-  <data name="Governance_Email_AssemblyVoteReminder_Subject" xml:space="preserve"><value>La votació es tanca aviat: {0}</value><comment>{0} = vote title</comment></data>
-  <data name="Governance_Email_AssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
-&lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;La votació &lt;strong&gt;{1}&lt;/strong&gt; es tanca d'aquí a unes 24 hores i encara no has votat.&lt;/p&gt;
-&lt;p&gt;Es tanca el &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-{4}
-&lt;p&gt;&lt;a href="{3}"&gt;Emet el teu vot&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Gràcies,&lt;br/&gt;El Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = vote title, {2} = closing time, {3} = vote URL, {4} = indicative-ballot note HTML, empty when official</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Votació cancel·lada: {0}</value><comment>{0} = vote title</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
@@ -793,7 +774,34 @@
     <value>Si no se t'acudeix cap, però has contribuït significativament a un altre Burn, explica'ns-ho.</value>
   </data>
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve">
-    <value>Si us plau, descriu la teva contribució més significativa per a una sol·licitud d'Associat.</value>
+    <value>Descriu la teva contribució més significativa per a una sol·licitud d'Associat.</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteria" xml:space="preserve">
+    <value>Quins criteris d'afiliació compleixes?</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
+    <value>La política d'afiliació en demana almenys un. Marca tots els que s'apliquin; la Junta veurà el que has marcat quan voti. Un Esdeveniment és un esdeveniment d'Elsewhere o de Nobodies Collective, o dels seus predecessors, dels darrers tres anys.</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
+    <value>Marca almenys un criteri d'afiliació que compleixis.</value>
+  </data>
+  <data name="Governance_ApplicationDetail_AsociadoCriteria" xml:space="preserve">
+    <value>Criteris d'afiliació complerts</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_OriginalElector" xml:space="preserve">
+    <value>Vaig ser Elector Original a l'elecció de la Junta Directiva de Nobodies Collective de gener de 2026.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_EventLead" xml:space="preserve">
+    <value>He estat Spanish Burn Lead o Barrio Lead en un o més Esdeveniments, fins a la seva finalització satisfactòria.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_VolunteerAndBurnContributor" xml:space="preserve">
+    <value>He estat Spanish Burn Volunteer en dos o més Esdeveniments i he contribuït a almenys un altre burn en un rol significatiu de coordinació, lideratge, operacions o expert.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_RepeatAttendeeAndBurnLead" xml:space="preserve">
+    <value>He assistit a tres o més Esdeveniments i he estat Lead en un altre burn.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_SustainedRole" xml:space="preserve">
+    <value>He ocupat un rol definit de coordinació, lideratge, governança o expert per a l'Associació o un Barrio durant almenys tres mesos consecutius, preparant o donant suport a un proper Esdeveniment.</value>
   </data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve">
     <value>Amb les teves pròpies paraules, què entens que és el rol d'un associat i per què vols aquesta responsabilitat?</value>
@@ -802,7 +810,7 @@
     <value>Explica'ns què significa aquest rol per a tu i per què hi estàs preparat/da.</value>
   </data>
   <data name="Governance_Application_RoleUnderstandingRequired" xml:space="preserve">
-    <value>Si us plau, descriu la teva comprensió del rol d'associat.</value>
+    <value>Descriu la teva comprensió del rol d'associat.</value>
   </data>
   <data name="Governance_Application_AlreadyPending" xml:space="preserve">
     <value>Ja tens una sol·licitud pendent.</value>
@@ -814,10 +822,10 @@
     <value>Has de confirmar la veracitat de la teva informació.</value>
   </data>
   <data name="Governance_Application_Submitted" xml:space="preserve">
-    <value>La teva sol·licitud s'ha enviat correctament!</value>
+    <value>La teva sol·licitud s'ha enviat.</value>
   </data>
   <data name="Governance_Application_SubmitError" xml:space="preserve">
-    <value>Alguna cosa ha anat malament en enviar la teva sol·licitud. Si us plau, torna-ho a provar.</value>
+    <value>Alguna cosa ha anat malament en enviar la teva sol·licitud. Torna-ho a provar.</value>
   </data>
   <data name="Governance_Application_CannotWithdraw" xml:space="preserve">
     <value>Aquesta sol·licitud no pot ser retirada.</value>
@@ -1069,7 +1077,6 @@
   <data name="Governance_Votes_ItemHeader" xml:space="preserve"><value>Punt</value></data>
   <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>El teu vot</value></data>
   <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Participació</value></data>
-  <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Altres votacions</value></data>
   <data name="Governance_Results_In" xml:space="preserve"><value>Ja hi ha resultats</value></data>
   <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>votació tancada</value></data>
   <data name="Governance_Results_See" xml:space="preserve"><value>Veure els resultats</value></data>

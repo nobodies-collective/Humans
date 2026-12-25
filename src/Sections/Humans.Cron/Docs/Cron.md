@@ -3,102 +3,78 @@
   src/Humans.Base/Interfaces/ICronRunNow.cs
 -->
 <!-- freshness:flag-on-change
-  Jobs with no schedule (ICronRunNow), the overlap rule, the catch-up rule, and the 90-day run history.
+  Jobs with no schedule (ICronRunNow), the overlap rule, restart behavior, and the 90-day run history.
 -->
 
-# Cron — Section Invariants
+# Cron
 
-Runs the recurring jobs sections contribute through `ISectionJobs`, on their cron schedules, and keeps 90 days of
-runs for `/Cron`. It also runs the one-off work sections start through `ICronRunNow`, each piece contributed as a job
-with no schedule (design: peterdrier/Humans#2807).
+## Purpose
 
-## Concepts
+Cron runs the work that nobody starts by hand: sending queued email, checking who is still a member, deleting data that is too old. Sections bring the jobs; Cron runs them on time and remembers how each run ended.
 
-- **Job**: one `RecurringJobDescriptor(Id, JobType, Cron, Description)` a section contributes. Cron reads the list once
-  at start-up. The description is a short Markdown explainer shown on `/Cron`.
-- **Schedule**: a five-field cron expression in UTC, parsed with Cronos. Empty means no schedule: the job runs only when
-  its section starts it.
-- **Run**: one execution of a job, started by its schedule, by catch-up after downtime, or by Run now.
-- **Job state**: Scheduled, Off ("No schedule"), or Broken (a scheduled job whose type is not an `IRecurringJob`, or
-  whose cron does not parse).
-- **Cadence**: from a job's runs in the coming week, in org time: Often (more than 7 runs), Daily (one run every day)
-  or Weekly (some days). A job with no schedule, or one running less than weekly, has none and shows only under All
-  jobs.
+**What good looks like.** Every job runs when it should. Board and Admin can see on one page what ran, what failed and what comes next. Nobody has to ask a developer whether a job is working.
 
-## Data Model (`CronDbContext`, history `__EFMigrationsHistory_Cron`)
+**Deliberate choices.** A failed run is shown and not repeated before its next time, because a job that fails would often fail again. An Admin can run a job by hand, and that is recorded, because some jobs delete members' data. Cron keeps the kind of error and not its text, which can contain personal data.
 
-| Table | Content |
-|---|---|
-| `cron_runs` | id, job id, trigger (Schedule / CatchUp / RunNow), started at, finished at, result (Running / Succeeded / Failed / Skipped / Interrupted), error type |
+**Out of scope.** What a job does and why: each section describes its own. How sections add a job is in [background jobs](../../../../docs/features/global/background-jobs.md).
 
-The error type is the exception's type name only: exception messages can carry emails and stay in the logs. No
-personal data, so no GDPR contributor. Sentinel table: `cron_runs`.
+## Invariants
 
-## Routing
-
-- `/Cron` — every contributed job: status, schedule, next run, last run, and Run now for each `IRecurringJob`. Each
-  job's description unfolds under its id.
-- `/Cron?tab=Daily|Weekly|Often` — agenda views of every scheduled job: daily jobs by time of
-  day, weekly jobs by day then time, often jobs with how often they run.
-- `/Cron/{id}` — one job and its last 100 runs.
-- `POST /Cron/{id}/RunNow` — starts an `IRecurringJob` now, unless it is already running.
-- MCP `cron` (`Mcp/CronTool.cs`) — every job in one compact row: state, cron, when it runs in org time ("daily
-  04:50", "Mon,Thu 06:15", "every 10 minutes"), last run in UTC ("not yet" before Cron first runs it), its result and
-  seconds taken, and failed or interrupted runs in the last 7 days (0 when none). No descriptions.
-- MCP `cron_job` — one job with its description, next run and up to 100 runs newest first, or only its failed or
-  interrupted runs from the 90 days kept.
-
-Admin page: English only, no localization keys. Linked from the admin nav as "Cron".
+- **Cron-1.** A job never runs twice at the same time.
+- **Cron-8.** Skip jobs scheduled while Humans is down. An Admin can run them by hand.
+- **Cron-3.** Record when each job starts and ends, and log why it fails. At startup, mark any unfinished run as interrupted.
+- **Cron-4.** A failed job waits for its next scheduled run unless an Admin runs it by hand.
+- **Cron-5.** Running a job by hand from `/Cron` is audited under the Admin who did it.
+- **Cron-6.** A job acts as the system, never as the person who started it.
+- **Cron-7.** Run records hold nothing about members and are kept for 90 days.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Admin | Read both pages and the MCP tools; Run now. |
-| Board | Read both pages and the MCP tools. |
-| Any other human | Nothing. |
-
-## Invariants
-
-- One run per job at a time, guarded in process (one server). A scheduled tick that finds its job running is recorded
-  as Skipped; a Run now that finds it running does nothing and says so.
-- A job that fell due while the app was down runs once at start-up (CatchUp). A job that has never run waits for its
-  schedule.
-- A run still marked Running at start-up is marked Interrupted: the process it ran in died.
-- On shutdown, runs in flight are waited for; a job that stops on the shutdown signal is recorded as Interrupted.
-- A failed run is recorded as Failed with its exception type and shows red on `/Cron`. It is not retried before its
-  next scheduled time.
-- Every run is the system caller named after its job class, never the person who asked for it: a Run now does not
-  carry the admin's request into the job.
-- Every Run now on `/Cron` writes a `CronJobRunByHand` audit entry naming the admin and the run (a job can delete
-  members' data).
-- Sections start their own jobs through `ICronRunNow` (Email's urgent mail, the Tickets sync buttons, ticket delivery,
-  one Google group's sync, the demo world): the same lock, recorded as a RunNow run. One asked for while the job is
-  running waits for it, in memory only: a restart drops what was waiting. `RunAfter` waits a delay first (Google's
-  15-minute group sync retry), also in memory only.
-- `cron-runs-prune` (daily 03:50 UTC) deletes runs that started more than 90 days ago.
-- `Cron:SchedulerEnabled` (default true) turns the schedule off; test hosts turn it off. Run now still works.
-- A bad cron or an unresolvable job type is shown Broken on the page; it never stops the app.
+| Board, Admin | See every job, its schedule and its runs on `/Cron`, or through the agent tools `cron` and `cron_job` |
+| Admin | Run a job now |
 
 ## Negative Access Rules
 
-- Board cannot press Run now (`AdminOnly` on the POST; the button is hidden).
-- No other role reaches either page or sees the MCP tools (`BoardOrAdmin` on `CronTool`).
-- The MCP tools only read: Run now stays on the page.
+- The Board **cannot** run a job.
+- An agent tool **cannot** run a job, not even for an Admin.
+- Any other member **cannot** see the jobs.
+
+## Concepts
+
+- **Job**: a piece of work a section contributes, with a name, a schedule and a description.
+- **Schedule**: when it runs, in UTC. A job without one runs only when its section starts it.
+- **Run**: one execution: on schedule or started now.
+- **Skipped**: the job was still busy when its next time came.
+- **Broken**: the job cannot run because its schedule or its code is wrong.
 
 ## Triggers
 
-- Each job's cron schedule; start-up catch-up; Run now.
-
-## Cross-Section Dependencies
-
-- Reads `ISectionJobs` from every section (DI singletons) and resolves each job type from DI. Calls nothing else.
+- **A failed run** shows red on `/Cron` and is logged with its error.
+- **Every day at 03:50 UTC** run records older than 90 days are deleted.
 
 ## Architecture
 
-- `CronService` (`ICronService`, internal) starts Run now and audits it, and is the only caller of `ICronRepository`, which owns `cron_runs`.
-- `CronJobs` (singleton): the contributed jobs and their state. `CronRunner` (singleton): the per-job lock, one DI
-  scope per run, and the run record. `CronScheduler` (hosted, only when the schedule is on): the clock loop and the
-  start-up catch-up.
-- `cron` health check: unhealthy when the schedule is on and its loop has stopped.
-- Public contract: `ICronRunNow` in Base, beside `ISectionJobs`; `CronRunNow` implements it.
+**Owning services:** `CronService` (reads, Run now, the record), `CronScheduler` (the clock), `CronRunner` (runs one job at a time)
+**Owned tables:** `cron_runs`
+**Caching:** the list of jobs is read once at start-up.
+
+| Public interface | For |
+|---|---|
+| `ISectionJobs` (in Base) | Sections that contribute jobs |
+| `ICronRunNow` (in Base) | Sections that start one of their own jobs, at once or after a delay |
+
+What the code does on purpose, and a change could easily break:
+
+- **Work waiting to start is held in memory only.** A restart drops it, so nothing may depend on it alone.
+- **Two ways to start now behave differently.** Run now on the page does nothing when the job is busy; `ICronRunNow` waits its turn.
+- **`Cron:SchedulerEnabled` switches the schedule off** for test hosts. Run now still works.
+- **A broken job never stops the app from starting**; it shows on the page.
+- **On shutdown Cron waits for running jobs**, so a job should check the stop signal between units of work.
+
+## Reference
+
+- [Data model](data-model.md): table and fields
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which service uses which table

@@ -58,7 +58,7 @@ public class ScreenRulesCodeAnalyzerTests
             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(new ScreenRulesCodeAnalyzer(), "Humans.Shifts", source);
-        return diagnostics.Where(d => string.Equals(d.Id, rule.Id, StringComparison.Ordinal)).ToList();
+        return [.. diagnostics.Where(d => string.Equals(d.Id, rule.Id, StringComparison.Ordinal))];
     }
 
     private static int Line(Diagnostic diagnostic) => diagnostic.Location.GetMappedLineSpan().StartLinePosition.Line;
@@ -122,6 +122,28 @@ public class ScreenRulesCodeAnalyzerTests
             """);
 
         Line(diagnostics.Should().ContainSingle().Subject).Should().Be(9);
+    }
+
+    [HumansFact]
+    public async Task Analyze_TableInPlainCode_Ignored()
+    {
+        var source = Stubs + """
+
+            namespace Humans.Shifts
+            {
+                using System.Collections.Generic;
+                using Humans.Base.Models.Tables;
+
+                public sealed class Builder
+                {
+                    public object Build(List<string> rows) => TableModel.For(rows).Column("Name").Build();
+                }
+            }
+            """;
+
+        var diagnostics = await AnalyzerTestHarness.RunAsync(new ScreenRulesCodeAnalyzer(), "Humans.Shifts", source);
+
+        diagnostics.Should().BeEmpty();
     }
 
     [HumansFact]

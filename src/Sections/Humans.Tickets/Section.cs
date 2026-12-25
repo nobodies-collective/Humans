@@ -21,6 +21,7 @@ using Humans.Tickets.Models;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Checkout;
 using Humans.Tickets.Services.Delivery;
+using Humans.Tickets.Services.Dtos;
 using Humans.Tickets.Services.Stores;
 using Humans.Tickets.ViewComponents;
 using Humans.Users.Contracts;
@@ -45,13 +46,13 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionChrome,
     ISectionConfiguration,
+    ISectionHandovers,
     ISectionHealthChecks,
     ISectionHelp,
     ISectionJobs,
     ISectionMemberDashboard,
     ISectionPolicies,
     ISectionSettings,
-    ISectionBackfills,
     IUserPart
 {
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -61,8 +62,7 @@ public sealed class Section :
     [
         new(TicketsRoles.TicketsAdmin, "Tickets Admin",
             "They conjure tickets from vendor APIs, match purchases to humans, and make sure the numbers add up before the gates open.",
-            "fa-solid fa-ticket",
-            FormerNames: ["TicketAdmin"]),
+            "fa-solid fa-ticket"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -92,6 +92,7 @@ public sealed class Section :
         services.AddSingleton<IAttendeeContactImportService>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingTicketQueryService>());
+        services.AddSingleton<IEventSettingsChangeListener>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddHostedService(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingTicketQueryService>().OrdersCacheStats);
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingTicketQueryService>().UserHoldingsCacheStats);
@@ -155,6 +156,25 @@ public sealed class Section :
             [RefundState.Pending] = "bg-warning text-dark",
             [RefundState.Failed] = "bg-danger",
             [RefundState.ManualRequired] = "bg-danger",
+            [AttendeeImportOutcome.AttachVerified] = "bg-success",
+            [AttendeeImportOutcome.CreateNewUser] = "bg-success",
+            [AttendeeImportOutcome.DeleteUnverifiedThenCreate] = "bg-warning text-dark",
+            [AttendeeImportOutcome.AmbiguousEmailMatches] = "bg-danger",
+            [AttendeeImportOutcome.SkipNoEmail] = "bg-secondary",
+            [AttendeeImportOutcome.SkipVoided] = "bg-secondary",
+            [OnsiteState.Onsite] = "bg-success",
+            [OrderMatchState.Matched] = "bg-success",
+            [OrderMatchState.Unmatched] = "bg-secondary",
+            [TicketHoldingState.HasTicket] = "bg-success",
+            [TicketHoldingState.NoTicket] = "bg-warning text-dark",
+            [PlatformSettingState.Set] = "bg-success",
+            [PlatformSettingState.Missing] = "bg-warning text-dark",
+            [PlatformConnectionState.Configured] = "bg-success",
+            [PlatformConnectionState.NotConfigured] = "bg-secondary",
+            [SaleCancellationState.Cancelled] = "bg-danger",
+            [ReconBalanceState.Balanced] = "bg-success",
+            [ReconBalanceState.OutOfBalance] = "bg-danger",
+            [ResaleHoldState.Stuck] = "bg-danger",
         });
 
 
@@ -201,8 +221,8 @@ public sealed class Section :
                 Of("View tickets & orders", ("Board", Allowed), ("TicketsAdmin", Allowed)),
                 Of("Post-event hold", ("Board", Denied), ("TicketsAdmin", Allowed)),
                 Of("Discount codes", ("Board", Allowed), ("TicketsAdmin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     private static readonly AdminNavItem SalesLink =
@@ -219,16 +239,16 @@ public sealed class Section :
             AdminLink<TicketsOnsiteAdminController>("Onsite roster", nameof(TicketsOnsiteAdminController.Index), "fa-solid fa-clipboard-list", PolicyNames.ScannerAccess, weight: 30),
             SalesLink,
             // Also places the support pages (report, refunds, resale queue, ticket) in the admin shell; they name Sales as their parent.
-            FindOrderLink
-        ])
+            FindOrderLink,
+        ]),
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
         new AdminTile("tickets.holders", "Tickets", TicketHoldersAsync, TicketsPolicies.Read, Weight: 20)
         {
-            Tools = [FindOrderLink, SalesLink]
-        }
+            Tools = [FindOrderLink, SalesLink],
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> TicketHoldersAsync(IServiceProvider sp, CancellationToken ct)
@@ -244,23 +264,7 @@ public sealed class Section :
         return new AdminTileValue(count.ToString("N0", CultureInfo.CurrentCulture), Detail: "ticket holders");
     }
 
-    internal const string EventIdsKey = "tickets.event-ids";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(EventIdsKey, "Tickets",
-            "Give every participation record the event of its year",
-            "Participation records without an event id and the year fallback that reads them",
-            EventIdsStatusAsync, ApplyEventIdsAsync),
-    ];
-
-    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Year", "Event"],
-            [.. (await sp.GetRequiredService<EventParticipationService>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
-
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<EventParticipationService>().StampEventIdsAsync(ct);
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
@@ -268,7 +272,7 @@ public sealed class Section :
         configuration.GetOptionalSetting(registry, "TicketVendor:Provider", "Ticket Vendor");
 
         registry.RegisterEnvironmentVariable("TICKET_VENDOR_API_KEY", "Ticket Vendor", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: TicketVendorCredentials.ApiKey);
     }
 
     void ISectionHealthChecks.AddHealthChecks(IHealthChecksBuilder builder, IConfiguration configuration)
@@ -313,13 +317,13 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("tickets", "Settings_TabTickets", typeof(TicketsSettingsTabViewComponent), TicketsPolicies.Manage)
+        new SettingsTab("tickets", "Settings_TabTickets", typeof(TicketsSettingsTabViewComponent), TicketsPolicies.Manage),
     ];
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
     [
         new ChromeComponent(ChromeSlots.MemberDashboard, typeof(MemberTicketStatusViewComponent), Weight: 20),
-        new ChromeComponent(ChromeSlots.GuestPage, typeof(GuestTicketOrdersViewComponent))
+        new ChromeComponent(ChromeSlots.GuestPage, typeof(GuestTicketOrdersViewComponent)),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

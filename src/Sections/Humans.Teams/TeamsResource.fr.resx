@@ -196,7 +196,7 @@
     <value>Votre demande d'adhésion a été envoyée et est en attente d'approbation.</value>
   </data>
   <data name="Teams_Team_Joined" xml:space="preserve">
-    <value>Vous avez rejoint l'équipe avec succès !</value>
+    <value>Vous avez rejoint l'équipe.</value>
   </data>
   <data name="Teams_Team_Left" xml:space="preserve">
     <value>Vous avez quitté l'équipe.</value>
@@ -211,7 +211,7 @@
     <value>Vous ne pouvez pas rejoindre directement une équipe masquée.</value>
   </data>
   <data name="Teams_JoinPolicyChanged" xml:space="preserve">
-    <value>Les conditions d’adhésion à cette équipe ont changé. Veuillez réessayer.</value>
+    <value>Les conditions d’adhésion à cette équipe ont changé. Réessayez.</value>
   </data>
   <data name="Teams_CannotLeaveSystem" xml:space="preserve">
     <value>Vous ne pouvez pas quitter directement une équipe gérée par le système.</value>
@@ -224,13 +224,13 @@
   <data name="Teams_RequestRejected" xml:space="preserve"><value>Cette demande d'adhésion a déjà été refusée.</value></data>
   <data name="Teams_RequestWithdrawn" xml:space="preserve"><value>Vous avez déjà retiré cette demande d'adhésion.</value></data>
   <data name="Teams_ActionFailed" xml:space="preserve">
-    <value>Impossible de terminer cette action sur l’équipe. Veuillez réessayer.</value>
+    <value>Impossible de terminer cette action sur l’équipe. Réessayez.</value>
   </data>
   <data name="Teams_TeamAdmin_RequestApproved" xml:space="preserve">
     <value>Demande approuvée. L'utilisateur fait désormais partie de l'équipe.</value>
   </data>
   <data name="Teams_TeamAdmin_ProvideRejectionReason" xml:space="preserve">
-    <value>Veuillez fournir un motif de refus.</value>
+    <value>Indiquez un motif de refus.</value>
   </data>
   <data name="Teams_TeamAdmin_RequestRejected" xml:space="preserve">
     <value>Demande refusée.</value>
@@ -332,6 +332,9 @@
   <data name="Teams_TeamAdmin_SystemTeamRolesInfo" xml:space="preserve">
     <value>Ceci est une équipe gérée par le système. Les rôles des membres ne peuvent pas être modifiés manuellement.</value>
   </data>
+  <data name="Teams_TeamAdmin_ProvisionEmail" xml:space="preserve">
+    <value>Créer un compte @nobodies.team</value>
+  </data>
   <data name="Teams_TeamAdmin_RemoveConfirm" xml:space="preserve">
     <value>Retirer ce human de l'équipe ?</value>
   </data>
@@ -388,9 +391,6 @@
     <value>Humans via les sous-équipes ({0})</value>
     <comment>{0} = count</comment>
   </data>
-  <data name="Teams_TeamDetail_ManageRoles" xml:space="preserve">
-    <value>Gérer les rôles</value>
-  </data>
   <data name="Teams_TeamDetail_SubTeams" xml:space="preserve">
     <value>Sous-équipes</value>
   </data>
@@ -419,7 +419,7 @@
     <value>Tapez un nom ou email...</value>
   </data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve">
-    <value>Membre ajouté avec succès.</value>
+    <value>Membre ajouté.</value>
   </data>
   <data name="Teams_TeamAdmin_Add" xml:space="preserve">
     <value>Ajouter</value>
@@ -428,21 +428,6 @@
     <value>Billet #{0}</value>
     <comment>{0} = ticket barcode; shown as the detail line on a ticket-resolved person-picker result</comment>
   </data>
-  <data name="Teams_Roster_All" xml:space="preserve"><value>Tous</value></data>
-  <data name="Teams_Roster_ColAssignedTo" xml:space="preserve"><value>Assigné à</value></data>
-  <data name="Teams_Roster_ColPeriod" xml:space="preserve"><value>Période</value></data>
-  <data name="Teams_Roster_ColPriority" xml:space="preserve"><value>Priorité</value></data>
-  <data name="Teams_Roster_ColRole" xml:space="preserve"><value>Rôle</value></data>
-  <data name="Teams_Roster_ColSlot" xml:space="preserve"><value>Poste</value></data>
-  <data name="Teams_Roster_ColTeam" xml:space="preserve"><value>Équipe</value></data>
-  <data name="Teams_Roster_NoSlots" xml:space="preserve"><value>Aucun poste défini parmi les équipes.</value></data>
-  <data name="Teams_Roster_PeriodFilter" xml:space="preserve"><value>Période : {0}</value></data>
-  <data name="Teams_Roster_PriorityFilter" xml:space="preserve"><value>Priorité : {0}</value></data>
-  <data name="Teams_Roster_SlotOpen" xml:space="preserve"><value>À pourvoir</value></data>
-  <data name="Teams_Roster_StatusFilled" xml:space="preserve"><value>Pourvu</value></data>
-  <data name="Teams_Roster_StatusFilter" xml:space="preserve"><value>Statut : {0}</value></data>
-  <data name="Teams_Roster_StatusOpen" xml:space="preserve"><value>À pourvoir</value></data>
-  <data name="Teams_Roster_Title" xml:space="preserve"><value>Liste de l'équipe</value></data>
   <data name="Teams_Departments" xml:space="preserve"><value>Départements</value></data>
   <data name="Teams_HiddenTeams" xml:space="preserve"><value>Équipes masquées</value></data>
   <data name="Teams_HiddenTeamsNote" xml:space="preserve"><value>(visibles par les admins uniquement)</value></data>
@@ -487,7 +472,6 @@
   <data name="Teams_EditTeam_SensitiveHelp" xml:space="preserve"><value>Lorsqu'elle est activée, l'ajout ou l'approbation de personnes affiche une confirmation avec l'enregistrement d'audit qui sera créé. Cette option n'est pas visible pour les non-administrateurs.</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Activer l'entrée anticipée</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Lorsqu'elle est activée, les coordinateurs de cette équipe et les administrateurs d'entrée anticipée peuvent accorder une entrée anticipée aux projets de cette équipe.</value></data>
-  <data name="Teams_TeamDetail_Roles" xml:space="preserve"><value>Rôles</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Votre demande pour rejoindre {0} a été approuvée</value></data>
   <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Bienvenue dans {0} !</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Voir l’équipe</value></data>
@@ -542,9 +526,6 @@
   <data name="Teams_Work_Coordinator" xml:space="preserve"><value>Coordination de l’équipe</value></data>
   <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
     <value>Insigne du rôle dans l’équipe, avec ses variantes coordination et membre.</value>
-  </data>
-  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
-    <value>doré d’avertissement</value>
   </data>
   <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
     <value>gris secondaire</value>

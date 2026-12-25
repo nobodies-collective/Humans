@@ -83,9 +83,9 @@ public sealed class FacilitatedMessageControllerTests
     }
 
     private static UserInfo Info(Guid id, string name, string email, string language = "en") =>
-        new(id, name, language, Instant.FromUnixTimeSeconds(0),
+        new UserInfo(id, name, language, Instant.FromUnixTimeSeconds(0),
             null, null, null, null, null, null,
-            null, null, email, [], [], null);
+            null, null, null, [], [], null).WithEmail(email);
 
     [HumansTheory]
     [InlineData(RelayAction.Get, Participant.Sender)]
@@ -120,7 +120,7 @@ public sealed class FacilitatedMessageControllerTests
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [_viewerId] = Info(_viewerId, "Sender", "sender@example.org") with { State = UserState.Merged },
-                [_targetId] = Info(_targetId, "Recipient", "recipient@example.org")
+                [_targetId] = Info(_targetId, "Recipient", "recipient@example.org"),
             });
 
         var result = await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" });
@@ -162,7 +162,7 @@ public sealed class FacilitatedMessageControllerTests
         _controller.Url = Substitute.For<IUrlHelper>();
         var fields = new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Message"] = "Hello"
+            ["Message"] = "Hello",
         };
         if (includeContact is { } choice) fields["IncludeContactInfo"] = choice ? "true" : "false";
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(SendMessageViewModel));

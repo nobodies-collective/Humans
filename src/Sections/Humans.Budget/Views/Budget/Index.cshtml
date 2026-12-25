@@ -7,8 +7,11 @@
         .Where(g => !g.IsTicketingGroup || Model.IsFinanceAdmin)
         .OrderBy(g => g.SortOrder)
         .ToList();
-    var totalAllocated = groups.Sum(group => group.AllocatedAmount);
-    var totalLineItems = groups.Sum(group => group.LineItemTotal);
+    bool CanSeeAmounts(BudgetGroupDetail group) => !group.IsRestricted || Model.IsFinanceAdmin;
+    // The totals cover only the amounts shown, so a hidden one cannot be worked out by subtraction.
+    var shownGroups = groups.Where(CanSeeAmounts).ToList();
+    var totalAllocated = shownGroups.Sum(group => group.AllocatedAmount);
+    var totalLineItems = shownGroups.Sum(group => group.LineItemTotal);
     var available = totalAllocated - totalLineItems;
 }
 
@@ -47,7 +50,7 @@
 
 @foreach (var group in groups)
 {
-    var groupAllocated = group.AllocatedAmount;
+    var canSeeAmounts = CanSeeAmounts(group);
     var collapseId = $"group-{group.Id.ToString("N")}";
 
     <div class="card mb-3">
@@ -57,14 +60,17 @@
                 <span class="text-muted ms-2">@Localizer["Budget_CategoryCount", group.Categories.Count]</span>
                 @if (group.IsDepartmentGroup)
                 {
-                    <span class="badge bg-info ms-1">@Localizer["Budget_Departments"]</span>
+                    <span class="badge bg-secondary ms-1">@Localizer["Budget_Departments"]</span>
                 }
                 @if (group.IsRestricted)
                 {
                     <span class="badge bg-secondary ms-1"><i class="fa-solid fa-lock me-1"></i>@Localizer["Budget_Restricted"]</span>
                 }
             </span>
-            <span class="text-muted text-nowrap ms-auto">@groupAllocated.ToEuro()</span>
+            @if (canSeeAmounts)
+            {
+                <span class="text-muted text-nowrap ms-auto">@group.AllocatedAmount.ToEuro()</span>
+            }
         </button>
         <div id="@collapseId" class="collapse show">
             <div class="card-body p-0">
@@ -81,7 +87,7 @@
                         }
                         @if (item.TeamId.HasValue && Model.EditableTeamIds.Contains(item.TeamId.Value))
                         {
-                            <span class="badge bg-success ms-1">@Localizer["Budget_YourDepartment"]</span>
+                            <span class="badge bg-secondary ms-1">@Localizer["Budget_YourDepartment"]</span>
                         }
                     </text>;
                     Func<BudgetCategoryDetail, IHtmlContent> availableCell = @<text>
@@ -91,7 +97,7 @@
                         </span>
                     </text>;
                     Func<BudgetCategoryDetail, IHtmlContent> expenditureTypeCell = @<text>
-                        <span class="badge bg-@(item.ExpenditureType == ExpenditureType.CapEx ? "primary" : "secondary")">
+                        <span class="badge bg-secondary">
                             @Localizer[$"Budget_ExpenditureType_{item.ExpenditureType}"]
                         </span>
                     </text>;
@@ -109,12 +115,15 @@
                             </a>
                         }
                     </text>;
-                    var groupTable = TableModel.For(group.Categories.OrderBy(c => c.SortOrder).ToList())
-                        .Template(Localizer["Budget_ColCategory"].Value, categoryNameCell, c => c.Phone(PhonePriority.Primary))
-                        .Column(Localizer["Budget_Allocated"].Value, c => c.AllocatedAmount, c => c.Currency().End().Phone(PhonePriority.Key))
+                    var tableBuilder = TableModel.For(group.Categories.OrderBy(c => c.SortOrder).ToList())
+                        .Template(Localizer["Budget_ColCategory"].Value, categoryNameCell, c => c.Phone(PhonePriority.Primary));
+                    if (canSeeAmounts)
+                    {
+                        tableBuilder.Column(Localizer["Budget_Allocated"].Value, c => c.AllocatedAmount, c => c.Currency().End().Phone(PhonePriority.Key))
                         .Column(Localizer["Budget_ColPlanned"].Value, c => c.LineItemTotal, c => c.Currency().End().Phone(PhonePriority.Key))
-                        .Template(Localizer["Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key))
-                        .Template(Localizer["Budget_ColType"].Value, expenditureTypeCell, c => c.Phone(PhonePriority.Key))
+                        .Template(Localizer["Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key));
+                    }
+                    var groupTable = tableBuilder.Template(Localizer["Budget_ColType"].Value, expenditureTypeCell, c => c.Phone(PhonePriority.Key))
                         .Template("", actionsCell, c => c.NoSort().End().Phone(PhonePriority.Action))
                         .Build();
                     <partial name="_Table" model="groupTable" />

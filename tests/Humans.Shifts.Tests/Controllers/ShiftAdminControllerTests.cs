@@ -108,16 +108,12 @@ public class ShiftAdminControllerTests
     }
 
     [HumansTheory]
-    [InlineData(false, false, true, false, false)]
-    [InlineData(true, true, false, true, true)]
-    [InlineData(false, false, false, null, null)]
-    [InlineData(false, true, false, false, true)]
-    [InlineData(true, false, false, true, false)]
-    public async Task Index_ControlsFollowThePermissionsOnTheTeam(
-        bool manage, bool approve, bool canRead, bool? canManage, bool? canApprove)
+    [InlineData(false, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, null)]
+    public async Task Index_ControlsFollowThePermissionsOnTheTeam(bool manage, bool canRead, bool? canManage)
     {
         _permissions.HasAsync(ShiftsPermissions.Manage, Team(TeamId), Arg.Any<CancellationToken>()).Returns(manage);
-        _permissions.HasAsync(ShiftsPermissions.Approve, Team(TeamId), Arg.Any<CancellationToken>()).Returns(approve);
         _roles.GetActiveForUserAsync(UserId).Returns(canRead ? [new SystemRoleSnapshot(RoleNames.Board, null)] : []);
         var controller = BuildSut();
 
@@ -129,7 +125,7 @@ public class ShiftAdminControllerTests
         {
             var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ShiftAdminViewModel>().Subject;
             model.CanManageShifts.Should().Be(canManage.Value);
-            model.CanApproveSignups.Should().Be(canApprove!.Value);
+            model.CanApproveSignups.Should().Be(canManage.Value);
         }
     }
 
@@ -165,12 +161,12 @@ public class ShiftAdminControllerTests
             {
                 Name = parameter.Name!,
                 ParameterType = parameter.ParameterType,
-                ParameterInfo = parameter
+                ParameterInfo = parameter,
             };
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             await services.GetRequiredService<ParameterBinder>().BindModelAsync(controller.ControllerContext, binder,
                 new FormValueProvider(BindingSource.Form, new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal)), CultureInfo.InvariantCulture),
@@ -277,7 +273,7 @@ public class ShiftAdminControllerTests
             ["Days[0].MaxVolunteers"] = maximum.ToString(CultureInfo.InvariantCulture),
             ["Days[1].DayOffset"] = lastDay.ToString(CultureInfo.InvariantCulture),
             ["Days[1].MinVolunteers"] = minimum.ToString(CultureInfo.InvariantCulture),
-            ["Days[1].MaxVolunteers"] = maximum.ToString(CultureInfo.InvariantCulture)
+            ["Days[1].MaxVolunteers"] = maximum.ToString(CultureInfo.InvariantCulture),
         } : new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase)
         {
             ["StartDayOffset"] = start.ToString(CultureInfo.InvariantCulture),
@@ -287,7 +283,7 @@ public class ShiftAdminControllerTests
             ["TimeSlots[0].StartTime"] = "00:00",
             ["TimeSlots[0].DurationHours"] = duration.ToString(CultureInfo.InvariantCulture),
             ["TimeSlots[1].StartTime"] = zero ? "01:00" : "09:30",
-            ["TimeSlots[1].DurationHours"] = duration.ToString(CultureInfo.InvariantCulture)
+            ["TimeSlots[1].DurationHours"] = duration.ToString(CultureInfo.InvariantCulture),
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var formType = staffing ? typeof(StaffingGridModel) : typeof(GenerateEventShiftsModel);
@@ -295,7 +291,7 @@ public class ShiftAdminControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = formType
+            CacheToken = formType,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -338,12 +334,25 @@ public class ShiftAdminControllerTests
         }
     }
 
-    [HumansTheory]
-    [InlineData("ConfigureStaffing")]
-    [InlineData("GenerateShifts")]
-    [InlineData("CreateShift")]
-    [InlineData("MoveRota")]
-    public async Task StaffingMutations_DoNotPresentUnexpectedFailuresAsGuardrailRefusals(string action)
+    [HumansFact]
+    public Task ConfigureStaffing_UnexpectedFailure_IsNotAGuardrailRefusal() =>
+        AssertUnexpectedFailureEscapesAsync((ctrl, rotaId) => ctrl.ConfigureStaffing(Slug, rotaId, new StaffingGridModel()));
+
+    [HumansFact]
+    public Task GenerateShifts_UnexpectedFailure_IsNotAGuardrailRefusal() =>
+        AssertUnexpectedFailureEscapesAsync((ctrl, rotaId) => ctrl.GenerateShifts(Slug, rotaId, new GenerateEventShiftsModel()));
+
+    [HumansFact]
+    public Task CreateShift_UnexpectedFailure_IsNotAGuardrailRefusal() =>
+        AssertUnexpectedFailureEscapesAsync((ctrl, rotaId) =>
+            ctrl.CreateShift(Slug, new CreateShiftModel { RotaId = rotaId, StartTime = "09:00" }));
+
+    [HumansFact]
+    public Task MoveRota_UnexpectedFailure_IsNotAGuardrailRefusal() =>
+        AssertUnexpectedFailureEscapesAsync((ctrl, rotaId) =>
+            ctrl.MoveRota(Slug, rotaId, new MoveRotaModel { TargetTeamId = Guid.NewGuid() }));
+
+    private async Task AssertUnexpectedFailureEscapesAsync(Func<ShiftAdminController, Guid, Task<IActionResult>> mutation)
     {
         var rota = MakeRota(TeamId);
         var failure = new InvalidOperationException("Unexpected persistence details");
@@ -356,30 +365,45 @@ public class ShiftAdminControllerTests
         _shiftMgmt.MoveRotaToTeamAsync(Arg.Any<MoveRotaInput>())
             .Returns(Task.FromException<RotaMoveResult>(failure));
         var ctrl = BuildSut();
-        var act = async () => action switch
-        {
-            "ConfigureStaffing" => await ctrl.ConfigureStaffing(Slug, rota.Id, new StaffingGridModel()),
-            "GenerateShifts" => await ctrl.GenerateShifts(Slug, rota.Id, new GenerateEventShiftsModel()),
-            "CreateShift" => await ctrl.CreateShift(Slug, new CreateShiftModel { RotaId = rota.Id, StartTime = "09:00" }),
-            "MoveRota" => await ctrl.MoveRota(Slug, rota.Id, new MoveRotaModel { TargetTeamId = Guid.NewGuid() }),
-            _ => throw new ArgumentOutOfRangeException(nameof(action))
-        };
+        var act = () => mutation(ctrl, rota.Id);
 
         (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
         ctrl.TempData.Should().BeEmpty();
         _logger.ReceivedCalls().Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [InlineData("ConfigureStaffing")]
-    [InlineData("GenerateShifts")]
-    [InlineData("CreateShift")]
-    [InlineData("MoveRota")]
-    [InlineData("DeleteRota")]
-    [InlineData("BailRange")]
-    public async Task GuardrailRejection_LogsWarningWithReasonWithoutException(string action)
+    private const string GuardrailReason = "Shift operation rejected by a guardrail";
+
+    [HumansFact]
+    public Task ConfigureStaffing_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, rotaId, _) => ctrl.ConfigureStaffing(Slug, rotaId, new StaffingGridModel()), GuardrailReason);
+
+    [HumansFact]
+    public Task GenerateShifts_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, rotaId, _) => ctrl.GenerateShifts(Slug, rotaId, new GenerateEventShiftsModel()), GuardrailReason);
+
+    [HumansFact]
+    public Task CreateShift_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, rotaId, _) =>
+            ctrl.CreateShift(Slug, new CreateShiftModel { RotaId = rotaId, StartTime = "09:00" }), GuardrailReason);
+
+    [HumansFact]
+    public Task MoveRota_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, rotaId, _) =>
+            ctrl.MoveRota(Slug, rotaId, new MoveRotaModel { TargetTeamId = Guid.NewGuid() }), GuardrailReason);
+
+    [HumansFact]
+    public Task DeleteRota_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, rotaId, _) => ctrl.DeleteRota(Slug, rotaId), "Shifts_Delete_ConfirmedSignups");
+
+    [HumansFact]
+    public Task BailRange_Guardrail_LogsWarningWithReason() =>
+        AssertGuardrailLoggedAsync((ctrl, _, signupBlockId) => ctrl.BailRange(Slug, signupBlockId, null), "Shifts_BailRange_NotAuthorized");
+
+    private async Task AssertGuardrailLoggedAsync(
+        Func<ShiftAdminController, Guid, Guid, Task<IActionResult>> mutation, string expectedLog)
     {
-        const string reason = "Shift operation rejected by a guardrail";
+        const string reason = GuardrailReason;
         var rota = MakeRota(TeamId);
         _shiftMgmt.GetRotaAsync(rota.Id).Returns(_ => ToInfo(rota));
         _shiftMgmt.CreateBuildStrikeShiftsAsync(Arg.Any<ConfigureBuildStrikeStaffingInput>())
@@ -396,16 +420,7 @@ public class ShiftAdminControllerTests
         _localizer["Shifts_BailRange_NotAuthorized"].Returns(new LocalizedString("Shifts_BailRange_NotAuthorized", reason));
         var ctrl = BuildSut();
 
-        var result = action switch
-        {
-            "ConfigureStaffing" => await ctrl.ConfigureStaffing(Slug, rota.Id, new StaffingGridModel()),
-            "GenerateShifts" => await ctrl.GenerateShifts(Slug, rota.Id, new GenerateEventShiftsModel()),
-            "CreateShift" => await ctrl.CreateShift(Slug, new CreateShiftModel { RotaId = rota.Id, StartTime = "09:00" }),
-            "MoveRota" => await ctrl.MoveRota(Slug, rota.Id, new MoveRotaModel { TargetTeamId = Guid.NewGuid() }),
-            "DeleteRota" => await ctrl.DeleteRota(Slug, rota.Id),
-            "BailRange" => await ctrl.BailRange(Slug, signupBlockId, null),
-            _ => throw new ArgumentOutOfRangeException(nameof(action))
-        };
+        var result = await mutation(ctrl, rota.Id, signupBlockId);
 
         result.Should().BeOfType<RedirectToActionResult>();
         ctrl.TempData["ErrorMessage"].Should().Be(reason);
@@ -413,12 +428,7 @@ public class ShiftAdminControllerTests
             string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal)).Subject.GetArguments();
         arguments[0].Should().Be(LogLevel.Warning);
         arguments[3].Should().BeNull();
-        arguments[2]!.ToString().Should().Contain(action switch
-        {
-            "BailRange" => "Shifts_BailRange_NotAuthorized",
-            "DeleteRota" => "Shifts_Delete_ConfirmedSignups",
-            _ => reason
-        });
+        arguments[2]!.ToString().Should().Contain(expectedLog);
     }
 
     [HumansTheory]
@@ -528,7 +538,7 @@ public class ShiftAdminControllerTests
             ["Name"] = "Changed rota",
             ["Priority"] = priority.ToString(),
             ["Policy"] = policy.ToString(),
-            ["Period"] = period.ToString()
+            ["Period"] = period.ToString(),
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var formType = edit ? typeof(EditRotaModel) : typeof(CreateRotaModel);
@@ -536,7 +546,7 @@ public class ShiftAdminControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = formType
+            CacheToken = formType,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -646,7 +656,7 @@ public class ShiftAdminControllerTests
             ["StartTime"] = start,
             ["DurationHours"] = duration.ToString(CultureInfo.InvariantCulture),
             ["MinVolunteers"] = minimum.ToString(CultureInfo.InvariantCulture),
-            ["MaxVolunteers"] = maximum.ToString(CultureInfo.InvariantCulture)
+            ["MaxVolunteers"] = maximum.ToString(CultureInfo.InvariantCulture),
         };
         if (!zeroChoices) fields["AdminOnly"] = "true";
         if (omitted.Length > 0) fields.Remove(omitted);
@@ -655,7 +665,7 @@ public class ShiftAdminControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = formType
+            CacheToken = formType,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -759,15 +769,15 @@ public class ShiftAdminControllerTests
         _shiftMgmt.GetRotaAsync(rota.Id, Arg.Any<CancellationToken>()).Returns(ToInfo(rota));
         _rotaRows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>())
             .Returns([new ShiftAdminRota(ToInfo(rota), [new ShiftAdminShift(ToShiftInfo(MakeShift(rota)),
-                new[] { archivedId, survivorId, deletedId }.Select(id => new ShiftAdminSignup(Guid.NewGuid(), id, null,
-                    SignupStatus.Confirmed, Instant.MinValue)).ToList())])]);
-        var survivor = MakeUserInfo(survivorId) with { BurnerName = "Human", IdentityEmailColumn = "human@example.org" };
+                [.. new[] { archivedId, survivorId, deletedId }.Select(id => new ShiftAdminSignup(Guid.NewGuid(), id, null,
+                    SignupStatus.Confirmed, Instant.MinValue))])])]);
+        var survivor = (MakeUserInfo(survivorId) with { BurnerName = "Human" }).WithEmail("human@example.org");
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [archivedId] = survivor,
                 [survivorId] = survivor,
-                [deletedId] = MakeUserInfo(deletedId) with { BurnerName = "Deleted", State = UserState.Deleted }
+                [deletedId] = MakeUserInfo(deletedId) with { BurnerName = "Deleted", State = UserState.Deleted },
             });
         var controller = BuildSut();
 

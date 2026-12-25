@@ -75,7 +75,7 @@ public sealed class CalendarRepositoryTests : IDisposable
             OverrideStartUtc = null,
             OverrideEndUtc = null,
             OverrideStartDate = ev.StartDate,
-            OverrideEndDateExclusive = ev.StartDate
+            OverrideEndDateExclusive = ev.StartDate,
         };
         var rejectRange = await service.OverrideOccurrenceAsync(ev.Id, null, invalid, originalDate: ev.StartDate);
         rejectRange.Should().BeFalse();
@@ -493,20 +493,56 @@ public sealed class CalendarRepositoryTests : IDisposable
             !x.IsCancelled && x.OverrideTitle == "Overridden");
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(false, false)]
+    [Xunit.InlineData(false, true)]
+    [Xunit.InlineData(true, false)]
+    [Xunit.InlineData(true, true)]
+    public async Task OverrideOccurrenceAsync_BlankFields_RestoresSeries(bool allDay, bool cancelled)
+    {
+        var ev = BuildEvent();
+        ev.RecurrenceRule = "FREQ=DAILY;COUNT=3";
+        ev.RecurrenceTimezone = "UTC";
+        if (allDay)
+        {
+            ev.IsAllDay = true;
+            ev.StartDate = new LocalDate(2026, 6, 15);
+            ev.EndDateExclusive = ev.StartDate.Value.PlusDays(1);
+            ev.StartUtc = null;
+            ev.EndUtc = null;
+        }
+        await _repo.AddAsync(ev);
+        var service = CreateService();
+        await service.OverrideOccurrenceAsync(ev.Id, ev.StartUtc,
+            new OverrideOccurrenceDto(null, null, "Changed", null, null, null), originalDate: ev.StartDate);
+        if (cancelled)
+            await service.CancelOccurrenceAsync(ev.Id, ev.StartUtc, originalDate: ev.StartDate);
+
+        var restored = await service.OverrideOccurrenceAsync(ev.Id, ev.StartUtc,
+            new OverrideOccurrenceDto(null, null, null, null, null, null), originalDate: ev.StartDate);
+
+        restored.Should().BeTrue();
+        var info = (await service.GetEventInfoAsync(ev.Id))!;
+        info.Exceptions.Should().BeEmpty();
+        var occurrences = CalendarOccurrenceExpander.Expand([info],
+            Instant.FromUtc(2026, 6, 15, 0, 0), Instant.FromUtc(2026, 6, 18, 0, 0),
+            new Dictionary<Guid, string>());
+        occurrences.Should().HaveCount(3).And.OnlyContain(x => x.Title == ev.Title);
+    }
+
     [HumansFact]
-    public async Task UpsertExceptionAsync_RefusesWithoutSavingWhenNeitherCancelledNorOverridden()
+    public async Task UpsertExceptionAsync_BlankFields_CreatesNoException()
     {
         var ev = BuildEvent();
         await _repo.AddAsync(ev);
 
-        var refusal = await _repo.UpsertExceptionAsync(
+        await _repo.UpsertExceptionAsync(
             ev.Id,
             ev.StartUtc,
             createdByUserId: Guid.NewGuid(),
             now: Instant.FromUtc(2026, 4, 10, 0, 0),
             apply: _ => { });
 
-        refusal.Should().StartWith("Exception is invalid:");
         (await _repo.GetEventByIdAsync(ev.Id))!.Exceptions.Should().BeEmpty();
     }
 
@@ -572,19 +608,16 @@ public sealed class CalendarRepositoryTests : IDisposable
         rows[0].OverrideTitle.Should().Be("Moved");
     }
 
-    private static CalendarEvent BuildEvent(
-        Guid? teamId = null,
-        Instant? start = null,
-        Instant? end = null) => new()
-        {
-            Id = Guid.NewGuid(),
-            Title = "Test event",
-            OwningTeamId = teamId ?? Guid.NewGuid(),
-            StartUtc = start ?? Instant.FromUtc(2026, 6, 15, 17, 0),
-            EndUtc = end ?? Instant.FromUtc(2026, 6, 15, 18, 0),
-            IsAllDay = false,
-            CreatedByUserId = Guid.NewGuid(),
-            CreatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
-            UpdatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
-        };
+    private static CalendarEvent BuildEvent() => new()
+    {
+        Id = Guid.NewGuid(),
+        Title = "Test event",
+        OwningTeamId = Guid.NewGuid(),
+        StartUtc = Instant.FromUtc(2026, 6, 15, 17, 0),
+        EndUtc = Instant.FromUtc(2026, 6, 15, 18, 0),
+        IsAllDay = false,
+        CreatedByUserId = Guid.NewGuid(),
+        CreatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
+        UpdatedAt = Instant.FromUtc(2026, 4, 1, 12, 0),
+    };
 }

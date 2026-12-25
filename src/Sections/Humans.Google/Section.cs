@@ -14,6 +14,7 @@ using Humans.Google.Authorization;
 using Humans.Google.Contracts;
 using Humans.Google.Health;
 using Humans.Google.Jobs;
+using Humans.Google.Models;
 using Humans.Google.Services;
 using Humans.Google.Services.Workspace;
 using Humans.Google.ViewComponents;
@@ -61,8 +62,8 @@ public sealed class Section :
             Features =
             [
                 Of("Sync settings", ("Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => HelpEntries;
@@ -82,6 +83,26 @@ public sealed class Section :
             [SyncMode.None] = "bg-secondary",
             [SyncMode.AddOnly] = "bg-info",
             [SyncMode.AddAndRemove] = "bg-success",
+
+            [SyncOutcome.Ok] = "bg-success",
+            [SyncOutcome.Failed] = "bg-danger",
+
+            [DriftState.InSync] = "bg-success",
+            [DriftState.Drifted] = "bg-warning text-dark",
+            [DriftState.Error] = "bg-danger",
+
+            [FolderAccess.Inherited] = "bg-secondary",
+            [FolderAccess.Restricted] = "bg-warning text-dark",
+
+            [AccountState.Active] = "bg-success",
+            [AccountState.Suspended] = "bg-danger",
+
+            [TwoFactorState.Ready] = "bg-success",
+            [TwoFactorState.NotSetUp] = "bg-danger",
+
+            [MailboxState.Linked] = "bg-success",
+            [MailboxState.NotPrimary] = "bg-warning text-dark",
+            [MailboxState.NoRecovery] = "bg-warning text-dark",
         });
 
         services.AddSingleton<IAuditActionContributor, GoogleAuditActions>();
@@ -208,20 +229,20 @@ public sealed class Section :
             AdminLink<GoogleController>("Activity Log", nameof(GoogleController.ActivityLog), "fa-solid fa-scroll", PolicyNames.AdminOnly),
             AdminLink<GoogleController>("Group settings", nameof(GoogleController.GroupSettingsResults), "fa-solid fa-gears", PolicyNames.AdminOnly),
             AdminLink<GoogleController>("Email renames", nameof(GoogleController.EmailRenames), "fa-solid fa-right-left", PolicyNames.AdminOnly),
-            AdminLink<GoogleController>("Email flag violations", nameof(GoogleController.EmailFlagViolations), "fa-solid fa-triangle-exclamation", PolicyNames.AdminOnly)
-        ])
+            AdminLink<GoogleController>("Email flag violations", nameof(GoogleController.EmailFlagViolations), "fa-solid fa-triangle-exclamation", PolicyNames.AdminOnly),
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
         configuration.GetOptionalSetting(registry, "GoogleWorkspace:ServiceAccountKeyPath", "Google Workspace",
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: GoogleCredentials.ServiceAccount);
         configuration.GetOptionalSetting(registry, "GoogleWorkspace:ServiceAccountKeyJson", "Google Workspace",
-            isSensitive: true, importance: ConfigurationImportance.Recommended);
+            isSensitive: true, importance: ConfigurationImportance.Recommended, setup: GoogleCredentials.ServiceAccount);
         configuration.GetOptionalSetting(registry, "GoogleWorkspace:Domain", "Google Workspace",
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: GoogleCredentials.ServiceAccount);
         configuration.GetOptionalSetting(registry, "GoogleWorkspace:CustomerId", "Google Workspace",
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: GoogleCredentials.ServiceAccount);
 
         // Team Resource Management toggle. Grouped under Teams on the admin page because that
         // is the feature it gates, though this section is what reads it.
@@ -255,7 +276,7 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("google-sync", "Settings_TabGoogleSync", typeof(GoogleSyncSettingsTabViewComponent), PolicyNames.AdminOnly)
+        new SettingsTab("google-sync", "Settings_TabGoogleSync", typeof(GoogleSyncSettingsTabViewComponent), PolicyNames.AdminOnly),
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() =>
@@ -263,7 +284,7 @@ public sealed class Section :
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(GooglePermissions.ManageResources, "Google_Permission_ManageResources_Title",
+        new(GooglePermissions.Manage, "Google_Permission_ManageResources_Title",
             "Google_Permission_ManageResources_Blurb", [TeamOwner.Kind], TopLevelOnly: true,
             AdminRoles: [TeamsRoles.TeamsAdmin], typeof(GoogleResource)),
     ];

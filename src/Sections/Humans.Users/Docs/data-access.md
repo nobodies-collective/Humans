@@ -106,11 +106,7 @@ model.
 No repository, no cache, no direct DB access. Section-internal diagnostics over
 `IUserEmailService` and `IUserService`: `ScanAsync` builds the
 `EmailProblemsReport` for the admin email-health screen, including accounts
-whose only identity is an external login. `BackfillLegacyIdentityEmailsAsync`
-(the `users.legacy-identity-emails` backfill) creates the missing verified
-`UserEmail` rows, audits `LegacyIdentityEmailBackfilled` per row against the acting
-admin via `IAuditLogService`, and returns the `(UserId, Email)` pairs it wrote.
-Timestamps come from `IClock`.
+whose only identity is an external login. Timestamps come from `IClock`.
 
 ## Human Lifecycle
 
@@ -168,7 +164,7 @@ Folder: `src/Sections/Humans.Users/Services/`; repository under
 Users+Profiles context (`Users` is the Identity-backed `users` table via
 `IdentityDbContext<User, …>`, which the context carries directly). Owns
 `Users`, `UserEmails` cross-bridge (read-through),
-ASP.NET `IdentityUserLogins`, and `AccountMergeRequests` — the
+ASP.NET `IdentityUserLogins`, `ErasedAddresses` (fingerprints of erased accounts' addresses), and `AccountMergeRequests` — the
 account-merge surface (`AccountMergeService`, `DuplicateAccountService`,
 `AccountMergeRepository`) lives here. The inner `IUserService` registration is wrapped
 by `Humans.Users.Data.CachingUserService` (Singleton
@@ -258,6 +254,18 @@ New import account creation wraps User, provisioned UserEmail and Profile in one
 Import and magic-link retry matches run the idempotent profile ensure before returning the existing account; successful repairs emit `StubProfileBackfilled` without duplicating accounts or overwriting an existing Profile.
 
 Unverified import replacements run deletion and provisioning in one serializable ambient transaction, through existing owned services/repositories. `IUserInfoSliceRefresher` refreshes all affected users after commit or rollback.
+
+### ErasedAddressService (Scoped, internal)
+
+Repository: `IUserRepository`.
+
+| Table | R/W |
+|-------|-----|
+| ErasedAddresses | R/W (rows are written by the erasure itself; W here is removal of a row the Board agreed may come back) |
+
+The erased list: a fingerprint (`ErasedAddressFingerprint`) of each erased address, never the address. Checked by
+`AccountProvisioningService` (sign-in-link signup) and `ExternalLoginService` so an import or sign-up never brings an
+erased person back. `RemoveAsync` writes an `ErasedAddressRemoved` audit entry. No cache.
 
 ### AccountDeletionService (Scoped)
 

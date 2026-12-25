@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Humans.Base.Interfaces.Repositories;
 using Humans.Store.Domain;
 
@@ -8,11 +9,12 @@ internal interface IStoreRepository : IRepository
     Task<IReadOnlyList<Product>> GetActiveProductsForEventAsync(StoreEventKey key, CancellationToken ct = default);
     /// <summary>Includes inactive products.</summary>
     Task<IReadOnlyList<Product>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default);
-    /// <summary>Includes inactive products. By fiscal year, for the accounting reads.</summary>
-    Task<IReadOnlyList<Product>> GetAllProductsForYearAsync(int year, CancellationToken ct = default);
+    /// <summary>Includes inactive products.</summary>
+    Task<IReadOnlyList<Product>> GetAllProductsForEventsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default);
     Task<Product?> GetProductByIdAsync(Guid productId, CancellationToken ct = default);
     /// <summary>
-    /// Includes inactive and other-year products, so historical lines keep their real product name.
+    /// Includes inactive and other events' products, so historical lines keep their real product name.
     /// </summary>
     Task<IReadOnlyList<Product>> GetProductsByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
     Task AddProductAsync(Product product, CancellationToken ct = default);
@@ -22,8 +24,6 @@ internal interface IStoreRepository : IRepository
     Task<Order?> GetOrderByIdAsync(Guid orderId, CancellationToken ct = default);
     /// <summary>With lines and payments.</summary>
     Task<Order?> GetOrderWithLinesAsync(Guid orderId, CancellationToken ct = default);
-    /// <summary>Legacy camp orders whose persisted year is unresolved.</summary>
-    Task<IReadOnlyList<Order>> GetOrdersWithMissingYearAsync(CancellationToken ct = default);
     /// <summary>With lines and payments. Empty input returns an empty list without a round trip.</summary>
     Task<IReadOnlyList<Order>> GetOrdersForCampSeasonsAsync(
         IReadOnlyCollection<Guid> campSeasonIds,
@@ -41,12 +41,11 @@ internal interface IStoreRepository : IRepository
         CancellationToken ct = default);
 
     /// <summary>
-    /// With lines and payments. By persisted <see cref="Order.Year"/>, plus legacy <c>Year = 0</c> rows in <paramref name="campSeasonIds"/>. Not
-    /// selected through the counterparty, so the accounting export never loses a row that carries money.
+    /// With lines and payments. By the order's own event, not through the counterparty, so the accounting export never
+    /// loses a row that carries money.
     /// </summary>
-    Task<IReadOnlyList<Order>> GetOrdersForYearAsync(
-        int year,
-        IReadOnlyCollection<Guid> campSeasonIds,
+    Task<IReadOnlyList<Order>> GetOrdersForEventsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds,
         CancellationToken ct = default);
 
     Task AddOrderAsync(Order order, CancellationToken ct = default);
@@ -90,16 +89,10 @@ internal interface IStoreRepository : IRepository
     Task<StoreSettings> GetSettingsAsync(CancellationToken ct = default);
 
     Task SaveSettingsAsync(StoreSettings settings, CancellationToken ct = default);
-
-    /// <summary>Per year, the products and orders still without an event id; legacy <c>Year = 0</c> orders aside.</summary>
-    Task<IReadOnlyList<(int Year, int Products, int Orders)>> GetUnstampedCountsAsync(CancellationToken ct = default);
-
-    /// <summary>Stamps unstamped products and orders of each mapped year with its event; returns the rows written.</summary>
-    Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default);
 }
 
 /// <summary>
-/// Which products and orders belong to an event: those stamped with its id, plus, when it owns them, the unstamped
-/// rows of its year. A null id (no active event yet) reads only unstamped rows of the year.
+/// Which products and orders belong to an event: those stamped with its id. A null id (no event) matches no row.
 /// </summary>
-internal readonly record struct StoreEventKey(Guid? EventSettingsId, int Year, bool OwnsUnstampedRows);
+[StructLayout(LayoutKind.Auto)]
+internal readonly record struct StoreEventKey(Guid? EventSettingsId, int Year);

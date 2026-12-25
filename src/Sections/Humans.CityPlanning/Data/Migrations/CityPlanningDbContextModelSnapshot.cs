@@ -18,7 +18,7 @@ namespace Humans.CityPlanning.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -102,8 +102,10 @@ namespace Humans.CityPlanning.Data.Migrations
                     b.Property<Instant?>("ContainerPlacementOpenedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<bool>("IsContainerPlacementOpen")
                         .HasColumnType("boolean");
@@ -130,21 +132,13 @@ namespace Humans.CityPlanning.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("IsPlacementOpen");
 
-                    b.Property<string>("RegistrationInfo")
-                        .HasColumnType("text");
-
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("EventSettingsId")
                         .IsUnique();
-
-                    b.HasIndex("Year");
 
                     b.ToTable("city_settings", (string)null);
                 });

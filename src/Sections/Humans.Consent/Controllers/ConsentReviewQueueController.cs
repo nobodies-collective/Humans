@@ -30,12 +30,15 @@ internal sealed class ConsentReviewQueueController(
 
         var viewModel = new ConsentReviewQueueIndexViewModel
         {
-            PendingReviews = data.Pending.Select(u => MapToItem(u, data)).ToList(),
-            FlaggedReviews = data.Flagged.Select(u => MapToItem(u, data)).ToList()
+            PendingReviews = [.. data.Pending.Select(u => MapToItem(u, data))],
+            FlaggedReviews = [.. data.Flagged.Select(u => MapToItem(u, data))],
         };
 
         return View(viewModel);
     }
+
+    [HttpGet("Names")]
+    public async Task<IActionResult> Names() => View(await reviewQueue.GetNameCheckAsync());
 
     [HttpGet("{userId:guid}")]
     public async Task<IActionResult> Detail(Guid userId)
@@ -61,11 +64,12 @@ internal sealed class ConsentReviewQueueController(
             UserId = userId,
             FirstName = profile.FirstName,
             LastName = profile.LastName,
+            NameConcern = profile.NameConcern,
             ConsentCheckStatus = profile.ConsentCheckStatus,
             ConsentCheckNotes = profile.ConsentCheckNotes,
             ProfileCreatedAt = profile.CreatedAt,
             ConsentCount = consentCount,
-            RequiredConsentCount = requiredConsentCount
+            RequiredConsentCount = requiredConsentCount,
         };
 
         return View(viewModel);
@@ -84,7 +88,7 @@ internal sealed class ConsentReviewQueueController(
             {
                 "AlreadyRejected" => localizer["Consent_Queue_AlreadyRejected"].Value,
                 "ReviewTextTooLong" => ReviewTextTooLongMessage,
-                _ => sharedLocalizer["Common_Error"].Value
+                _ => sharedLocalizer["Common_Error"].Value,
             });
             return RedirectToAction(nameof(Index));
         }
@@ -162,7 +166,7 @@ internal sealed class ConsentReviewQueueController(
         {
             "AlreadyRejected" => localizer["Consent_Queue_AlreadyRejected"].Value,
             "ReviewTextTooLong" => ReviewTextTooLongMessage,
-            _ => sharedLocalizer["Common_Error"].Value
+            _ => sharedLocalizer["Common_Error"].Value,
         });
     }
 
@@ -173,10 +177,11 @@ internal sealed class ConsentReviewQueueController(
         {
             UserId = info.Id,
             LegalName = info.FullName,
+            NameConcern = data.NameConcerns.TryGetValue(info.Id, out var concern) ? concern : null,
             Email = info.Email ?? string.Empty,
             ProfileCreatedAt = info.Profile!.CreatedAt,
             ConsentCount = progress?.SignedCount ?? 0,
-            RequiredConsentCount = progress?.RequiredCount ?? 0
+            RequiredConsentCount = progress?.RequiredCount ?? 0,
         };
     }
 }

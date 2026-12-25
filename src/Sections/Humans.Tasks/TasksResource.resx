@@ -34,6 +34,7 @@
   <data name="Tasks_Permission_Manage_Title" xml:space="preserve"><value>Manage tasks</value></data>
   <data name="Tasks_Permission_Manage_Blurb" xml:space="preserve"><value>Create, edit, assign, hide, cancel and delete the team's tasks, and set what they wait on.</value></data>
   <data name="Tasks_Refusal_NoTask" xml:space="preserve"><value>That task no longer exists.</value></data>
+  <data name="Tasks_Refusal_InvalidStatus" xml:space="preserve"><value>Choose a valid task status.</value></data>
   <data name="Tasks_Refusal_NoTeam" xml:space="preserve"><value>Pick an active team that is not a system team.</value></data>
   <data name="Tasks_Refusal_NoTitle" xml:space="preserve"><value>Give the task a title.</value></data>
   <data name="Tasks_Refusal_TitleTooLong" xml:space="preserve"><value>The title is too long (200 characters at most).</value></data>

@@ -1,3 +1,5 @@
+using Humans.Camps.Authorization;
+using Humans.Permissions.Contracts;
 using Humans.Settings.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -8,15 +10,14 @@ using Humans.Users.Contracts;
 namespace Humans.Camps.Services;
 
 /// <summary>
-/// Year- and event-keyed reads are filtered snapshots, not separate cache entries. Also carries <see cref="ICampRoleService"/>
+/// Event-keyed reads are filtered snapshots, not separate cache entries. Also carries <see cref="ICampRoleService"/>
 /// and <see cref="IUserDataContributor"/>: role writes and GDPR erasure change rows the projection serves.
 /// </summary>
 internal sealed class CachingCampService(
     IServiceScopeFactory scopeFactory,
-    IClock clock,
     ILogger<CachingCampService> logger) : TrackedCache<Guid, CampInfo>("Camp.CampInfo", warmOnStartup: true, logger),
     ICampManagement, ICampLeadDirectory, ICampSeeding, ICampRoleCampAccess, IUserMerge, ICampRoleService, IUserDataContributor,
-    IEventSettingsChangeListener
+    IEventSettingsChangeListener, IOwnerKind, IPermissionSource, IEntityNameContributor
 {
     /// <summary>DI key for the undecorated inner <see cref="ICampManagement"/>.</summary>
     public const string InnerServiceKey = "camp-inner";
@@ -24,8 +25,34 @@ internal sealed class CachingCampService(
     private readonly SemaphoreSlim _settingsLock = new(1, 1);
     private CampSettingsInfo? _settings;
     private int _settingsVersion;
-    // Years populated by warmup; cold-year reads fall back to the inner service.
-    private volatile IReadOnlySet<int>? _warmYears;
+    string IOwnerKind.Kind => CampOwner.Kind;
+
+    public long Version => Generation;
+
+    public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
+        [.. (await GetAllCampsAsync(ct)).Select(camp => new OwnerNode(camp.Id, ParentId: null, IsActive: true, IsSystem: false))];
+
+    /// <summary>A camp's leads manage it. Camps Admin and Admin hold it on every camp through the permission's admin roles.</summary>
+    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
+        [.. (await GetAllCampsAsync(ct)).SelectMany(camp => camp.Seasons.SelectMany(season => season.LeadUserIds)
+            .Distinct()
+            .Select(userId => new Holding(userId, CampOwner.Of(camp.Id), IsCoordinator: false, [CampsPermissions.Manage], "Camp lead")))];
+
+    public async Task<IReadOnlyDictionary<Guid, EntityName>> ResolveNamesAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        await EnsureWarmedAsync(ct);
+        return Values
+            .Where(camp => ids.Contains(camp.Id) && camp.Seasons.Count > 0)
+            .ToDictionary(camp => camp.Id, camp => new EntityName(
+                camp.Active!.Name, camp.Slug));
+    }
+
+    public async Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default)
+    {
+        await EnsureWarmedAsync(cancellationToken);
+        return [.. Values];
+    }
 
     public async Task<CampInfo?> GetCampBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {
@@ -38,45 +65,21 @@ internal sealed class CachingCampService(
 
     public async Task<CampInfo?> GetCampByIdAsync(Guid campId, CancellationToken cancellationToken = default)
     {
-        // Cold camps (a year warmup never covered) fall back to the inner service.
         await EnsureWarmedAsync(cancellationToken);
         return TryGet(campId, out var cached)
             ? cached
             : await WithInnerAsync(inner => inner.GetCampByIdAsync(campId, cancellationToken));
     }
 
-    public async Task<IReadOnlyList<CampInfo>> GetCampsForYearAsync(
-        int year, CancellationToken cancellationToken = default)
-    {
-        await EnsureWarmedAsync(cancellationToken);
-        // Cold year — fall back to inner service so admin/year-driven flows
-        // that pass arbitrary years still get correct results.
-        var warmYears = _warmYears;
-        if (warmYears is null || !warmYears.Contains(year))
-        {
-            return await WithInnerAsync(inner => inner.GetCampsForYearAsync(year, cancellationToken));
-        }
-
-        var snapshot = Values;
-        var result = new List<CampInfo>(snapshot.Count);
-        foreach (var camp in snapshot)
-        {
-            if (camp.Seasons.Any(s => s.Year == year))
-            {
-                result.Add(camp with { Seasons = camp.Seasons.Where(s => s.Year == year).ToList() });
-            }
-        }
-        return result;
-    }
-
     public async Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
-        var targetEvent = (await GetSettingsAsync(cancellationToken)).Events
-            .FirstOrDefault(e => e.EventSettingsId == eventSettingsId);
-        return targetEvent is null
-            ? []
-            : CampService.FilterToEvent(await GetCampsForYearAsync(targetEvent.Year, cancellationToken), eventSettingsId);
+        if ((await GetSettingsAsync(cancellationToken)).Events.All(e => e.EventSettingsId != eventSettingsId))
+            return [];
+        await EnsureWarmedAsync(cancellationToken);
+        return [.. Values
+            .Where(camp => camp.Seasons.Any(s => s.EventSettingsId == eventSettingsId))
+            .Select(camp => camp with { Seasons = [.. camp.Seasons.Where(s => s.EventSettingsId == eventSettingsId)] })];
     }
 
     public async Task<CampSettingsInfo> GetSettingsAsync(CancellationToken cancellationToken = default)
@@ -84,17 +87,16 @@ internal sealed class CachingCampService(
         var snapshot = _settings ?? await LoadSettingsAsync(cancellationToken);
         // The active event is Settings-owned and making another event active is not a change this section hears
         // about, so it is resolved live on every read; only the rest of the snapshot is cached.
-        var (activeYear, activeEventId) = GetActiveEvent();
-        return snapshot with { PublicYear = activeYear, ActiveEventSettingsId = activeEventId };
+        return snapshot with { ActiveEventSettingsId = GetActiveEventId() };
     }
 
     public Task<IReadOnlyList<EarlyEntryGrant>> GetEarlyEntriesAsync(CancellationToken ct) =>
         WithInnerAsync(inner => inner.GetEarlyEntriesAsync(ct));
 
-    public (int Year, Guid? EventSettingsId) GetActiveEvent()
+    public Guid? GetActiveEventId()
     {
         using var scope = scopeFactory.CreateScope();
-        return scope.ServiceProvider.GetRequiredKeyedService<ICampManagement>(InnerServiceKey).GetActiveEvent();
+        return scope.ServiceProvider.GetRequiredKeyedService<ICampManagement>(InnerServiceKey).GetActiveEventId();
     }
 
     // Sharing is viewer-specific. Never put filtered declarations in the shared camp snapshot.
@@ -135,8 +137,7 @@ internal sealed class CachingCampService(
     public async Task<IReadOnlyList<CampSearchHit>> SearchAsync(
         string query, int max, CancellationToken cancellationToken = default)
     {
-        // Served from the cached CampInfo snapshot — search must never hit the DB. The active event's
-        // year is always warm, so both the settings read and GetCampsForEventAsync stay in-cache.
+        // Served from the cached CampInfo snapshot — search must never hit the DB.
         if (string.IsNullOrWhiteSpace(query) || max <= 0)
             return [];
 
@@ -153,7 +154,7 @@ internal sealed class CachingCampService(
             return
             [
                 new CampSearchHit(
-                    camp.Id, byIdSeason?.Name ?? camp.Slug, StringSearchExtensions.ExactNameScore)
+                    camp.Id, byIdSeason?.Name ?? camp.Slug, StringSearchExtensions.ExactNameScore),
             ];
         }
 
@@ -172,12 +173,11 @@ internal sealed class CachingCampService(
                 hits.Add(new CampSearchHit(camp.Id, season.Name, season.Name.NameMatchScore(trimmed)));
         }
 
-        return hits
+        return [.. hits
             .OrderByDescending(hit => hit.Score)
             .ThenBy(hit => hit.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.CampId)
-            .Take(max)
-            .ToList();
+            .Take(max)];
     }
 
     public async Task<CampSeasonInfo?> GetCampSeasonByIdAsync(
@@ -201,7 +201,7 @@ internal sealed class CachingCampService(
         GetCampSeasonsForComplianceAsync(Guid eventSettingsId, CancellationToken ct = default)
     {
         var camps = await GetCampsForEventAsync(eventSettingsId, ct);
-        return camps
+        return [.. camps
             .SelectMany(camp => camp.Seasons
                 .Select(season => (
                     CampId: camp.Id,
@@ -210,8 +210,7 @@ internal sealed class CachingCampService(
                     CampSeasonId: season.Id,
                     season.Status,
                     TargetMemberCount: season.MemberCount,
-                    season.JoinedMemberCount)))
-            .ToList();
+                    season.JoinedMemberCount)))];
     }
 
     public Task<CampWriteResult<Camp>> CreateCampAsync(
@@ -364,8 +363,6 @@ internal sealed class CachingCampService(
         MutateAsync(async () =>
         {
             await WithInnerAsync(inner => inner.OpenSeasonAsync(eventSettingsId, cancellationToken));
-            // Registration changes alter which years the decorator warms.
-            RefreshAll();
             await InvalidateSettingsAsync(cancellationToken);
         });
 
@@ -381,12 +378,11 @@ internal sealed class CachingCampService(
         MutateAsync(async () =>
         {
             await WithInnerAsync(inner => inner.CloseSeasonAsync(eventSettingsId, cancellationToken));
-            RefreshAll();
             await InvalidateSettingsAsync(cancellationToken);
         });
 
     /// <summary>
-    /// The registration catalogue and active event are derived from Settings, so an event save can change them. Bumps the version so a load already in flight returns its result without publishing it.
+    /// The registration catalogue, the active event and each season's event name and date come from Settings, so an event save can change them. Bumps the version so a load already in flight returns its result without publishing it.
     /// </summary>
     public void EventSettingsChanged(Guid eventSettingsId)
     {
@@ -630,45 +626,15 @@ internal sealed class CachingCampService(
         }
     }
 
-    /// <summary>
-    /// Discovers camps in PublicYear ∪ OpenSeasons ∪ currentYear, then caches their full history.
-    /// </summary>
+    /// <summary>Caches every camp with its full history: the dataset is small, and leads of any season manage their camp.</summary>
     protected override async Task WarmAllAsync(Action<Guid, CampInfo> publish, CancellationToken ct)
     {
-        var settings = await GetSettingsAsync(ct);
-        var years = new HashSet<int>();
-        years.Add(settings.PublicYear);
-        foreach (var y in settings.OpenSeasons) years.Add(y);
-        years.Add(clock.GetCurrentInstant().InUtc().Year);
-
-        var campIds = new HashSet<Guid>();
-        foreach (var year in years)
-        {
-            var camps = await WithInnerAsync(inner => inner.GetCampsForYearAsync(year, ct));
-            foreach (var camp in camps)
-            {
-                campIds.Add(camp.Id);
-            }
-        }
-
-        foreach (var campId in campIds)
-        {
-            // Slug/id reads also authorize leads from earlier seasons. A year-filtered
-            // projection cannot serve as the canonical camp, even on a warm cache hit.
-            var camp = await WithInnerAsync(inner => inner.GetCampByIdAsync(campId, ct));
-            if (camp is not null) publish(campId, camp);
-        }
-
-        _warmYears = years;
+        foreach (var camp in await WithInnerAsync(inner => inner.GetAllCampsAsync(ct)))
+            publish(camp.Id, camp);
     }
 
     /// <summary>Drop the dict; next read triggers a fresh <see cref="WarmAllAsync"/>.</summary>
-    private void RefreshAll()
-    {
-        // Drop _warmYears too so cold-year requests fall back, not read empty dict.
-        _warmYears = null;
-        Clear();
-    }
+    private void RefreshAll() => Clear();
 
     private async Task<CampSettingsInfo> LoadSettingsAsync(CancellationToken ct)
     {
@@ -773,15 +739,15 @@ internal sealed class CachingCampService(
         WithInnerLeadDirectoryAsync(inner => inner.IsLeadAnywhereAsync(userId, cancellationToken));
 
     /// <summary>The dev seeders act for named people, so these go to the inner service's actor-taking writes.</summary>
-    async Task<Guid> ICampSeeding.CreateCampForSeedAsync(
+    Task<Guid> ICampSeeding.CreateCampForSeedAsync(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         bool isSwissCamp, int timesAtNowhere, CampSeasonData seasonData, Guid eventSettingsId,
-        CancellationToken cancellationToken) =>
-        await MutateAsync(async () =>
+        CancellationToken cancellationToken, Guid? plannedId) =>
+        MutateAsync(async () =>
         {
             var campId = await WithInnerAsync(inner => ((ICampSeeding)inner).CreateCampForSeedAsync(
                 createdByUserId, name, contactEmail, contactPhone, isSwissCamp, timesAtNowhere, seasonData,
-                eventSettingsId, cancellationToken));
+                eventSettingsId, cancellationToken, plannedId));
             InvalidateCamp(campId);
             return campId;
         });

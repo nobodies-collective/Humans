@@ -72,9 +72,7 @@ internal sealed class CachingEventService(
     public async Task<IReadOnlyList<EventCategoryView>> GetActiveCategoriesAsync(CancellationToken ct = default)
     {
         using var gate = await AcquireLoadedAsync(ct);
-        return _categories
-            .Where(c => c.IsActive)
-            .ToList();
+        return [.. _categories.Where(c => c.IsActive)];
     }
 
     // Management counts stay fresh rather than using the warmup snapshot.
@@ -136,9 +134,7 @@ internal sealed class CachingEventService(
     public async Task<IReadOnlyList<EventVenueView>> GetActiveVenuesAsync(CancellationToken ct = default)
     {
         using var gate = await AcquireLoadedAsync(ct);
-        return _venues
-            .Where(v => v.IsActive)
-            .ToList();
+        return [.. _venues.Where(v => v.IsActive)];
     }
 
     // The inner method includes .Events for management counts.
@@ -224,9 +220,14 @@ internal sealed class CachingEventService(
         }, ct);
 
     public Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default) =>
+        ModeratorWithdrawAsync(eventId, null, ct);
+
+    internal Task<bool> ModeratorWithdrawAsync(Guid eventId, Guid? seededActorUserId, CancellationToken ct) =>
         MutateAsync(async () =>
         {
-            var withdrawn = await WithInnerAsync(inner => inner.ModeratorWithdrawAsync(eventId, ct));
+            var withdrawn = await WithInnerAsync(inner => seededActorUserId is { } actor
+                ? ((EventService)inner).ModeratorWithdrawAsync(eventId, actor, ct)
+                : inner.ModeratorWithdrawAsync(eventId, ct));
             _eventCache.Invalidate(eventId);
             return withdrawn;
         }, ct);
@@ -308,14 +309,13 @@ internal sealed class CachingEventService(
                 : [];
         }
 
-        return _eventCache.Values
+        return [.. _eventCache.Values
             .Where(e => MatchesQuery(e, trimmed))
             .Select(e => new EventSearchHit(e.Id, e.Title, ScoreEventMatch(e, trimmed)))
             .OrderByDescending(hit => hit.Score)
             .ThenBy(hit => hit.Title, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.EventId)
-            .Take(max)
-            .ToList();
+            .Take(max)];
     }
 
     /// <summary>
@@ -358,9 +358,16 @@ internal sealed class CachingEventService(
     public Task<ModerationOutcome> ApplyModerationAsync(
         Guid eventId, EventModerationActionType actionType, string? reason,
         string? submitterEditUrl = null, CancellationToken ct = default) =>
+        ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, null, ct);
+
+    internal Task<ModerationOutcome> ApplyModerationAsync(
+        Guid eventId, EventModerationActionType actionType, string? reason,
+        string? submitterEditUrl, Guid? seededActorUserId, CancellationToken ct) =>
         MutateAsync(async () =>
         {
-            var outcome = await WithInnerAsync(inner => inner.ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, ct));
+            var outcome = await WithInnerAsync(inner => seededActorUserId is { } actor
+                ? ((EventService)inner).ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, actor, ct)
+                : inner.ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, ct));
             if (outcome is not ModerationOutcome.Applied)
                 return outcome;
             // Every moderation action can change approved-ness; reload the one entry from the database.

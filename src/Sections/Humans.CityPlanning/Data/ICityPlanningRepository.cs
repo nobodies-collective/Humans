@@ -34,7 +34,7 @@ internal interface ICityPlanningRepository : IRepository
         Guid modifiedByUserId,
         string note,
         Instant now,
-        CancellationToken ct = default);
+        CancellationToken ct = default, Guid? plannedId = null);
 
     /// <summary>
     /// One unit of work; returns rows removed across both tables. No FK ties these rows to a season, so nothing in
@@ -47,27 +47,15 @@ internal interface ICityPlanningRepository : IRepository
     Task<int> DeleteHistoryBeforeAsync(Instant cutoff, CancellationToken ct = default);
 
     /// <summary>Detached; null when none exists. Never writes: the read path's lookup.</summary>
-    Task<CityPlanningSettings?> GetSettingsAsync(CityPlanningEventKey key, CancellationToken ct = default);
+    Task<CityPlanningSettings?> GetSettingsAsync(Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>
-    /// Creates the row (no override, no schedule) when missing, stamps the event id on an unstamped one, applies
-    /// <paramref name="mutate"/>, stamps <c>UpdatedAt</c>, and saves. Returns the row's id.
+    /// Creates the row (no override, no schedule) when missing, applies <paramref name="mutate"/>, stamps
+    /// <c>UpdatedAt</c>, and saves. Returns the row's id.
     /// </summary>
     Task<Guid> MutateSettingsAsync(
-        CityPlanningEventKey key,
+        Guid eventSettingsId,
         Action<CityPlanningSettings> mutate,
         Instant now,
         CancellationToken ct = default);
-
-    /// <summary>Rows from before events were tracked: id and year.</summary>
-    Task<IReadOnlyList<(Guid Id, int Year)>> GetUnstampedSettingsAsync(CancellationToken ct = default);
-
-    /// <summary>Stamps each unstamped row of a listed year with that year's event; returns rows written.</summary>
-    Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default);
 }
-
-/// <summary>
-/// An event's settings row: the one stamped with <see cref="EventSettingsId"/>, else, when
-/// <see cref="OwnsUnstampedRows"/>, the unstamped row of <see cref="Year"/>.
-/// </summary>
-internal readonly record struct CityPlanningEventKey(Guid EventSettingsId, int Year, bool OwnsUnstampedRows);

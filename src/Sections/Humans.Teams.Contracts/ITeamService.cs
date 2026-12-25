@@ -15,8 +15,6 @@ public record TeamInfo(
     bool HasBudget = false,
     bool IsSensitive = false,
     string? CustomSlug = null,
-    IReadOnlySet<Guid>? ManagementRoleHolderUserIds = null,
-    IReadOnlyList<TeamRoleDefinitionSnapshot>? RoleDefinitions = null,
     IReadOnlyList<Guid>? ChildTeamIds = null,
     bool ShowCoordinatorsOnPublicPage = true,
     string? PageContent = null,
@@ -101,28 +99,6 @@ public interface ITeamService : IApplicationService
         CancellationToken cancellationToken = default);
 }
 
-public sealed record TeamRoleDefinitionSnapshot(
-    Guid Id,
-    Guid TeamId,
-    string TeamName,
-    string TeamSlug,
-    string Name,
-    string? Description,
-    int SlotCount,
-    int? EstimatedHours,
-    IReadOnlyList<SlotPriority> Priorities,
-    int SortOrder,
-    bool IsManagement,
-    RolePeriod Period,
-    bool IsPublic,
-    IReadOnlyList<TeamRoleAssignmentSnapshot> Assignments);
-
-public sealed record TeamRoleAssignmentSnapshot(
-    Guid TeamMemberId,
-    int SlotIndex,
-    Guid? AssignedUserId);
-
-
 /// <summary>
 /// The dev/demo fixture seeders' provisioning surface, kept off <see cref="ITeamService"/> because no production path
 /// calls it.
@@ -136,7 +112,8 @@ public interface ITeamSeeding
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         bool isHidden = false,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        Guid? plannedId = null);
 
     Task UpdateTeamAsync(
         Guid teamId,
@@ -152,7 +129,8 @@ public interface ITeamSeeding
         bool? isSensitive = null,
         bool? isPromotedToDirectory = null,
         bool? earlyEntryEnabled = null,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        Guid? actorUserId = null);
 
     /// <summary>
     /// Seed only: no audit entries, outbox events or email. Throws if the user is already an active member.

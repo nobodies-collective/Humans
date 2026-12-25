@@ -21,11 +21,11 @@ people get early entry.
 
 | Shape | Surface | Notes |
 |---|---|---|
-| Public browse | `/Camps` (+`/Barrios`), `/Camps/{slug}`, `/Camps/{slug}/Season/{year}`, `CampsSearchResultViewComponent`, `/api/camps/{year}` and its placement view | One cached projection, filtered by year and public status |
+| Public browse | `/Camps` (+`/Barrios`), `/Camps/{slug}`, `/Camps/{slug}/Season/{eventSettingsId}`, `CampsSearchResultViewComponent`, `/api/camps/{year}` and its placement view | One cached projection, filtered by event and public status |
 | Lead self-service | Register, Edit (season copy, links, images, earlier names), OptIn, Withdraw, MarkFull | Every action enters through `ResolveCampManagementAsync`; form-borne ids are re-scoped in the service |
 | Lead people management | `/Camps/{slug}/Edit/Members`: approve/reject/remove, add directly, Early Entry, assign/unassign roles | Same gate; member ids scoped by `GetMemberForCampMutationAsync` |
 | Member self-service | Request, withdraw request, leave; My Camps card | Own-row mutations keyed by the signed-in user |
-| Camp admin | `/Camps/Admin`: season review, reactivate, name-lock, EE caps, CSV, delete; open/close years from the `/Settings` barrios tab | Cross-camp by design |
+| Camp admin | `/Camps/Admin`: season review, reactivate, name-lock, EE caps, CSV, delete; open/close events from the `/Settings` barrios tab | Cross-camp by design |
 | Role catalogue | `/Camps/Admin/Roles` CRUD + drill-down, `/Camps/Admin/Compliance` | Definitions global, assignments per season |
 | Cross-section reads | `ICampService`, `ICampLeadDirectory`, `IEarlyEntryProvider`, `IGoogleGroupMembershipSource`, GDPR contributor, account-merge fold | All served from the cached projection except the lead directory and the role-group claim |
 | Composition seams | `ICampPart` contributors on the detail page; Settings tab; nav, help, access matrix, issue queue | Camps names no contributor |
@@ -41,7 +41,7 @@ projection and drops it whole after every write. The decorator is the only regis
 of `CampService`: every contract the section publishes resolves to it, and the inner service
 implements only what the decorator actually forwards to it. Controllers are thin and
 slug-keyed; admin pages live under `/Camps/Admin`. View models per page. The settings slot
-caches camp-owned fields only; the public year and the Early Entry date come from Settings
+caches camp-owned fields only; the active event, each season's event name and the Early Entry date come from Settings
 on every read.
 
 ## 4. Invariants

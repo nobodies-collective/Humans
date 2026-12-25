@@ -75,11 +75,10 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         var budgetYear = new BudgetYear
         {
             Id = draft.Id,
-            Year = draft.Year,
-            Name = draft.Name,
+            EventSettingsId = draft.Event.Id,
             Status = BudgetYearStatus.Draft,
             CreatedAt = draft.Now,
-            UpdatedAt = draft.Now
+            UpdatedAt = draft.Now,
         };
 
         ctx.BudgetYears.Add(budgetYear);
@@ -93,7 +92,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             IsRestricted = false,
             IsDepartmentGroup = true,
             CreatedAt = draft.Now,
-            UpdatedAt = draft.Now
+            UpdatedAt = draft.Now,
         };
         ctx.BudgetGroups.Add(departmentGroup);
 
@@ -110,7 +109,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
                 TeamId = team.Id,
                 SortOrder = deptSortOrder++,
                 CreatedAt = draft.Now,
-                UpdatedAt = draft.Now
+                UpdatedAt = draft.Now,
             });
         }
 
@@ -123,7 +122,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             IsRestricted = false,
             IsTicketingGroup = true,
             CreatedAt = draft.Now,
-            UpdatedAt = draft.Now
+            UpdatedAt = draft.Now,
         };
         ctx.BudgetGroups.Add(ticketingGroup);
 
@@ -132,22 +131,20 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             Id = Guid.NewGuid(),
             BudgetGroupId = ticketingGroup.Id,
             CreatedAt = draft.Now,
-            UpdatedAt = draft.Now
+            UpdatedAt = draft.Now,
         });
 
         AddDefaultTicketingCategories(ctx, ticketingGroup.Id, draft.Now);
 
         changes.Add(new BudgetAuditEntry(budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-            $"Created budget year '{draft.Name}' ({draft.Year})"));
+            $"Created budget year '{draft.Event.Name}'"));
 
         await ctx.SaveChangesAsync(ct);
     }
 
     public async Task<BudgetYearMutationResult> UpdateYearAsync(
         Guid yearId,
-        string year,
-        string name,
-        string? platformEventId,
+        BudgetYearEvent yearEvent,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default)
@@ -161,25 +158,11 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         if (budgetYear.Status == BudgetYearStatus.Closed)
             return new("Cannot modify a closed budget year.");
 
-        if (!string.Equals(budgetYear.Year, year, StringComparison.Ordinal))
+        if (budgetYear.EventSettingsId != yearEvent.Id)
         {
-            AddFieldAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-                nameof(BudgetYear.Year), budgetYear.Year, year);
-            budgetYear.Year = year;
-        }
-
-        if (!string.Equals(budgetYear.Name, name, StringComparison.Ordinal))
-        {
-            AddFieldAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-                nameof(BudgetYear.Name), budgetYear.Name, name);
-            budgetYear.Name = name;
-        }
-
-        if (!string.Equals(budgetYear.PlatformEventId, platformEventId, StringComparison.Ordinal))
-        {
-            AddFieldAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-                nameof(BudgetYear.PlatformEventId), budgetYear.PlatformEventId, platformEventId);
-            budgetYear.PlatformEventId = platformEventId;
+            changes.Add(new BudgetAuditEntry(budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
+                $"Linked budget year to {yearEvent.Name}"));
+            budgetYear.EventSettingsId = yearEvent.Id;
         }
 
         budgetYear.UpdatedAt = now;
@@ -233,6 +216,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
     public async Task<BudgetYearMutationResult> ArchiveYearAsync(
         Guid yearId,
+        string name,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default)
@@ -252,7 +236,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         year.UpdatedAt = now;
 
         changes.Add(new BudgetAuditEntry(year.Id, nameof(BudgetYear), year.Id,
-            $"Archived budget year '{year.Name}' ({year.Year})"));
+            $"Archived budget year '{name}'"));
 
         await ctx.SaveChangesAsync(ct);
         return new();
@@ -304,7 +288,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
                 TeamId = team.Id,
                 SortOrder = ++maxSortOrder,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             };
             ctx.BudgetCategories.Add(category);
 
@@ -344,7 +328,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             IsRestricted = false,
             IsTicketingGroup = true,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ctx.BudgetGroups.Add(ticketingGroup);
 
@@ -353,7 +337,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             Id = Guid.NewGuid(),
             BudgetGroupId = ticketingGroup.Id,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         });
 
         AddDefaultTicketingCategories(ctx, ticketingGroup.Id, now);
@@ -394,7 +378,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             IsRestricted = isRestricted,
             IsDepartmentGroup = false,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ctx.BudgetGroups.Add(group);
 
@@ -522,7 +506,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             TeamId = teamId,
             SortOrder = maxSortOrder + 1,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ctx.BudgetCategories.Add(category);
 
@@ -651,7 +635,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             VatRate = draft.VatRate,
             SortOrder = maxSortOrder + 1,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ctx.BudgetLineItems.Add(lineItem);
 
@@ -889,7 +873,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         }
 
         lineItemsChanged += ZeroDroppedActualWeeks(
-            weeklyActuals.Select(w => w.Monday).ToHashSet(), revenueCategory, feesCategory, now);
+            [.. weeklyActuals.Select(w => w.Monday)], revenueCategory, feesCategory, now);
 
         // Refresh the learned parameters BEFORE materializing projected weeks, so projections never lag one sync behind.
         if (weeklyActuals.Count > 0 && ticketingGroup.TicketingProjection is not null)
@@ -918,28 +902,6 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         return lineItemsChanged;
     }
 
-    public async Task<IReadOnlyList<BudgetChange>> GetLegacyAuditLogsAsync(CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        return await ctx.BudgetChanges.AsNoTracking().ToListAsync(ct);
-    }
-
-    public async Task<IReadOnlyList<BudgetChange>> GetChangesForUsersAsync(
-        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
-    {
-        if (userIds.Count == 0)
-            return [];
-
-        await using var ctx = await CreateDbContextAsync(ct);
-
-        return await ctx.BudgetChanges
-            .AsNoTracking()
-            .Where(bal => bal.ActorUserId.HasValue && userIds.Contains(bal.ActorUserId.Value))
-            // arch:db-sort-ok budget audit user chronology
-            .OrderByDescending(bal => bal.OccurredAt)
-            .ToListAsync(ct);
-    }
-
     // Assumed Spanish IVA rate on ticketing fees whose VAT is not known from Stripe: Ticket Tailor
     // fees, Stripe fees of orders enriched before Stripe's tax bucket was captured, and projections.
     private const int AssumedTicketingFeeVatRate = 21;
@@ -959,7 +921,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         foreach (var (name, sortOrder) in new[]
         {
             (Name: TicketRevenueCategoryName, SortOrder: 0),
-            (Name: ProcessingFeesCategoryName, SortOrder: 1)
+            (Name: ProcessingFeesCategoryName, SortOrder: 1),
         })
         {
             ctx.BudgetCategories.Add(new BudgetCategory
@@ -971,7 +933,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
                 ExpenditureType = ExpenditureType.OpEx,
                 SortOrder = sortOrder,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             });
         }
     }
@@ -1167,7 +1129,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             Notes = notes,
             SortOrder = maxSort + 1,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         ctx.BudgetLineItems.Add(lineItem);

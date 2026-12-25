@@ -8,16 +8,15 @@
 | Controller | Scope | Roles | Source |
 |---|---|---|---|
 | `StoreController` | Class | `[Authorize]` (authenticated) | — |
-| `StoreController` runtime guards | In-method | `authService.AuthorizeAsync(User, order/resource, OrderOperationRequirement.{View, AddLine, RemoveLine, EditCounterparty, Pay, Delete, IssueInvoice, RecordPayment, RecordFinancePayment, DeletePayment})` for existing orders (`AddLine`/`RemoveLine` authorize against an `OrderLineContext` carrying the product's order deadline when known, else the plain order) and `OrderCreateContext` for `Create` (camp orders) / `CreateTeamOrder` (team orders). `Index` also seeds `isPrivilegedReader = StoreRoles.CanAdministerStore(User) \|\| TeamsRoles.IsTeamsAdmin(User)`. | Resource-based (see handler below) |
+| `StoreController` runtime guards | In-method | `authService.AuthorizeAsync(User, order/resource, OrderOperationRequirement.{View, AddLine, RemoveLine, EditCounterparty, Pay, Delete, IssueInvoice, RecordPayment, RecordFinancePayment, DeletePayment})` for existing orders (`AddLine`/`RemoveLine` authorize against an `OrderLineContext` carrying the product's order deadline when known, else the plain order), `OrderPaymentContext` (the order plus the payment method) for `RecordPayment`, and `OrderCreateContext` for `Create` (camp orders) / `CreateTeamOrder` (team orders). `Index` asks `Delete` on the counterparty's first order, or `Create` when it has none, per counterparty. | Resource-based (see handler below) |
 | `StoreAdminController` | Class | `StoreAdmin, FinanceAdmin, Board, Admin` | `StorePolicies.Read`; every POST and the catalog edit forms carry `StorePolicies.Manage` (`StoreAdmin, FinanceAdmin, Admin`) |
 | `StoreAdminController.Payments` | Action | `StoreAdmin, FinanceAdmin, Board, Admin` inherited (`[HttpGet("Payments")]`) | `StorePolicies.Read` (Stripe ↔ Store ledger reconciliation report) |
 | `StoreAdminController.RecordMissingPayments` | Action | `StoreAdmin, FinanceAdmin, Admin` (`[HttpPost("Payments/RecordMissing")]`) | `StorePolicies.Manage` (records missing Stripe payments) |
 | `StoreAdminController.Transfers` | Action | `StoreAdmin, FinanceAdmin, Board, Admin` inherited (`[HttpGet("Transfers")]`) | `StorePolicies.Read` (team-order transfers still to book) |
 | `StoreAdminController.BookTransfers` | Action | `StoreAdmin, FinanceAdmin, Admin` (`[HttpPost("Transfers/Book")]`) | `StorePolicies.Manage` (posts transfer journal entries to Holded) |
-| `StoreAdminController.OrderYears` | Action | `StoreAdmin, FinanceAdmin, Board, Admin` inherited (`[HttpGet("OrderYears")]`) | `StorePolicies.Read` (reviews legacy order-year repairs) |
-| `StoreAdminController.RepairOrderYears` | Action | `StoreAdmin, FinanceAdmin, Admin` (`[HttpPost("OrderYears/Repair")]`) | `StorePolicies.Manage` (repairs reviewed legacy order years) |
 | `StoreStripeWebhookController` | Class | `AllowAnonymous` (Stripe signature-verified) | — |
 
+Board gets `View` on every order and no other operation.
 `IssueInvoice` is Store-admin-only on every order — no camp lead, department coordinator or
 TeamsAdmin path succeeds it. `Delete` is granted to Store admins on any order and to a TeamsAdmin
 on team orders; camp leads and coordinators never delete. `IssueInvoice` is additionally denied
@@ -32,4 +31,4 @@ method is a refund, bank transfer or write-off, and `BookInvoice`, `ResendInvoic
 
 | Handler | Requirement | Resource | Path |
 |---|---|---|---|
-| `OrderAuthorizationHandler` | `OrderOperationRequirement` (`View`, `Create`, `AddLine`, `RemoveLine`, `EditCounterparty`, `Pay`, `Delete`, `IssueInvoice`, `RecordPayment`, `RecordFinancePayment`, `DeletePayment`) | `OrderDto` / `OrderCreateContext` / `OrderLineContext` (deadline-aware line checks) | `Authorization/OrderAuthorizationHandler.cs` (registered in `Section.cs`) |
+| `OrderAuthorizationHandler` | `OrderOperationRequirement` (`View`, `Create`, `AddLine`, `RemoveLine`, `EditCounterparty`, `Pay`, `Delete`, `IssueInvoice`, `RecordPayment`, `RecordFinancePayment`, `DeletePayment`) | `OrderDto` / `OrderCreateContext` / `OrderLineContext` (deadline-aware line checks) / `OrderPaymentContext` (payment-method-aware `RecordPayment`) | `Authorization/OrderAuthorizationHandler.cs` (registered in `Section.cs`; an adapter over `StoreCaller.CanAsync`, which the services enforce too) |

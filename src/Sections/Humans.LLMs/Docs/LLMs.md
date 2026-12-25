@@ -5,108 +5,81 @@
   The caller register (who sends what to Anthropic), the call log's no-prompt rule, and how out-of-credit is detected.
 -->
 
-# LLMs — Section Invariants
+# LLMs
 
-The language-model connector: the one Anthropic client every section calls through, and a log of every call so
-`/LLMs` shows who uses the model, how much, and when credit runs out.
+## Purpose
 
-## Concepts
+LLMs is the one door from Humans to a language model, today Anthropic's Claude. Other sections ask through it, and it keeps a record of every call.
 
-- A **caller** is the feature making a call, named by the `Caller` string on each `LLMRequest` (e.g. `Agent`).
-- A **call** is one streamed model request. Its **outcome** is Succeeded, Refused (stop reason `refusal`),
-  OutOfCredit (Anthropic refused it for billing), Failed (any other provider or transport failure) or Interrupted (the
-  caller stopped reading before the response ended).
-- **Out of credit**: Anthropic has no balance endpoint, even for admin keys, so the app knows only once a call is
-  refused with HTTP 402 / `billing_error`, or with HTTP 400 whose message says the credit balance is too low. It stays
-  flagged until the model next answers a call (succeeded or refused); interrupted or failed calls leave it as it is.
-- The **model catalog** (`Services/LLMModelCatalog.cs`) is a list kept in code: per model its id, **family** (fable,
-  mythos, opus, sonnet, haiku), display name, valid **effort levels** (`low` to `max`; the effort the model reasons at),
-  default effort, per-1M-token prices (input, output, cache read) and a tier note. Exactly one model per family is
-  marked **current**. Anthropic publishes no catalog or pricing API, so a new model or price is a code change (the weekly
-  dependency job proposes it): add the row and move `Current` to it. The file names its sources and as-of date. A model
-  with no effort levels is priced for call history only. Spend estimates elsewhere price a call through
-  `ILLMsService.GetPrice`; a dated snapshot id is priced as its model, and an unknown model as Sonnet 4.6.
-- The **default** is a family plus an effort level: the `LLMs:DefaultModel` setting holds the family and
-  `LLMs:DefaultEffort` the effort, both set on `/LLMs`. It resolves at call time to the family's current model, so the
-  default rolls forward when the catalog's current model does, with no admin action. A model id saved before defaults
-  were families is read as that model's family. When the current model does not accept the picked effort, calls use the
-  nearest level it accepts (the lower one on a tie) and `/LLMs` says so. A request with a null `Model` gets the
-  resolved model and effort. A request naming the resolved model and no effort also gets that effort (the Agent pins
-  the model it was given across a turn); any other named model gets no effort unless the request names one. Unset, or
-  when the saved value names no family or effort in the catalog, the default is the sonnet family at the model's default
-  effort and `/LLMs` warns. A default saved without an effort takes the current model's default effort. The Agent uses
-  this default.
+**What good looks like.** Board and Admin can see on one page which part of Humans uses the model, how much, and whether something is failing. When the credit runs out, somebody knows the same day. An Admin changes the model for everyone in one place.
 
-## Data Model (`LLMsDbContext`, history `__EFMigrationsHistory_LLMs`)
+**Deliberate choices.** The record says who called, how much and how it ended, and never what was asked or answered. What each section may send is written down here, so anyone can check it. The default is a family of models, not one exact model, so Humans moves along when Anthropic releases a new one. Prices and models are a list in the code, because Anthropic publishes none that a program can read.
 
-| Table | Content |
+**Out of scope.** What is asked and who may ask: the Assistant (Agent) and the wording check for surveys (Surveys) decide that themselves.
+
+## Invariants
+
+- **LLMs-1.** Every section reaches a language model only through LLMs.
+- **LLMs-2.** Every call for an answer is recorded with the calling section, the model, the tokens used and how it ended, also when the caller stops reading halfway.
+- **LLMs-3.** The record never holds the question, the answer, an error message or anything about a member.
+- **LLMs-4.** Everything a section sends is described under *What is sent to Anthropic*.
+- **LLMs-5.** When Anthropic refuses a call for lack of credit, Humans shows it until the model answers a call again.
+- **LLMs-6.** Only a family and effort level from the model list can become the default.
+- **LLMs-7.** Call records are kept for 90 days.
+
+### What is sent to Anthropic
+
+| Caller | Sends |
 |---|---|
-| `llm_calls` | id, caller, model, started at, duration, input / output / cache-read / cache-write tokens, outcome, error code |
-
-No prompt, no response, no user id: the error is the provider's error type or the exception's type name, never a
-message (messages can quote the prompt). No personal data, so no GDPR contributor. Sentinel table: `llm_calls`.
-
-## Callers
-
-The register of every caller and what it sends to Anthropic. A new caller adds its row here in the same PR.
-
-| Caller | Sends | Doc |
-|---|---|---|
-| `Agent` | The help assistant's system prompt and tools, the asking member's context (display name, locale, tier, account state, roles, team names, pending consents, open ticket and shift ids) and the conversation | `Humans.Agent/Docs/Agent.md` |
-| `Surveys` | One survey draft in its default language (title, introduction, every question with its type, options, scale labels, required and show-if) and the audience as counts and facts: recipient count, team count, who reads named answers as a count, how many of them coordinate recipients, recipient languages. No names, no user ids, no answers | `Humans.Surveys/Docs/Surveys.md` |
-
-## Routing
-
-- `/LLMs` — the last 30 days: calls and tokens per caller and model, calls that did not succeed, calls per day in
-  org time, an out-of-credit banner while the latest call was refused for billing, and a warning when no API key is
-  set; the default family and effort, picked from the catalog's families, with the model it resolves to today, and a
-  warning when the saved default is not in the catalog or its effort was clamped. Admin page: English only, no localization keys. Linked from the admin nav as "LLMs".
-- `POST /LLMs/DefaultModel` — sets the default family and effort (`choice` = `family|effort`); a family or effort the
-  family's current model does not accept is refused and nothing is saved. Audited as `LLMsDefaultModelChanged`, with the
-  old and new family and effort.
+| Agent | The Assistant's instructions, the conversation, and the member's context and lookups: see [Agent-16 to Agent-18](../../Humans.Agent/Docs/Agent.md#personal-data) |
+| Surveys | One survey draft in its default language, and its audience as counts and facts: recipients, teams, how many people read named answers and how many of those coordinate recipients, and languages. No names, no user ids, no answers |
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Admin, Board | Read `/LLMs`. |
-| Admin | Set the default family and effort. |
-| Any other human | Nothing. |
-
-## Invariants
-
-- Every streamed call writes one `llm_calls` row, after the stream ends or the caller stops reading, with the last
-  token counts the provider reported. A failed log write is logged at Error and never breaks the caller's response.
-- `ILLMsService.StreamAsync` never throws for a provider failure: the stream ends with a final event whose stop reason
-  is `error` and whose `Failure` gives the short reason and whether it was out of credit. Caller cancellation still
-  propagates.
-- Out of credit logs an Error and turns the `anthropic-api-reachable` health check Unhealthy until a call succeeds.
-  With no API key the check is Healthy and does not probe; otherwise it is a DNS probe of `api.anthropic.com`.
-- Token counts are not logged: they cost nothing.
-- `llm-calls-prune` (Cron, daily 03:55 UTC) deletes calls started more than 90 days ago.
-- No Anthropic SDK type crosses the section boundary: callers see `LLMRequest`, `LLMStreamEvent` and their records.
+| Board, Admin | See `/LLMs`: calls and tokens per caller and per day, failed calls, the credit warning and the default model |
+| Admin | Choose the default family and effort |
 
 ## Negative Access Rules
 
-- No role but Admin and Board reaches `/LLMs`; Board cannot set the default family or effort.
+- The Board **cannot** change the default model.
+- Any other member **cannot** see `/LLMs`.
+
+## Concepts
+
+- **Caller**: the feature that makes a call, such as `Agent`.
+- **Outcome**: Succeeded, Refused (the model declined to answer), Out of credit, Failed, or Interrupted (the caller stopped reading).
+- **Family**: a line of models, such as Sonnet or Opus. Each family has one current model.
+- **Effort**: how much the model thinks before it answers, from `low` to `max`.
 
 ## Triggers
 
-- A caller's `StreamAsync`; the daily prune.
-
-## Cross-Section Dependencies
-
-- Settings: reads and writes `LLMs:DefaultModel` and `LLMs:DefaultEffort` through `ISettingsService`. Audit: `IAuditLogService`.
-- Callers reference this section's `Contracts/`.
+- **Changing the default** writes an audit entry with the old and the new choice.
+- **Running out of credit** logs an error and turns the Anthropic health check red.
+- **Every day at 03:55 UTC** old call records are deleted.
 
 ## Architecture
 
-- `ILLMsService` (public, `Contracts/`): `StreamAsync`, `CountTokensAsync`, `GetPrice`. A request may carry a
-  JSON schema (`JsonOutputSchema`), and the model's answer then follows it (Anthropic structured output), and an
-  `Effort`, sent as `output_config.effort` only to a model whose catalog row lists that level; otherwise it is dropped.
-- `LLMsService` implements it and the internal `ILLMsCallLogService` (dashboard, out-of-credit read, prune); it is
-  the only caller of `ILLMsRepository`, which owns `llm_calls`.
-- `AnthropicClient` (internal, singleton, behind `IAnthropicClient`) is the only code that touches the Anthropic SDK.
-  Config: `Anthropic:ApiKey` (`Anthropic__ApiKey`).
+**Owning services:** `LLMsService` (calls, the record, the default), `AnthropicClient` (the only code that uses Anthropic's library), `LLMModelCatalog` (models and prices)
+**Owned tables:** `llm_calls`
+**Caching:** none.
 
-Stream usage and final events carry the resolved model id, including when the caller requests the default with `Model: null`. Token counts also accept a null model to use the configured default.
+| Public interface | For |
+|---|---|
+| `ILLMsService` | Agent and Surveys: ask the model, count tokens, look up a price |
+
+What the code does on purpose, and a change could easily break:
+
+- **Anthropic has no way to ask for the balance.** Out of credit is known only from a refused call: HTTP 402, `billing_error`, or a 400 that says the balance is too low.
+- **A provider failure is not an exception.** The stream ends with an event that says why; only the caller's own cancellation is thrown.
+- **A new model or price is a code change** in `LLMModelCatalog`. An unknown model is priced as Sonnet 4.6, so cost figures are estimates.
+- **An effort level the model does not accept is adjusted or dropped, never sent.**
+- **Counting tokens is not recorded**, because it is free.
+- **If the record cannot be saved, the caller still gets the answer** and the failure is logged.
+
+## Reference
+
+- [Data model](data-model.md): table and fields
+- [Authorization](authorization.md): who may call what
+- [Data access](data-access.md): which service uses which table and which other sections

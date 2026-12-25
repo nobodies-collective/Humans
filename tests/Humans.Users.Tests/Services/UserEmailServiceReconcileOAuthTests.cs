@@ -76,6 +76,28 @@ public class UserEmailServiceReconcileOAuthTests
     }
 
     [HumansFact]
+    public async Task Reconcile_UnverifiedClaim_KeepsExistingConfirmationPending()
+    {
+        var userId = Guid.NewGuid();
+        var pending = new UserEmail
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Email = "pending@example.com",
+            VerificationSentAt = _clock.GetCurrentInstant(),
+        };
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([pending]);
+
+        var result = await _service.ReconcileOAuthIdentityAsync(userId, Provider, ProviderKey, pending.Email, false);
+
+        result.Outcome.Should().Be(ReconcileOutcome.NoChange);
+        result.AffectedRowId.Should().Be(pending.Id);
+        pending.IsVerified.Should().BeFalse();
+        pending.Provider.Should().BeNull();
+        pending.VerificationSentAt.Should().Be(_clock.GetCurrentInstant());
+    }
+
+    [HumansFact]
     public async Task Reconcile_TaggedRowAtClaimEmail_ChangesNothing()
     {
         var userId = Guid.NewGuid();

@@ -22,17 +22,13 @@ internal sealed class CatalogService(
     public async Task<IReadOnlyList<ProductDto>> GetActiveCatalogAsync(StoreEventKey key, CancellationToken ct = default)
     {
         var products = await repo.GetActiveProductsForEventAsync(key, ct);
-        return products
-            .Select(MapProduct)
-            .ToList();
+        return [.. products.Select(MapProduct)];
     }
 
     public async Task<IReadOnlyList<ProductDto>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default)
     {
         var products = await repo.GetAllProductsForEventAsync(key, ct);
-        return products
-            .Select(MapProduct)
-            .ToList();
+        return [.. products.Select(MapProduct)];
     }
 
     public async Task<ProductDto?> GetProductAsync(Guid productId, CancellationToken ct = default)
@@ -41,9 +37,15 @@ internal sealed class CatalogService(
         return p is null ? null : MapProduct(p);
     }
 
-    public async Task<CatalogSaveResult> CreateProductAsync(ProductDto draft, CancellationToken ct = default)
+    public Task<CatalogSaveResult> CreateProductAsync(ProductDto draft, CancellationToken ct = default) =>
+        CreateProductAsync(draft, null, null, ct);
+
+    internal async Task<CatalogSaveResult> CreateProductAsync(
+        ProductDto draft, Guid? seededActorUserId, Guid? plannedId, CancellationToken ct)
     {
-        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
+        var actorUserId = seededActorUserId is { } actor
+            ? await storeCaller.RequireStoreAdminAsync(actor, ct) : await storeCaller.RequireStoreAdminAsync(ct);
+        if (plannedId is { } id && await repo.GetProductByIdAsync(id, ct) is not null) return CatalogSaveResult.Success(created: false);
         var refusal = GetProductDraftRefusal(draft) ?? await GetAccountRefusalAsync(draft, current: null, ct);
         if (refusal is not null)
         {
@@ -51,18 +53,21 @@ internal sealed class CatalogService(
             return CatalogSaveResult.Failure(null, refusal);
         }
 
+        if (await events.ForEventAsync(draft.EventSettingsId, ct) is not { Event: var evt })
+            return CatalogSaveResult.Failure(nameof(draft.EventSettingsId), "Choose an event.");
+
         var now = clock.GetCurrentInstant();
         var product = new Product
         {
-            Id = Guid.NewGuid(),
+            Id = plannedId ?? Guid.NewGuid(),
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ApplyProductFields(product, draft);
         await repo.AddProductAsync(product, ct);
         await audit.LogAsync(
             StoreAuditActions.StoreProductCreated, StoreAuditSubjectTypes.Product, product.Id,
-            $"Created store product '{product.Name}' for year {product.Year}",
+            $"Created store product '{product.Name}' for {evt.EventName}",
             actorUserId);
         return CatalogSaveResult.Success(created: true);
     }
@@ -114,7 +119,7 @@ internal sealed class CatalogService(
 
         var dto = new ProductDto(
             request.Id ?? Guid.Empty,
-            selected.Event.Year,
+            selected.Event.Id,
             request.Name ?? string.Empty,
             request.Description ?? string.Empty,
             request.UnitPriceEur,
@@ -124,8 +129,7 @@ internal sealed class CatalogService(
             request.IsActive,
             request.HoldedRevenueAccountNum,
             request.HoldedExpenseAccountNum,
-            request.HoldedTransferAccountNum)
-        { EventSettingsId = selected.Event.Id };
+            request.HoldedTransferAccountNum);
 
         try
         {
@@ -144,9 +148,13 @@ internal sealed class CatalogService(
         }
     }
 
-    public async Task<AdminMutationResult> DeactivateProductAsync(Guid productId, CancellationToken ct = default)
+    public Task<AdminMutationResult> DeactivateProductAsync(Guid productId, CancellationToken ct = default) =>
+        DeactivateProductAsync(productId, null, ct);
+
+    internal async Task<AdminMutationResult> DeactivateProductAsync(Guid productId, Guid? seededActorUserId, CancellationToken ct)
     {
-        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
+        var actorUserId = seededActorUserId is { } actor
+            ? await storeCaller.RequireStoreAdminAsync(actor, ct) : await storeCaller.RequireStoreAdminAsync(ct);
         var product = await repo.GetProductByIdAsync(productId, ct);
         if (product is null)
             return RefuseCatalogMutation(productId, actorUserId, $"Product {productId} not found");
@@ -171,7 +179,6 @@ internal sealed class CatalogService(
 
     private static void ApplyProductFields(Product product, ProductDto draft)
     {
-        product.Year = draft.Year;
         product.EventSettingsId = draft.EventSettingsId;
         product.Name = draft.Name.Trim();
         product.Description = draft.Description;
@@ -210,7 +217,7 @@ internal sealed class CatalogService(
     {
         var chart = (await holded.GetChartAsync(ct)).Where(a => !a.Archived).ToList();
         IReadOnlyList<AccountChoice> Block(int from, int to) =>
-            chart.Where(a => a.Number >= from && a.Number <= to).Select(a => new AccountChoice(a.Number, a.Name)).ToList();
+            [.. chart.Where(a => a.Number >= from && a.Number <= to).Select(a => new AccountChoice(a.Number, a.Name))];
         return new ProductAccountChoices(
             Block(IncomeBlockStart, IncomeBlockEnd),
             Block(CostBlockStart, CostBlockEnd),
@@ -325,8 +332,7 @@ internal sealed class CatalogService(
     private const int TeamUsageBlockEnd = 62_999_999;
 
     internal static ProductDto MapProduct(Product p) =>
-        new(p.Id, p.Year, p.Name, p.Description, p.UnitPriceEur, p.VatRatePercent,
+        new(p.Id, p.EventSettingsId, p.Name, p.Description, p.UnitPriceEur, p.VatRatePercent,
             p.DepositAmountEur, p.OrderableUntil, p.IsActive, p.HoldedRevenueAccountNum,
-            p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum)
-        { EventSettingsId = p.EventSettingsId };
+            p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum);
 }

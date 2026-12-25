@@ -8,7 +8,7 @@
 
 <page-header title="Pleo entries" />
 <form method="get" asp-action="Entries" class="row g-2 align-items-end mb-3">
-    <div class="col-md-3">
+    <div class="col-auto">
         <label class="form-label small mb-0" for="account">Holded account</label>
         <select id="account" name="account" class="form-select form-select-sm">
             <option value="">Any</option>
@@ -25,7 +25,7 @@
             }
         </select>
     </div>
-    <div class="col-md-2">
+    <div class="col-auto">
         <label class="form-label small mb-0" for="cardholder">Cardholder</label>
         <select id="cardholder" name="cardholder" class="form-select form-select-sm">
             <option value="">Any</option>
@@ -42,7 +42,7 @@
             }
         </select>
     </div>
-    <div class="col-md-2">
+    <div class="col-auto">
         <label class="form-label small mb-0" for="family">Family</label>
         <select id="family" name="family" class="form-select form-select-sm">
             <option value="">Any</option>
@@ -59,7 +59,7 @@
             }
         </select>
     </div>
-    <div class="col-md-3">
+    <div class="col-auto">
         <div class="form-check form-check-inline">
             @if (f.NoReceipt)
             {
@@ -83,7 +83,7 @@
             <label class="form-check-label small" for="unmapped">Unmapped</label>
         </div>
     </div>
-    <div class="col-md-2">
+    <div class="col-auto">
         <button type="submit" class="btn btn-sm btn-primary">Filter</button>
         <a asp-action="Entries" class="btn btn-sm btn-link">Clear</a>
     </div>
@@ -123,6 +123,7 @@
         .Column("Receipt", r => r.HasReceipt ? "yes" : "no")
         .Column("Status", r => r.Status, o => o.Css("small"))
         .Css("align-middle")
+        .Empty("No entries to show. A sync mirrors them from Pleo; filters narrow the list.")
         .Build();
 }
 <partial name="_Table" model="entriesTable" />

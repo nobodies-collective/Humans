@@ -27,6 +27,7 @@ internal sealed class FinanceController(
     IExpenseReportService expenseReports,
     CashFlowService cashFlow,
     FinanceOverviewService overview,
+    FinanceTodoService todo,
     PleoBooking pleoBooking,
     PleoBookingRunner pleoRunner,
     SepaBookingRunner sepaRunner,
@@ -39,6 +40,50 @@ internal sealed class FinanceController(
     public async Task<IActionResult> Index()
     {
         return View(await overview.GetAsync());
+    }
+
+    /// <summary>Mirrors only; every item is fixed on the page it links to.</summary>
+    [HttpGet("ToDo")]
+    public async Task<IActionResult> ToDo(int? year)
+    {
+        if (year is < MinReconYear or > MaxReconYear) return BadRequest();
+        return View(await todo.GetAsync(year));
+    }
+
+    /// <summary>The amount is parsed invariantly, not model-bound, so "466,70" is refused rather than read as 46670.</summary>
+    [HttpPost("ToDo/Items")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddToDoItem(string? text, string? amount, int? year)
+    {
+        decimal? parsed = null;
+        if (!string.IsNullOrWhiteSpace(amount))
+        {
+            if (!decimal.TryParse(amount.Trim(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture, out var value))
+            {
+                SetError("Write the amount with a dot for decimals and no thousands separator, for example 1234.56.");
+                return RedirectToAction(nameof(ToDo), new { year });
+            }
+            parsed = value;
+        }
+        if (await todo.AddManualItemAsync(text ?? "", parsed) is { } refusal)
+            SetError(refusal);
+        else
+            SetSuccess("Item added.");
+        return RedirectToAction(nameof(ToDo), new { year });
+    }
+
+    [HttpPost("ToDo/Items/{id:guid}/Done")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkToDoItemDone(Guid id, int? year)
+    {
+        if (await todo.MarkManualItemDoneAsync(id))
+            SetSuccess("Marked done.");
+        else
+            SetError("That item is already done.");
+        return RedirectToAction(nameof(ToDo), new { year });
     }
 
     [HttpGet("TaxForms")]
@@ -123,7 +168,7 @@ internal sealed class FinanceController(
             {
                 mode = Enum.IsDefined(mode) ? mode : StatementMode.Standard,
                 report = Enum.IsDefined(report) ? report : StatementReport.Balance,
-                period
+                period,
             });
         }
         int? year = null;
@@ -198,11 +243,11 @@ internal sealed class FinanceController(
         var vms = rows
             .Select(r => new CreditorAccountRowVm(
                 r.SupplierAccountNum, r.Name, r.Balance is { } bal ? -bal : null,
-                r.Bindings.OrderBy(b => b.CreatedAt).Select(b => new CreditorBindingVm(
+                [.. r.Bindings.OrderBy(b => b.CreatedAt).Select(b => new CreditorBindingVm(
                     b.UserId,
                     names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString(),
                     b.Source.ToString(),
-                    b.SupplierAccountNum is { } stored && stored != r.SupplierAccountNum ? stored : null)).ToList(),
+                    b.SupplierAccountNum is { } stored && stored != r.SupplierAccountNum ? stored : null))],
                 r.IbanMasked,
                 r.OpenDocumentCount,
                 r.PendingPayoutFileName,
@@ -360,9 +405,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
                 g.First().FileName,
                 g.First().GeneratedAt,
                 g.First().GeneratedByUserId,
-                g.OrderBy(r => r.SupplierAccountNum)
-                 .Select(r => new SepaTransferVm(r, Name(r.UserId)))
-                 .ToList(),
+                [.. g.OrderBy(r => r.SupplierAccountNum).Select(r => new SepaTransferVm(r, Name(r.UserId)))],
                 g.First().BatchLine))
             .OrderByDescending(f => f.GeneratedAt)
             .ToList();
@@ -487,7 +530,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         var ordered = string.Equals(sortDir, "desc", StringComparison.Ordinal)
             ? rows.OrderByDescending(key)
             : rows.OrderBy(key);
-        return ordered.ThenBy(r => r.SupplierAccountNum).ToList();
+        return [.. ordered.ThenBy(r => r.SupplierAccountNum)];
     }
 
     [HttpGet("Creditors/{accountNum:int}")]
@@ -531,7 +574,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
             else
                 groups.Add([line]);
         }
-        return groups.Select(g => new CreditorStatementLineVm(g, StatementDescription(g, memberName))).ToList();
+        return [.. groups.Select(g => new CreditorStatementLineVm(g, StatementDescription(g, memberName)))];
     }
 
     private static bool IsPayment(CreditorLedgerLine line) =>

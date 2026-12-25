@@ -44,11 +44,11 @@ public class CatalogAccountsTests
     {
         var choices = await _catalog.GetAccountChoicesAsync();
 
-        choices.Income.Should().BeEquivalentTo(new[]
-        {
+        choices.Income.Should().BeEquivalentTo(
+        [
             new AccountChoice(70500000, "Prestaciones de servicios"),
             new AccountChoice(75900008, "Gas cylinders"),
-        });
+        ]);
         choices.Cost.Select(c => c.Number).Should().Equal(62900001);
         choices.TeamUsage.Select(c => c.Number).Should().Equal(62990001);
         choices.Income.Single(c => c.Number == 75900008).Label.Should().Be("75900008 · Gas cylinders");
@@ -87,7 +87,7 @@ public class CatalogAccountsTests
         var ice = MakeProduct("Ice", income: 75900008);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([gas, ice]);
 
-        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveAccountsAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true), [
+        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveAccountsAsync(new StoreEventKey(Guid.NewGuid(), 2026), [
             new ProductAccounts(gas.Id, 75900008, 62900001, 62990001),
             new ProductAccounts(ice.Id, 75900008, null, null),
         ]);
@@ -110,7 +110,7 @@ public class CatalogAccountsTests
         var ice = MakeProduct("Ice");
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([gas, ice]);
 
-        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveAccountsAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true), [
+        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveAccountsAsync(new StoreEventKey(Guid.NewGuid(), 2026), [
             new ProductAccounts(gas.Id, 75900008, null, null),
             new ProductAccounts(ice.Id, null, 62990001, null),
         ]);
@@ -141,7 +141,7 @@ public class CatalogAccountsTests
     private static Product MakeProduct(string name, int? income = null) => new()
     {
         Id = Guid.NewGuid(),
-        Year = 2026,
+        EventSettingsId = StoreTestEvents.Active.Id,
         Name = name,
         UnitPriceEur = 10m,
         VatRatePercent = 21m,

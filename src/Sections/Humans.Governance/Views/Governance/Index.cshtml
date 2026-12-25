@@ -54,7 +54,7 @@
                 <span class="fw-semibold">@Localizer["Governance_NeedsDecision"]</span>
                 <a asp-controller="GovernanceVotes" asp-action="Index" class="small">@Localizer["Governance_AllVotes"]</a>
             </div>
-            @if (Model.OpenVotes.Count == 0 && Model.UnvotedApplicationCount == 0)
+            @if (Model.UnvotedApplicationCount == 0)
             {
                 <div class="card-body">
                     <empty-state class="mb-0">@Localizer["Governance_NothingToDecide"]</empty-state>
@@ -63,29 +63,6 @@
             else
             {
                 <ul class="list-group list-group-flush">
-                    @foreach (var vote in Model.OpenVotes)
-                    {
-                        var voted = vote.Participation.OfficialCast + vote.Participation.IndicativeCast;
-                        var roster = vote.Participation.OfficialRoster + vote.Participation.IndicativeRoster;
-                        var canVote = vote.IsOnRoster && !vote.HasBallot;
-                        <li class="list-group-item d-flex flex-wrap align-items-center gap-3 py-3">
-                            <div class="flex-grow-1">
-                                <a asp-controller="GovernanceVotes" asp-action="Details" asp-route-voteId="@vote.Id" class="fw-semibold text-decoration-none">@vote.Title</a>
-                                <div class="small text-muted">
-                                    @Localizer["Governance_Votes_ClosesAt", vote.ClosesAt.ToDateTime(orgZone)]
-                                    · @Localizer["Governance_Votes_Turnout", voted, roster]
-                                    @if (vote.IsOnRoster)
-                                    {
-                                        <text>· @(vote.HasBallot ? Localizer["Governance_Votes_BallotIn"] : Localizer["Governance_Votes_BallotNotIn"])</text>
-                                    }
-                                </div>
-                            </div>
-                            <a asp-controller="GovernanceVotes" asp-action="Details" asp-route-voteId="@vote.Id"
-                               class="btn btn-sm @(canVote ? "btn-primary" : "btn-outline-secondary")">
-                                @(canVote ? Localizer["Governance_CastVote"] : Localizer["Governance_Votes_ViewVote"])
-                            </a>
-                        </li>
-                    }
                     @if (Model.UnvotedApplicationCount > 0)
                     {
                         <li class="list-group-item d-flex flex-wrap align-items-center gap-3 py-3">
@@ -104,7 +81,7 @@
         {
             var pastTable = TableModel.For(Model.PastAssemblies)
                 .Link(Localizer["Governance_Assembly_Date"].Value,
-                    p => $"{p.StartsAt.ToDate(orgZone)} · {p.StartsAt.ToTime(orgZone)}",
+                    p => p.StartsAt.ToDateTime(orgZone),
                     p => Url.Action("Assembly", "Governance", new { assemblyId = p.Id }),
                     o => o.NoSort().Css("text-nowrap").Phone(PhonePriority.Primary))
                 .Link("", p => p.ResultsAt is null ? null : Localizer["Governance_Votes_ResultsHeading"].Value,
@@ -141,7 +118,7 @@
                 @if (isMember)
                 {
                     <div class="mb-2">
-                        <span class="badge bg-primary fs-6">@(Model.IsBoardMember ? Localizer["Governance_Status_Board"].Value : Model.CurrentTier.ToString())</span>
+                        <span class="badge bg-secondary">@(Model.IsBoardMember ? Localizer["Governance_Status_Board"].Value : Model.CurrentTier.ToString())</span>
                     </div>
                     <dl class="row small mb-2">
                         @if (Model.MemberSince.HasValue)
@@ -169,7 +146,7 @@
                         <span>@Localizer["Governance_YourApplication"]</span>
                         @if (Model.ApplicationTier.HasValue)
                         {
-                            <span class="badge bg-primary">@Model.ApplicationTier.Value</span>
+                            <span class="badge bg-secondary">@Model.ApplicationTier.Value</span>
                         }
                         <span class="badge @Model.ApplicationStatusBadgeClass">@SharedLocalizer["ApplicationStatus_" + Model.ApplicationStatus.ToString()]</span>
                     </div>
@@ -233,7 +210,7 @@
             @if (Model.ApplicationStatus != ApplicationStatus.Approved)
             {
                 <details class="border-top">
-                    <summary class="card-body py-2 small" style="cursor:pointer; min-height:44px; display:flex; align-items:center;">
+                    <summary class="card-body py-3 small d-flex align-items-center">
                         @Localizer["Governance_WhatIsAsociado"]
                     </summary>
                     <div class="card-body pt-0 small">

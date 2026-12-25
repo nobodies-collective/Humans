@@ -25,18 +25,20 @@
 
 Camps (also called "[barrios](Glossary.md#barrio)") are self-organizing themed communities that register each year to participate in the event. Each camp has a unique URL slug, one or more leads, optional images, and a per-year **[Camp Season](Glossary.md#camp-season)** capturing that year's name, description, vibes, space needs, and placement details.
 
-Camps Admins control which events are open for new registrations or opt-ins; the public year follows the active event. The directory is public; registering or leading a camp requires an account.
+Camps Admins control which events are open for new registrations or opt-ins; the directory follows the active event. The directory is public; registering or leading a camp requires an account.
 
 ![TODO: screenshot — Camps directory page showing camp list and filters]
 
 ## Key pages at a glance
 
-- **Camps directory** (`/Camps`) — public listing of all camps for the current year.
+- **Camps directory** (`/Camps`) — public listing of all camps for the active event.
 - **Camp detail** (`/Camps/{slug}`) — public detail page for a single camp with description, images, and current season.
 - **Camp detail for a specific event** (`/Camps/{slug}/Season/{eventSettingsId}`) — public detail for a camp's season at that event, reached from the camp page's season links.
 - **Register a new camp** (`/Camps/Register`) — authenticated humans register a new camp when a season is open.
 - **Edit a camp** (`/Camps/{slug}/Edit`) — camp leads, Camps Admin, and Admin edit camp identity and season data.
 - **Camps admin dashboard** (`/Camps/Admin`) — Camps Admin and Admin review pending seasons, set name lock dates, and export data.
+
+- **Free Camping** (`/FreeCamping`) — for people camping on their own: a first-time guide, the Free Water Project sign-up link and the free-camping map when published, plus the free campers who are sharing their plans with you (signed in only).
 
 A public JSON API at `/api/camps/{year}` and `/api/camps/{year}/placement` is available for integrating listings into other sites.
 
@@ -48,6 +50,7 @@ Most of what the directory offers is open to anyone, signed in or not:
 - **View a camp's detail page** at `/Camps/{slug}` for the long description, images, links, current season info, and leads by display name. Previous names appear unless the camp has chosen to hide them. If you're signed in and the camp is hosting approved events this year, an **Events** card lists them — tap the heart on a row to add it to your favourites.
 - **Contact a camp** via the "Contact this camp" button on the detail page. The camp's email is never exposed publicly — the button opens a facilitated form. Signing in is required so the camp knows who reached out.
 - **Register a new camp** at [/Camps/Register](/Camps/Register) when a season is open. You'll fill in the camp's identity (name, contact info, times at the event, Swiss camp flag) and season-specific details (blurb, languages, vibes, kids policy, sound zone, performance space, space requirement). On submit you become a lead of the camp and the season is created in **Pending** status, waiting on Camps Admin approval.
+- **Say where you're camping.** With a ticket for the active event, **Where are you camping?** on your profile (`/Profile/Me`) lets you pick **With a camp**, **Free camping** or **Prefer not to answer**, and change it later. A named camp has to be confirmed by its leads; until then it shows as waiting. Free camping takes effect straight away and gives no camp membership, roles or Early Entry. Your choice starts **Private** (you and the responsible leads and admins); you can widen it to **My camp** or **Everyone signed in**. The directory on `/FreeCamping` lists only people sharing with you.
 - **View previous seasons** from the season links on the camp page (`/Camps/{slug}/Season/{eventSettingsId}`) to see how a camp described itself in earlier years.
 
 **Request to join a camp.** When a camp's current-year season is Active or Full, the detail page shows a "Request to join" button. This does **not** physically join you to the camp — every camp runs its own admissions process (website, spreadsheet, WhatsApp). The request just tells Humans about the relationship so the app can support per-camp roles (e.g. LNT lead), Early Entry allocations, and notifications. Camp leads see your pending request and approve or reject it; you can withdraw a pending request, or leave the camp once you're an active member, at any time. Membership state is only visible to you and the camp's leads/Camps Admin — never to anonymous visitors.
@@ -99,9 +102,10 @@ The Board can open the Barrios admin pages (registrations, roles, the compliance
 - **Reactivate seasons** that were marked Full or Withdrawn. Full seasons go back to Active; Withdrawn seasons go back to Pending for re-approval.
 - **Open and close registration** for any event from the Barrios tab in [Settings](/Settings#barrios), not the Camps admin dashboard. Opening an event adds it to the list accepting new registrations and opt-ins; closing removes it. The same tab sets each open event's registration info, shown at the top of the Register page.
 - **Check lead coverage** on the directory: tick **Show lead positions** (Camps Admin, Board and Admin only) to add coverage pills to each card, one per camp role (e.g. `lnt lead: 1/2`), showing how many slots are filled out of the total.
-- **Set name lock dates** per year, after which camp name changes are no longer allowed for that year's season.
+- **Manage Free Camping resources.** Holders of the **Manage Free Camping** permission set each event's Free Water Project link, map link and guide text in [Settings](/Settings#free-camping), and can see private free-camping declarations.
+- **Set name lock dates** per event, after which camp name changes are no longer allowed for that event's season.
 - **Edit any camp** (all the lead-level Edit actions above, on any camp).
-- **Export camps as CSV** from the dashboard. The export covers every camp for the current public year and includes name, slug, status, contact info, leads, and placement-relevant season data. The file is named `barrios-{year}.csv`.
+- **Export camps as CSV** from the dashboard. The export covers every camp for the active event and includes name, slug, status, contact info, leads, and placement-relevant season data. The file is named `barrios-{event}.csv`.
 - **Delete a camp** (Admin only — not Camps Admin). This permanently removes the camp and all of its seasons, leads, images, and historical names. Confirmation is required.
 
 ## Key contacts (2026)

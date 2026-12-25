@@ -9,10 +9,14 @@ namespace Humans.Teams.Services.Demo;
 /// coordinators. Membership is checked on every run, so a member a tester removed comes back.
 /// </summary>
 internal sealed class TeamsDemoStory(
-    ITeamManagementService teams, ITeamDemoWrites demoWrites, ITeamService teamReads, IRoleService roles, IRoleSeeding roleSeeding) : IDemoStory
+    ITeamSeeding teams, ITeamDemoWrites demoWrites, ITeamService teamReads, IRoleService roles, IRoleSeeding roleSeeding) : IDemoStory
 {
     private const string NameSuffix = " (demo)";
     private const int CoordinatorCount = 2;
+    private const string SensitiveTeamKey = TeamsDemo.TeamKeyPrefix + "consent";
+    private const string EarlyEntryTeamKey = TeamsDemo.TeamKeyPrefix + "gate";
+    private const string IllustratedTeamKey = TeamsDemo.TeamKeyPrefix + "site-operations";
+    private const string PageImageName = "site-at-sunrise.webp";
 
     public DemoStoryKey Key => TeamsDemo.StoryKey;
 
@@ -35,14 +39,18 @@ internal sealed class TeamsDemoStory(
             ids[team.Key] = await world.EnsureAsync(
                 team.Key,
                 async (id, token) => await teamReads.GetTeamAsync(id, token) is { IsActive: true },
-                (_, token) => CreateAsync(team, parentId, token),
+                (planned, token) => CreateAsync(planned, team, parentId, token),
                 ct);
+
+            await ConfigureFeaturesAsync(ids[team.Key], team.Key, world.ActorUserId, ct);
 
             // Every team draws a different slice of the crowd; parents get more people than subteams.
             var size = team.ParentKey is null ? 10 : 4;
             var members = volunteers.Where((_, index) => index % TeamsDemo.Teams.Count == i).Take(size).ToList();
             await StaffAsync(ids[team.Key], members, world.ActorUserId, ct);
         }
+
+        await IllustratePageAsync(ids[IllustratedTeamKey], world.ActorUserId, ct);
     }
 
     public async Task RetireAsync(IDemoWorld world, CancellationToken ct)
@@ -63,21 +71,47 @@ internal sealed class TeamsDemoStory(
         }
     }
 
-    // Teams mints its own ids, so a run cut off after the create finds its team by slug. Staffing comes after the
-    // ledger records the team, so the demo's half-made team has no members; one with members is someone else's.
-    private async Task<Guid> CreateAsync(DemoTeam team, Guid? parentId, CancellationToken ct)
+    private async Task<Guid> CreateAsync(Guid plannedId, DemoTeam team, Guid? parentId, CancellationToken ct)
     {
-        var name = team.Name + NameSuffix;
-        var existing = await teamReads.GetTeamBySlugAsync(Base.Helpers.SlugHelper.GenerateSlug(name), ct);
-        if (existing is { IsActive: true })
-        {
-            return existing.Members.Count == 0
-                ? existing.Id
-                : throw new InvalidOperationException($"A team named '{name}' already exists and the demo did not make it. Rename it, then top up.");
-        }
-
-        var created = await teams.CreateTeamAsync(name, description: null, requiresApproval: true, parentId, cancellationToken: ct);
+        var created = await teams.CreateTeamAsync(team.Name + NameSuffix, description: null, requiresApproval: true,
+            parentId, cancellationToken: ct, plannedId: plannedId);
         return created.Id;
+    }
+
+    private async Task ConfigureFeaturesAsync(Guid teamId, string key, Guid actorUserId, CancellationToken ct)
+    {
+        var sensitive = string.Equals(key, SensitiveTeamKey, StringComparison.Ordinal);
+        var earlyEntry = string.Equals(key, EarlyEntryTeamKey, StringComparison.Ordinal);
+        if (!sensitive && !earlyEntry) return;
+
+        var team = await teamReads.GetTeamAsync(teamId, ct)
+            ?? throw new InvalidOperationException($"Demo team {teamId} vanished before its features were set.");
+        sensitive |= team.IsSensitive;
+        earlyEntry |= team.EarlyEntryEnabled;
+        if (sensitive == team.IsSensitive && earlyEntry == team.EarlyEntryEnabled) return;
+
+        await teams.UpdateTeamAsync(teamId, team.Name, team.Description, team.RequiresApproval, team.IsActive,
+            team.ParentTeamId, team.GoogleGroupPrefix, team.CustomSlug, team.HasBudget, team.IsHidden,
+            sensitive, team.IsPromotedToDirectory, earlyEntry, ct, actorUserId);
+    }
+
+    private async Task IllustratePageAsync(Guid teamId, Guid actorUserId, CancellationToken ct)
+    {
+        var team = await teamReads.GetTeamAsync(teamId, ct)
+            ?? throw new InvalidOperationException($"Demo team {teamId} vanished before its page was written.");
+        if (team.PageContent is not null) return;
+
+        await using var picture = typeof(TeamsDemoStory).Assembly.GetManifestResourceStream(PageImageName)
+            ?? throw new InvalidOperationException($"Embedded demo picture {PageImageName} is missing.");
+        var added = await demoWrites.AddPageImageAsync(teamId, picture, PageImageName, picture.Length, actorUserId, ct);
+        if (added.Image is not { } image)
+            throw new InvalidOperationException($"Could not add a demo picture to '{team.Name}': {added.ErrorMessage}");
+
+        var written = await demoWrites.UpdatePageAsync(teamId,
+            $"We look after the site from the first stake to the last sweep.\n\n![{image.Label}]({image.Url})",
+            [], team.IsPublicPage, team.ShowCoordinatorsOnPublicPage, actorUserId, ct);
+        if (!written.Succeeded)
+            throw new InvalidOperationException($"Could not write the demo page of '{team.Name}': {written.ErrorMessage}");
     }
 
     private async Task StaffAsync(Guid teamId, IReadOnlyList<Guid> members, Guid actorUserId, CancellationToken ct)
@@ -93,8 +127,7 @@ internal sealed class TeamsDemoStory(
                 throw new InvalidOperationException($"Could not add a demo member to '{team.Name}': {added.Refusal ?? added.ErrorKey}");
         }
 
-        // A coordinator a tester put in counts: the demo only fills empty seats. Seeded in Roles, so a demo leaves
-        // nothing for teams.move-roles.
+        // A coordinator a tester put in counts: the demo only fills empty seats.
         var owner = TeamOwner.Of(teamId);
         var holders = (await roles.GetRolesAsync(ct)).FirstOrDefault(r => r.IsCoordinator && r.Owner == owner)?.Holders
             .Select(h => h.UserId).ToHashSet() ?? [];

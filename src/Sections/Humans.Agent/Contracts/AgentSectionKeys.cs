@@ -31,7 +31,7 @@ public static class AgentSectionKeys
         ["Gate"] = "Check tickets at the gate and record entry.",
         ["Calendar"] = "Find team dates and manage recurring calendar events.",
         ["Cantina"] = "Plan meals using on-site rosters and dietary needs.",
-        ["Containers"] = "Locate containers on the site and prepare delivery sheets.",
+        ["Containers"] = "Register camp and department containers and place them on the site map.",
         ["Issues"] = "Report problems, ask questions and follow replies.",
     };
 

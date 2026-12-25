@@ -458,10 +458,10 @@ public class ExpenseReportServiceHoldedOutboxTests
         // invoice file, never the proofs.
         var invoiceLine = MakeLineWithAttachment("invoice.pdf", 0, holdedUploadedAt: null)
             with
-        { LineType = ExpenseLineType.Invoice, Amount = 1000m };
+        { LineType = ExpenseLineType.Invoice, Amount = 1000m, };
         var proofLine = MakeLineWithAttachment("proof.pdf", 1, holdedUploadedAt: null)
             with
-        { ParentLineId = invoiceLine.Id, Amount = 400m };
+        { ParentLineId = invoiceLine.Id, Amount = 400m, };
 
         var report = MakeReport() with { Total = 1000m, Lines = [invoiceLine, proofLine] };
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
@@ -684,7 +684,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             {
                 new() { Id = Guid.NewGuid(), Description = "Line A", Amount = 10m, LineType = ExpenseLineType.Receipt, SortOrder = 1, AttachmentId = attachment1.Id, Attachment = attachment1 },
                 new() { Id = Guid.NewGuid(), Description = "Line B", Amount = 20m, LineType = ExpenseLineType.Receipt, SortOrder = 2, AttachmentId = attachment2.Id, Attachment = attachment2 },
-            }
+            },
         };
 
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
@@ -734,7 +734,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             Lines = new List<ExpenseLineDto>
             {
                 new() { Id = Guid.NewGuid(), Description = "No receipt", Amount = 5m, LineType = ExpenseLineType.Receipt, SortOrder = 1, AttachmentId = null, Attachment = null },
-            }
+            },
         };
 
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
@@ -776,7 +776,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             Lines = new List<ExpenseLineDto>
             {
                 new() { Id = Guid.NewGuid(), Description = "Line A", Amount = 10m, LineType = ExpenseLineType.Receipt, SortOrder = 1, AttachmentId = attachment.Id, Attachment = attachment },
-            }
+            },
         };
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
 
@@ -924,10 +924,10 @@ public class ExpenseReportServiceHoldedOutboxTests
         // the skip must be loud — named in the audit entry, never silent.
         var line1 = MakeLineWithAttachment("first.pdf", 0, holdedUploadedAt: null)
             with
-        { Amount = 100m };
+        { Amount = 100m, };
         var line2 = MakeLineWithAttachment("second.pdf", 1, holdedUploadedAt: null)
             with
-        { Amount = 100m };
+        { Amount = 100m, };
         var report = MakeReport() with
         {
             Total = 200m,
@@ -943,7 +943,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns("doc-first");
         _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new byte[] { 1, 2, 3 });
+            .Returns([1, 2, 3]);
 
         await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
 
@@ -973,10 +973,10 @@ public class ExpenseReportServiceHoldedOutboxTests
         {
             Total = 800m,
             MaxAmount = 1m,
-            Lines = Enumerable.Range(0, 8).Select(i =>
+            Lines = [.. Enumerable.Range(0, 8).Select(i =>
                 MakeLineWithAttachment($"receipt-{i}.pdf", i, holdedUploadedAt: null)
                     with
-                { Description = description, Amount = 100m }).ToList(),
+                { Description = description, Amount = 100m, })],
         };
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
         _repo.GetUnprocessedOutboxAsync(Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
@@ -984,7 +984,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns("doc-emoji");
-        _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new byte[] { 1 });
+        _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([1]);
 
         await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
 
@@ -1058,26 +1058,25 @@ public class ExpenseReportServiceHoldedOutboxTests
         }
     }
 
+    public static TheoryData<Exception, int> UnexpectedFailures => new()
+    {
+        { new IOException("Storage unavailable"), 0 },
+        { new IOException("Storage unavailable"), 9 },
+        { new InvalidOperationException("Attachment could not be read"), 0 },
+        { new InvalidOperationException("Attachment could not be read"), 9 },
+        { new OperationCanceledException("Provider cancelled"), 0 },
+        { new OperationCanceledException("Provider cancelled"), 9 },
+    };
+
     [HumansTheory]
-    [InlineData("storage", 0)]
-    [InlineData("storage", 9)]
-    [InlineData("dependency", 0)]
-    [InlineData("dependency", 9)]
-    [InlineData("provider-cancel", 0)]
-    [InlineData("provider-cancel", 9)]
-    public async Task ReportFailure_Unexpected_NextReportStillRuns(string kind, int retries)
+    [MemberData(nameof(UnexpectedFailures))]
+    public async Task ReportFailure_Unexpected_NextReportStillRuns(Exception failure, int retries)
     {
         var broken = MakeReport();
         var healthy = MakeReport();
         var failedEvent = MakeEvent(broken.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
         failedEvent.RetryCount = retries;
         var healthyEvent = MakeEvent(healthy.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
-        Exception failure = kind switch
-        {
-            "storage" => new IOException("Storage unavailable"),
-            "dependency" => new InvalidOperationException("Attachment could not be read"),
-            _ => new OperationCanceledException("Provider cancelled"),
-        };
         _repo.GetUnprocessedOutboxAsync(Arg.Any<Instant>(), BatchSize).Returns([failedEvent, healthyEvent]);
         _repo.GetByIdAsync(broken.Id).Returns(broken);
         _repo.GetByIdAsync(healthy.Id).Returns(healthy);
@@ -1190,7 +1189,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         {
             BookkeepingFailure.RetrySave => new HoldedTransientException("Vendor unavailable"),
             BookkeepingFailure.WriteOffSave => new HoldedPermanentException("Vendor refused"),
-            _ => new IOException("Unexpected dependency failure")
+            _ => new IOException("Unexpected dependency failure"),
         };
         _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), CancellationToken.None)
             .Returns(Task.FromException<string>(initial));
@@ -1358,7 +1357,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             .Returns([outboxEvent]);
         _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new byte[] { 1, 2, 3 });
+            .Returns([1, 2, 3]);
 
         await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
 
@@ -1383,7 +1382,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             .Returns([outboxEvent]);
         _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new byte[] { 1, 2, 3 });
+            .Returns([1, 2, 3]);
 
         await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
 

@@ -1,3 +1,4 @@
+@using Humans.Consent.Services
 @model ConsentReviewQueueIndexViewModel
 @{
     ViewData["Title"] = Localizer["Consent_Queue_Title"].Value;
@@ -7,13 +8,14 @@
 }
 
 <page-header title="@(Localizer["Consent_Queue_Title"].Value)">
+    <a asp-action="Names" class="btn btn-outline-secondary">Name check</a>
     <vc:access-matrix section="ConsentReview" />
 </page-header>
 
 
 @if (Model.PendingReviews.Count == 0 && Model.FlaggedReviews.Count == 0)
 {
-    <div class="alert alert-success">
+    <div class="alert alert-success" role="status">
         @Localizer["Consent_Queue_NoPending"]
     </div>
 }
@@ -25,7 +27,7 @@
         {
             <h4 class="mt-4 mb-3">
                 @Localizer["Consent_Queue_PendingSection"]
-                <span class="badge bg-warning">@Model.PendingReviews.Count</span>
+                <span class="badge bg-warning text-dark">@Model.PendingReviews.Count</span>
             </h4>
 
             <div class="list-group mb-4">
@@ -48,6 +50,7 @@
                                 @if (hasLegalName)
                                 {
                                     <span class="ms-2 text-muted"> - @item.LegalName</span>
+                                    <status-badge value="@item.NameConcern" text="@item.NameConcern?.Label()" class="mx-2" />
                                 }
                                 else if (!string.IsNullOrWhiteSpace(item.Email))
                                 {
@@ -59,9 +62,8 @@
                                 @if (item.RequiredConsentCount > 0)
                                 {
                                     var allSigned = item.ConsentCount >= item.RequiredConsentCount;
-                                    <span class="badge @(allSigned ? "bg-success" : "bg-secondary")">
-                                        <i class="fa-solid fa-file-signature me-1"></i>@item.ConsentCount/@item.RequiredConsentCount
-                                    </span>
+                                    <i class="fa-solid fa-file-signature text-muted me-1" aria-hidden="true"></i>
+                                    <status-badge value="@(allSigned ? SigningProgress.Complete : SigningProgress.Incomplete)" text="@($"{item.ConsentCount}/{item.RequiredConsentCount}")" />
                                 }
                                 <br />
                                 <small class="text-muted">@item.ProfileCreatedAt.ToDate()</small>
@@ -102,6 +104,7 @@
                                 @if (hasLegalName)
                                 {
                                     <span class="ms-2 text-muted"> - @item.LegalName</span>
+                                    <status-badge value="@item.NameConcern" text="@item.NameConcern?.Label()" class="mx-2" />
                                 }
                                 else if (!string.IsNullOrWhiteSpace(item.Email))
                                 {
@@ -110,13 +113,12 @@
                             </div>
                             <div class="text-end">
                                 <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@item.UserId" view-mode="@ProfileCardViewMode.Admin" />
-                                <span class="badge bg-danger">@Localizer["Consent_Queue_FlaggedBadge"]</span>
+                                <status-badge value="ConsentCheckStatus.Flagged" text="@(Localizer["Consent_Queue_FlaggedBadge"].Value)" />
                                 @if (item.RequiredConsentCount > 0)
                                 {
                                     var allSigned = item.ConsentCount >= item.RequiredConsentCount;
-                                    <span class="badge @(allSigned ? "bg-success" : "bg-secondary")">
-                                        <i class="fa-solid fa-file-signature me-1"></i>@item.ConsentCount/@item.RequiredConsentCount
-                                    </span>
+                                    <i class="fa-solid fa-file-signature text-muted me-1" aria-hidden="true"></i>
+                                    <status-badge value="@(allSigned ? SigningProgress.Complete : SigningProgress.Incomplete)" text="@($"{item.ConsentCount}/{item.RequiredConsentCount}")" />
                                 }
                                 <br />
                                 <small class="text-muted">@item.ProfileCreatedAt.ToDate()</small>

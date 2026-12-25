@@ -11,20 +11,13 @@ namespace Humans.Shifts.Data;
 /// Management methods use short-lived contexts from the factory; signup mutations use the scoped
 /// <see cref="ShiftsDbContext"/> so load/mutate/save flows share one change tracker.
 /// </summary>
-internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShiftManagementRepository
+internal sealed class ShiftRepository(
+    IDbContextFactory<ShiftsDbContext> factory,
+    ShiftsDbContext dbContext,
+    IClock clock) : SectionRepository<ShiftsDbContext>(factory), IShiftManagementRepository
 {
-    private readonly ShiftsDbContext _dbContext;
-    private readonly IClock _clock;
-
-    public ShiftRepository(
-        IDbContextFactory<ShiftsDbContext> factory,
-        ShiftsDbContext dbContext,
-        IClock clock)
-        : base(factory)
-    {
-        _dbContext = dbContext;
-        _clock = clock;
-    }
+    private readonly ShiftsDbContext _dbContext = dbContext;
+    private readonly IClock _clock = clock;
 
     public Task<EventSettings?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.EventSettings
@@ -34,36 +27,29 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
     public async Task<IReadOnlyList<EventSettings>> GetAllEventSettingsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.EventSettings.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task SaveEventSettingsAsync(EventSettings entity, EntityMutationMode mode, CancellationToken ct = default)
+    public async Task AddEventSettingsAsync(EventSettings entity, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        if (mode == EntityMutationMode.Add)
-            ctx.EventSettings.Add(entity);
-        else
-            ctx.EventSettings.Update(entity);
+        ctx.EventSettings.Add(entity);
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task SaveRotaAsync(
-        Rota rota, EntityMutationMode mode, CancellationToken ct = default, IReadOnlyList<Guid>? tagIds = null)
+    public async Task UpdateEventSettingsAsync(EventSettings entity, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        Rota tracked;
-        if (mode == EntityMutationMode.Add)
-        {
-            tracked = rota;
-            ctx.Rotas.Add(tracked);
-        }
-        else
-        {
-            tracked = await ctx.Rotas.FirstAsync(r => r.Id == rota.Id, ct);
-            ctx.Entry(tracked).CurrentValues.SetValues(rota);
-            if (tagIds is not null)
-                await ctx.Entry(tracked).Collection(r => r.Tags).LoadAsync(ct);
-        }
+        ctx.EventSettings.Update(entity);
+        await ctx.SaveChangesAsync(ct);
+    }
 
+    public async Task UpdateRotaAsync(
+        Rota rota, CancellationToken ct = default, IReadOnlyList<Guid>? tagIds = null)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var tracked = await ctx.Rotas.FirstAsync(r => r.Id == rota.Id, ct);
+        ctx.Entry(tracked).CurrentValues.SetValues(rota);
         if (tagIds is not null)
         {
+            await ctx.Entry(tracked).Collection(r => r.Tags).LoadAsync(ct);
             var tags = await ctx.ShiftTags.Where(t => tagIds.Contains(t.Id)).ToListAsync(ct);
             tracked.Tags.Clear();
             foreach (var tag in tags)
@@ -166,13 +152,10 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
             .Replace("%", "\\%", StringComparison.Ordinal)
             .Replace("_", "\\_", StringComparison.Ordinal);
 
-    public async Task SaveShiftAsync(Shift shift, EntityMutationMode mode, CancellationToken ct = default)
+    public async Task UpdateShiftAsync(Shift shift, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        if (mode == EntityMutationMode.Add)
-            ctx.Shifts.Add(shift);
-        else
-            ctx.Entry(shift).State = EntityState.Modified;
+        ctx.Entry(shift).State = EntityState.Modified;
         await ctx.SaveChangesAsync(ct);
     }
 
@@ -297,7 +280,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         var tags = await ctx.ShiftTags.AsNoTracking().ToListAsync(ct);
         return string.IsNullOrWhiteSpace(query)
             ? tags
-            : tags.Where(t => t.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+            : [.. tags.Where(t => t.Name.Contains(query, StringComparison.OrdinalIgnoreCase))];
     }
 
     public async Task<ShiftTag> GetOrCreateTagAsync(string name, CancellationToken ct = default)
@@ -310,7 +293,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         var tag = new ShiftTag
         {
             Id = Guid.NewGuid(),
-            Name = name
+            Name = name,
         };
         ctx.ShiftTags.Add(tag);
         await ctx.SaveChangesAsync(ct);
@@ -335,7 +318,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
             {
                 Id = Guid.NewGuid(),
                 UserId = userId,
-                ShiftTagId = tagId
+                ShiftTagId = tagId,
             });
         }
 
@@ -517,7 +500,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
             ShiftDayUserStatusScope.ConfirmedOnly => query.Where(s => s.Status == SignupStatus.Confirmed),
             ShiftDayUserStatusScope.PendingOrConfirmed => query.Where(s =>
                 s.Status == SignupStatus.Pending || s.Status == SignupStatus.Confirmed),
-            _ => query.Where(_ => false)
+            _ => query.Where(_ => false),
         };
 
         return await query

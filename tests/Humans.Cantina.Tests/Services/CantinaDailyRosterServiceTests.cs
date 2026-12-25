@@ -46,7 +46,7 @@ public class CantinaDailyRosterServiceTests
 
         _shiftMgmt.GetOnSiteUserIdsAsync(
                 Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>(Array.Empty<Guid>()));
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
 
         _service = new CantinaRosterService(_shiftMgmt, _burnSettings, _userRead, _dietary, clock, _audit);
     }
@@ -58,13 +58,12 @@ public class CantinaDailyRosterServiceTests
         string? dietary = null,
         IReadOnlyList<string>? allergies = null,
         string? allergyOther = null,
-        IReadOnlyList<string>? intolerances = null,
-        string? intoleranceOther = null) => (
+        IReadOnlyList<string>? intolerances = null) => (
         userId,
         UserFixtures.Profile(), burner,
         dietary is null && allergies is null && intolerances is null
             ? null
-            : new DietaryProfileInfo(userId, dietary, allergies ?? [], allergyOther, intolerances ?? [], intoleranceOther));
+            : new DietaryProfileInfo(userId, dietary, allergies ?? [], allergyOther, intolerances ?? [], null));
 
     private static EventSettingsInfo ActiveEvent() => new(
         Id: Guid.NewGuid(),
@@ -208,9 +207,9 @@ public class CantinaDailyRosterServiceTests
         rowA.DietaryPreference.Should().Be("Vegan");
         // Allergies must be an O(1) set so the matrix view can hit-test cells.
         rowA.Allergies.Should().BeAssignableTo<IReadOnlySet<string>>();
-        rowA.Allergies.Should().BeEquivalentTo(new[] { "Peanut", "Other" });
+        rowA.Allergies.Should().BeEquivalentTo(["Peanut", "Other"]);
         rowA.AllergyOtherText.Should().Be("MSG");
-        rowA.Intolerances.Should().BeEquivalentTo(new[] { "Lactose" });
+        rowA.Intolerances.Should().BeEquivalentTo(["Lactose"]);
 
         var rowC = result.People.Single(p => p.UserId == c);
         rowC.BurnerName.Should().Be("Cleo");
@@ -316,7 +315,7 @@ public class CantinaDailyRosterServiceTests
     public async Task GetDailyRoster_PeopleNotSorted_ReturnsInRepoOrder()
     {
         // Service must NOT sort People — that's the controller's assembler's job
-        // (memory/architecture/display-sort-in-controllers.md). Hand the service a
+        // (docs/architecture/design-rules.md#controllers-services-and-urls). Hand the service a
         // reverse-alphabetical order; the result must preserve it.
         var es = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(es);

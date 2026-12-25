@@ -1,3 +1,9 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Tasks/Services/**
+  src/Sections/Humans.Tasks/Data/**
+  src/Sections/Humans.Tasks/Section.cs
+-->
+
 # Tasks — Data Access
 
 ## Tasks
@@ -20,13 +26,13 @@ Also implements the public `ITaskWrite` (bulk load), whose tasks and links save 
 
 Claim, release, withdraw, approve and decline write `task_assignments` through `AddAssignmentAsync`, `RemoveAssignmentAsync`, `ConfirmRequestAsync` and `RemoveRequestAsync` (the last two touch only a Requested row).
 
-Cross-section calls via `ITeamService` (team names, slugs, flags), `ISettingsService` (events, gate day),
+Cross-section calls via `ITeamService` (team names, slugs, flags), `ISettingsService` (events, gate day), `IPermissionService`, `ISystemRoleService`,
 `IAuditLogService`, `IEmailService` (the approved and declined emails, built by `TasksEmails`) and `IUserService` (address, language). Also the section's `IUserDataContributor` and `IUserMerge`.
 
 ### Section (ISectionThingsToDo)
 
-No repository. Reads `ITaskService.GetTasksAsync` and `IPermissionService.GetOwnersAsync` to build the Home entries for waiting requests.
+No repository. Reads `ITaskService.GetAccessAsync` and `GetTasksAsync` to build the Home entries for waiting requests.
 
 ### TasksDemoStory (Scoped, non-production only)
 
-No repository. Writes through `ITaskService` as the admin who started the run; the waiting requests are made as the demo people themselves.
+No repository. Writes through `ITaskSeeding`, which takes the actor and checks nothing; the waiting requests are made as the demo people themselves.

@@ -1,13 +1,13 @@
 using Humans.Auth.Authorization;
 using Humans.Auth.Contracts;
 using Humans.Auth.Data;
+using Humans.Auth.Models;
 using Humans.Auth.Services;
 using Humans.Auth.Services.Demo;
 using Humans.Auth.ViewComponents;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Demo;
-using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
@@ -21,6 +21,7 @@ using Humans.Permissions.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Base.Models;
+using Humans.Base.Models.Tables;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Auth.Controllers;
@@ -32,7 +33,7 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionHelp,
     ISectionAdminNav,
-    ISectionBackfills,
+    ISectionHandovers,
     ISectionRoles,
     IUserPart
 {
@@ -48,8 +49,8 @@ public sealed class Section :
             [
                 Of("View system roles", ("Board", Allowed), ("UsersAdmin", Allowed), ("Admin", Allowed)),
                 Of("Assign or revoke system roles", ("Board", Denied), ("UsersAdmin", Allowed), ("Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => HelpEntries;
@@ -60,6 +61,12 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [RoleTerm.Active] = "bg-success",
+            [RoleTerm.Ended] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, AuthAuditActions>();
         services.AddSingleton<INotificationSourceContributor, AuthNotificationSources>();
         services.AddSectionDbContext<AuthDbContext>(sentinelTable: "role_assignments");
@@ -113,43 +120,11 @@ public sealed class Section :
     [
         new("Users", [
             AdminLink<SystemRolesController>("Roles", nameof(SystemRolesController.Roles), "fa-solid fa-id-badge", UsersPolicies.Read, weight: 10),
-            AdminLink<SystemRolePermissionsController>("Role permissions", nameof(SystemRolePermissionsController.Index), "fa-solid fa-key", PolicyNames.AdminOnly, weight: 11)
-        ])
+            AdminLink<SystemRolePermissionsController>("Role permissions", nameof(SystemRolePermissionsController.Index), "fa-solid fa-key", PolicyNames.AdminOnly, weight: 11),
+        ]),
     ];
 
-    internal const string RoleRenamesKey = "auth.role-renames";
-    internal const string EndRetiredRolesKey = "auth.end-retired-roles";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(RoleRenamesKey, "Auth",
-            "Rewrite system roles stored under a former role name (HumanAdmin, CampAdmin, TicketAdmin, VolunteerCoordinator, EETeamAdmin, ConsentCoordinator) to the current name",
-            "RoleDefinition.FormerNames on each renamed role and the former-name reads in SystemRoleService",
-            StatusAsync, ApplyAsync),
-        new(EndRetiredRolesKey, "Auth",
-            "End active system roles stored under a name no section declares any more (ShiftsNoInfo, NoInfoAdmin), auditing each as revoked",
-            "SystemRoleService.EndRetiredRolesAsync and GetActiveRowsUnderRetiredNamesAsync",
-            RetiredStatusAsync, RetiredApplyAsync),
-    ];
-
-    private static async Task<BackfillStatus> StatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["User", "Stored role", "Current role", "Valid to"],
-            [.. (await sp.GetRequiredService<SystemRoleService>().GetRowsUnderFormerNamesAsync(ct))
-                .Select(r => (IReadOnlyList<string>)
-                [
-                    r.UserId.ToString(), r.StoredName, r.CurrentName, r.ValidTo.ToIso8601() ?? "open",
-                ])]);
-
-    private static Task<int> ApplyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<SystemRoleService>().RewriteFormerNamesAsync(ct);
-
-    private static async Task<BackfillStatus> RetiredStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["User", "Stored role", "Valid from"],
-            [.. (await sp.GetRequiredService<SystemRoleService>().GetActiveRowsUnderRetiredNamesAsync(ct))
-                .Select(r => (IReadOnlyList<string>)[r.UserId.ToString(), r.RoleName, r.ValidFrom.ToIso8601()])]);
-
-    private static Task<int> RetiredApplyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<SystemRoleService>().EndRetiredRolesAsync(actorUserId, ct);
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [RetiredRolesHandover.Handover, RoleRenamesHandover.Handover, RoleKeyDefaultsHandover.FromCode];
 
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [

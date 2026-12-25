@@ -1,4 +1,9 @@
 using System.Transactions;
+using Humans.Base.Authorization;
+using Humans.Base.Demo;
+using Humans.Notifications.Contracts;
+using Humans.Onboarding.Contracts;
+using Humans.Users.Services.Demo;
 using Humans.Base.Extensions;
 using Humans.Users.Data;
 using Humans.Auth.Contracts;
@@ -58,6 +63,120 @@ public class AccountDeletionServiceTests
             _clock,
             _environment,
             TestUsersCaller.Create(Caller), NullLogger<AccountDeletionService>.Instance);
+    }
+
+    [HumansFact]
+    public async Task DemoAccounts_InterruptedLedger_ResumesWithoutRepeatingStateChanges()
+    {
+        Caller.AsSystem("DemoWorldJob");
+        var people = new Dictionary<Guid, UserInfo>();
+        var provisioning = Substitute.For<IAccountProvisioningService>();
+        provisioning.CreateAccountAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Instant>(), Arg.Any<Instant?>())
+            .Returns(call =>
+            {
+                var id = call.Arg<Guid>();
+                people.Add(id, MakeUser(id, email: $"demo-{id:N}@localhost"));
+                return Task.FromResult<IReadOnlyList<string>>([]);
+            });
+        _userService.GetRawUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => people.GetValueOrDefault(call.Arg<Guid>()));
+        _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => people.GetValueOrDefault(call.Arg<Guid>()));
+        _userService.SetSuspensionAsync(Arg.Any<Guid>(), true, true, Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var id = call.Arg<Guid>();
+                people[id] = people[id] with { State = UserState.AdminSuspended };
+                return new OnboardingResult(true);
+            });
+        _userService.SetDeletionPendingAsync(Arg.Any<Guid>(), Arg.Any<Instant>(), Arg.Any<Instant>(),
+                Arg.Any<Instant?>(), Arg.Any<CancellationToken>()).Returns(call =>
+            {
+                var id = call.Arg<Guid>();
+                people[id] = people[id] with
+                {
+                    DeletionRequestedAt = call.ArgAt<Instant>(1),
+                    DeletionScheduledFor = call.ArgAt<Instant>(2),
+                    State = UserState.DeletePending,
+                };
+                return true;
+            });
+        _userEmailService.AddVerifiedEmailAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new UserEmailAddResult(Guid.NewGuid(), true, false));
+        var profiles = Substitute.For<IProfileEditorService>();
+        profiles.SaveProfileAsync(Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>(),
+                null, null, null).Returns(new ProfileEditResult(true));
+        var notices = Substitute.For<INotificationEmitter>();
+        var lifecycle = new HumanLifecycleService(_userService, notices, Substitute.For<INotificationAutoResolve>(),
+            _auditLogService, TestUsersCaller.Create(Caller), NullLogger<HumanLifecycleService>.Instance);
+        var story = new UsersDemoStory(provisioning, _userEmailService, profiles, _userService, lifecycle, _service, _clock);
+        var world = Substitute.For<IDemoWorld>();
+        var actor = Guid.NewGuid();
+        world.ActorUserId.Returns(actor);
+        world.Generation.Returns(1);
+        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var interrupt = true;
+        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
+            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            var key = call.Arg<string>();
+            var ct = call.Arg<CancellationToken>();
+            if (made.TryGetValue(key, out var existing)
+                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct))
+                return existing;
+            if (!planned.TryGetValue(key, out var id))
+                planned[key] = id = Guid.NewGuid();
+            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
+            if (interrupt)
+            {
+                interrupt = false;
+                throw new IOException("Ledger update interrupted");
+            }
+            made[key] = created;
+            return created;
+        });
+        world.MadeAsync("users:state:", Arg.Any<CancellationToken>()).Returns(made);
+
+        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        interrupted.Should().BeOfType<IOException>();
+        await story.TellAsync(world, CancellationToken.None);
+        await story.TellAsync(world, CancellationToken.None);
+
+        people.Should().HaveCount(2);
+        made.Values.Should().BeEquivalentTo(people.Keys);
+        people[made["users:state:suspended"]].IsSuspended.Should().BeTrue();
+        people[made["users:state:deletion"]].IsDeletionPending.Should().BeTrue();
+        await _userService.Received(1).SetSuspensionAsync(Arg.Any<Guid>(), true, true, Arg.Any<CancellationToken>());
+        await _teamService.Received(1).RevokeAllMembershipsAsync(made["users:state:deletion"], Arg.Any<CancellationToken>());
+        var audits = _auditLogService.ReceivedCalls().Select(call => call.GetArguments()).ToList();
+        audits.Should().HaveCount(2);
+        audits.Should().OnlyContain(args => Equals(args[4], actor));
+        notices.ReceivedCalls().Should().ContainSingle();
+
+        await story.RetireAsync(world, CancellationToken.None);
+        foreach (var (key, id) in made)
+        {
+            await _gdprService.Received(1).EraseForUserAsync(id, Arg.Any<CancellationToken>());
+            await world.Received(1).MarkRetiredAsync(key, Arg.Any<CancellationToken>());
+        }
+    }
+
+    [HumansFact]
+    public async Task PublicStateChanges_SystemCaller_DenyAccess()
+    {
+        Caller.AsSystem("DemoWorldJob");
+        var lifecycle = new HumanLifecycleService(_userService, Substitute.For<INotificationEmitter>(),
+            Substitute.For<INotificationAutoResolve>(), _auditLogService, TestUsersCaller.Create(Caller),
+            NullLogger<HumanLifecycleService>.Instance);
+        var userId = Guid.NewGuid();
+
+        var suspend = await Xunit.Record.ExceptionAsync(() => lifecycle.SuspendAsync(userId, null));
+        var deletion = await Xunit.Record.ExceptionAsync(() => _service.RequestDeletionAsync(userId));
+
+        suspend.Should().BeOfType<AccessDeniedException>();
+        deletion.Should().BeOfType<AccessDeniedException>();
+        _userService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -633,7 +752,7 @@ public class AccountDeletionServiceTests
 
         var act = () => _service.AnonymizeExpiredAccountAsync(userId);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
         await _userInfoRefresher.Received(1).RefreshAsync(
             userId, CancellationToken.None, Arg.Any<string>(), Arg.Any<string>());
     }
@@ -654,7 +773,7 @@ public class AccountDeletionServiceTests
 
         var act = () => _service.PurgeAsync(survivor);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
         await _gdprService.Received(1).EraseForUserAsync(archived, Arg.Any<CancellationToken>());
         await _userInfoRefresher.Received(1).RefreshAsync(
             archived, Arg.Any<CancellationToken>(), Arg.Any<string>(), Arg.Any<string>());
@@ -685,7 +804,6 @@ public class AccountDeletionServiceTests
         var user = new User
         {
             Id = userId,
-            Email = email,
             UserName = email,
             BurnerName = displayName,
             DisplayName = displayName,
@@ -697,7 +815,8 @@ public class AccountDeletionServiceTests
             user.DeletionRequestedAt = now;
             user.DeletionScheduledFor = now.Plus(Duration.FromDays(30));
         }
-        return UserInfoFactory.Create(user, [], [], null, [], [], []);
+        return UserInfoFactory.Create(
+            user, email is null ? [] : [UserEmailFixtures.Primary(userId, email)], [], null, [], [], []);
     }
 
 }

@@ -1,6 +1,7 @@
 using Humans.Budget.Contracts;
 using Humans.Budget.Services;
 using Humans.Finance.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Base.Controllers;
 using Humans.Budget.Models;
@@ -21,6 +22,7 @@ internal sealed class BudgetAdminController(
     TicketingBudgetService ticketingBudgetService,
     IUserService userService,
     IFinanceService finance,
+    ISettingsService settings,
     ILogger<BudgetAdminController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("")]
@@ -85,7 +87,8 @@ internal sealed class BudgetAdminController(
     public async Task<IActionResult> Admin()
     {
         var years = await budgetService.GetAllYearsAsync(includeArchived: true);
-        return View(years);
+        var events = await settings.GetAllEventSettingsAsync();
+        return View(new BudgetYearsViewModel(years, [.. events.OrderByDescending(e => e.GateOpeningDate)]));
     }
 
     [HttpPost("Years/{id:guid}/SyncDepartments")]
@@ -113,16 +116,22 @@ internal sealed class BudgetAdminController(
     [HttpPost("Years/Create")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateYear(string year, string name)
+    public async Task<IActionResult> CreateYear([BindRequired] Guid eventSettingsId)
     {
-        var result = await budgetService.CreateYearAsync(year, name);
+        if (!ModelState.IsValid)
+        {
+            logger.LogWarning("Rejected malformed new budget year from {ActorId}", CurrentUserId);
+            return BadRequest(ModelState);
+        }
+
+        var result = await budgetService.CreateYearAsync(eventSettingsId);
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Budget CreateYear refused for {EntityId}, actor {ActorId}: {Reason}", year, CurrentUserId, refusal);
+            logger.LogWarning("Budget CreateYear refused for event {EntityId}, actor {ActorId}: {Reason}", eventSettingsId, CurrentUserId, refusal);
             SetError(refusal);
             return RedirectToAction(nameof(Admin));
         }
-        SetSuccess($"Budget year '{name}' created.");
+        SetSuccess($"Budget year '{result.Value?.Name}' created.");
         return RedirectToAction(nameof(Admin));
     }
 
@@ -151,9 +160,15 @@ internal sealed class BudgetAdminController(
     [HttpPost("Years/{id:guid}/Update")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateYear(Guid id, string year, string name, string? platformEventId)
+    public async Task<IActionResult> UpdateYear(Guid id, [BindRequired] Guid eventSettingsId)
     {
-        var result = await budgetService.UpdateYearAsync(id, year, name, platformEventId);
+        if (!ModelState.IsValid)
+        {
+            logger.LogWarning("Rejected malformed budget year update for {YearId}", id);
+            return BadRequest(ModelState);
+        }
+
+        var result = await budgetService.UpdateYearAsync(id, eventSettingsId);
         if (result.Succeeded)
             SetSuccess("Budget year updated.");
         else
@@ -536,7 +551,7 @@ internal sealed class BudgetAdminController(
 
     private async Task<FinanceOverviewViewModel> BuildFinanceOverviewAsync(BudgetYearDetail year, IReadOnlyList<BudgetYearSummarySnapshot> allYears)
     {
-        var summary = budgetService.ComputeBudgetSummaryWithAvailable(year.Groups.OrderBy(group => group.SortOrder).ToList());
+        var summary = budgetService.ComputeBudgetSummaryWithAvailable([.. year.Groups.OrderBy(group => group.SortOrder)]);
 
         var ticketingGroup = year.Groups.FirstOrDefault(g => g.IsTicketingGroup);
         if (ticketingGroup is not null)
@@ -564,11 +579,9 @@ internal sealed class BudgetAdminController(
             TotalIncome = summary.TotalIncome,
             TotalExpenses = summary.TotalExpenses,
             NetBalance = summary.NetBalance,
-            IncomeSlices = summary.IncomeSlices.OrderBy(slice => slice.BudgetCategoryId is null)
-                .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
-            ExpenseSlices = summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null)
-                .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
-            HoldedActualsByCategory = holdedActuals
+            IncomeSlices = [.. summary.IncomeSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
+            ExpenseSlices = [.. summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
+            HoldedActualsByCategory = holdedActuals,
         };
     }
 }

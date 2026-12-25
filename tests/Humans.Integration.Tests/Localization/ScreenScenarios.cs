@@ -28,14 +28,13 @@ internal sealed record ScreenScenarios(
     Guid CategoryId, Guid VenueId, Guid IndividualId, Guid CampEventId,
     string Group, Guid MeetingId, Guid LogId, Guid DocumentId, Guid SurveyId, Guid DraftSurveyId,
     Guid TicketingId, Guid PurchaseId, Guid TicketId, Guid AssemblyId, Guid MotionId,
-    string FakeSession, ScreenRecords Records)
+    string FakeSession, ScreenRecords Records, ScreenStates States)
 {
-    internal const string SubTeam = "dev-test-subteam";
-
     public static void Configure(IServiceCollection services)
     {
         ScreenProviders.Configure(services);
         ScreenRecords.Configure(services);
+        ScreenStates.Configure(services);
         // Workgroups checks the root before registration. No Drive client, folder or sync outside this factory.
         var drive = Substitute.For<IGoogleSyncService>();
         drive.IsFolderReachableAsync("screen-root", Arg.Any<CancellationToken>()).Returns(true);
@@ -71,11 +70,6 @@ internal sealed record ScreenScenarios(
         await coordinator.PostAsync($"/Teams/{fixture.Team}/EditPage",
             ("TeamId", fixture.TeamId.ToString()), ("TeamName", "Dev Test Department"),
             ("PageContent", "Screen team page"), ("IsPublicPage", "true"), ("ShowCoordinatorsOnPublicPage", "true"));
-        // The parent already uses Roles and redirects. A role on the member-only sub-team
-        // exercises the still-supported legacy editor through its own creation form.
-        await admin.PostAsync($"/Teams/{SubTeam}/Roles/Create", ("Name", "Screen helper"),
-            ("SlotCount", "1"), ("SortOrder", "10"), ("IsPublic", "true"), ("Period", "YearRound"),
-            ("Priorities[0]", "None"));
         var task = await coordinator.PostAsync($"/Tasks/Team/{fixture.Team}/Add",
             ("TeamId", fixture.TeamId.ToString()), ("Title", "Screen task"), ("Priority", "Important"),
             ("StartRelative", "false"), ("DueRelative", "false"), ("SlotCount", "1"),
@@ -153,7 +147,7 @@ internal sealed record ScreenScenarios(
         await admin.PostAsync("/Tickets/Admin/Sales/Edit", ("EventSettingsId", fixture.EventId.ToString()),
             ("PlatformKey", ScreenProviders.Platform), ("Mode", "Open"), ("Capacity", "50"), ("TicketVatPercent", "10"),
             ("Waves[0].Name", "Screen entry"), ("Waves[0].EndsOn", day), ("Waves[0].Price", "0"),
-            ("Resale", "Queue"), ("PartnerTickets", "false"), ("Donations", "false"),
+            ("Resale", "QueueAndDirected"), ("PartnerTickets", "false"), ("Donations", "false"),
             ("MailingListOptIn", "false"), ("CompanionTickets", "false"));
         var ticketing = (await sp.GetRequiredService<ITicketCheckoutService>().ListTicketingSettingsAsync())
             .Single(row => row.EventSettingsId == fixture.EventId);
@@ -171,11 +165,12 @@ internal sealed record ScreenScenarios(
             [], assembly, 1), fixture.People["admin"]);
         var session = await sp.GetRequiredService<IDiditService>().StartAsync(
             new DiditSessionRequest(fixture.People["volunteer"], "Screen", "Visitor", new Uri("http://127.0.0.1/"), "en"));
+        var records = await ScreenRecords.CreateAsync(factory, fixture, admin, day);
         return new(role.Slug, Guid.Parse(calendar.Split('/').Last()), day, Guid.Parse(task.Split('/').Last()),
             category.Id, venue.Id, individual, campEvent, group.Slug, active.Meetings.Single().Id,
             active.LogEntries.Single(e => e.Kind == WorkgroupLogKind.Update).Id, active.Documents.Single().Id,
             surveyId, draft, ticketing.Id, purchase.Order, purchase.Ticket, assembly, motion.VoteId ?? throw new InvalidOperationException("The motion draft was refused."),
-            session.SessionId, await ScreenRecords.CreateAsync(factory, fixture, admin, day));
+            session.SessionId, records, await ScreenStates.CreateAsync(factory, fixture, admin, records, ticketing.Id, assembly));
     }
 }
 
@@ -204,10 +199,29 @@ internal sealed class ScreenForms(HttpClient client, string token) : IDisposable
         }
     }
 
+    public Task<string> GetStringAsync(string path) => client.GetStringAsync(path);
+
     public async Task<string> PostAsync(string path, params (string Key, string Value)[] values)
     {
         using var body = new FormUrlEncodedContent(values.Append((Token, token))
             .Select(pair => KeyValuePair.Create(pair.Item1, pair.Item2)));
+        return await SubmitAsync(path, body);
+    }
+
+    /// <summary>A multipart form with one uploaded file, as the browser sends an upload.</summary>
+    public async Task<string> UploadAsync(string path, string field, ScreenFile file, params (string Key, string Value)[] values)
+    {
+        using var body = new MultipartFormDataContent();
+        foreach (var (key, value) in values.Append((Token, token)))
+            body.Add(new StringContent(value), key);
+        var content = new ByteArrayContent(file.Bytes);
+        content.Headers.ContentType = new(file.ContentType);
+        body.Add(content, field, file.Name);
+        return await SubmitAsync(path, body);
+    }
+
+    private async Task<string> SubmitAsync(string path, HttpContent body)
+    {
         using var response = await client.PostAsync(path, body);
         if (response.StatusCode == HttpStatusCode.Redirect && response.Headers.Location is { } location
             && !location.OriginalString.Contains("/Account/", StringComparison.OrdinalIgnoreCase))

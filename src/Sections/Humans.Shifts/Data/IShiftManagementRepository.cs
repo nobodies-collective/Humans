@@ -18,11 +18,13 @@ internal interface IShiftManagementRepository : IRepository
 
     Task<IReadOnlyList<EventSettings>> GetAllEventSettingsAsync(CancellationToken ct = default);
 
-    Task SaveEventSettingsAsync(EventSettings entity, EntityMutationMode mode, CancellationToken ct = default);
+    Task AddEventSettingsAsync(EventSettings entity, CancellationToken ct = default);
+
+    Task UpdateEventSettingsAsync(EventSettings entity, CancellationToken ct = default);
 
     /// <summary>One save for rota fields and optional tag replacement. Null keeps tags; empty clears them; unknown ids are ignored.</summary>
-    Task SaveRotaAsync(
-        Rota rota, EntityMutationMode mode, CancellationToken ct = default, IReadOnlyList<Guid>? tagIds = null);
+    Task UpdateRotaAsync(
+        Rota rota, CancellationToken ct = default, IReadOnlyList<Guid>? tagIds = null);
 
     /// <summary>
     /// Writes only <c>TeamId</c> and <c>UpdatedAt</c>, so concurrent edits to other fields aren't clobbered. False when
@@ -46,7 +48,7 @@ internal interface IShiftManagementRepository : IRepository
     Task<IReadOnlyList<Rota>> SearchVolunteerVisibleRotasAsync(
         string query, Guid eventSettingsId, CancellationToken ct = default);
 
-    Task SaveShiftAsync(Shift shift, EntityMutationMode mode, CancellationToken ct = default);
+    Task UpdateShiftAsync(Shift shift, CancellationToken ct = default);
 
     Task AddShiftsAsync(IEnumerable<Shift> shifts, CancellationToken ct = default);
 
@@ -180,12 +182,6 @@ internal interface IShiftManagementRepository : IRepository
         CancellationToken ct);
 }
 
-internal enum EntityMutationMode
-{
-    Add,
-    Update
-}
-
 [Flags]
 internal enum RotaReadShape
 {
@@ -195,7 +191,7 @@ internal enum RotaReadShape
     ShiftSignups = 4,
     Tags = 8,
     ShiftsWithSignups = Shifts | ShiftSignups,
-    View = EventSettings | Shifts | ShiftSignups | Tags
+    View = EventSettings | Shifts | ShiftSignups | Tags,
 }
 
 [Flags]
@@ -205,7 +201,7 @@ internal enum ShiftReadShape
     Rota = 1,
     EventSettings = 2,
     ShiftSignups = 4,
-    Context = Rota | EventSettings | ShiftSignups
+    Context = Rota | EventSettings | ShiftSignups,
 }
 
 [Flags]
@@ -213,7 +209,7 @@ internal enum ShiftEventQueryFlags
 {
     None = 0,
     ExcludeAdminOnly = 1,
-    ExcludeHiddenRotas = 2
+    ExcludeHiddenRotas = 2,
 }
 
 internal sealed record ShiftEventQuery(
@@ -233,11 +229,11 @@ internal sealed record EligibleBuildSignup(
 internal enum ShiftSignupBlockMutationScope
 {
     PendingOnly,
-    PendingAndConfirmed
+    PendingAndConfirmed,
 }
 
 internal enum ShiftDayUserStatusScope
 {
     ConfirmedOnly,
-    PendingOrConfirmed
+    PendingOrConfirmed,
 }

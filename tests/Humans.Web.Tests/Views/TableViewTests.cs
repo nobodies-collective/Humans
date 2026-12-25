@@ -29,7 +29,7 @@ public sealed class TableViewTests
     [HumansFact]
     public async Task ClientTable_Filtering_RendersNoMatchStatus()
     {
-        var table = TableModel.For(new[] { "Alpha" })
+        var table = TableModel.For(["Alpha"])
             .Column("Name", row => row, c => c.TextFilter()).Build();
 
         var rendered = await RenderAsync(table);
@@ -56,7 +56,7 @@ public sealed class TableViewTests
     [InlineData(true, "desc", "descending", " ▼")]
     public async Task ClientTable_InitialSort_RendersDirection(bool descending, string direction, string aria, string arrow)
     {
-        var table = TableModel.For(new[] { "Beta", "Alpha" })
+        var table = TableModel.For(["Beta", "Alpha"])
             .Column("Name", row => row, c => c.Sort("name"))
             .Column("Other", row => row)
             .Build("name", sortDesc: descending);
@@ -73,13 +73,30 @@ public sealed class TableViewTests
     [HumansFact]
     public async Task ClientTable_UnspecifiedOrder_ShowsNoDirection()
     {
-        var table = TableModel.For(new[] { "Beta", "Alpha" })
+        var table = TableModel.For(["Beta", "Alpha"])
             .Column("Name", row => row).Build();
 
         var rendered = await RenderAsync(table);
 
         Assert.DoesNotContain("aria-sort=", rendered, StringComparison.Ordinal);
         Assert.DoesNotContain("data-sort-dir=", rendered, StringComparison.Ordinal);
+    }
+
+    [HumansFact]
+    public async Task GroupedTable_HeadingOnlyRow_RendersHeadingWithoutCells()
+    {
+        var table = TableModel.For(["open-row", "done-row"])
+            .Column("Name", row => row)
+            .GroupBy(row => row, headingCss: row => string.Equals(row, "done-row", StringComparison.Ordinal) ? "table-success" : null,
+                headingOnly: row => string.Equals(row, "done-row", StringComparison.Ordinal))
+            .Build();
+
+        var rendered = await RenderAsync(table);
+
+        Assert.Contains("<tr class=\"table-light\"", rendered, StringComparison.Ordinal);
+        Assert.Contains("<tr class=\"table-success\"", rendered, StringComparison.Ordinal);
+        Assert.Contains(">open-row</td>", rendered, StringComparison.Ordinal);
+        Assert.DoesNotContain(">done-row</td>", rendered, StringComparison.Ordinal);
     }
 
     private static async Task<string> RenderAsync(ITableModel model)

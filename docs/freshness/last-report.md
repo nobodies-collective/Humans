@@ -1,59 +1,59 @@
-# Freshness sweep: 2026-12-02
+# Freshness sweep: 2026-12-23
 
 **Mode:** diff (unattended)
-**Previous anchor:** `42e6082e`
-**New anchor:** `967fc7b6` (upstream/main)
-**Worktree base:** `origin/main` @ `f3d450e0` (frozen at start; contains upstream/main)
-**Diff window:** 669 files. Big themes: General Assembly agenda, elections and ranked ballots, announce preview and send to me; legacy Google-sync audit columns dropped; things-to-do shows pending items only; accessibility statement page.
+**Previous anchor:** `50aaf855`
+**New anchor:** `a1d2cd38` (main)
+**Diff window:** 42 commits, 1095 files. Most of it is the section-doc rewrite, the `memory/` cut and logo files. The behavior changes to catch up with: Finance's To do page, votes outside a General Assembly removed, ballot shredding, the permission grid, `city_settings.RegistrationInfo` dropped, Cron no longer catching up after downtime.
 
-**Result:** 21 editorial docs and 5 mechanical entries updated. `diff-mode.sh` passes 17/17; `run-all.sh` passes 9/9.
+**Result:** 13 editorial docs and 7 mechanical entries updated; nothing pruned. `diff-mode.sh` passes; `run-all.sh` passes.
 
 ## Updated automatically
 
-- `reforge-history`: new days appended.
-- `dev-stats`: 3 days appended (reforge class counts for all 3).
-- `dependency-graph`: regenerated, no change.
-- `docs-readme-index`: added the General Assembly agenda feature row.
-- `authorization-inventory`: Governance assembly admin actions (AnnouncePreview, AnnounceToMe, OpenVoting, StopVoting) and AboutController.Accessibility.
-- `service-data-access-map`: checked, no change.
-- `guid-reservations`: checked, no new seed GUIDs.
-- `about-page-packages`: checked, page already matches Directory.Packages.props.
+- `about-page-packages`: Anthropic, HtmlSanitizer and two OpenTelemetry versions.
+- `dev-stats-json`: regenerated; the snapshot dated from 2026-11-05.
+- `reforge-history` and `dev-stats`: caught up from 2 December.
+- `authorization-inventory`: Governance, Store and Teams maps.
+- `service-data-access-map`: Camps, Development, Finance, Governance, Grants, Tasks and Teams maps.
+- `assistant-prompt-lists`: `fetch_section_doc` is described as a section's main doc, not a "long procedural guide".
+- Checked, no change: `docs-readme-index`, `dependency-graph`, `guid-reservations`, `section-help-guides`, `section-help-content`, `mcp-tool-descriptions`. `code-analysis-suppressions` was not triggered.
 
 ## Editorial drift fixed
 
-- `src/Sections/Humans.Governance/Docs/features/general-assembly.md`: Announce Preview / Send to me; multi-seat counting and ranking screen no longer listed as not built.
-- `src/Sections/Humans.Governance/Docs/features/assembly-votes.md`: agenda items send no per-vote opened email; board elections and the Assembly link no longer out of scope; dropped the copied GovernanceEmails message list.
-- `src/Sections/Humans.Governance/Docs/Governance.md`: AssemblyVoteOpened never sent for agenda items; GeneralAssemblyVotingOpened goes once per assembly.
-- `docs/guide/Governance.md`: General Assembly agenda pages, the one email, ranked ballots, seat-by-seat results, admin announce/preview/open/stop; trigger added.
-- `src/Sections/Humans.Audit/Docs/Audit.md`, `features/audit-log.md`: legacy Google-sync columns are dropped (DropLegacyGoogleSyncColumns).
-- `docs/guide/Issues.md`, `docs/features/global/administration.md`: Onboarding queue is Consent Admin and Users Admin; ShiftsAdmin no longer claims it.
-- `docs/guide/Onboarding.md`: things-to-do screenshot caption, finished steps drop off.
-- `src/Sections/Humans.Calendar/Docs/features/community-calendar.md`, `docs/guide/Calendar.md`: announced General Assemblies in feeds; new-event time zone defaults to the picked zone.
-- `src/Sections/Humans.Cantina/Docs/Cantina.md`, `features/daily-roster.md`, `features/dietary-nudge.md`: dropped references to removed legacy food columns; gate opening date is Settings' `EventSettingsInfo`.
-- `src/Sections/Humans.Shifts/Docs/features/47-volunteer-tracking.md`: page gated by ShiftsPolicies.Read, writes by ManageVolunteers.
-- `src/Sections/Humans.Teams/Docs/Teams.md`, `src/Sections/Humans.Workgroups/Docs/Workgroups.md`: removed Teams/Governance contract references the csproj files dropped.
-- `docs/sections/admin-shell.md`: Board's Governance sidebar gains General Assemblies.
-- `src/Humans.Web/Docs/Shell.md`: /Accessibility statement frame.
-- `docs/features/global/gdpr-export.md`: AssemblyVoteCandidacies slice and its erasure rule.
-- `docs/architecture/conventions.md`: dropped removed TeamJoinRequest example; voting count cache example points at CachingGovernanceManagement; the navbar hash is the only version string in the UI.
+- `docs/guide/Admin.md`: wrong time for the nightly Google reconciliation, removed.
+- `docs/guide/Budget.md`: restricted groups hide their amounts too.
+- `docs/guide/Issues.md`: issues show under My work; there is no notice for a new issue or a reporter's reply.
+- `docs/guide/Store.md`: the note that manual payments can't be entered yet, removed.
+- `docs/sections/admin-shell.md`: Finance's To do tab.
+- Auth `authentication.md`, Users `preferred-email.md`: a Google address is linked only when Google has verified it.
+- Campaigns `data-model.md`: `RedeemedAt` is no longer written.
+- `CityPlanning.md`: the note on the dropped registration text column, removed.
+- `Cron.md`: a run is never "caught up after downtime".
+- Finance `expense-reimbursement-process.md`: Humans reads its own copy of Holded's bank feed.
+- `Governance.md`, Governance `routing.md`: the hourly job does not retry the voting-opened email; `/Governance` lists no open votes; ballots are cast from the voting flow.
+
+Docs whose triggers matched only comments, formatting, demo data or other docs were not re-read in full.
 
 ## Dead trigger globs
 
 None (`verify-triggers.sh`: repaired 0, unresolved 0).
 
+## Generator repaired
+
+- `scripts/dev-stats.ps1` counted one section, because sections now derive from `SectionBase`, and wrote the AI percentage as `78.0`, which the About page's integer field cannot read. Both fixed.
+
 ## Pruned
 
-Nothing. `docs/plans/2026-08-07-fk-cut-inventory.md` is still cited by the NoDestructiveMigrationOps baseline; `users-decomposition-plan.md` and `tasks-section-design.md` are under 60 days old.
+None. No plan is older than 30 days and no spec older than 60.
 
-## Unmarked editorial (add `freshness:triggers`)
+## Flagged for human review
 
-Unchanged from the last report: the Tickets checkout docs, Stripe mirror, Surveys feature docs, Tasks feature, Backdoor finance API and MCP, SEPA payout, notification API, and the section CONTEXT.md glossaries.
+Peter answered all three on the PR, and each is applied:
 
-## Questions (answered by Peter 2026-12-02)
+- Cron's Purpose no longer promises runs after downtime.
+- Board reads every store order, including the camp rows on `/Finance/ToDo`, and changes none.
+- `reforge-history` measures a day at its latest commit that loads, and skips a day with none.
 
-1. Hand-copied role tables: deleted from `authentication.md` and `Auth.md`; the role catalog in code is the source.
-2. Short-TTL caches: `conventions.md` and `design-rules.md` now say counts go through the owning section's caching decorator; the allowlisted short-TTL caches are debt being retired.
-3. `notification-board.md` is a living feature spec, not a finished plan: added the Survey, Workgroup and Task things-to-do rows, and dropped `Role:ShiftsAdmin` from the consent-review row.
+Ledgered: TEAMS-18 and GOVERNANCE-19.
 
 ## Proposed for review
 

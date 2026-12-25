@@ -10,11 +10,13 @@
 
 The kitchen needs food preferences and allergy information to plan meals. Humans may supply their own answers or decline; the prompts should help them make that choice without preventing shift signup.
 
-[Cantina.md](../Cantina.md) owns dietary storage, optional-answer and decline behavior, prompt eligibility, roster disclosure and data rights. [Users.md](../../../Humans.Users/Docs/Users.md) owns medical information and its access rules. [Roster use cases](daily-roster.md) describe the kitchen's read side.
+[Cantina.md](../Cantina.md) owns the rules on answering, declining and who sees the answers. [Users.md](../../../Humans.Users/Docs/Users.md) owns medical information and its access rules. [Roster use cases](daily-roster.md) describe the kitchen's read side.
 
 ## US-35.1 — Notice an unanswered dietary prompt
 
 As a signed-in human, I want a reminder when my dietary information is unanswered so I can decide whether to share it with the kitchen.
+
+The item in the things-to-do list stays until the human answers or declines. The banner on `/Shifts` and `/Shifts/Mine` shows only while they also hold a pending or confirmed signup that has not ended, on an all-day shift or one of at least six hours: long enough to need a meal.
 
 ## US-35.2 — Answer or decline
 

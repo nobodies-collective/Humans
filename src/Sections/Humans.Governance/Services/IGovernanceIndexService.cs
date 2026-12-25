@@ -1,7 +1,6 @@
 using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
 using Humans.Governance.Domain;
-using Humans.Governance.Services.Dtos;
 using NodaTime;
 
 namespace Humans.Governance.Services;
@@ -27,7 +26,6 @@ internal sealed record GovernanceIndexData(
     int ColaboradorCount,
     int AsociadoCount,
     IReadOnlyList<Guid> BoardMemberIds,
-    IReadOnlyList<AssemblyVoteListItem> OpenVotes,
     int UnvotedApplicationCount,
     IReadOnlyList<GovernanceBodyAccess> YourAccess,
     MembershipTier CurrentTier,

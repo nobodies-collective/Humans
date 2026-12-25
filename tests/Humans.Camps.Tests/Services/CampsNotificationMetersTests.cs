@@ -17,10 +17,10 @@ public sealed class CampsNotificationMetersTests : IDisposable
 
     public CampsNotificationMetersTests()
     {
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026])
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo
         {
             ActiveEventSettingsId = CurrentEventId,
-            Events = [new(CurrentEventId, "Current event", 2026, true)]
+            Events = [new(CurrentEventId, "Current event", 2026, true)],
         });
         _sut = new CampsNotificationMeters(_camps, _localization.GetRequiredService<IStringLocalizer<CampsResource>>());
     }
@@ -65,11 +65,11 @@ public sealed class CampsNotificationMetersTests : IDisposable
         var leadId = Guid.NewGuid();
         var otherOpenId = Guid.NewGuid();
         var closedId = Guid.NewGuid();
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026])
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo
         {
             ActiveEventSettingsId = CurrentEventId,
             Events = [new(CurrentEventId, "Active", 2026, activeRegistrationOpen),
-                new(otherOpenId, "Open", 2026, true), new(closedId, "Closed", 2026, false)]
+                new(otherOpenId, "Open", 2026, true), new(closedId, "Closed", 2026, false)],
         });
         _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>()).Returns([CampWithPendingRequest(leadId)]);
         _camps.GetCampsForEventAsync(otherOpenId, Arg.Any<CancellationToken>())
@@ -95,15 +95,15 @@ public sealed class CampsNotificationMetersTests : IDisposable
             Seasons:
             [
                 new CampSeasonInfo(
-                    Guid.NewGuid(), campId, 2026, null, "Lead Camp",
+                    Guid.NewGuid(), campId, null, "Lead Camp",
                     string.Empty, string.Empty, [], CampSeasonStatus.Active,
                     YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                     0, null, null, null, 0, null, null)
                 {
                     EventSettingsId = eventSettingsId ?? CurrentEventId,
                     LeadUserIds = [leadUserId],
-                    Members = [pendingMember]
-                }
+                    Members = [pendingMember],
+                },
             ]);
     }
 }

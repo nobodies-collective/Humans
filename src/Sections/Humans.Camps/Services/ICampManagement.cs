@@ -29,10 +29,11 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
         Guid eventSettingsId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// The live active event's id (null before one exists) and year, the year falling back to the clock's.
-    /// </summary>
-    (int Year, Guid? EventSettingsId) GetActiveEvent();
+    /// <summary>The live active event's id; null before one exists.</summary>
+    Guid? GetActiveEventId();
+
+    /// <summary>Every camp with its full history, as <see cref="ICampService.GetCampByIdAsync"/> returns it.</summary>
+    Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Season, user and status of one membership row; null when the row does not exist.</summary>
     Task<CampMemberLookup?> GetCampMemberStatusAsync(Guid campMemberId, CancellationToken cancellationToken = default);
@@ -184,22 +185,22 @@ internal enum CampMemberRequestNoticeLevel
 {
     Success,
     Info,
-    Error
+    Error,
 }
 
 internal enum AddCampMemberOutcome
 {
     Added,
     InvalidUser,
-    NoActiveSeason
+    NoActiveSeason,
 }
 
 internal sealed record CampEditData(
     Guid CampId,
     string Slug,
     Guid SeasonId,
-    int Year,
-    Guid? EventSettingsId,
+    string EventName,
+    Guid EventSettingsId,
     bool IsNameLocked,
     string Name,
     string ContactEmail,

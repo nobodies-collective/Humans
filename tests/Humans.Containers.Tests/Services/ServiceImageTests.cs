@@ -1,4 +1,6 @@
 using AwesomeAssertions;
+using Humans.Base.Demo;
+using Humans.Containers.Services.Demo;
 using Humans.Base.Enums;
 using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
@@ -59,7 +61,7 @@ public sealed class ServiceImageTests
         new(Stream.Null, "image/jpeg", $"{kind}-sketch.jpg", 1024);
 
     private static IReadOnlyList<ContainerImageUpload> FakeImages(int count) =>
-        Enumerable.Range(0, count).Select(i => FakeImage($"img{i}")).ToList();
+        [.. Enumerable.Range(0, count).Select(i => FakeImage($"img{i}"))];
 
     private async Task<Container> SeedContainerAsync(string? legacyImagePath = null, int galleryImages = 0)
     {
@@ -91,6 +93,83 @@ public sealed class ServiceImageTests
         }
         await ctx.SaveChangesAsync();
         return container;
+    }
+
+    [HumansFact]
+    public async Task DemoInventory_InterruptedLedger_ReusesOwnedRows()
+    {
+        var unrelated = await SeedContainerAsync();
+        var secondCampId = Guid.NewGuid();
+        _camps.GetCampByIdAsync(secondCampId, Arg.Any<CancellationToken>())
+            .Returns(new CampInfo(secondCampId, "second-camp", string.Empty, string.Empty, false, 0, []));
+        var department = new TeamInfo(Guid.NewGuid(), "Gate (demo)", null, "gate-demo", true, false,
+            SystemTeamType.None, false, false, false, false, StartTime, []);
+        _teams.GetTeamAsync(department.Id, Arg.Any<CancellationToken>()).Returns(department);
+        _teams.GetTeamsWithParentsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, TeamInfo> { [department.Id] = department });
+        var camps = new Dictionary<string, Guid>(StringComparer.Ordinal)
+        {
+            [$"camps:camp:{TestEvents.Event.Id:N}:ember"] = CampId,
+            [$"camps:camp:{TestEvents.Event.Id:N}:moon"] = secondCampId,
+        };
+        var teams = new Dictionary<string, Guid>(StringComparer.Ordinal) { [TeamsDemo.Teams[0].Key] = department.Id };
+        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        var actor = Guid.NewGuid();
+        var world = Substitute.For<IDemoWorld>();
+        world.ActorUserId.Returns(actor);
+        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var prefix = call.Arg<string>();
+            IReadOnlyDictionary<string, Guid> rows = prefix.StartsWith("camps:", StringComparison.Ordinal) ? camps
+                : string.Equals(prefix, TeamsDemo.TeamKeyPrefix, StringComparison.Ordinal) ? teams : made;
+            return Task.FromResult(rows);
+        });
+        var interrupt = true;
+        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
+            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            var key = call.Arg<string>();
+            var ct = call.Arg<CancellationToken>();
+            if (made.TryGetValue(key, out var existing)
+                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct))
+                return existing;
+            if (!planned.TryGetValue(key, out var id))
+                planned[key] = id = Guid.NewGuid();
+            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
+            if (interrupt)
+            {
+                interrupt = false;
+                throw new IOException("Ledger update interrupted");
+            }
+            made[key] = created;
+            return created;
+        });
+        _caller.AsSystem("DemoWorldJob");
+        var story = new ContainersDemoStory(_sut, TestEvents.Settings());
+
+        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        interrupted.Should().BeOfType<IOException>();
+        await story.TellAsync(world, CancellationToken.None);
+        await story.TellAsync(world, CancellationToken.None);
+
+        var inventory = await _sut.GetAllAsync();
+        inventory.Select(container => container.Id).Should().BeEquivalentTo([unrelated.Id, .. made.Values]);
+        made.Should().HaveCount(3);
+        (await _sut.GetByCampAsync(CampId)).Should().HaveCount(2);
+        (await _sut.GetByCampAsync(secondCampId)).Should().ContainSingle();
+        inventory.Single(container => container.DepartmentId == department.Id).OwnerName.Should().Be(department.Name);
+        inventory.Where(container => made.Values.Contains(container.Id)).Should()
+            .OnlyContain(container => container.RegistrationNumber != null);
+        var audits = _auditLog.ReceivedCalls().Select(call => call.GetArguments()).ToList();
+        audits.Should().HaveCount(3, "retrying a recorded creation must not duplicate its audit");
+        audits.Should().OnlyContain(args => Equals(args[4], actor));
+
+        await _sut.DeleteAsync(made.Values.Last(), actor, CancellationToken.None);
+        await story.RetireAsync(world, CancellationToken.None);
+
+        (await _sut.GetAllAsync()).Should().ContainSingle().Which.Id.Should().Be(unrelated.Id);
+        await world.Received(3).MarkRetiredAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -346,7 +425,7 @@ public sealed class ServiceImageTests
             });
 
         var act = () => _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
-            NewImages: FakeImages(2), RemoveImageIds: before!.Images.Select(i => i.Id).ToList()));
+            NewImages: FakeImages(2), RemoveImageIds: [.. before!.Images.Select(i => i.Id)]));
 
         await act.Should().ThrowAsync<IOException>();
         (await _sut.GetByIdAsync(container.Id)).Should().BeEquivalentTo(before);
@@ -446,8 +525,8 @@ public sealed class ServiceImageTests
             .ThrowsAsync(failure);
         repo.GetImagesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new IOException("Verification unavailable"));
-        repo.GetPlacementAsync(id, TestEvents.Key, Arg.Any<CancellationToken>()).Returns(
-            _ => Task.FromResult<ContainerPlacement?>(new ContainerPlacement { ContainerId = id, Year = 2026 }),
+        repo.GetPlacementAsync(id, TestEvents.Event.Id, Arg.Any<CancellationToken>()).Returns(
+            _ => Task.FromResult<ContainerPlacement?>(new ContainerPlacement { ContainerId = id, EventSettingsId = TestEvents.Event.Id }),
             _ => Task.FromException<ContainerPlacement?>(new IOException("Verification unavailable")));
         repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
         repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new Container { Id = id, CampId = CampId, Name = "Container" });
@@ -482,7 +561,7 @@ public sealed class ServiceImageTests
         _fileStorage.DeleteAsync(paths[1], Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("File locked"));
 
         var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
-            NewImages: FakeImages(1), RemoveImageIds: before.Images.Select(i => i.Id).ToList()))).Value!;
+            NewImages: FakeImages(1), RemoveImageIds: [.. before.Images.Select(i => i.Id)]))).Value!;
 
         updated.Name.Should().Be("Changed");
         updated.Images.Should().ContainSingle();
@@ -544,6 +623,17 @@ public sealed class ServiceImageTests
         updated.Images.Should().BeEmpty();
     }
 
+    private static readonly Dictionary<string, Func<Service, Guid, Guid, Task>> ImageWriteOperations = new(StringComparer.Ordinal)
+    {
+        ["update"] = (service, containerId, imageId) =>
+            service.UpdateAsync(containerId, new ContainerData(CampId, "Updated", null, FakeImages(1), [Guid.Empty, imageId])),
+        ["delete"] = (service, containerId, _) => service.DeleteAsync(containerId),
+        ["replace-placement"] = (service, containerId, _) =>
+            service.UpdatePlacementNotesAsync(containerId, TestEvents.Event.Id, "Updated", FakeImages(1)[0], false),
+        ["remove-placement"] = (service, containerId, _) =>
+            service.UpdatePlacementNotesAsync(containerId, TestEvents.Event.Id, "Updated", null, true),
+    };
+
     [HumansTheory]
     [InlineData("update", "before")]
     [InlineData("update", "after")]
@@ -568,25 +658,25 @@ public sealed class ServiceImageTests
         var images = await new Repository(new TestDbContextFactory<ContainersDbContext>(_containersOptions)).GetImagesAsync([container.Id]);
         await using (var seed = new ContainersDbContext(_containersOptions))
         {
-            foreach (var year in new[] { 2025, 2026 })
+            foreach (var evt in new[] { TestEvents.Event, TestEvents.NextEvent })
                 seed.ContainerPlacements.Add(new ContainerPlacement
                 {
                     ContainerId = container.Id,
-                    Year = year,
-                    PlacementImageStoragePath = $"uploads/containers/placement-{year}.jpg",
+                    EventSettingsId = evt.Id,
+                    PlacementImageStoragePath = $"uploads/containers/placement-{evt.Year}.jpg",
                 });
             seed.ContainerPlacements.Add(new ContainerPlacement
             {
                 ContainerId = other.Id,
-                Year = 2026,
+                EventSettingsId = TestEvents.Event.Id,
                 PlacementImageStoragePath = "uploads/containers/other.jpg",
             });
             await seed.SaveChangesAsync();
         }
-        var files = images.Select(image => image.StoragePath).Concat(new[]
-        {
-            container.ImageStoragePath!, "uploads/containers/placement-2025.jpg", "uploads/containers/placement-2026.jpg", "uploads/containers/other.jpg",
-        }).ToHashSet(StringComparer.Ordinal);
+        var files = images.Select(image => image.StoragePath).Concat(
+        [
+            container.ImageStoragePath!, "uploads/containers/placement-2026.jpg", "uploads/containers/placement-2027.jpg", "uploads/containers/other.jpg",
+        ]).ToHashSet(StringComparer.Ordinal);
         var originalFiles = files.ToList();
         var uploads = new List<string>();
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -615,12 +705,12 @@ public sealed class ServiceImageTests
             ++galleryReads > 1 && string.Equals(failureStage, "verification", StringComparison.Ordinal)
                 ? Task.FromException<IReadOnlyList<ContainerImage>>(new IOException("Verification unavailable"))
                 : inner.GetImagesAsync(call.Arg<IReadOnlyCollection<Guid>>(), call.Arg<CancellationToken>()));
-        repo.GetPlacementAsync(container.Id, TestEvents.Key, Arg.Any<CancellationToken>()).Returns(call =>
+        repo.GetPlacementAsync(container.Id, TestEvents.Event.Id, Arg.Any<CancellationToken>()).Returns(call =>
             ++placementReads > 1 && string.Equals(failureStage, "verification", StringComparison.Ordinal)
                 ? Task.FromException<ContainerPlacement?>(new IOException("Verification unavailable"))
-                : inner.GetPlacementAsync(container.Id, TestEvents.Key, call.Arg<CancellationToken>()));
-        repo.GetPlacementsAsync(Arg.Any<PlacementEventKey?>(), Arg.Any<CancellationToken>()).Returns(call =>
-            inner.GetPlacementsAsync(call.Arg<PlacementEventKey?>(), call.Arg<CancellationToken>()));
+                : inner.GetPlacementAsync(container.Id, TestEvents.Event.Id, call.Arg<CancellationToken>()));
+        repo.GetPlacementsAsync(Arg.Any<Guid?>(), Arg.Any<CancellationToken>()).Returns(call =>
+            inner.GetPlacementsAsync(call.Arg<Guid?>(), call.Arg<CancellationToken>()));
         repo.UpdateAsync(Arg.Any<Container>(), Arg.Any<IReadOnlyCollection<ContainerImage>>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => inner.UpdateAsync(call.Arg<Container>(), call.Arg<IReadOnlyCollection<ContainerImage>>(), call.Arg<IReadOnlyCollection<Guid>>(), call.Arg<CancellationToken>()));
         repo.DeleteAsync(container.Id, Arg.Any<CancellationToken>()).Returns(call => inner.DeleteAsync(container.Id, call.Arg<CancellationToken>()));
@@ -630,17 +720,7 @@ public sealed class ServiceImageTests
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
         var service = new Service(repo, _fileStorage, _camps, _teams, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
 
-        Func<Task> action = async () =>
-        {
-            if (string.Equals(operation, "delete", StringComparison.Ordinal))
-                await service.DeleteAsync(container.Id);
-            else if (string.Equals(operation, "update", StringComparison.Ordinal))
-                await service.UpdateAsync(container.Id, new ContainerData(CampId, "Updated", null, FakeImages(1), [Guid.Empty, images[0].Id]));
-            else
-                await service.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "Updated",
-                    string.Equals(operation, "replace-placement", StringComparison.Ordinal) ? FakeImages(1)[0] : null,
-                    string.Equals(operation, "remove-placement", StringComparison.Ordinal));
-        };
+        Func<Task> action = () => ImageWriteOperations[operation](service, container.Id, images[0].Id);
         (await action.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
         await using var verify = new ContainersDbContext(_containersOptions);
@@ -684,10 +764,10 @@ public sealed class ServiceImageTests
             db.ContainerPlacements.Add(new ContainerPlacement
             {
                 ContainerId = container.Id,
-                Year = 2026,
+                EventSettingsId = TestEvents.Event.Id,
                 PlacementImageStoragePath = placementPath,
                 CreatedAt = StartTime,
-                UpdatedAt = StartTime
+                UpdatedAt = StartTime,
             });
             await db.SaveChangesAsync();
         }
@@ -726,7 +806,7 @@ public sealed class ServiceImageTests
     }
 
     [HumansFact]
-    public async Task DeleteAsync_RemovesAllOwnedImageFilesAcrossPlacementYears()
+    public async Task DeleteAsync_RemovesAllOwnedImageFilesAcrossEvents()
     {
         var container = await SeedContainerAsync(
             legacyImagePath: "uploads/containers/id/main.jpg", galleryImages: 2);
@@ -734,22 +814,22 @@ public sealed class ServiceImageTests
         var other = await SeedContainerAsync();
         await using (var db = new ContainersDbContext(_containersOptions))
         {
-            foreach (var year in new[] { 2025, 2026 })
+            foreach (var evt in new[] { TestEvents.Event, TestEvents.NextEvent })
                 db.ContainerPlacements.Add(new ContainerPlacement
                 {
                     ContainerId = container.Id,
-                    Year = year,
-                    PlacementImageStoragePath = $"uploads/containers/{container.Id}/placement-{year}.jpg",
+                    EventSettingsId = evt.Id,
+                    PlacementImageStoragePath = $"uploads/containers/{container.Id}/placement-{evt.Year}.jpg",
                     CreatedAt = StartTime,
-                    UpdatedAt = StartTime
+                    UpdatedAt = StartTime,
                 });
             db.ContainerPlacements.Add(new ContainerPlacement
             {
                 ContainerId = other.Id,
-                Year = 2026,
+                EventSettingsId = TestEvents.Event.Id,
                 PlacementImageStoragePath = $"uploads/containers/{other.Id}/placement.jpg",
                 CreatedAt = StartTime,
-                UpdatedAt = StartTime
+                UpdatedAt = StartTime,
             });
             await db.SaveChangesAsync();
         }
@@ -761,9 +841,9 @@ public sealed class ServiceImageTests
             $"uploads/containers/{container.Id}/seed-0.jpg", Arg.Any<CancellationToken>());
         await _fileStorage.Received(1).DeleteAsync(
             $"uploads/containers/{container.Id}/seed-1.jpg", Arg.Any<CancellationToken>());
-        foreach (var year in new[] { 2025, 2026 })
+        foreach (var evt in new[] { TestEvents.Event, TestEvents.NextEvent })
             await _fileStorage.Received(1).DeleteAsync(
-                $"uploads/containers/{container.Id}/placement-{year}.jpg", CancellationToken.None);
+                $"uploads/containers/{container.Id}/placement-{evt.Year}.jpg", CancellationToken.None);
         await _fileStorage.DidNotReceive().DeleteAsync(
             $"uploads/containers/{other.Id}/placement.jpg", Arg.Any<CancellationToken>());
         await using var saved = new ContainersDbContext(_containersOptions);

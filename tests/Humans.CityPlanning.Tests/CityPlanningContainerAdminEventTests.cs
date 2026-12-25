@@ -40,7 +40,7 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
     public CityPlanningContainerAdminEventTests()
     {
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(PublicYear, []));
+            .Returns(new CampSettingsInfo());
 
         _service = new CityPlanningService(
             new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, _userService, Substitute.For<IAuditLogService>(), ActiveEvent(PublicYear), NewCaller());
@@ -239,7 +239,7 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
     {
         var campId = Guid.NewGuid();
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2025, null, "Lead Camp", string.Empty, string.Empty,
+            Guid.NewGuid(), campId, null, "Lead Camp", string.Empty, string.Empty,
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
         {

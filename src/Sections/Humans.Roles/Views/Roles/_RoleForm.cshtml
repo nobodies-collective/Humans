@@ -5,6 +5,12 @@
     var id = Model.Id;
     IReadOnlyList<SlotPriority> priorities = form.Priorities.Count > 0 ? form.Priorities : [SlotPriority.None];
     var isCoordinator = form.IsCoordinator;
+    var permissionGrid = new PermissionGridViewModel(
+        "PermissionKeys", $"perm-{id}",
+        PermissionGridViewModel.Group(Model.Permissions.Select(p =>
+            new PermissionGridCell(p.Key, p.Title, p.Blurb, form.PermissionKeys.Contains(p.Key, StringComparer.Ordinal), p.Noun))),
+        SharedLocalizer["Common_View"].Value, Localizer["Roles_Grid_Manage"].Value,
+        SharedLocalizer["Common_Admin"].Value);
 }
 
 <form action="@Model.Action" method="post">
@@ -97,16 +103,8 @@
         @if (!isCoordinator && Model.Permissions.Count > 0)
         {
             <fieldset class="col-12">
-                <legend class="form-label fs-6">@Localizer["Roles_Form_Permissions"]</legend>
-                @foreach (var permission in Model.Permissions.OrderBy(p => p.Title, StringComparer.CurrentCultureIgnoreCase))
-                {
-                    <div class="form-check">
-                        <input type="checkbox" class="form-check-input" id="perm-@id-@permission.Key" name="PermissionKeys" value="@permission.Key"
-                               checked="@form.PermissionKeys.Contains(permission.Key)" />
-                        <label class="form-check-label" for="perm-@id-@permission.Key">@permission.Title</label>
-                        <div class="form-text">@permission.Blurb</div>
-                    </div>
-                }
+                <legend class="h6">@Localizer["Roles_Form_Permissions"]</legend>
+                <partial name="_PermissionGrid" model="permissionGrid" />
             </fieldset>
         }
         <div class="col-12">

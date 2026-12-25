@@ -41,10 +41,9 @@ internal sealed class RoleService(
 {
     internal const string ExportSection = "Roles";
     internal const string AuditSubjectType = "Role";
-    internal const string ImportJobName = "RoleImport";
 
     public async Task<IReadOnlyList<RoleInfo>> GetRolesAsync(CancellationToken ct = default) =>
-        (await repository.GetAllAsync(ct)).Select(ToInfo).ToList();
+        [.. (await repository.GetAllAsync(ct)).Select(ToInfo)];
 
     public async Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default)
     {
@@ -96,12 +95,11 @@ internal sealed class RoleService(
             coordinated[kind] = CoordinatorOf(roles, kind, userId);
         }
 
-        return roles
+        return [.. roles
             .Where(r => owners.TryGetValue(OwnerOf(r), out var o) && o.IsActive
                         && ((r.IsPublic && !o.IsHidden) || seesAll
                             || Coordinates(o.Owner, trees[o.Owner.Kind], coordinated[o.Owner.Kind])))
-            .Select(ToInfo)
-            .ToList();
+            .Select(ToInfo)];
     }
 
     public async Task<IReadOnlyList<Guid>> GetContactsAsync(Owner owner, CancellationToken ct = default)
@@ -126,20 +124,23 @@ internal sealed class RoleService(
     public async Task<IReadOnlyList<Permission>> GetPermissionChoicesAsync(Owner owner, CancellationToken ct = default)
     {
         var topLevel = (await GetTreeAsync(owner.Kind, ct)).GetValueOrDefault(owner.Id)?.ParentId is null;
-        return sectionPermissions
+        return [.. sectionPermissions
             .SelectMany(s => s.Permissions)
             .Where(p => p.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal) && (topLevel || !p.TopLevelOnly))
-            .Select(p => p with { Title = Title(p), Blurb = localizers.Create(p.Resource)[p.Blurb].Value })
-            .ToList();
+            .Select(p => p with
+            {
+                Title = Title(p),
+                Blurb = localizers.Create(p.Resource)[p.Blurb].Value,
+                Noun = p.Noun is { } noun ? localizers.Create(p.Resource)[noun].Value : null,
+            })];
     }
 
     private static HashSet<Guid> CoordinatorOf(IEnumerable<Role> roles, string kind, Guid userId) =>
-        roles
+        [.. roles
             .Where(r => r.IsCoordinator
                         && string.Equals(r.OwnerKind, kind, StringComparison.Ordinal)
                         && r.Assignments.Any(a => a.UserId == userId))
-            .Select(r => r.OwnerId)
-            .ToHashSet();
+            .Select(r => r.OwnerId)];
 
     /// <summary>A coordinator role on the owner or an ancestor, counted only on active, non-system owners.</summary>
     private static bool Coordinates(Owner owner, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> coordinatorOf)
@@ -167,7 +168,7 @@ internal sealed class RoleService(
             return Refuse(localizer["Roles_Refusal_NotAllowed"]);
 
         var roles = await repository.GetAllAsync(ct);
-        if (InputRefusal(input, owner.Kind, node, roles.Where(r => OwnedBy(r, owner)).ToList(), excluding: null) is { } refusal)
+        if (InputRefusal(input, owner.Kind, node, [.. roles.Where(r => OwnedBy(r, owner))], excluding: null) is { } refusal)
             return Refuse(refusal);
         var group = await GroupChangeAsync(input.GoogleGroup, current: null, roles, actorUserId, ct);
         if (group.Refusal is { } groupRefusal)
@@ -215,7 +216,15 @@ internal sealed class RoleService(
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
         if (OwnerStateRefusal(node) is { } ownerRefusal)
             return Refuse(ownerRefusal);
-        if (InputRefusal(input, owner.Kind, node, roles.Where(r => OwnedBy(r, owner)).ToList(), excluding: role.Id) is { } refusal)
+        // A stored key no section declares any more (renamed or retired) is dropped, never refused: a refusal would
+        // lock the role against every edit that sends its keys back unchanged.
+        var declared = sectionPermissions.SelectMany(s => s.Permissions).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+        input = input with
+        {
+            PermissionKeys = [.. input.PermissionKeys.Where(key =>
+                declared.Contains(key) || !role.PermissionKeys.Contains(key, StringComparer.Ordinal))],
+        };
+        if (InputRefusal(input, owner.Kind, node, [.. roles.Where(r => OwnedBy(r, owner))], excluding: role.Id) is { } refusal)
             return Refuse(refusal);
         var group = await GroupChangeAsync(input.GoogleGroup, role.GoogleGroupPrefix, roles.Where(r => r.Id != roleId), actorUserId, ct);
         if (group.Refusal is { } groupRefusal)
@@ -355,77 +364,6 @@ internal sealed class RoleService(
         }
     }
 
-    public async Task<string?> ImportAsync(Owner owner, RoleImport import, Guid? actorUserId, CancellationToken ct = default)
-    {
-        var roles = await repository.GetAllAsync(ct);
-        if (roles.Any(r => r.Id == import.Id))
-            return null;
-
-        if (!(await GetTreeAsync(owner.Kind, ct)).TryGetValue(owner.Id, out var node))
-            return $"Owner {owner.Kind}/{owner.Id} does not exist.";
-        if (!node.IsActive)
-            return $"Owner {owner.Kind}/{owner.Id} is inactive.";
-        if (node.IsSystem)
-            return $"Owner {owner.Kind}/{owner.Id} is a system owner.";
-        if (import.Holders.Select(h => h.UserId).Distinct().Count() != import.Holders.Count)
-            return "A person is listed twice.";
-
-        var siblings = roles.Where(r => OwnedBy(r, owner)).ToList();
-        var now = clock.GetCurrentInstant();
-        var match = siblings.FirstOrDefault(r => string.Equals(r.Name, import.Name.Trim(), StringComparison.OrdinalIgnoreCase));
-        var isNew = match is null;
-        Role role;
-        List<RoleAssignment> added;
-        if (match is null)
-        {
-            var input = new RoleInput(import.Name, null, import.Description, import.SlotCount, import.Priorities,
-                import.SortOrder, import.Period, import.EstimatedHours, import.IsPublic, import.IsCoordinator, []);
-            if (InputRefusal(input, owner.Kind, node, siblings, excluding: null) is { } refusal)
-                return refusal;
-            if (import.Holders.Any(h => h.Slot < 0 || h.Slot >= import.SlotCount)
-                || import.Holders.Select(h => h.Slot).Distinct().Count() != import.Holders.Count)
-                return "Holder slots must be distinct and within the slot count.";
-
-            role = new Role { Id = import.Id, OwnerKind = owner.Kind, OwnerId = owner.Id, CreatedAt = now };
-            Apply(role, input, now);
-            added = [.. import.Holders.Select(h => NewAssignment(role.Id, h.UserId, h.Slot, h.AssignedAt))];
-        }
-        else
-        {
-            if (match.IsCoordinator != import.IsCoordinator)
-                return $"The role '{match.Name}' made here differs on coordinator.";
-            if (match.IsPublic != import.IsPublic)
-                return $"The role '{match.Name}' made here differs on public visibility.";
-
-            var missing = import.Holders.Where(h => match.Assignments.All(a => a.UserId != h.UserId)).ToList();
-            var taken = match.Assignments.Select(a => a.Slot).ToHashSet();
-            var free = Enumerable.Range(0, match.SlotCount).Where(slot => !taken.Contains(slot)).ToList();
-            if (free.Count < missing.Count)
-                return $"The role '{match.Name}' made here has {free.Count} free slot(s) for {missing.Count} holder(s).";
-
-            role = match;
-            added = [.. missing.Select((h, i) => NewAssignment(role.Id, h.UserId, free[i], h.AssignedAt))];
-        }
-
-        if (!await repository.SaveWithAssignmentsAsync(role, isNew, added, ct))
-            return localizer["Roles_Refusal_Conflict"];
-
-        var ownerName = await OwnerNameAsync(owner, ct);
-        if (isNew)
-        {
-            await AuditAsync(RolesAuditActions.RoleCreated, role.Id,
-                $"Role '{role.Name}' moved to Roles on {ownerName} from its team's old roles", actorUserId, owner.Id, owner.Kind);
-        }
-        foreach (var assignment in added)
-        {
-            await AuditAsync(RolesAuditActions.HolderAdded, role.Id,
-                $"Moved into role '{role.Name}' on {ownerName} from its team's old roles", actorUserId,
-                assignment.UserId, AuditSubjectTypes.User);
-        }
-
-        return null;
-    }
-
     public async Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default)
     {
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.IsCoordinator && OwnedBy(r, owner));
@@ -467,19 +405,13 @@ internal sealed class RoleService(
         AssignedAt = assignedAt,
     };
 
-    private Task AuditAsync(AuditActionDefinition action, Guid roleId, string description, Guid? actorUserId,
-        Guid targetId, string targetType) =>
-        actorUserId is { } actor
-            ? audit.LogAsync(action, AuditSubjectType, roleId, description, actor, targetId, targetType)
-            : audit.LogAsync(action, AuditSubjectType, roleId, description, ImportJobName, targetId, targetType);
-
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
         var held = (await repository.GetAllAsync(ct))
             .SelectMany(r => r.Assignments.Where(a => a.UserId == userId).Select(a => (Role: r, Assignment: a)))
             .OrderBy(x => x.Assignment.AssignedAt)
             .ToList();
-        var ownerNames = await ResolveNamesAsync(held.Select(x => x.Role.OwnerId).Distinct().ToList(), ct);
+        var ownerNames = await ResolveNamesAsync([.. held.Select(x => x.Role.OwnerId).Distinct()], ct);
 
         return
         [
@@ -512,10 +444,13 @@ internal sealed class RoleService(
             ? userId
             : throw new AccessDeniedException("Only a signed-in member changes roles.");
 
-    private async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, Guid actorUserId, CancellationToken ct) =>
+    public async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, CancellationToken ct = default) =>
+        await CanTouchAsync(owner, coordinatorRole, await RequireCallerAsync(ct), ct);
+
+    private async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, Guid userId, CancellationToken ct) =>
         coordinatorRole
-            ? await HasSystemRoleAsync(actorUserId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin)
-            : await CanManageAsync(owner, actorUserId, ct);
+            ? await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin)
+            : await CanManageAsync(owner, userId, ct);
 
     private async Task<bool> HasSystemRoleAsync(Guid userId, CancellationToken ct, params string[] roleNames) =>
         (await systemRoles.GetActiveForUserAsync(userId, ct)).Any(r => roleNames.Contains(r.RoleName, StringComparer.Ordinal));
@@ -709,6 +644,6 @@ internal sealed class RoleService(
         role.IsPublic,
         role.IsCoordinator,
         [.. role.PermissionKeys],
-        role.Assignments.OrderBy(a => a.Slot).Select(a => new RoleHolder(a.UserId, a.Slot)).ToList(),
+        [.. role.Assignments.OrderBy(a => a.Slot).Select(a => new RoleHolder(a.UserId, a.Slot))],
         role.GoogleGroupEmail);
 }

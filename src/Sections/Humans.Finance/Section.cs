@@ -52,6 +52,21 @@ public sealed class Section :
             [SupplierDocPayment.Unpaid] = "bg-secondary",
             [SupplierDocPayment.Draft] = "bg-info text-dark",
             [SupplierDocPayment.Unknown] = "bg-secondary",
+            [SupplierDocFlag.Quote] = "bg-warning text-dark",
+            [SupplierDocFlag.PaidVsPending] = "bg-danger",
+            [SupplierDocFlag.QuoteInGroup] = "bg-warning text-dark",
+            [SupplierDocFlag.NamesDiffer] = "bg-secondary",
+            [SepaTransferState.Generated] = "bg-secondary",
+            [SepaTransferState.PartiallyBooked] = "bg-warning text-dark",
+            [SepaTransferState.Booked] = "bg-success",
+            [SepaTransferState.ReconcilePending] = "bg-warning text-dark",
+            [SepaTransferState.Withdrawn] = "bg-secondary",
+            [SepaFileState.Cancelled] = "bg-secondary",
+            [SepaFileState.Done] = "bg-success",
+            [CreditorPayoutState.InFlight] = "bg-warning text-dark",
+            [CreditorIbanZone.OutsideEea] = "bg-warning text-dark",
+            [FinanceTodoMark.Ties] = "bg-success",
+            [FinanceTodoMark.Done] = "bg-success",
         });
 
         services.AddSingleton<IAuditActionContributor, FinanceAuditActions>();
@@ -84,6 +99,7 @@ public sealed class Section :
         services.AddScoped<SepaBankBookingJob>();
         services.AddScoped<ExpenseReconJob>();
         services.AddScoped<CreditorLinkCheckJob>();
+        services.AddScoped<DailyDifferenceJob>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<Service>());
 
@@ -98,6 +114,7 @@ public sealed class Section :
 
         services.AddScoped<CashFlowService>();
         services.AddScoped<FinanceOverviewService>();
+        services.AddScoped<FinanceTodoService>();
         services.AddScoped<PleoBooking>();
         // Both outlive a request: the run keeps going after the page is left, and its holds must span runs.
         services.AddSingleton<PleoBookingState>();
@@ -111,6 +128,7 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<FinanceController>("Overview", nameof(FinanceController.Index), "fa-solid fa-landmark", FinancePolicies.Read),
+            AdminLink<FinanceController>("To do", nameof(FinanceController.ToDo), "fa-solid fa-list-check", FinancePolicies.Read),
             AdminLink<FinanceController>("Statements", nameof(FinanceController.Statements), "fa-solid fa-scale-balanced", FinancePolicies.Read),
             AdminLink<FinanceController>("Cash forecast", nameof(FinanceController.CashFlow), "fa-solid fa-chart-line", FinancePolicies.Read),
             AdminLink<FinanceController>("Creditors", nameof(FinanceController.Creditors), "fa-solid fa-users", FinancePolicies.Read),
@@ -120,8 +138,8 @@ public sealed class Section :
             AdminLink<FinanceController>("Supplier recon", nameof(FinanceController.SupplierRecon), "fa-solid fa-file-invoice", FinancePolicies.Read),
             AdminLink<FinanceController>("Stripe recon", nameof(FinanceController.StripeRecon), "fa-brands fa-stripe-s", FinancePolicies.Read),
             AdminLink<FinanceController>("Account map", nameof(FinanceController.HoldedAccounts), "fa-solid fa-diagram-project", FinancePolicies.Read),
-            AdminLink<FinanceController>("Unmatched docs", nameof(FinanceController.HoldedUnmatched), "fa-solid fa-question", FinancePolicies.Read)
-        ])
+            AdminLink<FinanceController>("Unmatched docs", nameof(FinanceController.HoldedUnmatched), "fa-solid fa-question", FinancePolicies.Read),
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
@@ -129,7 +147,7 @@ public sealed class Section :
         configuration.GetOptionalSetting(registry, "Sepa:CreditorName", "SEPA",
             importance: ConfigurationImportance.Recommended);
         configuration.GetOptionalSetting(registry, "Sepa:CreditorIban", "SEPA", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: SepaCredentials.CreditorIban);
         configuration.GetOptionalSetting(registry, "Sepa:CreditorBic", "SEPA",
             importance: ConfigurationImportance.Recommended);
         configuration.GetOptionalSetting(registry, "Sepa:CreditorIdentifier", "SEPA",
@@ -144,7 +162,8 @@ public sealed class Section :
             importance: ConfigurationImportance.Recommended);
 
         // Wins over the Sepa:CreditorIban appsetting.
-        registry.RegisterEnvironmentVariable("SEPA_CREDITOR_IBAN", "SEPA", isSensitive: true);
+        registry.RegisterEnvironmentVariable("SEPA_CREDITOR_IBAN", "SEPA", isSensitive: true,
+            setup: SepaCredentials.CreditorIban);
     }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
@@ -164,6 +183,11 @@ public sealed class Section :
         yield return new RecurringJobDescriptor(
             CreditorLinkCheckJob.JobId, typeof(CreditorLinkCheckJob), "45 3 * * *",
             "Checks every creditor binding against its Holded contact: flags a contact that is gone or carries another account on `/Finance/Creditors` (never rebinds), and carries a changed legal name or IBAN to Holded.");
+
+        // After Holded's nightly sync, off the two jobs above.
+        yield return new RecurringJobDescriptor(
+            DailyDifferenceJob.JobId, typeof(DailyDifferenceJob), "50 3 * * *",
+            "Stores the day's total difference between Holded and the cash accounts' sources, the chart on `/Finance/ToDo`, and logs it.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
@@ -180,6 +204,6 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("finance", "Settings_TabFinance", typeof(FinanceSettingsTabViewComponent), FinancePolicies.Manage)
+        new SettingsTab("finance", "Settings_TabFinance", typeof(FinanceSettingsTabViewComponent), FinancePolicies.Manage),
     ];
 }

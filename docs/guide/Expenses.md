@@ -63,7 +63,7 @@ Once one of your reports has reached the org's accounting system, **My expenses*
 
 When you set a cap, the original receipts total remains visible while the lower cap becomes the payable amount.
 
-If you coordinate a budget category, expense reports in that category come to you for sign-off first. Go to `/Expenses/Review` to see what's waiting. From a report, **endorse** it to pass it on to Finance, or **reject** it with a reason — endorsing lets you optionally cap the amount that gets paid out. While a report is waiting for you, you can also **decline** an individual item (with a reason) or undo that decline. This step only happens when the report's category actually has a coordinator assigned. A named manager of a pre-approval's program does the same first review for reports filed against that program's pre-approvals — they see them in the same queue and cannot review other programs' reports.
+If you coordinate a budget category, expense reports in that category come to you for sign-off first. Go to `/Expenses/Review` to see what's waiting. From a report, **endorse** it to pass it on to Finance, or **reject** it with a reason — endorsing lets you optionally cap the amount that gets paid out. While a report is waiting for you, you can also **decline** an individual item (with a reason) or undo that decline. This step only happens when the report's category actually has a coordinator assigned. If you endorse your own report it carries a **Self-endorsed** badge in the queue and on the report. A named manager of a pre-approval's program does the same first review for reports filed against that program's pre-approvals — they see them in the same queue and cannot review other programs' reports.
 
 Coordinators can't approve — that requires Finance Admin.
 
@@ -83,7 +83,7 @@ Approved reports are booked into the org's accounting system (Holded) automatica
 
 ### File or fix a report for someone else
 
-From `/Expenses/New` you can pick another member to file for — the report is theirs from that moment, and everything about it (payout, dashboard, exports) follows them, not you. While a report is still Draft, Submitted, or Coordinator endorsed, you can correct its details or set the member's IBAN on their behalf without sending it back a step, and you can submit it from Draft. Withdrawing always stays the member's own call, and file/edit access closes once a report is approved.
+From `/Expenses/New` you can pick another member to file for — the report is theirs from that moment, and everything about it (payout, dashboard, exports) follows them, not you. While a report is still Draft, Submitted, or Coordinator endorsed, you can correct its details or set the member's IBAN on their behalf without sending it back a step, and you can submit it from Draft. For a cost with no receipt at all, add a **No receipt** line: a description, an amount and a required reason, with no file; the reason goes to the accountant with the booking. Withdrawing always stays the member's own call, and file/edit access closes once a report is approved.
 
 ## Related sections
 

@@ -21,12 +21,13 @@ See the [README](../README.md#development-setup) for local setup instructions.
 ## Code Standards
 
 - Start with [`AGENTS.md`](../AGENTS.md) and Peter's rules ([`docs/architecture/peters-hard-rules.md`](../docs/architecture/peters-hard-rules.md), [`docs/architecture/peters-working-rules.md`](../docs/architecture/peters-working-rules.md)), which win over everything else.
-- Follow the project rules cataloged in `memory/INDEX.md` (atomic, one rule per file under `memory/<bucket>/`). The regulations behind the hard rules are in `docs/architecture/design-rules.md`; the reviewer reject rules are in `docs/architecture/code-review-rules.md`.
+- Follow `AGENTS.md`, the owning section's `Docs/<Section>.md`, and any rule in `memory/INDEX.md` whose trigger matches. The regulations behind the hard rules are in `docs/architecture/design-rules.md`; the reviewer reject rules are in `docs/architecture/code-review-rules.md`.
 - Every user-facing string goes in the section's resx files, in all supported cultures (en, es, de, it, fr, ca, nl); admin-only pages are exempt
 - Every new page must have a navigation link (no orphan pages)
+- For new or reshaped views (`.cshtml`), follow [`docs/design/DESIGN.md`](../docs/design/DESIGN.md) and [`docs/design/screen-rules.md`](../docs/design/screen-rules.md), and build from the shared components at `/Development/Components` (do/don't examples at `/Development/ScreenRules`). Screenshots posted to PRs must come from local demo data, never QA or a preview (R91)
 - Use `nameof()` and constants instead of magic strings
 - Use NodaTime for all date/time handling
-- Use Font Awesome 6 for icons (not Bootstrap Icons)
+- Use Font Awesome 7 for icons (not Bootstrap Icons)
 
 ## Commit Messages
 
