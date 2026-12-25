@@ -1505,6 +1505,33 @@ public sealed class CampaignServiceTests
         remaining[0].UserId.Should().Be(kept.Id);
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task SendWave_CodeOfDepartedMember_IsNotReused(bool merged)
+    {
+        var campaign = await SeedActiveCampaignWithCodesAsync(["SPENT-1", "SPENT-2"]);
+        var gone = SeedUser(displayName: "Gone");
+        var kept = SeedUser(displayName: "Kept");
+        var team = SeedTeam("First wave");
+        SeedTeamMember(team.Id, gone.Id);
+        SeedTeamMember(team.Id, kept.Id);
+        var late = SeedUser(displayName: "Late");
+        var lateTeam = SeedTeam("Second wave");
+        SeedTeamMember(lateTeam.Id, late.Id);
+        await SaveAllAsync();
+        await _service.SendWaveAsync(campaign.Id, team.Id);
+
+        if (merged)
+            await _service.ReassignAsync(gone.Id, kept.Id, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
+        else
+            await _service.EraseForUserAsync(gone.Id, CancellationToken.None);
+        ClearAllTrackers();
+
+        (await _service.SendWaveAsync(campaign.Id, lateTeam.Id)).ErrorKey.Should().Be("NotEnoughCodes");
+        (await _service.GetDetailPageAsync(campaign.Id))!.Stats.AvailableCodes.Should().Be(0);
+    }
+
     [HumansFact]
     public async Task ReassignAsync_MovesGrantsToTarget_TargetWinsOnCollision()
     {
