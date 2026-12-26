@@ -209,7 +209,7 @@
     <value>Cancelar</value>
   </data>
   <data name="Issue_Widget_ToastSuccess" xml:space="preserve">
-    <value>¡Gracias! Incidencia registrada. Verla aquí: {0}</value>
+    <value>Incidencia registrada, gracias. Verla aquí: {0}</value>
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
@@ -237,7 +237,7 @@
     <value>Esto no es correo — las respuestas suceden aquí, en la conversación de la incidencia.</value>
   </data>
   <data name="Issue_Submitted" xml:space="preserve">
-    <value>Incidencia enviada. ¡Gracias!</value>
+    <value>Incidencia enviada, gracias.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Algo salió mal. Inténtalo de nuevo.</value>

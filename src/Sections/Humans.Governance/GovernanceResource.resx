@@ -49,7 +49,7 @@
   <data name="Governance_Resolved" xml:space="preserve"><value>Resolved</value></data>
   <data name="Governance_UnderReviewMessage" xml:space="preserve"><value>Your application is being reviewed. We'll notify you by email once a decision is made.</value></data>
   <data name="Governance_ApprovedMessageColaborador" xml:space="preserve"><value>You are an approved Colaborador of Nobodies Collective.</value></data>
-  <data name="Governance_ApprovedMessageAsociado" xml:space="preserve"><value>Welcome! You are now an Asociado of Nobodies Collective.</value></data>
+  <data name="Governance_ApprovedMessageAsociado" xml:space="preserve"><value>Welcome. You are now an Asociado of Nobodies Collective.</value></data>
   <data name="Governance_Tier" xml:space="preserve"><value>Tier</value></data>
   <data name="Governance_TermExpiry" xml:space="preserve"><value>Term expires</value></data>
   <data name="Governance_RejectedMessage" xml:space="preserve"><value>Your application was not approved. If you have questions, contact the board.</value></data>
@@ -63,7 +63,7 @@
   <data name="Governance_WhoShouldApplyDescription" xml:space="preserve"><value>Governance membership is intended for humans in leadership roles:</value></data>
   <data name="Governance_CampLeads" xml:space="preserve"><value>Camp leads and coordinators</value></data>
   <data name="Governance_MetaVolunteers" xml:space="preserve"><value>Meta volunteers and team leads</value></data>
-  <data name="Governance_LongTermMembers" xml:space="preserve"><value>Long-term committed community members</value></data>
+  <data name="Governance_LongTermMembers" xml:space="preserve"><value>Humans with a long-term commitment to the community</value></data>
   <data name="Governance_BoardReviews" xml:space="preserve"><value>The board reviews applications based on community involvement and alignment with the collective's mission.</value></data>
   <data name="Governance_NoteNotRequired" xml:space="preserve"><value>Note: You don't need to be an asociado to access resources or participate in events.</value></data>
   <data name="Governance_Statutes" xml:space="preserve"><value>Statutes</value></data>
@@ -230,10 +230,10 @@
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve"><value>Each option needs a different rank. Two options were given the same one, so the ballot was not recorded.</value></data>
   <data name="Governance_Create_MotivationLabel" xml:space="preserve"><value>Why do you want to join?</value></data>
   <data name="Governance_Create_AdditionalInfoLabel" xml:space="preserve"><value>Additional information (optional)</value></data>
-  <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve"><value>Welcome to the association!</value></data>
-  <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve"><value>&lt;h2&gt;Your Application Has Been Approved!&lt;/h2&gt;
+  <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve"><value>Welcome to the association</value></data>
+  <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve"><value>&lt;h2&gt;Your application has been approved&lt;/h2&gt;
 &lt;p&gt;Dear {0},&lt;/p&gt;
-&lt;p&gt;We're delighted to inform you that your {1} application has been approved. Welcome to the association!&lt;/p&gt;
+&lt;p&gt;We're delighted to inform you that your {1} application has been approved. Welcome to the association.&lt;/p&gt;
 &lt;p&gt;You can now access your profile and explore teams:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;View Your Profile&lt;/a&gt;&lt;/li&gt;
@@ -241,22 +241,22 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Review Legal Documents&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;If you have any questions, don't hesitate to reach out.&lt;/p&gt;
-&lt;p&gt;Welcome aboard!&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = tier, {2} = base URL</comment></data>
+&lt;p&gt;Welcome aboard,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = tier, {2} = base URL</comment></data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve"><value>Regarding Your Membership Application</value></data>
   <data name="Governance_Email_ApplicationRejected_Body" xml:space="preserve"><value>&lt;h2&gt;Application Update&lt;/h2&gt;
 &lt;p&gt;Dear {0},&lt;/p&gt;
 &lt;p&gt;Thank you for your interest in joining us. After careful review, we regret to inform you that we are unable to approve your {1} application at this time.&lt;/p&gt;
 {2}
-&lt;p&gt;If you have any questions or would like to discuss this decision, please contact us at &lt;a href="mailto:{3}"&gt;{3}&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;If you have any questions or would like to discuss this decision, contact us at &lt;a href="mailto:{3}"&gt;{3}&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;Best regards,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = tier, {2} = reason HTML (or empty), {3} = admin email</comment></data>
   <data name="Governance_Email_TermRenewalReminder_Subject" xml:space="preserve"><value>Your {0} Membership Term Is Expiring Soon</value><comment>{0} = tier name</comment></data>
   <data name="Governance_Email_TermRenewalReminder_Body" xml:space="preserve"><value>&lt;h2&gt;Membership Term Renewal&lt;/h2&gt;
 &lt;p&gt;Dear {0},&lt;/p&gt;
 &lt;p&gt;Your &lt;strong&gt;{1}&lt;/strong&gt; term is expiring on &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-&lt;p&gt;If you would like to continue as a {1}, please submit a renewal application before your term ends.&lt;/p&gt;
+&lt;p&gt;If you would like to continue as a {1}, submit a renewal application before your term ends.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Submit Renewal Application&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;If you do not renew, you will remain an active human but will no longer have {1}-level access.&lt;/p&gt;
-&lt;p&gt;Thank you for your continued involvement!&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment></data>
+&lt;p&gt;Thank you for your continued involvement,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Vote cancelled: {0}</value><comment>{0} = vote title</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Hi {0},&lt;/p&gt;
@@ -266,7 +266,7 @@
   <data name="Governance_Email_AssemblyVote_IndicativeNote" xml:space="preserve"><value>&lt;p&gt;&lt;em&gt;Your ballot is indicative and will not be counted in the official result.&lt;/em&gt;&lt;/p&gt;</value></data>
   <data name="Governance_Email_ReasonLine" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;Reason:&lt;/strong&gt; {0}&lt;/p&gt;</value><comment>{0} = reason text (HTML-encoded by caller)</comment></data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>Your {0} application has been approved</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Congratulations! Your {0} application has been approved.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Congratulations, your {0} application has been approved.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>Your {0} application was not approved</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>Your {0} application was not approved.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>View application</value></data>
@@ -518,7 +518,7 @@
   <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Cast your vote</value></data>
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>eligible voters</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renew {0} status</value></data>
-  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>members nearing renewal</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>humans nearing renewal</value></data>
   <data name="Governance_Gallery_TierBadge" xml:space="preserve">
     <value>The member’s Colaborador/Asociado tier badge beside their name on the dashboard. A Board seat takes precedence. Volunteers without a Board seat have no badge, so this example may be empty.</value>
   </data>
