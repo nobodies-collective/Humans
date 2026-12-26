@@ -167,6 +167,42 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             Arg.Any<string>(), nameof(GoogleWorkspaceSyncService), teamId, "Team");
     }
 
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EnsureTeamGroup_LinkFails_KeepsOldGroupActive(bool throws)
+    {
+        var teamId = Guid.NewGuid();
+        var oldId = SeedGroupResource(teamId, "old-group-id", "Old group",
+            "https://groups.google.com/a/nobodies.team/g/old", Clock.GetCurrentInstant() - Duration.FromDays(2));
+        await SaveAllAsync();
+
+        _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(new TeamInfo(
+            teamId, "Team", null, "team", true, false, SystemTeamType.None, false,
+            false, false, false, Instant.MinValue, [], GoogleGroupPrefix: "target"));
+        var activeDuringSync = true;
+        _googleGroupSync.ReconcileOneAsync(Arg.Any<string>(), SyncAction.Execute, Arg.Any<CancellationToken>(),
+                scheduleRetries: false, syncSource: GoogleSyncSource.ManualSync)
+            .Returns(async _ =>
+            {
+                activeDuringSync = (await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == oldId)).IsActive;
+                return throws
+                    ? throw new HttpRequestException("Google is down")
+                    : new ResourceSyncDiff { ErrorMessage = "Google is down" };
+            });
+
+        var act = () => _syncService.EnsureTeamGroupAsync(teamId);
+
+        if (throws)
+            await act.Should().ThrowAsync<HttpRequestException>();
+        else
+            (await act()).ErrorMessage.Should().Be("Google is down");
+        activeDuringSync.Should().BeFalse("an active old link is taken for the new address");
+        var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.TeamId == teamId);
+        row.Id.Should().Be(oldId);
+        row.IsActive.Should().BeTrue();
+    }
+
     [HumansFact]
     public async Task ReconcileAll_DeletedTeamsFolder_IsRevoked()
     {

@@ -364,7 +364,7 @@ internal sealed class GoogleResourceRepository(IDbContextFactory<GoogleIntegrati
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task DeactivateAsync(Guid resourceId, CancellationToken ct = default)
+    public async Task SetActiveAsync(Guid resourceId, bool isActive, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var row = await ctx.GoogleResources.FindAsync([resourceId], ct);
@@ -373,7 +373,7 @@ internal sealed class GoogleResourceRepository(IDbContextFactory<GoogleIntegrati
             return;
         }
 
-        row.IsActive = false;
+        row.IsActive = isActive;
         await ctx.SaveChangesAsync(ct);
     }
 }
