@@ -396,7 +396,8 @@ a commit**). All five, every commit:
 2. **Measured against its own parent.** Score the finished batch with `--baseline` set to a score of the
    exact commit it sits on (the command is in Tonight's score target). The start baseline is that file only
    while nothing has been committed tonight; after any commit, score the parent first, and reuse a file only
-   when it was measured at that sha. The total fell and the verdict is `improved`, never `traded` or `regressed`, and
+   when it was measured at that sha. The total fell by at least 10 points. Batch smaller fixes with their
+   siblings or leave them. The verdict is `improved`, never `traded` or `regressed`, and
    `suspiciousImprovements` is empty. A batch that fails is reverted, not committed, and listed in the report.
 3. **The drop is the named smell's.** The entries for the symbols you changed fell or disappeared under the
    named rule (for a god method, its own `CC` in the entry's detail), and you can say which branching,
