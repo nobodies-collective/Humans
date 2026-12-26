@@ -43,7 +43,7 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 - **Backdoor-2.** Only an eligible person can have a key.
 - **Backdoor-3.** Humans checks the key owner's access on every call. The key stops working if the owner loses access and works again if they regain it.
 - **Backdoor-4.** A key of an Admin or Board member does not expire. Any other key ends 30 days after it was made or rotated.
-- **Backdoor-5.** When its owner is no longer Admin or Board, a key without an end date ends 30 days after it was made.
+- **Backdoor-5.** When the owner of a key stops being Admin or Board, a key without an end date ends 30 days after it was made, or at once if it is older.
 - **Backdoor-6.** A key is shown once, when it is made; Humans keeps only a fingerprint, and a lost key is rotated.
 - **Backdoor-7.** Making, rotating and revoking a key is audited with who did it and whose key it is.
 
@@ -104,7 +104,7 @@ What a Board or Admin key may read or change:
 ## Negative Access Rules
 
 - A member who only connects apps **cannot** be given a key, by Admin either.
-- Someone nothing admits **cannot** open the keys page or approve a connection.
+- Someone who may not connect an app **cannot** open `/Backdoor` or approve a connection.
 - The Board **cannot** make, rotate or revoke someone else's key.
 - Nobody, its owner included, **can** see a key again after it was made.
 - A tasks manager's key **cannot** reach anything but the bulk load of tasks.

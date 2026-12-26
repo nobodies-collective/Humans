@@ -53,7 +53,7 @@ Every table but `holded_api_calls` can be rebuilt from Holded, so dropping and r
 | DocNumber | string | |
 | ContactName / ContactId | string / string(64)? | |
 | Description | string? | |
-| Date | LocalDate | In Madrid |
+| Date | LocalDate | In the association's time zone |
 | Subtotal / Tax / Total | decimal(14,2) | |
 | Currency | string(3) | |
 | IsApproved | bool | |

@@ -49,11 +49,15 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 - **Auth-5.** A provider such as Google signs someone in to an existing account by address only when the provider says it has verified that address.
 - **Auth-6.** Once a person has proved who they are, no clean-up, merge or conflict stops them from signing in.
 - **Auth-7.** Signing in never moves an address from one account to another.
-- **Auth-8.** Someone whose account is suspended, rejected or waiting for deletion reaches only the pages about that; someone who has not finished signing up reaches only the signup.
+- **Auth-8.** Someone who is suspended, rejected or waiting for deletion is locked out, and reaches only their own pages (Auth-20).
+- **Auth-20.** The pages a locked-out person still reaches are account status, profile, food answers, documents, alerts, mail settings, issues, tickets, data export and deletion.
+- **Auth-23.** A locked-out person can look at their tickets, but not buy or sell any.
+- **Auth-21.** Someone without their names filled in reaches only three things: the name form, their data export and the deletion of their account.
 
 **System roles**
 
-- **Auth-9.** Only an Admin can give or remove the Admin role. A Users Admin can give or remove the other roles.
+- **Auth-9.** Only an Admin can give or remove the Admin role.
+- **Auth-22.** On the roles page, a Users Admin can give or remove every role except Admin and Board.
 - **Auth-10.** Board seats are given and ended on Governance's Board page and nowhere else.
 - **Auth-11.** A person holds a role at most once at a time.
 - **Auth-12.** Ended roles stay on record.
@@ -84,7 +88,7 @@ Who may give or end a Board seat: Admin and Users Admin, on `/Governance/Board`.
 - Board **cannot** give or take away a role here.
 - A Users Admin **cannot** give or take away Admin, or change what a role may do.
 - Nobody **can** give a role to an account that is missing, merged away or deleted.
-- Nobody **can** sign up with the address of an erased account.
+- Nobody **can** sign up with an address on the erased list (Users-13).
 - Nobody **can** link a provider login whose address is verified on another account.
 
 ## Concepts

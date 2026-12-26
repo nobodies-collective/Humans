@@ -39,7 +39,7 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 
 - The Board **cannot** run a job.
 - An agent tool **cannot** run a job, not even for an Admin.
-- Any other member **cannot** see the jobs.
+- Nobody but Board and Admin **can** see the scheduled jobs.
 
 ## Concepts
 

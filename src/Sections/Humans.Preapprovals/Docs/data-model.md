@@ -27,7 +27,7 @@ Ids of people and expense reports are scalar: no foreign key, no navigation prop
 | HoldedAccountNumber | int | The account expenses book to, chosen from Finance's accounts |
 | HoldedAccountId | string(64) | Holded's id of that account |
 | AcceptsApplications | bool | |
-| ClaimBy | LocalDate | Claim deadline, end of day in Madrid |
+| ClaimBy | LocalDate | Claim deadline, end of day in the association's time zone |
 | Status | ProgramStatus (string) | |
 | CreatedByUserId | Guid | |
 | CreatedAt / UpdatedAt | Instant | |

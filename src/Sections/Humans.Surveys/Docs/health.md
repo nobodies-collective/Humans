@@ -14,7 +14,7 @@ came back, in the app or as a downloaded file, and sees who has not answered yet
 reminder can go out. The Board reads all of it in the app and changes none of it. A person's own answers, and the surveys they wrote, follow them out of the system when
 they ask to be forgotten; the questionnaires and the answers stay, the person does not.
 
-The same machinery also runs a binding vote of the association's voting members: only current
+The same machinery also runs an Asociado vote, whose result binds nobody: only current
 Asociados may cast a ballot, each casts exactly one, nobody — not even the Board — sees a single
 answer until the vote closes, and a closed vote can never be reopened. Ranked-choice questions
 let voters order options, tie them, or reject them outright; the count is precommitted to one

@@ -39,7 +39,7 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 ### Personal data
 
 - **Agent-16.** With each question Anthropic receives the conversation and the member's display name, language, tier, account state, roles, teams (hidden ones included), unsigned documents, whether they hold a ticket for the current event, and upcoming shifts.
-- **Agent-17.** What Humans adds to a question about the member never includes their email address, phone, birthday, picture, dietary or medical details, or payment details.
+- **Agent-17.** Nothing Humans adds to a question, history lines included, contains the member's email address, phone, birthday, picture, or dietary, medical or payment details.
 - **Agent-18.** When a question is about the member's own history or a shift, Anthropic also receives lines of their audit history, which can name other members, or that shift's details.
 - **Agent-19.** A personal data export includes all the member’s conversations, and erasure deletes them.
 

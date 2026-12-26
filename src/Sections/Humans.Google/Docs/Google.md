@@ -30,7 +30,10 @@ Google keeps the association's Google Workspace in step with who is in which tea
 - **Google-2.** Managed Drive resources live on Shared Drives, never in someone's My Drive.
 - **Google-3.** Only this section changes access in Google; the sections that own the rosters only say who should have it.
 - **Google-4.** Access to a managed Drive item or group that no roster claims is extra, and sync removes it when the sync mode allows removal.
-- **Google-5.** None leaves access alone. AddOnly can grant access. AddAndRemove can grant or revoke access. The same rules apply to scheduled and manual syncs.
+- **Google-5.** In the mode "None", a sync changes nobody's access.
+- **Google-28.** In the mode "AddOnly", a sync only gives access.
+- **Google-29.** In the mode "AddAndRemove", a sync gives and takes away access.
+- **Google-30.** Scheduled and manual syncs follow the sync mode in the same way.
 - **Google-6.** Previewing a sync never changes anything in Google.
 - **Google-7.** Someone whose signup was rejected, who is suspended, or whose account is pending deletion is owed no Google access, even while still on a roster; a join queued earlier does not restore it.
 - **Google-8.** Give each person the highest access level that any team or section requests for them on that Drive item.

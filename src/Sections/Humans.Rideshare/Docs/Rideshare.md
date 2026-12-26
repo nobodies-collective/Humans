@@ -56,7 +56,8 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 - **Rideshare-14.** The driver decides who gets a seat in a ride they posted. The rider decides whether to accept an offer on a request they posted.
 - **Rideshare-15.** Nobody can be accepted without enough free seats, or once the ride or request no longer fits.
 - **Rideshare-16.** Either side can withdraw, also after acceptance, and the seats become free again.
-- **Rideshare-17.** A member can have only one open question per ride and request.
+- **Rideshare-17.** A rider can have only one unanswered question on the same ride.
+- **Rideshare-18.** A driver cannot offer the same ride twice on one request while the first offer is unanswered.
 
 ## Actors & Roles
 
@@ -84,7 +85,9 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 - **Asking for a seat or answering a request** notifies the member who posted it, and stays in their things to do until answered.
 - **Accepting or declining** notifies the member who asked or offered.
-- **Withdrawing, or cancelling a ride or request,** notifies nobody, not even riders already accepted.
+- **Cancelling a ride or request** notifies everyone who was accepted or is still waiting, without a reason.
+- **Withdrawing an accepted seat** notifies the other side without a reason, whether the rider or the driver withdraws.
+- **Withdrawing an unanswered question** notifies nobody.
 - **Saving the settings** writes an audit entry; nothing else here does.
 - **A data export** contains the member's own rides, requests and interests. **Erasing a member** deletes them, with every interest in their rides.
 - **Merging accounts** moves everything to the surviving account and drops an interest that would now be in their own ride, or a duplicate open one.

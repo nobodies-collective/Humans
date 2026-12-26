@@ -44,7 +44,8 @@ Where it points them depends on what the association needs right now. The shifts
 - **Onboarding-1.** A new account becomes Active when the person supplies their burner name and legal first and last names.
 - **Onboarding-2.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
 - **Onboarding-3.** Being in the Volunteers team never decides whether somebody reaches the app.
-- **Onboarding-4.** A signed-in person without the required names is sent to the name form, however their account was made; signing in itself is never refused for it.
+- **Onboarding-4.** A signed-in person without the required names is sent to the name form, except for their data export and deletion (Gdpr-14).
+- **Onboarding-21.** Signing in is never refused because names are missing.
 - **Onboarding-5.** Send an account that is not Active to the page for its state: onboarding, pending deletion or account status.
 - **Onboarding-6.** `/Welcome` is open to everyone; it sends a signed-in active member to the shifts and any other signed-in person to the guided flow.
 
@@ -62,16 +63,13 @@ Where it points them depends on what the association needs right now. The shifts
 - **Onboarding-13.** A person joins the Volunteers team once their names are filled in and every document it requires is signed, unless they are suspended, rejected or waiting for deletion.
 - **Onboarding-14.** Neither the Consent Admin's review nor a Colaborador or Asociado application holds this back.
 
-### Rejecting a signup
+### Rejecting somebody
 
-- **Onboarding-15.** Only a Consent Admin, Users Admin, Board member or Admin rejects a signup.
+- **Onboarding-15.** Only a Consent Admin, Users Admin, Board member or Admin can reject somebody.
+- **Onboarding-20.** Anyone can be rejected, however long they have been a member.
 - **Onboarding-16.** A rejection closes the account's access, takes the person out of the Volunteers team at once, and is audited with the reviewer and the reason.
 - **Onboarding-17.** The rejected person is told by email and by notice, in their own language; a message that fails does not undo the rejection.
 - **Onboarding-18.** If a rejection stops halfway through, retry it with the original reason. A finished rejection cannot be repeated.
-
-### Changing one's mind
-
-- **Onboarding-19.** Someone the Consent Admin has not cleared who saves their profile withdraws their own pending deletion request; a cleared member's request stands.
 
 ## Actors & Roles
 
@@ -79,13 +77,13 @@ Where it points them depends on what the association needs right now. The shifts
 |-------|--------------|
 | Visitor | Reads `/Welcome` and signs up |
 | Anyone signed in, not yet active | Fills in names, takes or skips a shift, signs documents |
-| Consent Admin | Rejects a signup from Consent's review queue |
-| Users Admin | Rejects a signup from the member's admin page |
-| Board, Admin | Both |
+| Consent Admin, Board | Rejects anyone, on Consent's review page |
+| Users Admin | Rejects anyone, on the member's admin page |
+| Admin | Both |
 
 ## Negative Access Rules
 
-- Someone without the required names **cannot** open the app, whatever roles they hold.
+- Someone without the required names **cannot** open anything but the name form and their data export and deletion, whatever roles they hold.
 - A suspended, rejected, deleted or merged account **cannot** use the guided flow to get back in or to take a shift.
 - A Consent Admin **cannot** vote on or decide a Colaborador or Asociado application.
 - Nobody **can** approve a volunteer by hand.
@@ -101,7 +99,7 @@ Where it points them depends on what the association needs right now. The shifts
 
 - **Saving names:** the account becomes Active, and the flow moves to the shifts.
 - **Everything signed and names filled in:** the Consent Admin's review becomes pending, and the next team sync adds the person to Volunteers.
-- **Rejecting a signup:** access closes, the person leaves Volunteers, and gets an email and a notice.
+- **Rejecting somebody:** access closes, the person leaves Volunteers, and gets an email and a notice.
 
 ## Architecture
 

@@ -46,7 +46,8 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 - **Tasks-9.** A date relative to gate opening needs an event. When gate opening moves, that date moves by the same amount.
 - **Tasks-10.** A blocked task says what it is blocked by.
 - **Tasks-11.** A task never waits on itself, directly or through other tasks.
-- **Tasks-12.** A task can be tied only to an event that has not been withdrawn; it keeps its event if that is withdrawn later.
+- **Tasks-12.** A task can be tied only to an event from Settings that has not been withdrawn.
+- **Tasks-24.** A task keeps its event when that event is withdrawn later.
 
 ### Places and requests
 

@@ -27,8 +27,10 @@
 - **Email-4.** Email in a category a member can turn off includes a link to unsubscribe. The mail app's unsubscribe button also works.
 - **Email-5.** Mail to an address with no account behind it, such as a sign-up link or a camp's contact address, has no preference to check and no unsubscribe link.
 - **Email-6.** A member with a matched ticket cannot turn Ticketing off on the preferences pages, but the unsubscribe button in their mail app still does.
-- **Email-7.** Turning off email from other members stops messages sent to them by members and by teams.
-- **Email-8.** Humans sends each message once.
+- **Email-7.** Turning off email from other members stops messages written to them by a member or by a team.
+- **Email-31.** Turning off email from other members does not stop mail that a coordinator sends to the people on a rota, because that is shift mail.
+- **Email-8.** Humans never sends the same message twice, unless somebody sends it again by hand.
+- **Email-32.** If Humans cannot tell whether a message left, the message waits until an Admin decides.
 
 ### Preferences and unsubscribe links
 

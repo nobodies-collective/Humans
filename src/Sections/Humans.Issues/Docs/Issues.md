@@ -50,7 +50,8 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 ### Input
 
 - **Issues-13.** A screenshot is a JPEG, PNG or WebP of at most 10 MB; anything else is refused with a reason.
-- **Issues-14.** An issue form requires a category and status.
+- **Issues-14.** An issue cannot be reported without a category.
+- **Issues-18.** An issue always has a status.
 
 ### Personal data
 

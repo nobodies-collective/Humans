@@ -24,7 +24,9 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 ### Export
 
 - **Gdpr-1.** A person exports only their own data.
-- **Gdpr-2.** An export is complete or it fails: if any section cannot answer, no file is given.
+- **Gdpr-14.** Every signed-in person can export their data, ask for deletion and cancel it, also without their names filled in.
+- **Gdpr-2.** If any section cannot answer, the export fails and no file is given.
+- **Gdpr-16.** When a section leaves out a kind of personal data on purpose, the file says so.
 - **Gdpr-3.** An export names all accounts it covers under the [shared personal data rules](../../../../docs/architecture/design-rules.md#personal-data), whichever of them asked.
 - **Gdpr-4.** A kind of data that does not exist for the person is left out; an empty list shows as empty.
 - **Gdpr-5.** An export is made fresh each time and never kept on the server or in a browser cache.
@@ -38,8 +40,11 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 ### Deletion grace period
 
-- **Gdpr-10.** A deletion runs 21 days after it is asked for, whether the member or an Admin for them asked, so the member can cancel; that keeps it within the month GDPR allows (Article 12(3)).
-- **Gdpr-11.** A ticket for an event that has not finished can delay erasure. It cannot bring erasure forward.
+- **Gdpr-10.** A deletion runs 21 days after it is asked for, which is within the month GDPR allows, unless a ticket delays it (Gdpr-11).
+- **Gdpr-15.** Until a deletion runs, the member can cancel it.
+- **Gdpr-18.** A member stops their deletion only by cancelling it, never by saving their profile.
+- **Gdpr-11.** Holding a ticket delays erasure until that event's post-event hold ends (Tickets-35).
+- **Gdpr-17.** Holding a ticket never makes an erasure happen sooner.
 - **Gdpr-12.** Asking for deletion ends the person's teams and roles at once, and cancelling does not bring them back.
 - **Gdpr-13.** After an erasure, imports and sign-ups never bring the person's addresses back.
 
@@ -47,7 +52,7 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any signed-in person with their names filled in | Downloads their own data, asks for deletion, cancels it |
+| Any signed-in person, also without their names filled in | Downloads their own data, asks for deletion, cancels it |
 | Suspended or rejected member | The same, and sees why the account is closed at `/Gdpr/Status` |
 | Person waiting for deletion | Lands on `/Gdpr/Deletion`, where they can cancel |
 | Admin | Asks for a deletion on a member's behalf, from the member's admin page |
@@ -56,7 +61,6 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 - Nobody, Admin and Board included, **can** export another person's data; no page here accepts a person's id.
 - An erased or merged account **cannot** use anything here except its status page.
-- Someone without their names filled in **cannot** reach the export or deletion pages; they are sent to the name form first.
 
 ## Concepts
 

@@ -24,12 +24,14 @@ Settings keeps the values that belong to the whole app rather than to any one se
 
 - **Settings-1.** At most one event is active. There may be none.
 - **Settings-2.** Two events cannot overlap. Count each event from the start of build through the end of strike.
-- **Settings-3.** Gate opening belongs to the event, and strike never ends before the event does.
+- **Settings-3.** Every event has one gate-opening date.
+- **Settings-10.** Strike never ends before the event does.
 - **Settings-4.** Early entry starts within the build, before the gate opens.
 - **Settings-5.** One timezone holds for every event and for every date the association works with.
 - **Settings-6.** Only an Admin changes an event, the timezone or the retention period.
 - **Settings-7.** Every such change is audited with the Admin's name.
-- **Settings-8.** Temporary data older than the retention period is deleted every day, and each deletion is audited with its count.
+- **Settings-8.** Temporary audit entries, old camp placements, gate scans, the Google sync log and records of Holded calls are deleted once they are older than the retention period.
+- **Settings-9.** Each clean-up of old data is audited with the number of records deleted.
 
 ## Actors & Roles
 
@@ -42,7 +44,8 @@ Who may see or change another tab is decided by the section that owns it.
 
 ## Negative Access Rules
 
-- A member **cannot** see events other than the active one, or change any of its values.
+- A member **cannot** see an event that is not active, unless a section opens it to them, such as camp registration.
+- A member **cannot** change an event.
 - An Admin **cannot** make a second event active through the event form. "Make active" switches from one to the other in one step.
 - Another section **cannot** change an event.
 

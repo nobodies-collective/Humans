@@ -26,7 +26,8 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 - **Cantina-1.** Only a Cantina admin or Board can open the roster, and only a Cantina admin can download it.
 - **Cantina-2.** Members see and change only their own food answers.
-- **Cantina-3.** Weekly counts are visible. A viewer must ask to see specific allergies, intolerances, daily counts of each, or any answer typed under Other.
+- **Cantina-3.** The food roster opens with weekly numbers only, and that includes allergies and intolerances.
+- **Cantina-14.** A viewer has to press a button to see who has which allergy or intolerance, the daily counts, and answers typed under Other (Cantina-4).
 - **Cantina-4.** Showing the hidden answers opens only that one week or day, only once, and is audited with who looked, at what, and at how many people.
 - **Cantina-5.** The audit entry for a roster download contains nobody’s food answers.
 - **Cantina-6.** Cantina never shows or stores medical conditions.

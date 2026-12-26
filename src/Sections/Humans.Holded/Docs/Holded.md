@@ -45,7 +45,7 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 
 ## Negative Access Rules
 
-- Any other human **cannot** open a `/Holded` page. Members see their own balance through Expenses.
+- Nobody but Finance Admin, Board and Admin **can** open a `/Holded` page.
 - Board **cannot** start a sync.
 - The `/Holded` pages and assistant tools **cannot** change anything in Holded's books.
 

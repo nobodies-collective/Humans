@@ -15,7 +15,7 @@ Teams is how the collective organises people around shared work. It holds who be
 
 **What good looks like.** Any section can ask "which teams exist, who is in them, who coordinates them" from one cached read, without knowing how Teams stores it. Every membership change a person or the sync makes is audited and reaches Google. A coordinator runs their own team without an admin; an admin never has to fix a system team by hand.
 
-**Deliberate choices.** One level of nesting only. System teams are computed, never edited. Hidden teams exist for privacy-sensitive groups and are invisible to everyone but Admin, Board and TeamsAdmin, in search too. Google resources belong to Google; Teams only says who should have access.
+**Deliberate choices.** One level of nesting only. System teams are computed, never edited. Hidden teams exist for privacy-sensitive groups; Teams-10 says who sees them. Google resources belong to Google; Teams only says who should have access.
 
 **Out of scope.** Shift rotas (Shifts), Google resource administration (Google), the early-entry roster itself (EarlyEntry), tier applications and the governance bodies (Governance).
 
@@ -38,7 +38,10 @@ Teams is how the collective organises people around shared work. It holds who be
 
 **Who sees what**
 
-- **Teams-10.** Only Admin, Board and Teams Admin see a hidden team anywhere; its members see their own membership only on their own profile, though its coordinators can open its management pages.
+- **Teams-10.** Besides its own people, only Admin, Board and Teams Admin see a hidden team, with three exceptions (Teams-25).
+- **Teams-23.** Members of a hidden team see their membership only on their own profile.
+- **Teams-24.** Coordinators of a hidden team can open its management pages.
+- **Teams-25.** Three others see a part of a hidden team: a Tasks Admin its tasks (Tasks-1), a Roles Admin its roles (Roles-9) and an Early Entry Admin its early entry (EarlyEntry-1).
 - **Teams-11.** An anonymous visitor sees departments with a public page, their sub-teams' names in the tree, promoted sub-teams, and coordinators only where the team shows them. They never see members' email addresses.
 - **Teams-12.** Only a department can have a public page.
 - **Teams-22.** Only someone who manages the team sees, adds or deletes the images uploaded for its page. Anyone with an image's link can open the image itself, whoever may see the page.
@@ -107,7 +110,8 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
   - Coordinators: hold the coordinator role on an active department and signed what it requires.
   - Barrio Leads: lead an active camp.
 - When an Admin deactivates a team, every membership ends with an audit entry, the roles on it are emptied and its Google Group empties. A team with active sub-teams can't be deactivated.
-- When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles, and an audit entry says who did it.
+- When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles.
+- When a team is made inactive in its settings, an audit entry says who did it.
 - When a team gets a group address that something else in Humans already uses, it is saved with a warning, and Google stops syncing that group until one user is left. Another team's address is refused.
 - When accounts merge, memberships, requests and early-entry grants move to the surviving account. If both have a request pending for the same team, the archived account's is dropped.
 
