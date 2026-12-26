@@ -306,7 +306,7 @@
     <value>Voor de doelgroep "Ingelogd sinds" is een peildatum vereist.</value>
   </data>
   <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve">
-    <value>Graag invullen: {0}</value>
+    <value>Enquête om in te vullen: {0}</value>
     <comment>{0} = survey title</comment>
   </data>
   <data name="Surveys_Email_SurveyInvitation_Body" xml:space="preserve">
@@ -334,7 +334,7 @@
 &lt;p&gt;Bedankt,&lt;br/&gt;Het Nobodies Collective&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = personal-link notice HTML</comment>
   </data>
-  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Deze link is persoonlijk — stuur hem alsjeblieft niet door.</value></data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Deze link is persoonlijk. Stuur hem niet door.</value></data>
   <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Wil je deze enquête met anderen delen? Stuur ze dan deze link: &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Iedereen naar wie deze enquête wordt verstuurd (gekozen bij het versturen)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Enquête aangemaakt.</value></data>
@@ -353,7 +353,7 @@
   <data name="Surveys_PreviewPageNotice" xml:space="preserve"><value>Antwoorden en activiteit worden niet opgeslagen. Voorwaardelijke vragen worden getoond zodat je ze kunt bekijken.</value></data>
   <data name="Surveys_PreviewThankYouNotice" xml:space="preserve"><value>Er is geen antwoord ingediend.</value></data>
   <data name="Surveys_EmailPreviewTitle" xml:space="preserve"><value>Voorbeeld van enquêtemail</value></data>
-  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Dit is de uitnodiging die naar de momenteel ingelogde gebruiker zou worden verstuurd.</value></data>
+  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Dit is de uitnodiging zoals jij die zou ontvangen.</value></data>
   <data name="Surveys_EmailPreviewTo" xml:space="preserve"><value>Aan:</value></data>
   <data name="Surveys_EmailPreviewSubject" xml:space="preserve"><value>Onderwerp:</value></data>
   <data name="Surveys_EmailPreviewFrameTitle" xml:space="preserve"><value>Voorbeeld van uitnodigingsmail voor enquête</value></data>

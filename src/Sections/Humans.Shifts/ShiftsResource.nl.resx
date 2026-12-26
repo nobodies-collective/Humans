@@ -314,7 +314,7 @@
     <value>Je doet mee — tik om je af te melden</value>
   </data>
   <data name="Shifts_BrowsingClosed" xml:space="preserve">
-    <value>Je kunt de diensten nog niet bekijken. Kom later terug!</value>
+    <value>Je kunt de diensten nog niet bekijken. Kom later terug.</value>
   </data>
   <data name="Shifts_NoActiveEvent" xml:space="preserve">
     <value>Er is geen actief evenement ingesteld. Een beheerder moet eerst de evenementinstellingen configureren.</value>
@@ -508,7 +508,7 @@
     <value>eerste opbouwdag: {0}</value>
   </data>
   <data name="Shifts_ShiftDash_Countdown_Today" xml:space="preserve">
-    <value>Aankomst op het terrein — vandaag!</value>
+    <value>Aankomst op het terrein — vandaag</value>
   </data>
   <data name="Shifts_ShiftDash_Countdown_InProgress" xml:space="preserve">
     <value>Evenement bezig — dag {0} sinds de start van de opbouw</value>
@@ -1264,11 +1264,11 @@
   <data name="Shifts_Search_Category" xml:space="preserve"><value>Diensten</value></data>
   <data name="Shifts_NameRequiredBeforeShifts" xml:space="preserve"><value>Voeg eerst je naam toe — die hebben we nodig voordat je je kunt aanmelden voor diensten.</value></data>
   <data name="Shifts_Permission_Manage_Title" xml:space="preserve"><value>Diensten beheren</value></data>
-  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Roosters en diensten van het team aanmaken en bewerken, de vrijwilligers mailen, en aanmeldingen goedkeuren, weigeren en vrijwilligers indelen.</value></data>
+  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Roosters en diensten van het team aanmaken en bewerken, de aangemelde humans mailen, en aanmeldingen goedkeuren, weigeren en vrijwilligers indelen.</value></data>
   <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Bezetting vinden voor {0}</value></data>
   <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Teamcoördinatoren</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Je diensten voor {0} staan klaar om te bekijken</value></data>
-  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Je roosters zijn gekopieerd van het vorige evenement en zijn verborgen voor vrijwilligers. Pas ze aan en gebruik dan de oogknop om elk rooster aan vrijwilligers te tonen.</value></data>
+  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Je roosters zijn gekopieerd van het vorige evenement en zijn verborgen voor andere humans. Pas ze aan en gebruik dan de oogknop om elk rooster aan hen te tonen.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Diensten bekijken →</value></data>
   <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Wekelijks dienstenoverzicht: {0}</value></data>
   <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Nieuwe aanmeldingen: {0}</value></data>
