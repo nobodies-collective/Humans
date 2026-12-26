@@ -199,7 +199,7 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ProvisionEmail(string slug, Guid userId, string emailPrefix)
     {
-        var (teamError, actorId, team) = await ResolveTeamManagementAsync(slug);
+        var (teamError, _, team) = await ResolveTeamManagementAsync(slug);
         if (teamError is not null)
         {
             return teamError;

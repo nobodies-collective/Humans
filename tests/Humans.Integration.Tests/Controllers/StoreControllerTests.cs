@@ -155,7 +155,6 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     {
         var eventId = await Factory.SeedActiveEventAsync();
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
         var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
 
         if (await storeDb.Products.AnyAsync(p => p.EventSettingsId == eventId && p.Name == name))

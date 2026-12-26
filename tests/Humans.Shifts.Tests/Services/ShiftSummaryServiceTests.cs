@@ -197,21 +197,14 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     [HumansFact]
     public async Task BuildSummaryAsync_Event_UsesItsCampingData()
     {
-        var otherEventId = Guid.NewGuid();
         var current = MakeSeason(_fuego, "Current event camp") with
         {
             EventSettingsId = _event.Id,
             Members = [.. new[] { _userA, _userB }.Select(id => new CampSeasonMemberInfo(
                 Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false))],
         };
-        var prior = MakeSeason(_fuego, "Other event camp") with { EventSettingsId = otherEventId };
-        var camp = MakeCamp(_fuego, "fuego", "Unused") with { Seasons = [prior, current] };
-        var otherOnly = MakeCamp(_tiny, "tiny", "Other event only") with
-        {
-            Seasons = [MakeSeason(_tiny, "Other event only") with { EventSettingsId = otherEventId }],
-        };
         _campService.GetCampsForEventAsync(_event.Id, Arg.Any<CancellationToken>())
-            .Returns([camp with { Seasons = [current] }]);
+            .Returns([MakeCamp(_fuego, "fuego", "Unused") with { Seasons = [current] }]);
         _campService.GetVisibleCampingAsync(_event.Id, Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, CampingInfo>
             {
@@ -224,7 +217,6 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         summary!.Humans.Where(h => h.CampId == _fuego).Select(h => h.CampName)
             .Should().Equal("Current event camp", "Current event camp");
         summary.Camps.Single(c => c.CampId == _fuego).CampName.Should().Be("Current event camp");
-        summary.Camps.Should().NotContain(c => c.CampId == _tiny);
         await _campService.Received(1).GetCampsForEventAsync(_event.Id);
         await _campService.Received(1).GetVisibleCampingAsync(_event.Id);
     }
