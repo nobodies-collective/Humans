@@ -49,7 +49,7 @@ public sealed class LocalizationCoverageSweep(
         // The pretended services are all it may call.
         var network = HttpClient.DefaultProxy;
         HttpClient.DefaultProxy = new NoNetwork();
-        var files = DemoFiles.For($"throwaway-{Guid.NewGuid():N}", fresh: true);
+        var files = DemoFiles.Throwaway();
         try
         {
             // Told in the app's own words: scenes look for buttons and read mails.

@@ -202,9 +202,9 @@ internal static class Bookkeeper
     {
         var sold = moved.Where(m => m.Type is not ("payout" or "payout_failure" or "stripe_fee" or "reserve_transaction") && m.Category is not "payout_minimum_balance_hold")
             .Sum(m => m.Amount) / 100m;
-        // Two digits swapped, and nobody has noticed yet.
-        if (till.Account == 44100002 && day == world.Gate.PlusDays(-90) && sold != 0)
-            sold -= 18m;
+        // Two seats for 76 euros, entered as 67, and nobody has noticed yet.
+        if (till.Account == 44100002 && day == world.Gate.PlusDays(-80))
+            sold -= 9m;
         if (sold == 0)
             return;
 

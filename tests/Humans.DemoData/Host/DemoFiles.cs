@@ -24,7 +24,10 @@ internal sealed class DemoFiles : IHostEnvironment
 
     public IFileProvider WebRoot { get; }
 
-    /// <summary>The files of the demo database called <paramref name="name"/>.</summary>
+    /// <summary>In the system's own folder for this, because a program that is killed (always, on Windows) can't clean up.</summary>
+    public static DemoFiles Throwaway() => new(Path.Combine(Path.GetTempPath(), $"Humans.DemoData-{Guid.NewGuid():N}"));
+
+    /// <summary>The files of the kept demo called <paramref name="name"/>.</summary>
     public static DemoFiles For(string name, bool fresh)
     {
         var root = RootOf(name);

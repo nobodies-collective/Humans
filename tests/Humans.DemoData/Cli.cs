@@ -35,9 +35,9 @@ internal static class Cli
         // The host factory looks for its manifest in the current folder.
         Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 
-        var name = options.Throwaway ? $"throwaway-{Guid.NewGuid():N}" : string.Join('-', new[] { Checkout.Id, options.Start.Name, options.Name }.OfType<string>());
-        using var open = options.Throwaway ? null : DemoFiles.TryOpen(name);
-        if (open is null && !options.Throwaway)
+        var kept = options.Throwaway ? null : string.Join('-', new[] { Checkout.Id, options.Start.Name, options.Name }.OfType<string>());
+        using var open = kept is null ? null : DemoFiles.TryOpen(kept);
+        if (open is null && kept is not null)
         {
             await Console.Error.WriteLineAsync($"\"{options.Start.Name}\" of this checkout is already open. Close it first, or add --throwaway.");
             return 1;
@@ -51,10 +51,10 @@ internal static class Cli
         }
 
         await Console.Out.WriteLineAsync($"Starting \"{options.Start.Name}\": {options.Start.Shows}.");
-        await using var database = await DemoDatabase.StartAsync(options.Throwaway ? null : $"humans-demo-{name}");
+        await using var database = await DemoDatabase.StartAsync(kept is null ? null : $"humans-demo-{kept}");
 
         var fill = options.Fresh || !await database.IsFilledAsync();
-        var files = DemoFiles.For(name, fresh: fill);
+        var files = kept is null ? DemoFiles.Throwaway() : DemoFiles.For(kept, fresh: fill);
         // Never filled again unasked: people may have added things of their own.
         if (options.Pages is not null && !fill && await Cast.FindAsync(files) is null)
         {
@@ -88,7 +88,7 @@ internal static class Cli
         }
         finally
         {
-            if (options.Throwaway)
+            if (kept is null)
                 files.Delete();
         }
 
