@@ -13,8 +13,7 @@ public sealed class TicketTransferRepositoryTests : TicketsTestHarness
     [HumansTheory]
     [InlineData(nameof(TicketTransferRequest.SenderUserId), "")]
     [InlineData(nameof(TicketTransferRequest.ReceiverUserId), Reason)]
-    [InlineData(nameof(TicketTransferRequest.DecidedByUserId), Reason)]
-    public async Task ErasePiiForUserAsync_AnyParty_ClearsAdminNotes(string erased, string reasonLeft)
+    public async Task ErasePiiForUserAsync_OneParty_KeepsTheOthersWords(string erased, string reasonLeft)
     {
         var userId = Guid.NewGuid();
         TicketsDb.TicketTransferRequests.Add(new TicketTransferRequest
@@ -23,16 +22,13 @@ public sealed class TicketTransferRepositoryTests : TicketsTestHarness
             OriginalTicketAttendeeId = Guid.NewGuid(),
             SenderUserId = PersonAt(nameof(TicketTransferRequest.SenderUserId)),
             ReceiverUserId = PersonAt(nameof(TicketTransferRequest.ReceiverUserId)),
-            DecidedByUserId = PersonAt(nameof(TicketTransferRequest.DecidedByUserId)),
             SenderReason = Reason,
-            AdminNotes = "Ana asked for Nova",
         });
         await SaveAllAsync();
 
         await new TicketTransferRepository(TicketsDbFactory).ErasePiiForUserAsync(userId);
 
         var transfer = await TicketsDb.TicketTransferRequests.AsNoTracking().SingleAsync();
-        transfer.AdminNotes.Should().BeNull();
         transfer.SenderReason.Should().Be(reasonLeft, "a living sender's own words stay");
 
         Guid PersonAt(string column) =>

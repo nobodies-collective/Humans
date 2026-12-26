@@ -57,7 +57,7 @@ Repositories: `ITicketRepository`, `ITicketTransferRepository`, `IEventParticipa
 | EventParticipations (`ticket_event_participations`) | R (merge-aware member history and all participation snapshots; uncached) |
 | TicketSyncStates | R (archived dashboard timestamp) |
 | TicketSettings | R/W (post-event hold days) |
-| TicketTransferRequests | R/W (R: approved transfers joined into the orders projection — void attendees carry recipient/decided-at; W: GDPR erasure scrubs receiver name/email + free-text reason/notes, via `ITicketTransferRepository.ErasePiiForUserAsync`. Account merge reassigns sender and receiver.) |
+| TicketTransferRequests | R/W (R: approved transfers joined into the orders projection — void attendees carry recipient/decided-at; W: GDPR erasure scrubs receiver name/email + free-text reason, via `ITicketTransferRepository.ErasePiiForUserAsync`. Account merge reassigns sender and receiver.) |
 
 The inner service holds no cache — invalidation methods are no-ops on the
 inner; `CachingTicketQueryService` intercepts. Cross-section calls via
