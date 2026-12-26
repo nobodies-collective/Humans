@@ -17,7 +17,7 @@ As a Board member, I open the voting dashboard, compare pending applications and
 
 ### US-18.2: Record my position
 
-As a Board member, I cast or change my vote and optional note before finalization so colleagues can consider my position.
+As a Board member, I cast or change my vote before finalization so colleagues can consider my position.
 
 ### US-18.3: Record the collective decision
 
@@ -29,5 +29,5 @@ As a Board member, I inspect the motivation, tier-specific answers, profile, tea
 
 ## Detailed rules
 
-- A vote is Yay, Maybe, No or Abstain, with an optional note of up to 4,000 characters.
+- A vote is Yay, Maybe, No or Abstain, without a note: it would be text about the applicant.
 - The votes inform the Admin who records the decision. Humans does not count them towards an outcome.

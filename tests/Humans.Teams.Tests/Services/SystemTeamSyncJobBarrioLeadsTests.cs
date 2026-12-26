@@ -96,7 +96,6 @@ public class SystemTeamSyncJobBarrioLeadsTests
             ProfilePictureFileKey: null,
             CreatedAt: _clock.GetCurrentInstant(),
             UpdatedAt: _clock.GetCurrentInstant(),
-            AdminNotes: null,
             ContributionInterests: null,
             BoardNotes: null,
             NoPriorBurnExperience: false,

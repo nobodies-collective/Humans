@@ -98,7 +98,7 @@ What a human tells us about themselves. The names are on `User`.
 | ProfilePictureStorageKey | string? (300) | The file under `uploads/profile-pictures/` |
 | ContributionInterests | string? | Shown on the profile |
 | BoardNotes | string? | Written by the member for the Board |
-| AdminNotes | string? (4000) | Never shown to the member on their profile |
+| AdminNotes | string? (4000) | Not used |
 | NoPriorBurnExperience | bool | Makes an empty volunteer history acceptable |
 | CreatedAt, UpdatedAt | Instant | |
 
@@ -171,7 +171,7 @@ Old merge requests, from when an admin had to approve a merge. Nothing creates n
 | Status | AccountMergeRequestStatus | Stored as string (50): `Pending`, `Accepted`, `Rejected` |
 | CreatedAt, ResolvedAt | Instant, Instant? | |
 | ResolvedByUserId | Guid? | FK → User (SetNull) |
-| AdminNotes | string? (4000) | |
+| AdminNotes | string? (4000) | Not used |
 
 **Indexes:** `Status`, `TargetUserId`, `SourceUserId`.
 

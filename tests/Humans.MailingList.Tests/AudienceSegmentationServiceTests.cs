@@ -53,6 +53,6 @@ public class AudienceSegmentationServiceTests
         Bio: null, Pronouns: null, BirthdayDay: null, BirthdayMonth: null, EmergencyContactName: null,
         EmergencyContactPhone: null, EmergencyContactRelationship: null, HasCustomPicture: false,
         ProfilePictureContentType: null, ProfilePictureFileKey: null, CreatedAt: default, UpdatedAt: default,
-        AdminNotes: null, ContributionInterests: null, BoardNotes: null, NoPriorBurnExperience: false,
+        ContributionInterests: null, BoardNotes: null, NoPriorBurnExperience: false,
         ContactFields: [], Languages: [], VolunteerHistory: []);
 }

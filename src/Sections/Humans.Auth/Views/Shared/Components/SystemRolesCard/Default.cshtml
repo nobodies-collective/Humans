@@ -28,10 +28,6 @@
                             {
                                 <text> @Localizer["Auth_Roles_To"] @role.Assignment.ValidTo.Value.ToDate()</text>
                             }
-                            @if (!string.IsNullOrEmpty(role.Assignment.Notes))
-                            {
-                                <text> &mdash; @role.Assignment.Notes</text>
-                            }
                         </small>
                     </div>
                     @* Board seats end on /Governance/Board. *@

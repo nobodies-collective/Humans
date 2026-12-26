@@ -34,7 +34,7 @@ public class TierApplicationTests(HumansTestDatabase database) : GovernanceTestB
         var board = await SignInAsync(DevPersona.Board);
         var admin = await SignInAsync(DevPersona.Admin);
         var applicationId = await ApplyAsync(member, MembershipTier.Colaborador);
-        await VoteOnApplicationAsync(board.Client, applicationId, "Between us, a close call.");
+        await VoteOnApplicationAsync(board.Client, applicationId);
         (await ReadAsync(db => db.BoardVotes.CountAsync())).Should().Be(1);
 
         await ApproveAsync(admin.Client, applicationId);

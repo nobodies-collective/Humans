@@ -261,7 +261,6 @@ internal sealed class UserService(
         kept.ContributionInterests = Blank(kept.ContributionInterests) ? archived.ContributionInterests : kept.ContributionInterests;
         kept.MedicalConditions = Blank(kept.MedicalConditions) ? archived.MedicalConditions : kept.MedicalConditions;
         kept.DateOfBirth ??= archived.DateOfBirth;
-        kept.AdminNotes = BothNotes(kept.AdminNotes, archived.AdminNotes);
         kept.BoardNotes = BothNotes(kept.BoardNotes, archived.BoardNotes);
 
         // A place is one unit: never a city from one account on the other's coordinates.

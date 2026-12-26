@@ -46,7 +46,7 @@ There is no history table: an application's history is built from this row.
 | ApplicationId | Guid | FK → Application, cascade |
 | BoardMemberUserId | Guid | Unique with `ApplicationId` |
 | Vote | VoteChoice | |
-| Note | string(4000)? | |
+| Note | string(4000)? | Not used |
 | VotedAt, UpdatedAt | Instant, Instant? | |
 
 ## MembershipTierRecord

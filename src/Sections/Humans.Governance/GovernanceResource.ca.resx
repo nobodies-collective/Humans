@@ -269,9 +269,6 @@
   <data name="Governance_BoardVoting_Vote" xml:space="preserve">
     <value>Vot</value>
   </data>
-  <data name="Governance_BoardVoting_Note" xml:space="preserve">
-    <value>Nota</value>
-  </data>
   <data name="Governance_BoardVoting_Date" xml:space="preserve">
     <value>Data</value>
   </data>
@@ -683,7 +680,6 @@
   <data name="Governance_Notification_TermRenewalReminder" xml:space="preserve"><value>El teu període com a {0} venç el {1}</value></data>
   <data name="Governance_Notification_TermRenewalReminderBody" xml:space="preserve"><value>Presenta una sol·licitud de renovació per mantenir la teva categoria de membresia.</value></data>
   <data name="Governance_Notification_Renew" xml:space="preserve"><value>Renova →</value></data>
-  <data name="Governance_BoardVoting_NoteTooLong" xml:space="preserve"><value>La nota ha de tenir com a màxim 4000 caràcters. El teu vot no s’ha modificat.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteTooLong" xml:space="preserve"><value>La nota de la decisió ha de tenir com a màxim 4000 caràcters. La sol·licitud no s’ha finalitzat.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteRequired" xml:space="preserve"><value>Per rebutjar una sol·licitud cal una nota de la decisió. La sol·licitud no s’ha finalitzat.</value></data>
   <data name="Governance_BoardMembers" xml:space="preserve"><value>Membres de la Junta</value></data>
@@ -982,9 +978,6 @@
   </data>
   <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
     <value>Motivació de la sol·licitud</value>
-  </data>
-  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
-    <value>Notes opcionals...</value>
   </data>
   <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>La votació és oberta</value></data>
   <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Vota ara</value></data>

@@ -269,9 +269,6 @@
   <data name="Governance_BoardVoting_Vote" xml:space="preserve">
     <value>Vote</value>
   </data>
-  <data name="Governance_BoardVoting_Note" xml:space="preserve">
-    <value>Note</value>
-  </data>
   <data name="Governance_BoardVoting_Date" xml:space="preserve">
     <value>Date</value>
   </data>
@@ -683,7 +680,6 @@
   <data name="Governance_Notification_TermRenewalReminder" xml:space="preserve"><value>Votre mandat de {0} prend fin le {1}</value></data>
   <data name="Governance_Notification_TermRenewalReminderBody" xml:space="preserve"><value>Déposez une demande de renouvellement pour conserver votre catégorie d’adhésion.</value></data>
   <data name="Governance_Notification_Renew" xml:space="preserve"><value>Renouveler →</value></data>
-  <data name="Governance_BoardVoting_NoteTooLong" xml:space="preserve"><value>La note ne doit pas dépasser 4000 caractères. Votre vote n’a pas été modifié.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteTooLong" xml:space="preserve"><value>La note de décision ne doit pas dépasser 4000 caractères. La demande n’a pas été finalisée.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteRequired" xml:space="preserve"><value>Une note de décision est requise pour rejeter une demande. La demande n’a pas été finalisée.</value></data>
   <data name="Governance_BoardMembers" xml:space="preserve"><value>Membres du Bureau</value></data>
@@ -982,9 +978,6 @@
   </data>
   <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
     <value>Motivation de la candidature</value>
-  </data>
-  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
-    <value>Notes facultatives...</value>
   </data>
   <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>Le vote est ouvert</value></data>
   <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Voter maintenant</value></data>

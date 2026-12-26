@@ -82,7 +82,7 @@ internal sealed class AccountMergeService(
                 targetId: survivorUserId, targetType: AuditSubjectTypes.User);
 
             // 5. Best-effort: the tombstone already makes leftover requests self-reconcilable.
-            await CloseRequestsForPairAsync(survivorUserId, archivedUserId, actorUserId, now, notes, ct);
+            await CloseRequestsForPairAsync(survivorUserId, archivedUserId, actorUserId, now, ct);
             return new();
         }
         catch (Exception failure)
@@ -124,7 +124,7 @@ internal sealed class AccountMergeService(
     // Filters GetPendingAsync in memory rather than adding a pair-scoped query; the set is tiny.
     private async Task CloseRequestsForPairAsync(
         Guid survivorUserId, Guid archivedUserId, Guid adminUserId,
-        Instant now, string? notes, CancellationToken ct)
+        Instant now, CancellationToken ct)
     {
         var pending = await mergeRepository.GetPendingAsync(ct);
         var pair = new HashSet<Guid> { survivorUserId, archivedUserId };
@@ -133,7 +133,6 @@ internal sealed class AccountMergeService(
             req.Status = AccountMergeRequestStatus.Accepted;
             req.ResolvedAt = now;
             req.ResolvedByUserId = adminUserId;
-            req.AdminNotes = notes ?? "Resolved by merge.";
             await mergeRepository.UpdateAsync(req, ct);
         }
     }

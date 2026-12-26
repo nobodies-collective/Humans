@@ -482,23 +482,16 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     }
 
     [HumansFact]
-    public async Task SetSuspensionAsync_True_SetsSuspendedStateWithoutTouchingAdminNotes()
+    public async Task SetSuspensionAsync_True_SetsSuspendedState()
     {
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId);
-        var seeded = await Db.Profiles.FirstAsync(p => p.UserId == userId);
-        seeded.AdminNotes = "Prefers email contact";
-        await Db.SaveChangesAsync();
-        Db.ChangeTracker.Clear();
 
         var result = await _service.SetSuspensionAsync(userId, suspended: true);
 
         result.Success.Should().BeTrue();
-        var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.UserId == userId);
         var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);
         user.State.Should().Be(UserState.Suspended);
-        // The reason goes to the audit log and the notification, never onto the profile row.
-        profile.AdminNotes.Should().Be("Prefers email contact");
     }
 
     [HumansFact]
@@ -978,12 +971,12 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var source = await Db.Profiles.SingleAsync(p => p.Id == sourceProfileId);
         (source.Bio, source.Pronouns, source.MedicalConditions) = ("Archived bio", "they", "Archived medical");
         (source.City, source.CountryCode) = ("Madrid", "ES");
-        (source.AdminNotes, source.BoardNotes) = ("Archived admin note", "Archived board note");
+        source.BoardNotes = "Archived board note";
         source.ProfilePictureContentType = "image/png";
         var pictureKey = $"uploads/profile-pictures/{sourceProfileId}-old.png";
         source.ProfilePictureStorageKey = pictureKey;
         var target = await Db.Profiles.SingleAsync(p => p.Id == targetProfileId);
-        (target.Bio, target.City, target.CountryCode, target.AdminNotes) = ("Kept bio", "Berlin", "DE", "Kept admin note");
+        (target.Bio, target.City, target.CountryCode, target.BoardNotes) = ("Kept bio", "Berlin", "DE", "Kept board note");
         await Db.SaveChangesAsync();
 
         await _service.ReassignAsync(sourceUserId, targetUserId, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
@@ -992,8 +985,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         // What the kept profile has wins; a place is never mixed from both.
         (kept.Bio, kept.City, kept.CountryCode).Should().Be(("Kept bio", "Berlin", "DE"));
         (kept.Pronouns, kept.MedicalConditions).Should().Be(("they", "Archived medical"));
-        kept.AdminNotes.Should().Contain("Kept admin note").And.Contain("Archived admin note");
-        kept.BoardNotes.Should().Be("Archived board note");
+        kept.BoardNotes.Should().Contain("Kept board note").And.Contain("Archived board note");
         // The picture file is still in use, by the kept profile.
         (kept.ProfilePictureContentType, kept.ProfilePictureStorageKey).Should().Be(("image/png", pictureKey));
         await _fileStorage.DidNotReceive().DeleteAsync(pictureKey, Arg.Any<CancellationToken>());

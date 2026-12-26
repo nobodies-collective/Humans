@@ -211,8 +211,7 @@ internal sealed class DevPersonaSeeder(
 
     private async Task EnsureSeededRoleAsync(Guid userId, string roleName, Guid assignerId)
     {
-        var result = await systemRoleService.AssignRoleAsync(
-            userId, roleName, assignerId, "Dev persona — auto-seeded");
+        var result = await systemRoleService.AssignRoleAsync(userId, roleName, assignerId);
 
         if (!result.Success && !string.Equals(result.ErrorKey, "RoleAlreadyActive", StringComparison.Ordinal))
         {

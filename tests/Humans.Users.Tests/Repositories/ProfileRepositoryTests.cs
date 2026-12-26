@@ -238,13 +238,10 @@ public sealed class UserRepositoryProfileTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SetSuspensionAsync_Suspend_KeepsAdminNotes()
+    public async Task SetSuspensionAsync_Suspend_LeavesProfileUntouched()
     {
-        // AdminNotes is a general-purpose field admins own. The suspension reason lives in the
-        // audit log and the notification, so suspending must not overwrite what is there.
         var user = await SeedUserAsync(UserState.Active);
         var profile = NewProfile(user.Id);
-        profile.AdminNotes = "Prefers email contact";
         _dbContext.Profiles.Add(profile);
         await _dbContext.SaveChangesAsync();
         _dbContext.ChangeTracker.Clear();
@@ -260,7 +257,6 @@ public sealed class UserRepositoryProfileTests : IDisposable
             .AsNoTracking()
             .FirstAsync(p => p.UserId == user.Id);
         persistedUser.State.Should().Be(UserState.AdminSuspended);
-        persistedProfile.AdminNotes.Should().Be("Prefers email contact");
         persistedProfile.UpdatedAt.Should().Be(profileUpdatedAt);
     }
 

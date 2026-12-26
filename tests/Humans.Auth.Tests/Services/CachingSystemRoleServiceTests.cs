@@ -30,13 +30,13 @@ public sealed class CachingSystemRoleServiceTests
         var (service, inner) = BuildService(source, new FakeClock(now));
         await service.GetActiveForUserAsync(userId);
         Exception failure = cancelled ? new OperationCanceledException() : new IOException("Write acknowledgement failed");
-        inner.AssignRoleAsync(userId, "Board", Arg.Any<Guid>(), null).Returns(_ =>
+        inner.AssignRoleAsync(userId, "Board", Arg.Any<Guid>()).Returns(_ =>
         {
             source.Add(row);
             return Task.FromException<SystemRoleResult>(failure);
         });
 
-        var caught = await Xunit.Record.ExceptionAsync(() => service.AssignRoleAsync(userId, "Board", Guid.NewGuid(), null));
+        var caught = await Xunit.Record.ExceptionAsync(() => service.AssignRoleAsync(userId, "Board", Guid.NewGuid()));
         caught.Should().BeSameAs(failure);
 
         service.IsWarmedUp.Should().BeFalse();
@@ -54,9 +54,9 @@ public sealed class CachingSystemRoleServiceTests
         var row = ActiveFor(userId, "Board", now);
         var (service, inner) = BuildService([row], new FakeClock(now));
         await service.GetActiveForUserAsync(userId);
-        inner.AssignRoleAsync(userId, "Board", Arg.Any<Guid>(), null).Returns(new SystemRoleResult(false, "RoleAlreadyActive"));
+        inner.AssignRoleAsync(userId, "Board", Arg.Any<Guid>()).Returns(new SystemRoleResult(false, "RoleAlreadyActive"));
 
-        await service.AssignRoleAsync(userId, "Board", Guid.NewGuid(), null);
+        await service.AssignRoleAsync(userId, "Board", Guid.NewGuid());
 
         service.IsWarmedUp.Should().BeTrue();
         service.BulkInvalidations.Should().Be(0);
@@ -295,7 +295,6 @@ public sealed class CachingSystemRoleServiceTests
             RoleName: role,
             ValidFrom: validFrom,
             ValidTo: validTo,
-            Notes: null,
             CreatedByUserId: Guid.Empty);
 
     private static SystemRoleSummarySnapshot Active(string role, Instant now) =>

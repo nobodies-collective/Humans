@@ -68,7 +68,6 @@ internal sealed record GateDecisionInput(
     bool ChildWithAdult,
     string? LaneId,
     Instant? ClientScanAt,
-    string? Note,
     bool OverrideEarly = false,
     string? SupervisorPin = null);
 

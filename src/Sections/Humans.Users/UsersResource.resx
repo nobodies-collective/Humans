@@ -288,7 +288,6 @@
   <!-- ======================== -->
   <data name="Users_AdminHuman_Information" xml:space="preserve"><value>Member Information</value></data>
   <data name="Users_AdminHuman_UserId" xml:space="preserve"><value>User ID</value></data>
-  <data name="Users_AdminHuman_AdminNotes" xml:space="preserve"><value>Board Notes</value></data>
   <data name="Users_AdminHuman_AdminNotesGdprHint" xml:space="preserve"><value>This member can request to see these notes under GDPR.</value></data>
   <data name="Users_AdminHuman_Applications" xml:space="preserve"><value>Applications</value></data>
   <data name="Users_AdminHuman_AuditHistory" xml:space="preserve"><value>Audit History</value></data>

@@ -35,9 +35,6 @@ internal sealed class SystemRoleService(
     // Audit subject of a role's permission keys; a role has no id, so the subject id is Guid.Empty.
     internal const string RolePermissionSubject = "SystemRole";
 
-    // auth_role_assignments.Notes is varchar(2000).
-    internal const int MaxNotesLength = 2000;
-
     private static readonly ResourceManager NoticeResources = new(typeof(AuthResource));
 
     public async Task<(IReadOnlyList<SystemRoleSummarySnapshot> Items, int TotalCount)> GetFilteredAsync(
@@ -90,24 +87,16 @@ internal sealed class SystemRoleService(
             assignment.RoleName,
             assignment.ValidFrom,
             assignment.ValidTo,
-            assignment.Notes,
             assignment.CreatedByUserId);
         })];
     }
 
     public async Task<SystemRoleResult> AssignRoleAsync(
-        Guid userId, string roleName, Guid assignerId,
-        string? notes,
-        CancellationToken ct = default)
+        Guid userId, string roleName, Guid assignerId, CancellationToken ct = default)
     {
         if (!catalog.Contains(roleName))
         {
             return new SystemRoleResult(false, "UnknownRole");
-        }
-
-        if (notes?.Length > MaxNotesLength)
-        {
-            return new SystemRoleResult(false, "NotesTooLong");
         }
 
         var assignee = await userService.GetRawUserInfoAsync(userId, ct);
@@ -132,7 +121,6 @@ internal sealed class SystemRoleService(
             UserId = userId,
             RoleName = roleName,
             ValidFrom = now,
-            Notes = notes,
             CreatedAt = now,
             CreatedByUserId = assignerId,
         };
@@ -151,9 +139,7 @@ internal sealed class SystemRoleService(
     }
 
     public async Task<SystemRoleResult> RevokeRoleAsync(
-        Guid assignmentId, Guid revokerId,
-        string? notes,
-        CancellationToken ct = default)
+        Guid assignmentId, Guid revokerId, CancellationToken ct = default)
     {
         var systemRole = await repository.FindForMutationAsync(assignmentId, ct);
 
@@ -169,16 +155,7 @@ internal sealed class SystemRoleService(
             return new SystemRoleResult(false, "RoleNotActive");
         }
 
-        var endedNotes = string.IsNullOrWhiteSpace(notes) ? systemRole.Notes
-            : string.IsNullOrEmpty(systemRole.Notes) ? $"Revoked: {notes}"
-            : $"{systemRole.Notes} | Revoked: {notes}";
-        if (endedNotes?.Length > MaxNotesLength)
-        {
-            return new SystemRoleResult(false, "NotesTooLong");
-        }
-
         systemRole.ValidTo = now;
-        systemRole.Notes = endedNotes;
 
         await repository.UpdateAsync(systemRole, ct);
         rowCache.Clear();
