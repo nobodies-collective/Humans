@@ -39,6 +39,9 @@ internal abstract class PretendVendor<TBooks> : IPretendVendor
 
     public string? NotUnderstood { get; private set; }
 
+    /// <summary>Happens once, while the app waits for its next answer.</summary>
+    public Func<Task>? Meanwhile { get; set; }
+
     protected string Name { get; }
 
     public HttpMessageHandler NewLine() => new Line(this);
@@ -69,6 +72,12 @@ internal abstract class PretendVendor<TBooks> : IPretendVendor
         var url = request.RequestUri!;
         var call = new VendorCall(request.Method.Method, [.. url.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString)],
             QueryHelpers.ParseQuery(url.Query), body, request);
+        if (Meanwhile is { } meanwhile)
+        {
+            Meanwhile = null;
+            await meanwhile();
+        }
+
         try
         {
             var answer = await InTurnAsync(books => AnswerAsync(books, call), writes: request.Method != HttpMethod.Get)

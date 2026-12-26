@@ -5,6 +5,7 @@ using Humans.DemoData.Telling;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
+using Humans.Holded.Contracts;
 using Humans.Pleo.Services;
 using Humans.Stripe.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,6 +54,7 @@ internal static class FinanceScenes
         .. BookDays[..^1].Where(day => day > CardSpending.TopUps[0].Day).Select(day =>
             new Scene(day + 1, "Card payments go into the books", BookCardsAsync) { Time = new LocalTime(16, 0) }),
         new(-298, "The treasurer sorts the Pleo categories", SortCategoriesAsync),
+        new(-119, "The treasurer rebuilds the copy of the books while the nightly one starts", RebuildLateAsync) { Time = new LocalTime(2, 59) },
         new(-74, "Holded doesn't answer about a card payment", LoseAnswerAsync) { Time = new LocalTime(16, 0) },
 
         new(-96, "The treasurer writes down what is left to do", AddTodosAsync),
@@ -119,6 +121,13 @@ internal static class FinanceScenes
         foreach (var kind in new[] { PleoRunKind.Book, PleoRunKind.Receipts, PleoRunKind.Corrections })
             await cards.RunAsync(kind, limit: null, world.Cast[NamedPeople.Treasurer].Id, CancellationToken.None);
     });
+
+    /// <summary>One copies the books at a time, so the nightly one gives way.</summary>
+    private static Task RebuildLateAsync(World world)
+    {
+        world.Outside<PretendHolded>().Meanwhile = () => world.RunJobAsync("holded-sync");
+        return AsTreasurerAsync<IHoldedService>(world, holded => holded.SyncLedgerAsync(full: true));
+    }
 
     /// <summary>It may have landed or not, so the app never sends that one again.</summary>
     private static async Task LoseAnswerAsync(World world)
