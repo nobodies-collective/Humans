@@ -18,8 +18,9 @@ dotnet run --project tests/Humans.DemoData -- --throwaway --pages /tmp/demo/page
 HUMANS_SCREEN_MANIFEST=/tmp/demo/pages.json npx playwright test --config screens.config.ts --project=screens routes.spec.ts
 ```
 
-`free-camping.spec.ts` and `routes.spec.ts` can run again on the same demo. The checks change people's language, camping
-plans, barrio members and settings, so they refuse a demo that keeps its data. Keep the one worker and no retries.
+`free-camping.spec.ts` needs a new demo each time; the others can run again on the same one. The checks change people's
+language, camping plans, barrio members and settings, so they refuse a demo that keeps its data. Keep the one worker and no
+retries.
 
 - **What is opened** comes from the demo's list of pages. A new page about one record needs an example in
   `tests/Humans.DemoData/Pages/PageExamples.cs`; the last check in `routes.spec.ts` fails until it has one. The words the
