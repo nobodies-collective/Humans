@@ -96,7 +96,7 @@
         }
 
         state.timer = setTimeout(function () {
-            var url = searchUrl + '?shiftId=' + encodeURIComponent(shiftId) + '&query=' + encodeURIComponent(query);
+            var url = searchUrl + '?' + new URLSearchParams({ shiftId: shiftId, query: query });
             fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                 .then(function (resp) { return resp.json(); })
                 .then(function (data) {

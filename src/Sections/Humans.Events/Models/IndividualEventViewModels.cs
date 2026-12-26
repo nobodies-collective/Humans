@@ -2,6 +2,7 @@ using Humans.Events.Services.Dtos;
 using Humans.Events.Domain;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using NodaTime;
 
 namespace Humans.Events.Models;
@@ -54,11 +55,13 @@ internal abstract class EventProposalFormViewModel
 
     [Required(ErrorMessage = "Validation_Required")]
     [MaxLength(80, ErrorMessage = "Validation_MaxLength")]
-    public string Title { get; set; } = string.Empty;
+    [AllowNull]
+    public string Title { get; set => field = value ?? string.Empty; } = string.Empty;
 
     [Required(ErrorMessage = "Validation_Required")]
     [MaxLength(450, ErrorMessage = "Validation_MaxLength")]
-    public string Description { get; set; } = string.Empty;
+    [AllowNull]
+    public string Description { get; set => field = value ?? string.Empty; } = string.Empty;
 
     [Required(ErrorMessage = "Validation_Required")]
     [Display(Name = "Category")]
