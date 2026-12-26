@@ -27,7 +27,7 @@
             <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 
             <div class="step-pane active" id="step-0">
-                <div class="chip-grid">
+                <div class="chip-grid" role="group" aria-labelledby="stepTitle">
                     @foreach (var skill in ShiftInfoViewModel.SkillOptions)
                     {
                         var isSelected = Model.SelectedSkills.Contains(skill);
@@ -46,53 +46,59 @@
             </div>
 
             <div class="step-pane" id="step-1">
-                <p class="fw-bold small text-muted mb-2">@Localizer["Shifts_ShiftInfo_WorkTime"]</p>
-                <div class="radio-card-grid">
-                    @foreach (var tp in ShiftInfoViewModel.TimePreferenceOptions)
-                    {
-                        var isSelected = string.Equals(Model.TimePreference, tp, StringComparison.Ordinal);
-                        var emoji = ShiftInfoViewModel.TimePreferenceEmoji.GetValueOrDefault(tp, "");
-                        var preferenceKey = tp.Replace(" ", "", StringComparison.Ordinal);
-                        <label class="radio-card @(isSelected ? "selected" : "")" tabindex="0">
-                            <input type="radio" name="TimePreference" value="@tp" class="d-none"
-                                   @(isSelected ? "checked" : "") />
-                            <div class="rc-emoji">@emoji</div>
-                            <div class="rc-label">@Localizer[$"Shifts_ShiftInfo_Time_{preferenceKey}"]</div>
-                            <div class="rc-desc">@Localizer[$"Shifts_ShiftInfo_Time_{preferenceKey}_Description"]</div>
-                        </label>
-                    }
-                </div>
-
-                <p class="fw-bold small text-muted mb-2 mt-4">@Localizer["Shifts_ShiftInfo_OtherPrefs"]</p>
-                @foreach (var quirk in ShiftInfoViewModel.ToggleQuirkOptions)
-                {
-                    var isChecked = Model.SelectedQuirks.Contains(quirk);
-                    <div class="form-check form-switch mb-2">
-                        <input type="checkbox" name="SelectedQuirks" value="@quirk" class="form-check-input"
-                               id="quirk-@quirk.Replace(" ", "-")" @(isChecked ? "checked" : "") />
-                        <label class="form-check-label" for="quirk-@quirk.Replace(" ", "-")">@Localizer[$"Shifts_ShiftInfo_Quirk_{quirk.Replace(" ", "", StringComparison.Ordinal)}"]</label>
+                <fieldset>
+                    <legend class="fw-bold small text-muted mb-2">@Localizer["Shifts_ShiftInfo_WorkTime"]</legend>
+                    <div class="radio-card-grid">
+                        @foreach (var tp in ShiftInfoViewModel.TimePreferenceOptions)
+                        {
+                            var isSelected = string.Equals(Model.TimePreference, tp, StringComparison.Ordinal);
+                            var emoji = ShiftInfoViewModel.TimePreferenceEmoji.GetValueOrDefault(tp, "");
+                            var preferenceKey = tp.Replace(" ", "", StringComparison.Ordinal);
+                            <label class="radio-card">
+                                <input type="radio" name="TimePreference" value="@tp" class="visually-hidden"
+                                       @(isSelected ? "checked" : "") />
+                                <div class="rc-emoji">@emoji</div>
+                                <div class="rc-label">@Localizer[$"Shifts_ShiftInfo_Time_{preferenceKey}"]</div>
+                                <div class="rc-desc">@Localizer[$"Shifts_ShiftInfo_Time_{preferenceKey}_Description"]</div>
+                            </label>
+                        }
                     </div>
-                }
+                </fieldset>
+
+                <fieldset class="mt-4">
+                    <legend class="fw-bold small text-muted mb-2">@Localizer["Shifts_ShiftInfo_OtherPrefs"]</legend>
+                    @foreach (var quirk in ShiftInfoViewModel.ToggleQuirkOptions)
+                    {
+                        var isChecked = Model.SelectedQuirks.Contains(quirk);
+                        <div class="form-check form-switch mb-2">
+                            <input type="checkbox" name="SelectedQuirks" value="@quirk" class="form-check-input"
+                                   id="quirk-@quirk.Replace(" ", "-")" @(isChecked ? "checked" : "") />
+                            <label class="form-check-label" for="quirk-@quirk.Replace(" ", "-")">@Localizer[$"Shifts_ShiftInfo_Quirk_{quirk.Replace(" ", "", StringComparison.Ordinal)}"]</label>
+                        </div>
+                    }
+                </fieldset>
 
                 @if (Model.AllShiftTags.Count > 0)
                 {
-                    <p class="fw-bold small text-muted mb-1 mt-4">@Localizer["Shifts_EditPreferences"]</p>
-                    <p class="text-muted small mb-2">@Localizer["Shifts_PreferencesHelp"] <i class="fa-solid fa-star text-warning"></i></p>
-                    <div class="d-flex flex-wrap gap-3">
-                        @foreach (var tag in Model.AllShiftTags)
-                        {
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="EditableShiftTagIds" value="@tag.Id" id="shift-tag-@tag.Id.ToString("N")"
-                                       @(Model.EditableShiftTagIds.Contains(tag.Id) ? "checked" : "") />
-                                <label class="form-check-label" for="shift-tag-@tag.Id.ToString("N")">@tag.Name</label>
-                            </div>
-                        }
-                    </div>
+                    <fieldset class="mt-4">
+                        <legend class="fw-bold small text-muted mb-1">@Localizer["Shifts_EditPreferences"]</legend>
+                        <p class="text-muted small mb-2">@Localizer["Shifts_PreferencesHelp"] <i class="fa-solid fa-star text-warning"></i></p>
+                        <div class="d-flex flex-wrap gap-3">
+                            @foreach (var tag in Model.AllShiftTags)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="EditableShiftTagIds" value="@tag.Id" id="shift-tag-@tag.Id.ToString("N")"
+                                           @(Model.EditableShiftTagIds.Contains(tag.Id) ? "checked" : "") />
+                                    <label class="form-check-label" for="shift-tag-@tag.Id.ToString("N")">@tag.Name</label>
+                                </div>
+                            }
+                        </div>
+                    </fieldset>
                 }
             </div>
 
             <div class="step-pane" id="step-2">
-                <div class="chip-grid">
+                <div class="chip-grid" role="group" aria-labelledby="stepTitle">
                     @foreach (var lang in ShiftInfoViewModel.LanguageOptions)
                     {
                         var isSelected = Model.SelectedLanguages.Contains(lang);
@@ -158,13 +164,13 @@
         .radio-card-grid { grid-template-columns: 1fr; }
     }
     .radio-card {
-        display: flex; flex-direction: column; align-items: center;
+        position: relative; display: flex; flex-direction: column; align-items: center;
         padding: 16px 12px; border-radius: 10px; cursor: pointer; text-align: center;
         background: var(--h-muted-bg); border: 1.5px solid var(--h-muted-border); transition: all 0.15s;
     }
     .radio-card:hover { border-color: var(--h-muted-border-hover); }
-    .radio-card:focus-visible { outline: 2px solid var(--h-focus-ring); outline-offset: 2px; }
-    .radio-card.selected {
+    .radio-card:has(:focus-visible) { outline: 2px solid var(--h-focus-ring); outline-offset: 2px; }
+    .radio-card:has(:checked) {
         background: var(--h-selected-bg); border-color: var(--h-focus-ring);
     }
     .rc-emoji { font-size: 1.5rem; margin-bottom: 6px; }
@@ -245,21 +251,6 @@
         });
         chip.addEventListener('keydown', function(e) {
             if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); }
-        });
-    });
-
-    // Radio card toggle
-    document.querySelectorAll('.radio-card').forEach(function(card) {
-        function select() {
-            document.querySelectorAll('.radio-card').forEach(function(c) { c.classList.remove('selected'); });
-            card.classList.add('selected');
-            card.querySelector('input[type="radio"]').checked = true;
-        }
-        card.addEventListener('click', function(e) {
-            if (e.target.tagName !== 'INPUT') select();
-        });
-        card.addEventListener('keydown', function(e) {
-            if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); select(); }
         });
     });
 })();

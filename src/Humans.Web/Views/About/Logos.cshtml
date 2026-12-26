@@ -46,20 +46,22 @@
     else
     {
         <div class="mb-4">
-            <div class="logo-filter d-flex flex-wrap align-items-center gap-2 mb-2" role="group" aria-label="Show families">
-                <span class="small text-muted me-1">Show</span>
+            <fieldset class="logo-filter d-flex flex-wrap align-items-center gap-2 mb-2">
+                <legend class="visually-hidden">Show families</legend>
+                <span class="small text-muted me-1" aria-hidden="true">Show</span>
                 @foreach (var family in families)
                 {
                     var id = "logo-family-" + family.Name.ToLowerInvariant();
                     <input type="checkbox" class="btn-check" id="@id" value="@family.Name" autocomplete="off" checked />
                     <label class="btn btn-sm btn-outline-secondary" for="@id">@family.Name <span class="opacity-75 ms-1">@family.Count</span></label>
                 }
-            </div>
+            </fieldset>
             @foreach (var family in families.Where(f => f.Models.Count > 1))
             {
                 var name = "logo-model-" + family.Name.ToLowerInvariant();
-                <div class="logo-models d-flex flex-wrap align-items-center gap-2 mb-2" data-family="@family.Name" role="radiogroup" aria-label="@family.Name models">
-                    <span class="small text-muted me-1">@family.Name</span>
+                <fieldset class="logo-models d-flex flex-wrap align-items-center gap-2 mb-2" data-family="@family.Name">
+                    <legend class="visually-hidden">@family.Name models</legend>
+                    <span class="small text-muted me-1" aria-hidden="true">@family.Name</span>
                     <input type="radio" class="btn-check" name="@name" id="@(name)-all" value="" autocomplete="off" checked />
                     <label class="btn btn-sm btn-outline-secondary" for="@(name)-all">All</label>
                     @foreach (var member in family.Models)
@@ -68,7 +70,7 @@
                         <input type="radio" class="btn-check" name="@name" id="@id" value="@member.Name" autocomplete="off" />
                         <label class="btn btn-sm btn-outline-secondary" for="@id">@member.Name <span class="opacity-75 ms-1">@member.Count</span></label>
                     }
-                </div>
+                </fieldset>
             }
         </div>
 

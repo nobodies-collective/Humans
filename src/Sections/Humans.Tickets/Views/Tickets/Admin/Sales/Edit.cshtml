@@ -349,7 +349,8 @@
         <div class="card-header fw-semibold">Resale</div>
         <div class="card-body">
             <div class="row">
-                <div class="col-12">
+                <fieldset class="col-12">
+                    <legend class="visually-hidden">Resale</legend>
                     @foreach (var (scheme, label, help) in schemes)
                     {
                         <div class="form-check mb-2">
@@ -359,7 +360,7 @@
                         </div>
                     }
                     <div class="form-text">Tickets in resale only start selling once the ticketing team opens resale on the event's resale queue page.</div>
-                </div>
+                </fieldset>
             </div>
         </div>
     </div>

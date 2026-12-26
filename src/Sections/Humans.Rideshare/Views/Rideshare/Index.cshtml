@@ -36,15 +36,15 @@ else
             <label for="board-date" class="form-label">@Localizer["Rideshare_Date"]</label>
             <input id="board-date" type="date" name="date" class="form-control" value="@Model.Date.ToInvariantDate()" />
         </div>
-        <div class="col-auto">
-            <div class="form-label">@Localizer["Rideshare_Direction"]</div>
-            <div class="btn-group" role="group">
+        <fieldset class="col-auto">
+            <legend class="form-label">@Localizer["Rideshare_Direction"]</legend>
+            <div class="btn-group">
                 <input type="radio" class="btn-check" name="direction" id="dir-inbound" value="@RideshareDirection.Inbound" @(isInbound ? "checked" : "") />
                 <label class="btn btn-outline-primary" for="dir-inbound">@Localizer.EnumDisplay(RideshareDirection.Inbound)</label>
                 <input type="radio" class="btn-check" name="direction" id="dir-outbound" value="@RideshareDirection.Outbound" @(isInbound ? "" : "checked") />
                 <label class="btn btn-outline-primary" for="dir-outbound">@Localizer.EnumDisplay(RideshareDirection.Outbound)</label>
             </div>
-        </div>
+        </fieldset>
         <div class="col-auto">
             <button type="submit" class="btn btn-secondary">@Localizer["Rideshare_Show"]</button>
         </div>
