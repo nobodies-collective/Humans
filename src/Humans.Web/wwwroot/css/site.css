@@ -1537,18 +1537,33 @@ body.page-wide .main-content {
         order: 0;
     }
 
+    /* The toggle is a bare chevron; its button keeps the name "Details" for a screen reader. */
     .table-cards-compact > tbody > tr > .table-detail-toggle {
         order: 0;
+        margin-block: -0.5rem;
     }
 
     .table-cards-compact > tbody > tr > .table-detail-toggle .btn {
-        gap: 0.35rem;
-        padding-inline: 0.5rem 0;
+        justify-content: flex-end;
+        width: 40px;
+        padding-inline: 0;
         border-top: 0;
     }
 
+    .table-cards-compact > tbody > tr > .table-detail-toggle .btn > span {
+        display: none;
+    }
+
+    /* An opened row: each label on one line with its control. */
     .table-cards-compact > tbody > tr > td[data-phone="detail"] {
         flex: 0 0 100%;
+        padding-top: 0.5rem;
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone="detail"].show {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
     }
 
     .table-cards > tfoot > tr {
@@ -3014,7 +3029,7 @@ a.notification-row-line:hover .notification-title {
     padding: 6px 2px;
     border-radius: var(--h-radius);
     cursor: pointer;
-    border: 1px solid transparent;
+    border: 1px solid var(--h-border-light);
     transition: background-color 0.15s, border-color 0.15s;
     user-select: none;
 }
@@ -3033,7 +3048,7 @@ a.notification-row-line:hover .notification-title {
 }
 
 .avail-cal-weekend {
-    background-color: var(--h-bg-hover);
+    color: var(--h-text-secondary);
 }
 
 .avail-cal-selected {

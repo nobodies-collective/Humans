@@ -132,9 +132,10 @@
         </text>;
             var pendingTable = TableModel.For(Model.PendingRequests)
                 .Template(SharedLocalizer["AdminApp_Applicant"].Value, pendingApplicantCell, c => c.Phone(PhonePriority.Primary))
-                .Template(Localizer["Teams_TeamAdmin_Message"].Value, pendingMessageCell, c => c.Phone(PhonePriority.Key))
+                .Template(Localizer["Teams_TeamAdmin_Message"].Value, pendingMessageCell, c => c.NoSort().Phone(PhonePriority.Key))
                 .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTime(), c => c.Phone(PhonePriority.Key))
-                .Template(Localizer["Teams_MyTeams_Actions"].Value, pendingActionsCell, c => c.NoSort().Phone(PhonePriority.Action))
+                .Template(Localizer["Teams_MyTeams_Actions"].Value, pendingActionsCell, c => c.NoSort().Phone(PhonePriority.Detail))
+                .Css("table-cards-compact")
                 .Build();
         }
         <partial name="_Table" model="pendingTable" />
@@ -198,11 +199,12 @@
 @if (Model.Members.Any())
 {
     <div class="card">
+        <div class="card-header">@Localizer["Teams_TeamDetail_Members", Model.TotalCount]</div>
         @{
             Func<TeamMemberViewModel, IHtmlContent> memberCell =
                 @<text><vc:human user-id="@item.UserId" layout="AvatarName" size="40" /></text>;
             Func<TeamMemberViewModel, IHtmlContent> roleCell =
-                @<text>@await Html.PartialAsync("_RoleBadge", item.IsCoordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member)</text>;
+                @<span class="@(item.IsCoordinator ? null : "d-none d-md-inline")">@await Html.PartialAsync("_RoleBadge", item.IsCoordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member)</span>;
             Func<TeamMemberViewModel, IHtmlContent> joinedCell = @<text>@item.JoinedAt.ToDate()</text>;
             Func<TeamMemberViewModel, IHtmlContent> emailCell = @<text>
                 @if (item.NobodiesTeamEmail is not null)
@@ -243,7 +245,7 @@
             {
                 membersBuilder.Template("@nobodies.team", emailCell, c => c.Phone(PhonePriority.Detail), m => m.NobodiesTeamEmail);
             }
-            membersBuilder.Template(Localizer["Teams_MyTeams_Joined"], joinedCell, c => c.Css("with-label").Phone(PhonePriority.Key), m => m.JoinedAt);
+            membersBuilder.Template(Localizer["Teams_MyTeams_Joined"], joinedCell, c => c.Css("on-title-line").Phone(PhonePriority.Key), m => m.JoinedAt);
             if (Model.CanManageRoles)
             {
                 membersBuilder.Template(Localizer["Teams_MyTeams_Actions"], actionsCell, o => o.NoSort().Phone(PhonePriority.Detail));
