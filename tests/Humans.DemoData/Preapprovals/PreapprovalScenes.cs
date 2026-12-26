@@ -73,20 +73,23 @@ internal static class PreapprovalScenes
         await browser.SubmitAsync($"{UrlOf(world, pot)}/Edit", "form[action$='/Edit']", ("Status", nameof(ProgramStatus.Closed)));
     }
 
-    /// <summary>Several at once only where everybody gets the same.</summary>
+    /// <summary>Where everybody gets the same, the page takes several people and one label for all.</summary>
     private static async Task GiveAsync(World world, PotPlan pot, IReadOnlyList<PromisePlan> promises)
     {
         var browser = await world.BrowseAsync(world.Cast[ManagerOf(pot)]);
-        if (promises.Count > 1)
+        if (pot.PerPerson is not null)
         {
             await browser.SubmitAsync(UrlOf(world, pot), "form[action$='/IssueMany']",
-                [.. promises.Select((p, i) => (string.Create(CultureInfo.InvariantCulture, $"userIds[{i}]"), world.Cast[p.Who].Id.ToString()))]);
+            [
+                ("label", promises is [var only] ? only.For : ""),
+                .. promises.Select((p, i) => (string.Create(CultureInfo.InvariantCulture, $"userIds[{i}]"), world.Cast[p.Who].Id.ToString())),
+            ]);
         }
         else
         {
-            var promise = promises[0];
+            var promise = promises.Single();
             await browser.SubmitAsync(UrlOf(world, pot), "form[action$='/Issue']",
-                [("userId", world.Cast[promise.Who].Id.ToString()), ("label", promise.For), .. promise.Granted is { } amount ? [("amount", Number(amount))] : Array.Empty<(string, string)>()]);
+                ("userId", world.Cast[promise.Who].Id.ToString()), ("label", promise.For), ("amount", Number(promise.Granted)));
         }
 
         foreach (var promise in promises)
