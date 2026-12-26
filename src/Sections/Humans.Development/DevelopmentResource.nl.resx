@@ -1617,6 +1617,9 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_Palette_DisabledChecked" xml:space="preserve">
     <value>Aangevinkt en uitgeschakeld</value>
   </data>
+  <data name="Development_Palette_RadioButtons" xml:space="preserve">
+    <value>Keuzerondjes</value>
+  </data>
   <data name="Development_Palette_SelectedRadio" xml:space="preserve">
     <value>Geselecteerde optie</value>
   </data>

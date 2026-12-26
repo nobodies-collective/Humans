@@ -1617,6 +1617,9 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Palette_DisabledChecked" xml:space="preserve">
     <value>Disabled checked</value>
   </data>
+  <data name="Development_Palette_RadioButtons" xml:space="preserve">
+    <value>Radio buttons</value>
+  </data>
   <data name="Development_Palette_SelectedRadio" xml:space="preserve">
     <value>Selected radio</value>
   </data>

@@ -1617,6 +1617,9 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Palette_DisabledChecked" xml:space="preserve">
     <value>Marcada i desactivada</value>
   </data>
+  <data name="Development_Palette_RadioButtons" xml:space="preserve">
+    <value>Botons d'opció</value>
+  </data>
   <data name="Development_Palette_SelectedRadio" xml:space="preserve">
     <value>Opció seleccionada</value>
   </data>

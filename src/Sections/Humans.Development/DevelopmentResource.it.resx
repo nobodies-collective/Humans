@@ -1617,6 +1617,9 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_Palette_DisabledChecked" xml:space="preserve">
     <value>Selezionata e disabilitata</value>
   </data>
+  <data name="Development_Palette_RadioButtons" xml:space="preserve">
+    <value>Pulsanti di opzione</value>
+  </data>
   <data name="Development_Palette_SelectedRadio" xml:space="preserve">
     <value>Opzione selezionata</value>
   </data>
