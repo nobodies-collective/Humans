@@ -120,7 +120,7 @@
             @if (Model.CanManage)
             {
                 <div class="d-flex gap-1">
-                    <form asp-action="ApproveRequest" asp-route-slug="@Model.TeamSlug" asp-route-requestId="@item.Id" method="post" class="d-inline">
+                    <form asp-action="ApproveRequest" asp-route-slug="@Model.TeamSlug" asp-route-requestId="@item.Id" method="post">
                         @Html.AntiForgeryToken()
                         <button type="submit" class="btn btn-sm btn-success" data-confirm="@Localizer["Teams_TeamAdmin_ApproveConfirm"].Value">@Localizer["Teams_TeamAdmin_Approve"]</button>
                     </form>
@@ -131,10 +131,11 @@
             }
         </text>;
             var pendingTable = TableModel.For(Model.PendingRequests)
-                .Template(SharedLocalizer["AdminApp_Applicant"].Value, pendingApplicantCell)
-                .Template(Localizer["Teams_TeamAdmin_Message"].Value, pendingMessageCell)
-                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTime())
-                .Template(Localizer["Teams_MyTeams_Actions"].Value, pendingActionsCell, c => c.NoSort())
+                .Template(SharedLocalizer["AdminApp_Applicant"].Value, pendingApplicantCell, c => c.Phone(PhonePriority.Primary))
+                .Template(Localizer["Teams_TeamAdmin_Message"].Value, pendingMessageCell, c => c.NoSort().Phone(PhonePriority.Key))
+                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTime(), c => c.Phone(PhonePriority.Key))
+                .Template(Localizer["Teams_MyTeams_Actions"].Value, pendingActionsCell, c => c.NoSort().Phone(PhonePriority.Detail))
+                .Css("table-cards-compact")
                 .Build();
         }
         <partial name="_Table" model="pendingTable" />
@@ -198,11 +199,12 @@
 @if (Model.Members.Any())
 {
     <div class="card">
+        <div class="card-header">@Localizer["Teams_TeamDetail_Members", Model.TotalCount]</div>
         @{
             Func<TeamMemberViewModel, IHtmlContent> memberCell =
                 @<text><vc:human user-id="@item.UserId" layout="AvatarName" size="40" /></text>;
             Func<TeamMemberViewModel, IHtmlContent> roleCell =
-                @<text>@await Html.PartialAsync("_RoleBadge", item.IsCoordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member)</text>;
+                @<span class="@(item.IsCoordinator ? null : "d-none d-md-inline")">@await Html.PartialAsync("_RoleBadge", item.IsCoordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member)</span>;
             Func<TeamMemberViewModel, IHtmlContent> joinedCell = @<text>@item.JoinedAt.ToDate()</text>;
             Func<TeamMemberViewModel, IHtmlContent> emailCell = @<text>
                 @if (item.NobodiesTeamEmail is not null)
@@ -213,10 +215,10 @@
                 {
                     <form asp-controller="TeamAdmin" asp-action="ProvisionEmail" asp-route-slug="@Model.TeamSlug" asp-route-userId="@item.LiveUserId" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
-                        <div class="input-group input-group-sm flex-nowrap">
+                        <div class="input-group input-group-sm flex-nowrap w-auto d-inline-flex">
                             <input type="text" name="emailPrefix" class="form-control form-control-sm w-auto flex-grow-0"
-                                   size="6" placeholder="username" required />
-                            <span class="input-group-text">@@nobodies.team</span>
+                                   size="6" placeholder="username" aria-label="@@nobodies.team" required />
+                            <span class="input-group-text d-none d-md-flex">@@nobodies.team</span>
                             <button type="submit" class="btn btn-sm btn-outline-primary"
                                     aria-label="@Localizer["Teams_TeamAdmin_ProvisionEmail"]"
                                     data-confirm="Provision a new @@nobodies.team account?">
@@ -228,7 +230,7 @@
 
             </text>;
             Func<TeamMemberViewModel, IHtmlContent> actionsCell = @<text>
-                <form asp-action="RemoveMember" asp-route-slug="@Model.TeamSlug" asp-route-userId="@item.UserId" method="post" class="d-inline">
+                <form asp-action="RemoveMember" asp-route-slug="@Model.TeamSlug" asp-route-userId="@item.UserId" method="post">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="@Localizer["Teams_TeamAdmin_RemoveConfirm"].Value">
                         @Localizer["Teams_TeamAdmin_Remove"]
@@ -237,18 +239,18 @@
 
             </text>;
             var membersBuilder = TableModel.For(Model.Members)
-                .Template(SharedLocalizer["Teams_Member"], memberCell)
-                .Template(SharedLocalizer["MyTeams_Role"], roleCell, sortBy: m => m.IsCoordinator ? 0 : 1);
+                .Template(SharedLocalizer["Teams_Member"], memberCell, c => c.Phone(PhonePriority.Primary))
+                .Template(SharedLocalizer["MyTeams_Role"], roleCell, c => c.Phone(PhonePriority.Key), m => m.IsCoordinator ? 0 : 1);
             if (Model.CanProvisionEmails)
             {
-                membersBuilder.Template("@nobodies.team", emailCell, sortBy: m => m.NobodiesTeamEmail);
+                membersBuilder.Template("@nobodies.team", emailCell, c => c.Phone(PhonePriority.Detail), m => m.NobodiesTeamEmail);
             }
-            membersBuilder.Template(Localizer["Teams_MyTeams_Joined"], joinedCell, sortBy: m => m.JoinedAt);
+            membersBuilder.Template(Localizer["Teams_MyTeams_Joined"], joinedCell, c => c.Css("on-title-line").Phone(PhonePriority.Key), m => m.JoinedAt);
             if (Model.CanManageRoles)
             {
-                membersBuilder.Template(Localizer["Teams_MyTeams_Actions"], actionsCell, o => o.NoSort());
+                membersBuilder.Template(Localizer["Teams_MyTeams_Actions"], actionsCell, o => o.NoSort().Phone(PhonePriority.Detail));
             }
-            var membersTable = membersBuilder.Build();
+            var membersTable = membersBuilder.Css("table-cards-compact").Build();
         }
         <partial name="_Table" model="membersTable" />
     </div>
