@@ -640,12 +640,11 @@ Phase 7c runs here: at once on local demo data, or when its preview watcher repo
 
 An unattended run adds these limits, lower than the round budget:
 
-- Once the PR is up, subscribe to its activity, post `@codex review` once and note the creation
-  time.
+- Once the PR is up, subscribe to its activity and note the creation time.
 - On each wake read the real `date`. Stop at whichever comes first: three hours after PR creation,
   three Codex review rounds handled, or the PR merged or closed. A round is one Codex review and
-  the fix push answering it. Never re-request `@codex review` after a fix push
-  (`REVIEW.md`, *Answering findings*). To stop: unsubscribe, post one PR comment listing what is still open (also added to the
+  the fix push answering it. Leave review requests to T3 (`REVIEW.md`, *Answering findings*).
+  To stop, unsubscribe, post one PR comment listing what is still open (also added to the
   run file's `## Needs Peter`), and end. A quiet PR simply ends at the deadline; nothing is
   scheduled to reach it.
 - Fix only what this run's own diff caused: a finding on a line the run changed, or a CI failure
