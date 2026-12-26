@@ -188,10 +188,11 @@ up this table as checks get built.
 
 - R49. Ask first only for what cannot be undone or reaches other people (delete, reject, send to many), once, with
   a `data-confirm` that names the thing and what will happen: "Delete the survey 'Intake 2027' and its 42
-  responses?" `lint` `use` `read`
+  responses?" The second step of a `<record-dialog>`, with its red button, is that question. `lint` `use` `read`
 - R50. A reversible action does not ask "Are you sure?": it happens, says so, and shows how to reverse it. `use`
-- R51. A dialog is for a short, focused task: a title that names the task as a statement ("Edit shift"), a Cancel
-  path, closes on Escape, never opens a second dialog. More than about eight fields gets a page. `use`
+- R51. A dialog is for a short, focused task: a title that names the task as a statement ("Edit shift") or the
+  record, a Cancel path, closes on Escape, never opens a second dialog. One opened to enter something puts the cursor
+  in its first empty field. More than about eight fields gets a page. `use`
 - R52. Menus, dropdowns and dialogs open fully on screen and above everything else, close on Escape and on a click
   outside, and hand focus back to what opened them. `use`
 
@@ -203,7 +204,8 @@ up this table as checks get built.
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
   Units go in the header, not in every cell: a `.Currency()` column names € in its header, and `ToEuro()` writes
   its own, so its header does not repeat it. `look`
-- R55. The first column names the thing and is the link that opens it. `look`
+- R55. The first column names the thing and is the link that opens it. A person's name there links to the person;
+  the rest of the row, and a link in another column, open the record. `look`
 - R56. Row actions sit in the last column as a button group or a menu, at most two visible. Never a run of text
   links. `look`
 - R101. A row is for reading. Changing its record happens in a dialog opened from the row or on the record's own

@@ -78,6 +78,35 @@ public sealed class ProgramViewTests
         }
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(true)]
+    [Xunit.InlineData(false)]
+    public async Task ProgramGrants_ActionForms_OnlyInManagersDialogs(bool canManage)
+    {
+        using var culture = new CultureScope("en");
+        var now = Instant.FromUtc(2027, 3, 1, 12, 0);
+        var programId = Guid.NewGuid();
+        var active = new GrantInfo(Guid.NewGuid(), programId, "Program", "Entitlement", "Event",
+            Guid.NewGuid(), null, null, now, Guid.NewGuid(), null, null, null, null);
+        var revoked = active with { Id = Guid.NewGuid(), RevokedAt = now, RevokedByUserId = Guid.NewGuid(), RevokeReason = "Moved <away>" };
+        var program = new ProgramInfo(programId, "Program", "Entitlement", null, Guid.NewGuid(), "Event", new LocalDate(2027, 7, 1),
+            GrantIssuer.Managers, null, null, GrantProgramStatus.Closed, [], [active, revoked]);
+
+        var html = await RenderAsync("Program", new AdminProgramViewModel
+        {
+            Program = program,
+            Today = new LocalDate(2027, 3, 1),
+            CanAdminister = false,
+            CanManage = canManage,
+        }, Substitute.For<IUserService>());
+
+        var rows = Regex.Matches(html, "<tr\\b[^>]*data-href=\"#(?<id>[^\"]+)\"[^>]*>.*?</tr>", RegexOptions.Singleline | RegexOptions.NonBacktracking);
+        rows.Select(r => r.Groups["id"].Value).Should().Equal($"grant-{active.Id}", $"grant-{revoked.Id}");
+        var parts = html.Split("class=\"modal fade record-dialog\"");
+        parts.Select(part => Regex.Count(part, "<form\\b", RegexOptions.NonBacktracking)).Should().Equal(canManage ? [0, 2, 0] : [0, 0, 0]);
+        parts[2].Should().Contain("Moved &lt;away&gt;");
+    }
+
     private static async Task<string> RenderAsync(string page, object model, IUserService users)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions

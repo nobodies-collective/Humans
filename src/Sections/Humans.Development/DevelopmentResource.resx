@@ -289,6 +289,24 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; or &lt;code&gt;{3}&lt;/code&gt;: colours the icon or code, or the title when there is neither</value>
   </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Changes one record of a list, or adds one. The page writes the fields; the dialog brings the frame: a quiet destructive action at the left, Cancel, and one main button at the right. Its address (&lt;code&gt;{0}&lt;/code&gt;) opens it, so a table row takes &lt;code&gt;{1}&lt;/code&gt;. For desktop-only (admin) pages: how it works on a phone is not decided.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>the dialog's address, and the record or the task as plain text</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>what stands under the title, typically the person, and the state as a &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>one step, written by the page; a second form is a second step. With no form, the content is read-only</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>the form's buttons: the page writes the main one, and &lt;code&gt;{0}&lt;/code&gt; is the quiet text that opens the second form</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Opened by a link, with a destructive second step</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Message page with a code, a tone, text and a button</value>
   </data>
