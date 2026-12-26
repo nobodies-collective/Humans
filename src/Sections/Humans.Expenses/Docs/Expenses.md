@@ -37,10 +37,14 @@ Expenses gets members their money back. A member who paid for something, or who 
 ### Payee and IBAN
 
 - **Expenses-7.** A report belongs to, and pays, the member it was filed for, whoever files, edits or submits it.
-- **Expenses-8.** Submitting copies the member's legal name and IBAN onto the report, and that copy is what Holded pays.
+- **Expenses-8.** Submitting copies the member's legal name and IBAN onto the report as a record.
+- **Expenses-42.** A reimbursement goes to the IBAN on the member's Holded contact, not to the one on the report (Finance-20).
 - **Expenses-9.** Changing the IBAN from a report's own page also updates that report's copy while it is Submitted or CoordinatorEndorsed; no other submitted report changes.
 - **Expenses-10.** The IBAN cannot be removed from the page of a report that is Submitted or CoordinatorEndorsed.
-- **Expenses-11.** Expenses masks an IBAN in every page, email, log, audit entry, error message and export, and sends the full IBAN only to Holded. **One exception:** when somebody sets another member's IBAN, the audit entry holds the full IBAN, so a wrong account can be traced to whoever typed it.
+- **Expenses-11.** Expenses masks an IBAN in every page, email, log, audit entry, error message and export, with one exception (Expenses-39).
+- **Expenses-38.** Expenses sends the full IBAN only to Holded.
+- **Expenses-39.** When somebody sets another member's IBAN, the audit entry keeps the full number, so that a mistake can be traced.
+- **Expenses-43.** Only the Board and Admins can read a full IBAN in an audit entry.
 - **Expenses-12.** After an account merge the surviving account owns the reports; the legal name and IBAN already copied onto them stay as submitted.
 
 ### Who sees and decides
@@ -77,7 +81,8 @@ Expenses gets members their money back. A member who paid for something, or who 
 
 ### Pre-approvals
 
-- **Expenses-33.** The pre-approval's current amount becomes the cap at submission; a reviewer may lower it but not raise it, and a blank cap means that amount.
+- **Expenses-33.** A pre-approved report is capped at its pre-approval's amount.
+- **Expenses-40.** A reviewer can lower the cap of a pre-approved report, for that report only, but never raise it.
 - **Expenses-34.** Submit a report against your own open pre-approval by the claim deadline. If the report is rejected, it keeps the pre-approval and can be resubmitted after the deadline.
 - **Expenses-35.** A pre-approved report books to the program's account, outside the budget; after submission the account and the pre-approval are locked, and Finance must reject the report to change either.
 - **Expenses-36.** Submitting a report claims its pre-approval. Approval uses it up. Withdrawing the report or removing the pre-approval from a draft frees it. Rejection keeps the claim.
@@ -91,8 +96,8 @@ Expenses gets members their money back. A member who paid for something, or who 
 | First reviewer | See the reports they review. While Submitted: endorse, reject, set or lower the cap, decline a line or undo a decline |
 | Finance Admin, Admin | See every report, and do all a first reviewer can on any of them. Until approval: approve or reject, decline a line, change the account when approving, add a no-receipt line. Always: retry a failed booking, and link a member to their Holded creditor account |
 | Finance Admin, Admin, for another member | File, edit and submit the report, and set the member's IBAN |
-| Board | The count and requested total of all reports, without the reports |
-| Admin | Reveal a member's full IBAN, on Finance's page |
+| Board | Read every report, and the count and requested total of all of them |
+| Board, Admin | Reveal a member's full IBAN, on Finance's page |
 
 A budget coordinator reviews through the `Expenses.Manage` permission on the category's team or a team above it. The rules per action are in [`authorization.md`](authorization.md).
 
@@ -103,7 +108,7 @@ A budget coordinator reviews through the `Expenses.Manage` permission on the cat
 - A budget coordinator **cannot** review a pre-approved report, and a program manager **cannot** review a report from another program.
 - A submitter **cannot** set the cap or decline a line.
 - A finance admin **cannot** withdraw a member's report.
-- A member's data export **cannot** contain what they did on somebody else's report.
+- A member's data export **cannot** describe what they did on somebody else's report (Audit-16).
 
 ## Concepts
 

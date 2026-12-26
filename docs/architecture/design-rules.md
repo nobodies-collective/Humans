@@ -45,7 +45,7 @@ Each rule states the constraint, why it exists, and what enforces it. Where enfo
 
 ### Personal data
 
-- When a feature stores personal data, include it in export and erasure. Both cover the person’s account and every account merged into it. Apply the consent gate where required. See [GDPR](../../src/Sections/Humans.Gdpr/Docs/Gdpr.md#invariants).
+- When a feature stores personal data, include it in export and erasure. Both cover the person’s account and every account merged into it. Data left out of the export is named in the file, and data that is not erased is kept for a stated legal reason. Apply the consent gate where required. See [GDPR](../../src/Sections/Humans.Gdpr/Docs/Gdpr.md#invariants).
 - Use the narrowest role for a bulk export or download of personal data. Record the actor, the data exported and the row count in the audit log. See [the bulk export rule](../../memory/code/data-exports-are-audited.md).
 
 ## Layers and projects

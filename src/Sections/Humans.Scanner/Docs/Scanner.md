@@ -44,7 +44,7 @@ What staff do here is in the [feature spec](features/scanner-barcode.md).
 
 ## Negative Access Rules
 
-- Any other member **cannot** open Scanner.
+- Nobody but Tickets Admin, Board and Admin **can** open Scanner.
 - The shared gate laptop **cannot** open Scanner, although its account passes the policy: it is always sent back to `/Gate`.
 
 ## Concepts

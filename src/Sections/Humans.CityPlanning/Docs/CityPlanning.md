@@ -32,7 +32,7 @@ City Planning shows everyone where things sit on the festival site, and lets the
 
 ### When placement is open
 
-- **CityPlanning-5.** Placement follows the event's schedule by the date at the event's location, unless a map admin has forced it open or closed.
+- **CityPlanning-5.** Placement follows the event's schedule by the date in the association's time zone, unless a map admin has forced it open or closed.
 - **CityPlanning-6.** The schedule opens placement on its opening day. After the closing day, edits are allowed through the last day for edits. Each date includes the whole day.
 - **CityPlanning-7.** Without an opening day, or without an active event, placement is Closed. Without a closing day it stays Open once it has opened.
 - **CityPlanning-8.** A schedule whose days are out of order, or more than 366 days from the gate opening, is refused as a whole.

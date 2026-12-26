@@ -51,7 +51,7 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 ## Negative Access Rules
 
-- Any other human **cannot** open a `/Pleo` page or a receipt.
+- Nobody but Finance Admin, Board and Admin **can** open a `/Pleo` page or a receipt.
 - Board **cannot** sync, or link, unlink or add a category.
 
 ## Concepts
@@ -65,7 +65,8 @@ Pleo is the company behind the association's payment cards. This section keeps a
 ## Triggers
 
 - **Every night** the wallet is copied again and new categories are linked as Pleo has them. A failure makes the job fail; the next night tries again.
-- Nothing here belongs to a member, so there is nothing to export or erase. Linking cardholders to members would bring both duties with it.
+- **A data export** says that Humans keeps card spending that is not in the file, and whom to ask about it.
+- **Erasing a member** leaves card spending as it is, because the law requires accounting records.
 
 ## Architecture
 

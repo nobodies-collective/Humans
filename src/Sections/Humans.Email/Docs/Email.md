@@ -27,8 +27,10 @@
 - **Email-4.** Email in a category a member can turn off includes a link to unsubscribe. The mail app's unsubscribe button also works.
 - **Email-5.** Mail to an address with no account behind it, such as a sign-up link or a camp's contact address, has no preference to check and no unsubscribe link.
 - **Email-6.** A member with a matched ticket cannot turn Ticketing off on the preferences pages, but the unsubscribe button in their mail app still does.
-- **Email-7.** Turning off email from other members stops messages sent to them by members and by teams.
-- **Email-8.** Humans sends each message once.
+- **Email-7.** Turning off email from other members stops messages written to them by a member or by a team.
+- **Email-31.** Turning off email from other members does not stop mail that a coordinator sends to the people on a rota, because that is shift mail.
+- **Email-8.** Humans never sends the same message twice, unless somebody sends it again by hand.
+- **Email-32.** If Humans cannot tell whether a message left, the message waits until an Admin decides.
 
 ### Preferences and unsubscribe links
 
@@ -73,7 +75,7 @@
 |-------|--------------|
 | Anyone with a valid unsubscribe link | Change that person's communication preferences |
 | Anyone with a newsletter confirmation link | Confirm that signup |
-| Any signed-in human, before active membership too | See their own mail history; change their own preferences |
+| Any signed-in person | See their own mail history; change their own preferences |
 | Any active member | Message another member; preview an email they are writing and send it to themselves (at most 5 a minute) |
 | Users Admin, Board, Admin | Read another member's mail history and preferences |
 | Admin | See the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |
@@ -81,7 +83,8 @@
 ## Negative Access Rules
 
 - A member **cannot** see or change another member's preferences or mail; the pages take no member id.
-- Users Admin and Board **cannot** change a member's preferences, and cannot open the outbox.
+- Users Admin and Board **cannot** change a member's preferences.
+- A Users Admin **cannot** open the outbox.
 - "Send to me" **cannot** go to any address but the signed-in human's own.
 - The guest preferences page **cannot** be opened without a session or a valid link: visitors are asked to sign in.
 - Pages that preview a message **cannot** put it in the outbox.

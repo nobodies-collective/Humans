@@ -20,7 +20,8 @@ YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and 
 
 ## Invariants
 
-- **YoungAdult-1.** A member qualifies when they are at least 18 on the event's first day and under 26 on the day of the check, by Madrid time.
+- **YoungAdult-1.** A member must be at least 18 on the day the gates open.
+- **YoungAdult-8.** A member must be under 26 on the day of the check, in the association's time zone.
 - **YoungAdult-2.** The birth date and the name on the ID are never stored, logged or passed on.
 - **YoungAdult-3.** A member qualifies only when the name on the ID matches their legal name in Humans.
 - **YoungAdult-4.** A check counts only for the member who started it.

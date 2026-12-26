@@ -54,7 +54,8 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 - **Gate-6.** While no general entry time is set, every otherwise valid ticket shows amber and nobody can be admitted, not even with the PIN.
 - **Gate-7.** Before general entry, a guest comes in only if their early entry has started or a supervisor overrides.
 - **Gate-8.** When Humans cannot tell whether a guest has early entry, because their ticket matches no account, the card is amber, not red.
-- **Gate-9.** Nobody is admitted without a photo ID that matches the ticket name, except a child or an early guest whom a supervisor passes with the PIN. Answering No records a refusal.
+- **Gate-9.** Nobody is admitted without a photo ID that matches the ticket name, except a child whom a supervisor passes with the PIN.
+- **Gate-21.** Answering No to the ID question records a refusal.
 - **Gate-10.** A ticket admits once. Going out and back in is handled by the wristband, not a second scan.
 - **Gate-11.** A ticket in resale cannot be used until it is taken off the market.
 - **Gate-12.** A child or companion ticket without its own account uses the early entry of the adult it belongs to.

@@ -51,9 +51,9 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 
 ## Negative Access Rules
 
-- Any other human **cannot** open a `/Stripe` page.
+- Nobody but Finance Admin, Board and Admin **can** open a `/Stripe` page.
 - Board **cannot** refresh the copy.
-- Finance and Board **cannot** export buyers' names and emails in bulk; a search only shows matching rows on screen.
+- A Finance Admin **cannot** export buyers' names and emails in bulk; a search only shows matching rows on screen.
 - Finance and Board **cannot** issue a refund, payout or chargeback from these pages.
 - This section **cannot** decide what a payment means or change an order; that is for the Store and Tickets.
 

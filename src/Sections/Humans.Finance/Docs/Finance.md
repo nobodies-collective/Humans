@@ -21,7 +21,7 @@ Finance is where the treasurer sees what really happened to the money, and acts 
 
 **What good looks like.** The treasurer opens one page and knows how much cash there is, what is owed and what needs doing. Members are paid the right amount, once, to the right account. Every difference between our books and the outside world is visible and leads to the page that settles it.
 
-**Deliberate choices.** Holded is the accounting record; Humans copies it and adds to it, but keeps no books of its own. When Humans is not sure, it shows the problem and leaves the decision to a person. A missing figure is shown as unknown, never as zero. Board can read everything here and change nothing.
+**Deliberate choices.** Holded is the accounting record; Humans copies it and adds to it, but keeps no books of its own. When Humans is not sure, it shows the problem and leaves the decision to a person. A missing figure is shown as unknown, never as zero. Board can read every page here and change nothing.
 
 **Out of scope.** Planning (Budget), approving claims (Expenses), the connection to Holded and its copies (Holded), and filing taxes, which the accountant does.
 
@@ -34,8 +34,9 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 ### Access and privacy
 
 - **Finance-1.** Only Finance Admin, Board and Admin can open a Finance page, and only Finance Admin and Admin can change anything there.
-- **Finance-2.** Only an Admin can reveal a member's saved IBAN from their admin page, and every reveal is audited against that member.
-- **Finance-3.** The creditor statement shows the full IBAN on purpose, because the treasurer needs it; besides that, the Admin reveal and the file sent to the bank, Finance masks IBANs everywhere.
+- **Finance-2.** Only the Board and Admins can reveal a member's saved IBAN from that member's admin page, and every reveal is audited against that member.
+- **Finance-3.** The creditor statement shows the full IBAN, because payments are made from it.
+- **Finance-41.** In Finance, only the creditor statement, the reveal of one member's IBAN (Finance-2) and the file for the bank show a full IBAN.
 
 ### Budget actuals
 
@@ -43,7 +44,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Finance-5.** A purchase booked to a managed account is matched. Leave it out of all budget categories and yearly actuals.
 - **Finance-6.** A document counts in full toward one category, chosen by its first line's account and all its tags; it is never split.
 - **Finance-7.** Add the full VAT-inclusive total of each approved purchase. The breakdown shows the same purchases as the total.
-- **Finance-8.** A document counts in the calendar year of its Madrid date.
+- **Finance-8.** A document counts in the calendar year of its date in the association's time zone.
 
 ### Expense accounts
 
@@ -62,7 +63,10 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 ### SEPA payouts
 
 - **Finance-17.** A payout pays what the association owes a member, in full or in part, and never marks an expense report as paid.
-- **Finance-18.** A creditor account can be paid only when it is linked to exactly one member, money is owed on it, its linked contact has an IBAN, Holded shows no duplicate documents for that member, and no payout file from the last 90 days holds an unbooked transfer to it.
+- **Finance-37.** A creditor account can be paid only while money is owed on it.
+- **Finance-38.** A creditor account can be paid only when its Holded contact has an IBAN.
+- **Finance-39.** A member is not paid while Holded shows duplicate documents for them.
+- **Finance-40.** A creditor account is not paid while an earlier transfer to it is still waiting to be booked or withdrawn, however old.
 - **Finance-19.** Reject the whole payout file if any transfer is invalid. Each account must be payable and appear once. Each IBAN must be valid. Each amount must be in whole cents, at least €0.01 and within both the amount owed and the batch cap.
 - **Finance-20.** A payout goes to the IBAN on the member's linked Holded contact, read from Holded when the file is made; if that read fails or duplicates cannot be ruled out, no file is made.
 - **Finance-21.** Every file is kept exactly as sent, with who made it, when, and each transfer in it.
@@ -97,14 +101,15 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 |-------|--------------|
 | Finance Admin, Admin | Everything on the Finance pages: accounts, creditor links, payouts, booking, reconciliation |
 | Board | Read the same pages |
-| Admin | Additionally: see a member's masked bank details on their admin page, and reveal the full IBAN |
+| Board, Admin | Additionally: see a member's masked bank details on their admin page, and reveal the full IBAN |
 
 ## Negative Access Rules
 
 - Members and coordinators **cannot** open any Finance page.
 - Board **cannot** change, pay or book anything.
-- Finance Admin and Board **cannot** use the IBAN reveal on a member's admin page.
-- The assistant tools for Finance **cannot** change anything, or return a member's email, phone, address or tax code.
+- A Finance Admin **cannot** use the IBAN reveal on a member's admin page.
+- The Finance tools that AI programs use through `/mcp` **cannot** change anything.
+- The Finance tools that AI programs use through `/mcp` **cannot** return a member's email, phone, address or tax code.
 
 ## Concepts
 
@@ -124,7 +129,9 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **A member's first expense booking** creates and links their Holded contact.
 - **Every two hours** new bank lines are read and the transfers they name are booked.
 - **Every night** changed names and IBANs are carried to members' Holded contacts, the expense reconciliation is checked, and the day's difference is stored.
-- **A data export** holds the member's masked IBAN, creditor link, payouts, ledger lines and Holded contact. An account shared with another member is left out until a finance admin settles it.
+- **A data export** holds the member's masked IBAN, creditor link, payouts, ledger lines and Holded contact.
+- **A Holded account that two members share** is left out of their exports until a finance admin settles it.
+- **A data export** says so when a shared Holded account was left out of it.
 - **Erasing a member** deletes their bank details and creditor link. Payouts and ledger lines stay, because the law requires accounting records to be kept.
 
 ## Architecture

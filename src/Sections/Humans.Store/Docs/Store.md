@@ -120,7 +120,9 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 - Issuing an invoice also tries to book its money in Holded.
 - Once an invoice is booked, Holded emails it to the order's email, or else to the contact's. A simplified invoice without an email is not sent.
 - Exporting an order's history through the Backdoor writes an audit entry, because it names members.
-- Orders are not in a member's data export: they belong to a camp or department. What a member did on one is in their audit log.
+- **A data export** holds no orders, because they belong to a camp or department.
+- **A data export** says where a camp lead can see their camp's billing details.
+- **What a member did on an order** is in their audit log.
 
 ## Architecture
 

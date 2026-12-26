@@ -25,7 +25,9 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 - **Audit-1.** Every audit entry says who acted. It identifies the person or names the automated job.
 - **Audit-2.** The [shared audit rules](../../../../docs/architecture/design-rules.md#audit) govern when to write an entry.
 - **Audit-3.** When an audit write fails, the failure log includes what the entry said.
-- **Audit-4.** An audit description can include personal details about the person it concerns. Refer to anyone else by ID.
+- **Audit-4.** An audit description can include personal details about the person it concerns.
+- **Audit-14.** An audit description names anyone else only by ID, with one exception (Audit-15).
+- **Audit-15.** An entry about a permission change found in Google Drive names the email addresses involved.
 - **Audit-5.** An action is never renamed or dropped, so old entries always read back.
 
 ### The two sides
@@ -42,7 +44,8 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 
 ### Personal data
 
-- **Audit-12.** The export lists entries about the member and entries where they acted or were affected. It shows the description only if the entry is temporary and someone else acted.
+- **Audit-12.** A data export lists every audit entry about the member, and every entry where they acted or were affected.
+- **Audit-16.** A data export shows an audit entry's description, except where the member acted on somebody else.
 - **Audit-13.** Erasing a person deletes the temporary entries that name them and keeps the permanent ones, as the record of processing (GDPR Articles 30, 17(3)(b) and 5(1)(f)).
 
 ## Actors & Roles

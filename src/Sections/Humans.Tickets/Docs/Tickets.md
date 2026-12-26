@@ -75,7 +75,8 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-31.** A buyer sees the whole order. Another holder sees only their own lines, without the totals or the payment link; everybody else is told it does not exist.
 - **Tickets-32.** A person's tickets, QR codes included, are shown to them and to the people who administer members or tickets, never on their public profile.
 - **Tickets-33.** The person named on a ticket is its holder. Buying it for someone else does not make the buyer its holder.
-- **Tickets-34.** An old Ticket Tailor order or ticket is linked to a person only by an address exactly one person has verified; that person can then neither remove the address nor turn ticketing mail off.
+- **Tickets-34.** An old Ticket Tailor order or ticket is linked to a person only by an address that exactly one person has verified.
+- **Tickets-46.** A person cannot remove an address that links them to an old Ticket Tailor order or ticket.
 - **Tickets-35.** If the member holds a ticket, wait until the post-event hold ends before erasing the account.
 - **Tickets-36.** Erasing a member removes their data at the payment platform first, and stops if that fails. It then voids their tickets, withdraws their offers and removes names and emails, their children's included; amounts, dates and participation stay.
 - **Tickets-37.** After the post-event hold, the platform is asked to erase what it still keeps about the event's buyers.
@@ -95,7 +96,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 | Actor | Capabilities |
 |-------|--------------|
 | Signed-out visitor | See what is on sale at the public price, ask for a sign-in link, and see an attendance forecast they have the link to |
-| Any signed-in human | Buy tickets, see and cancel their own unpaid order, see their tickets and QR codes, offer a ticket for resale and invite buyers, ask for a companion ticket, say they are not attending and take that back |
+| Any active member | Buy tickets, see and cancel their own unpaid order, see their tickets and QR codes, offer a ticket for resale and invite buyers, ask for a companion ticket, say they are not attending and take that back |
 | Board | Read orders, attendees, refunds, resale, reports, settings, reconciliation, the gate terminal's status and who is onsite |
 | Tickets Admin | All Board capabilities. Additionally: ticketing settings, setting the attendance forecast by hand, opening and pausing resale, refunds, voids, renames, companion tickets, resending emails, the post-event hold, attendee, order and accountant downloads, contact import, the gate terminal password, and issues filed on Tickets |
 | Admin | All Tickets Admin capabilities. Additionally: overrides, cancelling an event, the donor list, and the participation import |
@@ -104,7 +105,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 ## Negative Access Rules
 
 - Members **cannot** open the ticket administration pages.
-- Board **cannot** change settings, set the forecast by hand, refund, void, rename, issue, resend, import contacts, set the gate password, or download buyers and attendees.
+- Board **cannot** change settings, set the forecast by hand, refund, void, rename, issue, resend, import contacts or set the gate password.
 - Tickets Admin **cannot** use an override, cancel an event, download the donor list, or import participation.
 - A member **cannot** act on another holder's ticket, or say for somebody else that they are not attending.
 - Members and visitors **cannot** see how many tickets are sold.

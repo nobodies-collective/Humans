@@ -58,7 +58,7 @@ As an Admin, I enable department resource management when coordinators should ma
 
 ### What the sync mode does not cover
 
-The mode governs people's access. In mode None, a sync run still creates a claimed group that Google does not have, and restricted folders are still closed again. The daily group-settings check does skip mode None, but an Admin can still repair a group's settings by hand. Creating a Drive subfolder for a workgroup fails in Drive mode None.
+The mode governs people's access. In mode None, a sync run still creates a claimed group that Google does not have. Restricted folders are closed again only in AddAndRemove. The daily group-settings check does skip mode None, but an Admin can still repair a group's settings by hand. Creating a Drive subfolder for a workgroup fails in Drive mode None.
 
 ### Failed and missing items
 

@@ -23,7 +23,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 **What good looks like.** One person has one account, however they arrived: Google, an emailed link, a ticket or a mailing list. They decide who sees their contact details. Members can find and recognise each other by burner name. Leaving is easy, and somebody who was erased stays gone.
 
-**Deliberate choices.** We show burner names; legal names stay with the member and the few roles that need them. Contact details have no default audience. Two accounts of one person are merged by proving control of both, not by asking an admin. Deletion waits some weeks, so it can be undone. We never ask for a birth year.
+**Deliberate choices.** We show burner names; legal names stay with the member and the few roles that need them. Contact details have no default audience. A member merges two accounts of their own by proving control of both; an Admin can also merge them. Deletion waits some weeks, so it can be undone. We never ask for a birth year.
 
 **Out of scope.** Consent (Consent), Colaborador and Asociado (Governance), roles and sign-in links (Auth), message preferences (Email), food answers (Cantina), IBANs (Finance), Workspace addresses (Google), event attendance (Tickets), and the export and deletion pages (Gdpr).
 
@@ -32,8 +32,10 @@ Users is the register of people. It knows who each human is, how they sign in, w
 ### Account access
 
 - **Users-1.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
-- **Users-2.** Everyone can edit their own profile, email addresses and medical conditions whatever their account state, unless the account is erased or merged away.
-- **Users-3.** Only the member, a Users Admin or an Admin can manually change that member's email addresses. Only an Admin can add or confirm an address without the emailed link.
+- **Users-2.** Everyone can edit their own profile, email addresses and medical conditions.
+- **Users-3.** Only the member, a Users Admin or an Admin can change that member's email addresses by hand.
+- **Users-42.** Only an Admin can add or confirm an address by hand without the emailed link.
+- **Users-43.** Making an @nobodies.team account adds that address as confirmed (Google-19).
 - **Users-4.** Someone still signed in to an erased or merged-away account reaches only the account-status page and pages open to the public.
 
 ### Signing in and email addresses
@@ -56,15 +58,23 @@ Users is the register of people. It knows who each human is, how they sign in, w
 ### Merging accounts
 
 - **Users-16.** A merged-away account can never sign in again, and its history shows under the surviving account.
-- **Users-17.** Looking up a merged-away account gives the surviving one, and whatever happens next (a write, a message, an audit entry) is done to the survivor.
+- **Users-17.** Looking up a merged-away account gives the surviving one.
+- **Users-40.** A write, message or audit entry meant for a merged-away account goes to the surviving one, with one exception (Users-41).
+- **Users-41.** Giving a system role, such as Tickets Admin, to a merged-away account is refused.
 - **Users-18.** An erased or already merged account cannot take part in a merge, on either side.
 - **Users-19.** A merge that stops part-way leaves the old account usable and is recorded in the audit log; merging the same two accounts again finishes it.
 
 ### What others can see
 
-- **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose ([levels](features/contact-fields.md#who-sees-what)); the owner, the Board, Admins, Teams Admins and Consent Admins see all of them except addresses left hidden.
+- **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose ([levels](features/contact-fields.md#who-sees-what)), with one exception (Users-38).
+- **Users-38.** The owner, the Board, Admins, Teams Admins and Consent Admins see all contact details on a profile except hidden addresses.
+- **Users-39.** The admin page shows every address, hidden ones included, to Users Admin, Board and Admin.
 - **Users-21.** Nobody's contact detail is shared by default: a contact field cannot be saved without choosing an audience, and an address with no valid audience stays hidden.
-- **Users-22.** Any active member can see another's burner name, photo, city and teams, suspended and unapproved people included; admin notes, suspension reasons and consent status stay with admin roles.
+- **Users-22.** Any active member can see another active member's burner name, photo, city and teams, with one exception (Users-35).
+- **Users-57.** Active members see somebody the Consent Admin has not cleared yet in the same way as any other active member.
+- **Users-35.** A profile names a hidden team only to those who may see that team (Teams-10).
+- **Users-36.** Of a suspended person, other members see only the burner name and photo, on the profile card and in search.
+- **Users-37.** Of other people, only admin roles see the admin notes, suspension reasons and consent status.
 - **Users-23.** Only the member, the Board and Admins can read a member's medical conditions, and every time someone else reads them the member can see who did.
 - **Users-24.** Pictures of people are served by Humans itself, never loaded from another company.
 - **Users-25.** Location and camera details are removed from every profile picture on upload.
@@ -88,11 +98,11 @@ Users is the register of people. It knows who each human is, how they sign in, w
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone | Sign up or sign in with Google or an emailed link. See profile pictures by address, and the short card of a coordinator whose team publishes its coordinators |
-| Any signed-in person whose account is not erased or merged away | View and edit their own profile, addresses, contact fields, picture and medical conditions, merge two accounts they control, and see who read their medical conditions |
+| Any signed-in person | View and edit their own profile, addresses, contact fields, picture and medical conditions, merge two accounts they control, and see who read their medical conditions |
 | Active member | Search for people, see profiles, popovers, the birthday calendar and the map, and message someone |
 | Coordinator, or a role that approves shift signups | On someone else's profile, also see the messages sent to them through Humans |
 | Users Admin, Board, Admin | See the human list and each person's admin page, their addresses and preferred language included |
-| Users Admin, Admin | Suspend, unsuspend, reject a signup, and change someone's addresses |
+| Users Admin, Admin | Suspend, unsuspend, reject anyone, and change someone's addresses |
 | Teams Admin, Board, Admin | On a profile, see the legal name, emergency contact and notes to the Board. A Consent Admin sees the same for someone in the consent review |
 | Board, Admin | Read medical conditions, which is always recorded |
 | Admin | Add or confirm an address without the link, merge two accounts, start a deletion for someone, take an address off the erased list, repair email problems. Outside production: purge an account |
@@ -104,7 +114,8 @@ The rules per page are in [`authorization.md`](authorization.md).
 
 - An ordinary member **cannot** see another member's legal name, emergency contact, notes to the Board or preferred language.
 - A Users Admin **cannot** read medical conditions.
-- The Board **cannot** suspend anyone or change anyone's addresses; it can only look.
+- The Board **cannot** suspend anyone.
+- The Board **cannot** change anyone's addresses.
 - Nobody **can** open a suspended member's profile page, or find them in the birthday calendar or on the map.
 - Someone whose account is not Active **cannot** look at other people, message them or use an admin page, whatever role they hold.
 - A member who messages someone through Humans **cannot** see that person's address from it.

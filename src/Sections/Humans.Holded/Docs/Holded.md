@@ -40,12 +40,13 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 
 | Actor | Capabilities |
 |-------|--------------|
+| Any member | See their own balance through Expenses, not here |
 | Board | Read every `/Holded` page and the read-only assistant tools |
 | FinanceAdmin, Admin | All Board capabilities. Additionally: Sync now, full resync, and refresh the usage figure |
 
 ## Negative Access Rules
 
-- Any other human **cannot** open a `/Holded` page. Members see their own balance through Expenses.
+- Nobody but Finance Admin, Board and Admin **can** open a `/Holded` page.
 - Board **cannot** start a sync.
 - The `/Holded` pages and assistant tools **cannot** change anything in Holded's books.
 

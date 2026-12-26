@@ -50,7 +50,8 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 ### Input
 
 - **Issues-13.** A screenshot is a JPEG, PNG or WebP of at most 10 MB; anything else is refused with a reason.
-- **Issues-14.** An issue form requires a category and status.
+- **Issues-14.** An issue cannot be reported without a category.
+- **Issues-18.** An issue always has a status.
 
 ### Personal data
 
@@ -62,7 +63,7 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any signed-in human, also before their membership is active | Report an issue with a screenshot. See, comment on and reopen their own |
+| Any signed-in person | Report an issue with a screenshot. See, comment on and reopen their own |
 | Handler | On issues in their queues: see, comment, change status, area and GitHub link, assign, and reply and resolve in one step |
 | Admin | A handler's rights on every issue, and the filter by reporter |
 | Personal API key, agent tools | What the owner may do. The API can also file an issue for another human |

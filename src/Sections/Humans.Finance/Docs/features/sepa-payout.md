@@ -84,6 +84,6 @@ As a recipient, I receive payout and individual-withdrawal messages and can obta
 
 ### Limits
 
-- A transfer from a file more than 90 days old is no longer matched to bank lines; settle it in Holded by hand.
+- A transfer is matched to bank lines, and can be booked, however old its file is.
 - A transfer already booked but not yet confirmed by Holded keeps being checked, however old it is.
 - A bank line shared by several transfers is not confirmed again until all of them are booked, so a retry can still finish it.

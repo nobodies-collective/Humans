@@ -41,7 +41,7 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 |-------|--------------|
 | Admin | Everything: create, edit, activate and complete campaigns, import and generate codes, send waves, send a code again |
 | Tickets Admin | View a campaign, generate discount codes |
-| Board | View a campaign |
+| Board | View every campaign |
 | Users Admin, Board, Admin | See every code a member holds, on that member's admin page |
 | Any member | See their own codes from Active and Completed campaigns on their own profile |
 
@@ -49,7 +49,7 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 
 - Tickets Admin **cannot** create, edit, activate or complete a campaign, import codes or send anything.
 - Board **cannot** change or send anything.
-- Tickets Admin and Board **cannot** open the list of campaigns, only a campaign's own page.
+- A Tickets Admin **cannot** open the list of campaigns, only a campaign's own page.
 - A member **cannot** see another member's codes, on that member's profile or anywhere else.
 
 ## Concepts

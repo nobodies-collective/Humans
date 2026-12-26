@@ -24,9 +24,10 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ### Access and privacy
 
-- **Cantina-1.** Only a Cantina admin or Board can open the roster, and only a Cantina admin can download it.
+- **Cantina-1.** Only a Cantina admin or Board can open or download the roster.
 - **Cantina-2.** Members see and change only their own food answers.
-- **Cantina-3.** Weekly counts are visible. A viewer must ask to see specific allergies, intolerances, daily counts of each, or any answer typed under Other.
+- **Cantina-3.** The food roster opens with weekly numbers only, and that includes allergies and intolerances.
+- **Cantina-14.** A viewer has to press a button to see who has which allergy or intolerance, how many people have each on one day, and answers typed under Other (Cantina-4).
 - **Cantina-4.** Showing the hidden answers opens only that one week or day, only once, and is audited with who looked, at what, and at how many people.
 - **Cantina-5.** The audit entry for a roster download contains nobody’s food answers.
 - **Cantina-6.** Cantina never shows or stores medical conditions.
@@ -48,14 +49,13 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any signed-in human | Save, change or decline their own food answers, even before their membership is active |
+| Any signed-in person | Save, change or decline their own food answers |
 | Cantina Admin, Admin | Read the weekly and daily roster, reveal the hidden answers, download both as CSV |
-| Board | Read the roster and reveal the hidden answers |
+| Board | Read and download the roster, and reveal the hidden answers |
 
 ## Negative Access Rules
 
 - Being in the kitchen team, or coordinating it, **does not** open the roster; only the roles above do.
-- Board **cannot** download the roster.
 - Nobody, Admin included, **can** see medical conditions here. They belong to [Users](../../Humans.Users/Docs/Users.md), behind its own audited reveal.
 - Nobody **can** change another member's food answers.
 

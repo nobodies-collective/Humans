@@ -23,7 +23,8 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 
 ## Invariants
 
-- **Debug-1.** Only Board and Admin can open a Debug page, and only Admin can change anything there.
+- **Debug-1.** Only Board and Admin can open a Debug page, except the two public pages (Debug-3).
+- **Debug-9.** Only an Admin can change anything on a Debug page.
 - **Debug-2.** Secret settings follow the [application-wide display rule](../../../../docs/architecture/design-rules.md#application-wide-invariants).
 - **Debug-3.** The two public pages show migration names and counts. Member data stays private.
 - **Debug-4.** A backfill shows every row it would change before an Admin applies it, and each one applied is audited.
@@ -43,7 +44,6 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 ## Negative Access Rules
 
 - The Board **cannot** apply a backfill or reset statistics.
-- Any other role **cannot** open a Debug page.
 
 ## Concepts
 

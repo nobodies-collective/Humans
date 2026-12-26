@@ -15,7 +15,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 **What good looks like.** A signature can never be altered or lost, a member is never asked to sign something they already signed (including under a merged account), and a new document version reaches the right people the night it is published.
 
-**Deliberate choices.** Spanish is the binding text and the only one hashed. Completing consents never gates app access and provisions nothing: the system-team sync reconciles membership. The Consent Admin's verdict is an annotation, not a gate.
+**Deliberate choices.** Spanish is the binding text and the only one hashed. A new member can use the app before signing. Somebody with a system role who misses the deadline is suspended until they sign (Consent-30). Signing puts nobody in a team by itself: the system-team sync does that. The Consent Admin's verdict is an annotation, not a gate.
 
 **Out of scope.** Deciding who is a member (Governance), suspending for missing consents (Users), the sign-up rejection workflow the queue's Reject triggers (Onboarding), and sending mail (Email).
 
@@ -36,7 +36,10 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-8.** Sign the newest version that has taken effect. A future version starts counting on its effective date.
 - **Consent-9.** A new required version makes signatures on earlier versions insufficient.
 - **Consent-10.** The deadline for a version is the day it takes effect plus the document's grace period.
-- **Consent-11.** Consent deadlines, reminders and suspension apply to Volunteers documents and to people with an active role assignment.
+- **Consent-11.** Only the Volunteers documents have a deadline for signing, and only for people with a system role, such as Board or Tickets Admin.
+- **Consent-32.** Reminder emails about signing go only to people who have a deadline (Consent-11).
+- **Consent-30.** Somebody who misses their deadline for signing (Consent-11) is suspended until they sign.
+- **Consent-31.** Somebody without a system role is never suspended for not signing.
 
 ### Documents
 
@@ -54,10 +57,11 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 - **Consent-18.** The review queue holds every active member who is not cleared yet, whether or not they have signed everything, and everyone flagged; rejected, test and system accounts never appear.
 - **Consent-19.** Clearing or flagging a signup leaves app access and team membership as they were. Rejection changes them.
-- **Consent-20.** A rejected signup cannot be cleared or rejected again.
+- **Consent-20.** Somebody who was rejected cannot be cleared afterwards.
+- **Consent-29.** A rejected person cannot be rejected again, except to finish a rejection that stopped halfway (Onboarding-18).
 - **Consent-21.** Every verdict is audited with the reviewer's name.
 - **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason. No mark clears, flags or rejects anyone, or contacts them.
-- **Consent-26.** Only an Admin sees or changes the hold list. A reviewer learns that a name matches, never what the list says, and the audit log records a change without the name.
+- **Consent-26.** Only an Admin changes the hold list, and only the Board and Admins see it. A reviewer learns that a name matches, never what the list says, and the audit log records a change without the name.
 - **Consent-27.** Once a week Claude Haiku is asked which new or changed legal names of active people look made up. It gets the names and nothing else, and its answer is a mark for the reviewer. Nothing is sent until an Admin starts the first run, which covers every active person.
 - **Consent-28.** The same name of a person is not asked about twice, and a mark by the model disappears when the name changes.
 
@@ -72,7 +76,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone, signed in or not | Read the statutes and the agent chat terms at `/Legal` |
-| Any signed-in person, before they are active too | See, read and sign their own documents at `/Consent`; see their signatures at `/Consent/MyData` |
+| Any signed-in person | See, read and sign their own documents at `/Consent`; see their signatures at `/Consent/MyData` |
 | Rejected member | Reads the reason on their account status page |
 | Consent Admin | Reads the review queue; clears, flags and rejects |
 | Users Admin | Sees a member's review on the member's admin page |
@@ -85,7 +89,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - A member **cannot** see or sign another person's documents.
 - A member **cannot** manage documents or open the review queue.
 - A Consent Admin **cannot** manage documents.
-- A Consent Admin or the Board **cannot** open the hold list.
+- A Consent Admin **cannot** open the hold list.
 - A Shifts Admin **cannot** open the review queue.
 - A Users Admin **cannot** open the review queue; they reject a signup from the member's admin page.
 

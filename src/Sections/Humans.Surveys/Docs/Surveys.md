@@ -9,13 +9,13 @@
 
 ## Purpose
 
-Surveys asks members and the public questions, and gives the association answers it can trust. It also runs binding votes of the Asociados.
+Surveys asks members and the public questions, and gives the association answers it can trust.
 
 **What good looks like.** Any member can write a survey, and it goes out once a Surveys Admin has looked at it. People answer on a phone, in their own language, without needing help. They know before they start whether their name goes with the answer, and that promise holds afterwards, even against an Admin. Results are ready to read when the survey closes.
 
 **Deliberate choices.** We run surveys ourselves, so members' answers never go to an outside survey company. The respondent chooses how they are represented where the survey allows it. We would rather lose a fact, such as when somebody finished, than keep something that could give away who wrote what. Writing a survey is open to every member; only a Surveys Admin decides that it goes out.
 
-**Out of scope.** Recorded votes where each Asociado's choice is known, which are assembly votes in Governance, and Board votes on applications. Results are for reading and export; deeper analysis happens elsewhere.
+**Out of scope.** Binding votes, which are assembly votes in Governance, and Board votes on applications. Results are for reading and export; deeper analysis happens elsewhere.
 
 ## Invariants
 
@@ -41,7 +41,7 @@ Surveys asks members and the public questions, and gives the association answers
 ### Asociado votes
 
 - **Surveys-10.** An Asociado vote invites only Asociados, and every ballot is CompletionTracked.
-- **Surveys-11.** Only a current Asociado with an active account may vote, checked on entry, on every page and at submission; the Consent Admin's review does not affect this.
+- **Surveys-11.** An Asociado vote can be answered only while the invited person is a current Asociado with an active account, whatever the consent review says.
 - **Surveys-12.** An account that was merged into another cannot vote, so one Asociado never holds two ballots.
 - **Surveys-13.** Until an Asociado vote is Closed, nobody, Admins included, can see or export anything derived from its answers; participation counts stay visible.
 - **Surveys-14.** After an Asociado vote closes, its ballots are shown and exported without name, account or time, and not in the order they were submitted.
@@ -103,7 +103,7 @@ An Asociado vote stays sealed for all of them until it closes (Surveys-13).
 - The maker of a survey for a work group **cannot** reach it as its maker, only through their place in the group.
 - A maker or coordinator **cannot** see the results before the survey closes, open it, or send it.
 - Work group members **cannot** make, edit, submit or export the group's surveys.
-- Board **cannot** change, approve or export a survey it does not run.
+- Board **cannot** change or approve a survey it does not run.
 - A coordinator **cannot** take a survey out of its work group, or move it to a group they do not coordinate; a Surveys Admin or Admin can.
 - Results, exports and the machine API **cannot** show who gave a CompletionTracked or Anonymous answer, or any ballot in an Asociado vote.
 - A submitted answer **cannot** appear in the audit log, because its time and actor would name the respondent.
@@ -115,7 +115,7 @@ An Asociado vote stays sealed for all of them until it closes (Surveys-13).
 - **Tier**: how an answer relates to the person (Surveys-1).
 - **Invitation**: a person's place in a survey: whether they were invited, started and finished. It never holds an answer. A signed-in person who answers through the public link gets one too, unless they answer as Anonymous.
 - **Public link**: an address anyone can be given, at `/Survey/{slug}`.
-- **Asociado vote**: a survey whose result binds; it follows its own rules.
+- **Asociado vote**: a survey that only Asociados are invited to. It follows its own rules, and its result binds nobody.
 - **Shared results**: a setting, made while the survey is a Draft, that lets members see the totals.
 - **Wording check**: advice from a language model on the text, shown before a survey goes out.
 

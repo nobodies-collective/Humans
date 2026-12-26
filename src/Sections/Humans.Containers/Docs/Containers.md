@@ -59,7 +59,8 @@ Camps and departments store their gear in shipping containers that stay with the
 - Members **cannot** change any container unless they lead the camp that owns it.
 - Department members and coordinators **cannot** change their department's containers.
 - Camp leads **cannot** change another camp's containers.
-- Camp leads **cannot** change a container's owner or registration number.
+- Camp leads **cannot** change a container's owner.
+- Camp leads **cannot** fill in or change a container's registration number.
 - Camp leads **cannot** open the inventory.
 - Camp leads **cannot** change any container while there is no active event.
 

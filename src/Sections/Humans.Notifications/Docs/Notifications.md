@@ -38,14 +38,15 @@ How work and alerts are divided is in [Notification board](features/notification
 
 ### Keeping and leaving
 
-- **Notifications-10.** An alert disappears after 30 days, or at once when its section ends it; the work behind it stays open for as long as its section says.
+- **Notifications-10.** An alert disappears after 30 days, or at once when its section ends it.
+- **Notifications-12.** When an alert disappears, the work behind it stays in the person's waiting work until the section that owns the work ends it.
 - **Notifications-11.** An alert links only to pages inside Humans, and the page it opens checks access itself.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any signed-in human, before active membership too | Read, search and mark their own alerts; see their own waiting work |
+| Any signed-in person | Read, search and mark their own alerts; see their own waiting work |
 | An integration or assistant acting for a person | Read that person's unread alerts and waiting work; change nothing |
 
 ## Negative Access Rules

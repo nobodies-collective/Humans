@@ -26,7 +26,11 @@ Governance is where the association decides things about itself on the record: w
 
 ### Who votes in an assembly vote
 
-- **Governance-3.** Freeze the voter list when voting opens. People whose term later ends can still vote. People approved after opening cannot join the list.
+- **Governance-3.** The voter list is frozen when voting opens.
+- **Governance-45.** Someone whose term ends after voting opens can still vote.
+- **Governance-46.** Someone approved after voting opens cannot join the list.
+- **Governance-47.** Someone suspended after voting opens stays on the voter list.
+- **Governance-49.** A suspended person on the voter list can vote only once their account is active again.
 - **Governance-4.** Only active accounts can vote. Asociados in term and Board members vote officially. The vote settings say who can vote in the indicative count: nobody, Colaboradores in term, or those Colaboradores plus the Volunteers team.
 - **Governance-5.** A person gets one place on a vote's list, official if anything makes them official.
 - **Governance-6.** Only official ballots decide the result. Indicative ballots are counted and shown apart, and never enter the official count, the verdict or the acta.
@@ -34,7 +38,8 @@ Governance is where the association decides things about itself on the record: w
 
 ### Ballot secrecy and the embargo
 
-- **Governance-8.** An assembly vote is secret: other people only ever see totals. A person sees their own ballot, and only on the vote page, in the voting flow and in "Your votes".
+- **Governance-8.** An assembly vote is secret: other people only ever see totals.
+- **Governance-48.** A person sees their own ballot only on the vote page, in the voting flow, in "Your votes" and in their own data export.
 - **Governance-9.** The results pages and assembly cards show nobody's ballot, the viewer's included, so they are safe on a projector.
 - **Governance-10.** While a vote is open, nothing gives out its counts, rankings or ballots: no page, export or API, for any role. The only exceptions are a voter's own ballot and an Admin's Peek. Turnout is public.
 - **Governance-11.** A Peek shows totals only, and is recorded and audited before the Admin sees them. Once the vote closes, its results page lists who peeked and when.
@@ -45,8 +50,11 @@ Governance is where the association decides things about itself on the record: w
 
 ### Casting and closing
 
-- **Governance-16.** A ballot can be cast or changed only while the vote is open and before its closing time, and only by the person on the voter list it belongs to. Each has one standing ballot, and the record that they voted is never deleted.
-- **Governance-17.** Once a vote opens, its wording, options, kind, majority, audience and closing time cannot change. One temporary exception: an Admin can change the number of seats in an open election, and the change is audited.
+- **Governance-16.** A ballot can be cast or changed only while the vote is open and before its closing time.
+- **Governance-42.** Only the person on the voter list can cast or change their ballot, signed in to their own account.
+- **Governance-43.** A person has one standing ballot in a vote.
+- **Governance-44.** The record that somebody voted is never deleted.
+- **Governance-17.** Once a vote opens, its wording, options, kind, number of seats, majority, audience and closing time cannot change.
 - **Governance-18.** The vote closes at its deadline, even if the hourly job has not run. Record the deadline as the closing time. If an Admin closes it early, record when they did.
 - **Governance-19.** Closed and Cancelled are final. A vote never reopens; to redo one, create a new vote.
 - **Governance-20.** The ballots are counted once, at close, and the count is stored. Everything published comes from that stored count, never from a recount.
@@ -70,7 +78,7 @@ Governance is where the association decides things about itself on the record: w
 - **Governance-30.** Every vote is an item on a General Assembly's agenda, and an assembly cannot be deleted while it has items.
 - **Governance-31.** Members see a draft vote only as a read-only item on an announced agenda. Before the announcement, only Board and Admin see the agenda.
 - **Governance-32.** Once any item of an assembly has opened, no item can be added to its agenda, its start time cannot change, and it cannot be announced again. Its place, meeting link and introduction stay editable.
-- **Governance-33.** Everyone who was emailed that voting is open, and has not voted on every open item they were told about, gets one reminder in the 24 hours before the assembly starts. No change may drop it, even as a side effect of how agenda items close.
+- **Governance-33.** In the 24 hours before the assembly, everyone who still has to vote on an open item they were emailed about gets one reminder.
 
 ### Tier applications and terms
 
@@ -90,7 +98,7 @@ Governance is where the association decides things about itself on the record: w
 | Any member | See their own tier, term and applications, and who is in each body. Apply for Colaborador or Asociado, and withdraw a pending application. See every vote that has opened, its text and turnout, the results of closed votes, and announced agendas |
 | Person on a voter list | Cast and change their ballot until the vote closes, and see it until the ballots are shredded |
 | Board | See all applications and vote on them. Prepare assemblies, agendas and draft votes. Shred ballots once the wait is over. Edit each body's Google group and files |
-| Admin | Everything the Board can, except vote on applications unless they are on the Board. Approve or reject applications. Announce an assembly. Open, stop and cancel votes, change the seats of an open election, and Peek |
+| Admin | Everything the Board can, except vote on applications unless they are on the Board. Approve or reject applications. Announce an assembly. Open, stop and cancel votes, and Peek |
 | Users Admin, Admin | Add and end Board seats, and set who holds each office |
 | A body's own members | See that body's Google group and files |
 
@@ -146,7 +154,11 @@ The hourly job may close a vote whose time has passed and send the reminder. It 
 - **A data export** contains the person's applications, tier, Board office, places on voter lists with their ballots, what they did as an officer (votes drafted, opened or closed, and Peeks), their candidacies, and their Board votes on applications still open, without the note or the applicant.
 - **Erasing a person** takes them off the voter lists by name but keeps the ballot, because the vote is a legal record of the association (GDPR art. 17(3)(b) and (e)). A candidate's name also stays, without the link to the person or their page.
 - **An erased person's applications** are withdrawn if still open. They lose all their free text and keep the tier, the criteria, the decision and its dates. Notes the person wrote on other people's applications, as a Board member or when recording the decision, are erased too. Their tier record stays whole: the law requires a register of members (LO 1/2002 art. 14). Their Board office is deleted.
-- **Merging two accounts** moves the applications, tier, office and officer actions to the surviving account. If both have a tier record, the survivor's counts, even one that says the term ended. Voter lists and ballots stay as they were, and the audit log notes it. Votes cast as a Board member on undecided applications stay with the old account.
+- **Merging two accounts** moves the applications, tier, office and officer actions to the surviving account.
+- **When both merged accounts have a tier**, a running term beats an ended one, then Asociado beats Colaborador, then the later end date counts.
+- **Merging two accounts** leaves voter lists and ballots as they were.
+- **Merging an account on a voter list** is noted in the audit log.
+- **Votes cast as a Board member** on undecided applications stay with the merged-away account.
 
 ## Architecture
 

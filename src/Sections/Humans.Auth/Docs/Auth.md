@@ -49,11 +49,12 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 - **Auth-5.** A provider such as Google signs someone in to an existing account by address only when the provider says it has verified that address.
 - **Auth-6.** Once a person has proved who they are, no clean-up, merge or conflict stops them from signing in.
 - **Auth-7.** Signing in never moves an address from one account to another.
-- **Auth-8.** Someone whose account is suspended, rejected or waiting for deletion reaches only the pages about that; someone who has not finished signing up reaches only the signup.
+- **Auth-8.** Someone who is suspended, rejected or waiting for deletion has no access; they reach at most their own pages, and can ask to come back in.
 
 **System roles**
 
-- **Auth-9.** Only an Admin can give or remove the Admin role. A Users Admin can give or remove the other roles.
+- **Auth-9.** Only an Admin can give or remove the Admin role.
+- **Auth-22.** On the roles page, a Users Admin can give or remove every role except Admin and Board.
 - **Auth-10.** Board seats are given and ended on Governance's Board page and nowhere else.
 - **Auth-11.** A person holds a role at most once at a time.
 - **Auth-12.** Ended roles stay on record.
@@ -61,6 +62,7 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 - **Auth-13.** A change to someone's roles or to a role's permissions counts from their next request.
 - **Auth-14.** Only an Admin ticks permissions onto a role, and no permission can give that right.
 - **Auth-15.** Admin and Board carry no ticked permissions; their rights are fixed.
+- **Auth-25.** The Board can read everything that an Admin can read, in every section.
 - **Auth-16.** Humans records who manually gave or removed a role and who changed its permissions.
 
 **Personal data**
@@ -73,9 +75,9 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 | Actor | May |
 |-------|-----|
 | Anyone | Sign in or sign up with a link or a provider |
-| Board | See who holds which system role |
+| Board | Read everything an Admin can read, who holds which system role included |
 | Users Admin | The same; give and take away every system role except Admin and Board seats |
-| Admin | Everything above, for every role; tick permissions onto roles |
+| Admin | Everything above; give and take away the Admin role; tick permissions onto roles |
 
 Who may give or end a Board seat: Admin and Users Admin, on `/Governance/Board`.
 
@@ -84,7 +86,7 @@ Who may give or end a Board seat: Admin and Users Admin, on `/Governance/Board`.
 - Board **cannot** give or take away a role here.
 - A Users Admin **cannot** give or take away Admin, or change what a role may do.
 - Nobody **can** give a role to an account that is missing, merged away or deleted.
-- Nobody **can** sign up with the address of an erased account.
+- Nobody **can** sign up with an address on the erased list (Users-13).
 - Nobody **can** link a provider login whose address is verified on another account.
 
 ## Concepts

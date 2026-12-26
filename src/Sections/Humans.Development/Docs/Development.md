@@ -13,7 +13,7 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 
 **What good looks like.** A designer or developer finds the shared part before building a second one. A tester opens a preview, signs in as a coordinator with one click and finds teams, shifts and people to work with.
 
-**Deliberate choices.** The reference is open to every signed-in person, in every environment. The demo adds to whatever is there and never touches what it did not make. Demo data is made the way a member would make it, through each section's own rules.
+**Deliberate choices.** The reference is open to every active member, in every environment. The demo adds to whatever is there and never touches what it did not make. Demo data is made the way a member would make it, through each section's own rules.
 
 **Out of scope.** What each section's demo says (that section), and looking inside a running site (Debug).
 
@@ -52,7 +52,7 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any signed-in person, before their names are filled in too | Reads the reference pages, in every environment |
+| Any active member | Reads the reference pages, in every environment |
 | Anyone, outside Production with dev sign-in on | Signs in as a persona or an existing person |
 | Finance Admin | Seeds the demo budget |
 | Camps Admin | Seeds the camp roles |
