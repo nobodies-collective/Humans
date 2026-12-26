@@ -146,10 +146,21 @@ internal static class GovernanceScenes
             var applications = await ApplicationsAsync(world, person.Id);
             var last = applications.Where(a => a.Status == ApplicationStatus.Approved).MaxBy(a => a.TermExpiresAt);
             if (last is null || last.MembershipTier != plan.Tier || last.TermExpiresAt > world.Today.PlusDays(75)
-                || applications.Any(a => a.Status == ApplicationStatus.Submitted))
+                || applications.Any(a => a.Status == ApplicationStatus.Submitted) || AsksForMore(world, plan.Who))
                 continue;
             await ApplyAsync(world, plan with { More = null }, ApplicationPlans.Again(PeopleScenes.Of(plan.Who).Language));
         }
+    }
+
+    /// <summary>
+    /// The board takes one application at a time, and terms end by the calendar, not by the story: the end of one can fall
+    /// just before the day somebody asks for more.
+    /// </summary>
+    private static bool AsksForMore(World world, string who)
+    {
+        var today = Period.Between(world.Gate, world.Today, PeriodUnits.Days).Days;
+        var meeting = ApplicationPlans.Meetings.FirstOrDefault(day => day >= today, int.MaxValue);
+        return ApplicationPlans.All.Any(p => string.Equals(p.Who, who, StringComparison.Ordinal) && p.Day >= today && p.Day <= meeting);
     }
 
     private static Task<IReadOnlyList<UserApplicationSnapshot>> ApplicationsAsync(World world, Guid person) =>
