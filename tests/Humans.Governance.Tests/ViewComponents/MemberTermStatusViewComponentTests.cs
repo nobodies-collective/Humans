@@ -25,7 +25,7 @@ public sealed class MemberTermStatusViewComponentTests
     [InlineData(0, true, false)]
     [InlineData(90, true, false)]
     [InlineData(91, false, false)]
-    public async Task InvokeAsync_UsesCurrentTierExpiryAndInclusiveRenewalWindow(int daysToExpiry, bool soon, bool expired)
+    public async Task Invoke_WithinNinetyDaysOfExpiry_OffersRenewal(int daysToExpiry, bool soon, bool expired)
     {
         var userId = Guid.NewGuid();
         var clock = new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0));

@@ -42,12 +42,17 @@ public class SurveysArchitectureTests
         // one gets nothing back and shows people the key name instead of the text.
         // SurveyController shipped exactly that bug: it only showed up when a form
         // failed validation, which no page test goes through.
-        var offenders = typeof(Section).Assembly.GetTypes()
+        var localizers = typeof(Section).Assembly.GetTypes()
             .SelectMany(t => t.GetConstructors().SelectMany(c => c.GetParameters()
                 .Where(p => p.ParameterType.IsGenericType
-                         && p.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>)
-                         && p.ParameterType.GetGenericArguments()[0] != typeof(SurveysResource))
-                .Select(p => $"{t.FullName} takes IStringLocalizer<{p.ParameterType.GetGenericArguments()[0].Name}>")))
+                         && p.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>))
+                .Select(p => (Type: t, Marker: p.ParameterType.GetGenericArguments()[0]))))
+            .ToList();
+        localizers.Should().NotBeEmpty("the section's types take localizers; finding none means they are injected some other way now");
+
+        var offenders = localizers
+            .Where(x => x.Marker != typeof(SurveysResource))
+            .Select(x => $"{x.Type.FullName} takes IStringLocalizer<{x.Marker.Name}>")
             .Order(StringComparer.Ordinal)
             .ToList();
 

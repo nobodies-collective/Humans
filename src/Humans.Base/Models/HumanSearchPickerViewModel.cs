@@ -14,6 +14,9 @@ public class HumanSearchPickerViewModel
     /// </summary>
     public string? InstanceKey { get; set; }
 
+    /// <summary>Visible label above the search box, and its name for screen readers. Null names it by the placeholder.</summary>
+    public string? Label { get; set; }
+
     /// <summary>Placeholder for the visible search box. Null uses the default.</summary>
     public string? Placeholder { get; set; }
 

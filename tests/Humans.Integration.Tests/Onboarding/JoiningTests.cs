@@ -6,12 +6,14 @@ using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Consent.Contracts;
 using Humans.Consent.Data;
+using Humans.Consent.Domain;
 using Humans.Email.Contracts;
 using Humans.Governance.Data;
 using Humans.Integration.Tests.Infrastructure;
 using Humans.Teams.Contracts;
 using Humans.Teams.Data;
 using Humans.Users.Contracts;
+using Humans.Users.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -70,7 +72,7 @@ public class JoiningTests(HumansTestDatabase database) : IntegrationTestBase(dat
 
         (await again.Content.ReadAsStringAsync()).Should().Contain("This link was already used");
         using var scope = Factory.Services.CreateScope();
-        (await scope.ServiceProvider.GetRequiredService<Humans.Users.Data.UsersDbContext>().UserEmails
+        (await scope.ServiceProvider.GetRequiredService<UsersDbContext>().UserEmails
             .CountAsync(e => e.Email == Email)).Should().Be(1);
     }
 
@@ -192,11 +194,11 @@ public class JoiningTests(HumansTestDatabase database) : IntegrationTestBase(dat
     private async Task<UserState> StateAsync(Guid userId)
     {
         using var scope = Factory.Services.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<Humans.Users.Data.UsersDbContext>().Users
+        return await scope.ServiceProvider.GetRequiredService<UsersDbContext>().Users
             .Where(u => u.Id == userId).Select(u => u.State).SingleAsync();
     }
 
-    private async Task<Humans.Consent.Domain.ConsentReview> ReviewAsync(Guid userId)
+    private async Task<ConsentReview> ReviewAsync(Guid userId)
     {
         using var scope = Factory.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<LegalDbContext>().ConsentReviews.AsNoTracking()

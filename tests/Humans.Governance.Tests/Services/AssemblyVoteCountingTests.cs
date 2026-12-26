@@ -16,7 +16,7 @@ using CountableBallot = AssemblyVoteCounting.CountableBallot;
 public sealed class AssemblyVoteCountingTests
 {
     [HumansFact]
-    public void CountYesNo_Simple_MoreYesThanNo_Passes()
+    public void CountYesNo_SimpleMoreYes_Passes()
     {
         var ballots = Ballots(Yes, Yes, Yes, No);
 
@@ -27,7 +27,7 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
-    public void CountYesNo_Simple_MoreNoThanYes_Fails()
+    public void CountYesNo_SimpleMoreNo_Fails()
     {
         var ballots = Ballots(Yes, No, No, No);
 
@@ -37,7 +37,7 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
-    public void CountYesNo_Simple_ExactTie_IsReportedAsTie()
+    public void CountYesNo_SimpleExactTie_IsTie()
     {
         var ballots = Ballots(Yes, Yes, No, No, Abstain);
 
@@ -81,7 +81,7 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
-    public void CountYesNo_ZeroBallots_Simple_IsTie()
+    public void CountYesNo_SimpleZeroBallots_IsTie()
     {
         var (_, verdict) = AssemblyVoteCounting.CountYesNo([], RequiredMajority.Simple);
 
@@ -89,7 +89,7 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
-    public void CountYesNo_ZeroBallots_TwoThirds_Fails()
+    public void CountYesNo_TwoThirdsZeroBallots_Fails()
     {
         var (_, verdict) = AssemblyVoteCounting.CountYesNo([], RequiredMajority.TwoThirds);
 

@@ -21,12 +21,16 @@ public class DemoStoryCoverageTests
         var services = Services();
         var storyAssemblies = StoryTypes(services).Select(t => t.Assembly).ToHashSet();
 
-        var offenders = services.Select(d => d.ImplementationInstance)
+        var dataSections = services.Select(d => d.ImplementationInstance)
             .OfType<SectionDbContextRegistration>()
             .Select(r => r.ContextType.Assembly)
             .Distinct()
             // Shell's SystemDbContext is the platform's (DataProtectionKeys), not a section's.
             .Where(a => a != typeof(Program).Assembly)
+            .ToList();
+        dataSections.Should().NotBeEmpty("the sweep must find the sections that register a DbContext");
+
+        var offenders = dataSections
             .Where(a => !storyAssemblies.Contains(a)
                 && !a.GetCustomAttributes(typeof(NoDemoStoryAttribute), inherit: false).Any())
             .Select(a => a.GetName().Name)

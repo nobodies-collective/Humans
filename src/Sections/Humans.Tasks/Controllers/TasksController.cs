@@ -212,7 +212,7 @@ internal sealed class TasksController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
-        if (await AccessAsync() is not { } access) return Unauthorized();
+        if (await AccessAsync() is null) return Unauthorized();
         if (await tasks.GetTaskAsync(id) is not { } task) return NotFound();
 
         var result = await tasks.DeleteAsync(id);

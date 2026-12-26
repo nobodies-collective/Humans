@@ -136,31 +136,9 @@ picking it.
 
 ---
 
-## Rung 5 — DisplaySort baseline (actionable view-moves only)
+## Rung 5 — retired
 
-**What:** `tests/Humans.Web.Tests/Architecture/Baselines/DisplaySortInControllers.baseline.txt`
-mixes two things. The `TicketRepository` lines are ones **Peter ruled stay**
-(needs the paged grid's server-side sort redesigned first) — never touch
-those. The rest are real, scoped refactors: move an `OrderBy`/`OrderByDescending`
-out of the repository into its rendering consumer. See the
-`baseline-display-sort` ledger theme's `baseline_entries`/`not_actionable`/
-`remaining` fields for the current split.
-
-**Finds:**
-```
-grep -v TicketRepository tests/Humans.Web.Tests/Architecture/Baselines/DisplaySortInControllers.baseline.txt
-```
-For each line: find the method's caller(s) — **read the consumer first**,
-don't just delete the sort. A prior PR (peterdrier/Humans#1002) had to revert two premature
-deletions where the view rendered in repo order with no re-sort.
-Collect the eligible moves in the section before editing, inspect every consumer,
-and validate them as one batch under `daily-debt.md`. Do not create one round per
-`OrderBy`; explain splits caused by different semantics or risk.
-
-
-**Drained when:** the grep above (minus TicketRepository) returns nothing.
-
-**Done-check:** `dotnet test tests/Humans.Web.Tests -v quiet -clp:ErrorsOnly --filter DisplaySortInControllers` — baseline shrinks by exactly the lines you removed, nothing else changes.
+A display sort in a repository fails the build now (HUM0079), so there is no baseline left to drain.
 
 ---
 
@@ -483,9 +461,6 @@ future run doesn't re-derive it:
   each — not a backlog. The rule guards new drops, never sweep existing ones.
 - **The `[DontFix]` classes** (`AuditLogService`).
   Peter-only, permanent. Never "fix" them, never add the attribute elsewhere.
-- **The `TicketRepository` rows in `DisplaySortInControllers.baseline.txt`.**
-  Peter ruled these stay until the paged grid's sort is redesigned
-  server-side. Not markable, not a rung-5 target.
 - **`HUM0010`/`HUM0011`** in `WarningsNotAsErrors`. The `[ExpiresOn]` staged
   escalation depends on these staying warnings pre-deadline. Keep both entries.
 - **Section splits (`sectionSize`).** A new project, `DbContext` and migrations, and a new public face

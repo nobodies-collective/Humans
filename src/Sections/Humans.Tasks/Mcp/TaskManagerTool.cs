@@ -146,7 +146,7 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
 
     private async Task<TaskRemoved> DeleteAsync(RequestContext<CallToolRequestParams> context, Guid id, CancellationToken ct)
     {
-        var access = await kit.AccessAsync(context, ct);
+        await kit.AccessAsync(context, ct);
         var task = await kit.SeeAsync(id, ct);
 
         var result = await tasks.DeleteAsync(id, ct);

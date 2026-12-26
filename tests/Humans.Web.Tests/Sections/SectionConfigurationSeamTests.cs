@@ -39,13 +39,19 @@ public class SectionConfigurationSeamTests
     [HumansFact]
     public void DeclareSettings_SensitiveSetting_HasSetup()
     {
-        AllSettings().Where(e => e.IsSensitive && e.Setup is null).Select(e => e.Key).Should().BeEmpty();
+        var sensitive = AllSettings().Where(e => e.IsSensitive).ToList();
+        sensitive.Should().NotBeEmpty("the sections declare secrets; finding none means the sweep lost them");
+
+        sensitive.Where(e => e.Setup is null).Select(e => e.Key).Should().BeEmpty();
     }
 
     [HumansFact]
     public void DeclareSettings_Setup_SaysWhatToPick()
     {
-        foreach (var setup in AllSettings().Select(e => e.Setup).OfType<CredentialSetup>().Distinct())
+        var setups = AllSettings().Select(e => e.Setup).OfType<CredentialSetup>().Distinct().ToList();
+        setups.Should().NotBeEmpty("the sections declare credential setups; finding none means the sweep lost them");
+
+        foreach (var setup in setups)
         {
             setup.Steps.Should().NotBeEmpty("{0} needs steps", setup.Name);
             (setup.Permissions.Count > 0 || !string.IsNullOrWhiteSpace(setup.PermissionsNote)).Should().BeTrue(

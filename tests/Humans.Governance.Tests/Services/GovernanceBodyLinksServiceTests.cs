@@ -87,7 +87,7 @@ public sealed class GovernanceBodyLinksServiceTests
     }
 
     [HumansFact]
-    public async Task Edits_keep_the_files_a_body_already_has()
+    public async Task AddFile_ExistingFiles_AreKept()
     {
         _resources.LookUpDriveLinkAsync("https://drive/kept", Arg.Any<CancellationToken>()).Returns(new DriveLinkLookup(
             new DriveLinkItem("kept", GoogleResourceType.DriveFolder, "Kept", null)));
