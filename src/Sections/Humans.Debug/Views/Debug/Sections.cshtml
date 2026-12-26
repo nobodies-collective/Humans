@@ -98,7 +98,7 @@
     Func<SectionInfo, IHtmlContent> contractsCell = @<text>
         @if (item.HasContracts)
         {
-            <i class="fa-solid fa-check text-success"></i>
+            <i class="fa-solid fa-check text-success" role="img" aria-label="Yes"></i>
         }
         else
         {
@@ -108,7 +108,7 @@
     Func<SectionInfo, IHtmlContent> resxCell = @<text>
         @if (item.HasResources)
         {
-            <i class="fa-solid fa-check text-success"></i>
+            <i class="fa-solid fa-check text-success" role="img" aria-label="Yes"></i>
         }
         else
         {

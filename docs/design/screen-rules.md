@@ -297,8 +297,9 @@ up this table as checks get built.
   A map's own zoom, compass and attribution controls, drawn by the map library, are exempt.
   `measured` `look`
 - R81. No information or control that shows only on hover. A tooltip repeats, never replaces. `use`
-- R82. An image has `alt`, a decorative icon is `aria-hidden`, and a button that is only an icon has an accessible
-  name. `lint` `measured`
+- R82. An image has `alt`, a decorative icon is `aria-hidden` (`IconTagHelper` adds it in a view; a script or C# string
+  writes it), an icon that alone carries a meaning has `role="img"` and an `aria-label`, and a button that is only an
+  icon has an accessible name. `lint` `measured`
 - R83. Text zooms to 200% without loss: no fixed height on a container of text. `use`
 - R96. Link text repeated on a page for different targets ("How to make it", "Edit") names its target in the
   link's accessible name, as a visually hidden suffix, so a list of the page's links tells them apart. `read`

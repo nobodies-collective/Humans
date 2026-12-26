@@ -439,7 +439,7 @@ document.addEventListener('click', function (e) {
     function refreshPopup(afterReceipt) {
         var requestVersion = ++popupRequestVersion;
         var content = document.getElementById('notificationPopupContent');
-        if (content) content.innerHTML = '<div class="text-center py-3 text-muted"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+        if (content) content.innerHTML = '<div class="text-center py-3 text-muted"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i></div>';
         fetch('/Notifications/Popup', { redirect: 'error' })
             .then(function (r) {
                 if (!r.ok) throw new Error(r.status);
@@ -456,7 +456,7 @@ document.addEventListener('click', function (e) {
             .catch(function () {
                 if (!isOpen || requestVersion !== popupRequestVersion) return;
                 if (content) {
-                    content.innerHTML = '<div class="text-center py-3 text-muted"><i class="fa-solid fa-bell text-muted mb-2" style="font-size:1.5rem"></i><p class="mb-0 small"></p></div>';
+                    content.innerHTML = '<div class="text-center py-3 text-muted"><i class="fa-solid fa-bell text-muted mb-2" style="font-size:1.5rem" aria-hidden="true"></i><p class="mb-0 small"></p></div>';
                     content.querySelector('p').textContent = btn.getAttribute('data-load-error') || '';
                 }
             });
@@ -562,6 +562,7 @@ function showToast(message, type) {
     body.className = 'toast-body';
     var icon = document.createElement('i');
     icon.className = 'fa-solid ' + iconClass + ' me-2';
+    icon.setAttribute('aria-hidden', 'true');
     body.appendChild(icon);
     body.appendChild(document.createTextNode(message));
     wrapper.appendChild(body);
