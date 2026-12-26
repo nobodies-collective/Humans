@@ -426,7 +426,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task AsociadosGauge_CountsDistinctActiveAsociadoTermsInsteadOfAllApprovals()
+    public async Task AsociadosGauge_RenewedOrExpiredTerms_CountsActivePeopleOnce()
     {
         var clock = new FakeClock(Instant.FromUtc(2026, 10, 17, 12, 0));
         var today = clock.GetCurrentInstant().InUtc().Date;
