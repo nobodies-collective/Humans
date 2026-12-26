@@ -105,7 +105,7 @@ public sealed class NameCheckServiceTests
         _saved.Should().ContainSingle();
     }
 
-    /// <summary>A mark alone is the demo story's, so it does not count as a first run.</summary>
+    /// <summary>A run also saves the names it finds nothing wrong with, so marks alone are not a first run.</summary>
     [HumansTheory]
     [InlineData(null, 1)]
     [InlineData("Demo mark", 0)]

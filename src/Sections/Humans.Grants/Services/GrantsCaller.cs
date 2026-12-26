@@ -10,21 +10,17 @@ namespace Humans.Grants.Services;
 /// </summary>
 internal sealed class GrantsCaller(ICurrentUserContext caller, ISystemRoleService roles)
 {
-    public Task<Guid> RequireAdministratorAsync(CancellationToken ct = default) =>
-        RequireAdministratorAsync(caller.RequireUserId(), ct);
-
-    internal async Task<Guid> RequireAdministratorAsync(Guid userId, CancellationToken ct)
+    public async Task<Guid> RequireAdministratorAsync(CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         if (!await AdministersAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin or a Grants Admin changes grant programs.");
         return userId;
     }
 
-    public Task<Guid> RequireManagerAsync(IEnumerable<Guid> managerIds, CancellationToken ct = default) =>
-        RequireManagerAsync(managerIds, caller.RequireUserId(), ct);
-
-    internal async Task<Guid> RequireManagerAsync(IEnumerable<Guid> managerIds, Guid userId, CancellationToken ct)
+    public async Task<Guid> RequireManagerAsync(IEnumerable<Guid> managerIds, CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         if (!managerIds.Contains(userId) && !await AdministersAsync(userId, ct))
             throw new AccessDeniedException("Only this program's managers, a Grants Admin or an Admin act on its grants.");
         return userId;

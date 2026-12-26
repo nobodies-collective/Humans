@@ -17,11 +17,9 @@ internal sealed class CityPlanningCaller(
     public async Task<bool> IsMapAdminAsync(CancellationToken ct = default) =>
         caller.UserId is { } userId && await IsMapAdminAsync(userId, ct);
 
-    public Task<Guid> RequireMapAdminAsync(CancellationToken ct = default) =>
-        RequireMapAdminAsync(caller.RequireUserId(), ct);
-
-    internal async Task<Guid> RequireMapAdminAsync(Guid userId, CancellationToken ct)
+    public async Task<Guid> RequireMapAdminAsync(CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         if (!await IsMapAdminAsync(userId, ct))
             throw new AccessDeniedException("Only a map admin does this.");
         return userId;

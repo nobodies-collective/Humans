@@ -29,8 +29,6 @@ using Microsoft.Extensions.Localization;
 using NodaTime;
 using Humans.Workgroups.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Workgroups;
 
 public sealed class Section :

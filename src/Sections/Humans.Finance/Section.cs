@@ -22,8 +22,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Finance.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Finance;
 
 public sealed class Section :

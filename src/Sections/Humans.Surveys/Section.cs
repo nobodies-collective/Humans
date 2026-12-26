@@ -1,5 +1,3 @@
-using Humans.Base.Demo;
-using Humans.Surveys.Services.Demo;
 using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
@@ -63,7 +61,6 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddSectionDbContext<SurveysDbContext>(sentinelTable: "surveys");
 
         services.AddSingleton<ISurveyRepository, SurveyRepository>();   // IDbContextFactory ⇒ Singleton-safe
-        services.AddDemoStory<SurveysDemoStory>(configuration);
         services.AddScoped<SurveyService>();
         services.AddScoped<ISurveyService>(sp => sp.GetRequiredService<SurveyService>());
         services.AddScoped<SurveyAudience>();

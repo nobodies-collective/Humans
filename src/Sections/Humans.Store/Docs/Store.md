@@ -140,7 +140,7 @@ What the code does on purpose, and a change could easily break:
 - **A started Stripe or Holded write is never cancelled**, because nothing here could undo a half-made document.
 - **The Stripe feed in Holded carries no Stripe id**, so a payment is matched on exact amount and the second it was created.
 - **The accounting export goes by the order's event**, not by its camp or team: a year's export holds the events whose gates open that year. An order whose camp or team is gone still exports, because its money is in the books.
-- **Demo data must never reach Holded, which has no test company.** The demo story refuses to run where Holded or the Store's checkout is configured.
+- **Holded has no test company.** A test host must never carry its key.
 
 ## Reference
 

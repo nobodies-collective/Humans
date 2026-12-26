@@ -10,9 +10,8 @@ Outside Production the section also provides the following tools.
 
 - **Dev sign-in.** Anonymous links sign the visitor in as a named persona, or as any existing
   human. Persona identities are deterministic, so reruns reach the same user.
-- **Fixture seeding.** Privileged buttons fill the app with demo data: a budget year, the
-  system camp-role definitions, and the demo world (a crowd, departments, rotas, shifts and
-  signups, told by each section's own story; reset retires it through existing actions).
+- **Test host buttons.** Seed the system camp-role definitions, and blank real people's contact
+  details.
 
 ### 2. The shapes
 
@@ -22,7 +21,7 @@ Outside Production the section also provides the following tools.
 | Dev-login sign-in | `SignIn(persona)`, `SignInAsUser(id)` | dev-auth on, host non-Production; Admin persona/impersonation also needs `AdminSignInAllowed` | Seeder writes idempotently, then `IUserSignInService.SignInAsync` |
 | Dev-login chooser | `Users()` | dev-auth on, host non-Production | Read via `DevPersonaSeeder.GetUsersForChooserAsync` |
 | Dev-seed page | `Index()` | `AdminOnly` + dev-auth on, host non-Production | Renders the Seed data tab |
-| Dev-seed request (default) | `SeedBudget`, `SeedCampRoles` | `[Authorize(policy)]` + dev-auth on, host non-Production | Seeder call, redirect to `/Admin` |
+| Dev-seed request (default) | `SeedCampRoles` | `[Authorize(policy)]` + dev-auth on, host non-Production | Seeder call, redirect to `/Admin` |
 | Section boot | `Section.Register` | All environments | Registers the screen rule badges. Seed services require a known non-Production environment |
 | Nav contribution | `ISectionAdminNav.Groups` | `AdminOnly` | Opens `/Development`. Seed data comes last when the dev-auth gate is open |
 
@@ -51,7 +50,7 @@ Humans.Development/
 │   └── README.md
 └── Docs/
     ├── Development.md         # Section invariants
-    ├── data-model.md          # The demo ledger
+    ├── data-model.md          # The table that is left
     ├── data-access.md         # What it uses from other sections
     ├── authorization.md       # Route → policy table
     ├── debt.yml               # Section debt ledger
@@ -89,7 +88,7 @@ Humans.Development/
 
 ### 6. Deliberately not done
 
-- **No caching decorator.** The section owns only the demo ledger, read once per run.
+- **No caching decorator.** The section reads no table of its own.
 - **Reference localization.** `DevelopmentResource` supplies tab labels and controls. Examples and source documents retain their original text.
 - **No `Humans.Infrastructure` reference.** All writes flow through other sections' service
   interfaces or contracts leaves.

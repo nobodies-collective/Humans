@@ -84,7 +84,7 @@ This section has no public interface.
 
 What the code does on purpose, and a change could easily break:
 
-- **Demo data must never reach MailerLite.** Creating it is refused while an API key is set.
+- **Test people must never reach MailerLite.** The key belongs in Production only.
 - **The copy in memory never expires.** Only Refresh replaces it. A refresh that fails part way throws the copy away, because decisions about consent on half a list would be wrong.
 - **Subscribers are asked for with `include=groups`.** Without it MailerLite sends no groups and everybody looks like they are in none.
 - **Forgetting uses `/forget`.** MailerLite's plain delete keeps the person's history. "Not found" counts as success.

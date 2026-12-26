@@ -22,9 +22,9 @@ namespace Humans.Tasks.Services;
 
 /// <summary>
 /// Task rules. Every write is audited here. The <see cref="ITaskService"/> writes act as the current caller and check
-/// <see cref="TasksPermissions.Manage"/> themselves; the <see cref="ITaskSeeding"/> writes take the actor and check
-/// nothing. Team names come from <see cref="ITeamService"/> and event names and gate
-/// opening dates from <see cref="ISettingsService"/>.
+/// <see cref="TasksPermissions.Manage"/> themselves; the overloads behind them take the actor and check nothing.
+/// Team names come from <see cref="ITeamService"/> and event names and gate opening dates from
+/// <see cref="ISettingsService"/>.
 /// </summary>
 internal sealed class TaskService(
     ITaskRepository repository,
@@ -39,7 +39,7 @@ internal sealed class TaskService(
     TasksEmails emails,
     IClock clock,
     IStringLocalizer<TasksResource> localizer,
-    ILogger<TaskService> logger) : ITaskService, ITaskSeeding, ITaskRead, ITaskWrite, IUserDataContributor, IUserMerge, INotificationMeterContributor
+    ILogger<TaskService> logger) : ITaskService, ITaskRead, ITaskWrite, IUserDataContributor, IUserMerge, INotificationMeterContributor
 {
     internal const string ExportSection = "Tasks";
     internal const string AuditSubjectType = "TaskItem";
@@ -132,9 +132,7 @@ internal sealed class TaskService(
     public async Task<TaskInfo?> GetTaskAsync(Guid taskId, CancellationToken ct = default) =>
         await FindInfoAsync(taskId, ct) is { } task && (await VisibleAsync(ct))(task) ? task : null;
 
-    Task<TaskInfo?> ITaskSeeding.GetTaskAsync(Guid taskId, CancellationToken ct) => FindInfoAsync(taskId, ct);
-
-    private async Task<TaskInfo?> FindInfoAsync(Guid taskId, CancellationToken ct)
+    internal async Task<TaskInfo?> FindInfoAsync(Guid taskId, CancellationToken ct)
     {
         var snapshot = await LoadAsync(ct);
         return snapshot.Tasks.TryGetValue(taskId, out var task) ? ToInfo(task, snapshot) : null;

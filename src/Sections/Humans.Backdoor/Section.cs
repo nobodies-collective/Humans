@@ -1,5 +1,3 @@
-using Humans.Base.Demo;
-using Humans.Backdoor.Services.Demo;
 using Humans.Backdoor.Authentication;
 using Humans.Backdoor.Data;
 using Humans.Backdoor.Domain;
@@ -49,7 +47,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
 
         services.AddSingleton<IBackdoorApiKeyRepository, BackdoorApiKeyRepository>();
         services.AddScoped<BackdoorApiKeyService>();
-        services.AddDemoStory<BackdoorDemoStory>(configuration);
         services.AddScoped<IBackdoorApiKeyService>(sp => sp.GetRequiredService<BackdoorApiKeyService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<BackdoorApiKeyService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<BackdoorApiKeyService>());

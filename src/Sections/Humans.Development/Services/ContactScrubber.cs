@@ -6,7 +6,7 @@ namespace Humans.Development.Services;
 /// <summary>
 /// Blanks what real people left on a test host to be reached by: their contact fields and emergency contact.
 /// The account, its names and its sign-in emails stay, so the person can keep using the host. Fake accounts
-/// (personas, the demo cast) are skipped. A second run finds nothing left to blank.
+/// (personas) are skipped. A second run finds nothing left to blank.
 /// </summary>
 internal sealed class ContactScrubber(
     IUserService userService,

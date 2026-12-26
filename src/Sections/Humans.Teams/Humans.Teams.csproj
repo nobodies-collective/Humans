@@ -67,8 +67,6 @@
     <None Remove="Docs\help\*.md" />
     <EmbeddedResource Include="Docs\help\*.md"
                       LogicalName="$(AssemblyName).Docs.help.%(Filename)%(Extension)" />
-    <!-- The picture on a demo team's page. -->
-    <EmbeddedResource Include="Services\Demo\site-at-sunrise.webp" LogicalName="site-at-sunrise.webp" />
   </ItemGroup>
 
 </Project>

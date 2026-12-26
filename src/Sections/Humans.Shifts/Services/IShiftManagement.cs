@@ -1,4 +1,3 @@
-using Humans.Base.Attributes;
 using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Domain;
 using Humans.Shifts.Contracts;
@@ -12,7 +11,7 @@ namespace Humans.Shifts.Services;
 
 /// <summary>
 /// The section's own surface; the cross-section members are on <see cref="IShiftService"/>,
-/// and <see cref="IShiftVolunteerProfiles"/>, which this inherits. Demo writes use <see cref="IShiftSeeding"/>.
+/// and <see cref="IShiftVolunteerProfiles"/>, which this inherits.
 /// </summary>
 internal interface IShiftManagement
     : IShiftService, IShiftVolunteerProfiles
@@ -85,10 +84,6 @@ internal interface IShiftManagement
     /// confirmed signups.
     /// </summary>
     Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId);
-
-    /// <summary>For the demo story, which already decided; audited to <paramref name="actorUserId"/>.</summary>
-    [InternalContract]
-    Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId);
 
     /// <summary>
     /// A per-human table (one row per human with a confirmed signup in scope) and a by-camp pivot (the active-camp roster

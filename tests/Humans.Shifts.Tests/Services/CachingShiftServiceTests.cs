@@ -48,7 +48,7 @@ public class CachingShiftServiceTests
         (await rows.GetRotaRowsAsync()).Single().Shifts.Select(s => s.Shift.Id).Should().Equal(kept.Id);
 
         await using (var scope = provider.CreateAsyncScope())
-            await scope.ServiceProvider.GetRequiredService<IShiftManagement>().DeleteRotaAsync(rota.Id, Guid.NewGuid());
+            await scope.ServiceProvider.GetRequiredService<IShiftManagement>().DeleteRotaAsync(rota.Id);
         (await rows.GetRotaRowsAsync()).Should().BeEmpty();
     }
 

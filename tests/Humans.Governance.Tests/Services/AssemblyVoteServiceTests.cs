@@ -1,6 +1,3 @@
-using Humans.Base.Demo;
-using Humans.Governance.Services.Demo;
-using Microsoft.Extensions.Options;
 using Humans.Base.ModelBinding;
 using Humans.Governance.Contracts;
 using Humans.Base.Extensions;
@@ -65,46 +62,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     private readonly AssemblyVoteServiceFixture _fx = new();
 
     public void Dispose() => _fx.Dispose();
-
-    [HumansTheory]
-    [InlineData("Secretary", 1)]
-    [InlineData("Vocal", 2)]
-    public async Task DemoElection_EditForm_SelectsCanonicalRole(string role, int seats)
-    {
-        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(Guid.NewGuid());
-        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-            Task.FromResult<IReadOnlyDictionary<string, Guid>>(made.Where(p => p.Key.StartsWith(call.Arg<string>(), StringComparison.Ordinal))
-                .ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal)));
-        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
-            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            var key = call.Arg<string>();
-            var ct = call.Arg<CancellationToken>();
-            if (made.TryGetValue(key, out var existing)
-                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct)) return existing;
-            return made[key] = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(Guid.NewGuid(), ct);
-        });
-        var story = new GovernanceDemoStory(_fx.Service, null!, FixedOrgTimeZone.Madrid, _fx.Clock);
-        _fx.Caller.Context.AsSystem("demo");
-        await story.TellAsync(world, CancellationToken.None);
-        _fx.AsBoard();
-        var localizer = new StringLocalizer<GovernanceResource>(new ResourceManagerStringLocalizerFactory(
-            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
-        var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
-            localizer, NullLogger<GovernanceVotesAdminController>.Instance);
-        var id = made["governance:item:" + (seats == 1 ? "secretary" : "vocales")];
-
-        var view = (ViewResult)await controller.Edit(id);
-        var model = (AssemblyVoteDraftFormViewModel)view.Model!;
-
-        model.Role.Should().Be(role);
-        model.Seats.Should().Be(seats);
-        model.Title.Keys.Should().BeEquivalentTo(CultureCatalog.SupportedCultureCodes);
-        _fx.Email.ReceivedCalls().Should().BeEmpty();
-        _fx.Notifications.ReceivedCalls().Should().BeEmpty();
-    }
 
     [HumansFact]
     public async Task VoteList_AppliesItsDisplayOrder()

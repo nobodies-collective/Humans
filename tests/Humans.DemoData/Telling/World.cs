@@ -1,11 +1,10 @@
-using System.Security.Claims;
+using AngleSharp.Html.Parser;
 using Humans.Base.Authorization;
 using Humans.Cron.Domain;
+using Humans.Cron.Models;
 using Humans.Cron.Services;
 using Humans.DemoData.Host;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -58,6 +57,16 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
             throw new InvalidOperationException(refusal);
     }
 
+    /// <summary>One of the companies the association deals with, for what happens there without the app.</summary>
+    public T Outside<T>() where T : class, IPretendVendor => app.Services.GetRequiredService<T>();
+
+    /// <summary>The app survives most errors of another company, so a call the demo can't answer would go unnoticed.</summary>
+    public void RequireAnswered()
+    {
+        var failed = app.Services.GetServices<IPretendVendor>().Select(v => v.NotUnderstood).FirstOrDefault(what => what is not null);
+        Require(failed is null, failed ?? "");
+    }
+
     /// <summary>A browser this person is signed in on. The story keeps it, so they sign in once.</summary>
     public async Task<Browser> BrowseAsync(Person person)
     {
@@ -79,30 +88,21 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
     /// </summary>
     public async Task<T> AsAsync<T>(Person person, Func<IServiceProvider, Task<T>> act)
     {
-        await using var scope = app.Services.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        var signedIn = await services.GetRequiredService<IClaimsTransformation>().TransformAsync(new ClaimsPrincipal(
-            new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, person.Id.ToString())], nameof(DemoData))));
-        var accessor = services.GetRequiredService<IHttpContextAccessor>();
-        accessor.HttpContext = new DefaultHttpContext
-        {
-            RequestServices = services,
-            User = signedIn,
-            Request = { Scheme = "http", Host = new HostString("localhost") },
-        };
         try
         {
-            if (!_lastSeen.TryGetValue(person.Id, out var seen) || seen != Today)
+            return await app.AsAsync(person, async services =>
             {
-                await services.GetRequiredService<IUserWrite>().RecordSignInAsync(person.Id);
-                _lastSeen[person.Id] = Today;
-            }
+                if (!_lastSeen.TryGetValue(person.Id, out var seen) || seen != Today)
+                {
+                    await services.GetRequiredService<IUserWrite>().RecordSignInAsync(person.Id);
+                    _lastSeen[person.Id] = Today;
+                }
 
-            return await act(services);
+                return await act(services);
+            });
         }
         finally
         {
-            accessor.HttpContext = null;
             await FinishRunsAsync();
         }
     }
@@ -120,6 +120,25 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
         return await act(scope.ServiceProvider);
     }
 
+    /// <summary>Sends what waits, and returns where the link to <paramref name="page"/> in the last mail to <paramref name="address"/> goes.</summary>
+    public async Task<string> LinkInMailAsync(string address, string page)
+    {
+        await RunJobAsync("email-outbox-process");
+        var letter = app.Services.GetRequiredService<PretendPostOffice>().LastTo(address)
+            ?? throw new InvalidOperationException($"No mail reached {address}.");
+        using var mail = await new HtmlParser().ParseDocumentAsync(letter.Html);
+        var link = mail.QuerySelector($"a[href*='{page}']")?.GetAttribute("href")
+            ?? throw new InvalidOperationException($"The mail \"{letter.Subject}\" to {address} has no link to {page}.");
+        return new Uri(link).PathAndQuery;
+    }
+
+    /// <summary>Remembers as <paramref name="mail"/> what only that link has: the app itself keeps no more than a hash.</summary>
+    public async Task KeepLinkAsync(string mail, string address, string page)
+    {
+        var link = await LinkInMailAsync(address, page);
+        Cast.AddLink(mail, Uri.UnescapeDataString(link[page.Length..].Split('?')[0]));
+    }
+
     /// <summary>What the app does on its own: a nightly job, an import.</summary>
     public async Task AsAppAsync(string job, Func<IServiceProvider, Task> act)
     {
@@ -132,6 +151,13 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
     /// <summary>Runs the scheduled job <paramref name="id"/> now, as its clock would, so /Cron shows the run too.</summary>
     public async Task RunJobAsync(string id)
     {
+        var run = await TryJobAsync(id);
+        Require(run.Result == CronRunResult.Succeeded, $"The job {id} failed: {run.ErrorType}.");
+    }
+
+    /// <summary>For a job that may fail, because the service it asks isn't there.</summary>
+    public async Task<CronRunRow> TryJobAsync(string id)
+    {
         var job = app.Services.GetRequiredService<CronJobs>().FindRunnable(id)
             ?? throw new InvalidOperationException($"The app has no job {id}.");
         await FinishRunsAsync();
@@ -139,15 +165,15 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
         await FinishRunsAsync();
 
         await using var scope = app.Services.CreateAsyncScope();
-        var last = (await scope.ServiceProvider.GetRequiredService<ICronService>().GetJobRunsAsync(id))?.Job.LastRun;
-        Require(last is { Result: CronRunResult.Succeeded }, $"The job {id} failed: {last?.ErrorType}.");
+        return (await scope.ServiceProvider.GetRequiredService<ICronService>().GetJobRunsAsync(id))?.Job.LastRun
+            ?? throw new InvalidOperationException($"The job {id} left no run.");
     }
 
     /// <summary>
     /// Waits for what the app does after it answered, mostly mail, so it happens on the story's day and never meets the
     /// next scene halfway. Twice, because delivering a ticket starts the mail run.
     /// </summary>
-    private async Task FinishRunsAsync()
+    public async Task FinishRunsAsync()
     {
         var runner = app.Services.GetRequiredService<CronRunner>();
         await runner.WaitForRunsAsync(CancellationToken.None);

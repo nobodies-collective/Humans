@@ -1,8 +1,6 @@
 using DnsClient;
 using System.Globalization;
 using Humans.Base;
-using Humans.Base.Demo;
-using Humans.Users.Services.Demo;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Constants;
@@ -129,7 +127,6 @@ public sealed class Section :
         services.AddSingleton<UsersMetricsService>();
         services.AddHostedService(sp => sp.GetRequiredService<UsersMetricsService>());
 
-
         services.AddScoped<ContactFieldService>();
         services.AddScoped<IContactFieldService>(sp => sp.GetRequiredService<ContactFieldService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<ContactFieldService>());
@@ -160,9 +157,7 @@ public sealed class Section :
         services.AddScoped<MergeAccountCardBuilder>();
         services.AddScoped<IProfilePictureService>(sp => sp.GetRequiredService<ProfileService>());
 
-        services.AddScoped<HumanLifecycleService>();
-        services.AddScoped<IHumanLifecycleService>(sp => sp.GetRequiredService<HumanLifecycleService>());
-        services.AddDemoStory<UsersDemoStory>(configuration);
+        services.AddScoped<IHumanLifecycleService, HumanLifecycleService>();
         services.AddScoped<INonCompliantMemberSuspension, NonCompliantMemberSuspension>();
 
         services.AddScoped<AccountDeletionService>();

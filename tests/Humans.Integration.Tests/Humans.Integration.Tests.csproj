@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\Sections\Humans.Google\Humans.Google.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Users.Contracts\Humans.Users.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Humans.Base\Humans.Base.csproj" />
+    <ProjectReference Include="..\Humans.DemoData\Humans.DemoData.csproj" />
   </ItemGroup>
 
   <ItemGroup>

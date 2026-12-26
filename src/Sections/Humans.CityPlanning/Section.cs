@@ -1,5 +1,3 @@
-using Humans.Base.Demo;
-using Humans.CityPlanning.Services.Demo;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
@@ -66,7 +64,6 @@ public sealed class Section :
         services.AddSingleton<ICityPlanningRepository, CityPlanningRepository>();
         services.AddScoped<CityPlanningCaller>();
         services.AddScoped<CityPlanningService>();
-        services.AddDemoStory<CityPlanningDemoStory>(configuration);
         services.AddScoped<ICampDeletionListener>(sp => sp.GetRequiredService<CityPlanningService>());
         services.AddScoped<ICityPlanningService>(sp => sp.GetRequiredService<CityPlanningService>());
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<CityPlanningService>());

@@ -1,6 +1,4 @@
 using Humans.Base.Constants;
-using Humans.Base.Demo;
-using Humans.Store.Services.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -61,7 +59,6 @@ public sealed class Section :
         services.AddScoped<StoreCaller>();
         services.AddScoped<Service>();
         services.AddScoped<CatalogService>();
-        services.AddDemoStory<StoreDemoStory>(configuration);
         services.AddScoped<StoreEvents>();
         services.AddScoped<InvoiceService>();
         services.AddScoped<IStoreAccountingRead>(sp => sp.GetRequiredService<Service>());

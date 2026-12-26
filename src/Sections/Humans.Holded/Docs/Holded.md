@@ -82,7 +82,7 @@ The caller writes the audit entry, because it knows why it wrote. The API's own 
 
 What the code does on purpose, and a change could easily break:
 
-- **Holded has no test company.** Demo data and test hosts must never reach it.
+- **Holded has no test company.** A test host must never carry its key.
 - **The association's books in Holded begin in 2026.** There is no earlier year to compare with or roll over from.
 - **The nightly window counts back from today, not from the newest line we have.** Otherwise an entry backdated to a closed month would never be found. The comparison of totals catches anything older.
 - **45 days, 50 notes and 10 re-read accounts a night are chosen to stay inside the call budget.** The limit Holded reports is where it starts charging extra, not our budget.

@@ -73,7 +73,7 @@ Who may see or change another tab is decided by the section that owns it.
 | `ISettingsService` | Reading events, the timezone and named values, and writing named values; most sections |
 | `ISectionSettings` | A section with a tab on `/Settings` implements it |
 | `IEventSettingsChangeListener` | A section that keeps dates derived from an event implements it (Camps, Events, Rideshare) |
-| `IEventSettingsSeeding` | Demo and test data |
+| `IEventSettingsSeeding` | Tests |
 
 `IOrgTimeZone` and `IRetentionPeriodContributor` are in Base, so every section can use them.
 

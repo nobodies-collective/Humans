@@ -12,13 +12,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The localization sweep reads the app on this data. -->
+    <InternalsVisibleTo Include="Humans.Integration.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <!-- Brings every section with it. -->
     <ProjectReference Include="..\..\src\Humans.Web\Humans.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\..\src\Sections\Humans.Teams\Services\Demo\site-at-sunrise.webp" LogicalName="site-at-sunrise.webp" />
+    <EmbeddedResource Include="Teams\site-at-sunrise.webp" LogicalName="site-at-sunrise.webp" />
   </ItemGroup>
 
   <ItemGroup>

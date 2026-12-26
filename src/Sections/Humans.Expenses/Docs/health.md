@@ -145,7 +145,6 @@ silently.
   own the read and the render.
 - **No concurrency token on a claim.** Repo-wide rule.
 - **No per-line category.** The whole claim books to one account.
-- **No demo story yet** (`Section.cs`, the `NoDemoStory` attribute).
 
 ## Load-bearing weirdness
 

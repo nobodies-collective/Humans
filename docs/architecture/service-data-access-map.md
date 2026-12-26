@@ -61,7 +61,7 @@ The goal is to identify cross-section table overlap, duplicated caching, and cac
 > | `CantinaDbContext` | `cantina_dietary_profiles` (own project, `src/Sections/Humans.Cantina/`) |
 > | `GrantsDbContext` | `Programs` (`grant_programs`), `Managers` (`grant_program_managers`), `Grants` (`grants`) (own project, `src/Sections/Humans.Grants/`) |
 > | `PreapprovalsDbContext` | `preapproval_programs`, `preapproval_program_managers`, `preapproval_grants`, `preapproval_sent_reminders` (own project, `src/Sections/Humans.Preapprovals/`) |
-> | `DevelopmentDbContext` | `DemoLedger` (`demo_ledger`) (own project, `src/Sections/Humans.Development/`; `IDemoLedgerRepository`, called by `DemoWorldRunner`; no section map) |
+> | `DevelopmentDbContext` | `DemoLedger` (`demo_ledger`) (own project, `src/Sections/Humans.Development/`; nothing reads or writes it, a migration will drop it) |
 >
 > Each context applies its `IEntityTypeConfiguration` classes explicitly (no
 > assembly scanning), so a section's model can never accrete another

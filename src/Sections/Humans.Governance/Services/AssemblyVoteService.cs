@@ -91,7 +91,7 @@ internal sealed class AssemblyVoteService(
     public async Task<IReadOnlyList<AssemblyVoteListItem>> GetAllForAdminAsync(
         CancellationToken ct = default)
     {
-        await caller.RequireAdminViewAsync(ct);
+        await caller.RequireBoardOrAdminAsync(ct);
         var votes = await SettleAllAsync(ct);
         var items = new List<AssemblyVoteListItem>(votes.Count);
 
@@ -564,7 +564,7 @@ internal sealed class AssemblyVoteService(
 
     public async Task<AssemblyVoteDraft?> GetDraftAsync(Guid voteId, CancellationToken ct = default)
     {
-        await caller.RequireAdminViewAsync(ct);
+        await caller.RequireBoardOrAdminAsync(ct);
         var vote = await repository.GetByIdAsync(voteId, ct);
         if (vote is null) return null;
 
@@ -588,15 +588,9 @@ internal sealed class AssemblyVoteService(
     }
 
     public async Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
-        AssemblyVoteDraft draft, CancellationToken ct = default) =>
-        await CreateDraftAsync(draft, await caller.RequireBoardOrAdminAsync(ct), null, ct);
-
-    /// <summary>Unchecked, for the demo story, which runs as a job.</summary>
-    internal async Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
-        AssemblyVoteDraft draft, Guid actorUserId, Guid? plannedId, CancellationToken ct)
+        AssemblyVoteDraft draft, CancellationToken ct = default)
     {
-        if (plannedId is { } id && await repository.GetByIdAsync(id, ct) is not null)
-            return (id, AssemblyVoteActionResult.Ok);
+        var actorUserId = await caller.RequireBoardOrAdminAsync(ct);
         var (assemblyFound, resolved) = await ResolveAssemblyAsync(await CompleteCandidatesAsync(draft, ct), ct);
         if (!assemblyFound || !IsDraftValid(resolved)) return (null, AssemblyVoteActionResult.Invalid);
         if (await VotingOpenedAsync(resolved.GeneralAssemblyId, ct)) return (null, AssemblyVoteActionResult.WrongState);
@@ -604,7 +598,7 @@ internal sealed class AssemblyVoteService(
         var now = clock.GetCurrentInstant();
         var vote = new AssemblyVote
         {
-            Id = plannedId ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             CreatedByUserId = actorUserId,
             CreatedAt = now,
         };
@@ -729,13 +723,9 @@ internal sealed class AssemblyVoteService(
             values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);
     }
 
-    public async Task<AssemblyVoteActionResult> DeleteDraftAsync(Guid voteId, CancellationToken ct = default) =>
-        await DeleteDraftAsync(voteId, await caller.RequireBoardOrAdminAsync(ct), ct);
-
-    /// <summary>Unchecked, for the demo story, which runs as a job.</summary>
-    internal async Task<AssemblyVoteActionResult> DeleteDraftAsync(
-        Guid voteId, Guid actorUserId, CancellationToken ct)
+    public async Task<AssemblyVoteActionResult> DeleteDraftAsync(Guid voteId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireBoardOrAdminAsync(ct);
         var vote = await repository.GetByIdAsync(voteId, ct);
         if (vote is null) return AssemblyVoteActionResult.NotFound;
         if (vote.Status != AssemblyVoteStatus.Draft) return AssemblyVoteActionResult.WrongState;
@@ -1898,7 +1888,7 @@ internal sealed class AssemblyVoteService(
 
     public async Task<GeneralAssemblyDraft?> GetAssemblyDraftAsync(Guid assemblyId, CancellationToken ct = default)
     {
-        await caller.RequireAdminViewAsync(ct);
+        await caller.RequireBoardOrAdminAsync(ct);
         var assembly = await FindAssemblyAsync(assemblyId, ct);
         return assembly is null
             ? null
@@ -1908,18 +1898,13 @@ internal sealed class AssemblyVoteService(
                 new Dictionary<string, string>(assembly.Intro.Values, StringComparer.OrdinalIgnoreCase));
     }
 
-    public async Task<Guid?> CreateAssemblyAsync(GeneralAssemblyDraft draft, CancellationToken ct = default) =>
-        await CreateAssemblyAsync(draft, await caller.RequireBoardOrAdminAsync(ct), null, ct);
-
-    /// <summary>Unchecked, for the demo story, which runs as a job.</summary>
-    internal async Task<Guid?> CreateAssemblyAsync(
-        GeneralAssemblyDraft draft, Guid actorUserId, Guid? plannedId, CancellationToken ct)
+    public async Task<Guid?> CreateAssemblyAsync(GeneralAssemblyDraft draft, CancellationToken ct = default)
     {
-        if (plannedId is { } id && await FindAssemblyAsync(id, ct) is not null) return id;
+        var actorUserId = await caller.RequireBoardOrAdminAsync(ct);
         if (!IsAssemblyDraftValid(draft)) return null;
 
         var now = clock.GetCurrentInstant();
-        var assembly = new GeneralAssembly { Id = plannedId ?? Guid.NewGuid(), CreatedAt = now };
+        var assembly = new GeneralAssembly { Id = Guid.NewGuid(), CreatedAt = now };
         ApplyAssemblyDraft(assembly, draft, now);
 
         await repository.AddAssemblyAsync(assembly, ct);
@@ -1951,13 +1936,9 @@ internal sealed class AssemblyVoteService(
         return AssemblyVoteActionResult.Ok;
     }
 
-    public async Task<AssemblyVoteActionResult> DeleteAssemblyAsync(Guid assemblyId, CancellationToken ct = default) =>
-        await DeleteAssemblyAsync(assemblyId, await caller.RequireBoardOrAdminAsync(ct), ct);
-
-    /// <summary>Unchecked, for the demo story, which runs as a job.</summary>
-    internal async Task<AssemblyVoteActionResult> DeleteAssemblyAsync(
-        Guid assemblyId, Guid actorUserId, CancellationToken ct)
+    public async Task<AssemblyVoteActionResult> DeleteAssemblyAsync(Guid assemblyId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireBoardOrAdminAsync(ct);
         var assembly = await FindAssemblyAsync(assemblyId, ct);
         if (assembly is null) return AssemblyVoteActionResult.NotFound;
 
@@ -2272,7 +2253,7 @@ internal sealed class AssemblyVoteService(
 
     public async Task<BallotShred?> GetBallotShredAsync(Guid assemblyId, CancellationToken ct = default)
     {
-        await caller.RequireAdminViewAsync(ct);
+        await caller.RequireBoardOrAdminAsync(ct);
         if (await FindAssemblyAsync(assemblyId, ct) is null) return null;
 
         var items = AgendaVotes(await SettleAllAsync(ct), assemblyId);

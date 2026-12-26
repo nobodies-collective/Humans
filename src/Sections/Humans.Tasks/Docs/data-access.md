@@ -32,7 +32,3 @@ Cross-section calls via `ITeamService` (team names, slugs, flags), `ISettingsSer
 ### Section (ISectionThingsToDo)
 
 No repository. Reads `ITaskService.GetAccessAsync` and `GetTasksAsync` to build the Home entries for waiting requests.
-
-### TasksDemoStory (Scoped, non-production only)
-
-No repository. Writes through `ITaskSeeding`, which takes the actor and checks nothing; the waiting requests are made as the demo people themselves.

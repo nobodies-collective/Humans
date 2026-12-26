@@ -73,7 +73,7 @@ and the PIN throttle. No caching decorator, no resx.
 
 - **Old Ticket Tailor scans**: still counted in the arrivals report, and an undo is refused when the
   vendor has the check-in too. Both go once no such scan is left.
-- **Demo story**: none yet (`Section.cs` carries `NoDemoStory`).
+- **Demo data**: `tests/Humans.DemoData` has no gate scenes yet.
 
 ### Deliberately not done
 

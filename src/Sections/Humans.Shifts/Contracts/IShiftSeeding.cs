@@ -5,7 +5,7 @@ using Humans.Base.Attributes;
 namespace Humans.Shifts.Contracts;
 
 /// <summary>
-/// The dev seeder's verbs, over input records so the boundary never names <c>EventSettings</c> or <c>Rota</c>.
+/// The verbs test fixtures set up shifts with, over input records so the boundary never names <c>EventSettings</c> or <c>Rota</c>.
 /// </summary>
 [InternalContract]
 internal interface IShiftSeeding
@@ -31,8 +31,7 @@ internal sealed record CreateRotaInput(
     ShiftPriority Priority,
     SignupPolicy Policy,
     RotaPeriod Period,
-    bool IsVisibleToVolunteers,
-    Guid? Id = null);
+    bool IsVisibleToVolunteers);
 
 internal sealed record CreateShiftInput(
     Guid RotaId,

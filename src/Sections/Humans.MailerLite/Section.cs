@@ -1,4 +1,3 @@
-using Humans.Base.Demo;
 using System.Net.Http.Headers;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
@@ -17,8 +16,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Humans.Audit.Contracts;
 using Humans.MailerLite.Controllers;
-
-[assembly: NoDemoStory("Vendor mirror: demo people must never reach MailerLite.")]
 
 namespace Humans.MailerLite;
 
@@ -67,7 +64,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
             // The default HttpClient logger prints every URL, and an erasure's holds the member's email.
             .RemoveAllLoggers();
         services.AddSingleton<IMailerLiteService, MailerLiteClient>();
-        services.AddDemoSafetyCheck<MailerLiteDemoSafetyCheck>(configuration);
 
         // No user-scoped tables, but Article 17 erasure must still delete the MailerLite subscriber.
         services.AddScoped<MailerLiteGdprContributor>();

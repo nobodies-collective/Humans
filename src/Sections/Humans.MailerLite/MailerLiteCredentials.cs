@@ -18,7 +18,7 @@ internal static class MailerLiteCredentials
             "Copy the token at once. MailerLite does not show it again.",
             "Set one variable, not both. `MailerLite__ApiKey` wins when both are set.",
         ],
-        Environments = "Production. Not where demo data is used: demo data refuses to load while the key is set, because the sync would send demo people to MailerLite.",
+        Environments = "Production only. On a host with test people the sync would send them to MailerLite.",
         Verify = "`/MailerLite/Admin` → **Refresh** (Admin) re-reads subscribers and groups and reports a refused key. "
             + "It proves reads only; writing is proven by pushing one audience from the same page.",
         Unverified =

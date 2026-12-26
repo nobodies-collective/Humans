@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using Humans.DemoData.Host;
 using Humans.DemoData.Legal;
+using Humans.DemoData.Pages;
 using Humans.DemoData.Telling;
 
 namespace Humans.DemoData;
@@ -34,12 +35,33 @@ internal static class Cli
         // The host factory looks for its manifest in the current folder.
         Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 
-        var name = options.Throwaway ? $"throwaway-{Guid.NewGuid():N}" : $"{Checkout.Id}-{options.Start.Name}";
+        var kept = options.Throwaway ? null : string.Join('-', new[] { Checkout.Id, options.Start.Name, options.Name }.OfType<string>());
+        using var open = kept is null ? null : DemoFiles.TryOpen(kept);
+        if (open is null && kept is not null)
+        {
+            await Console.Error.WriteLineAsync($"\"{options.Start.Name}\" of this checkout is already open. Close it first, or add --throwaway.");
+            return 1;
+        }
+
+        if (options.Pages is { } list)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(list)!);
+            // One from an earlier start would name a demo that is gone.
+            File.Delete(list);
+        }
+
         await Console.Out.WriteLineAsync($"Starting \"{options.Start.Name}\": {options.Start.Shows}.");
-        await using var database = await DemoDatabase.StartAsync(options.Throwaway ? null : $"humans-demo-{name}");
+        await using var database = await DemoDatabase.StartAsync(kept is null ? null : $"humans-demo-{kept}");
 
         var fill = options.Fresh || !await database.IsFilledAsync();
-        var files = DemoFiles.For(name, fresh: fill);
+        var files = kept is null ? DemoFiles.Throwaway() : DemoFiles.For(kept, fresh: fill);
+        // Never filled again unasked: people may have added things of their own.
+        if (options.Pages is not null && !fill && await Cast.FindAsync(files) is null)
+        {
+            await Console.Error.WriteLineAsync("This demo was made before demos kept a list of who is who. Add --fresh to make it again.");
+            return 1;
+        }
+
         try
         {
             if (fill)
@@ -54,6 +76,8 @@ internal static class Cli
 
             await using var app = new DemoApp(database.ConnectionString, files, LegalTexts.Published());
             var url = app.Listen(options.Port ?? FreePort());
+            if (options.Pages is { } pages)
+                await PageList.WriteAsync(pages, app, url, (await Cast.FindAsync(files))!, options);
             await Console.Out.WriteLineAsync($"Open {url}\nSign in as anyone: {url}/dev/login/users\nPress Ctrl+C to stop.");
             await stop.Task;
         }
@@ -64,7 +88,7 @@ internal static class Cli
         }
         finally
         {
-            if (options.Throwaway)
+            if (kept is null)
                 files.Delete();
         }
 

@@ -17,8 +17,6 @@ using Humans.Audit.Contracts;
 using Humans.Base.Models.Tables;
 using Humans.Gate.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Gate;
 
 /// <summary>No caching decorator: a stale gate read admits or blocks the wrong person.</summary>

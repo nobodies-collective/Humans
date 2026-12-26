@@ -206,15 +206,9 @@ internal sealed class GrantService(
     private const int DescriptionMax = 2000;
     private const int SourceKeyMax = 32;
 
-    public Task<GrantMutationResult<Guid>> CreateProgramAsync(ProgramSave save, CancellationToken ct = default) =>
-        CreateProgramAsync(save, null, null, ct);
-
-    internal async Task<GrantMutationResult<Guid>> CreateProgramAsync(
-        ProgramSave save, Guid? seededActorUserId, Guid? plannedId, CancellationToken ct)
+    public async Task<GrantMutationResult<Guid>> CreateProgramAsync(ProgramSave save, CancellationToken ct = default)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await caller.RequireAdministratorAsync(actor, ct) : await caller.RequireAdministratorAsync(ct);
-        if (plannedId is { } id && await repository.GetProgramAsync(id, ct) is not null) return new(id);
+        var actorUserId = await caller.RequireAdministratorAsync(ct);
         if (Validate(save) is { } invalid) return new(Refusal: invalid);
         var events = await settingsService.GetAllEventSettingsAsync(ct);
         if (ChosenEvent(save, events) is not { } evt) return new(Refusal: NoEvent);
@@ -225,7 +219,7 @@ internal sealed class GrantService(
         var now = clock.GetCurrentInstant();
         var program = new GrantProgram
         {
-            Id = plannedId ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             Name = save.Name.Trim(),
             Entitles = save.Entitles.Trim(),
             Description = Trimmed(save.Description),
@@ -255,15 +249,10 @@ internal sealed class GrantService(
         return new(program.Id);
     }
 
-    public Task<GrantMutationResult> UpdateProgramAsync(
-        Guid programId, ProgramSave save, CancellationToken ct = default) =>
-        UpdateProgramAsync(programId, save, null, ct);
-
-    internal async Task<GrantMutationResult> UpdateProgramAsync(
-        Guid programId, ProgramSave save, Guid? seededActorUserId, CancellationToken ct)
+    public async Task<GrantMutationResult> UpdateProgramAsync(
+        Guid programId, ProgramSave save, CancellationToken ct = default)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await caller.RequireAdministratorAsync(actor, ct) : await caller.RequireAdministratorAsync(ct);
+        var actorUserId = await caller.RequireAdministratorAsync(ct);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new("Program not found.");
         if (Validate(save) is { } invalid) return new(invalid);
@@ -376,30 +365,12 @@ internal sealed class GrantService(
     private const int ReasonMax = 500;
     private const int SourceRefMax = 128;
 
-    public Task<GrantMutationResult<IReadOnlyList<Guid>>> IssueToAsync(
-        Guid programId, IReadOnlyList<Guid> userIds, LocalDate? expiresOn, CancellationToken ct = default) =>
-        IssueCoreAsync(programId, userIds, expiresOn, null, null, ct);
-
-    internal async Task<GrantMutationResult<Guid>> IssueForDemoAsync(
-        Guid programId, Guid recipient, LocalDate? expiresOn, Guid actorUserId, Guid plannedId, CancellationToken ct)
+    public async Task<GrantMutationResult<IReadOnlyList<Guid>>> IssueToAsync(
+        Guid programId, IReadOnlyList<Guid> userIds, LocalDate? expiresOn, CancellationToken ct = default)
     {
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(Refusal: "Program not found.");
-        await caller.RequireManagerAsync(ManagerIds(program), actorUserId, ct);
-        if (await repository.GetGrantAsync(plannedId, ct) is not null) return new(plannedId);
-        var result = await IssueCoreAsync(programId, [recipient], expiresOn, actorUserId, plannedId, ct);
-        return result.Refusal is not null ? new(Refusal: result.Refusal)
-            : result.Value is { Count: 1 } ids ? new(ids[0]) : new(Refusal: "The demo recipient already holds a grant.");
-    }
-
-    private async Task<GrantMutationResult<IReadOnlyList<Guid>>> IssueCoreAsync(
-        Guid programId, IReadOnlyList<Guid> userIds, LocalDate? expiresOn, Guid? seededActorUserId, Guid? plannedId, CancellationToken ct)
-    {
-        var program = await repository.GetProgramAsync(programId, ct);
-        if (program is null) return new(Refusal: "Program not found.");
-        var actorUserId = seededActorUserId is { } actor
-            ? await caller.RequireManagerAsync(ManagerIds(program), actor, ct)
-            : await caller.RequireManagerAsync(ManagerIds(program), ct);
+        var actorUserId = await caller.RequireManagerAsync(ManagerIds(program), ct);
         if (program.Status == GrantProgramStatus.Closed) return new(Refusal: "The program is closed.");
         if (program.IssuedBy == GrantIssuer.Source)
             return new(Refusal: $"This program is filled by {program.SourceKey}, not by hand.");
@@ -417,7 +388,7 @@ internal sealed class GrantService(
         var now = clock.GetCurrentInstant();
         var grants = recipients.DistinctBy(personIds => personIds[0])
             .Where(personIds => !personIds.Any(holding.Contains))
-            .Select(personIds => NewGrant(program, personIds[0], sourceRef: null, expiresOn, actorUserId, now, plannedId))
+            .Select(personIds => NewGrant(program, personIds[0], sourceRef: null, expiresOn, actorUserId, now))
             .ToList();
         if (grants.Count == 0) return new(Value: []);
 
@@ -427,18 +398,12 @@ internal sealed class GrantService(
         return new([.. grants.Select(g => g.Id)]);
     }
 
-    public Task<GrantMutationResult> RevokeGrantAsync(
-        Guid programId, Guid grantId, string? reason, CancellationToken ct = default) =>
-        RevokeGrantAsync(programId, grantId, reason, null, ct);
-
-    internal async Task<GrantMutationResult> RevokeGrantAsync(
-        Guid programId, Guid grantId, string? reason, Guid? seededActorUserId, CancellationToken ct)
+    public async Task<GrantMutationResult> RevokeGrantAsync(
+        Guid programId, Guid grantId, string? reason, CancellationToken ct = default)
     {
         var grant = await repository.GetGrantAsync(grantId, ct);
         if (grant is null || grant.ProgramId != programId) return new("Grant not found.", NotFound: true);
-        var actorUserId = seededActorUserId is { } actor
-            ? await caller.RequireManagerAsync(ManagerIds(grant.Program), actor, ct)
-            : await caller.RequireManagerAsync(ManagerIds(grant.Program), ct);
+        var actorUserId = await caller.RequireManagerAsync(ManagerIds(grant.Program), ct);
         if (grant.RevokedAt is not null) return new("The grant is already revoked.");
         if ((reason?.Length ?? 0) > ReasonMax) return new("The reason is too long.");
 
@@ -546,10 +511,10 @@ internal sealed class GrantService(
     }
 
     private static Grant NewGrant(
-        GrantProgram program, Guid userId, string? sourceRef, LocalDate? expiresOn, Guid actorUserId, Instant now, Guid? plannedId = null) =>
+        GrantProgram program, Guid userId, string? sourceRef, LocalDate? expiresOn, Guid actorUserId, Instant now) =>
         new()
         {
-            Id = plannedId ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             ProgramId = program.Id,
             Program = program,
             UserId = userId,

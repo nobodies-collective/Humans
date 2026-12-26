@@ -123,7 +123,7 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 | `ITeamService` | Reading teams, members and coordinators; most sections |
 | `ITeamWrite` | Google (group address), Users (account deletion), Development |
 | `ISystemTeamSync` | Asking for a system-team sync after a fact changed (Camps, Google, Onboarding, Development) |
-| `ITeamSeeding` | Demo and test data |
+| `ITeamSeeding` | Dev personas and tests |
 | `ITeamShiftsParts`, `ITeamTasksPart` | Shifts and Tasks implement these to fill their place on the team page |
 | `HumansTeamControllerBase` | Shifts' pages under a team |
 

@@ -52,8 +52,6 @@ public class DevSeedControllerTests
         // Staging with DevAuth on is QA / a preview.
         _environment.EnvironmentName.Returns("Staging");
         SetDevAuthEnabled(true);
-        _serviceProvider.GetService(typeof(Services.Demo.DemoRunStatus))
-            .Returns(new Services.Demo.DemoRunStatus());
         var ctrl = BuildSut();
         ctrl.TempData = Substitute.For<ITempDataDictionary>();
 
@@ -78,7 +76,6 @@ public class DevSeedControllerTests
             _configuration,
             _configRegistry,
             _serviceProvider,
-            Substitute.For<Base.Interfaces.ICronRunNow>(),
             _userService);
 
         // Resolve ILoggerFactory from RequestServices for SetError (unused on

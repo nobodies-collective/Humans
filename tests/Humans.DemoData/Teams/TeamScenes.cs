@@ -57,7 +57,6 @@ internal static class TeamScenes
     }
 
     /// <summary>Once the last of the coordinators has signed up, and at the earliest when the team exists.</summary>
-    /// <summary>The day the team gets its coordinators.</summary>
     public static int LeadDay(TeamPlan team) => team.Leads
         .Select(lead => PeopleScenes.Of(lead).Joined + 1).Append(Founded + 40).Max();
 

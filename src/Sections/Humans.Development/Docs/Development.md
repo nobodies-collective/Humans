@@ -9,19 +9,19 @@
 
 ## Purpose
 
-Development helps the people who build and test Humans. Everywhere, it shows how the app should look: colours, controls, shared widgets, screen rules, date formats and translations. Outside Production it also lets a tester sign in as an invented person, and fills an empty site with a believable association.
+Development helps the people who build and test Humans. Everywhere, it shows how the app should look: colours, controls, shared widgets, screen rules, date formats and translations. Outside Production it also lets a tester sign in as an invented person.
 
-**What good looks like.** A designer or developer finds the shared part before building a second one. A tester opens a preview, signs in as a coordinator with one click and finds teams, shifts and people to work with.
+**What good looks like.** A designer or developer finds the shared part before building a second one. A tester opens a preview and signs in as a coordinator with one click.
 
-**Deliberate choices.** The reference is open to every signed-in person, in every environment. The demo adds to whatever is there and never touches what it did not make. Demo data is made the way a member would make it, through each section's own rules.
+**Deliberate choices.** The reference is open to every signed-in person, in every environment. Demo data is not in the app at all: [`Humans.DemoData`](../../../../tests/Humans.DemoData/README.md) starts the app with it.
 
-**Out of scope.** What each section's demo says (that section), and looking inside a running site (Debug).
+**Out of scope.** Demo data (`Humans.DemoData`), and looking inside a running site (Debug).
 
 ## Invariants
 
 ### Production stays clean
 
-- **Development-1.** In Production nobody can sign in as somebody else, and nothing creates test people or demo data.
+- **Development-1.** In Production nobody can sign in as somebody else, and nothing creates test people.
 - **Development-2.** Dev sign-in and seeding need two things: an environment that is known not to be Production, and `DevAuth:Enabled`. An environment that cannot be read counts as Production.
 
 ### Nobody becomes Admin through a link
@@ -36,14 +36,6 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 - **Development-7.** Every persona except the guest is marked as a fake account, so it stays out of the Consent Admin's queue.
 - **Development-8.** Signing in as a persona repairs it first: it signs any missing document and lifts a suspension for missing consents.
 
-### Demo data
-
-- **Development-9.** The demo reads and changes only rows it made itself.
-- **Development-10.** Running the demo twice adds nothing.
-- **Development-11.** Resetting retires demo rows through actions the app already has, reports what it could not retire, and builds a new set.
-- **Development-12.** The demo runs only when an Admin starts it, one run at a time.
-- **Development-13.** A demo run stops before its first write when any section says it could reach the outside world, such as a live Google or MailerLite connection.
-
 ### Real people on a test site
 
 - **Development-14.** The contact scrub empties the contact fields and emergency contact of every real account and changes nothing else; each account it changed gets an audit entry.
@@ -54,9 +46,8 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 |-------|--------------|
 | Any signed-in person, before their names are filled in too | Reads the reference pages, in every environment |
 | Anyone, outside Production with dev sign-in on | Signs in as a persona or an existing person |
-| Finance Admin | Seeds the demo budget |
 | Camps Admin | Seeds the camp roles |
-| Admin | Both, and builds or resets the demo and scrubs contacts at `/Development/Seed` |
+| Admin | Seeds the camp roles and scrubs contacts at `/Development/Seed` |
 
 Seeding always needs the two conditions of Development-2.
 
@@ -70,22 +61,18 @@ Seeding always needs the two conditions of Development-2.
 ## Concepts
 
 - A **persona** is a named test person. Every role has one, and so do a guest, someone without a name, a volunteer, two barrio leads, a coordinator and the city planning team.
-- The **demo** is an invented association. Each section tells its part of the story.
-- The **demo ledger** lists every row the demo made, by id only.
-- A **generation** is one full build of the demo. A reset ends it and starts the next.
 
 ## Triggers
 
 - **A persona is chosen on the sign-in page:** it is made or repaired, and the tester is signed in.
-- **Build or reset is pressed:** a background job runs, and the seed page shows its report.
 - **Scrub is pressed:** contact details are emptied before the page returns.
 
 Nothing here runs on a schedule or at start-up.
 
 ## Architecture
 
-**Owning services:** `DevPersonaSeeder`, `DevelopmentCampRoleSeeder`, `ContactScrubber`, `DemoWorldRunner`
-**Owned tables:** `demo_ledger`, outside Production only
+**Owning services:** `DevPersonaSeeder`, `DevelopmentCampRoleSeeder`, `ContactScrubber`
+**Owned tables:** `demo_ledger`, outside Production only; nothing uses it and it will be dropped
 **Caching:** none
 
 | Route | Shows or does |
@@ -93,8 +80,8 @@ Nothing here runs on a schedule or at start-up.
 | `/Development`, `/Components`, `/ScreenRules/{section?}`, `/DateFormats`, `/Translations` | The reference |
 | `/dev/login/{persona}` | Signs in as a persona |
 | `/dev/login/users`, `/dev/login/users/{id}` | Lists the first 100 people; signs in as one |
-| `/Development/Seed` | Demo controls |
-| `POST /Development/Seed/demo?reset=`, `/budget`, `/camp-roles`, `/scrub-contacts` | Runs that one |
+| `/Development/Seed` | The buttons below |
+| `POST /Development/Seed/camp-roles`, `/scrub-contacts` | Runs that one |
 
 It has no public interface: no section uses Development.
 
@@ -106,14 +93,12 @@ What the code does on purpose, and a change could easily break:
 - The member dashboard is shown as markup on the components page, because rendering it can close an assembly vote.
 - The class name `DevPersonaSeeder` is stored with every signature it makes, so renaming it breaks that trail.
 - The person without a name gets their names emptied at every sign-in, so the name form shows again.
-- Reset tops up first and marks a row before retiring it, so a run cut short can be resumed.
-- Demo people have addresses at `localhost`, which Email drops.
 - The screen rules page shows the words of `docs/design/screen-rules.md` itself. A rule that can be seen has an example or a stated reason for having none.
 - Every shared widget has a card on the components page, added and removed with the widget.
 
 ## Reference
 
-- [Data model](data-model.md): the demo ledger
+- [Data model](data-model.md): the table that is left
 - [Authorization](authorization.md): who may call what
 - [Data access](data-access.md): which sections it uses, and for what
-- [Demo and seed data](../../../../docs/seed-data.md): how to use the demo
+- [Seed data](../../../../docs/seed-data.md): what fills a database, and when

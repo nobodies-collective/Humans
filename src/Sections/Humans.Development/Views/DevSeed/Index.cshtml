@@ -1,59 +1,20 @@
-@model Humans.Development.Services.Demo.DemoRunStatus
 @{
     ViewData["Title"] = "Seed data";
 }
 
-<page-header title="Seed data" subtitle="Demo data for dev, preview and QA hosts. Never in production." />
+<page-header title="Seed data" subtitle="For dev, preview and QA hosts. Never in production." />
 
-<h2 class="h5">Demo world</h2>
-@if (!Model.IsRunning)
-{
-    <div class="d-flex flex-wrap gap-2 mb-2">
-        <form method="post" asp-action="@nameof(DevSeedController.RunDemo)" class="m-0">
-            <button type="submit" class="btn btn-primary">
-                <i class="fa-solid fa-seedling me-1"></i>Build or top up demo world
-            </button>
-        </form>
-        <form method="post" asp-action="@nameof(DevSeedController.RunDemo)" class="m-0">
-            <input type="hidden" name="reset" value="true" />
-            <button type="submit" class="btn btn-outline-danger">
-                <i class="fa-solid fa-rotate me-1"></i>Reset demo world
-            </button>
-        </form>
-    </div>
-}
-@if (Model.IsRunning || Model.Lines.Count > 0)
-{
-    <div class="card mb-4">
-        <div class="card-body small">
-            <div class="fw-semibold mb-1">@(Model.IsRunning ? "Running. Reload for progress." : "Last run")</div>
-            <ul class="mb-0">
-                @foreach (var line in Model.Lines)
-                {
-                    <li>@line</li>
-                }
-            </ul>
-        </div>
-    </div>
-}
-
-<h2 class="h5">Single seeds</h2>
-<div class="d-flex flex-wrap gap-2">
-    <form method="post" asp-action="@nameof(DevSeedController.SeedBudget)" class="m-0">
-        <button type="submit" class="btn btn-outline-primary">
-            <i class="fa-solid fa-coins me-1"></i>Seed budget
-        </button>
-    </form>
-    <form method="post" asp-action="@nameof(DevSeedController.SeedCampRoles)" class="m-0">
-        <button type="submit" class="btn btn-outline-primary">
-            <i class="fa-solid fa-user-tag me-1"></i>Seed camp roles
-        </button>
-    </form>
-</div>
+<h2 class="h5">Camp roles</h2>
+<p class="mb-2">Creates the usual camp roles that are missing here. Roles that exist stay as they are.</p>
+<form method="post" asp-action="@nameof(DevSeedController.SeedCampRoles)" class="m-0">
+    <button type="submit" class="btn btn-outline-primary">
+        <i class="fa-solid fa-user-tag me-1"></i>Seed camp roles
+    </button>
+</form>
 
 <h2 class="h5 mt-4">Real people's contact details</h2>
 <p class="mb-2">
-    Blanks the contact fields and emergency contact of every account that is not a persona or demo cast member.
+    Blanks the contact fields and emergency contact of every account that is not a test persona.
     Accounts, names and sign-in emails stay.
 </p>
 <form method="post" asp-action="@nameof(DevSeedController.ScrubContacts)" class="m-0"
@@ -62,7 +23,3 @@
         <i class="fa-solid fa-eraser me-1"></i>Blank real contact details
     </button>
 </form>
-
-<p class="text-muted small mt-4 mb-0">
-    Reset ends the demo's own rows through normal actions and builds a fresh copy. It never touches rows real people made.
-</p>
