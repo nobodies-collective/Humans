@@ -62,6 +62,9 @@ internal static class EmailPlans
         new(-73, "Núria", "nuria.vdal", "ca", ConfirmedOn: null),
     ];
 
+    /// <summary>Has the mail with the button, and hasn't pressed it.</summary>
+    public static readonly NewsletterPlan Unopened = Newsletter[^2];
+
     /// <summary>The one address that was copied down wrong.</summary>
     public static readonly NewsletterPlan Misspelt = Newsletter[^1];
 

@@ -16,10 +16,12 @@ using Humans.Stripe.Services;
 using Humans.Tickets.Contracts;
 using Humans.Web.Services;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.RateLimiting;
@@ -47,8 +49,10 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
     {
         UseKestrel(options => options.Listen(IPAddress.Loopback, port));
         StartServer();
-        return Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single()
+        var url = Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single()
             .Replace(IPAddress.Loopback.ToString(), "localhost", StringComparison.Ordinal);
+        ClientOptions.BaseAddress = new Uri(url);
+        return url;
     }
 
     /// <summary>Runs <paramref name="act"/> with <paramref name="person"/> signed in, as if they had sent a request.</summary>
@@ -156,6 +160,9 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
         services.AddSingleton<ITicketingPlatform>(sp => sp.GetRequiredService<PretendTicketShop>());
         AddVendors(services);
         services.Configure<MvcOptions>(options => options.Filters.Add(new AnswerHeaders()));
+        // Asks for one answer in a language. The app's own switch would change what the person chose.
+        services.PostConfigure<RequestLocalizationOptions>(options => options.AddInitialRequestCultureProvider(new CustomRequestCultureProvider(context =>
+            Task.FromResult(context.Request.Headers["X-Screen-Language"].FirstOrDefault() is { } language ? new ProviderCultureResult(language) : null))));
 
         // A story signs in hundreds of times a minute, over plain http.
         services.PostConfigure<RateLimiterOptions>(options => options.GlobalLimiter = null);

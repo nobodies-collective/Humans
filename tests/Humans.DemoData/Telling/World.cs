@@ -1,3 +1,4 @@
+using AngleSharp.Html.Parser;
 using Humans.Base.Authorization;
 using Humans.Cron.Domain;
 using Humans.Cron.Models;
@@ -117,6 +118,25 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
     {
         await using var scope = app.Services.CreateAsyncScope();
         return await act(scope.ServiceProvider);
+    }
+
+    /// <summary>Sends what waits, and returns where the link to <paramref name="page"/> in the last mail to <paramref name="address"/> goes.</summary>
+    public async Task<string> LinkInMailAsync(string address, string page)
+    {
+        await RunJobAsync("email-outbox-process");
+        var letter = app.Services.GetRequiredService<PretendPostOffice>().LastTo(address)
+            ?? throw new InvalidOperationException($"No mail reached {address}.");
+        using var mail = await new HtmlParser().ParseDocumentAsync(letter.Html);
+        var link = mail.QuerySelector($"a[href*='{page}']")?.GetAttribute("href")
+            ?? throw new InvalidOperationException($"The mail \"{letter.Subject}\" to {address} has no link to {page}.");
+        return new Uri(link).PathAndQuery;
+    }
+
+    /// <summary>Remembers as <paramref name="mail"/> what only that link has: the app itself keeps no more than a hash.</summary>
+    public async Task KeepLinkAsync(string mail, string address, string page)
+    {
+        var link = await LinkInMailAsync(address, page);
+        Cast.AddLink(mail, Uri.UnescapeDataString(link[page.Length..].Split('?')[0]));
     }
 
     /// <summary>What the app does on its own: a nightly job, an import.</summary>

@@ -52,6 +52,7 @@ internal static class Story
         .. LegalScenes.All,
         .. EventScenes.All,
         .. TeamScenes.All,
+        .. GoogleScenes.All,
         .. ShiftScenes.All,
         .. TicketScenes.All,
         .. BudgetScenes.All,

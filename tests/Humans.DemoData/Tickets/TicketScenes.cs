@@ -238,6 +238,7 @@ internal static class TicketScenes
     {
         await OnMineAsync(world, order, "/Offer");
         await OnMineAsync(world, order, "/Invite", ("inviteeEmail", world.Cast[friend].Email));
+        await world.KeepLinkAsync($"mail:{order}", world.Cast[friend].Email, "/Tickets/Buy/Resale/");
     }
 
     private static Task AskForCompanionAsync(World world, string order, string companion) => OnMineAsync(world, order, "/Companion",
