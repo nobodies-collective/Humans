@@ -36,9 +36,6 @@ internal sealed class AssemblyVote
     /// <summary>Who may cast an indicative ballot. Immutable once Open.</summary>
     public IndicativeAudience IndicativeAudience { get; set; }
 
-    /// <summary>Neither read nor set: assembly votes are secret. It stays until its column is dropped (nobodies-collective/Humans#1439).</summary>
-    public BallotDisclosure BallotDisclosure { get; set; }
-
     public AssemblyVoteStatus Status { get; set; } = AssemblyVoteStatus.Draft;
 
     /// <summary>

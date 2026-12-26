@@ -26,9 +26,9 @@ internal interface IPreapprovalManagement : IPreapprovalService, IPreapprovalWri
         Guid programId, Guid beneficiaryUserId, decimal? amount, string? label,
         CancellationToken ct = default);
 
-    /// <summary>Fixed-per-person programs only: one grant at the per-person amount each, all or nothing.</summary>
+    /// <summary>Fixed-per-person programs only: one grant at the per-person amount each, with the same label, all or nothing.</summary>
     Task<PreapprovalMutationResult<IReadOnlyList<Guid>>> IssueManyAsync(
-        Guid programId, IReadOnlyList<Guid> beneficiaryUserIds, CancellationToken ct = default);
+        Guid programId, IReadOnlyList<Guid> beneficiaryUserIds, string? label, CancellationToken ct = default);
 
     /// <summary>Approve an application. <paramref name="amount"/> may lower a per-grant request; refused on fixed programs.</summary>
     Task<PreapprovalMutationResult> ApproveAsync(Guid programId, Guid grantId, decimal? amount, CancellationToken ct = default);

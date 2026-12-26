@@ -1384,7 +1384,6 @@ public sealed class EventServiceTests
             SubmittedAt = submitted,
             LastUpdatedAt = submitted,
             Status = EventStatus.Draft,
-            AdminNotes = "Internal moderator note",
         };
         var camp = new Event
         {
@@ -1413,7 +1412,6 @@ public sealed class EventServiceTests
         own.GetProperty("Host").GetString().Should().Be(personal.Host);
         own.GetProperty("LocationNote").GetString().Should().Be(personal.LocationNote);
         own.GetProperty("SubmittedAt").GetString().Should().Be("2026-05-01T12:00:00Z");
-        own.TryGetProperty("AdminNotes", out _).Should().BeFalse();
         var campExport = events.Single(e => e.GetProperty("Id").GetGuid() == camp.Id);
         campExport.GetProperty("CampId").GetGuid().Should().Be(camp.CampId!.Value);
         campExport.GetProperty("RecurrenceDays").GetString().Should().Be("0,2");

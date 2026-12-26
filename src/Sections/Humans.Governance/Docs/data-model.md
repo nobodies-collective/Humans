@@ -88,7 +88,6 @@ There is no history table: an application's history is built from this row.
 | Kind | AssemblyVoteKind | |
 | RequiredMajority | RequiredMajority | |
 | IndicativeAudience | IndicativeAudience | |
-| BallotDisclosure | BallotDisclosure | Has no effect: every vote is secret |
 | Status | AssemblyVoteStatus | Indexed, also with `ClosesAt` |
 | AssemblyDate | LocalDate? | For the acta; copied from the assembly's start |
 | GeneralAssemblyId | Guid? | FK → GeneralAssembly, restrict. Null only on old votes |
@@ -198,7 +197,6 @@ One row for every Peek: `VoteId` (FK → AssemblyVote, cascade), `AdminUserId` a
 - `AssemblyVoteStatus`: Draft, Open, Closed, Cancelled
 - `RequiredMajority`: Simple, TwoThirds
 - `IndicativeAudience`: None, Colaboradores, AllMembers
-- `BallotDisclosure`: BoardOnly, RosterSeesNames
 - `AssemblyBallotChoice`: Yes, No, Abstain, Ranked
 - `GovernanceBody`: Asociados, Colaboradores, Board
 - `BoardPosition`: President, VicePresident, Secretary, Treasurer

@@ -56,11 +56,9 @@ public class PersonSearchMatcherTests
         IEnumerable<(string Email, bool Verified, ContactFieldVisibility? Vis)>? emails = null)
     {
         var userId = Guid.NewGuid();
-        var profileId = Guid.NewGuid();
 
         var profile = new Profile
         {
-            Id = profileId,
             UserId = userId,
             City = city,
             Bio = bio,

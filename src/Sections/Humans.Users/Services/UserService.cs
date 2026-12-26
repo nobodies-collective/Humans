@@ -535,7 +535,6 @@ internal sealed class UserService(
         var now = clock.GetCurrentInstant();
         var row = new UserEmail
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             Email = email,
             IsVerified = command.IsVerified,
@@ -772,7 +771,6 @@ internal sealed class UserService(
         var now = clock.GetCurrentInstant();
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = now,
             UpdatedAt = now,
@@ -937,7 +935,6 @@ internal sealed class UserService(
 
         var stub = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = now,
             UpdatedAt = now,

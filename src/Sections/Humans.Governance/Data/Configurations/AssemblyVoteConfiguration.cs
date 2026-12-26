@@ -27,7 +27,6 @@ internal sealed class AssemblyVoteConfiguration : IEntityTypeConfiguration<Assem
         builder.Property(v => v.Kind).IsRequired().HasConversion<string>().HasMaxLength(30);
         builder.Property(v => v.RequiredMajority).IsRequired().HasConversion<string>().HasMaxLength(30);
         builder.Property(v => v.IndicativeAudience).IsRequired().HasConversion<string>().HasMaxLength(30);
-        builder.Property(v => v.BallotDisclosure).IsRequired().HasConversion<string>().HasMaxLength(30);
         builder.Property(v => v.Status).IsRequired().HasConversion<string>().HasMaxLength(30);
 
         builder.Property(v => v.ClosesAt).IsRequired();

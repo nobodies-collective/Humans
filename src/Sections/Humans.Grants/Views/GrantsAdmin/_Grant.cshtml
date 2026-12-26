@@ -1,0 +1,51 @@
+@model (AdminProgramViewModel Page, GrantInfo Grant)
+@{
+    var (page, g) = Model;
+    var p = page.Program;
+
+    IHtmlContent Facts() => ((Func<object?, IHtmlContent>)(@<dl class="row mb-0">
+        <dt class="col-4">Expires</dt>
+        <dd class="col-8">@(g.ExpiresOn?.ToDate() ?? "never")</dd>
+        <dt class="col-4">Issued</dt>
+        <dd class="col-8">@g.IssuedAt.ToDateTime() by <vc:human user-id="@g.IssuedByUserId" /></dd>
+        @if (g.SourceRef is { } source)
+        {
+            <dt class="col-4">Reference</dt>
+            <dd class="col-8">@source</dd>
+        }
+        <dt class="col-4">Notified</dt>
+        <dd class="col-8">@(g.NotifiedAt?.ToDateTime() ?? "not yet")</dd>
+        @if (g.RevokedAt is { } revokedAt)
+        {
+            <dt class="col-4">Revoked</dt>
+            <dd class="col-8">@revokedAt.ToDateTime() by <vc:human user-id="@(g.RevokedByUserId ?? Guid.Empty)" /></dd>
+            @if (g.RevokeReason is { } reason)
+            {
+                <dt class="col-4">Reason</dt>
+                <dd class="col-8">@reason</dd>
+            }
+        }
+    </dl>))(null);
+}
+
+<record-dialog id="grant-@g.Id" title="@p.Name">
+    <record-dialog-subtitle><vc:human user-id="@g.UserId" layout="AvatarName" size="28" /></record-dialog-subtitle>
+    <record-dialog-badge><status-badge value="@g.State(page.Today)" /></record-dialog-badge>
+    @if (page.CanManage && g.RevokedAt is null)
+    {
+        <form method="post" asp-action="Resend" asp-route-programId="@p.Id" asp-route-grantId="@g.Id">
+            @Facts()
+            <record-dialog-footer danger="Revoke…"><button type="submit" class="btn btn-outline-primary">Resend notice</button></record-dialog-footer>
+        </form>
+        <form method="post" asp-action="Revoke" asp-route-programId="@p.Id" asp-route-grantId="@g.Id">
+            <label for="grant-reason-@g.Id" class="form-label">Reason (optional)</label>
+            <textarea id="grant-reason-@g.Id" name="reason" class="form-control mb-3" rows="3" maxlength="500"></textarea>
+            <div class="small text-muted">They are told, with your reason.</div>
+            <record-dialog-footer><button type="submit" class="btn btn-danger">Revoke</button></record-dialog-footer>
+        </form>
+    }
+    else
+    {
+        @Facts()
+    }
+</record-dialog>

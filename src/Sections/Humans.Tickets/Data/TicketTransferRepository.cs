@@ -25,9 +25,7 @@ internal sealed class TicketTransferRepository(IDbContextFactory<TicketsDbContex
         await using var ctx = await CreateDbContextAsync(ct);
 
         var transfers = await ctx.TicketTransferRequests
-            .Where(r => r.SenderUserId == userId
-                     || r.ReceiverUserId == userId
-                     || r.DecidedByUserId == userId)
+            .Where(r => r.SenderUserId == userId || r.ReceiverUserId == userId)
             .ToListAsync(ct);
         if (transfers.Count == 0) return 0;
 
@@ -46,9 +44,6 @@ internal sealed class TicketTransferRepository(IDbContextFactory<TicketsDbContex
             {
                 entry.Property(nameof(TicketTransferRequest.SenderReason)).CurrentValue = string.Empty;
             }
-
-            // Written by the decider, about the sender and the receiver.
-            transfer.AdminNotes = null;
         }
 
         return await ctx.SaveChangesAsync(ct);

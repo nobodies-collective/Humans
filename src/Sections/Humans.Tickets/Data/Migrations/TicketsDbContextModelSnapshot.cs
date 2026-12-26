@@ -852,10 +852,6 @@ namespace Humans.Tickets.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("AdminNotes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
                     b.Property<Instant?>("DecidedAt")
                         .HasColumnType("timestamp with time zone");
 
