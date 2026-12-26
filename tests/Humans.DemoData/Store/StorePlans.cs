@@ -96,7 +96,7 @@ internal static class StorePlans
 
     public const string Leaving = "barrio:etxe-txikia";
 
-    /// <summary>One product still has no accounts, one can't be ordered any more, and one is taken off the list.</summary>
+    /// <summary>Some still miss an account, one can't be ordered any more, and one is taken off the list.</summary>
     public static readonly IReadOnlyList<ProductPlan> Products =
     [
         new(Container, "Container, 20 ft", """
@@ -105,27 +105,27 @@ internal static class StorePlans
             **The deposit comes back when it is empty and swept.**
             """, 275m, 21, 150m, -60)
         {
-            LastYear = (265m, 150m), Books = (BookkeepingPlans.ContainerSales, BookkeepingPlans.BarrioCosts, BookkeepingPlans.ContainersUsed),
+            LastYear = (265m, 150m), Books = (BookkeepingPlans.ContainerSales, BookkeepingPlans.ContainerCosts, BookkeepingPlans.ContainersUsed),
         },
         new(HalfContainer, "Half a container, shared", "You share it with a barrio we choose. There is a line on the floor.", 145m, 21, 75m, -60)
         {
-            Books = (BookkeepingPlans.ContainerSales, BookkeepingPlans.BarrioCosts, BookkeepingPlans.ContainersUsed),
+            Books = (BookkeepingPlans.ContainerSales, BookkeepingPlans.ContainerCosts, BookkeepingPlans.ContainersUsed),
         },
-        new(Water, "Water cube, 1,000 litres", "Drinking water in a cube with a tap. A person uses about ten litres a day.", 26m, 10, 80m, -21)
+        new(Water, "Water cube, 1,000 litres", "Drinking water in a cube with a tap. A person uses about ten litres a day.", 26m, 10, 90m, -21)
         {
-            LastYear = (24m, 75m), Books = (BookkeepingPlans.WaterSales, null, BookkeepingPlans.WaterUsed),
+            LastYear = (24m, 75m), Books = (BookkeepingPlans.WaterSales, BookkeepingPlans.Water, BookkeepingPlans.WaterUsed),
         },
         new(Power, "Power, 16 amps", "Enough for lights, a fridge and a small sound system. Not for a kettle and an oven at the same time.", 90m, 21, null, -45)
         {
-            LastYear = (85m, null), Books = (BookkeepingPlans.PowerSales, null, BookkeepingPlans.PowerUsed),
+            LastYear = (85m, null), Books = (BookkeepingPlans.PowerSales, BookkeepingPlans.PowerCosts, BookkeepingPlans.PowerUsed),
         },
         new(MuchPower, "Power, 32 amps, three phases", "For stages and big kitchens. **Talk to Power before you order**: not every spot on the map can have it.", 230m, 21, 100m, -45)
         {
-            LastYear = (205m, 100m), Books = (BookkeepingPlans.PowerSales, null, BookkeepingPlans.PowerUsed),
+            LastYear = (205m, 100m), Books = (BookkeepingPlans.PowerSales, BookkeepingPlans.PowerCosts, BookkeepingPlans.PowerUsed),
         },
         new(Toilet, "A toilet of your own", "One cabin next to your barrio, emptied every second day.", 175m, 21, null, -64)
         {
-            LastYear = (165m, null), Books = (BookkeepingPlans.ToiletSales, null, null),
+            LastYear = (165m, null), Books = (BookkeepingPlans.ToiletSales, BookkeepingPlans.ToiletCosts, null),
         },
         new(Extinguisher, "Fire extinguisher", "Every kitchen needs one. So does everything with a flame.", 12m, 21, 25m, -21)
         {

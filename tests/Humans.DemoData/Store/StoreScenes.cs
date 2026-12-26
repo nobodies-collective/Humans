@@ -91,7 +91,7 @@ internal static class StoreScenes
 
     private static IEnumerable<Scene> Told(OrderPlan order, string atEvent)
     {
-        yield return new(order.Day, order.IsTeam ? TeamOrders : Orders, world => PlaceAsync(world, order, atEvent)) { Time = new LocalTime(21, 0) };
+        yield return new(order.Day, order.IsTeam ? TeamOrders : Orders, world => PlaceAsync(world, order, atEvent)) { Time = new LocalTime(20, 0).PlusMinutes(-order.Day * 17 % 90) };
         foreach (var paid in order.Paid)
         {
             foreach (var scene in Paid(order, atEvent, paid))
@@ -106,7 +106,7 @@ internal static class StoreScenes
     {
         const string card = "Barrios pay by card";
         const string debit = "Barrios pay from their bank account";
-        Scene On(int days, string name, Func<World, Task> play) => new(paid.Day + days, name, play) { Time = new LocalTime(19, 30) };
+        Scene On(int days, string name, Func<World, Task> play) => new(paid.Day + days, name, play) { Time = new LocalTime(17, 30).PlusMinutes(-paid.Day * 23 % 120) };
 
         async Task HearOfItAsync(World world, string what, Action<StripeBooks, StripeBooks.PayPage>? first = null)
         {
@@ -160,9 +160,11 @@ internal static class StoreScenes
     private static IEnumerable<Scene> Settling(OrderPlan order, int i)
     {
         const string year = EventScenes.LastYear;
-        yield return new(DepositsBack, "Barrios get their deposits back", world => ReturnDepositsAsync(world, order));
+        // One after the other: money that moves in the same second is hard to tell apart in Holded.
+        var time = new LocalTime(10, 0).PlusMinutes(i * 9);
+        yield return new(DepositsBack, "Barrios get their deposits back", world => ReturnDepositsAsync(world, order)) { Time = time };
         if (order.Ending is not Ending.DepositsBack)
-            yield return new(Refunds, "Barrios get money back", world => RefundAsync(world, order, year));
+            yield return new(Refunds, "Barrios get money back", world => RefundAsync(world, order, year)) { Time = time };
         if (order.LetGo is { } reason)
         {
             yield return new(DebtLetGo, "The treasurer lets a small debt go", async world => await SendAsync(world, NamedPeople.Treasurer, IdOf(world, order, year),
@@ -170,7 +172,7 @@ internal static class StoreScenes
         }
 
         if (order.Ending is Ending.Invoiced or Ending.Interrupted)
-            yield return new(Invoices + i % 3 * 3, "Barrios get their invoices", world => InvoiceAsync(world, order));
+            yield return new(Invoices + i % 3 * 3, "Barrios get their invoices", world => InvoiceAsync(world, order)) { Time = time };
     }
 
     private static async Task OfferAsync(World world, string atEvent, ProductPlan product)

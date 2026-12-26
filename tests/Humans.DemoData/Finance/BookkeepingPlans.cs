@@ -39,7 +39,9 @@ internal static class BookkeepingPlans
     public const int ToiletSales = 75900007;
     public const int BusCosts = 62900130;
     public const int IceCosts = 62900134;
-    public const int BarrioCosts = 62900133;
+    public const int PowerCosts = 62900131;
+    public const int ToiletCosts = 62900132;
+    public const int ContainerCosts = 62900133;
     public const int PowerUsed = 62990001;
     public const int ContainersUsed = 62990008;
     public const int IceUsed = 62990009;
@@ -103,7 +105,9 @@ internal static class BookkeepingPlans
         (62900117, "Dept - Power"),
         (62900118, "Dept - Production"),
         (BusCosts, "Autobuses, coste"),
-        (BarrioCosts, "Contenedores, coste"),
+        (PowerCosts, "Energía, coste"),
+        (ToiletCosts, "Cabinas, coste"),
+        (ContainerCosts, "Contenedores, coste"),
         (IceCosts, "Hielo, coste"),
         (PowerUsed, "Repercusión de energía"),
         (ContainersUsed, "Repercusión de contenedores"),
