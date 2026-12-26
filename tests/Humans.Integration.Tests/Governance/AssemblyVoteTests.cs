@@ -226,7 +226,6 @@ public class AssemblyVoteTests(HumansTestDatabase database) : GovernanceTestBase
             ("Kind", nameof(AssemblyVoteKind.YesNo)),
             ("RequiredMajority", nameof(RequiredMajority.Simple)),
             ("IndicativeAudience", nameof(IndicativeAudience.None)),
-            ("BallotDisclosure", nameof(BallotDisclosure.BoardOnly)),
             ("OfficialCulture", "en"),
             ("Title[en]", Motion),
             ("OfficialText[en]", "The assembly approves the budget as sent."));
