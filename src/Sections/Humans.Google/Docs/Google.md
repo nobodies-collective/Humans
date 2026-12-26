@@ -52,7 +52,6 @@ Google keeps the association's Google Workspace in step with who is in which tea
 - **Google-15.** Only the member, a Users Admin or an Admin can choose the member's Google identity.
 - **Google-34.** Provisioning an @nobodies.team account for a member makes that address their Google identity.
 - **Google-35.** Sync never switches a member's Google identity to another address.
-- **Google-16.** When accounts merge, the surviving account keeps its own Google identity.
 - **Google-17.** After Drive refuses an address, sync stops trying to give it access until someone selects the address again or the member's Google identity changes.
 - **Google-18.** When Google Drive refuses an address, the access that the address already has is not removed.
 - **Google-36.** When Google Drive refuses an address, its Google Groups are not affected.
@@ -69,8 +68,6 @@ Google keeps the association's Google Workspace in step with who is in which tea
 
 - **Google-23.** Erasing a person first suspends every verified @nobodies.team mailbox on their account, and stops if one cannot be suspended, so the erasure can be retried.
 - **Google-24.** Erasing an account that was merged away never touches the surviving account's mailboxes or sync history.
-- **Google-25.** A personal data export includes the member's Google identity, the sync-log entries about them and their queued sync events.
-- **Google-38.** Erasing a person deletes their Google identity, the sync-log entries about them and their queued sync events.
 - **Google-26.** Without Google credentials, sync changes nothing in Google and records nothing as synced.
 - **Google-39.** Queued sync events wait while the Google credentials are missing.
 - **Google-40.** In Production, all work that needs Google, apart from sync, fails when the credentials are missing, and names the missing setting.
@@ -107,11 +104,10 @@ Google keeps the association's Google Workspace in step with who is in which tea
 
 ## Triggers
 
-- **Joining a team** queues an event that, within about ten minutes, gives the person Drive access and asks for their group membership.
+- **Joining a team** gives the person Drive access and asks for their group membership.
 - **Leaving a team or being removed from it** ends the person's group membership at the next hourly sync.
 - **Leaving a team or being removed from it** ends the person's Drive access at the next daily reconciliation.
-- **Every day at 02:30 UTC** all Drive items, groups, folder names, restricted folders and group settings are checked.
-- **A failed part of the daily Google check** shows red on `/Cron`.
+- **Every day** a job checks all Drive items, groups, folder names, restricted folders and group settings.
 - After the hourly system-team sync, all group memberships are reconciled.
 - When someone loses access, they get a [removal notice](features/google-removal-notifications.md).
 - **Linking a resource to a team** gives the current members access at the next sync.
@@ -121,9 +117,7 @@ Google keeps the association's Google Workspace in step with who is in which tea
 - When a member's chosen address leaves their account, the choice is cleared and the default order applies.
 - **Choosing a new Google address, or choosing a refused address again,** moves the member's access to that address at the next sync.
 - **Every grant and removal of Google access**, applied or failed, is in the sync log.
-- **Every change to a link, sync mode or Google identity, every action on an @nobodies.team account and every repair** is in the audit log.
 - **An action on an @nobodies.team account** is audited under the member the account belongs to.
-- The sync log is deleted after the app-wide retention period.
 
 ## Architecture
 

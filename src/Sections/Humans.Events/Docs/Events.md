@@ -95,11 +95,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 - **Sending in an event, approving it, rejecting it or sending it back** emails the submitter.
 - **A CSV upload, an edit, a withdrawal or a moderator's correction** of an event emails nobody.
 - **Saving a favourite** puts the event in the member's schedule and personal calendar feed.
-- **Downloading the guide as CSV** writes an audit entry with who did it and how many rows it held.
-- **Merging accounts** moves a member's events and favourites to the surviving account.
-- **Merging accounts that both have excluded categories** keeps those of the surviving account.
-- **A data export** includes every event a member sent in, whatever its status, their favourites and their excluded categories, without moderators' internal notes.
-- **Erasing a member's data** deletes their favourites and excluded categories.
+- **A data export** leaves out the moderators' internal notes on the member's events.
 - **Erasing a member's data** keeps their events as a record of the programme, but clears the host name on them.
 
 ## Architecture

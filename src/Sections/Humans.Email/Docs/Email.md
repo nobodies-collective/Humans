@@ -125,13 +125,8 @@ Each section writes its own emails; Email delivers them.
 
 - **Every minute**, waiting mail in the outbox is sent, ten messages at a time.
 - **Urgent mail** is sent at once, without waiting for the next minute.
-- **Every Sunday**, sent mail older than 120 days is deleted.
 - **Deleting old mail** does not touch the daily totals per template, which are kept forever.
 - **Changing a preference** takes effect on the next email.
-- **"Send to me"** and **a message to a member** are audited.
-- **A data export** holds the member's mail history, including mail from merged accounts, their preferences and their newsletter signups.
-- **Erasing a member** deletes all their mail records, whatever their state, their preferences and their newsletter signups.
-- **Merging accounts** moves the mail history and the newsletter signups to the surviving account.
 - **Merging accounts** keeps the later choice for each email category.
 - **Merging accounts** never changes the date on which the surviving account first opted in to a category.
 

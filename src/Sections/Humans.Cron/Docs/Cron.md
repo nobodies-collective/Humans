@@ -54,8 +54,8 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 ## Triggers
 
 - **A failed job run** shows red on `/Cron`.
+- **A job in which one part fails** still runs its other parts, and counts as failed.
 - **A failed job run** is logged with its error.
-- **Every day at 03:50 UTC** run records older than 90 days are deleted.
 
 ## Architecture
 

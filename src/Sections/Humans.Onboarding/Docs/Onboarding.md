@@ -70,7 +70,6 @@ Where it points them depends on what the association needs right now. The shifts
 - **Onboarding-20.** Anyone can be rejected, however long they have been a member.
 - **Onboarding-16.** Rejecting a signup closes the account's access.
 - **Onboarding-24.** Rejecting a signup takes the person out of the Volunteers team at once.
-- **Onboarding-25.** Rejecting a signup is audited with the reviewer and the reason.
 - **Onboarding-17.** A person whose signup is rejected is told by email and by notice, in their own language.
 - **Onboarding-26.** A message about a rejection that fails to go out does not undo the rejection.
 - **Onboarding-18.** Repeating a rejection that stopped halfway finishes it with the original reason.

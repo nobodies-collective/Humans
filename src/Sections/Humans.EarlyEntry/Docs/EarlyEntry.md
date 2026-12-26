@@ -75,7 +75,6 @@ Early Entry answers one question: may this human enter the site before the gates
 
 ## Triggers
 
-- **Downloading the roster** writes an audit entry with the number of people and the date range.
 - **A change to a camp, shift or team grant** shows the next time any page is opened.
 
 ## Architecture

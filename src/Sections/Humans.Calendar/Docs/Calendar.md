@@ -29,12 +29,10 @@ What members do here is in the [use cases](features/community-calendar.md).
 - **Calendar-2.** Creating a personal feed again never changes its address.
 - **Calendar-20.** Replacing the address of a personal feed stops the old address at once.
 - **Calendar-3.** The feed's secret never appears in the audit log or in a data export.
-- **Calendar-4.** Erasing a human's data deletes their personal feed.
 - **Calendar-21.** Merging two accounts deletes the personal feed of the merged-away account and leaves the feed of the surviving account alone.
 
 ### Personal data in events
 
-- **Calendar-5.** A personal data export lists every event and occurrence change the person created, including deleted events.
 - **Calendar-6.** Erasing a human's data keeps the calendar events they created, because an event is a team's schedule.
 - **Calendar-22.** A calendar event whose creator was erased shows its creator as a deleted user.
 
@@ -86,7 +84,7 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 ## Triggers
 
-- **Every change to a calendar event or occurrence, and creating or replacing a feed address,** writes an audit entry.
+- **Creating or replacing a feed address** writes an audit entry.
 - **When another section cannot deliver its dates**, the shared calendar leaves out that section's items and shows the rest.
 - **When another section cannot deliver its dates**, a personal feed fails as a whole, so that commitments never silently disappear from someone's phone.
 

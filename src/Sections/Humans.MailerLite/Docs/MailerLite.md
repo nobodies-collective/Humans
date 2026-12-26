@@ -73,16 +73,10 @@ MailerLite connects Humans to the newsletter service of the same name. It brings
 
 ## Triggers
 
-- **Running the import** writes one audit entry with totals.
-- **Every contact that the import creates and every Marketing choice it changes** gets its own audit entry, written by Users or Email.
-- **Pushing an audience** writes one audit entry with totals and without any name or address.
+- **Pushing an audience** never puts a name or address in the audit log.
 - **A scheduled push** of all audiences runs only when `MailerLite:AudienceSyncCron` is set.
-- **An audience that fails** in a scheduled push does not stop the other audiences.
-- **A scheduled push** in which any audience failed shows as failed.
 - **Asking for deletion** leaves the member a subscriber in MailerLite until their account is erased.
 - **Cancelling a deletion** puts the member back in their audience groups at the next push.
-- **Erasing a member** asks MailerLite to forget them, which it finishes within 30 days.
-- **A data export** has no part for MailerLite, because the choices are in Email's part and the addresses in Users' part.
 
 ## Architecture
 

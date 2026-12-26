@@ -75,7 +75,6 @@ Camps and departments store their gear in shipping containers that stay with the
 
 ## Triggers
 
-- **Adding, changing, placing, clearing, annotating or deleting a container** writes an audit entry.
 - **Changing a container's owner or registration number** records both the old and the new one in the audit entry.
 - **Deleting a container or a photo** also deletes the picture files.
 

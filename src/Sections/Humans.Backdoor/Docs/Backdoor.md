@@ -48,7 +48,6 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 - **Backdoor-5.** When the owner of a key stops being Admin or Board, a key without an end date ends 30 days after it was made, or at once if it is older.
 - **Backdoor-6.** A key is shown only once, when it is made or rotated.
 - **Backdoor-32.** Humans keeps only a fingerprint of a key, so a lost key can only be rotated, not shown again.
-- **Backdoor-7.** Making, rotating and revoking a key is audited with who did it and whose key it is.
 
 ### Sign in with Humans
 
@@ -56,7 +55,7 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 - **Backdoor-33.** A connected app acts as the person who connected it, with their rights.
 - **Backdoor-9.** A person is asked every time an app wants to connect, even if they approved the same app before.
 - **Backdoor-10.** The approval page names the app by its web address, never by the name it claims for itself.
-- **Backdoor-11.** Every new connection of an app is audited.
+- **Backdoor-11.** Every new or revoked connection of an app is audited.
 - **Backdoor-34.** A person gets a notice of every new connection made in their name.
 - **Backdoor-12.** A revoked connection stops at once.
 - **Backdoor-13.** A connected app has to renew its access within an hour.
@@ -82,14 +81,11 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 - **Backdoor-29.** Board and Admin can read the server logs as written, personal data included, through the `logs` tool, the key API and `/Debug/Logs`.
 - **Backdoor-42.** Only passwords, secrets and calendar feed tokens are hidden in the server logs.
 - **Backdoor-23.** The key API shows only masked IBANs, never the full number in a field, a text or a filename.
-- **Backdoor-25.** The audit entry for a survey-answer or Store order-history export names the key’s owner.
 
 ### Personal data
 
-- **Backdoor-26.** A data export lists the person's keys and connections, never the key or its fingerprint.
-- **Backdoor-27.** Erasing a person deletes their keys and connections.
+- **Backdoor-26.** A data export never contains a key or its fingerprint.
 - **Backdoor-43.** A key that an erased person made or revoked for someone else stays, without the erased person's name.
-- **Backdoor-28.** Merging accounts moves the keys to the surviving account.
 - **Backdoor-44.** Merging accounts revokes the connections of the account that goes away, so the person has to connect those apps again.
 
 ## Actors & Roles
@@ -135,8 +131,7 @@ More words are in the [glossary](CONTEXT.md).
 
 ## Triggers
 
-- **Revoking a connection** writes an audit entry.
-- **Every day at 03:40**, sign-ins that can no longer be used and are older than a day are deleted.
+None.
 
 ## Architecture
 

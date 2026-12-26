@@ -46,7 +46,7 @@ City Planning shows everyone where things sit on the festival site, and lets the
 - **CityPlanning-10.** A camp has at most one placement per season.
 - **CityPlanning-11.** Every save and every restore of a camp's placement adds a version, with who did it and when.
 - **CityPlanning-23.** A version of a camp's placement is never edited.
-- **CityPlanning-12.** Old versions are deleted after the retention period; a camp's current placement never is.
+- **CityPlanning-12.** A camp's current placement is never deleted, however old it is.
 - **CityPlanning-13.** Overlaps, crossing the boundary and a wrong sound zone give a warning and never block a save.
 - **CityPlanning-14.** A shape that is not a real area on the map is refused, and nothing is saved.
 
@@ -87,10 +87,8 @@ A **map admin** is an Admin, a Camps Admin, or an active member of the City Plan
 ## Triggers
 
 - **Saving or restoring a camp's placement** updates the map of everyone who has it open.
-- **Any change to the placement schedule, a forced opening or closing, the container switch, the boundary or the official zones** writes an audit entry with who did it.
 - **Saving or restoring a camp's placement** adds a version (CityPlanning-11) instead of an audit entry.
 - **Deleting a camp** deletes its placements and their versions.
-- **Every day**, versions older than the retention period are deleted.
 
 ## Architecture
 

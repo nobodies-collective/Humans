@@ -59,8 +59,6 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 ### People and records
 
 - **Preapprovals-16.** A grant is issued only to a real, current account.
-- **Preapprovals-27.** A grant issued to an account that was merged goes to the account that remains.
-- **Preapprovals-17.** Erasing a person deletes their pending applications and their place as a program manager.
 - **Preapprovals-28.** Erasing a person keeps every decided grant, because accounting records must be kept by law.
 
 ## Actors & Roles
@@ -96,7 +94,6 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 
 ## Triggers
 
-- Every program change, manager change, grant decision, claim and reminder writes an audit entry.
 - **Issuing a grant or approving an application** sends the person a notification and an email.
 - **Submitting an expense report against a grant** removes the person's notification about that grant.
 - **Withdrawing an expense report** brings back the person's notification about the grant it claimed, if that grant can still be claimed.
@@ -108,8 +105,6 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 - **Moving the claim deadline** emails everybody with an open grant, also if the old deadline had passed.
 - **Moving the claim deadline** sends a new notification to everybody whose expired open grant can be claimed again.
 - **Every night** people with an unused grant get a reminder email in the last 14 days and again in the last 3, once each per deadline.
-- **A data export** holds the person's grants, and the programs and grants they created, managed or decided.
-- **Merging two accounts** moves everything in Preapprovals to the account that remains.
 - **Merging two accounts that both applied to the same program** keeps only the older pending application.
 
 ## Architecture

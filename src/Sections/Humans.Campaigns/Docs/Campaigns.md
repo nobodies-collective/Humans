@@ -70,13 +70,9 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 
 - **Sending a wave** gives each member it reaches the next free code in import order and emails it to them.
 - **Sending a wave** also puts a notice in each member's inbox, in their own language, with a link to their profile.
-- **Every change to a campaign** is audited under the name of whoever made it.
-- **Sending a wave** writes one audit entry for each member who gets a code.
 - **An audit entry about a campaign** never contains a code or the message text.
-- **A data export** holds the member's codes with their dates.
-- **Erasing a member** deletes their grants, but the codes stay used and are not handed out again.
-- **Merging accounts** moves the campaign codes to the surviving account.
-- **Merging two accounts with a code from the same campaign** keeps the surviving account's code and deletes the other grant, whose code is not handed out again.
+- **Erasing a member** never frees their codes to be handed out again.
+- **Merging two accounts with a code from the same campaign** never frees the second code to be handed out again.
 
 ## Architecture
 

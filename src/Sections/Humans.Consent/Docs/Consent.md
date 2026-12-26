@@ -30,7 +30,6 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-4.** A document whose Spanish text is missing or blank cannot be signed.
 - **Consent-5.** A person signs a version once; a signature under any account merged into theirs counts.
 - **Consent-6.** After a merge, old signatures stay under the account that made them.
-- **Consent-34.** After a merge, new signatures go to the surviving account.
 
 ### What a person must sign
 
@@ -51,7 +50,6 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-13.** A new version of a document appears only when its Spanish file changes, and never when that file is missing or empty.
 - **Consent-14.** A document belongs to an existing team.
 - **Consent-37.** Archiving a document keeps its versions and signatures.
-- **Consent-15.** Every change to a document and every published version is audited, under the administrator who made it or as the scheduled sync.
 
 ### Messages
 
@@ -66,7 +64,6 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-19.** Clearing or flagging a signup, unlike rejecting it, leaves app access and team membership as they were.
 - **Consent-20.** Somebody who was rejected cannot be cleared afterwards.
 - **Consent-29.** A rejected person cannot be rejected again, except to finish a rejection that stopped halfway (Onboarding-18).
-- **Consent-21.** Every verdict is audited with the reviewer's name.
 - **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason.
 - **Consent-40.** A mark on a name never clears, flags, rejects or contacts anyone.
 - **Consent-26.** Only an Admin sees or changes the hold list.
@@ -83,9 +80,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 - **Consent-22.** Signatures survive the erasure of an account, as proof that the consent was given (GDPR Articles 7(1) and 17(3)(e)).
 - **Consent-23.** When an account is erased, its review keeps the verdict, the dates and the reviewer, but not the notes or the rejection reason.
-- **Consent-47.** Erasing an account deletes the reminder stamp, Claude Haiku's answer about the name, and any hold-list entry of two or more words that matches the person's legal name.
-- **Consent-24.** A personal data export includes the person's signatures, review, reminder dates and Claude Haiku's answer about the name.
-- **Consent-48.** A personal data export includes every hold-list entry, with its note, that erasing the person would delete.
+- **Consent-47.** Erasing an account also deletes every hold-list entry of two or more words that matches the person's legal name.
 
 ## Actors & Roles
 
@@ -122,17 +117,14 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ## Triggers
 
-- **Every night at 04:00** the document sync publishes new versions.
+- **Every night** the document sync publishes new versions.
 - **A new version found by the nightly sync** sends the members of a required document's team a notice.
 - **A nightly sync that finds new versions** sends each member of a required document's team one email in all, for what they still owe.
 - **Syncing one document by hand** sends the notice about a new version but no email.
 - **Signing a version** closes the person's notices about that version.
 - **Signing the last Volunteers document** sets the person's review to pending.
-- **Every night at 04:05** people near or past their consent deadline get an email.
-- **Every night at 04:30** a job of the Users section suspends people who are past their consent deadline.
-- **Every Monday at 05:00** new and changed legal names go to Claude Haiku in batches of 100.
+- **Every night** people near or past their consent deadline get an email.
 - **A name that got no answer from Claude Haiku** is asked about again the next week.
-- **A name check that leaves names without an answer** shows as a failed job.
 
 ## Architecture
 

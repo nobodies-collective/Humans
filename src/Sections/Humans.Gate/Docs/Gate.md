@@ -85,7 +85,6 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 - **Gate-19.** An admitted guest whose ticket matches an account is marked as attended for the active event.
 - **Gate-32.** A guest still comes in when marking them as attended fails.
-- **Gate-20.** Erasing a guest removes them from the scans made of their ticket.
 - **Gate-33.** The account that made or undid a scan stays on the scan until it is purged, even after erasure, because scans are the venue's access record.
 
 ## Actors & Roles
@@ -119,13 +118,9 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 - **Admitting a guest** marks them as attended.
 - **Undoing an entry** puts the guest back to ticketed, unless another entry of theirs for the same event still stands.
-- **Undoing an entry** writes an audit entry.
 - **An admitted ticket** can no longer be offered or sold on resale.
 - **The kiosk clears itself** so names do not stay on screen: after 10 seconds for an admit, 30 for a stop or amber, and 60 for an open ID check or name search.
-- **Every day** scans older than the retention period in Settings are deleted.
-- **A data export** lists each scan the member is part of, with time, verdict, lane, when it was undone, and whether they were the guest, the scanner or the one who undid it.
 - **A data export** leaves out the ticket codes and the other people on the member's gate scans.
-- **Merging accounts** moves scans to the surviving account.
 
 ## Architecture
 

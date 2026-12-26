@@ -126,15 +126,10 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Writing to a camp** emails the camp's contact address.
 - **Writing to a camp** notifies the leads of the season shown, or the leads of the camp's other seasons while the season shown has none.
 - **Writing to the same camp again** is possible only ten minutes after the last message from the same human.
-- **Changes** to camps, seasons, members, roles, Early Entry and registration, and every download of the export, write an audit entry.
 - **Early Entry** grants join the gate's list once the event has an Early Entry start.
 - **A camp role with a short name** has one Google Group per year for everyone who holds the role, shared by all events of that year.
 - **When nobody in a camp holds a role**, the camp's leads are put in the Google Group of that role.
-- **Merging accounts** moves camp memberships and camp roles to the surviving account.
-- **Merging accounts that both have a camping plan for the same event** keeps the plan of the surviving account.
 - **Merging accounts** makes a camping plan private when it moves to the surviving account.
-- **A data export** includes every camp membership, camp role and camping plan of the human.
-- **Erasing a human's data** deletes all their camp memberships, camp roles and camping plans.
 - **Giving a human a camp role** makes them an active member of the camp for that season.
 
 ## Architecture

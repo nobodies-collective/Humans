@@ -40,7 +40,6 @@ LowIncome is where somebody with little money gets a cheaper ticket. For the mom
 
 ## Triggers
 
-- **Giving or removing a Low Income grant** writes an audit entry with the Admin's name.
 - **Giving or removing a Low Income grant** tells the person.
 
 ## Architecture

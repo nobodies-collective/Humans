@@ -31,7 +31,6 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 - **Roles-6.** A role gives a permission only where that permission can apply to its team.
 - **Roles-7.** A role edit must keep every place that already has a holder.
 - **Roles-8.** Nobody makes, edits or fills a role on an inactive team or a system team.
-- **Roles-13.** Roles only apply to current users, never to merged or deleted accounts.
 
 **Who sees a role**
 
@@ -44,8 +43,6 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 **Records and personal data**
 
-- **Roles-11.** Every role made, changed or deleted, and every person who is given or loses one by hand, is audited with who did it.
-- **Roles-12.** The personal-data export lists a person's roles with the team and the date.
 
 ## Actors & Roles
 
@@ -85,8 +82,6 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 - **When a role and something else in Humans use the same email address**, Google stops syncing the group with that address until only one of them uses it.
 - **When a role gets an email address that another role uses**, the address is refused.
 - When an address is cleared or the role is deleted, the Google Group stays as it was.
-- **When accounts merge**, the surviving account takes over the places in roles.
-- **When accounts merge**, a role that both accounts held is kept once.
 
 ## Architecture
 

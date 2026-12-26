@@ -47,8 +47,6 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 - **Agent-25.** With each question, Anthropic also receives the member's unsigned documents, upcoming shifts, and whether they hold a ticket for the current event.
 - **Agent-17.** Nothing Humans adds to a question, history lines included, contains the member's email address, phone, birthday, picture, or dietary, medical or payment details.
 - **Agent-18.** When a question is about the member's own history or a shift, Anthropic also receives lines of their audit history, which can name other members, or that shift's details.
-- **Agent-19.** A data export includes all the member's conversations with the Assistant.
-- **Agent-26.** Erasing a member deletes all their conversations with the Assistant.
 
 ## Actors & Roles
 
@@ -81,9 +79,7 @@ The words of this section are in its [glossary](CONTEXT.md). The most used:
 
 - **A handoff from the Assistant** opens the issue form with the draft filled in.
 - **A handoff from the Assistant** saves nothing until the member files the issue.
-- **Changing the Assistant's settings** writes an audit entry with the new values.
 - **Changing the Assistant's settings** takes effect on the next question.
-- **Every day** expired conversations are deleted.
 
 ## Architecture
 

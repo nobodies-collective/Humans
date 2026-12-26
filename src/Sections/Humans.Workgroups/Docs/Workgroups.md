@@ -148,19 +148,15 @@ Members may see their group's surveys. The survey rights are in [Surveys](../../
 - **After thirty days of silence** in an Active group, its coordinators get a reminder, and another every thirty days.
 - **An update, meeting notes or a meeting** counts as activity of the group, so its thirty days of silence start again.
 - **A repeating meeting** counts as activity of the group only once, on its first date.
-- **An application undecided after 14 days** is marked urgent for the Board, and that is recorded in the audit log.
+- **An application undecided after 14 days** is marked urgent for the Board.
 - **A delivered document unanswered after 60 days** is marked overdue.
 - **An Active group without a coordinator** appears in the Admin Problems panel until somebody appoints one or ends the group.
 - **Ending or withdrawing a group** closes its Holded account to new bookings.
 - **Reactivating a group** opens its Holded account to new bookings again.
 - **When a group's Holded account cannot be closed or opened**, the group's status still changes.
-- **Decisions by the Board, choices about members, hidden comments, and edited or deleted history and meetings** write an audit entry.
-- **Merging two accounts** moves everything they have in Workgroups to the surviving account.
 - **Merging two accounts** that are in the same group leaves one membership, as a coordinator if either was one.
 - **Erasing a person** keeps what they wrote in a group, as the association's record (GDPR art. 17(3)(b)).
-- **Erasing a person** deletes their group memberships.
 - **Erasing a person** unlinks them from everything they wrote or did in a group.
-- **A data export** contains the person's applications, memberships, history entries, meetings, documents and comments.
 
 ## Architecture
 

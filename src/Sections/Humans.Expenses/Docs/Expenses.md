@@ -47,7 +47,6 @@ Expenses gets members their money back. A member who paid for something, or who 
 - **Expenses-38.** Expenses sends the full IBAN only to Holded.
 - **Expenses-39.** When somebody sets another member's IBAN, the audit entry keeps the full number, so that a mistake can be traced.
 - **Expenses-43.** Only an Admin can read a full IBAN in an audit entry.
-- **Expenses-12.** After an account merge, the account that remains owns the expense reports of both accounts.
 - **Expenses-46.** An account merge does not change the legal name and IBAN already copied onto submitted reports.
 
 ### Who sees and decides
@@ -57,7 +56,6 @@ Expenses gets members their money back. A member who paid for something, or who 
 - **Expenses-47.** A finance admin can edit a report while it is a Draft, Submitted or CoordinatorEndorsed.
 - **Expenses-48.** An edit by a finance admin does not remove an endorsement that the report already has.
 - **Expenses-15.** A first reviewer or finance admin may decide on their own report.
-- **Expenses-49.** The audit log names who signed each decision on a report.
 - **Expenses-50.** A report endorsed by its own submitter is marked as self-endorsed.
 - **Expenses-16.** Every decision is taken on the report's own page, with its lines and receipts in view, never from the queue.
 
@@ -151,15 +149,12 @@ A budget coordinator reviews through the `Expenses.Manage` permission on the cat
 
 ## Triggers
 
-- **Every step** of a report writes an audit entry: submit, endorse, reject, approve, withdraw, account change, line decline and its undo, file upload and removal, and the outcome of each booking.
-- **Filing or editing a report for another member** writes an audit entry that names both people.
+- **Every step of a report** writes an audit entry, also the submitter's own steps.
 - **Creating or changing one's own draft** writes no audit entry, except for its files and IBAN.
-- **Approving a report** queues its booking in Holded.
+- **Approving a report** makes a job book it in Holded.
 - **Approving a report** emails the submitter the payable amount and the masked IBAN.
 - **A failed email** never undoes the approval of a report.
-- **Every five minutes** the queued bookings are sent to Holded.
 - **Sending a member's booking to Holded** is followed by reading the member's creditor account back.
-- **A data export** contains the member's reports and the audit entries about them.
 - **Erasing a member** keeps their reports, names and IBANs included: Spanish law requires accounting records for six years (Código de Comercio art. 30).
 
 ## Architecture

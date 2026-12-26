@@ -84,8 +84,6 @@ each is enforced; a change that removes the enforcement breaks the rule.
 | Calendar-1 | `CalendarFeedTokenConfiguration.cs#Configure` (the member is the key) |
 | Calendar-2 | `CalendarRepository.GetOrAddFeedTokenAsync` never replaces; `CalendarFeedTokenService.RotateAsync` does |
 | Calendar-3 | `CalendarFeedTokenService.ContributeForUserAsync` exports a flag; `EnsureAsync` and `RotateAsync` audit fixed text |
-| Calendar-4 | `CalendarFeedTokenService.EraseForUserAsync`, `CalendarFeedTokenService.ReassignAsync` |
-| Calendar-5 | `CalendarFeedTokenService.ContributeForIdentityChainAsync` over `CalendarRepository.GetCreatedByAsync`, which looks past the delete filter |
 | Calendar-6 | `CalendarFeedTokenService.ErasureDeclaration` |
 | Calendar-7 | `CalendarService.CanOwnEvents`, asked by `RejectOwningTeamAsync` on create and update |
 | Calendar-8 | `[BindRequired]` on `CalendarEventFormViewModel`; `CalendarEventForm.Resolve` |

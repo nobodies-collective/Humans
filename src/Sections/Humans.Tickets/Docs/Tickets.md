@@ -116,7 +116,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-35.** The account of a member who holds a ticket is erased only after the post-event hold ends.
 - **Tickets-36.** Erasing a member first removes their data at the payment platform, and stops if that fails.
 - **Tickets-85.** Erasing a member voids their tickets and withdraws their resale offers.
-- **Tickets-86.** Erasing a member removes their names and emails from Tickets, and those of their children.
+- **Tickets-86.** Erasing a member also removes their children's names and emails from Tickets.
 - **Tickets-87.** Amounts, dates and participation stay when a member is erased.
 - **Tickets-37.** After the post-event hold, the platform is asked to erase what it still keeps about the event's buyers.
 
@@ -177,15 +177,12 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Two days after an order is paid**, each holder is invited to volunteer, unless they turned such mail off.
 - **A failed or lapsed payment, a sold or unsold resale, a corrected ticket and a cancelled event** each email the person concerned.
 - **A chargeback that opens or grows** emails the ticketing team, again every night while the order still has a working ticket.
-- **Every five minutes**, open orders are checked with their payment platform.
+- **A job** checks every open order with its payment platform.
 - **Every evening**, the refunds for resold tickets go out.
 - **Every night**, personal data at the payment platforms that is past the post-event hold is erased.
-- **Settings, forecasts set by hand, refunds, voids, renames, overrides, resale changes, companion decisions, resends, downloads, imports and the gate password** each write an audit entry.
 - **A gate admission** marks the holder as attended.
 - **A gate admission** shows "Onsite since" to the holder and to people who may read tickets.
-- **A data export** holds the member's orders, tickets, resale offers, companion requests, old transfers and participation.
 - **A data export** never tells one holder who paid, or one side of an old ticket transfer who the other side was.
-- **An account merge** moves everything Tickets keeps about a person to the surviving account.
 - **An account merge** where both accounts have participation for one event keeps attended over ticketed, and ticketed over not coming.
 
 ## Architecture

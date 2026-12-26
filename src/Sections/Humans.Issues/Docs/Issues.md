@@ -60,11 +60,8 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ### Personal data
 
-- **Issues-15.** A data export holds the issues the member reported, with their full threads and saved browser details.
 - **Issues-24.** From issues that others reported, a data export holds only the member's own comments.
-- **Issues-16.** Erasing a member deletes the issues they reported, with comments and screenshots.
 - **Issues-25.** The comments of an erased member on other people's issues stay, without the member's name.
-- **Issues-17.** A merge moves reports, assignments and comments to the surviving account.
 
 ## Actors & Roles
 
@@ -100,10 +97,8 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 - **Closing** an issue tells its reporter, unless they closed it themselves.
 - **An open issue without an assignee** is waiting work for everyone with a role that handles its queue.
 - **An open issue with an assignee** is waiting work only for that person.
-- **Changing the status, area, assignee or GitHub link** of an issue writes an audit entry.
 - **Filing an issue through the API** writes an audit entry, because the filer may not be the reporter.
 - **Filing an issue in the app, or commenting on one,** writes no audit entry.
-- **Every day at 05:00 UTC** expired closed issues are deleted.
 - **A failed email or alert** never undoes the comment or change.
 
 ## Architecture

@@ -55,10 +55,8 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 ## Triggers
 
-- **Changing the default language model** writes an audit entry with the old and the new choice.
 - **Running out of Anthropic credit** logs an error.
 - **Running out of Anthropic credit** turns the Anthropic health check red.
-- **Every day at 03:55 UTC** old call records are deleted.
 
 ## Architecture
 

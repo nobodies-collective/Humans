@@ -72,7 +72,6 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 - **Downloading an export** gives a file named `nobodies-data-export-` plus the date.
 - **Downloading an export** notifies nobody.
 - **Asking for deletion** shows the member the deletion date and sends it to them by email.
-- **When the deletion date is reached**, Users' nightly job has every section erase its part.
 
 ## Architecture
 

@@ -129,8 +129,7 @@ The shifts permission is `Shifts.Manage`. Coordinators hold it through their tea
 
 ## Triggers
 
-- **Every signup, review, assignment, bail, removal and no-show** is audited.
-- **Every change to a rota, a shift or volunteer tracking, and every volunteer tracking download,** is audited.
+- **Every signup and bail** is audited, also when members do it for themselves.
 - **Approving or refusing a signup** notifies the volunteer, with the reason if it was refused.
 - **Assigning a human to a shift** notifies that human.
 - **Approving, refusing or assigning for shifts that have already ended** notifies nobody.
@@ -139,19 +138,13 @@ The shifts permission is `Shifts.Manage`. Coordinators hold it through their tea
 - **Every Monday morning** the coordinators of each team with something to report get their team's week in numbers.
 - **Every Monday morning** Shifts Admins get one overview.
 - **Copying an earlier event** tells the coordinators that their rotas are ready to check.
-- **Copying an earlier event** writes an audit entry for each team.
-- **Emailing a rota** writes one audit entry per send.
 - **Deleting a rota or shift** is refused while someone is confirmed on it.
-- **Deleting a rota or shift** also deletes its signups, and each pending one is audited as cancelled.
+- **Deleting a rota or shift** also deletes its signups.
 - **A confirmed signup** puts the human in the department's Google group for that event.
 - **When an event is no longer active**, the Google groups for its shifts stay as they were.
 - **Confirmed and pending signups** show in the volunteer's own calendar feed.
-- **A data export** contains the human's signups, availability, shift profile, preferred tags, and what coordinators noted about their build days.
 - **Erasing a member** cancels every pending signup, and every confirmed signup whose shift has not ended.
-- **Erasing a member** deletes everything else Shifts holds about them, including the reasons written on their signups.
 - **Erasing a member** keeps their signup records, with worked shifts still confirmed, because an association must keep a record of its activities.
-- **Merging accounts** moves everything in Shifts to the surviving account.
-- **Merging accounts that both have something in Shifts** keeps what the surviving account has, unless the other account has a stronger signup for the same shift.
 - **When both merged accounts have a signup for the same shift**, confirmed is stronger than pending, and both are stronger than cancelled, bailed or refused.
 
 ## Architecture

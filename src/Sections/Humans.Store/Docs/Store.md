@@ -138,14 +138,12 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 
 ## Triggers
 
-- **Changing an order, its lines, payments, billing details or invoice, the catalog or the settings** writes an audit entry.
 - **Changing an order, its lines, payments, billing details or invoice, or the price of a product on it** shows in the history on the order's page.
 - When Stripe confirms, rejects or expires a payment, the order updates by itself.
 - Issuing an invoice also tries to book its money in Holded.
 - **Booking an invoice** makes Holded email it to the order's email address, if the order has one.
 - **Booking a full invoice for an order without an email address** makes Holded email it to the contact's address.
 - **Booking a simplified invoice for an order without an email address** sends no email.
-- Exporting an order's history through the Backdoor writes an audit entry, because it names members.
 - **A data export** holds no orders, because they belong to a camp or department.
 - **A data export** says where a camp lead can see their camp's billing details.
 - **What a member did on an order** is in their audit log.

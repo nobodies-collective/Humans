@@ -79,12 +79,8 @@ On a program filled by another section, managers cannot issue but can still revo
 - **Issuing** a grant sends the holder an email and an in-app notice.
 - **Sending the notice about a grant again** works for an active or expired grant.
 - **Revoking a grant** sends the holder an email with the reason, if there is one, and an in-app notice.
-- **Every change** to a program, its managers or a grant, and every resend, writes an audit entry.
-- **Merging two accounts** moves the grants and manager places to the surviving account.
 - **Merging two accounts** that both hold an unrevoked grant in one program revokes the newer grant, and the holder keeps the older.
-- **Erasing a person** deletes their grants and removes them as manager of grant programs.
 - **Erasing a person** keeps their id on the programs they created, the managers they named and the grants they issued or revoked.
-- **A data export** contains the grants a person held, the programs they created, and the grants they issued or revoked.
 
 ## Architecture
 

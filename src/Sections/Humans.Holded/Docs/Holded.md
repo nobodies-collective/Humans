@@ -63,13 +63,8 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 ## Triggers
 
 - **Every night** purchase documents, contacts and the last 45 days of the ledger are copied from Holded.
-- **A failed part of the nightly Holded copy** does not stop the other parts.
-- **A failed part of the nightly Holded copy** makes the whole job count as failed.
-- A nightly part skipped because another sync was running is written to the audit log and shown on `/Holded`.
+- **A nightly part skipped because another sync was running** is shown on `/Holded`.
 - The bank feed is copied whenever Finance or the Store is about to act on it.
-- Records of API calls are deleted after the app-wide retention period.
-- **Exporting or erasing a member's data** does nothing in the Holded section, because its copies are not linked to members.
-- **A data export** gets the names, IBANs and addresses in the Holded copies from Finance, because Finance knows which member they belong to.
 
 ## Architecture
 

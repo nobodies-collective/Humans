@@ -68,7 +68,6 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 
 **Personal data**
 
-- **Auth-17.** The personal-data export contains the roles a person holds or held, with their dates.
 - **Auth-18.** Erasing a person keeps the record of their roles, because the association must be able to show who held office (Ley Orgánica 1/2002, Arts. 11 and 14; GDPR Art. 17(3)(b)).
 - **Auth-24.** Erasing a person ends their roles.
 
@@ -112,8 +111,6 @@ More words: [CONTEXT.md](CONTEXT.md).
 - When someone stays away for fourteen days, they have to sign in again.
 - **Giving or taking away a role** sends the person an inbox notice.
 - **Deleting an account** ends all the person's roles without a notice.
-- **Merging two accounts** moves the roles of the merged-away account to the surviving account.
-- **Merging two accounts that hold the same role** drops the merged-away account's active one, and the surviving account keeps its own.
 - **Too many wrong passwords at the gate terminal** make only that network address wait.
 - **Too many wrong passwords at the gate terminal** never lock the account itself, so nobody can shut the gate out.
 

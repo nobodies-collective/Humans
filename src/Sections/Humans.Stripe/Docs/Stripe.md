@@ -74,7 +74,7 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 ## Triggers
 
 - **Every night**, Humans copies each Stripe account again.
-- **A Stripe account that fails to copy** keeps its old copy, shows the error and makes the nightly job fail.
+- **A Stripe account that fails to copy** keeps its old copy and shows the error.
 - **At start-up**, Humans tries the ticketing and Store keys for Stripe once, and logs a warning if one is missing or lacks a permission.
 - **A failed check of the Stripe keys** at start-up never stops the app.
 - **Starting a preview environment** registers its own Store webhook at Stripe.

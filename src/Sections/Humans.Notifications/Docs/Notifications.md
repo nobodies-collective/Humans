@@ -73,10 +73,8 @@ How work and alerts are divided is in [Notification board](features/notification
 - **When something happens that concerns a person**, the section it belongs to sends them an alert.
 - **When the matter behind an alert is over**, the section that sent the alert ends it.
 - **Sending an alert** does not send the email about the same event, which goes out separately.
-- **Every night at 04:40**, alerts older than 30 days, alerts that ended over 7 days ago and open alerts of kinds that are no longer sent are deleted.
-- **A data export** holds the person's alerts and when they were read, without the text of old group alerts and of kinds that are no longer sent.
-- **Erasing a member** deletes their copies of alerts, every alert that nobody else has a copy of, and their name on the alerts they ended.
-- **Merging accounts** moves the alerts to the surviving account.
+- **Every day** a job deletes alerts older than 30 days, alerts that ended over 7 days ago and open alerts of kinds that are no longer sent.
+- **A data export** leaves out the text of old group alerts and of kinds of alert that are no longer sent.
 - **Merging accounts** keeps an alert read if it was read on either account.
 
 ## Architecture

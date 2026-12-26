@@ -173,7 +173,6 @@ The hourly job may close a vote whose time has passed and send the reminder. It 
 - **When a term ends** without a renewal, the person's access to the body's Google group and files ends at the next Google run.
 - **After a term ends** without a renewal, a daily job sets the person's tier to another one they still hold in term, otherwise to Volunteer.
 - **Ending a Board seat** also ends the person's office.
-- **Approving or rejecting an application, the end of a term or Board seat, and every edit of a body's group or files** write an audit entry.
 - **Submitting an application and the reminder before a term ends** write no audit entry.
 
 ### Assemblies and votes
@@ -188,25 +187,17 @@ The hourly job may close a vote whose time has passed and send the reminder. It 
 - **Emailing only the Board** at opening is refused for an assembly that was not announced, because the other voters could not find the votes.
 - **Each item that opens** also notifies its voters in the app, until they vote or it closes.
 - **Cancelling a vote** emails everyone on its voter list.
-- **Every step** writes an audit entry: drafting, editing, announcing, opening, casting, changing, peeking, closing, cancelling and shredding.
 
 ### Personal data
 
-- **A data export** contains the person's applications, tier, Board office and candidacies, and their places on voter lists with their ballots.
-- **A data export** contains what the person did as an officer: the votes they drafted, opened or closed, and their Peeks.
-- **A data export** contains the person's Board votes on applications still open, without the note they wrote or the applicant.
+- **A data export** shows the person's Board votes on applications without the applicant and without the note they wrote.
 - **Erasing a person** keeps their ballots, because a vote is a legal record of the association (GDPR art. 17(3)(b) and (e)).
-- **Erasing a person** removes their name from the voter lists.
 - **Erasing a candidate** keeps their name in the election, without the link to the person or their page.
 - **Erasing a person** removes all free text from their applications but keeps the tier, the criteria, the decision and its dates.
 - **Erasing a person** withdraws their applications that are still open.
-- **Erasing a person** erases the notes that they wrote on other people's applications, as a Board member or as the one who recorded the decision.
 - **Erasing a person** keeps their tier record whole, because the law requires a register of members (LO 1/2002 art. 14).
-- **Erasing a person** deletes their Board office.
-- **Merging two accounts** moves the applications, tier, office and officer actions to the surviving account.
 - **When both merged accounts have a tier**, a running term beats an ended one, then Asociado beats Colaborador, then the later end date counts.
 - **Merging two accounts** leaves voter lists and ballots as they were.
-- **Merging an account on a voter list** is noted in the audit log.
 - **Votes cast as a Board member** on undecided applications stay with the merged-away account.
 
 ## Architecture

@@ -80,11 +80,10 @@ Department coordinators hold Edit budget through their role in Roles. A holding 
 
 ## Triggers
 
-- Every change to the budget is added to its history, which is kept for the app-wide retention period and not forever.
+- **Every change to the budget** shows in its history.
 - **Saving the projection settings** rebuilds the projected lines in the same save, so if the save fails neither changes.
 - **Every night**, the ticket sales sync updates the Active year's weekly lines and rebuilds the projection.
 - **A nightly ticket sales sync** appears in the budget history under the name of its job.
-- **A data export** shows a person's budget changes through the audit log, because Budget holds no personal data of its own.
 - Issues filed about the budget go to FinanceAdmin and Admin.
 
 ## Architecture

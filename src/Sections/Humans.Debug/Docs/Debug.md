@@ -53,7 +53,6 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 
 ## Triggers
 
-- **Applying a backfill** writes an audit entry with its name and the number of rows.
 - **Any other action on the Debug pages** writes no audit entry.
 
 ## Architecture

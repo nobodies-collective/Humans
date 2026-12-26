@@ -34,7 +34,6 @@ Pleo is the company behind the association's payment cards. This section keeps a
 - **Pleo-6.** A Pleo entry is marked as unmapped if its category is missing or has no Holded account.
 - **Pleo-7.** A category that a person linked, unlinked or added is never changed by the nightly copy.
 - **Pleo-8.** The nightly copy never deletes or unlinks a category.
-- **Pleo-9.** Every change to a category is audited, because it decides where spending is booked.
 
 ### The copy
 
@@ -70,7 +69,6 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 - **Every night** the wallet is copied from Pleo again.
 - **Every night** new categories are linked to the Holded account that Pleo has for them.
-- **A failed nightly Pleo copy** makes the job fail, and the next night tries again.
 - **A data export** says that it holds no card spending, and whom to ask.
 - **Erasing a member** leaves card spending as it is, because the law requires accounting records.
 

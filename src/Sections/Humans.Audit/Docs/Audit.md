@@ -34,8 +34,6 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 - **Audit-6.** Every audit action is declared either permanent or temporary.
 - **Audit-17.** Changing an audit action from permanent to temporary, or back, affects only new entries.
 - **Audit-7.** A permanent entry is never changed or deleted, by anyone or by any job; the database refuses it.
-- **Audit-8.** A temporary audit entry is deleted once it is older than the retention period an Admin sets.
-- **Audit-18.** Each deletion of old temporary audit entries is itself audited, with the number of entries deleted.
 
 ### Reading
 
@@ -75,9 +73,8 @@ More words are in the [glossary](CONTEXT.md).
 
 ## Triggers
 
-- **A privileged or automated change is saved:** its section writes one entry.
-- **Every day at 03:45**, a job of Settings deletes the temporary audit entries that are older than the retention period.
-- **A person is erased:** their temporary entries go.
+- **A change that a job makes, or that a person makes with a role,** gets an audit entry.
+- **Downloading a list with members' data** gets an audit entry with who downloaded it and how many rows it held.
 
 ## Architecture
 

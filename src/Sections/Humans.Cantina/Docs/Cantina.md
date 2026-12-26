@@ -72,10 +72,6 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 - **A member who has neither given nor declined food answers** gets an item in their things to do.
 - **A member who has neither given nor declined food answers** also gets a reminder on the shift pages while they have an upcoming full-day shift or one of at least six hours.
-- **Revealing answers** and **downloading a roster** each write one audit entry, never one per member shown.
-- **A data export** contains the member's food answers.
-- **Erasing a member** deletes their food answers.
-- **Merging accounts** keeps the surviving account's answers; if it has none, the other account's answers move over, a decline included.
 
 ## Architecture
 

@@ -156,16 +156,13 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Making a payout file** or **withdrawing one transfer** emails the members concerned.
 - **Booking a transfer** or **cancelling a whole payout file** emails nobody.
 - **A failed email** never undoes the payout file or the withdrawal that it was about.
-- **Linking, paying, booking, withdrawing, deleting a duplicate, creating an account and revealing an IBAN** each write an audit entry.
 - **A member's first expense booking** creates and links their Holded contact.
 - **Every two hours** new bank lines are read and the transfers they name are booked.
 - **Every night** members' changed names and IBANs are copied to their Holded contacts.
 - **Every night** the expense reconciliation is checked.
 - **Every night** the total difference between the cash accounts in Holded and their real balances is stored for that day.
-- **A data export** holds the member's masked IBAN, creditor link, payouts, ledger lines and Holded contact.
 - **A Holded account that two members share** is left out of their exports until a finance admin settles it.
 - **A data export** says so when a shared Holded account was left out of it.
-- **Erasing a member** deletes their bank details and creditor link.
 - **Erasing a member** keeps their payouts and ledger lines, because the law requires accounting records to be kept.
 
 ## Architecture

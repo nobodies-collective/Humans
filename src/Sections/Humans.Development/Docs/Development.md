@@ -50,7 +50,6 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 ### Real people on a test site
 
 - **Development-14.** The contact scrub empties only the contact fields and the emergency contact of every real account.
-- **Development-18.** Every account that the contact scrub changes gets an audit entry.
 
 ## Actors & Roles
 

@@ -60,7 +60,6 @@ Users is the register of people. It knows who each human is, how they sign in, w
 ### Merging accounts
 
 - **Users-16.** A merged-away account can never sign in again.
-- **Users-48.** The history of a merged-away account shows under the surviving account.
 - **Users-17.** Looking up a merged-away account gives the surviving one.
 - **Users-40.** A write, message or audit entry meant for a merged-away account goes to the surviving one, with one exception (Users-41).
 - **Users-41.** Giving a system role, such as Tickets Admin, to a merged-away account is refused.
@@ -149,25 +148,21 @@ The rules per page are in [`authorization.md`](authorization.md).
 
 ## Triggers
 
-- **A suspension** is audited, whether by an admin or for missing consents.
 - **A suspension** is told to the person in the app, and also by email when it is for missing consents.
-- **Lifting a suspension** is audited.
 - **Lifting a suspension** clears the notice about the suspension.
 - **Signing the missing consents** lifts a suspension for missing consents, but not a suspension that an admin gave.
 - **A deletion request** ends all the person's teams and roles at once.
 - **A deletion request** sends the person an email with the deletion date and a cancel link.
 - **A deletion request** is audited, together with who made it.
-- **Every night** the accounts whose deletion is due are erased.
 - **Erasing an account** is audited without the person's name.
 - **Erasing an account** sends the person one last email.
 - **A ticket taken after a deletion request** moves the deletion date.
-- **Moving a deletion date because of a ticket** is audited.
 - **A merge** is audited, finished or not.
+- **A merge** moves everything the old account has to the surviving account, unless a section says otherwise.
+- **A merge of two accounts that both have the same thing** keeps the one of the surviving account, unless a section says otherwise.
 - **Merging one's own two accounts** sends a notice to every confirmed address of both accounts.
-- **Two accounts sharing an address** are flagged once in the audit log when an Admin opens the merge page.
 - **A change to an address** by a member, an admin or a Google sign-in is audited.
 - **Confirming an address through the emailed link** is not audited, unless it merges two accounts.
-- **Making a new imported contact** is audited.
 - **Reading someone's medical conditions** is audited, but seeing only that something is on file is not.
 - **Taking an address off the erased list** is audited by fingerprint, never by address.
 - **Unlinking a Google login** also removes the login's address, even if it is the primary one or a ticket depends on it.

@@ -38,7 +38,6 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 - **Tasks-4.** Only a manager of the task's team can create, edit, delete, hide or link a task, put people on it or take them off.
 - **Tasks-25.** Only someone who is a manager of both teams can move a task from one team to the other.
 - **Tasks-5.** Someone confirmed on a task may set its status to anything except cancelled.
-- **Tasks-6.** Every change to a task, its people or its links is audited under the name of the person who made it.
 
 ### The task
 
@@ -71,10 +70,7 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 
 ### Personal data
 
-- **Tasks-21.** A data export lists the person's places and requests with their dates.
-- **Tasks-22.** Erasing a person removes their places on tasks and their requests to join tasks.
 - **Tasks-31.** Erasing a person never removes a task or its text, which stay with the team.
-- **Tasks-23.** Merging two accounts moves places and requests on tasks to the surviving account.
 - **Tasks-32.** When two merged accounts were on the same task, a confirmed place wins over a request.
 
 ## Actors & Roles
@@ -119,8 +115,6 @@ Agents use the same rights through the `tasks`, `task_mine` and `task_manage` to
 - **Deleting a task** emails nobody, not even the people who asked to join.
 - **A waiting request to join a task** shows on Home and in the live work list of everyone who manages the team until it is answered, even if the task is finished.
 - **A bulk load** writes the same audit entries as making the tasks by hand.
-- **Merging two accounts** writes an audit entry on the surviving account when places on tasks were moved.
-- **Erasing a person** writes no audit entry about their places on tasks.
 
 ## Architecture
 

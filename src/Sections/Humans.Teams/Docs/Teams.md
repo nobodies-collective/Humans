@@ -68,9 +68,8 @@ Teams is how the collective organises people around shared work. It holds who be
 
 **Records and personal data**
 
-- **Teams-18.** Every membership change, manual or automatic, every change to a team page, Early Entry or the sensitive mark, and every message sent as a team is audited.
-- **Teams-19.** The personal-data export contains a person's memberships, their own join requests with notes and history, and their early-entry grants.
-- **Teams-20.** Erasing a person ends their memberships and deletes their join requests and early-entry grants.
+- **Teams-18.** Every membership change is audited, also when members join or leave by themselves.
+- **Teams-20.** Erasing a person ends their team memberships, but the ended memberships stay on record (Teams-9).
 - **Teams-21.** Erasing the members of a deactivated team adds one audit entry with the number of people and no names.
 - **Teams-35.** Audit entries written before the members of a deactivated team were erased stay.
 
@@ -126,14 +125,11 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 - **The Volunteers team** holds everyone whose name is filled in, who signed the required documents, is not suspended and was not rejected by the Consent Admin.
 - **The Coordinators team** holds everyone who has the coordinator role on an active department and signed the documents that coordinators must sign.
 - **The Barrio Leads team** holds everyone who leads an active camp.
-- **An Admin deactivating a team** ends every membership with an audit entry, and empties the team's roles and its Google Group.
+- **An Admin deactivating a team** ends every membership, and empties the team's roles and its Google Group.
 - **Deactivating a team that has active sub-teams** is refused.
 - When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles.
-- When a team is made inactive in its settings, an audit entry says who did it.
 - **Giving a team a group address that belongs to something other than a team in Humans** saves the address with a warning.
 - **Giving a team the group address of another team** is refused.
-- **Merging two accounts** moves team memberships, join requests and early-entry grants to the surviving account.
-- **Merging two accounts that both have a pending request for the same team** drops the request of the archived account.
 
 ## Architecture
 

@@ -195,6 +195,10 @@ A bullet under `## Invariants` passes all of these, or it does not go in:
 3. **Breaking it is a bug a member would feel**: wrong access, wrong money, lost or leaked data, a broken promise.
 4. **Not already a repo-wide rule.** Localization, cancellation tokens and repository access hold everywhere; don't repeat them per section.
 5. **Says what is true, not what a PR did.** "Remains unchanged", "retains existing behaviour" and "now also" are changelog, not invariants.
+6. **Said once, by the section that owns it.** What holds for every job, audit entry, merge, erasure or data export is in Cron, Audit, Users or Gdpr. Another section only writes down where it differs.
+7. **No clock times.** "Every day a job checks the Drive folders", not "at 02:30 UTC".
+
+Points 1, 6 and 7 hold for Negative Access Rules and Triggers too.
 
 Good: "**Camps-1.** A camp lead belongs to the camp, not to one season."
 Bad: "`CampService.SetLeadAsync` retains existing lead semantics and invalidates the season cache with `CancellationToken.None`."
