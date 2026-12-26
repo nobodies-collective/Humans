@@ -321,7 +321,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
 
         slices.Select(slice => slice.SectionName).Should().BeEquivalentTo(
-            TicketQueryService.TicketOrders, TicketQueryService.TicketAttendeeMatches);
+            TicketQueryService.TicketOrders, TicketQueryService.TicketAttendeeMatches, TicketQueryService.TicketTransfers);
         var json = System.Text.Json.JsonSerializer.Serialize(slices);
         json.Should().Contain("buyer@example.org").And.Contain("holder@example.org").And.NotContain("other@example.org");
         var exported = System.Text.Json.JsonSerializer.SerializeToElement(
@@ -331,6 +331,44 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         order.GetProperty("PurchasedAt").GetString().Should().Be("2026-03-01T10:00:00Z");
         exported.GetProperty(TicketQueryService.TicketAttendeeMatches)[0]
             .GetProperty("Status").GetString().Should().Be("Valid");
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ContributeForUserAsync_Transfer_HidesTheOtherSide(bool sender)
+    {
+        var userId = Guid.NewGuid();
+        var otherId = Guid.NewGuid();
+        await TicketsDb.TicketTransferRequests.AddRangeAsync(
+            Transfer(sender ? userId : otherId, sender ? otherId : userId), Transfer(otherId, Guid.NewGuid()));
+        await SaveAllAsync();
+        var service = new TicketQueryService(FixedOrgTimeZone.Madrid, _repo, new TicketTransferRepository(TicketsDbFactory),
+            _campaignService, _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(),
+            _shiftManagementService, _auditLog, Clock, _participations, _checkout, TestTicketsCaller.Create(Caller));
+
+        var slices = await service.ContributeForUserAsync(userId, CancellationToken.None);
+
+        var side = sender
+            ? """{"Sent":true,"Received":false,"Status":"Approved","RequestedAt":"2026-03-01T10:00:00Z","DecidedAt":"2026-03-02T10:00:00Z","Reason":"I broke my leg","LegalName":null,"Email":null}"""
+            : """{"Sent":false,"Received":true,"Status":"Approved","RequestedAt":"2026-03-01T10:00:00Z","DecidedAt":"2026-03-02T10:00:00Z","Reason":null,"LegalName":"Nova Receiver","Email":"nova@example.org"}""";
+        System.Text.Json.JsonSerializer.Serialize(slices.Single(slice => string.Equals(
+            slice.SectionName, TicketQueryService.TicketTransfers, StringComparison.Ordinal)).Data).Should().Be($"[{side}]");
+
+        static TicketTransferRequest Transfer(Guid senderId, Guid receiverId) => new()
+        {
+            Id = Guid.NewGuid(),
+            OriginalTicketAttendeeId = Guid.NewGuid(),
+            SenderUserId = senderId,
+            ReceiverUserId = receiverId,
+            ReceiverLegalName = "Nova Receiver",
+            ReceiverEmail = "nova@example.org",
+            SenderReason = "I broke my leg",
+            Status = TicketTransferStatus.Approved,
+            AdminNotes = "Called them both",
+            RequestedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
+            DecidedAt = Instant.FromUtc(2026, 3, 2, 10, 0),
+        };
     }
 
     [HumansFact]
@@ -1592,8 +1630,8 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task ReassignAsync_Writes_ShareOneTransaction(bool failTransferWrite)
     {
         var from = Guid.NewGuid();

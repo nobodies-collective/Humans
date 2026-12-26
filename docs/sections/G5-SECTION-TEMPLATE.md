@@ -1907,9 +1907,9 @@ Git Bash.)
 
 - ~~**The `Dockerfile`'s `RUN dotnet restore` layer does not work and has not for some time.**~~
   **Obsolete — re-audited by G5 lane 3c, 2026-08-15.** The finding described a restore layer that
-  copied five named csprojs and missed the rest. The `Dockerfile` no longer does that: it does
-  `COPY src/ src/` before `dotnet restore src/Humans.Web/Humans.Web.csproj`, deliberately trading
-  layer-cache granularity for a file that needs no per-project `COPY` line as the project count
+  copied five named csprojs and missed the rest. The `Dockerfile` no longer does that: a small
+  stage picks every project file out of `src/` by extension before
+  `dotnet restore src/Humans.Web/Humans.Web.csproj`, so it needs no per-project `COPY` line as the count
   climbs toward ~40. **A new section needs no `Dockerfile` edit at all.** (The project the old
   finding named, `Humans.Domain.csproj`, no longer exists either — deleted in lane 3b.)
 

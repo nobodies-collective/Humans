@@ -331,8 +331,11 @@ public abstract class CheckoutServiceFixture
         public Task<bool> TryClaimPaidAsync(Guid orderId, Instant paidAt, CancellationToken ct = default) =>
             Task.FromResult(ClaimedPaid.Add(orderId));
 
+        public bool AddTicketsThrows { get; set; }
         public Task<bool> AddTicketsAsync(IReadOnlyList<TicketCheckoutTicket> tickets, CancellationToken ct = default)
         {
+            if (AddTicketsThrows)
+                throw new InvalidOperationException("Database gone");
             if (tickets.Any(n => Tickets.Any(t => t.OrderId == n.OrderId && t.LineIndex == n.LineIndex)))
                 return Task.FromResult(false);
             Tickets.AddRange(tickets);
@@ -356,7 +359,10 @@ public abstract class CheckoutServiceFixture
             Offers.Add(offer);
             return Task.CompletedTask;
         }
-        public Task UpdateOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) => Task.CompletedTask;
+        /// <summary>An offer whose every save fails.</summary>
+        public Guid? BrokenOffer { get; set; }
+        public Task UpdateOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) =>
+            offer.Id == BrokenOffer ? Task.FromException(new InvalidOperationException("Row refused")) : Task.CompletedTask;
         public Task<TicketResaleOffer?> GetOfferAsync(Guid id, CancellationToken ct = default) =>
             Task.FromResult(Offers.FirstOrDefault(o => o.Id == id));
         public Task<TicketResaleOffer?> GetOfferByTokenHashAsync(string tokenHash, CancellationToken ct = default) =>

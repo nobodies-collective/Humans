@@ -67,7 +67,7 @@ public sealed class TaskCallerTests
         var act = () => ManagerWrites[write](_kit.Service, task, other, _asker);
 
         await act.Should().ThrowAsync<AccessDeniedException>();
-        await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid), default, default);
+        await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
     }
 
     [HumansTheory]

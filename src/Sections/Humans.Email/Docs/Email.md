@@ -11,7 +11,7 @@
 
 **Purpose.** Email is Humans' gateway between members' inboxes and the rest of the system. Mail is full of complications — relay rate limits, retries, deduplication, branding that survives mail clients, unsubscribe law, per-category consent, GDPR — and no other section should have to handle them.
 
-**Intention.** Sections hand Email finished content and a category (the member-to-member relay is the one message Email writes itself); Email owns everything after: queue, wrap, deliver, retry and pause. Member choices are honoured before anything is sent, and every send is visible to admins.
+**Intention.** Sections hand Email finished content and a category (the member-to-member relay and the newsletter confirmation are the only messages Email writes itself); Email owns everything after: queue, wrap, deliver, retry and pause. Member choices are honoured before anything is sent, and every send is visible to admins.
 
 **Vision.** A reliable, resilient, low-effort module that just works: mail goes out when and where it's needed, only to people who want or must get it, without tripping spam or "promotional" classification.
 
@@ -39,6 +39,14 @@
 - **Email-13.** A link for an account that was merged acts on the surviving account; a link for an erased account is refused.
 - **Email-14.** An old campaign unsubscribe link still works, but only turns off Marketing.
 
+### Newsletter signup
+
+- **Email-26.** A newsletter signup creates no account and changes no preference until the person presses Confirm on the page its email links to, because only that proves the address; opening the link is not enough, because mail scanners open links.
+- **Email-27.** A category turned off after the signup was sent in stays off when it is confirmed, and confirming again changes nothing. The link works for 7 days.
+- **Email-28.** The form answers the same whether or not the address is known, and sends a new link each time. An erased address cannot be signed up.
+- **Email-29.** An address an account holds unconfirmed never signs that account up.
+- **Email-30.** When and from where each signup was sent in and confirmed is kept, once confirmed, until the account is erased. A signup never confirmed is kept only in the email that was sent.
+
 ### Messages between members
 
 - **Email-15.** The sender never sees the recipient's address, and the recipient sees the sender's address only when the sender chose to share it.
@@ -64,10 +72,11 @@
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone with a valid unsubscribe link | Change that person's communication preferences |
+| Anyone with a newsletter confirmation link | Confirm that signup |
 | Any signed-in human, before active membership too | See their own mail history; change their own preferences |
 | Any active member | Message another member; preview an email they are writing and send it to themselves (at most 5 a minute) |
 | Users Admin, Board, Admin | Read another member's mail history and preferences |
-| Admin | See the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts |
+| Admin | See the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |
 
 ## Negative Access Rules
 
@@ -92,7 +101,7 @@ Each section writes its own emails; Email delivers them.
 
 - **The sending section** builds the subject and content in its own internal `<Section>Emails` class, from its own translated texts, in the recipient's language. It names the recipient's user id, the category and a template name, and hands the message to `IEmailService`. It lists samples of its emails for the gallery with `IEmailPreviewContributor`.
 - **Email** checks the recipient's preference, adds the branded frame and the unsubscribe footer, queues the message and sends it. It never looks a recipient up by address, so a sender that leaves out the user id skips the preference check and the member's history.
-- **The one email Email writes** is the facilitated message, through `IEmailMessageFactory`, for its own page, Camps and Teams.
+- **The emails Email writes** are the facilitated message, through `IEmailMessageFactory`, for its own page, Camps and Teams, and the newsletter confirmation.
 - **A form where a person types an email** uses the shared composer. It has a preview, a "Send to me" button that sends a `[Test]` copy to the writer, and a line saying who will get it. From 25 recipients it warns and asks for confirmation. A form can set another limit.
 
 ## Triggers
@@ -101,14 +110,14 @@ Each section writes its own emails; Email delivers them.
 - **Every Sunday** sent mail past its keeping time is deleted. Daily totals per template are kept forever.
 - **Changing a preference** takes effect on the next email.
 - **"Send to me"** and **a message to a member** are audited.
-- **A data export** holds the member's mail history, including mail from merged accounts, and their preferences.
-- **Erasing a member** deletes all their mail records, whatever their state, and their preferences.
-- **Merging accounts** moves the mail history. For each category the later choice wins, and the surviving account keeps its first opt-in date.
+- **A data export** holds the member's mail history, including mail from merged accounts, their preferences and their newsletter signups.
+- **Erasing a member** deletes all their mail records, whatever their state, their preferences and their newsletter signups.
+- **Merging accounts** moves the mail history and newsletter signups. For each category the later choice wins, and the surviving account keeps its first opt-in date.
 
 ## Architecture
 
-**Owning services:** `OutboxEmailService` (accepts mail), `EmailOutboxProcessor` (sends it), `EmailOutboxService` (outbox pages and personal data), `CommunicationPreferenceService`, `UnsubscribeService`, `EmailPreviewService`, `ComposerSelfSendService`
-**Owned tables:** `email_outbox_messages`, `email_daily_send_counts`, `email_communication_preferences`
+**Owning services:** `OutboxEmailService` (accepts mail), `EmailOutboxProcessor` (sends it), `EmailOutboxService` (outbox pages and personal data), `CommunicationPreferenceService`, `UnsubscribeService`, `NewsletterSignupService`, `EmailPreviewService`, `ComposerSelfSendService`
+**Owned tables:** `email_outbox_messages`, `email_daily_send_counts`, `email_communication_preferences`, `email_newsletter_signups`
 **Caching:** none.
 
 | Public interface | For |
@@ -128,7 +137,7 @@ What the code does on purpose, and a change could easily break:
 - **An email interrupted mid-send is not sent again.** Our mail server may already have it, so after five minutes it shows as failed until an Admin retries or discards it.
 - **There is one second between messages**, because the relay limits the rate.
 - **Category names are stored and are inside unsubscribe links.** Never rename one.
-- **The data protection purposes and content of unsubscribe links never change**, or links already in inboxes stop working.
+- **The data protection purposes and content of unsubscribe and newsletter links never change**, or links already in inboxes stop working.
 - **One-click unsubscribe has no anti-forgery check.** Mail apps call it directly, as RFC 8058 requires. A bad link gets a 400 there, and a 404 on the page.
 - **The `Feedback-ID` header** names the template, campaign, category and sender, in that order, so Google Postmaster can show where spam reports come from.
 - **`DoNotPersist` is only for the erasure confirmation.** It skips the outbox, retries and duplicate check, and logs only the template name.

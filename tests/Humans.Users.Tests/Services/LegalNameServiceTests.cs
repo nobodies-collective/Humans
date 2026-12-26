@@ -45,7 +45,7 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
             IsVerified = true,
             IsPrimary = true,
         });
-        Db.Profiles.Add(new Profile { Id = Guid.NewGuid(), UserId = _member });
+        Db.Profiles.Add(new Profile { UserId = _member });
         Db.SaveChanges();
     }
 

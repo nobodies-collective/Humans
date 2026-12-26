@@ -5,8 +5,8 @@ using Humans.Users.Services;
 namespace Humans.Users.Data;
 
 /// <summary>
-/// Stores the file key of each profile picture that has none. Those files are named by the profile's own id, which is
-/// about to be dropped; with the key stored, the file stays where it is and is found without that id.
+/// Stores the file key of each profile picture that has none. Those files are named by the profile's own id, which
+/// <see cref="Handover.Before"/> drops; with the key stored, the file stays where it is and is found without that id.
 /// </summary>
 internal static class ProfilePictureKeysHandover
 {
@@ -25,7 +25,7 @@ internal static class ProfilePictureKeysHandover
 
     internal static readonly Handover Handover = new(Key, "Users",
         "Store the file key of each profile picture whose file is still found by the profile's id",
-        "The profile id, in its drop PR",
+        "Nothing: start-up runs it on every other deployment",
         $"""
         {Pending}
         SELECT user_id AS "User", file_key AS "File" FROM pending ORDER BY user_id
@@ -46,6 +46,7 @@ internal static class ProfilePictureKeysHandover
         [UsersAuditActions.ProfilePictureRekeyed],
         [new MigrationStep("Users", "20261206153347_DropUserProfilePictureUrl")])
     {
+        Before = new MigrationStep("Users", "20261219191905_DropUserProfilesId"),
         Retired = true,
     };
 }

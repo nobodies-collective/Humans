@@ -53,7 +53,7 @@ public sealed class TeamDirectoryBuilderTests
         teams.GetTeamsAsync(CancellationToken.None).Returns(graph);
         var pages = new TeamPageService(teams, Substitute.For<ITeamResourceService>(), _roles,
             TestTeamPermissions.Create(_roles, () => teams, _caller), TestViewers.WithProfiles(), _caller,
-            Infrastructure.TestRoles.With());
+            TestRoles.With());
         return await pages.As(_caller, userId).GetTeamDirectoryAsync(CancellationToken.None);
     }
 

@@ -49,8 +49,8 @@ public class AccountMergeServiceMergeTests
     {
         var source = new User { Id = Guid.NewGuid(), BurnerName = "Source" };
         var target = new User { Id = Guid.NewGuid(), BurnerName = "Target" };
-        var sourceProfile = new Profile { Id = Guid.NewGuid(), UserId = source.Id };
-        var targetProfile = new Profile { Id = Guid.NewGuid(), UserId = target.Id };
+        var sourceProfile = new Profile { UserId = source.Id };
+        var targetProfile = new Profile { UserId = target.Id };
         var field = new ContactField
         {
             Id = Guid.NewGuid(),

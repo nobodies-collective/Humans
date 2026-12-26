@@ -369,15 +369,14 @@ internal sealed partial class PleoBooking(
     /// <summary>Blank clears a value, which switches Pleo booking off. Audited.</summary>
     public async Task SaveSettingsAsync(string? contactId, string? treasuryId, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
         var settings = await repo.GetSettingsAsync(ct);
         settings.PleoHoldedContactId = Clean(contactId);
         settings.PleoHoldedTreasuryId = Clean(treasuryId);
         await repo.SaveSettingsAsync(settings, ct);
         await audit.LogAsync(FinanceAuditActions.FinancePleoSettingsUpdated, "FinanceSettings", Guid.Empty,
-            $"Pleo booking: Holded contact {settings.PleoHoldedContactId ?? "unset"}, treasury {settings.PleoHoldedTreasuryId ?? "unset"}",
-            actorUserId);
+            $"Pleo booking: Holded contact {settings.PleoHoldedContactId ?? "unset"}, treasury {settings.PleoHoldedTreasuryId ?? "unset"}");
     }
 
     private string? NotConfigured(FinanceSettings settings)

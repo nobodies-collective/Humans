@@ -363,8 +363,7 @@ namespace Humans.Users.Data.Migrations
 
             modelBuilder.Entity("Humans.Users.Domain.Profile", b =>
                 {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("AdminNotes")
@@ -439,10 +438,7 @@ namespace Humans.Users.Data.Migrations
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
+                    b.HasKey("UserId");
 
                     b.HasIndex("UserId")
                         .IsUnique();

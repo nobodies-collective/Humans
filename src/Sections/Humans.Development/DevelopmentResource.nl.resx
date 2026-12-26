@@ -289,6 +289,24 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; of &lt;code&gt;{3}&lt;/code&gt;: kleurt het pictogram of de code, anders de titel</value>
   </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Wijzigt één item van een lijst of voegt er een toe. De pagina schrijft de velden; het dialoogvenster levert het kader: links een onopvallende destructieve actie, dan Annuleren en rechts één hoofdknop. Het adres (&lt;code&gt;{0}&lt;/code&gt;) opent het, dus een tabelrij gebruikt &lt;code&gt;{1}&lt;/code&gt;. Voor pagina’s alleen op desktop (beheer): hoe het op een telefoon werkt, is nog niet beslist.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>het adres van het dialoogvenster, en het item of de taak als platte tekst</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>wat onder de titel staat, meestal de persoon, en de status als &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>één stap, geschreven door de pagina; een tweede formulier is een tweede stap. Zonder formulier is de inhoud alleen-lezen</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>de knoppen van het formulier: de pagina schrijft de hoofdknop, en &lt;code&gt;{0}&lt;/code&gt; is de onopvallende tekst die het tweede formulier opent</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Geopend via een link, met een destructieve tweede stap</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Berichtpagina met een code, een toon, tekst en een knop</value>
   </data>
@@ -387,6 +405,9 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — verplicht bij meerdere instanties op één pagina</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — zichtbaar label boven het veld, dat schermlezers ook voorlezen</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — invoerhint (standaard «Zoeken op naam…»)</value>

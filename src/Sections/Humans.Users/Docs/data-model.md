@@ -81,8 +81,7 @@ What a human tells us about themselves. The names are on `User`.
 
 | Property | Type | Notes |
 |----------|------|-------|
-| Id | Guid | PK |
-| UserId | Guid | FK → User (Cascade); unique |
+| UserId | Guid | PK; FK → User (Cascade) |
 | City | string? (256) | |
 | CountryCode | string? (2) | ISO 3166-1 alpha-2 |
 | Latitude, Longitude | double? | For the map |
@@ -218,4 +217,4 @@ Lower is more private; access checks compare the numbers.
 
 ## ContactSource
 
-`Manual`, `MailerLite`, `TicketTailor`.
+`Manual`, `MailerLite`, `TicketTailor`, `SelfSignup` (newsletter signup).

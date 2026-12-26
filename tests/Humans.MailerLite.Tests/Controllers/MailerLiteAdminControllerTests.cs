@@ -232,7 +232,7 @@ public class MailerLiteAdminControllerTests
 
         Assert.Equal(nameof(MailerLiteAdminController.Index), Assert.IsType<RedirectToActionResult>(result).ActionName);
         Assert.Contains("MailerLite:ApiKey", ctrl.TempData[TempDataKeys.ErrorMessage] as string, StringComparison.Ordinal);
-        await _importService.DidNotReceiveWithAnyArgs().ApplyAsync(default!, default, default);
+        await _importService.DidNotReceiveWithAnyArgs().ApplyAsync(default!);
     }
 
     [HumansFact]

@@ -314,7 +314,7 @@
     <value>Estàs apuntat — toca per treure't</value>
   </data>
   <data name="Shifts_BrowsingClosed" xml:space="preserve">
-    <value>L'exploració de torns encara no està oberta. Torna més tard!</value>
+    <value>L'exploració de torns encara no està oberta. Torna més tard.</value>
   </data>
   <data name="Shifts_NoActiveEvent" xml:space="preserve">
     <value>No hi ha cap esdeveniment actiu configurat. Un administrador ha de configurar els ajustos de l'esdeveniment primer.</value>
@@ -1263,11 +1263,11 @@
   <data name="Shifts_Search_Category" xml:space="preserve"><value>Torns</value></data>
   <data name="Shifts_NameRequiredBeforeShifts" xml:space="preserve"><value>Afegeix primer el teu nom — el necessitem abans que puguis apuntar-te a torns.</value></data>
   <data name="Shifts_Permission_Manage_Title" xml:space="preserve"><value>Gestionar torns</value></data>
-  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Crear i editar les rotacions i els torns de l'equip, escriure als seus voluntaris, i aprovar, rebutjar i assignar inscripcions.</value></data>
+  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Crear i editar les rotacions i els torns de l'equip, escriure als humans apuntats, i aprovar, rebutjar i assignar inscripcions.</value></data>
   <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Buscar cobertura per a {0}</value></data>
   <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Coordinadors de l’equip</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Els teus torns per a {0} estan llestos per revisar</value></data>
-  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Les teves rotes s'han copiat de l'última edició i estan ocultes per als voluntaris. Ajusta-les i després fes servir el botó de l'ull per mostrar cada rota als voluntaris.</value></data>
+  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Les teves rotes s'han copiat de l'última edició i estan ocultes per als altres humans. Ajusta-les i després fes servir el botó de l'ull per mostrar-los cada rota.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revisar torns →</value></data>
   <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Resum setmanal de torns: {0}</value></data>
   <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Inscripcions noves: {0}</value></data>

@@ -74,7 +74,7 @@ internal static class UserSetMembershipCalculator
         var people = new List<Person>();
         foreach (var u in users.Where(u => !u.IsFake && !u.IsTombstone && !u.IsDeletionPending && u.State != UserState.DeletePending))
         {
-            var records = currentParticipation[u.Id];
+            var records = currentParticipation[u.Id].ToList();
             var shifts = current?.Shifts.GetValueOrDefault(u.Id)?.Signups
                 .Where(s => s.EventSettingsId == current.Settings.Id).ToList() ?? [];
             var confirmed = shifts.Any(s => s.Status == SignupStatus.Confirmed);

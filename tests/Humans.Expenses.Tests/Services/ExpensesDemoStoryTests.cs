@@ -32,8 +32,8 @@ public class ExpensesDemoStoryTests
         await Story(repo, finance, holded).TellAsync(world, CancellationToken.None);
 
         await world.DidNotReceiveWithAnyArgs().EnsureAsync(default!, default!, default!, default);
-        await finance.DidNotReceiveWithAnyArgs().ListExpenseAccountsAsync(default, default);
-        await repo.DidNotReceiveWithAnyArgs().AddDraftAsync(default!, default);
+        await finance.DidNotReceiveWithAnyArgs().ListExpenseAccountsAsync(default);
+        await repo.DidNotReceiveWithAnyArgs().AddDraftAsync(default!);
     }
 
     private static ExpensesDemoStory Story(IExpenseRepository repo, IFinanceService finance, IHoldedService holded)

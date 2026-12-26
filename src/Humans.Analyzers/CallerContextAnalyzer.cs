@@ -1,7 +1,4 @@
-using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
 using Humans.Analyzers.Internal;
 using Humans.Base.Attributes;
@@ -9,7 +6,6 @@ using Humans.Base.Authorization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
-using Microsoft.CodeAnalysis.Text;
 
 namespace Humans.Analyzers;
 
@@ -19,11 +15,6 @@ namespace Humans.Analyzers;
 /// inject <c>IAuthorizationService</c>; only the listed off-request runners may enter a system caller scope, and only
 /// the listed readers may ask what another person holds.
 /// </summary>
-/// <remarks>
-/// Code not yet migrated is listed in the project's <c>CallerBaseline.txt</c>, one <c>HUMxxxx key</c> per line. The
-/// list only shrinks: a line that no longer matches anything is HUM0053. A call site is keyed by its edge type and the
-/// method it calls, so one line covers every call between the two.
-/// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
 {
@@ -31,10 +22,7 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
     public const string InternalContractId = "HUM0050";
     public const string AuthorizationServiceId = "HUM0051";
     public const string SystemCallerId = "HUM0052";
-    public const string StaleBaselineId = "HUM0053";
     public const string PermissionLookupId = "HUM0054";
-
-    public const string BaselineFileName = "CallerBaseline.txt";
 
     private static readonly string InternalContractAttributeFullName = typeof(InternalContractAttribute).FullName;
     private static readonly string SystemCallerScopeFullName = typeof(ISystemCallerScope).FullName;
@@ -128,70 +116,19 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "What another person holds is a read for the admin overview and API keys, never a way to check the caller.");
 
-    public static readonly DiagnosticDescriptor StaleBaselineRule = new(
-        id: StaleBaselineId,
-        title: "CallerBaseline.txt lists debt that is gone",
-        messageFormat: "'{0}' no longer breaks the caller-context rules; delete its line from CallerBaseline.txt",
-        category: AnalyzerCategories.Architecture,
-        defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "The caller-context baseline only shrinks.",
-        customTags: [WellKnownDiagnosticTags.CompilationEnd]);
-
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [ActorParameterRule, InternalContractRule, AuthorizationServiceRule, SystemCallerRule, PermissionLookupRule, StaleBaselineRule];
+        [ActorParameterRule, InternalContractRule, AuthorizationServiceRule, SystemCallerRule, PermissionLookupRule];
 
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(
             GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.EnableConcurrentExecution();
-        context.RegisterCompilationStartAction(OnCompilationStart);
+        context.RegisterOperationAction(AnalyzeInvocation, OperationKind.Invocation);
+        context.RegisterSymbolAction(AnalyzeType, SymbolKind.NamedType);
     }
 
-    private static void OnCompilationStart(CompilationStartAnalysisContext context)
-    {
-        var baselineFile = context.Options.AdditionalFiles.FirstOrDefault(f =>
-            string.Equals(Path.GetFileName(f.Path), BaselineFileName, StringComparison.Ordinal));
-        var baseline = ReadBaseline(baselineFile?.GetText(context.CancellationToken));
-        var used = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
-
-        void Report(Action<Diagnostic> report, DiagnosticDescriptor rule, string key, Location location, params object[] args)
-        {
-            var line = rule.Id + " " + key;
-            if (baseline.ContainsKey(line))
-            {
-                used.TryAdd(line, 0);
-                return;
-            }
-
-            report(Diagnostic.Create(rule, location, args));
-        }
-
-        context.RegisterOperationAction(
-            ctx => AnalyzeInvocation(ctx, (rule, key, location, args) => Report(ctx.ReportDiagnostic, rule, key, location, args)),
-            OperationKind.Invocation);
-
-        context.RegisterSymbolAction(
-            ctx => AnalyzeType(ctx, (rule, key, location, args) => Report(ctx.ReportDiagnostic, rule, key, location, args)),
-            SymbolKind.NamedType);
-
-        if (baselineFile is null)
-            return;
-
-        context.RegisterCompilationEndAction(ctx =>
-        {
-            foreach (var entry in baseline.Where(e => !used.ContainsKey(e.Key)))
-            {
-                var location = Location.Create(baselineFile.Path, entry.Value.Span, entry.Value.Lines);
-                ctx.ReportDiagnostic(Diagnostic.Create(StaleBaselineRule, location, entry.Key));
-            }
-        });
-    }
-
-    private delegate void Reporter(DiagnosticDescriptor rule, string key, Location location, object[] args);
-
-    private static void AnalyzeInvocation(OperationAnalysisContext context, Reporter report)
+    private static void AnalyzeInvocation(OperationAnalysisContext context)
     {
         var caller = context.ContainingSymbol.ContainingTopLevelType() ?? context.ContainingSymbol as INamedTypeSymbol;
         if (caller is null || !IsEdge(caller))
@@ -207,17 +144,16 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
             return;
 
         var callee = target.Name + "." + method.Name;
-        var key = caller.ToDisplayString() + ": " + callee;
 
         var actor = method.Parameters.FirstOrDefault(IsActor);
         if (actor is not null)
-            report(ActorParameterRule, key, location, [caller.ToDisplayString(), callee, actor.Name]);
+            context.ReportDiagnostic(Diagnostic.Create(ActorParameterRule, location, caller.ToDisplayString(), callee, actor.Name));
 
         if (IsInternalContract(method))
-            report(InternalContractRule, key, location, [caller.ToDisplayString(), callee]);
+            context.ReportDiagnostic(Diagnostic.Create(InternalContractRule, location, caller.ToDisplayString(), callee));
     }
 
-    private static void AnalyzeType(SymbolAnalysisContext context, Reporter report)
+    private static void AnalyzeType(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (type.TypeKind != TypeKind.Class || type.IsImplicitlyDeclared)
@@ -231,17 +167,17 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
         {
             var injected = parameters.FirstOrDefault(p => IsType(p.Type, AuthorizationServiceFullName));
             if (injected is not null)
-                report(AuthorizationServiceRule, type.ToDisplayString(), injected.Locations[0], [type.ToDisplayString()]);
+                context.ReportDiagnostic(Diagnostic.Create(AuthorizationServiceRule, injected.Locations[0], type.ToDisplayString()));
         }
 
         var scope = parameters.FirstOrDefault(p => IsType(p.Type, SystemCallerScopeFullName));
         if (scope is not null && !Implements(type, SystemCallerScopeFullName) && !IsAllowedSystemCaller(type))
-            report(SystemCallerRule, type.ToDisplayString(), scope.Locations[0], [type.ToDisplayString()]);
+            context.ReportDiagnostic(Diagnostic.Create(SystemCallerRule, scope.Locations[0], type.ToDisplayString()));
 
         var lookup = parameters.FirstOrDefault(p => IsType(p.Type, PermissionLookupFullName));
         if (lookup is not null && !Implements(type, PermissionLookupFullName)
             && !PermissionLookupAllowList.Contains(type.ToDisplayString()))
-            report(PermissionLookupRule, type.ToDisplayString(), lookup.Locations[0], [type.ToDisplayString()]);
+            context.ReportDiagnostic(Diagnostic.Create(PermissionLookupRule, lookup.Locations[0], type.ToDisplayString()));
     }
 
     private static bool IsEdge(INamedTypeSymbol type) =>
@@ -307,20 +243,4 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
 
     private static bool IsType(ITypeSymbol? type, string fullName) =>
         type is not null && string.Equals(type.ToDisplayString(), fullName, StringComparison.Ordinal);
-
-    private static Dictionary<string, (TextSpan Span, LinePositionSpan Lines)> ReadBaseline(SourceText? text)
-    {
-        var entries = new Dictionary<string, (TextSpan, LinePositionSpan)>(StringComparer.Ordinal);
-        if (text is null)
-            return entries;
-
-        foreach (var line in text.Lines)
-        {
-            var value = line.ToString().Trim();
-            if (value.Length > 0 && value[0] != '#')
-                entries[value] = (line.Span, text.Lines.GetLinePositionSpan(line.Span));
-        }
-
-        return entries;
-    }
 }

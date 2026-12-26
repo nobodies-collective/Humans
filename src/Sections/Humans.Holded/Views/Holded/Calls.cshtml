@@ -20,7 +20,7 @@
         foreach (var m in Model)
         {
             callsTable.Column(new NodaTime.YearMonth(m.Year, m.Month).ToMonthYear(),
-                e => m.ByEndpoint.TryGetValue(e.Endpoint, out var n) ? (object)n : "", o => o.End().HeaderCss("text-nowrap"));
+                e => m.ByEndpoint.TryGetValue(e.Endpoint, out var n) ? n : "", o => o.End().HeaderCss("text-nowrap"));
         }
         callsTable
             .Column("Total", e => e.Total, o => o.End().Css("fw-bold"))

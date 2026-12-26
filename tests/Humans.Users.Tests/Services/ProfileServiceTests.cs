@@ -441,7 +441,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task SaveProfileAsync_LostSaveAcknowledgement_PreservesOnlyCommittedPicture(bool replacingPicture)
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId, withPicture: replacingPicture);
+        await SeedUserWithProfileAsync(userId, withPicture: replacingPicture);
         var options = new DbContextOptionsBuilder<UsersDbContext>(DbOptions)
             .AddInterceptors(new LoseProfileSaveAcknowledgement()).Options;
         var service = new UserService(
@@ -454,7 +454,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         var save = () => service.SaveProfileAsync(userId, command, [4, 5, 6]);
 
         await save.Should().ThrowAsync<InvalidOperationException>().WithMessage("Profile save acknowledgement lost");
-        var saved = await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == profileId);
+        var saved = await Db.Profiles.AsNoTracking().SingleAsync(p => p.UserId == userId);
         saved.ProfilePictureStorageKey.Should().NotBeNull();
         var picture = await _service.GetProfilePictureAsync(userId);
         picture.Should().NotBeNull();
@@ -468,7 +468,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task SaveProfileAsync_RemovalFailure_DeletesOnlyAnUnreferencedPicture(bool afterCommit)
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
+        await SeedUserWithProfileAsync(userId, withPicture: true);
         SaveChangesInterceptor interceptor = afterCommit ? new LoseProfileSaveAcknowledgement() : new RejectUserNameSave();
         var options = new DbContextOptionsBuilder<UsersDbContext>(DbOptions).AddInterceptors(interceptor).Options;
         var service = new UserService(new UserRepository(new TestDbContextFactory(options), Clock),
@@ -481,7 +481,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         await save.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage(afterCommit ? "Profile save acknowledgement lost" : "User name save failed");
 
-        var stored = await Db.Profiles.AsNoTracking().SingleAsync(profile => profile.Id == profileId);
+        var stored = await Db.Profiles.AsNoTracking().SingleAsync(profile => profile.UserId == userId);
         stored.ProfilePictureContentType.Should().Be(afterCommit ? null : "image/png");
         _fileStorage.Files.ContainsKey(PicKey(userId)).Should().Be(!afterCommit);
     }
@@ -497,8 +497,8 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task SaveProfileAsync_UnverifiableFailedSave_KeepsUploadedBytes()
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
-        var existing = await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == profileId);
+        await SeedUserWithProfileAsync(userId, withPicture: true);
+        var existing = await Db.Profiles.AsNoTracking().SingleAsync(p => p.UserId == userId);
         var repo = Substitute.For<IUserRepository>();
         repo.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(existing);
         repo.UpdateAsync(
@@ -526,8 +526,8 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task SaveProfileAsync_ReplaceMetadataFails_KeepsPreviousBytes()
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
-        var existing = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId);
+        await SeedUserWithProfileAsync(userId, withPicture: true);
+        var existing = await Db.Profiles.AsNoTracking().FirstAsync(p => p.UserId == userId);
         var failingRepo = Substitute.For<IUserRepository>();
         failingRepo.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(existing);
         failingRepo.GetProfilePictureLocationAsync(userId, Arg.Any<CancellationToken>()).Returns(("image/png", PicKey(userId)));
@@ -548,7 +548,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Database unavailable");
         _fileStorage.Files[PicKey(userId)].Should().Equal(1, 2, 3);
         _fileStorage.Files.Keys.Should().ContainSingle().Which.Should().Be(PicKey(userId));
-        var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId);
+        var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.UserId == userId);
         profile.ProfilePictureContentType.Should().Be("image/png");
         profile.ProfilePictureStorageKey.Should().Be(PicKey(userId));
     }
@@ -557,7 +557,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task SaveProfileAsync_NameSaveFails_KeepsPreviousPicture()
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
+        await SeedUserWithProfileAsync(userId, withPicture: true);
         var options = new DbContextOptionsBuilder<UsersDbContext>(DbOptions)
             .AddInterceptors(new RejectUserNameSave()).Options;
         var sut = new UserService(
@@ -570,7 +570,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         var act = () => sut.SaveProfileAsync(userId, command, [4, 5, 6]);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("User name save failed");
-        var saved = await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == profileId);
+        var saved = await Db.Profiles.AsNoTracking().SingleAsync(p => p.UserId == userId);
         saved.ProfilePictureStorageKey.Should().Be(PicKey(userId));
         _fileStorage.Files.Keys.Should().ContainSingle().Which.Should().Be(PicKey(userId));
         _fileStorage.Files[PicKey(userId)].Should().Equal(1, 2, 3);
@@ -594,11 +594,11 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task SaveProfileAsync_ReplaceSucceeds_DeletesPreviousFile()
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
+        await SeedUserWithProfileAsync(userId, withPicture: true);
 
         await _editor.SaveProfileAsync(userId, MakeRequest(pictureData: PictureBytes(), pictureContentType: "image/png"));
 
-        var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId);
+        var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.UserId == userId);
         profile.ProfilePictureStorageKey.Should().NotBeNullOrEmpty()
             .And.NotBe(PicKey(userId));
         _fileStorage.Files.Should().NotContainKey(PicKey(userId));
@@ -609,7 +609,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         var firstVersionedKey = profile.ProfilePictureStorageKey!;
         await _editor.SaveProfileAsync(userId, MakeRequest(pictureData: PictureBytes(MagickColors.Blue), pictureContentType: "image/png"));
 
-        var replaced = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId);
+        var replaced = await Db.Profiles.AsNoTracking().FirstAsync(p => p.UserId == userId);
         replaced.ProfilePictureStorageKey.Should().NotBe(firstVersionedKey);
         _fileStorage.Files.Keys.Should().ContainSingle().Which.Should().Be(replaced.ProfilePictureStorageKey);
     }
@@ -618,12 +618,12 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task GetProfilePictureAsync_NullStorageKey_ReturnsNull()
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId);
-        var profile = await Db.Profiles.FirstAsync(p => p.Id == profileId);
+        await SeedUserWithProfileAsync(userId);
+        var profile = await Db.Profiles.FirstAsync(p => p.UserId == userId);
         profile.ProfilePictureContentType = "image/png";
         await Db.SaveChangesAsync();
-        // A file at the retired profile-id key is never served.
-        await _fileStorage.SaveAsync($"uploads/profile-pictures/{profileId}.png", [1, 2, 3]);
+        // A file no stored key points at is never served.
+        await _fileStorage.SaveAsync($"uploads/profile-pictures/{userId}.png", [1, 2, 3]);
 
         (await _service.GetProfilePictureAsync(userId)).Should().BeNull();
     }
@@ -632,9 +632,9 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task EraseForUserAsync_DeletesTheVersionedPictureFile()
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
+        await SeedUserWithProfileAsync(userId, withPicture: true);
         const string versionedKey = "uploads/profile-pictures/versioned.png";
-        var profile = await Db.Profiles.FirstAsync(p => p.Id == profileId);
+        var profile = await Db.Profiles.FirstAsync(p => p.UserId == userId);
         profile.ProfilePictureStorageKey = versionedKey;
         await Db.SaveChangesAsync();
         await _fileStorage.SaveAsync(versionedKey, [4, 5, 6]);
@@ -648,7 +648,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task EraseForUserAsync_PictureDeleteFailure_RetainsMetadataForRetry()
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
+        await SeedUserWithProfileAsync(userId, withPicture: true);
         var key = PicKey(userId);
         var attempts = 0;
         _pictureStorage.DeleteAsync(key, Arg.Any<CancellationToken>()).Returns(call =>
@@ -659,7 +659,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         var erase = () => _storageUserService.EraseForUserAsync(userId, CancellationToken.None);
         await erase.Should().ThrowAsync<IOException>();
 
-        var retained = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId);
+        var retained = await Db.Profiles.AsNoTracking().FirstAsync(p => p.UserId == userId);
         retained.ProfilePictureContentType.Should().Be("image/png");
         retained.ProfilePictureStorageKey.Should().Be(key);
         _fileStorage.Files.Should().ContainKey(key);
@@ -667,7 +667,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         await erase();
 
         _fileStorage.Files.Should().NotContainKey(key);
-        var erased = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId);
+        var erased = await Db.Profiles.AsNoTracking().FirstAsync(p => p.UserId == userId);
         erased.ProfilePictureContentType.Should().BeNull();
         erased.ProfilePictureStorageKey.Should().BeNull();
         attempts.Should().Be(2);
@@ -854,8 +854,8 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task SaveProfileAsync_CvSaveFails_KeepsOriginalHistory(bool hadHistory)
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId);
-        var original = await Db.Profiles.SingleAsync(p => p.Id == profileId);
+        await SeedUserWithProfileAsync(userId);
+        var original = await Db.Profiles.SingleAsync(p => p.UserId == userId);
         original.NoPriorBurnExperience = !hadHistory;
         if (hadHistory)
             Db.VolunteerHistoryEntries.Add(new VolunteerHistoryEntry
@@ -883,7 +883,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         var act = () => _editor.SaveProfileAsync(userId, request);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("CV save failed");
-        (await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == profileId))
+        (await Db.Profiles.AsNoTracking().SingleAsync(p => p.UserId == userId))
             .NoPriorBurnExperience.Should().Be(!hadHistory);
         var savedHistory = await Db.VolunteerHistoryEntries.AsNoTracking().Where(h => h.UserId == userId).ToListAsync();
         if (hadHistory)
@@ -908,7 +908,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     public async Task SaveProfileAsync_OverlappingSubmissions_PreserveEachProfilesCvDeclaration()
     {
         var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId);
+        await SeedUserWithProfileAsync(userId);
         var historyReached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var resumeHistory = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _userService.SaveProfileAsync(userId, Arg.Any<UserProfileSaveCommand>(), Arg.Any<byte[]?>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<CvEntry>?>())
@@ -947,7 +947,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             resumeHistory.TrySetResult();
         }
 
-        (await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == profileId))
+        (await Db.Profiles.AsNoTracking().SingleAsync(p => p.UserId == userId))
             .NoPriorBurnExperience.Should().BeFalse();
         (await Db.VolunteerHistoryEntries.AsNoTracking().Where(h => h.UserId == userId).ToListAsync())
             .Should().ContainSingle().Which.EventName.Should().Be("Nowhere");
@@ -984,12 +984,11 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         await Db.SaveChangesAsync();
     }
 
-    private async Task<Guid> SeedUserWithProfileAsync(Guid userId, bool withPicture = false)
+    private async Task SeedUserWithProfileAsync(Guid userId, bool withPicture = false)
     {
         await SeedUserAsync(userId);
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = Clock.GetCurrentInstant() - Duration.FromDays(1),
             UpdatedAt = Clock.GetCurrentInstant() - Duration.FromDays(1),
@@ -1005,7 +1004,6 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         {
             await _fileStorage.SaveAsync(PicKey(userId), [1, 2, 3]);
         }
-        return profile.Id;
     }
 
     private static byte[] PictureBytes(IMagickColor<byte>? color = null)

@@ -200,7 +200,7 @@ public class SurveyServiceTests
         });
         var story = new SurveysDemoStory(service, NewCaller());
 
-        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        var interrupted = await Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
         interrupted.Should().BeOfType<IOException>();
         await story.TellAsync(world, CancellationToken.None);
         await story.TellAsync(world, CancellationToken.None);
@@ -218,7 +218,7 @@ public class SurveyServiceTests
         var responses = CreateResponses(repository: repository);
         var context = await responses.ResolvePublicContextAsync(open.Editable.PublicSlug!, null);
         context.Should().NotBeNull();
-        context!.IsAnswerable.Should().BeTrue();
+        context.IsAnswerable.Should().BeTrue();
         context.Access.Should().Be(SurveyPublicAccess.Allowed);
         await responses.StartPublicAsync(open.Id, null, ResponseAnonymity.Anonymous, "es");
         var state = new SurveyWizardState
@@ -1369,7 +1369,7 @@ public class SurveyServiceTests
         await _repo.DidNotReceive().UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
     }
 
-    public static Xunit.TheoryData<string> FreeSlugs => new()
+    public static TheoryData<string> FreeSlugs => new()
     {
         "Summer-Feedback",
         new string('A', 80),
@@ -6740,7 +6740,7 @@ public class SurveyServiceTests
             .Should().ThrowAsync<AccessDeniedException>();
         await FluentActions.Awaiting(() => CreateInvitations().SendInvitesAsync(survey.Id))
             .Should().ThrowAsync<AccessDeniedException>();
-        await _repo.DidNotReceiveWithAnyArgs().SetStatusAsync(default, default, default, default, default);
+        await _repo.DidNotReceiveWithAnyArgs().SetStatusAsync(default, default, default, default);
     }
 
     [HumansFact]
@@ -6764,7 +6764,7 @@ public class SurveyServiceTests
         var result = await CreateService().UpdateAsync(survey.Id, Input());
 
         result.Error!.Key.Should().Be("Surveys_Validation_SaveNotAuthor");
-        await _repo.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default);
+        await _repo.DidNotReceiveWithAnyArgs().UpdateAsync(default!);
     }
 
     [HumansFact]

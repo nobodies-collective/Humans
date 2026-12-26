@@ -157,6 +157,38 @@ public sealed class ProgramViewTests
         tested.Should().Be(6);
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(true)]
+    [Xunit.InlineData(false)]
+    public async Task ProgramPage_ActionForms_OnlyInManagersDialogs(bool canManage)
+    {
+        using var culture = new CultureScope("en");
+        var now = Instant.FromUtc(2027, 3, 1, 12, 0);
+        var programId = Guid.NewGuid();
+        var application = new GrantInfo(Guid.NewGuid(), programId, "Program", Guid.NewGuid(), null,
+            12.34m, GrantStatus.Applied, "Why I need it", 12.34m, null, null, null,
+            new LocalDate(2027, 5, 1), now, now);
+        var open = application with { Id = Guid.NewGuid(), Status = GrantStatus.Open };
+        var consumed = application with { Id = Guid.NewGuid(), Status = GrantStatus.Consumed };
+        var program = new ProgramInfo(programId, "Program", null, ProgramKind.PerGrantAmount,
+            null, null, 62900001, true, new LocalDate(2027, 5, 1), ProgramStatus.Open, [], [application, open, consumed]);
+
+        var html = await RenderAsync("Program", new AdminProgramViewModel
+        {
+            Program = program,
+            Today = new LocalDate(2027, 3, 1),
+            CanAdminister = false,
+            CanManage = canManage,
+        }, Substitute.For<IUserService>());
+
+        var rows = Regex.Matches(html, "<tr\\b[^>]*data-href=\"#(?<id>[^\"]+)\"[^>]*>.*?</tr>", RegexOptions.Singleline | RegexOptions.NonBacktracking);
+        rows.Select(r => r.Groups["id"].Value).Should().Equal($"grant-{application.Id}", $"grant-{open.Id}", $"grant-{consumed.Id}");
+        rows.Should().NotContain(r => r.Value.Contains("<form", StringComparison.Ordinal));
+        Regex.Count(html, "class=\"modal-footer", RegexOptions.NonBacktracking).Should().Be(canManage ? 5 : 0);
+        html.Split("class=\"modal fade record-dialog\"").Select(part => Regex.Count(part, "<form\\b", RegexOptions.NonBacktracking))
+            .Should().Equal(canManage ? [0, 1, 2, 2, 0] : [0, 0, 0, 0]);
+    }
+
     private static async Task<string> RenderAsync(string page, object model, IUserService users, string controller = "PreapprovalsAdmin")
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions

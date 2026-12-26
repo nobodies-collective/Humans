@@ -1042,7 +1042,7 @@ internal sealed class WorkgroupService(
 
     public async Task<WorkgroupMutationResult> SetRootDriveFolderIdAsync(string folderId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireBoardAsync(ct);
+        await RequireBoardAsync(ct);
         if (string.IsNullOrWhiteSpace(folderId))
             return new(Refusal: new(WorkgroupErrorKeys.RootFolderNotConfigured));
 
@@ -1054,7 +1054,7 @@ internal sealed class WorkgroupService(
         await repository.SetRootDriveFolderIdAsync(id, ct);
         await auditLog.LogAsync(WorkgroupsAuditActions.WorkgroupsRootFolderUpdated,
             WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty,
-            $"Root Drive folder set to {id}", actorUserId);
+            $"Root Drive folder set to {id}");
         return new();
     }
 

@@ -146,8 +146,7 @@ internal sealed class EmailProvisioningService(
                 await auditLogService.LogAsync(
                     GoogleAuditActions.WorkspaceAccountProvisioned,
                     "WorkspaceAccount", userId,
-                    $"Provisioned and linked @nobodies.team account: {fullEmail}",
-                    provisionedByUserId);
+                    $"Provisioned and linked @nobodies.team account: {fullEmail}");
             }
             catch (Exception ex)
             {

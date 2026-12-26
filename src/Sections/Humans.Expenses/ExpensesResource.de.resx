@@ -74,7 +74,7 @@
   <data name="Expenses_EndorseConfirm" xml:space="preserve"><value>Diese Spesenabrechnung befürworten?</value></data>
   <data name="Expenses_FileFirst" xml:space="preserve"><value>Reiche deine erste Abrechnung ein</value></data>
   <data name="Expenses_FinanceAdminDecision" xml:space="preserve"><value>Entscheidung der Finanzverwaltung</value></data>
-  <data name="Expenses_ForMember" xml:space="preserve"><value>Für Mitglied</value></data>
+  <data name="Expenses_ForMember" xml:space="preserve"><value>Im Namen von</value></data>
   <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Lass dich selbst stehen, um deine eigene Abrechnung einzureichen. Wählst du jemand anderen, gehört die Abrechnung dieser Person — sie wird auf deren IBAN ausgezahlt und erscheint auf deren Auslagenseite.</value></data>
   <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Gib die vollständige IBAN von {0} ohne Leerzeichen ein. Leer lassen, um sie zu entfernen.</value></data>
   <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Gib die vollständige IBAN von {0} ohne Leerzeichen ein.</value></data>
@@ -261,7 +261,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Eingereicht und genehmigt</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>In Holded erfasst</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} stehen dir zu</value></data>
-  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} stehen dem Mitglied zu</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} stehen der einreichenden Person zu</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Enthält {0} Sonstiges (Vorschüsse / Anpassungen in Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} bezahlt — Saldo 0 €</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} am {1} bezahlt — Saldo 0 €</value></data>

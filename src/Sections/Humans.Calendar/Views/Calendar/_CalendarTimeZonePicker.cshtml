@@ -16,12 +16,7 @@
         picker.addEventListener('change', function () {
             if (picker.disabled) return;
             picker.disabled = true;
-            fetch('/api/timezone', {
-                method: 'POST',
-                redirect: 'error',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ timeZone: picker.value })
-            }).then(function (response) {
+            Humans.postJson('/api/timezone', { timeZone: picker.value }, { redirect: 'error' }).then(function (response) {
                 if (!response.ok) throw new Error('Timezone save failed');
                 location.reload();
             }).catch(function () {

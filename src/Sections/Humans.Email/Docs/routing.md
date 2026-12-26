@@ -18,6 +18,7 @@ The rules are in [Email.md](Email.md).
 | `POST /Email/Guest/CommunicationPreferences/Update` | Same | Change one category's email and in-app choice |
 | `GET`, `POST /Email/Unsubscribe/{token}` | Anyone with the link | Goes to the guest page; an old campaign link shows a confirmation page |
 | `POST /Email/Unsubscribe/OneClick` | Anyone with the link | The mail app's unsubscribe button |
+| `GET`, `POST /Email/Newsletter/{token}` | Anyone with the link | Confirm a newsletter signup, then the guest preferences page |
 | `GET`, `POST /Email/SendMessage/{id}` | Active member | Message a member; for yourself or an opted-out member it goes back to the profile |
 | `POST /Email/PreviewMarkdown` | Active member | Preview in the shared composer |
 | `POST /Email/SendMarkdownToSelf` | Active member, 5 a minute | "Send to me" in the shared composer |
@@ -27,5 +28,6 @@ The rules are in [Email.md](Email.md).
 | `POST /Email/EmailOutbox/Retry/{id}`, `/Discard/{id}` | Admin | One failed message |
 | `GET`, `POST /Email/EmailOutbox/BackfillDailyCounts` | Admin | Review, then fill in missing daily counts; never overwrites one |
 | `GET /Email/EmailPreview` | Admin | Template gallery |
+| `GET`, `POST /Email/NewsletterSignup` | Admin | Enter a newsletter signup |
 
 Sending as a team is at `/Teams/{teamId}/SendMessage/{id}`, in Teams.

@@ -252,7 +252,7 @@
     <value>Bereits platzierte Barrios können angepasst werden bis:</value>
   </data>
   <data name="CityPlanning_Help_WhenPlaceholder" xml:space="preserve">
-    <value>Die Platzierungsphase läuft für begrenzte Zeit — genaue Daten werden hier bald angezeigt. Platziere dein Barrio vor dem Ende!</value>
+    <value>Die Platzierungsphase läuft für begrenzte Zeit — genaue Daten werden hier bald angezeigt. Platziere dein Barrio, bevor sie endet.</value>
   </data>
   <data name="CityPlanning_Help_PlacingTitle" xml:space="preserve">
     <value>Dein Barrio platzieren</value>
@@ -294,7 +294,7 @@
     <value>Die gestrichelten Bereiche markieren die sicheren Campingzonen, geschützt durch Blitzableiter. Die Farbe der Striche zeigt den Lärmpegel der Zone an — von blau (ruhiger) bis rot (lauter). Campen außerhalb ist nicht erlaubt, halte dein Barrio also innerhalb dieser Grenzen.</value>
   </data>
   <data name="CityPlanning_Help_OverlapsTitle" xml:space="preserve">
-    <value>Überschneidungen? Sprich darüber!</value>
+    <value>Überschneidungen? Sprich darüber</value>
   </data>
   <data name="CityPlanning_Help_OverlapsBody" xml:space="preserve">
     <value>Wenn sich dein Barrio mit einem anderen überschneidet, melde dich auf {0} und klärt es gemeinsam. Wenn am Ende der Phase noch Konflikte bestehen, kümmert sich das City-Planning-Team darum.</value>
