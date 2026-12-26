@@ -1527,7 +1527,7 @@ body.page-wide .main-content {
     }
 
     .table-cards-compact > tbody > tr > td[data-phone="key"][data-label].with-label::before {
-        content: attr(data-label);
+        content: attr(data-label) " ";
         margin-inline-end: 0.35rem;
         font-size: 0.75rem;
     }
