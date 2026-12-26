@@ -338,8 +338,14 @@ internal static class StoreScenes
     private static Task<OrderDto> OrderAsync(World world, Guid id) => world.AsVisitorAsync(async services =>
         await services.GetRequiredService<StoreService>().GetOrderAsync(id) ?? throw new InvalidOperationException($"The store has no order {id}."));
 
-    private static Person PayerOf(World world, OrderPlan order) =>
-        order.IsTeam ? world.Cast[TeamPlans.Of(order.Who).Leads[0]] : BarrioScenes.LeadOf(world, BarrioPlans.Of(order.Who));
+    /// <summary>The barrio's lead or the team's coordinator. The teams admin orders for a team that has none yet.</summary>
+    private static Person PayerOf(World world, OrderPlan order)
+    {
+        if (!order.IsTeam)
+            return BarrioScenes.LeadOf(world, BarrioPlans.Of(order.Who));
+        var team = TeamPlans.Of(order.Who);
+        return world.Cast[TeamScenes.LeadDay(team) < order.Day ? team.Leads[0] : NamedPeople.TeamsAdmin];
+    }
 
     private static Guid IdOf(World world, OrderPlan order, string atEvent) => world.Cast.Id(KeyOf(order, atEvent));
 
