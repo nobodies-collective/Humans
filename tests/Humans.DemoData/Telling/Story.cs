@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Humans.DemoData.Barrios;
 using Humans.DemoData.Budget;
 using Humans.DemoData.Events;
 using Humans.DemoData.Host;
@@ -29,6 +30,7 @@ internal static class Story
         .. ShiftScenes.All,
         .. TicketScenes.All,
         .. BudgetScenes.All,
+        .. BarrioScenes.All,
     ];
 
     public static async Task TellAsync(string connectionString, DemoFiles files, StartingCase start)
