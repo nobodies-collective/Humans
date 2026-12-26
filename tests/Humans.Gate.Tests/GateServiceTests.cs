@@ -147,7 +147,7 @@ public class GateServiceTests
 
     private Task<GateDecisionResult> RecordAsync(bool idConfirmed, bool child = false, bool overrideEarly = false, string? pin = null) =>
         _svc.RecordDecisionAsync(
-            new GateDecisionInput(Barcode, idConfirmed, child, LaneId: "L1", ClientScanAt: null, Note: null,
+            new GateDecisionInput(Barcode, idConfirmed, child, LaneId: "L1", ClientScanAt: null,
                 OverrideEarly: overrideEarly, SupervisorPin: pin));
 
     [HumansTheory]
@@ -273,15 +273,13 @@ public class GateServiceTests
     [HumansTheory]
     [Xunit.InlineData("barcode", 128, false)]
     [Xunit.InlineData("lane", 64, false)]
-    [Xunit.InlineData("note", 1000, false)]
     [Xunit.InlineData("barcode", 128, true)]
     [Xunit.InlineData("lane", 64, true)]
-    [Xunit.InlineData("note", 1000, true)]
     public async Task RecordDecision_OverlongInput_RefusesBeforeWriting(string field, int limit, bool supplementary)
     {
         var text = string.Concat(Enumerable.Repeat(supplementary ? "😀" : "X", limit + 1));
         var input = new GateDecisionInput(field is "barcode" ? text : Barcode, true, false,
-            field is "lane" ? text : "L1", null, field is "note" ? text : null);
+            field is "lane" ? text : "L1", null);
         StubTicket(barcode: input.Barcode);
 
         var result = await _svc.RecordDecisionAsync(input);
@@ -300,17 +298,15 @@ public class GateServiceTests
         var unit = supplementary ? "😀" : "X";
         var barcode = string.Concat(Enumerable.Repeat(unit, 128));
         var lane = string.Concat(Enumerable.Repeat(unit, 64));
-        var note = string.Concat(Enumerable.Repeat(unit, 1000));
         StubTicket(barcode: barcode);
 
         var result = await _svc.RecordDecisionAsync(new GateDecisionInput("  " + barcode + "  ", true, false,
-            lane, null, note));
+            lane, null));
 
         result.Verdict.Should().Be(GateVerdict.Admitted);
         var saved = await _gateDb.GateScanEvents.SingleAsync();
         saved.Barcode.Should().Be(barcode);
         saved.LaneId.Should().Be(lane);
-        saved.Note.Should().Be(note);
     }
 
     [HumansFact]
@@ -568,7 +564,7 @@ public class GateServiceTests
         // A device clock claiming a post-cutoff scan cannot admit early: server time decides.
         var r = await _svc.RecordDecisionAsync(
             new GateDecisionInput(Barcode, IdConfirmed: true, ChildWithAdult: false, LaneId: "L1",
-                ClientScanAt: _clock.GetCurrentInstant().Plus(Duration.FromHours(12)), Note: null));
+                ClientScanAt: _clock.GetCurrentInstant().Plus(Duration.FromHours(12))));
 
         r.Verdict.Should().Be(GateVerdict.RejectedTooEarly);
     }
@@ -656,7 +652,7 @@ public class GateServiceTests
 
     private Task<GateDecisionResult> RecordIssuedAsync() =>
         _svc.RecordDecisionAsync(
-            new GateDecisionInput(IssuedBarcode.ToLowerInvariant(), IdConfirmed: true, ChildWithAdult: false, "L1", null, null));
+            new GateDecisionInput(IssuedBarcode.ToLowerInvariant(), IdConfirmed: true, ChildWithAdult: false, "L1", null));
 
     [HumansFact]
     public async Task IssuedTicket_ActiveEvent_AdmitsWithOneRecord()
@@ -974,7 +970,7 @@ public class GateServiceTests
 
         await RecordIssuedAsync();
         await RecordIssuedAsync();
-        await _svc.RecordDecisionAsync(new GateDecisionInput("UNKNOWN-1", true, false, "L1", null, null));
+        await _svc.RecordDecisionAsync(new GateDecisionInput("UNKNOWN-1", true, false, "L1", null));
 
         var report = await _svc.GetArrivalsReportAsync();
 

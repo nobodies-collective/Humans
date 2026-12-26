@@ -593,9 +593,6 @@
   <data name="Users_AdminHuman_UserId" xml:space="preserve">
     <value>ID utente</value>
   </data>
-  <data name="Users_AdminHuman_AdminNotes" xml:space="preserve">
-    <value>Note del consiglio</value>
-  </data>
   <data name="Users_AdminHuman_AdminNotesGdprHint" xml:space="preserve">
     <value>Questo membro può richiedere di vedere queste note ai sensi del GDPR.</value>
   </data>

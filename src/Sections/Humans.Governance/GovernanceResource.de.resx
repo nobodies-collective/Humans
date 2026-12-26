@@ -269,9 +269,6 @@
   <data name="Governance_BoardVoting_Vote" xml:space="preserve">
     <value>Stimme</value>
   </data>
-  <data name="Governance_BoardVoting_Note" xml:space="preserve">
-    <value>Notiz</value>
-  </data>
   <data name="Governance_BoardVoting_Date" xml:space="preserve">
     <value>Datum</value>
   </data>
@@ -683,7 +680,6 @@
   <data name="Governance_Notification_TermRenewalReminder" xml:space="preserve"><value>Deine Amtszeit als {0} endet am {1}</value></data>
   <data name="Governance_Notification_TermRenewalReminderBody" xml:space="preserve"><value>Stelle einen Verlängerungsantrag, um deine Mitgliedschaftskategorie zu behalten.</value></data>
   <data name="Governance_Notification_Renew" xml:space="preserve"><value>Verlängern →</value></data>
-  <data name="Governance_BoardVoting_NoteTooLong" xml:space="preserve"><value>Die Notiz darf höchstens 4000 Zeichen enthalten. Deine Stimme wurde nicht geändert.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteTooLong" xml:space="preserve"><value>Die Entscheidungsnotiz darf höchstens 4000 Zeichen enthalten. Der Antrag wurde nicht abgeschlossen.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteRequired" xml:space="preserve"><value>Zum Ablehnen eines Antrags ist eine Entscheidungsnotiz erforderlich. Der Antrag wurde nicht abgeschlossen.</value></data>
   <data name="Governance_BoardMembers" xml:space="preserve"><value>Vorstandsmitglieder</value></data>
@@ -982,9 +978,6 @@
   </data>
   <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
     <value>Antragsmotivation</value>
-  </data>
-  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
-    <value>Optionale Notizen...</value>
   </data>
   <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>Die Abstimmung läuft</value></data>
   <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Jetzt abstimmen</value></data>

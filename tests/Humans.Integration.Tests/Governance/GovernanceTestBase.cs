@@ -66,9 +66,9 @@ public abstract class GovernanceTestBase(HumansTestDatabase database) : Integrat
             .SingleAsync());
     }
 
-    protected static Task VoteOnApplicationAsync(HttpClient board, Guid applicationId, string note) =>
+    protected static Task VoteOnApplicationAsync(HttpClient board, Guid applicationId) =>
         SubmitAsync(board, "/Governance/BoardVoting/Vote",
-            ("applicationId", $"{applicationId}"), ("vote", nameof(VoteChoice.Yay)), ("note", note));
+            ("applicationId", $"{applicationId}"), ("vote", nameof(VoteChoice.Yay)));
 
     protected static Task ApproveAsync(HttpClient admin, Guid applicationId) =>
         SubmitAsync(admin, "/Governance/BoardVoting/Finalize",
@@ -82,7 +82,7 @@ public abstract class GovernanceTestBase(HumansTestDatabase database) : Integrat
         var board = await SignInAsync(DevPersona.Board);
         var admin = await SignInAsync(DevPersona.Admin);
         var applicationId = await ApplyAsync(applicant, tier);
-        await VoteOnApplicationAsync(board.Client, applicationId, "Yes from me.");
+        await VoteOnApplicationAsync(board.Client, applicationId);
         await ApproveAsync(admin.Client, applicationId);
     }
 

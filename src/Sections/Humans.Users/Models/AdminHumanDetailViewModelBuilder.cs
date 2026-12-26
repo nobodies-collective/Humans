@@ -20,7 +20,6 @@ internal static class AdminHumanDetailViewModelBuilder
             LastSignInAt = info.LastSignInAt,
             State = info.State,
             DeletionDate = info.IsDeletionPending ? info.EffectiveDeletionDate : null,
-            AdminNotes = profile?.AdminNotes,
             PreferredLanguage = info.PreferredLanguage,
             ConsentCount = consentCount,
             Languages = ProfileLanguageDisplayViewModel.FromLanguages(profile?.Languages ?? []),

@@ -63,7 +63,6 @@ internal static class UserInfoFactory
                 profile.ProfilePictureContentType, profile.ProfilePictureStorageKey),
             CreatedAt: profile.CreatedAt,
             UpdatedAt: profile.UpdatedAt,
-            AdminNotes: profile.AdminNotes,
             ContributionInterests: profile.ContributionInterests,
             BoardNotes: profile.BoardNotes,
             NoPriorBurnExperience: profile.NoPriorBurnExperience,

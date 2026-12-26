@@ -322,7 +322,6 @@ internal sealed class ApplicationDecisionService(
     public async Task<ApplicationDecisionResult> CastBoardVoteAsync(
         Guid applicationId,
         VoteChoice vote,
-        string? note,
         CancellationToken ct = default)
     {
         var boardMemberUserId = await caller.RequireBoardMemberAsync(ct);
@@ -333,16 +332,10 @@ internal sealed class ApplicationDecisionService(
         if (application.Status != ApplicationStatus.Submitted)
             return new ApplicationDecisionResult(false, "NotSubmitted");
 
-        if (note?.Length > 4000)
-        {
-            logger.LogWarning("Rejected overlong board vote note for application {ApplicationId}", applicationId);
-            return new ApplicationDecisionResult(false, "NoteTooLong");
-        }
-
         var now = clock.GetCurrentInstant();
         try
         {
-            await repository.UpsertBoardVoteAsync(applicationId, boardMemberUserId, vote, note, now, ct);
+            await repository.UpsertBoardVoteAsync(applicationId, boardMemberUserId, vote, now, ct);
         }
         finally
         {
@@ -426,7 +419,7 @@ internal sealed class ApplicationDecisionService(
     {
         var votes = await repository.GetBoardVotesCastAsync(allUserIds, ct);
 
-        // Without the note or the applicant: both are about somebody else.
+        // Without the applicant: that is somebody else.
         return [new UserDataSlice(BoardVotes, votes.OrderBy(v => v.VotedAt).Select(v => new
         {
             Vote = v.Vote.ToString(),
@@ -775,7 +768,6 @@ internal sealed class ApplicationDecisionService(
             .Select(vote => new BoardVoteRow(
                 BoardMemberUserId: vote.BoardMemberUserId,
                 Vote: vote.Vote,
-                Note: vote.Note,
                 VotedAt: vote.VotedAt))];
 
     /// <summary>Submission, then the resolution once there is one: a withdrawal is the applicant's, a decision the

@@ -96,14 +96,14 @@ internal sealed class CachingSystemRoleService
         WithInnerAsync(inner => inner.GetByUserIdAsync(userId, ct));
 
     public Task<SystemRoleResult> AssignRoleAsync(
-        Guid userId, string roleName, Guid assignerId, string? notes,
+        Guid userId, string roleName, Guid assignerId,
         CancellationToken ct = default) =>
-        MutateAsync(inner => inner.AssignRoleAsync(userId, roleName, assignerId, notes, ct), static result => result.Success);
+        MutateAsync(inner => inner.AssignRoleAsync(userId, roleName, assignerId, ct), static result => result.Success);
 
     public Task<SystemRoleResult> RevokeRoleAsync(
-        Guid assignmentId, Guid revokerId, string? notes,
+        Guid assignmentId, Guid revokerId,
         CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RevokeRoleAsync(assignmentId, revokerId, notes, ct), static result => result.Success);
+        MutateAsync(inner => inner.RevokeRoleAsync(assignmentId, revokerId, ct), static result => result.Success);
 
     public Task<bool> IsUserAdminAsync(Guid userId, CancellationToken cancellationToken = default) =>
         HasActiveRoleAsync(userId, RoleNames.Admin, cancellationToken);
