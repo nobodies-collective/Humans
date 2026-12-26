@@ -2,13 +2,18 @@
 """Nightly score target: turn reforge surface-score JSON into the worker's brief and the PR section.
 
   score-target.py brief  START_JSON REFORGE_VERSION       -> section appended to the worker prompt
+  score-target.py candidates START_JSON UTC_DATE        -> rotating JSONL queue of score candidates
+  score-target.py remaining QUEUE_JSONL OUTCOMES_JSONL   -> progress and next unexamined candidate
   score-target.py report START_JSON END_JSON REFORGE_VERSION -> section appended to the PR body
 
 The wrapper measures; the worker never reports its own score.
 """
 import json
 import os
+import re
 import sys
+from datetime import date
+from itertools import zip_longest
 
 # The rules that price a smell. Every rule not listed here or named as a hotspot in
 # debt-ladder.md (rung 14) is structural floor: never a reason for a change.
@@ -71,6 +76,56 @@ def compared(start, end):
     return gate
 
 
+def candidates(start_path, run_date):
+    start = load(start_path)
+    state = plan(start)["state"]
+    if state == "off":
+        return
+
+    sections = []
+    for group in sorted(start["groups"], key=lambda group: group["name"]):
+        entries = []
+        for entry in group["topEntries"]:
+            rule = entry["rule"]
+            complexity = re.search(r"\bCC (\d+)\b", entry["detail"]) if rule == "methodComplexity" else None
+            if (state == "on" and rule in SMELL_RULES) or rule == "classSize" or (
+                    complexity and int(complexity[1]) >= 20):
+                entries.append({"section": group["name"], **entry})
+        if entries:
+            entries.sort(key=lambda entry: (entry["rule"] not in SMELL_RULES, -entry["points"],
+                                            entry["file"], entry["line"], entry["rule"], entry["symbol"]))
+            sections.append(entries)
+
+    if not sections:
+        return
+    offset = date.fromisoformat(run_date).toordinal() % len(sections)
+    sections = sections[offset:] + sections[:offset]
+    # One candidate per section per pass, even when one section dominates the score.
+    ordinal = 0
+    for round_entries in zip_longest(*sections):
+        for entry in round_entries:
+            if entry is not None:
+                ordinal += 1
+                print(json.dumps({"ordinal": ordinal, **entry}))
+
+
+def remaining(queue_path, outcomes_path):
+    with open(queue_path, encoding="utf-8") as source:
+        queue = {entry["ordinal"]: entry for entry in map(json.loads, source)}
+    completed = set()
+    with open(outcomes_path, encoding="utf-8") as source:
+        for outcome in map(json.loads, source):
+            ordinal = outcome["ordinal"]
+            if ordinal not in queue or ordinal in completed:
+                raise ValueError(f"unknown or repeated candidate ordinal: {ordinal}")
+            if outcome["status"] not in ("skipped", "rejected", "accepted") or not outcome["evidence"].strip():
+                raise ValueError(f"candidate {ordinal} needs a disposition with evidence")
+            completed.add(ordinal)
+    pending = queue.keys() - completed
+    print(json.dumps({"examined": len(completed), "remaining": len(pending),
+                      "next": queue[min(pending)] if pending else None}))
+
+
 def brief(start_path, version):
     start = load(start_path)
     p = plan(start)
@@ -106,7 +161,7 @@ def brief(start_path, version):
         "`score-<sha>.json`; never in the checkout.",
         f"- Measure: `{reforge} stop; timeout 30m {reforge} surface-score --solution Humans.slnx --config "
         "reforge.surface-score.json --format Json > score-<sha>.json`, adding `--baseline score-<parent sha>.json` "
-        "to compare a finished batch with its parent. A few minutes each; if it fails or times out, leave rung 14.",
+        "to compare a finished batch with its parent. Follow rung 14's recovery rules for failed measurements.",
     ]
     print("\n".join(lines))
 
@@ -153,7 +208,8 @@ def report(start_path, end_path, version):
 
 if __name__ == "__main__":
     try:
-        {"brief": brief, "report": report}[sys.argv[1]](*sys.argv[2:])
+        {"brief": brief, "candidates": candidates, "remaining": remaining,
+         "report": report}[sys.argv[1]](*sys.argv[2:])
     except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
         print(f"score-target: {error}", file=sys.stderr)
         sys.exit(1)

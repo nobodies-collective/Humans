@@ -13,6 +13,50 @@ from unittest.mock import Mock, patch
 SOURCE = Path(__file__).resolve().parents[1]
 
 
+class ScoreQueueTests(unittest.TestCase):
+    def test_rejections_leave_other_sections_pending(self):
+        def entry(symbol, rule, points, detail=""):
+            return {"symbol": symbol, "rule": rule, "points": points, "detail": detail,
+                    "file": f"{symbol}.cs", "line": 1}
+
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            baseline = folder / "score.json"
+            queue_file = folder / "queue.jsonl"
+            outcomes = folder / "outcomes.jsonl"
+            baseline.write_text(json.dumps({
+                "build": {"degraded": False}, "total": 2000, "byRule": {"booleanParameter": 800},
+                "groups": [
+                    {"name": "A", "topEntries": [entry("First", "booleanParameter", 6),
+                                                  entry("Second", "booleanParameter", 3),
+                                                  entry("Floor", "methodComplexity", 10, "CC 12"),
+                                                  entry("Structural", "sectionSize", 400)]},
+                    {"name": "B", "topEntries": [entry("Hotspot", "methodComplexity", 100, "CC 20")]},
+                ],
+            }))
+            command = ["python3", str(SOURCE / "cron/score-target.py")]
+            env = dict(os.environ, SCORE_TARGET_PERCENT="0.25", SCORE_CEILING_PERCENT="0.5",
+                       SCORE_SMELL_FLOOR="750")
+            queue_file.write_text(subprocess.check_output(
+                [*command, "candidates", baseline, "2026-12-26"], env=env, text=True))
+            queue = [json.loads(line) for line in queue_file.read_text().splitlines()]
+            next_day = subprocess.check_output(
+                [*command, "candidates", baseline, "2026-12-27"], env=env, text=True)
+            self.assertNotEqual(queue[0]["section"], json.loads(next_day.splitlines()[0])["section"])
+            self.assertEqual({row["symbol"] for row in queue}, {"First", "Second", "Hotspot"})
+            self.assertEqual(len(queue), 3)
+            self.assertNotEqual(queue[0]["section"], queue[1]["section"])
+
+            finished = [{"ordinal": row["ordinal"], "status": "rejected", "evidence": "Reforge regressed"}
+                        for row in queue]
+            for count in (1, 3):
+                outcomes.write_text("".join(json.dumps(row) + "\n" for row in finished[:count]))
+                report = json.loads(subprocess.check_output(
+                    [*command, "remaining", queue_file, outcomes], text=True))
+                self.assertEqual(report, {"examined": count, "remaining": 3 - count,
+                                          "next": queue[count] if count < 3 else None})
+
+
 spec = importlib.util.spec_from_file_location("run_goal", SOURCE / "cron/run-goal.py")
 run_goal = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run_goal)
