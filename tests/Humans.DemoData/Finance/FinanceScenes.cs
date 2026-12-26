@@ -7,6 +7,7 @@ using Humans.Finance.Contracts;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
+using Humans.Holded.Services;
 using Humans.Pleo.Services;
 using Humans.Stripe.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,6 +61,8 @@ internal static class FinanceScenes
 
         new(-96, "The treasurer writes down what is left to do", AddTodosAsync),
         new(-75, "The treasurer crosses something off", FinishTodoAsync),
+        new(LastBooks, "The treasurer checks how much Holded is asked", world => AsTreasurerAsync<IHoldedAdminService>(world, async holded =>
+            World.Require(await holded.RefreshUsageAsync(), "Holded didn't say."))),
         new(LastBooks, "Somebody else touches the books", SpoilBooksAsync) { Time = new LocalTime(20, 0) },
         new(Today, "The ice stand's key to Stripe runs out", LoseKeyAsync) { Time = new LocalTime(8, 0) },
     ];
