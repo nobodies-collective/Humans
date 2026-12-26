@@ -65,8 +65,7 @@
             </div>
 
             <div class="mb-3">
-                <label asp-for="SecondCoordinatorUserId" class="form-label">@Localizer["Workgroups_Field_SecondCoordinator"]</label>
-                <vc:human-search field-name="SecondCoordinatorUserId" selected-user-id="Model.SecondCoordinatorUserId" scope="Name" placeholder="@Localizer["Workgroups_Field_SecondCoordinator"].Value" />
+                <vc:human-search field-name="SecondCoordinatorUserId" label="@Localizer["Workgroups_Field_SecondCoordinator"].Value" selected-user-id="Model.SecondCoordinatorUserId" scope="Name" placeholder="@Localizer["Workgroups_Field_SecondCoordinator"].Value" />
             </div>
 
             <div class="d-flex gap-2">

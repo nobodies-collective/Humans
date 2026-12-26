@@ -84,6 +84,23 @@ public sealed class BudgetAccessTests
     }
 
     [HumansTheory]
+    [InlineData("editor")]
+    [InlineData("finance-admin")]
+    public async Task CanEditCategoryAsync_ClosedYear_DeniesEdit(string caller)
+    {
+        SetCaller(caller);
+        var category = Category("editor");
+        var group = category.BudgetGroup!;
+        category = category with
+        {
+            BudgetGroup = group with { BudgetYear = group.BudgetYear! with { Status = BudgetYearStatus.Closed } },
+        };
+
+        (await _service.CanViewCategoryAsync(category)).Should().BeTrue();
+        (await _service.CanEditCategoryAsync(category)).Should().BeFalse();
+    }
+
+    [HumansTheory]
     [InlineData("nobody")]
     [InlineData("system")]
     [InlineData("editor")]

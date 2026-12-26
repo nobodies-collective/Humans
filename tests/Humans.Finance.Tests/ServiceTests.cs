@@ -1392,8 +1392,7 @@ public class HoldedFinanceServiceTests
         line.OwedAfter.Should().Be(line.Owed - 12.34m);
         await _repo.DidNotReceive().AddSepaPayoutAsync(
             Arg.Any<SepaPayoutFile>(), Arg.Any<IReadOnlyList<SepaPayoutTransfer>>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

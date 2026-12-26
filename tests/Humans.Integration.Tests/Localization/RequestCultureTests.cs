@@ -106,6 +106,7 @@ public sealed class CultureProbeModel
 
 /// <summary>Echoes what binding and the input tag helper produce under the request culture.</summary>
 [AllowAnonymous]
+[IgnoreAntiforgeryToken]
 [Route("culture-probe")]
 public sealed class CultureProbeController : Controller
 {

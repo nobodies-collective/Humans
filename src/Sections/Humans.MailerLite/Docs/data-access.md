@@ -19,8 +19,8 @@ and provisions matching accounts. No cache.
 
 ### MailerLiteService (Singleton, class `MailerLiteClient`)
 
-No repository. `MailerLiteClient` is the MailerLite HTTP port, built over
-`IHttpClientFactory`: reads (`GetAccountSummaryAsync`, `ListGroupsAsync`,
+No repository. `MailerLiteClient` is the MailerLite HTTP port; each call goes through a
+`MailerLiteTransport` built over `IHttpClientFactory`, which paces and retries it: reads (`GetAccountSummaryAsync`, `ListGroupsAsync`,
 `ListSubscribersAsync`) plus `RefreshAsync` (re-fetches the snapshot); writes
 (`CreateGroupAsync`, `AssignSubscriberToGroupAsync`,
 `UnassignSubscriberFromGroupAsync`, `BulkImportSubscribersToGroupAsync`,

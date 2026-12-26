@@ -905,7 +905,7 @@ internal sealed class Service(
     async Task<IReadOnlyList<AccountingCampInvoicingDto>> IStoreAccountingRead.GetCampInvoicingAsync(
         int year, CancellationToken ct) =>
         [.. (await GetCampInvoicingAsync(year, ct)).Select(c => new AccountingCampInvoicingDto(
-            year, c.OrderId, IbanFormatter.MaskAllIn(c.Camp), c.State, c.Total, c.Balance,
+            c.OrderId, IbanFormatter.MaskAllIn(c.Camp), c.State, c.Total, c.Balance,
             c.Refusal is null ? null : IbanFormatter.MaskAllIn(c.Refusal), c.CreatedAt))];
 
     /// <summary>Far above any real order's trail; a cap only so a runaway writer can't make the export unbounded.</summary>

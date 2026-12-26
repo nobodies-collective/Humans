@@ -193,6 +193,7 @@ internal sealed class NoReceiptLineInputModel
     public string Reason { get; set; } = "";
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class EditLineInputModel
 {
     [Required(ErrorMessage = "Validation_Required")]

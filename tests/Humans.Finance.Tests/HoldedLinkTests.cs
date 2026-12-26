@@ -363,6 +363,19 @@ public sealed class HoldedLinkTests
     }
 
     [HumansFact]
+    public async Task Payout_NewIbanNotReadBack_PaysNobody()
+    {
+        await LinkAsync(_member, "c1");
+        // Holded takes the update, but re-reading the contacts afterwards failed: they still show the old IBAN.
+        Contacts(Contact("c1", Account, iban: OtherIban));
+
+        var preview = await PreviewAsync();
+
+        preview.ErrorMessage.Should().Contain("on account 41000004").And.Contain("no payout was made");
+        await _write.Received(1).UpdateContactIdentityAsync("c1", Account, null, Iban, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task Payout_OtherMembers_AreNotUpdated()
     {
         await LinkAsync(_member, "c1");

@@ -3100,6 +3100,12 @@ internal sealed class Service(
                 return (null,
                     $"Creditor account {s.SupplierAccountNum} has no IBAN. The member must add theirs in Humans.");
 
+            // The re-read after an update can fail without an error, leaving the old IBAN here.
+            var ownIban = await paymentDetails.GetIbanAsync(row.Bindings[0].UserId, ct);
+            if (!string.IsNullOrWhiteSpace(ownIban) && !SameIban(ownIban, contact.Iban))
+                return (null, $"Holded does not show the member's current IBAN on account {s.SupplierAccountNum} yet, "
+                              + "so no payout was made. Try again in a moment.");
+
             transfers.Add(new SepaPayoutTransfer
             {
                 Id = Guid.NewGuid(),

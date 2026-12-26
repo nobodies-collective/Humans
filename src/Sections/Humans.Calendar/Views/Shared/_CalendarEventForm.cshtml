@@ -116,11 +116,11 @@
 
             <fieldset class="mb-3" data-rec="weekly">
                 <legend class="h6">@Localizer["Calendar_RepeatOn"]</legend>
-                @foreach (var (code, day) in weekdays)
+                @foreach (var (dayCode, day) in weekdays)
                 {
                     <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="checkbox" id="rec-wd-@code" value="@code" data-weekday />
-                        <label class="form-check-label" for="rec-wd-@code">@culture.DateTimeFormat.GetAbbreviatedDayName(day)</label>
+                        <input class="form-check-input" type="checkbox" id="rec-wd-@dayCode" value="@dayCode" data-weekday />
+                        <label class="form-check-label" for="rec-wd-@dayCode">@culture.DateTimeFormat.GetAbbreviatedDayName(day)</label>
                     </div>
                 }
             </fieldset>

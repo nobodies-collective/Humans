@@ -186,7 +186,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         (await Db.Settings.AsNoTracking().SingleAsync()).RootDriveFolderId.Should().Be("another-root");
         Settings.ReceivedCalls().Should().BeEmpty("saved section state must not read or write the legacy key");
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupsRootFolderUpdated,
-            WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty, "Root Drive folder set to new-root", actor);
+            WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty, "Root Drive folder set to new-root");
     }
 
     [HumansTheory]

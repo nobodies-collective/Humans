@@ -112,7 +112,7 @@
                             <label asp-for="BirthdayMonth" class="form-label">@Localizer["Users_Profile_Month"]</label>
                             <select asp-for="BirthdayMonth" class="form-select">
                                 <option value="">—</option>
-                                @for (var m = 1; m <= 12; m++)
+                                @foreach (var m in Enumerable.Range(1, 12))
                                 {
                                     <option value="@m">@System.Globalization.CultureInfo.CurrentUICulture.DateTimeFormat.GetMonthName(m)</option>
                                 }
@@ -122,7 +122,7 @@
                             <label asp-for="BirthdayDay" class="form-label">@Localizer["Users_Profile_Day"]</label>
                             <select asp-for="BirthdayDay" class="form-select">
                                 <option value="">—</option>
-                                @for (var d = 1; d <= 31; d++)
+                                @foreach (var d in Enumerable.Range(1, 31))
                                 {
                                     <option value="@d">@d</option>
                                 }
@@ -260,12 +260,12 @@
                     </p>
 
                     <div id="languagesContainer">
-                        @for (var i = 0; i < Model.EditableLanguages.Count; i++)
+                        @foreach (var (i, language) in Model.EditableLanguages.Index())
                         {
                             <div class="language-row card mb-2" data-index="@i">
                                 <div class="card-body py-2">
                                     <div class="row g-2 align-items-end">
-                                        <input type="hidden" name="EditableLanguages[@i].Id" value="@Model.EditableLanguages[i].Id" />
+                                        <input type="hidden" name="EditableLanguages[@i].Id" value="@language.Id" />
 
                                         <div class="col-md-5">
                                             <label class="form-label small" for="EditableLanguages_@(i)__LanguageCode">@Localizer["Users_ProfileEdit_LanguageLabel"]</label>
@@ -273,21 +273,18 @@
                                                 <option value="">@Localizer["Users_ProfileEdit_SelectLanguage"]</option>
                                                 @foreach (var lang in LanguageCatalog.Languages)
                                                 {
-                                                    <option value="@lang.Key" selected="@(Model.EditableLanguages[i].LanguageCode == lang.Key ? "selected" : null)">@LanguageCatalog.GetDisplayName(lang.Key) (@lang.Key)</option>
+                                                    <option value="@lang.Key" selected="@(language.LanguageCode == lang.Key ? "selected" : null)">@LanguageCatalog.GetDisplayName(lang.Key) (@lang.Key)</option>
                                                 }
                                             </select>
                                         </div>
 
                                         <div class="col-md-4">
-                                            @{
-                                                var proficiency = Model.EditableLanguages[i].Proficiency;
-                                            }
                                             <label class="form-label small" for="EditableLanguages_@(i)__Proficiency">@Localizer["Users_ProfileEdit_ProficiencyLabel"]</label>
                                             <select name="EditableLanguages[@i].Proficiency" id="EditableLanguages_@(i)__Proficiency" class="form-select form-select-sm" required>
-                                                <option value="Basic" selected="@(proficiency == LanguageProficiency.Basic ? "selected" : null)">@Localizer.EnumDisplay(LanguageProficiency.Basic)</option>
-                                                <option value="Conversational" selected="@(proficiency == LanguageProficiency.Conversational ? "selected" : null)">@Localizer.EnumDisplay(LanguageProficiency.Conversational)</option>
-                                                <option value="Fluent" selected="@(proficiency == LanguageProficiency.Fluent ? "selected" : null)">@Localizer.EnumDisplay(LanguageProficiency.Fluent)</option>
-                                                <option value="Native" selected="@(proficiency == LanguageProficiency.Native ? "selected" : null)">@Localizer.EnumDisplay(LanguageProficiency.Native)</option>
+                                                <option value="Basic" selected="@(language.Proficiency == LanguageProficiency.Basic ? "selected" : null)">@Localizer.EnumDisplay(LanguageProficiency.Basic)</option>
+                                                <option value="Conversational" selected="@(language.Proficiency == LanguageProficiency.Conversational ? "selected" : null)">@Localizer.EnumDisplay(LanguageProficiency.Conversational)</option>
+                                                <option value="Fluent" selected="@(language.Proficiency == LanguageProficiency.Fluent ? "selected" : null)">@Localizer.EnumDisplay(LanguageProficiency.Fluent)</option>
+                                                <option value="Native" selected="@(language.Proficiency == LanguageProficiency.Native ? "selected" : null)">@Localizer.EnumDisplay(LanguageProficiency.Native)</option>
                                             </select>
                                         </div>
 

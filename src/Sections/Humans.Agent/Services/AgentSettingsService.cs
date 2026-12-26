@@ -28,13 +28,13 @@ internal sealed class AgentSettingsService(
 
     public async Task UpdateAsync(Action<AgentSettings> mutator, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await RequireAdminAsync(cancellationToken);
+        await RequireAdminAsync(cancellationToken);
         var row = await repo.UpdateSettingsAsync(mutator, clock.GetCurrentInstant(), cancellationToken);
         store.Set(row);
         await audit.LogAsync(AgentAuditActions.AgentSettingsUpdated, "AgentSettings", Guid.Empty,
             $"SettingsId={row.Id}; Enabled={row.Enabled}; " +
             $"DailyMessageCap={row.DailyMessageCap}; HourlyMessageCap={row.HourlyMessageCap}; " +
-            $"DailyTokenCap={row.DailyTokenCap}; RetentionDays={row.RetentionDays}", actorUserId);
+            $"DailyTokenCap={row.DailyTokenCap}; RetentionDays={row.RetentionDays}");
     }
 
     /// <summary>The signed-in Admin.</summary>

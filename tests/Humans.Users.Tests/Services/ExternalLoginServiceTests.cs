@@ -279,7 +279,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
     [HumansFact]
     public async Task CompleteExternalLogin_LockedOutRelink_MovesLogin()
     {
-        var activeTarget = await CreateUserAsync(UserState.Active);
+        var activeTarget = await CreateUserAsync();
         var lockedSource = await CreateUserAsync(UserState.Merged, mergedToUserId: activeTarget.Id);
         const string providerKey = "sub-locked";
         (await _userManager.AddLoginAsync(lockedSource, new UserLoginInfo(Provider, providerKey, Provider)))
@@ -308,7 +308,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
     [HumansFact]
     public async Task CompleteExternalLogin_VerifiedEmailMatch_LinksLogin()
     {
-        var existingUser = await CreateUserAsync(UserState.Active);
+        var existingUser = await CreateUserAsync();
         const string providerKey = "sub-match";
         StubVerifiedEmailOwner("match@example.com", existingUser);
 

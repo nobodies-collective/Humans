@@ -32,7 +32,7 @@ public sealed class FreeCampingPermissionTests
 
         var policy = options.GetPolicy(Section.FreeCampingManage);
         policy.Should().NotBeNull();
-        policy!.Requirements.Should().ContainSingle().Which.Should().BeOfType<PermissionRequirement>()
+        policy.Requirements.Should().ContainSingle().Which.Should().BeOfType<PermissionRequirement>()
             .Which.Key.Should().Be(Section.FreeCampingPermission.Key);
     }
 }

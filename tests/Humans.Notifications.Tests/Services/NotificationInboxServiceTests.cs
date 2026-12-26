@@ -217,7 +217,7 @@ public class NotificationInboxServiceTests : IDisposable
     {
         await CreateNotificationAsync();
         (await _service.GetInboxAsync(badgeOnly: true)).Unread.Should().ContainSingle();
-        await _owner.DidNotReceiveWithAnyArgs().GetMetersAsync(default, default);
+        await _owner.DidNotReceiveWithAnyArgs().GetMetersAsync(default);
     }
 
     [HumansTheory]

@@ -515,7 +515,8 @@
                                                                 {
                                                                     var editDate = Model.EventSettings.GateOpeningDate.PlusDays(d);
                                                                     var editLabel = editDate.ToWeekdayDayMonth();
-                                                                    <option value="@d" selected="@(EditValue(isEditingShift, "DayOffset", isEditingShift ? invalidShiftEdit!.DayOffset : shift.DayOffset) == d.ToString(System.Globalization.CultureInfo.InvariantCulture) ? "selected" : null)">@editLabel</option>
+                                                                    var isSelected = EditValue(isEditingShift, "DayOffset", isEditingShift ? invalidShiftEdit!.DayOffset : shift.DayOffset) == d.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                                                                    <option value="@d" selected="@isSelected">@editLabel</option>
                                                                 }
                                                             </select>
                                                         </div>
@@ -706,7 +707,8 @@
                                     {
                                         var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
                                         var dateLabel = date.ToWeekdayDayMonth();
-                                        <option value="@d" selected="@(d == periodRange.End ? "selected" : null)">@dateLabel</option>
+                                        var isSelected = d == periodRange.End;
+                                        <option value="@d" selected="@isSelected">@dateLabel</option>
                                     }
                                 </select>
                             </div>
@@ -781,7 +783,8 @@
                                             {
                                                 var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
                                                 var dateLabel = date.ToWeekdayDayMonth();
-                                                <option value="@d" selected="@(d == rvPeriodRange.End ? "selected" : null)">@dateLabel</option>
+                                                var isSelected = d == rvPeriodRange.End;
+                                                <option value="@d" selected="@isSelected">@dateLabel</option>
                                             }
                                         </select>
                                     </div>
@@ -835,7 +838,8 @@
                                             {
                                                 var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
                                                 var label = date.ToWeekdayDayMonth();
-                                                <option value="@d" selected="@(d == genPeriodStart ? "selected" : null)">@label</option>
+                                                var isSelected = d == genPeriodStart;
+                                                <option value="@d" selected="@isSelected">@label</option>
                                             }
                                         </select>
                                     </div>
@@ -846,7 +850,8 @@
                                             {
                                                 var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
                                                 var label = date.ToWeekdayDayMonth();
-                                                <option value="@d" selected="@(d == genDefaultEnd ? "selected" : null)">@label</option>
+                                                var isSelected = d == genDefaultEnd;
+                                                <option value="@d" selected="@isSelected">@label</option>
                                             }
                                         </select>
                                     </div>
@@ -909,7 +914,8 @@
                                         {
                                             var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
                                             var label = date.ToWeekdayDayMonth();
-                                            <option value="@d" selected="@(d == createDefaultDay ? "selected" : null)">@label</option>
+                                            var isSelected = d == createDefaultDay;
+                                            <option value="@d" selected="@isSelected">@label</option>
                                         }
                                     </select>
                                 </div>

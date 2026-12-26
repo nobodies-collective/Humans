@@ -1,6 +1,8 @@
 using Humans.MailerLite.Services;
 using Humans.Users.Contracts;
 using AwesomeAssertions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using Xunit;
 
@@ -47,8 +49,10 @@ public class MailerLiteGdprContributorTests
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
     }
 
-    private Task EraseAsync() =>
-        new MailerLiteGdprContributor(_mailerLite, _users).EraseForUserAsync(_userId, CancellationToken.None);
+    private MailerLiteGdprContributor Contributor() =>
+        new(_mailerLite, _users, Options.Create(new MailerLiteOptions { ApiKey = "key" }), Substitute.For<IHostEnvironment>());
+
+    private Task EraseAsync() => Contributor().EraseForUserAsync(_userId, CancellationToken.None);
 
     [HumansFact]
     public async Task EraseForUserAsync_ArchivedId_KeepsSurvivorsSubscriptions()
@@ -178,7 +182,7 @@ public class MailerLiteGdprContributorTests
                 await cancellation.CancelAsync();
             });
 
-        var contributor = new MailerLiteGdprContributor(_mailerLite, _users);
+        var contributor = Contributor();
 
         var action = () => contributor.EraseForUserAsync(_userId, cancellation.Token);
         await action.Should().ThrowAsync<OperationCanceledException>();

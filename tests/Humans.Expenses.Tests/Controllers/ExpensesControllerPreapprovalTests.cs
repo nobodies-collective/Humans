@@ -195,7 +195,7 @@ public sealed class ExpensesControllerPreapprovalTests
             "RemoveAttachmentFromLineAsync",
         };
         var mutations = _reports.ReceivedCalls()
-            .Where(call => commands.Contains(call.GetMethodInfo().Name, StringComparer.Ordinal)).ToList();
+            .Where(received => commands.Contains(received.GetMethodInfo().Name, StringComparer.Ordinal)).ToList();
         if (!permitted)
         {
             result.Should().BeOfType<ForbidResult>();
