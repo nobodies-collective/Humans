@@ -251,7 +251,7 @@ public sealed class ProfileCardViewComponentTests
         var text = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking));
         text.Contains(messageLabel, StringComparison.Ordinal).Should().Be(viewMode != ProfileCardViewMode.Self);
         // A link inside the button splits it in two.
-        var button = Regex.Match(html, "btn-outline-primary\"[^>]*>\\s*<i class=\"fa-solid fa-envelope me-1\"></i>(?<inner>.*?)</a>",
+        var button = Regex.Match(html, "btn-outline-primary\"[^>]*>\\s*<i class=\"fa-solid fa-envelope me-1\"[^>]*></i>(?<inner>.*?)</a>",
             RegexOptions.Singleline | RegexOptions.NonBacktracking);
         button.Success.Should().Be(viewMode != ProfileCardViewMode.Self);
         button.Groups["inner"].Value.Should().NotContain("<a");
