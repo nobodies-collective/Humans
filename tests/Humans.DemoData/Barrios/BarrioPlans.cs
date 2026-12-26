@@ -155,7 +155,7 @@ internal static class BarrioPlans
         new("barrio:mala-idea", "Mala Idea", -183, 40, SpaceSize.Sqm1500, SoundZone.Orange)
         {
             WasThere = true, Times = 3, Fate = Fate.Full, Accepting = YesNoMaybe.No, EarlyEntry = (6, 5), Grid = ElectricalGrid.Red,
-            Stage = PerformanceSpaceStatus.Yes, Performances = "DJ sets from sunset until two, karaoke on Thursday",
+            Stage = PerformanceSpaceStatus.Yes, Performances = "DJ sets from sunset until two, karaoke one night, we never say which",
             Kids = YesNoMaybe.No, KidsVisiting = KidsVisitingPolicy.No, Playspace = AdultPlayspacePolicy.NightOnly,
             Short = "Un bar, una bola de espejos y decisiones que mañana te contaremos.",
             Long = """
@@ -185,7 +185,7 @@ internal static class BarrioPlans
         {
             WasThere = true, Times = 1, EarlyEntry = (2, 0), Grid = ElectricalGrid.Red, KidsVisiting = KidsVisitingPolicy.Yes, Kids = YesNoMaybe.Yes,
             Short = "Six rescued arcade machines and one very serious table-football league.",
-            Long = "We carry six arcade machines into a field every year because somebody has to. Free play, always. The league final is on Saturday at 18:00 and there is a **cardboard crown**.",
+            Long = "We carry six arcade machines into a field every year because somebody has to. Free play, always. The league final is on the last evening and there is a **cardboard crown**.",
             Languages = "English, castellano", Vibes = [CampVibe.Games],
             KidsArea = "Two machines are set low enough for small players until 20:00.",
         },
@@ -250,7 +250,7 @@ internal static class BarrioPlans
         new(Loud, "Sonido Salvaje", -158, 55, SpaceSize.Sqm2200, SoundZone.Red)
         {
             WasThere = true, Times = 5, Pictures = 2, EarlyEntry = (8, 8), Grid = ElectricalGrid.Norg, Kids = YesNoMaybe.No, KidsVisiting = KidsVisitingPolicy.No,
-            Stage = PerformanceSpaceStatus.Yes, Performances = "Live electronics, techno, a brass band at sunrise on Sunday",
+            Stage = PerformanceSpaceStatus.Yes, Performances = "Live electronics, techno, a brass band at the last sunrise",
             Short = "The big one at the end of the road. We start when the sun goes down and stop when Power says so.",
             Long = """
                 Two stacks, one container full of cable and fifty people who love each other very much.

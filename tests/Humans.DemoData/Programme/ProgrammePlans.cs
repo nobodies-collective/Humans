@@ -99,7 +99,7 @@ internal static class ProgrammePlans
         new("barrio:kleine-freiheit", "Meeting: One day at a time", "Spiritual / Healing", 1, new(12, 0), 60, "An open meeting for anybody who doesn't drink or use today. What is said here stays here.") { Repeats = MostDays, Priority = 3 },
 
         new(BarrioPlans.Cabaret, "Scène ouverte", "Other", 1, new(21, 0), 120, "Cinq minutes, un projecteur, un public gentil. **Inscription au bar** avant 20 h, moustache fournie.") { Repeats = MostDays, Priority = 1 },
-        new(BarrioPlans.Cabaret, "Le Grand Cabaret du samedi", "Other", 5, new(22, 0), 150, "Tout ce qui a marché pendant la semaine, et deux ou trois choses qui n'ont pas marché du tout.") { Priority = 2 },
+        new(BarrioPlans.Cabaret, "Le Grand Cabaret de la fin", "Other", 5, new(22, 0), 150, "Tout ce qui a marché pendant la semaine, et deux ou trois choses qui n'ont pas marché du tout.") { Priority = 2 },
         new(BarrioPlans.Cabaret, "Magie de près, de très près", "Kids", 2, new(18, 0), 45, "Des cartes, des pièces et une colombe en papier. Asseyez-vous devant, regardez les mains.") { Priority = 4 },
         new(BarrioPlans.Cabaret, "Répétition générale", "Other", 5, new(21, 30), 60, "Vous pouvez regarder. Nous préférerions que non.") { Priority = 9, Verdict = Verdict.Waiting },
 
