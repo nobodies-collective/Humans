@@ -24,9 +24,9 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 
 ## Invariants
 
-- **Monitor-1.** Log permission changes that other people make to managed Drive folders. For each change, record the folder, who made it and what changed.
+- **Monitor-1.** Every permission change that someone other than Humans makes to a managed Drive folder is logged with the folder, who made the change and what changed.
 - **Monitor-2.** A change made by Humans itself is never reported.
-- **Monitor-3.** Begin each check where the last complete check ended. If any folder could not be read, keep the previous starting point for the next check.
+- **Monitor-3.** Each check of the managed Drive folders starts where the last complete check ended, and a check that could not read every folder is not complete.
 - **Monitor-4.** Changes found by an incomplete check are still recorded.
 - **Monitor-5.** A check that could read no folder at all counts as failed, never as "nothing found".
 
@@ -50,7 +50,7 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 
 ## Triggers
 
-- **Every hour**, and when an Admin asks, the folders are checked.
+- **Every hour**, and when an Admin asks, the managed Drive folders are checked for permission changes.
 - **Each change found** writes an audit entry, which can hold the email addresses of the people involved, also of people outside the association.
 
 ## Architecture

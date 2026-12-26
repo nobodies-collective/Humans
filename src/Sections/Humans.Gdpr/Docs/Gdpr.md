@@ -27,16 +27,15 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 - **Gdpr-14.** Every signed-in person can export their data, ask for deletion and cancel it, also without their names filled in.
 - **Gdpr-2.** If any section cannot answer, the export fails and no file is given.
 - **Gdpr-16.** When a section leaves out a kind of personal data on purpose, the file says so.
-- **Gdpr-3.** An export names all accounts it covers under the [shared personal data rules](../../../../docs/architecture/design-rules.md#personal-data), whichever of them asked.
-- **Gdpr-4.** A kind of data that does not exist for the person is left out; an empty list shows as empty.
+- **Gdpr-3.** An export names every account of the person that it covers, merged ones included, no matter which of them asked.
+- **Gdpr-4.** An export leaves out a kind of data that does not exist for the person.
+- **Gdpr-19.** A list with nothing in it shows as empty in an export.
 - **Gdpr-5.** An export is made fresh each time and never kept on the server or in a browser cache.
 
 ### Erasure
 
 - **Gdpr-6.** Every kind of personal data in an export is either erased in full or kept for a stated legal reason.
-- **Gdpr-7.** The person's identity is erased last, because outside services are reached through it.
 - **Gdpr-8.** If a section fails to erase its part, the erasure stops, stays pending, and is tried again the next day.
-- **Gdpr-9.** Erasure follows the [shared personal data rules](../../../../docs/architecture/design-rules.md#personal-data).
 
 ### Deletion grace period
 
@@ -45,8 +44,8 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 - **Gdpr-18.** A member stops their deletion only by cancelling it, never by saving their profile.
 - **Gdpr-11.** Holding a ticket delays erasure until that event's post-event hold ends (Tickets-35).
 - **Gdpr-17.** Holding a ticket never makes an erasure happen sooner.
-- **Gdpr-12.** Asking for deletion ends the person's teams and roles at once, and cancelling does not bring them back.
-- **Gdpr-13.** After an erasure, imports and sign-ups never bring the person's addresses back.
+- **Gdpr-12.** Asking for deletion ends the person's teams and roles at once.
+- **Gdpr-20.** Cancelling a deletion does not bring the person's teams and roles back.
 
 ## Actors & Roles
 
@@ -59,7 +58,7 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 ## Negative Access Rules
 
-- Nobody, Admin and Board included, **can** export another person's data; no page here accepts a person's id.
+- Nobody, Admin and Board included, **can** export another person's data.
 - An erased or merged account **cannot** use anything here except its status page.
 
 ## Concepts
@@ -70,9 +69,10 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 ## Triggers
 
-- **Download:** a file named `nobodies-data-export-` plus the date. Nothing is stored and nobody is notified.
-- **Deletion asked for:** the countdown starts, and the member sees the date and gets it by email.
-- **Date reached:** Users' nightly job has every section erase its part, then sends a last email.
+- **Downloading an export** gives a file named `nobodies-data-export-` plus the date.
+- **Downloading an export** notifies nobody.
+- **Asking for deletion** shows the member the deletion date and sends it to them by email.
+- **When the deletion date is reached**, Users' nightly job has every section erase its part.
 
 ## Architecture
 
@@ -103,6 +103,7 @@ What the code does on purpose, and a change could easily break:
 - An erasure is repeated from the start after a failure, so each section's part must be safe to run twice.
 - A contributor gets the surviving account's id, and reads the merged accounts itself. Email cannot, so it gets the ids handed to it.
 - `MembershipRequiredFilter` finds the status and deletion pages by the name `UserController`.
+- **A person's identity is erased last**, because outside services are reached through it.
 
 ## Reference
 

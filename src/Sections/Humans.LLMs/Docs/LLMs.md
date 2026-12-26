@@ -19,11 +19,10 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 ## Invariants
 
-- **LLMs-1.** Every section reaches a language model only through LLMs.
-- **LLMs-2.** Record the section, model, tokens and outcome for each call. Record calls that stop before the full answer arrives too.
-- **LLMs-3.** The record never holds the question, the answer, an error message or anything about a member.
-- **LLMs-4.** Everything a section sends is described under *What is sent to Anthropic*.
-- **LLMs-5.** When Anthropic refuses a call for lack of credit, Humans shows it until the model answers a call again.
+- **LLMs-2.** Every call to a language model is recorded with its section, model, tokens and outcome, even if it stops before the full answer arrives.
+- **LLMs-3.** The record of a language model call never holds the question, the answer, an error message or anything about a member.
+- **LLMs-4.** Nothing is sent to Anthropic that is not described under *What is sent to Anthropic*.
+- **LLMs-5.** When Anthropic refuses a call for lack of credit, Humans shows a warning until the model answers a call again.
 - **LLMs-6.** Only a family and effort level from the model list can become the default.
 - **LLMs-7.** Call records are kept for 90 days.
 
@@ -31,7 +30,7 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 | Caller | Sends |
 |---|---|
-| Agent | The Assistant's instructions, the conversation, and the member's context and lookups: see [Agent-16 to Agent-18](../../Humans.Agent/Docs/Agent.md#personal-data) |
+| Agent | The Assistant's instructions, the conversation, and the member's context and lookups: see [Agent-16 to Agent-18 and Agent-25](../../Humans.Agent/Docs/Agent.md#personal-data) |
 | Consent | New and changed legal names of active people, numbered, once a week after an Admin starts the first run. No user ids, no hold list, no reviewer notes: see [Consent-27](../../Humans.Consent/Docs/Consent.md#the-consent-admins-review) |
 | Surveys | One survey draft in its default language, and its audience as counts and facts: recipients, teams, how many people read named answers and how many of those coordinate recipients, and languages. No names, no user ids, no answers |
 
@@ -56,8 +55,9 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 ## Triggers
 
-- **Changing the default** writes an audit entry with the old and the new choice.
-- **Running out of credit** logs an error and turns the Anthropic health check red.
+- **Changing the default language model** writes an audit entry with the old and the new choice.
+- **Running out of Anthropic credit** logs an error.
+- **Running out of Anthropic credit** turns the Anthropic health check red.
 - **Every day at 03:55 UTC** old call records are deleted.
 
 ## Architecture

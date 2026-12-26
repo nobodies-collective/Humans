@@ -64,15 +64,19 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 ## Invariants
 
 - **Search-1.** Searching by text never finds a hidden team or task, a camp that is not public, or a rota meant for admins, whoever searches.
-- **Search-2.** Members find people by name and public profile text only; Users Admin, Board and Admin also find them by email address, legal name and private contact details.
-- **Search-3.** Searching by id may find a camp or rota the searcher cannot open; a hidden team is found by its id only by Teams Admin, Board and Admin, and a hidden task only by those who may see it.
+- **Search-2.** In Search, anyone who is not Users Admin, Board or Admin finds people by name and public profile text only.
+- **Search-3.** Searching by id may find a camp or rota that the searcher cannot open.
+- **Search-11.** A hidden team is found by its id only by Teams Admin, Board and Admin.
+- **Search-12.** A hidden task is found by its id only by people who may see that task.
 - **Search-4.** Every match is listed; no list is cut off.
 - **Search-5.** Less than two characters searches nothing and shows a hint.
-- **Search-6.** Search follows the [shared rule for unavailable data](../../../../docs/architecture/design-rules.md#unavailable-data).
 - **Search-7.** The agent tool returns only the kind, name and id of each match, never which private detail matched.
-- **Search-8.** A survey is found by the people it waits for, by its maker or work group, and by every member once it is closed with shared results; an admin role finds no more than that.
+- **Search-8.** A survey is found by the people it waits for, by its maker or work group, and by every member once it is closed with shared results.
+- **Search-13.** An admin role does not let anyone find more surveys than they would find without it.
 - **Search-9.** A workgroup is found by its name only, a sensitive one included, and never by what is inside it.
-- **Search-10.** A ride is found by its place, only while it has free seats, and a request for one only while it is open; the result names nobody.
+- **Search-10.** A ride is found by its place, and only while it has free seats.
+- **Search-14.** A request for a ride is found by its place, and only while it is open.
+- **Search-15.** A search result for a ride or a ride request names nobody.
 
 ## Actors & Roles
 
@@ -87,7 +91,6 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 - Someone who is not signed in **cannot** search.
 - An admin role other than Users Admin, Board or Admin **cannot** find people by private details.
 - Nobody **can** find an event that is not approved, not even by its id.
-- Nobody **can** find a person whose profile was rejected.
 - Nobody **can** find a full or cancelled ride, a cancelled request, or a finished task by its title.
 
 ## Concepts

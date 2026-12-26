@@ -30,26 +30,34 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 - **Events-1.** New events are accepted only while the submission window is open.
 - **Events-2.** Editing, resubmitting and withdrawing stay possible after the window closes, except by CSV upload, which works only while it is open.
-- **Events-3.** An event sent in by a member for themselves needs a shared venue that is in use. A camp's event takes place at the camp and has none.
+- **Events-3.** An event that a member sends in for themselves needs a shared venue that is in use.
+- **Events-18.** An event that is sent in for a camp takes place at the camp and has no shared venue.
 - **Events-4.** An event needs a category that is in use when it is sent in or resubmitted.
-- **Events-5.** An event that repeats can repeat only on days of the event it belongs to.
-- **Events-6.** A CSV upload is accepted whole or not at all. Events missing from the file stay as they are.
+- **Events-5.** An entry for the event guide can repeat only on days of the event that the guide is for.
+- **Events-6.** A CSV upload of events is accepted whole or not at all.
+- **Events-19.** Events that are missing from a CSV upload stay as they are.
 
 ### Review
 
 - **Events-7.** Only approved events appear in the guide, the search, the public API, the exports and the print guide.
-- **Events-8.** Only a pending event can be approved, rejected or sent back. Give a reason when rejecting it or sending it back.
-- **Events-9.** Submitters can edit pending, rejected or returned events. A camp can edit an approved event through CSV upload. The event then leaves the guide until it is approved again.
+- **Events-8.** Only a pending event can be approved, rejected or sent back.
+- **Events-20.** An event cannot be rejected or sent back without a reason.
+- **Events-9.** Submitters can edit an event that is pending, rejected or sent back.
+- **Events-21.** A camp can change an approved event through a CSV upload, but the event then leaves the guide until it is approved again.
 - **Events-10.** A moderator can correct any event without changing its status, its camp or its submitter.
-- **Events-11.** A submitter or a moderator can withdraw a pending or approved event. Withdrawal is final.
+- **Events-11.** A submitter or a moderator can withdraw a pending or approved event.
+- **Events-22.** Withdrawing an event is final.
 - **Events-12.** Every moderator decision, correction and withdrawal is kept with who did it, and is never changed or deleted.
 
 ### The guide
 
-- **Events-13.** The guide shows one event at a time. Entries for other events are kept, and still reach their submitter's data export.
-- **Events-14.** A member can favourite an approved event or a particular day of it. Each favourite can be saved once.
+- **Events-13.** The guide shows the entries of one event at a time.
+- **Events-23.** Entries for events that the guide is not showing are kept, and stay in their submitter's data export.
+- **Events-14.** A member can favourite an approved event or one day of it.
+- **Events-24.** A member can save the same favourite only once.
 - **Events-15.** A member's excluded categories are left out of what they browse and of their own results in the API.
-- **Events-16.** The public API needs no sign-in, and shows the host's name, or the submitter's burner name for an individual event.
+- **Events-16.** Anyone can read the public API of the event guide without signing in.
+- **Events-25.** The public API of the event guide shows the host's name, or the submitter's burner name for an individual event.
 - **Events-17.** A category or venue that events use cannot be deleted, only taken out of use.
 
 ## Actors & Roles
@@ -67,7 +75,6 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 - Members **cannot** approve, reject, send back or correct another person's event.
 - Members **cannot** send in an event for a camp unless they are its Camp Lead or Workshop Lead.
-- Workshop Leads **cannot** manage anything else about the camp.
 - Events Admins **cannot** send in or upload events for a camp unless they also lead it.
 - Board **cannot** decide on an event, change the guide or download the CSV.
 - Camps Admin **cannot** open the moderation queue.
@@ -85,12 +92,15 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 ## Triggers
 
-- **Sending in an event, approving it, rejecting it or sending it back** emails the submitter. A CSV upload, an edit, a withdrawal and a moderator's correction email nobody.
+- **Sending in an event, approving it, rejecting it or sending it back** emails the submitter.
+- **A CSV upload, an edit, a withdrawal or a moderator's correction** of an event emails nobody.
 - **Saving a favourite** puts the event in the member's schedule and personal calendar feed.
 - **Downloading the guide as CSV** writes an audit entry with who did it and how many rows it held.
-- **Merging accounts** moves events and favourites to the surviving account. Its own excluded categories win.
+- **Merging accounts** moves a member's events and favourites to the surviving account.
+- **Merging accounts that both have excluded categories** keeps those of the surviving account.
 - **A data export** includes every event a member sent in, whatever its status, their favourites and their excluded categories, without moderators' internal notes.
-- **Erasure** deletes the member's favourites and excluded categories and clears the host name on their events. The events stay as a record of the programme.
+- **Erasing a member's data** deletes their favourites and excluded categories.
+- **Erasing a member's data** keeps their events as a record of the programme, but clears the host name on them.
 
 ## Architecture
 

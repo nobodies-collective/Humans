@@ -22,25 +22,27 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 
 ### What an entry is
 
-- **Audit-1.** Every audit entry says who acted. It identifies the person or names the automated job.
-- **Audit-2.** The [shared audit rules](../../../../docs/architecture/design-rules.md#audit) govern when to write an entry.
+- **Audit-1.** Every audit entry says who acted, either a person or a named automated job.
 - **Audit-3.** When an audit write fails, the failure log includes what the entry said.
 - **Audit-4.** An audit description can include personal details about the person it concerns.
 - **Audit-14.** An audit description names anyone else only by ID, with one exception (Audit-15).
 - **Audit-15.** An entry about a permission change found in Google Drive names the email addresses involved.
-- **Audit-5.** An action is never renamed or dropped, so old entries always read back.
+- **Audit-5.** An audit action is never renamed or removed, so that the old entries that use it can still be read.
 
 ### The two sides
 
-- **Audit-6.** Every action is declared either permanent or temporary; changing that affects new entries only.
+- **Audit-6.** Every audit action is declared either permanent or temporary.
+- **Audit-17.** Changing an audit action from permanent to temporary, or back, affects only new entries.
 - **Audit-7.** A permanent entry is never changed or deleted, by anyone or by any job; the database refuses it.
-- **Audit-8.** A temporary entry is deleted once it is older than the retention period an admin sets, and each such deletion is audited with its count.
+- **Audit-8.** A temporary audit entry is deleted once it is older than the retention period an Admin sets.
+- **Audit-18.** Each deletion of old temporary audit entries is itself audited, with the number of entries deleted.
 
 ### Reading
 
-- **Audit-9.** The history shows permanent and temporary entries together. It marks the temporary ones.
-- **Audit-10.** A person's history includes entries under every account merged into theirs; the entries themselves keep the account they were written for.
-- **Audit-11.** The [shared audit rules](../../../../docs/architecture/design-rules.md#audit) govern who can read the history.
+- **Audit-9.** An audit history shows permanent and temporary entries together.
+- **Audit-19.** An audit history marks the temporary entries.
+- **Audit-10.** A person's audit history includes the entries of every account merged into theirs.
+- **Audit-20.** An audit entry keeps the account it was written for, even after that account is merged.
 
 ### Personal data
 
@@ -62,7 +64,6 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 - Nobody, Admin included, **can** change an entry or delete a permanent one.
 - Members **cannot** open the log itself, only histories on pages they may see.
 - Nobody **can** delete a temporary entry by hand.
-- Other sections **cannot** read entries to build their own table; they show the history component.
 
 ## Concepts
 
@@ -75,7 +76,7 @@ More words are in the [glossary](CONTEXT.md).
 ## Triggers
 
 - **A privileged or automated change is saved:** its section writes one entry.
-- **Daily (03:45, Settings):** temporary entries past the retention period are deleted.
+- **Every day at 03:45**, a job of Settings deletes the temporary audit entries that are older than the retention period.
 - **A person is erased:** their temporary entries go.
 
 ## Architecture
@@ -100,6 +101,7 @@ What the code does on purpose, and a change could easily break:
 - An empty list of ids means no entries, never all entries.
 - The two tables cannot become one with a flag: the triggers refuse deletion for a whole table.
 - Audit never reads Settings. The retention job passes it the cutoff.
+- **Other sections show the history component.** They never read entries to build their own table.
 
 ## Reference
 

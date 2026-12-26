@@ -40,15 +40,18 @@ Workgroups is the register of the association's working groups, which a Board re
 
 ### The register
 
-- **Workgroups-1.** Only the Board and Admins register, refer, refuse, withdraw, close or reactivate a group; it never happens by itself.
-- **Workgroups-2.** Refusing, withdrawing or closing a group needs written reasons, and every member of the association can read them in the register.
+- **Workgroups-1.** Only the Board and Admins, never the system by itself, register, refer, refuse, withdraw, close or reactivate a group.
+- **Workgroups-2.** Refusing, withdrawing or closing a group needs written reasons.
+- **Workgroups-28.** Every member of the association can read in the register the reasons why a group was refused, withdrawn or closed.
 - **Workgroups-3.** Members may end their own group only as delivered or abandoned, and not while one of its documents still takes comments.
-- **Workgroups-4.** A group takes work from its members only while it is Active; before and after that, only the Board's decisions change it.
-- **Workgroups-5.** An ended group stays readable, and reactivating it gives its members their work and files back.
+- **Workgroups-4.** Members can do work in a group only while the group is Active.
+- **Workgroups-29.** While a group is not Active, only decisions of the Board or an Admin change it.
+- **Workgroups-5.** An ended group stays readable.
+- **Workgroups-30.** Reactivating an ended group gives its members their work and files back.
 
 ### Members and coordinators
 
-- **Workgroups-6.** Asking to join does not make anybody a member; a coordinator, the Board or an Admin lets people in.
+- **Workgroups-6.** Somebody who asks to join a group becomes a member only when a coordinator, the Board or an Admin lets them in.
 - **Workgroups-7.** Whoever chooses the coordinators names one or two people, always members of the group.
 - **Workgroups-8.** The last coordinator cannot leave without naming another member to take over.
 - **Workgroups-9.** When a group ends or is withdrawn, its open requests to join are closed.
@@ -64,23 +67,33 @@ Workgroups is the register of the association's working groups, which a Board re
 
 - **Workgroups-14.** Comments are taken only on a published document, under one of its categories, and only while its comment period runs.
 - **Workgroups-15.** Any active human may comment, in the group or not, except that a sensitive group takes comments from its members only.
-- **Workgroups-16.** Wait until comments close before delivering a document. Once delivered, the document stays as it was.
+- **Workgroups-16.** A document cannot be delivered while it still takes comments.
+- **Workgroups-31.** A delivered document stays as it was when it was delivered.
 - **Workgroups-17.** One answer to a whole category reaches only the comments still waiting; a comment already answered keeps its own answer.
-- **Workgroups-18.** Hiding a comment needs a reason. Others then read "hidden by the group"; the group's members, the Board and Admins still see the text.
-- **Workgroups-19.** The Board's answer to a document always comes with a note, and only a delivered document gets one; after "Deferred", the document still waits for a final answer.
+- **Workgroups-18.** Hiding a comment needs a reason.
+- **Workgroups-32.** Only the group's members, the Board and Admins see the text of a hidden comment, and others read "hidden by the group".
+- **Workgroups-19.** The Board's answer to a document always comes with a note.
+- **Workgroups-33.** The Board can answer only a delivered document.
+- **Workgroups-34.** After the Board's answer "Deferred", a document still waits for a final answer.
 
 ### History
 
-- **Workgroups-20.** Entries the system writes in a group's history are never changed; any member may edit or delete the entries people wrote.
+- **Workgroups-20.** Entries the system writes in a group's history are never changed.
+- **Workgroups-35.** Any member of a group may edit or delete the entries that people wrote in its history.
 
 ### Budget, email group and files
 
 - **Workgroups-21.** Only the Board and Admins see or set a group's budget, and the group's own coordinators do not see it either.
-- **Workgroups-22.** A budget is a whole number of cents, zero or more, and cannot be changed on a refused or withdrawn group.
+- **Workgroups-22.** A group's budget is a whole number of cents, zero or more.
+- **Workgroups-36.** The budget of a refused or withdrawn group cannot be changed.
 - **Workgroups-23.** If the group's Holded account cannot be made or found, neither the budget nor the registration is saved.
-- **Workgroups-24.** Removing the budget keeps the group's Holded account linked, and linking another account changes nothing in the old one.
-- **Workgroups-25.** Only the Board and Admins give a group its email address, and two groups cannot share one.
-- **Workgroups-26.** Members can edit the group's Drive folder while it is Active and only read it once the group has ended; in any other status nobody gets in through the group.
+- **Workgroups-24.** Removing a group's budget keeps its Holded account linked.
+- **Workgroups-37.** Linking a group to another Holded account changes nothing in the old account.
+- **Workgroups-25.** Only the Board and Admins give a group its email address.
+- **Workgroups-38.** Two groups cannot share one email address.
+- **Workgroups-26.** Members can edit their group's Drive folder while the group is Active.
+- **Workgroups-39.** Members can only read their group's Drive folder once the group has ended.
+- **Workgroups-40.** A group that is neither Active nor ended gives nobody access to its Drive folder.
 - **Workgroups-27.** No group is registered until it has its Drive folder.
 
 ## Actors & Roles
@@ -123,22 +136,30 @@ Members may see their group's surveys. The survey rights are in [Surveys](../../
 
 ## Triggers
 
-- **Applying** makes the applicant the first coordinator and emails the Board.
+- **Applying to form a group** makes the applicant its first coordinator.
+- **Applying to form a group** emails the Board.
 - **Referring** an application emails the Board.
 - **Registering, refusing, withdrawing, closing, ending or reactivating** a group notifies and emails its coordinators.
 - **A request to join** shows up in the coordinators' to-do list; nobody gets a message about it.
 - **Letting somebody in or turning them down** tells that person.
-- **Changing coordinators** notifies and emails the people concerned.
+- **Changing a group's coordinators** notifies and emails everybody who became or stopped being one.
 - **Delivering a document** emails the Board.
-- **The Board's answer** to it notifies the members and emails the coordinators.
-- **Thirty days of silence** in an Active group reminds its coordinators, and again every thirty days. An update, meeting notes or a meeting ends the silence; a repeating meeting counts only once, at its first date.
+- **The Board's answer to a delivered document** notifies the group's members and emails its coordinators.
+- **After thirty days of silence** in an Active group, its coordinators get a reminder, and another every thirty days.
+- **An update, meeting notes or a meeting** counts as activity of the group, so its thirty days of silence start again.
+- **A repeating meeting** counts as activity of the group only once, on its first date.
 - **An application undecided after 14 days** is marked urgent for the Board, and that is recorded in the audit log.
 - **A delivered document unanswered after 60 days** is marked overdue.
 - **An Active group without a coordinator** appears in the Admin Problems panel until somebody appoints one or ends the group.
-- **Ending or withdrawing** a group closes its Holded account to new bookings, and reactivating opens it again. If that fails, the group's status still changes.
+- **Ending or withdrawing a group** closes its Holded account to new bookings.
+- **Reactivating a group** opens its Holded account to new bookings again.
+- **When a group's Holded account cannot be closed or opened**, the group's status still changes.
 - **Decisions by the Board, choices about members, hidden comments, and edited or deleted history and meetings** write an audit entry.
-- **Merging two accounts** moves everything to the surviving one. Two memberships of one group become one, a coordinator if either was.
-- **Erasing a person** deletes their memberships and unlinks them from what they wrote or did. What they wrote stays, as the association's record (GDPR art. 17(3)(b)).
+- **Merging two accounts** moves everything they have in Workgroups to the surviving account.
+- **Merging two accounts** that are in the same group leaves one membership, as a coordinator if either was one.
+- **Erasing a person** keeps what they wrote in a group, as the association's record (GDPR art. 17(3)(b)).
+- **Erasing a person** deletes their group memberships.
+- **Erasing a person** unlinks them from everything they wrote or did in a group.
 - **A data export** contains the person's applications, memberships, history entries, meetings, documents and comments.
 
 ## Architecture

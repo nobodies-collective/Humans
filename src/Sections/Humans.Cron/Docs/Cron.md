@@ -21,12 +21,14 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 ## Invariants
 
 - **Cron-1.** A job never runs twice at the same time.
-- **Cron-8.** Skip jobs scheduled while Humans is down. An Admin can run them by hand.
-- **Cron-3.** Record when each job starts and ends, and log why it fails. At startup, mark any unfinished run as interrupted.
+- **Cron-8.** A job that was due while Humans was down is skipped, unless an Admin runs it by hand.
+- **Cron-3.** Every run of a job is recorded with its start and its end.
+- **Cron-9.** A run that was not finished when Humans stopped is marked as interrupted at the next start.
 - **Cron-4.** A failed job waits for its next scheduled run unless an Admin runs it by hand.
 - **Cron-5.** Running a job by hand from `/Cron` is audited under the Admin who did it.
 - **Cron-6.** A job acts as the system, never as the person who started it.
-- **Cron-7.** Run records hold nothing about members and are kept for 90 days.
+- **Cron-7.** The records of job runs hold nothing about members.
+- **Cron-10.** The records of job runs are kept for 90 days.
 
 ## Actors & Roles
 
@@ -51,7 +53,8 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 
 ## Triggers
 
-- **A failed run** shows red on `/Cron` and is logged with its error.
+- **A failed job run** shows red on `/Cron`.
+- **A failed job run** is logged with its error.
 - **Every day at 03:50 UTC** run records older than 90 days are deleted.
 
 ## Architecture

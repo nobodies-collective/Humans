@@ -43,12 +43,11 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 **Signing in**
 
 - **Auth-1.** A sign-in link works once, and only for fifteen minutes.
-- **Auth-2.** Opening a link signs nobody in; the person has to confirm. So a mail scanner that follows links can't use one up.
+- **Auth-2.** Opening a sign-in link signs nobody in until the person confirms, so a mail scanner that follows links cannot use the link up.
 - **Auth-3.** Asking for a sign-in link never reveals whether an address has an account.
-- **Auth-4.** Only a verified address leads to an account. An unverified address never signs anyone in to someone else's account.
+- **Auth-4.** Only a verified address leads to an account, so an unverified address never signs anyone in to someone else's account.
 - **Auth-5.** A provider such as Google signs someone in to an existing account by address only when the provider says it has verified that address.
 - **Auth-6.** Once a person has proved who they are, no clean-up, merge or conflict stops them from signing in.
-- **Auth-7.** Signing in never moves an address from one account to another.
 - **Auth-8.** Someone who is suspended, rejected or waiting for deletion is locked out, and reaches only their own pages (Auth-20).
 - **Auth-20.** The pages a locked-out person still reaches are account status, profile, food answers, documents, alerts, mail settings, issues, tickets, data export and deletion.
 - **Auth-23.** A locked-out person can look at their tickets, but not buy or sell any.
@@ -70,7 +69,8 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 **Personal data**
 
 - **Auth-17.** The personal-data export contains the roles a person holds or held, with their dates.
-- **Auth-18.** Erasing a person ends their roles but keeps the record, because the association must be able to show who held office (Ley Orgánica 1/2002, Arts. 11 and 14; GDPR Art. 17(3)(b)).
+- **Auth-18.** Erasing a person keeps the record of their roles, because the association must be able to show who held office (Ley Orgánica 1/2002, Arts. 11 and 14; GDPR Art. 17(3)(b)).
+- **Auth-24.** Erasing a person ends their roles.
 
 ## Actors & Roles
 
@@ -85,8 +85,9 @@ Who may give or end a Board seat: Admin and Users Admin, on `/Governance/Board`.
 
 ## Negative Access Rules
 
-- Board **cannot** give or take away a role here.
-- A Users Admin **cannot** give or take away Admin, or change what a role may do.
+- The Board **cannot** give or take away a system role.
+- A Users Admin **cannot** give or take away the Admin role.
+- A Users Admin **cannot** change what a role may do.
 - Nobody **can** give a role to an account that is missing, merged away or deleted.
 - Nobody **can** sign up with an address on the erased list (Users-13).
 - Nobody **can** link a provider login whose address is verified on another account.
@@ -104,13 +105,17 @@ More words: [CONTEXT.md](CONTEXT.md).
 
 ## Triggers
 
-- When someone asks for a link, a second one within a minute is not sent. The page says the same either way.
+- **Asking for another sign-in link within a minute** sends no second link.
+- **Asking for a sign-in link** shows the same message whether or not a link is sent.
 - When a link has expired, was used or is damaged, the page says which.
 - When signup fails after confirming, the link can be used again.
 - When someone stays away for fourteen days, they have to sign in again.
-- When a role is given or taken away, the person gets an inbox notice. When their account is deleted, all roles end without one.
-- When accounts merge, the roles move to the surviving account. If both hold the same role, the archived account's active one is dropped.
-- When the gate terminal gets too many wrong passwords, only that network address has to wait. The account itself is never locked, so nobody can shut the gate out.
+- **Giving or taking away a role** sends the person an inbox notice.
+- **Deleting an account** ends all the person's roles without a notice.
+- **Merging two accounts** moves the roles of the merged-away account to the surviving account.
+- **Merging two accounts that hold the same role** drops the merged-away account's active one, and the surviving account keeps its own.
+- **Too many wrong passwords at the gate terminal** make only that network address wait.
+- **Too many wrong passwords at the gate terminal** never lock the account itself, so nobody can shut the gate out.
 
 ## Architecture
 

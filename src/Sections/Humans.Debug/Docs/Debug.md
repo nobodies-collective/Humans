@@ -25,9 +25,8 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 
 - **Debug-1.** Only Board and Admin can open a Debug page, except the two public pages (Debug-3).
 - **Debug-9.** Only an Admin can change anything on a Debug page.
-- **Debug-2.** Secret settings follow the [application-wide display rule](../../../../docs/architecture/design-rules.md#application-wide-invariants).
-- **Debug-3.** The two public pages show migration names and counts. Member data stays private.
-- **Debug-4.** A backfill shows every row it would change before an Admin applies it, and each one applied is audited.
+- **Debug-3.** The two pages open to anyone, `/Debug/DbVersion` and `/api/backfills`, show migration names and counts, never member data.
+- **Debug-4.** An Admin sees every row that a backfill would change before they apply it.
 - **Debug-5.** Visitor statistics hold no user, address or other way to recognise a visitor.
 - **Debug-6.** The error list, which does hold addresses and signed-in users, is kept in memory only and never saved.
 - **Debug-7.** The community figures are counts; no names, addresses or lists of people reach the browser.
@@ -54,7 +53,8 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 
 ## Triggers
 
-- **Applying a backfill** writes an audit entry with its name and the number of rows. The other Debug actions write none.
+- **Applying a backfill** writes an audit entry with its name and the number of rows.
+- **Any other action on the Debug pages** writes no audit entry.
 
 ## Architecture
 

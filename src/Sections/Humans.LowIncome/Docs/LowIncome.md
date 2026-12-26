@@ -21,7 +21,7 @@ LowIncome is where somebody with little money gets a cheaper ticket. For the mom
 
 - **LowIncome-1.** Only an Admin gives or removes a Low Income grant.
 - **LowIncome-2.** A grant can be given or removed only while the Low Income program is open.
-- **LowIncome-3.** Show success only after the grant has been given or removed.
+- **LowIncome-3.** The Low Income page shows success only after the grant has been given or removed.
 
 ## Actors & Roles
 
@@ -32,7 +32,7 @@ LowIncome is where somebody with little money gets a cheaper ticket. For the mom
 
 ## Negative Access Rules
 
-- Board, Users Admin, Grants Admin and program managers **cannot** open the page or give a grant from it.
+- Board, Users Admin, Grants Admin and program managers **cannot** open the Low Income page.
 
 ## Concepts
 
@@ -40,7 +40,8 @@ LowIncome is where somebody with little money gets a cheaper ticket. For the mom
 
 ## Triggers
 
-- Giving or removing a grant is audited by Grants, with the Admin's name, and the person is told.
+- **Giving or removing a Low Income grant** writes an audit entry with the Admin's name.
+- **Giving or removing a Low Income grant** tells the person.
 
 ## Architecture
 

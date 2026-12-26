@@ -26,12 +26,14 @@ Who reads what is in the [feature spec](features/in-app-guide.md).
 ## Invariants
 
 - **Guide-1.** Text for volunteers, and all text outside a role's own part, is visible to everyone, signed in or not.
-- **Guide-2.** Text for coordinators is visible to coordinators of any team, and text for Board and admins to Board and Admin.
-- **Guide-3.** When a part names a role, holders of that role see it too.
-- **Guide-4.** Anyone allowed to read a Board and Admin passage can also read that page's coordinator passages.
+- **Guide-2.** Handbook text for coordinators is visible to coordinators of any team.
+- **Guide-8.** Handbook text marked for Board and admins is visible to everyone with the Board or Admin role.
+- **Guide-3.** When a part of a handbook page names a role, holders of that role can see that part too.
+- **Guide-4.** Anyone who can see a handbook part for Board and admins can also see the parts for coordinators on the same page.
 - **Guide-5.** Text a reader may not see is left out before the page is made, so it is not in the page's source either.
-- **Guide-6.** A reader who may see every part gets the page exactly as it was written.
-- **Guide-7.** Only an Admin can refresh the handbook, and the result names every page that could not be fetched.
+- **Guide-6.** A reader who may see every part of a handbook page gets the page exactly as it was written.
+- **Guide-7.** Only an Admin can refresh the handbook.
+- **Guide-9.** The result of a handbook refresh names every page that could not be fetched.
 
 ## Actors & Roles
 
@@ -46,8 +48,8 @@ Who reads what is in the [feature spec](features/in-app-guide.md).
 
 ## Negative Access Rules
 
-- A camp lead **cannot** see coordinator parts that do not name Camp Lead.
-- The holder of an admin role **cannot** see parts for Board and admins that name only other roles.
+- A camp lead **cannot** see a handbook part for coordinators that does not name Camp Lead.
+- Somebody with an admin role **cannot** see a handbook part that is only for other admin roles.
 - Nobody **can** write or change the handbook in the app.
 
 ## Concepts
@@ -58,7 +60,8 @@ Who reads what is in the [feature spec](features/in-app-guide.md).
 
 ## Triggers
 
-- **When GitHub does not answer**, a page that was read recently is still shown; any other page says it is unavailable for the moment.
+- **When GitHub does not answer**, a handbook page that Humans still holds in memory from recent reading is shown.
+- **When GitHub does not answer**, a handbook page that Humans does not hold in memory says it is unavailable for the moment.
 
 ## Architecture
 

@@ -40,8 +40,10 @@ Early Entry answers one question: may this human enter the site before the gates
 - **EarlyEntry-1.** Only Board, Teams Admin, Early Entry Admin, Admin, and a role that an Admin gave this right, see everyone's early entry.
 - **EarlyEntry-10.** Managing one team's early entry does not open the full roster.
 - **EarlyEntry-2.** Only an Early Entry Admin or Admin can download the roster.
-- **EarlyEntry-3.** The page shows burner names and legal names; the download holds burner names only.
-- **EarlyEntry-4.** A human with early entry from several sources may enter from the earliest date, and every source is listed.
+- **EarlyEntry-3.** The early entry roster page shows burner names and legal names.
+- **EarlyEntry-11.** The downloaded early entry roster holds burner names only, never legal names.
+- **EarlyEntry-4.** A human with early entry from several sources may enter from the earliest date.
+- **EarlyEntry-12.** When a human has early entry from several sources, every source is listed.
 - **EarlyEntry-5.** Working a build shift gives early entry from the day before the human's first confirmed build shift.
 - **EarlyEntry-8.** The early entry roster and the Scanner's ticket card show which camp gave an early entry grant.
 - **EarlyEntry-9.** The gate never shows who gave a guest early entry (Gate-16).
@@ -60,8 +62,8 @@ Early Entry answers one question: may this human enter the site before the gates
 ## Negative Access Rules
 
 - Coordinators and camp leads **cannot** open the roster, even when they give early entry to their own people.
-- Shifts Admin **cannot** open the roster through that role.
-- Board and Teams Admin **cannot** download it.
+- Someone with only the Shifts Admin role **cannot** open the early entry roster.
+- Board and Teams Admin **cannot** download the early entry roster.
 - Members **cannot** see another member's early entry on that member's profile.
 
 ## Concepts

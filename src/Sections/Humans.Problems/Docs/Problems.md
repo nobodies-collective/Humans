@@ -25,7 +25,8 @@ The behaviour was agreed in the [notification board design](../../Humans.Notific
 - **Problems-1.** A problem is shown exactly as long as the section that owns it still finds it.
 - **Problems-2.** The panel is hidden only when every check worked and none found a problem.
 - **Problems-3.** One failing check never hides the problems other sections found.
-- **Problems-4.** Show people only the problems their roles let them handle. A failed check for a problem they cannot see stays hidden too.
+- **Problems-4.** People see only the problems that their roles let them handle.
+- **Problems-6.** A failed check for a problem is hidden from people who may not see that problem.
 - **Problems-5.** A problem's text never names a person who left or says why they left.
 
 ## Actors & Roles

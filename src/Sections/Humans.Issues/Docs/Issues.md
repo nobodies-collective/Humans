@@ -28,7 +28,9 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ### Who sees an issue
 
-- **Issues-1.** A member sees the issues they reported; a handler also sees every issue in their queues; an Admin sees all.
+- **Issues-1.** A member who is not a handler sees only the issues they reported.
+- **Issues-19.** A handler sees every issue in their queues, and the issues they reported.
+- **Issues-20.** An Admin sees every issue.
 - **Issues-2.** An issue whose area no section claims, or that has no area, is handled by Admin only.
 - **Issues-3.** Give the same answer when an issue is private and when it does not exist.
 - **Issues-4.** A screenshot is shown only to people who may see its issue, never through a direct file address.
@@ -36,27 +38,32 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ### Who changes an issue
 
-- **Issues-6.** Only a handler changes the status, area, assignee or GitHub link; the reporter may only comment.
-- **Issues-7.** A handler may move an issue out of their own queue, but the area of a closed issue cannot change.
-- **Issues-8.** Assign an issue only to an active member who can handle its queue. If the issue moves and the assignee cannot handle the new queue, clear the assignment.
+- **Issues-6.** Only a handler can change the status, area, assignee or GitHub link of an issue.
+- **Issues-7.** A handler may move an issue out of their own queue.
+- **Issues-21.** The area of a closed issue cannot change.
+- **Issues-8.** An issue can be assigned only to an active member who can handle its queue.
+- **Issues-22.** When an issue moves to a queue that its assignee cannot handle, the assignment is cleared.
 - **Issues-9.** Every issue belongs to a known human, also when somebody else files it for them.
 
 ### Lifecycle
 
-- **Issues-10.** An issue starts in Triage and ends as Resolved, Won't fix or Duplicate; a handler may set any status at any time.
+- **Issues-10.** A new issue starts in Triage.
+- **Issues-23.** A handler may set any status on an issue at any time.
 - **Issues-11.** A comment by the reporter on a closed issue opens it again.
 - **Issues-12.** A closed issue is deleted 180 days after it was closed, with its comments and screenshot.
 
 ### Input
 
-- **Issues-13.** A screenshot is a JPEG, PNG or WebP of at most 10 MB; anything else is refused with a reason.
+- **Issues-13.** A screenshot must be a JPEG, PNG or WebP file of at most 10 MB, and any other file is refused with a reason.
 - **Issues-14.** An issue cannot be reported without a category.
 - **Issues-18.** An issue always has a status.
 
 ### Personal data
 
-- **Issues-15.** Export a member's own issues with their full threads and saved browser details. For issues others reported, export only the member's own comments.
-- **Issues-16.** Erasing a member deletes the issues they reported, with comments and screenshots; their comments on other people's issues stay without their name.
+- **Issues-15.** A data export holds the issues the member reported, with their full threads and saved browser details.
+- **Issues-24.** From issues that others reported, a data export holds only the member's own comments.
+- **Issues-16.** Erasing a member deletes the issues they reported, with comments and screenshots.
+- **Issues-25.** The comments of an erased member on other people's issues stay, without the member's name.
 - **Issues-17.** A merge moves reports, assignments and comments to the surviving account.
 
 ## Actors & Roles
@@ -85,11 +92,17 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ## Triggers
 
-- **A handler's comment** emails the reporter in their own language. A reporter's comment sends no email; it raises the issue in the handlers' live work.
-- **Assigning** somebody else alerts them. The alert goes away when the issue is reassigned, moved or closed.
+- **A handler's comment** emails the reporter in the reporter's own language.
+- **A reporter's comment** sends no email.
+- **A reporter's comment** moves the issue up in the waiting work of its handlers.
+- **Assigning an issue to somebody else** alerts them.
+- **Reassigning, moving or closing an issue** takes away the alert about its assignment.
 - **Closing** an issue tells its reporter, unless they closed it themselves.
-- **An open issue without an assignee** is live work for everyone with the queue's roles; with one, only for that person.
-- **A change** of status, area, assignee or GitHub link writes an audit entry. So does filing through the API, because the filer may not be the reporter; filing in the app and commenting do not.
+- **An open issue without an assignee** is waiting work for everyone with a role that handles its queue.
+- **An open issue with an assignee** is waiting work only for that person.
+- **Changing the status, area, assignee or GitHub link** of an issue writes an audit entry.
+- **Filing an issue through the API** writes an audit entry, because the filer may not be the reporter.
+- **Filing an issue in the app, or commenting on one,** writes no audit entry.
 - **Every day at 05:00 UTC** expired closed issues are deleted.
 - **A failed email or alert** never undoes the comment or change.
 

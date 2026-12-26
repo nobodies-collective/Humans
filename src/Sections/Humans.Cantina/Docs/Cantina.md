@@ -24,17 +24,20 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ### Access and privacy
 
-- **Cantina-1.** Only a Cantina admin or Board can open the roster, and only a Cantina admin can download it.
+- **Cantina-1.** Only Cantina Admin, Admin and Board can open the food roster.
+- **Cantina-15.** Only Cantina Admin and Admin can download the food roster.
 - **Cantina-2.** Members see and change only their own food answers.
 - **Cantina-3.** The food roster opens with weekly numbers only, and that includes allergies and intolerances.
 - **Cantina-14.** A viewer has to press a button to see who has which allergy or intolerance, the daily counts, and answers typed under Other (Cantina-4).
-- **Cantina-4.** Showing the hidden answers opens only that one week or day, only once, and is audited with who looked, at what, and at how many people.
+- **Cantina-4.** Asking to see the hidden food answers shows them only for the chosen week or day, and only once.
+- **Cantina-16.** Each time someone asks to see hidden food answers, the audit log records who looked, at which week or day, and at how many people.
 - **Cantina-5.** The audit entry for a roster download contains nobody’s food answers.
 - **Cantina-6.** Cantina never shows or stores medical conditions.
 
 ### Food answers
 
-- **Cantina-7.** A member can decline to answer. Declining deletes their earlier answers and stops the reminders; answering later undoes the decline.
+- **Cantina-7.** A member can decline to give food answers, which deletes their earlier answers and stops the reminders.
+- **Cantina-17.** A member who declined to give food answers can still answer later, which undoes the decline.
 - **Cantina-8.** Missing food answers never block a shift signup.
 - **Cantina-9.** Choosing "Other" for an allergy or intolerance requires saying what it is.
 
@@ -55,9 +58,8 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ## Negative Access Rules
 
-- Being in the kitchen team, or coordinating it, **does not** open the roster; only the roles above do.
+- Members and coordinators of the kitchen team **cannot** open the food roster unless they are Cantina Admin, Admin or Board.
 - Board **cannot** download the roster.
-- Nobody, Admin included, **can** see medical conditions here. They belong to [Users](../../Humans.Users/Docs/Users.md), behind its own audited reveal.
 - Nobody **can** change another member's food answers.
 
 ## Concepts
@@ -68,9 +70,11 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ## Triggers
 
-- **A member who has not answered** gets an item in their things to do, and with an upcoming full-day or long shift also a reminder on the shift pages. See [dietary information](features/dietary-nudge.md).
+- **A member who has neither given nor declined food answers** gets an item in their things to do.
+- **A member who has neither given nor declined food answers** also gets a reminder on the shift pages while they have an upcoming full-day shift or one of at least six hours.
 - **Revealing answers** and **downloading a roster** each write one audit entry, never one per member shown.
-- **A data export** contains the member's food answers. **Erasing a member** deletes them.
+- **A data export** contains the member's food answers.
+- **Erasing a member** deletes their food answers.
 - **Merging accounts** keeps the surviving account's answers; if it has none, the other account's answers move over, a decline included.
 
 ## Architecture

@@ -21,10 +21,12 @@
 
 ### What a member receives
 
-- **Email-1.** Every email belongs to a category, and an email in a category the member turned off is never sent.
-- **Email-2.** System and Campaign Codes mail is always sent, has no unsubscribe link and cannot be turned off; mail with no category is treated the same way.
+- **Email-1.** An email in a category that the member turned off is never sent.
+- **Email-2.** System and Campaign Codes mail is always sent, so it has no unsubscribe link and cannot be turned off.
+- **Email-33.** An email that has no category is treated in the same way as System mail.
 - **Email-3.** A member who has not chosen gets every category except Marketing, which stays off until they opt in.
-- **Email-4.** Email in a category a member can turn off includes a link to unsubscribe. The mail app's unsubscribe button also works.
+- **Email-4.** Every email in a category that the member can turn off has a link to unsubscribe.
+- **Email-34.** The unsubscribe button in a mail app works for every email in a category that the member can turn off.
 - **Email-5.** Mail to an address with no account behind it, such as a sign-up link or a camp's contact address, has no preference to check and no unsubscribe link.
 - **Email-6.** A member with a matched ticket cannot turn Ticketing off on the preferences pages, but the unsubscribe button in their mail app still does.
 - **Email-7.** Turning off email from other members stops messages written to them by a member or by a team.
@@ -34,30 +36,40 @@
 
 ### Preferences and unsubscribe links
 
-- **Email-9.** Every change to a preference is audited with the channel it came through and, when the member made it signed in on a preferences page, their name.
+- **Email-9.** Every change to a communication preference is audited, with the channel it came through.
+- **Email-35.** When a signed-in member changes a preference on a preferences page, the audit entry names them as the person who did it.
 - **Email-10.** The date a member first opted in to a category is never overwritten.
 - **Email-11.** An unsubscribe link works without signing in, for 90 days, and opens nothing but that person's communication preferences.
 - **Email-12.** If you open the communication preferences page from an unsubscribe link while signed in, the page changes your own preferences.
-- **Email-13.** A link for an account that was merged acts on the surviving account; a link for an erased account is refused.
+- **Email-13.** An unsubscribe link for an account that was merged works on the surviving account.
+- **Email-36.** An unsubscribe link for an erased account is refused.
 - **Email-14.** An old campaign unsubscribe link still works, but only turns off Marketing.
 
 ### Newsletter signup
 
-- **Email-26.** A newsletter signup creates no account and changes no preference until the person presses Confirm on the page its email links to, because only that proves the address; opening the link is not enough, because mail scanners open links.
-- **Email-27.** A category turned off after the signup was sent in stays off when it is confirmed, and confirming again changes nothing. The link works for 7 days.
-- **Email-28.** The form answers the same whether or not the address is known, and sends a new link each time. An erased address cannot be signed up.
+- **Email-26.** A newsletter signup creates no account and changes no preference until the person presses Confirm on the page its email links to, because only that proves the address.
+- **Email-37.** Opening the link in a newsletter signup email does not confirm the signup, because mail scanners open links too.
+- **Email-27.** If a person turns off a mail category between signing up for the newsletter and confirming, it stays off after they confirm.
+- **Email-38.** Confirming the same newsletter signup again changes nothing.
+- **Email-39.** The confirmation link of a newsletter signup works for 7 days.
+- **Email-28.** The newsletter signup form gives the same answer whether or not Humans knows the address.
+- **Email-40.** The newsletter signup form sends a new confirmation link each time.
+- **Email-41.** An erased address cannot be signed up for the newsletter.
 - **Email-29.** An address an account holds unconfirmed never signs that account up.
-- **Email-30.** When and from where each signup was sent in and confirmed is kept, once confirmed, until the account is erased. A signup never confirmed is kept only in the email that was sent.
+- **Email-30.** For a confirmed newsletter signup, Humans keeps when and from where it was sent in and confirmed, until the account is erased.
+- **Email-42.** For a newsletter signup that is never confirmed, Humans keeps nothing except the email that it sent.
 
 ### Messages between members
 
-- **Email-15.** Senders cannot see the recipient's address. Recipients see the sender's address only if the sender shares it.
-- **Email-16.** A member cannot message themselves, a deleted account, or someone who turned off email from other members; this is checked again when the message is sent.
+- **Email-15.** A member who sends another member a message through Humans cannot see the recipient's address.
+- **Email-43.** The recipient of a message from another member sees the sender's address only if the sender shares it.
+- **Email-16.** A member cannot send a message to themselves, to a deleted account, or to someone who turned off email from other members.
+- **Email-44.** Whether a member may write to another member is checked again when the message is sent.
 - **Email-17.** Every message between members is audited, naming both.
 
 ### Sending
 
-- **Email-18.** Pausing holds all queued mail, urgent mail included, until an Admin resumes it; nothing is lost meanwhile.
+- **Email-18.** Pausing the sending of email holds all queued mail, urgent mail included, until an Admin resumes it.
 - **Email-19.** A failed email is tried up to ten times, waiting longer each time, and then stays on record until an Admin retries or discards it.
 - **Email-20.** Mail that was accepted by the mail server is never marked failed because of something that went wrong afterwards.
 - **Email-21.** An overlong subject is shortened, and the full subject is put in the body.
@@ -66,8 +78,10 @@
 
 ### Records and privacy
 
-- **Email-24.** Members can see a list of their email. They can open the message only if it was sent to an address their account has confirmed. The same rule applies in the admin view and the data export.
-- **Email-25.** Sent mail is deleted after 120 days; unsent and failed mail is kept.
+- **Email-24.** A member can see a list of the emails that Humans sent them.
+- **Email-45.** The content of an email is shown in the member's list, the admin view and the data export only if it went to an address the account has confirmed.
+- **Email-25.** Sent mail is deleted after 120 days.
+- **Email-46.** Mail that was not sent, or that failed, is not deleted by age.
 
 ## Actors & Roles
 
@@ -82,8 +96,9 @@
 
 ## Negative Access Rules
 
-- A member **cannot** see or change another member's preferences or mail; the pages take no member id.
-- Users Admin and Board **cannot** change a member's preferences, and cannot open the outbox.
+- A member **cannot** see or change another member's communication preferences or mail.
+- Users Admin and Board **cannot** change a member's communication preferences.
+- Users Admin and Board **cannot** open the outbox.
 - "Send to me" **cannot** go to any address but the signed-in human's own.
 - The guest preferences page **cannot** be opened without a session or a valid link: visitors are asked to sign in.
 - Pages that preview a message **cannot** put it in the outbox.
@@ -108,13 +123,17 @@ Each section writes its own emails; Email delivers them.
 
 ## Triggers
 
-- **Every minute** the outbox is sent, ten messages at a time. Urgent mail starts a run immediately.
-- **Every Sunday** sent mail past its keeping time is deleted. Daily totals per template are kept forever.
+- **Every minute**, waiting mail in the outbox is sent, ten messages at a time.
+- **Urgent mail** is sent at once, without waiting for the next minute.
+- **Every Sunday**, sent mail older than 120 days is deleted.
+- **Deleting old mail** does not touch the daily totals per template, which are kept forever.
 - **Changing a preference** takes effect on the next email.
 - **"Send to me"** and **a message to a member** are audited.
 - **A data export** holds the member's mail history, including mail from merged accounts, their preferences and their newsletter signups.
 - **Erasing a member** deletes all their mail records, whatever their state, their preferences and their newsletter signups.
-- **Merging accounts** moves the mail history and newsletter signups. For each category the later choice wins, and the surviving account keeps its first opt-in date.
+- **Merging accounts** moves the mail history and the newsletter signups to the surviving account.
+- **Merging accounts** keeps the later choice for each email category.
+- **Merging accounts** never changes the date on which the surviving account first opted in to a category.
 
 ## Architecture
 
