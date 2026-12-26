@@ -44,7 +44,8 @@ internal static class GrantPlans
     };
 
     public static readonly EntitlementPlan Under26 = new("Under 26", -131, EventScenes.ThisYear, "a ticket at the price for people under 26",
-        "The app checks the age itself. Nobody here sees the document.") { Source = YoungAdult };
+        "The app checks the age itself. Nobody here sees the document.")
+    { Source = YoungAdult };
 
     public static readonly EntitlementPlan BuildCrew = new("Build crew", -131, EventScenes.ThisYear, "a ticket at the crew price, and a place on site from the first day of the build",
         "At least six days of building. The infrastructure team keeps the list.", "infrastructure-lead", "infrastructure-second", "power-lead", "site-lead", "production-lead", NamedPeople.Keen)

@@ -153,7 +153,11 @@ internal static class CardSpending
         {
             HolderId = books.Holders.Single(h => string.Equals(h.Last, PeopleScenes.Of(plan.Holder).Last, StringComparison.Ordinal)).Id,
             CategoryId = plan.Category is null ? null : books.Categories.Single(c => string.Equals(c.Name, plan.Category, StringComparison.Ordinal)).Id,
-            Shop = plan.Shop, ShopKind = plan.ShopKind, Country = plan.Country, Note = plan.Note, Foreign = plan.Foreign,
+            Shop = plan.Shop,
+            ShopKind = plan.ShopKind,
+            Country = plan.Country,
+            Note = plan.Note,
+            Foreign = plan.Foreign,
         };
 
         var before = Period.Between(world.Gate, day, PeriodUnits.Days).Days;

@@ -32,11 +32,14 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
 
     private HttpResponseMessage? Answer(HoldedBooks books, VendorCall call)
     {
+        var month = clock.GetCurrentInstant().InUtc().Date.ToYearMonth();
+        if (books.CallsMonth != month)
+            (books.CallsMonth, books.Calls) = (month, 0);
         books.Calls++;
         // Every address starts with /api/v2.
         return (call.Method, call.Path[2..]) switch
         {
-            ("GET", ["usage"]) => Ok(new { period = clock.GetCurrentInstant().InUtc().Date.ToString("yyyy-MM", CultureInfo.InvariantCulture), usage = books.Calls }),
+            ("GET", ["usage"]) => Ok(new { period = YearMonthPattern.Iso.Format(month), usage = books.Calls }),
             ("GET", ["accounting-accounts"]) => Page(call, books.Chart.OrderBy(a => a.Number).Select(a => ShowAccount(books, a))),
             ("GET", ["expenses-accounts"]) => Page(call, books.Chart.Where(a => a.Number / 1000000 == 62).Select(a => new { id = a.Id, account_num = a.Number })),
             ("POST", ["expenses-accounts"]) => Ok(new { id = books.Open(Number(call.Body, "account_num"), Text(call.Body, "name")).Id }),

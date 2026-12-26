@@ -19,7 +19,11 @@ internal sealed class HoldedBooks
 
     public int LastId { get; set; }
     public int LastBill { get; set; }
+
+    /// <summary>How often the app called in <see cref="CallsMonth"/>.</summary>
     public int Calls { get; set; }
+
+    public YearMonth? CallsMonth { get; set; }
 
     /// <summary>The bookkeeper has entered everything before this day.</summary>
     public LocalDate? DoneUntil { get; set; }
