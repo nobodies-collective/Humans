@@ -68,6 +68,15 @@ internal sealed class UsersAuditActions : AuditActionContributor
     // Never quotes the address: only the fingerprint's first characters and its date.
     public static readonly AuditActionDefinition ErasedAddressRemoved = new("ErasedAddressRemoved", AuditKept.Forever);
 
+    // Legal names: the text never quotes one.
+    public static readonly AuditActionDefinition LegalNameChangeRequested = new("LegalNameChangeRequested", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition LegalNameChangeDeclined = new("LegalNameChangeDeclined", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition LegalNameApproved = new("LegalNameApproved", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition LegalNameFixAsked = new("LegalNameFixAsked", AuditKept.Forever);
+
     // Entity "User" + the subject's id is what the member's own medical page lists.
     public static readonly AuditActionDefinition MedicalConditionsRevealed = new("MedicalConditionsRevealed", AuditKept.Forever);
 }

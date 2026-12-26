@@ -63,7 +63,7 @@
     <value>Bürgerlicher Name</value>
   </data>
   <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve">
-    <value>nur für Sie und den Vorstand sichtbar</value>
+    <value>nur sichtbar für dich, den Vorstand und die wenigen Personen, die es brauchen</value>
   </data>
   <data name="Users_Profile_Phone" xml:space="preserve">
     <value>Telefon</value>
@@ -901,4 +901,22 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Beispielteam</value>
   </data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Namen ändern</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>Dein bürgerlicher Name ist</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Änderungen müssen genehmigt werden.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Wartet auf Genehmigung: {0}</value></data>
+  <data name="Users_LegalName_Send" xml:space="preserve"><value>Antrag senden</value></data>
+  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Ändern in:</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Eine Änderung deines bürgerlichen Namens muss genehmigt werden.</value></data>
+  <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Dein bürgerlicher Name wurde geändert</value></data>
+  <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Wir haben die beantragte Änderung genehmigt.</value></data>
+  <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>Die Änderung deines bürgerlichen Namens wurde abgelehnt</value></data>
+  <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Dein bürgerlicher Name bleibt, wie er war.</value></data>
+  <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Dein bürgerlicher Name muss korrigiert werden</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Dein bürgerlicher Name scheint nicht zu stimmen. Gib deinen Namen so ein, wie er in deinem Ausweis steht.</value></data>
+  <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Dein bürgerlicher Name muss korrigiert werden&lt;/h2&gt;
+&lt;p&gt;Hallo {0},&lt;/p&gt;
+&lt;p&gt;Dein bürgerlicher Name scheint nicht zu stimmen. Gib deinen Namen so ein, wie er in deinem Ausweis steht.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Namen ändern&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Das Humans-Team&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

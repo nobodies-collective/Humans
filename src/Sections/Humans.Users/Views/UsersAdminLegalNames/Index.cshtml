@@ -1,0 +1,34 @@
+@model Humans.Users.Models.LegalNamesViewModel
+@{
+    ViewData["Title"] = "Legal names";
+}
+
+<page-header title="Legal names" />
+
+@{
+    var table = TableModel.For(Model.Rows)
+        .Human("Human", r => r.Request.UserId, HumanLink.Admin)
+        .Column("Legal name now", r => r.CurrentName)
+        .Column("Change to", r => $"{r.Request.FirstName} {r.Request.LastName}")
+        .Column("Since", r => r.Request.CreatedAt, c => c.Date())
+        .Template("Actions", @<text>
+            <div class="d-flex gap-2">
+                <form asp-action="Approve" asp-route-requestId="@item.Request.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Approve</button>
+                </form>
+                <form asp-action="Decline" asp-route-requestId="@item.Request.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                            data-confirm="Decline this change and tell the human?">Decline</button>
+                </form>
+            </div>
+        </text>)
+        .Empty("No name changes are waiting.")
+        .Build();
+}
+<partial name="_Table" model="table" />
+
+<a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary mt-3">
+    <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Back to Admin
+</a>

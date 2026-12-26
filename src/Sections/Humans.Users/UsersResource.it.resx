@@ -63,7 +63,7 @@
     <value>Nome legale</value>
   </data>
   <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve">
-    <value>visibile solo a Lei e al Consiglio</value>
+    <value>visibile solo a te, al Consiglio e alle poche persone che ne hanno bisogno</value>
   </data>
   <data name="Users_Profile_Phone" xml:space="preserve">
     <value>Telefono</value>
@@ -901,4 +901,22 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Team di esempio</value>
   </data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Cambia nome</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>Il tuo nome legale è</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Le modifiche richiedono approvazione.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>In attesa di approvazione: {0}</value></data>
+  <data name="Users_LegalName_Send" xml:space="preserve"><value>Invia richiesta</value></data>
+  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Cambialo in:</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>La modifica del tuo nome legale richiede approvazione.</value></data>
+  <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Il tuo nome legale è stato cambiato</value></data>
+  <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Abbiamo approvato la modifica che hai chiesto.</value></data>
+  <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>La modifica del tuo nome legale è stata rifiutata</value></data>
+  <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Il tuo nome legale resta com'era.</value></data>
+  <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Il tuo nome legale va corretto</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Il tuo nome legale non sembra corretto. Inserisci il nome come appare sul tuo documento d'identità.</value></data>
+  <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Il tuo nome legale va corretto&lt;/h2&gt;
+&lt;p&gt;Ciao {0},&lt;/p&gt;
+&lt;p&gt;Il tuo nome legale non sembra corretto. Inserisci il nome come appare sul tuo documento d'identità.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Cambia nome&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Il team di Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

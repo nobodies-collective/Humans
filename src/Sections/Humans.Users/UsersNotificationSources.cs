@@ -8,4 +8,8 @@ internal sealed class UsersNotificationSources : NotificationSourceContributor
 {
     /// <summary>Admin or non-compliance suspension; resolved when access is restored.</summary>
     public static readonly NotificationSourceDefinition AccessSuspended = new("AccessSuspended", MessageCategory.System);
+
+    public static readonly NotificationSourceDefinition LegalNameFixAsked = new("LegalNameFixAsked", MessageCategory.System);
+
+    public static readonly NotificationSourceDefinition LegalNameChangeDecided = new("LegalNameChangeDecided", MessageCategory.System);
 }

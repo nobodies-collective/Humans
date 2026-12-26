@@ -32,7 +32,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 ### Account access
 
 - **Users-1.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
-- **Users-2.** Everyone can edit their own profile, email addresses and medical conditions whatever their account state, unless the account is erased or merged away.
+- **Users-2.** Everyone can edit their own profile, email addresses and medical conditions whatever their account state, unless the account is erased or merged away. Their legal name is the one exception (Users-34).
 - **Users-3.** By hand, only the person, a Users Admin or an Admin can change someone's email addresses, and only an Admin can add or confirm one without the emailed link.
 - **Users-4.** Someone still signed in to an erased or merged-away account reaches only the account-status page and pages open to the public.
 
@@ -82,6 +82,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 - **Users-31.** A profile edit that is refused changes nothing, not even the valid parts.
 - **Users-32.** Humans keeps a birthday (day and month), never a year or a date of birth, and calls it a birthday.
 - **Users-33.** A new or changed legal first or last name has at least two letters. One character is enough in a script without capitals, such as Chinese.
+- **Users-34.** Once we've checked a member's legal name, changing it needs our OK. The consent review is the check; a Consent Admin, the Board or an Admin gives the OK.
 
 ## Actors & Roles
 
@@ -93,6 +94,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 | Coordinator, or a role that approves shift signups | On someone else's profile, also see the messages sent to them through Humans |
 | Users Admin, Board, Admin | See the human list and each person's admin page, their addresses and preferred language included |
 | Users Admin, Admin | Suspend, unsuspend, reject a signup, and change someone's addresses |
+| Consent Admin, Board, Admin | Approve or decline a legal name change, and ask a member to fix their legal name |
 | Teams Admin, Board, Admin | On a profile, see the legal name, emergency contact and notes to the Board. A Consent Admin sees the same for someone in the consent review |
 | Board, Admin | Read medical conditions, which is always recorded |
 | Admin | Add or confirm an address without the link, merge two accounts, start a deletion for someone, take an address off the erased list, repair email problems. Outside production: purge an account |
@@ -103,7 +105,8 @@ The rules per page are in [`authorization.md`](authorization.md).
 ## Negative Access Rules
 
 - An ordinary member **cannot** see another member's legal name, emergency contact, notes to the Board or preferred language.
-- A Users Admin **cannot** read medical conditions.
+- A member **cannot** change their own legal name once it is locked; they can only ask for a change.
+- A Users Admin **cannot** approve a legal name change or read medical conditions.
 - The Board **cannot** suspend anyone or change anyone's addresses; it can only look.
 - Nobody **can** open a suspended member's profile page, or find them in the birthday calendar or on the map.
 - Someone whose account is not Active **cannot** look at other people, message them or use an admin page, whatever role they hold.
@@ -133,6 +136,8 @@ The rules per page are in [`authorization.md`](authorization.md).
 - **A merge** is audited, finished or not. When someone merges their own accounts, every confirmed address of both gets a notice.
 - **Two accounts sharing an address** are flagged once in the audit log when an Admin opens the merge page.
 - **Changes to an address** by a member, an admin or a Google sign-in are audited. Confirming through the emailed link is not, unless it merges two accounts.
+- **Asking someone to fix their legal name** emails them and tells them in the app. Only a person pressing the button does this, never a job.
+- **A legal name request** is audited, and so is the answer, which the member gets in the app. The audit log never quotes a name.
 - **Also audited**: a new imported contact, reading medical conditions (seeing only that something is on file is not), and taking an address off the erased list, by fingerprint and never by address.
 
 ## Architecture
@@ -140,10 +145,10 @@ The rules per page are in [`authorization.md`](authorization.md).
 **Owning services:**
 
 - Accounts: `UserService` (all storage, export, erasure), `CachingUserService` (cache in front of it), `AccountProvisioningService` (new accounts), `ExternalLoginService` (Google sign-in), `UserSignInService`, `HumanLifecycleService` and `NonCompliantMemberSuspension` (suspensions), `AccountDeletionService`, `AccountMergeService`, `DuplicateAccountService`, `ErasedAddressService`
-- Profiles: `ProfileEditorService`, `ProfileService` (pictures), `ContactFieldService`, `MedicalConditionsService`
+- Profiles: `ProfileEditorService`, `ProfileService` (pictures), `LegalNameService` (the lock and its requests), `ContactFieldService`, `MedicalConditionsService`
 - Addresses: `UserEmailService`, `EmailConfirmationService`, `EmailProblemsService`
 
-**Owned tables:** `users`, `user_claims`, `user_logins`, `user_tokens`, `roles`, `user_roles`, `role_claims`, `user_emails`, `user_profiles`, `user_contact_fields`, `user_profile_languages`, `user_volunteer_history_entries`, `user_account_merge_requests`, `erased_addresses`
+**Owned tables:** `users`, `user_claims`, `user_logins`, `user_tokens`, `roles`, `user_roles`, `role_claims`, `user_emails`, `user_profiles`, `user_contact_fields`, `user_profile_languages`, `user_volunteer_history_entries`, `user_account_merge_requests`, `user_legal_name_requests`, `erased_addresses`
 **Caching:** every account with its profile and addresses is held in memory as `UserInfo`, the only cache. Medical conditions are left out of it.
 
 | Public interface | For |

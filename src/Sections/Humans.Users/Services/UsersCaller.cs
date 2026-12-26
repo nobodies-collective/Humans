@@ -1,5 +1,6 @@
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
+using Humans.Consent.Contracts;
 using Humans.Users.Contracts;
 
 namespace Humans.Users.Services;
@@ -60,6 +61,21 @@ internal sealed class UsersCaller(ICurrentUserContext caller, ISystemRoleService
             throw new AccessDeniedException("Only an Admin or the Board does this.");
         return userId;
     }
+
+    /// <summary>The caller, when they are a Consent Admin, an Admin or on the Board.</summary>
+    public async Task<Guid> RequireNameReviewerAsync(CancellationToken ct = default)
+    {
+        var userId = caller.RequireUserId();
+        if (!await IsNameReviewerAsync(ct))
+            throw new AccessDeniedException("Only a Consent Admin, an Admin or the Board does this.");
+        return userId;
+    }
+
+    public async Task<bool> IsNameReviewerAsync(CancellationToken ct = default) =>
+        caller.UserId is { } userId
+        && (await roles.IsUserAdminAsync(userId, ct)
+            || await roles.IsUserBoardMemberAsync(userId, ct)
+            || await roles.HasActiveRoleAsync(userId, ConsentRoles.ConsentAdmin, ct));
 
     private async Task<bool> IsUsersAdminAsync(Guid userId, CancellationToken ct) =>
         await roles.IsUserAdminAsync(userId, ct) || await roles.HasActiveRoleAsync(userId, UsersRoles.UsersAdmin, ct);

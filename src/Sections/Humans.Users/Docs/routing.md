@@ -13,6 +13,7 @@ Who may use them: [authorization](authorization.md). Sign-in pages are the Shell
 |------|-------|
 | `/Profile/Me`, `/Users/Me` | The member's own profile, in two layouts |
 | `/Profile/Me/Edit` | The profile form |
+| `/Profile/Me/LegalName` | Asks for a change to a locked legal name |
 | `/Profile/Me/Medical` | Own medical conditions, and who read them |
 | `/Profile/Me/Emails` | Own [email addresses](features/preferred-email.md) and linked logins |
 | `/Users/Emails/Confirm?token=` | What the emailed link will do; the button does it |
@@ -24,6 +25,7 @@ Who may use them: [authorization](authorization.md). Sign-in pages are the Shell
 | `/Profile/{id}/Admin/Emails` | Someone's addresses, for admins |
 | `/Users/Admin/AccountMerges?a=&b=` | Accounts to merge, detected or picked by hand, and recent merges |
 | `/Users/Admin/ErasedAddresses` | The erased list |
+| `/Users/Admin/LegalNames` | Legal name changes to approve |
 | `/Profile/Admin/EmailProblems` | Addresses and logins that break a rule or cannot receive mail |
 
 | API | Returns |
@@ -44,5 +46,7 @@ Who may use them: [authorization](authorization.md). Sign-in pages are the Shell
 | `/Users/Admin/{id}/Suspend`, `/Unsuspend`, `/Reject` | Change someone's access |
 | `/Users/Admin/{id}/RequestDeletion`, `/Purge` | Starts a deletion; erases at once outside production |
 | `/Users/Admin/AccountMerges/Merge` | Merges two accounts |
+| `/Users/Admin/LegalNames/{requestId}/Approve`, `/Decline` | Settles a legal name change |
+| `/Users/Admin/LegalNames/AskForFix/{userId}` | Asks someone to fix their legal name |
 | `/Users/Admin/ErasedAddresses/Check`, `/Remove` | Looks an address up on the erased list; takes it off |
 | `/Profile/Admin/EmailProblems/DeleteOrphanEmail` | Deletes an address without an account |

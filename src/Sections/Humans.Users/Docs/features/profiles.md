@@ -36,7 +36,7 @@ Members maintain their personal information while using burner names in communit
 **So that** the organization has accurate contact information
 
 **Acceptance Criteria:**
-- Can edit burner name, legal name, phone, bio
+- Can edit burner name, phone, bio, and the legal name until it is locked
 - Can update location with Google Places autocomplete
 - Changes are timestamped (UpdatedAt)
 - Validation prevents invalid data
@@ -67,6 +67,7 @@ Members maintain their personal information while using burner names in communit
 The rules are in [Users](../Users.md#invariants), the fields in the [data model](../data-model.md#profile).
 
 - Burner, first and last name are required, up to 100 characters each. A bio is up to 1,000 characters.
+- Once the consent review clears someone, the form shows their legal name as text with a link to ask for a change. The old name stays until a reviewer approves, and a new request replaces an open one.
 - The burner CV needs at least one entry, or a tick that this is the first burn.
 - The legal name, emergency contact and notes to the Board show only to the member, Teams Admins, the Board and Admins, and to a Consent Admin for someone in the consent review.
 - A place chosen in the form puts the member on the map, where every active member can see it. Suspended members are left out.

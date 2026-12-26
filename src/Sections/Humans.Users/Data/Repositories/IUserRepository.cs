@@ -210,6 +210,18 @@ internal interface IUserRepository : IRepository
     /// <summary>False when the fingerprint wasn't listed.</summary>
     Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default);
 
+    Task<LegalNameRequest?> GetLegalNameRequestAsync(Guid userId, CancellationToken ct = default);
+
+    Task<LegalNameRequest?> GetLegalNameRequestByIdAsync(Guid requestId, CancellationToken ct = default);
+
+    Task<IReadOnlyList<LegalNameRequest>> GetLegalNameRequestsAsync(CancellationToken ct = default);
+
+    /// <summary>Stores the request in place of the person's earlier one.</summary>
+    Task ReplaceLegalNameRequestAsync(LegalNameRequest request, CancellationToken ct = default);
+
+    /// <summary>Deletes the request, giving the person its name when <paramref name="applyName"/>. False when it is gone.</summary>
+    Task<bool> CloseLegalNameRequestAsync(Guid requestId, bool applyName, CancellationToken ct = default);
+
     Task<bool> MarkUserEmailVerifiedAsync(
         Guid emailId, Instant now, CancellationToken ct = default);
 

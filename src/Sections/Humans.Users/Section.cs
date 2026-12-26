@@ -150,6 +150,7 @@ public sealed class Section :
         }));
         services.AddScoped<IProfileEditorService, ProfileEditorService>();
         services.AddScoped<ErasedAddressService>();
+        services.AddScoped<LegalNameService>();
         services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
 
         services.AddScoped<IAuthorizationHandler, UserEmailAuthorizationHandler>();
@@ -220,11 +221,16 @@ public sealed class Section :
     [
         AdminGroup([
             HumansLink,
+            AdminLink<UsersAdminLegalNamesController>("Legal names", nameof(UsersAdminLegalNamesController.Index), "fa-solid fa-id-card", PolicyNames.ConsentAdminBoardOrAdmin, weight: 10,
+                pillCount: LegalNamesPillCountAsync),
             AdminLink<UsersAdminAccountMergesController>("Account merges", nameof(UsersAdminAccountMergesController.Index), "fa-solid fa-code-merge", PolicyNames.AdminOnly, weight: 30),
             AdminLink<ProfileAdminController>("Email problems", nameof(ProfileAdminController.EmailProblems), "fa-solid fa-envelope-circle-check", PolicyNames.AdminOnly, weight: 40),
             AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly, weight: 45),
         ]),
     ];
+
+    private static async ValueTask<int?> LegalNamesPillCountAsync(IServiceProvider sp) =>
+        (await sp.GetRequiredService<LegalNameService>().GetRequestsAsync()).Count;
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
@@ -401,6 +407,7 @@ public sealed class Section :
     IEnumerable<UserPart> IUserPart.Parts() =>
     [
         new(UserPartSlots.BoardVoteApplicant, typeof(ProfileCardViewComponent)),
+        new(UserPartSlots.ConsentReviewApplicant, typeof(LegalNameFixViewComponent), Weight: -10),
         new(UserPartSlots.ConsentReviewApplicant, typeof(ProfileCardViewComponent)),
     ];
 
