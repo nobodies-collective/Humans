@@ -10,11 +10,11 @@
         var classExtra = string.IsNullOrEmpty(extraClass) ? "" : " " + extraClass;
         if (!string.IsNullOrEmpty(Model.ProfilePictureUrl))
         {
-            return $"<img src=\"{enc.Encode(Model.ProfilePictureUrl)}\" alt=\"{(decorative ? "" : enc.Encode(Model.DisplayName))}\" class=\"rounded-circle object-fit-cover {Model.CssClass}{classExtra}\" width=\"{Model.Size}\" height=\"{Model.Size}\" />";
+            return $"<img src=\"{enc.Encode(Model.ProfilePictureUrl)}\" alt=\"{(decorative ? "" : enc.Encode(Model.DisplayName))}\" class=\"rounded-circle object-fit-cover flex-shrink-0 {Model.CssClass}{classExtra}\" width=\"{Model.Size}\" height=\"{Model.Size}\" />";
         }
         var initial = string.IsNullOrEmpty(Model.DisplayName) ? "?" : StringInfo.GetNextTextElement(Model.DisplayName);
         var ariaAttrs = decorative ? " aria-hidden=\"true\"" : $" role=\"img\" aria-label=\"{enc.Encode(Model.DisplayName)}\"";
-        return $"<div{ariaAttrs} class=\"{Model.BgColor} avatar-initial rounded-circle d-flex align-items-center justify-content-center text-white {Model.CssClass}{classExtra}\" style='--avatar-size: {Model.Size}'>{enc.Encode(initial)}</div>";
+        return $"<div{ariaAttrs} class=\"{Model.BgColor} avatar-initial rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center text-white {Model.CssClass}{classExtra}\" style='--avatar-size: {Model.Size}'>{enc.Encode(initial)}</div>";
     }
 }
 @{

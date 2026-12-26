@@ -17,8 +17,8 @@
             <small class="text-muted d-block mb-3">@Localizer["Users_Profile_OnlyVisibleToYouAndBoard"]</small>
 
             <dl class="row mb-0">
-                <dt class="col-3">@Localizer["Users_Profile_LegalName"]</dt>
-                <dd class="col-9">
+                <dt class="col-sm-3">@Localizer["Users_Profile_LegalName"]</dt>
+                <dd class="col-sm-9">
                     @if (!string.IsNullOrEmpty(Model.FirstName) || !string.IsNullOrEmpty(Model.LastName))
                     {
                         @($"{Model.FirstName} {Model.LastName}")
@@ -31,8 +31,8 @@
 
                 @if (!string.IsNullOrEmpty(Model.EmergencyContactName) || !string.IsNullOrEmpty(Model.EmergencyContactPhone))
                 {
-                    <dt class="col-3">@Localizer["Users_Profile_EmergencyContact"]</dt>
-                    <dd class="col-9">
+                    <dt class="col-sm-3">@Localizer["Users_Profile_EmergencyContact"]</dt>
+                    <dd class="col-sm-9">
                         @if (!string.IsNullOrEmpty(Model.EmergencyContactName))
                         {
                             @Model.EmergencyContactName
@@ -50,11 +50,11 @@
 
                 @foreach (var email in Model.BoardOnlyUserEmails)
                 {
-                    <dt class="col-3">
+                    <dt class="col-sm-3">
                         <i class="fa-solid fa-envelope me-1"></i>
                         @Localizer["Users_CommPrefs_Email"]
                     </dt>
-                    <dd class="col-9">
+                    <dd class="col-sm-9">
                         <a href="mailto:@email.Email">@email.Email</a>
                         @if (email.IsPrimary)
                         {
@@ -69,8 +69,8 @@
 
                 @if (!string.IsNullOrEmpty(Model.BoardNotes))
                 {
-                    <dt class="col-3">@Localizer["Users_Profile_BoardNotes"]</dt>
-                    <dd class="col-9 pre-line">@Model.BoardNotes</dd>
+                    <dt class="col-sm-3">@Localizer["Users_Profile_BoardNotes"]</dt>
+                    <dd class="col-sm-9 pre-line">@Model.BoardNotes</dd>
                 }
             </dl>
         </div>

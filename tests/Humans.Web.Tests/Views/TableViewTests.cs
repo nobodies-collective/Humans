@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
 using Xunit;
@@ -99,6 +100,36 @@ public sealed class TableViewTests
         Assert.DoesNotContain(">done-row</td>", rendered, StringComparison.Ordinal);
     }
 
+    [HumansFact]
+    public async Task PhoneDetail_Toggle_PrecedesTheCellsItOpens()
+    {
+        var rendered = await RenderAsync(PhoneDetailTable());
+
+        var body = rendered[rendered.IndexOf("<tbody", StringComparison.Ordinal)..];
+        var order = new[] { "data-phone=\"key\"", "table-detail-toggle", "data-phone=\"detail\"" }
+            .Select(cell => body.IndexOf(cell, StringComparison.Ordinal)).ToList();
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
+    }
+
+    [HumansFact]
+    public async Task PhoneDetail_Filter_NamesItsOwnCell()
+    {
+        var rendered = await RenderAsync(PhoneDetailTable());
+
+        // site.js filters by cell position, and the toggle is a cell.
+        var row = rendered[rendered.IndexOf("<tbody", StringComparison.Ordinal)..];
+        var cells = row[..row.IndexOf("</tr>", StringComparison.Ordinal)].Split("<td")[1..].ToList();
+        var detail = cells.FindIndex(cell => cell.Contains("data-phone=\"detail\"", StringComparison.Ordinal));
+        Assert.Contains($"data-filter-col=\"{detail}\"", rendered, StringComparison.Ordinal);
+        Assert.Contains("data-filter-col=\"0\"", rendered, StringComparison.Ordinal);
+    }
+
+    private static ITableModel PhoneDetailTable() => TableModel.For(["Alpha"])
+        .Column("Name", row => row, c => c.TextFilter().Phone(PhonePriority.Key))
+        .Column("Notes", row => row, c => c.TextFilter().Phone(PhonePriority.Detail))
+        .Build();
+
     private static async Task<string> RenderAsync(ITableModel model)
     {
         var item = new RazorCompiledItemLoader().LoadItems(typeof(ITableModel).Assembly)
@@ -116,7 +147,16 @@ public sealed class TableViewTests
         {
             Model = model,
         };
-        page.ViewContext = new ViewContext { Writer = writer, ViewData = data, HttpContext = new DefaultHttpContext() };
+        // Any tag helper in the view is created through these.
+        var services = new ServiceCollection();
+        services.AddMvcCore().AddRazorViewEngine();
+        await using var provider = services.BuildServiceProvider();
+        page.ViewContext = new ViewContext
+        {
+            Writer = writer,
+            ViewData = data,
+            HttpContext = new DefaultHttpContext { RequestServices = provider },
+        };
         page.ViewData = data;
 
         await page.ExecuteAsync();

@@ -82,8 +82,8 @@
 
         <hr />
         <dl class="row mb-0">
-            <dt class="col-3">@SharedLocalizer["Profile_Location"]</dt>
-            <dd class="col-9">
+            <dt class="col-sm-3">@SharedLocalizer["Profile_Location"]</dt>
+            <dd class="col-sm-9">
                 @if (!string.IsNullOrEmpty(Model.City) || !string.IsNullOrEmpty(Model.CountryCode))
                 {
                     @Model.City
@@ -101,8 +101,8 @@
 
             @if (!string.IsNullOrEmpty(Model.FormattedBirthday))
             {
-                <dt class="col-3">@Localizer["Users_Profile_DateOfBirth"]</dt>
-                <dd class="col-9">@Model.FormattedBirthday</dd>
+                <dt class="col-sm-3">@Localizer["Users_Profile_DateOfBirth"]</dt>
+                <dd class="col-sm-9">@Model.FormattedBirthday</dd>
             }
         </dl>
 
@@ -113,11 +113,11 @@
             <dl class="row mb-0">
                 @foreach (var email in Model.PublicUserEmails)
                 {
-                    <dt class="col-3">
+                    <dt class="col-sm-3">
                         <i class="fa-solid fa-envelope me-1"></i>
                         @Localizer["Users_CommPrefs_Email"]
                     </dt>
-                    <dd class="col-9">
+                    <dd class="col-sm-9">
                         <a href="mailto:@email.Email">@email.Email</a>
                         @if (email.IsPrimary)
                         {
@@ -131,11 +131,11 @@
                 }
                 @foreach (var field in Model.ContactFields)
                 {
-                    <dt class="col-3">
+                    <dt class="col-sm-3">
                         <i class="@field.IconClass me-1"></i>
                         @field.Label
                     </dt>
-                    <dd class="col-9">
+                    <dd class="col-sm-9">
                         @if (!string.IsNullOrEmpty(field.LinkUrl))
                         {
                             <a href="@field.LinkUrl" target="_blank" rel="noopener noreferrer">@field.Value</a>
