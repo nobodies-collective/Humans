@@ -84,11 +84,11 @@
 
                         var hasEvents = bannerCountHere + singleDay.Count > 0;
                         <td class="@cellCls calendar-day-cell align-top">
-                            <div class="small fw-bold mb-1">@day.Day</div>
+                            <div class="small fw-bold mb-md-1">@day.Day</div>
                             @* A phone's cell has no room for titles: a dot, and a tap goes to the day in the list below. *@
                             @if (hasEvents && inMonth)
                             {
-                                <a class="calendar-day-dot stretched-link d-md-none" href="#day-@day.ToInvariantDate()" aria-label="@day.ToWeekdayDayMonth()"></a>
+                                <a class="stretched-link text-decoration-none lh-1 d-md-none" href="#day-@day.ToInvariantDate()" aria-label="@day.ToWeekdayDayMonth()">●</a>
                             }
                             <div class="d-none d-md-block">
                                 @for (int s = 0; s < slotCount; s++)
