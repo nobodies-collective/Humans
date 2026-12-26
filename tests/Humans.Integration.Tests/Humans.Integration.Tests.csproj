@@ -41,4 +41,8 @@
     <EmbeddedResource Include="TestData\sample.heic" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Humans.Settings.Tests\BurnFixtures.cs" Link="BurnFixtures.cs" />
+  </ItemGroup>
+
 </Project>
