@@ -565,6 +565,9 @@
   <data name="CompleteSignup_Submit" xml:space="preserve"><value>Create account</value></data>
   <data name="SignInLinkSent_BackToLogin" xml:space="preserve"><value>Back to sign in</value></data>
   <data name="SignInLinkSent_Expiry" xml:space="preserve"><value>Your link expires at {0}.</value></data>
+  <data name="SignInLinkSent_Paste_Label" xml:space="preserve"><value>Sign-in link</value></data>
+  <data name="SignInLinkSent_Paste_Help" xml:space="preserve"><value>The link in your email opens in your browser, not in this app. Hold the link in the email, copy it and paste it here.</value></data>
+  <data name="SignInLinkSent_Paste_Error" xml:space="preserve"><value>This isn't the link from your email. Copy the whole link and paste it again.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve"><value>Sign in</value></data>
   <data name="SignInLinkConfirm_Message" xml:space="preserve"><value>Click the button below to sign in to your account.</value></data>
   <data name="SignInLinkConfirm_SignIn" xml:space="preserve"><value>Sign in</value></data>

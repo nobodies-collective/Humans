@@ -854,7 +854,7 @@
     <value>Überprüfe deine E-Mails</value>
   </data>
   <data name="SignInLinkSent_Message" xml:space="preserve">
-    <value>Wir haben einen Link an diese E-Mail-Adresse von humans@nobodies.team gesendet. Überprüfen Sie Ihren Posteingang (und den Spam-Ordner).</value>
+    <value>Wir haben einen Link an diese E-Mail-Adresse von humans@nobodies.team gesendet. Sieh in deinem Posteingang nach (und im Spam-Ordner).</value>
   </data>
   <data name="SignInLinkError_RequestNew" xml:space="preserve">
     <value>Neuen Link anfordern</value>
@@ -904,6 +904,9 @@
   <data name="SignInLinkSent_Expiry" xml:space="preserve">
     <value>Dein Link läuft um {0} ab.</value>
   </data>
+  <data name="SignInLinkSent_Paste_Label" xml:space="preserve"><value>Anmeldelink</value></data>
+  <data name="SignInLinkSent_Paste_Help" xml:space="preserve"><value>Der Link in deiner E-Mail öffnet sich im Browser, nicht in dieser App. Halte den Link in der E-Mail gedrückt, kopiere ihn und füge ihn hier ein.</value></data>
+  <data name="SignInLinkSent_Paste_Error" xml:space="preserve"><value>Das ist nicht der Link aus deiner E-Mail. Kopiere den vollständigen Link und füge ihn noch einmal ein.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve">
     <value>Anmelden</value>
   </data>
