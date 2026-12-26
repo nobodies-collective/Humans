@@ -26,7 +26,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
         await _platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.AmountMinor == 22500), Arg.Any<CancellationToken>());
         _repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.Voided && e.Detail.Contains("225.00 refunded"));
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), adult.OrderId,
-            Arg.Is<string>(d => d.Contains("refunding 225.00", StringComparison.Ordinal)), _adminId, _buyerId, AuditSubjectTypes.User);
+            Arg.Is<string>(d => d.Contains("refunding 225.00", StringComparison.Ordinal)), _buyerId, AuditSubjectTypes.User);
     }
 
     [HumansTheory]
@@ -87,7 +87,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
         await _platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
         _repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.Voided && e.Detail.Contains("no money goes back"));
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), adult.OrderId,
-            Arg.Is<string>(d => d.Contains("with no refund", StringComparison.Ordinal)), _adminId, _buyerId, AuditSubjectTypes.User);
+            Arg.Is<string>(d => d.Contains("with no refund", StringComparison.Ordinal)), _buyerId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -103,7 +103,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
 
         adult.State.Should().Be(TicketCheckoutTicketState.Valid);
         await _audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -118,7 +118,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
         adult.VoidedAt.Should().BeNull();
         _repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.Restored && e.ActorUserId == _adminId);
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketOverride, Arg.Any<string>(), adult.OrderId,
-            Arg.Is<string>(d => d.StartsWith("Override:", StringComparison.Ordinal)), _adminId, _buyerId, AuditSubjectTypes.User);
+            Arg.Is<string>(d => d.StartsWith("Override:", StringComparison.Ordinal)), _buyerId, AuditSubjectTypes.User);
         (await _service.As(Caller, _adminId).RestoreTicketAsync(adult.Id, "Again")).Refusal.Should().Be("Only a voided ticket can be restored.");
     }
 
@@ -180,7 +180,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
         offer.State.Should().Be(TicketResaleOfferState.Withdrawn);
         adult.State.Should().Be(TicketCheckoutTicketState.Valid);
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketResaleWithdrawnByTeam, Arg.Any<string>(), adult.OrderId,
-            Arg.Any<string>(), _adminId, _buyerId, AuditSubjectTypes.User);
+            Arg.Any<string>(), _buyerId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -207,7 +207,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
         await _email.Received(2).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "ticket_event_cancelled"), Arg.Any<CancellationToken>());
         _repo.Events.Count(e => e.Kind == TicketCheckoutOrderEventKind.EventCancelled).Should().Be(2);
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketSalesEventCancelled, Arg.Any<string>(), _ticketing.Id,
-            Arg.Any<string>(), _adminId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
 
         var progress = (await _service.GetCancellationProgressAsync(_ticketing.Id))!;
         progress.ToDo.Should().Be(0);
