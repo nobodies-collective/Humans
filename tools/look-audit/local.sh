@@ -40,8 +40,9 @@ echo "Building Humans.DemoData"
 dotnet build "$demo/Humans.DemoData.csproj" -v quiet -nologo >"$log" 2>&1 || { grep -E ' error ' "$log" | head -20; exit 1; }
 
 echo "Starting the demo; its first start takes minutes (log: $log)"
+# A demo of its own: what people typed in theirs must not end up on a PR (R91).
 # The program itself, not `dotnet run`: killing `dotnet run` on Windows leaves the program running.
-dotnet "$demo/bin/Debug/net10.0/Humans.DemoData.dll" $fresh --pages "$list" >"$log" 2>&1 &
+dotnet "$demo/bin/Debug/net10.0/Humans.DemoData.dll" --name pictures $fresh --pages "$list" >"$log" 2>&1 &
 demo_pid=$!
 for i in $(seq 1800); do
   # Written once the demo answers.

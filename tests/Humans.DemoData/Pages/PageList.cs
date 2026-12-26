@@ -14,7 +14,7 @@ namespace Humans.DemoData.Pages;
 /// their <see cref="Jobs"/>. A check that changes data must not use a demo that <paramref name="IsKept"/>: people look
 /// around in it.
 /// </summary>
-internal sealed record PageList(string Url, bool IsKept, IReadOnlyList<string> Cultures, IReadOnlyDictionary<string, Person> People,
+internal sealed record PageList(string Url, bool IsKept, string? Name, IReadOnlyList<string> Cultures, IReadOnlyDictionary<string, Person> People,
     IReadOnlyDictionary<string, Guid> Things, IReadOnlyList<DemoPage> Pages, IReadOnlyList<PageGap> Gaps)
 {
     /// <summary>What a job is called in the app, for whoever doesn't know who has it in the story.</summary>
@@ -37,7 +37,7 @@ internal sealed record PageList(string Url, bool IsKept, IReadOnlyList<string> C
         Converters = { new JsonStringEnumConverter() },
     };
 
-    public static async Task WriteAsync(string file, DemoApp app, string url, Cast cast, bool isKept)
+    public static async Task WriteAsync(string file, DemoApp app, string url, Cast cast, Options options)
     {
         var catalog = await PageCatalog.ReadAsync(app, cast);
         var people = new Dictionary<string, Person>(cast.ByRole, StringComparer.Ordinal);
@@ -49,7 +49,7 @@ internal sealed record PageList(string Url, bool IsKept, IReadOnlyList<string> C
         }
 
         people.TryAdd("admin", cast[NamedPeople.Installer]);
-        var list = new PageList(url, isKept, CultureCatalog.SupportedCultureCodes, people, cast.Things, catalog.Pages, catalog.Gaps);
+        var list = new PageList(url, !options.Throwaway, options.Name, CultureCatalog.SupportedCultureCodes, people, cast.Things, catalog.Pages, catalog.Gaps);
         await DemoFiles.WriteAsync(file, JsonSerializer.Serialize(list, Format));
     }
 }

@@ -17,6 +17,8 @@ const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'
 
 const demo = process.env.LOOK_AUDIT_DEMO ? JSON.parse(fs.readFileSync(process.env.LOOK_AUDIT_DEMO, 'utf8')) : null;
 const BASE = (demo?.url ?? process.env.LOOK_AUDIT_BASE_URL ?? 'http://localhost:5080').replace(/\/$/, '');
+// A kept demo that people open can hold what they typed. Nobody but local.sh opens the one named pictures.
+const isUntouched = demo !== null && (!demo.isKept || demo.name === 'pictures');
 const usage = 'Usage: node shoot.mjs [--lang <culture>] <outName> <person|anon> <name=page>... [<person> <name=page>...]  (names unique)';
 const stop = why => { console.error(why); process.exit(1); };
 const args = process.argv.slice(2);
@@ -92,7 +94,7 @@ for (const { persona, pages } of jobs) {
       const facts = [...measured.facts, ...contrastFacts(axe)]
         .map(f => ({ ...f, part: images.parts && f.y != null && f.y < images.parts.length * height ? Math.floor(f.y / height) + 1 : null }));
       // Only the demo's host says which action answered; publish.sh takes nothing else (R91).
-      const fromDemo = response?.headers()['x-screen-action'] !== undefined;
+      const fromDemo = isUntouched && response?.headers()['x-screen-action'] !== undefined;
       report.pages.push({ name, persona, route, label, fromDemo, status: response?.status(), landed: page.url().replace(BASE, ''), title: measured.title, adminShell: measured.adminShell, overflow: measured.overflow, images, facts, axe });
     }
     await context.close();
@@ -155,7 +157,7 @@ function contrastFacts(axe) {
 }
 
 function indexMarkdown(r) {
-  const lines = [`# Screens`, '', `Base URL ${r.baseUrl}, started ${r.startedAt}. ${r.pages.every(p => p.fromDemo) ? 'Demo data.' : 'Not only demo data: never publish it.'}`, ''];
+  const lines = [`# Screens`, '', `Base URL ${r.baseUrl}, started ${r.startedAt}. ${r.pages.every(p => p.fromDemo) ? 'Demo data.' : 'It can show more than demo data: never publish it.'}`, ''];
   const total = r.pages.reduce((n, p) => n + p.facts.length, 0);
   lines.push(`${new Set(r.pages.map(p => p.name)).size} pages, ${r.pages.length} captures, ${total} facts. Facts are measurements, not verdicts: check each against the image.`, '');
   for (const name of [...new Set(r.pages.map(p => p.name))]) {

@@ -9,6 +9,7 @@ dotnet run --project tests/Humans.DemoData                    # ten weeks before
 dotnet run --project tests/Humans.DemoData -- --at empty      # a new install with one admin
 dotnet run --project tests/Humans.DemoData -- --fresh         # wipe that case and fill it again
 dotnet run --project tests/Humans.DemoData -- --throwaway     # keep nothing after it stops
+dotnet run --project tests/Humans.DemoData -- --name quiet    # a kept demo of its own, beside the usual one
 ```
 
 Three tools open the app on it: `tools/look-audit/local.sh` for pictures of a change, the browser checks in
