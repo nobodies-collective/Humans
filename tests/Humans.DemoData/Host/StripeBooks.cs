@@ -12,16 +12,17 @@ internal sealed class StripeBooks
 
     public List<Movement> Movements { get; init; } = [];
     public List<Payout> Payouts { get; init; } = [];
+    public List<PayPage> PayPages { get; init; } = [];
 
     /// <summary>A payment: 1.5% and 25 cents is Stripe's price for a European card.</summary>
-    public Movement Sell(string account, Instant at, long amount, string text, string? name = null, string? email = null, string currency = "eur")
+    public Movement Sell(string account, Instant at, long amount, string text, string? name = null, string? email = null, string currency = "eur", string? intent = null)
     {
         var sale = New(account, "charge", "charge", at, amount, amount * 15 / 1000 + 25, text) with
         {
             AvailableOn = Midnight(at, 5),
             Currency = currency,
             Source = NewId("ch"),
-            Intent = NewId("pi"),
+            Intent = intent ?? NewId("pi"),
             Name = name,
             Email = email,
         };
@@ -29,8 +30,39 @@ internal sealed class StripeBooks
         return sale;
     }
 
-    public void Refund(Movement sale, Instant at, long amount, string text) => Movements.Add(
-        New(sale.Account, "refund", "refund", at, -amount, 0, text) with { Source = NewId("re"), Intent = sale.Intent, Currency = sale.Currency });
+    public void Refund(Movement sale, Instant at, long amount, string text, bool isOnItsWay = false) => Movements.Add(
+        New(sale.Account, "refund", "refund", at, -amount, 0, text) with
+        {
+            Source = NewId("re"),
+            Intent = sale.Intent,
+            Currency = sale.Currency,
+            IsOnItsWay = isOnItsWay,
+        });
+
+    /// <summary>The app sends somebody to Stripe's page. The same <paramref name="key"/> gets the same page again.</summary>
+    public PayPage Open(string key, Instant at, long amount, string text, Guid order, string backTo, string? email)
+    {
+        if (PayPages.Find(c => string.Equals(c.Key, key, StringComparison.Ordinal)) is { } known)
+            return known;
+        var page = new PayPage(NewId("cs"), key, at, amount, text, order, backTo) { Email = email };
+        PayPages.Add(page);
+        return page;
+    }
+
+    /// <summary>They fill it in. From a bank account the money comes days later, with <see cref="Collect"/>.</summary>
+    public void Complete(PayPage page, Instant at, string name, bool isBankDebit = false)
+    {
+        page.Status = "complete";
+        page.Intent = NewId("pi");
+        if (!isBankDebit)
+            Collect(page, at, name);
+    }
+
+    public void Collect(PayPage page, Instant at, string name)
+    {
+        page.IsPaid = true;
+        Sell(PretendStripe.Store, at, page.Amount, page.Text, name, page.Email, intent: page.Intent);
+    }
 
     /// <summary>The buyer's bank takes the money back, and Stripe charges for the trouble.</summary>
     public void Dispute(Movement sale, Instant at) => Movements.Add(
@@ -101,7 +133,19 @@ internal sealed class StripeBooks
 
         public string? PayoutId { get; set; }
 
+        /// <summary>A refund the buyer's bank hasn't taken yet.</summary>
+        public bool IsOnItsWay { get; init; }
+
         public long Net => Amount - Fee;
+    }
+
+    /// <summary>Stripe's page where a barrio pays for its order. It is open, complete or expired.</summary>
+    internal sealed record PayPage(string Id, string Key, Instant At, long Amount, string Text, Guid Order, string BackTo)
+    {
+        public string? Email { get; init; }
+        public string Status { get; set; } = "open";
+        public bool IsPaid { get; set; }
+        public string? Intent { get; set; }
     }
 
     internal sealed record Payout(string Id, string Account, Instant At, Instant ArrivesOn, long Amount, bool IsAutomatic)

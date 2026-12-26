@@ -180,21 +180,9 @@ internal static class Bookkeeper
     {
         var name = books.AccountOf(till.Account).Name;
         var moved = till.Movements.Where(m => m.Currency is "eur" && m.At.InZone(World.Zone).Date == day).ToList();
-        var sold = moved.Where(m => m.Type is not ("payout" or "payout_failure" or "stripe_fee" or "reserve_transaction") && m.Category is not "payout_minimum_balance_hold")
-            .Sum(m => m.Amount) / 100m;
-        // Two digits swapped, and nobody has noticed yet.
-        if (till.Account == 44100002 && day == world.Gate.PlusDays(-90) && sold != 0)
-            sold -= 18m;
-        if (sold != 0)
-        {
-            var net = Math.Round(sold / (1 + till.VatPercent / 100m), 2);
-            var text = $"{name}, ventas {day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
-            books.Enter(day, "entry",
-            [
-                Side(till.Account, sold, text), Side(till.Income, -net, text),
-                Side(till.VatPercent == 10 ? LowTaxCollected : TaxCollected, net - sold, text),
-            ]);
-        }
+        // The app books what the Store sells, once an order gets its invoice.
+        if (till.Income is { } income)
+            EnterSales(books, world, day, till, moved, income);
 
         var fees = (moved.Sum(m => m.Fee) - moved.Where(m => m.Type is "stripe_fee").Sum(m => m.Amount)) / 100m;
         if (fees != 0)
@@ -208,6 +196,25 @@ internal static class Bookkeeper
             if (payout.Id is not "po_tickets_65")
                 books.Statement(PretendHolded.Bank, payout.ArrivesOn.InUtc().Date, amount, "STRIPE PAYMENTS EUROPE", isMatched: true);
         }
+    }
+
+    private static void EnterSales(HoldedBooks books, World world, LocalDate day, Till till, IReadOnlyList<StripeBooks.Movement> moved, int income)
+    {
+        var sold = moved.Where(m => m.Type is not ("payout" or "payout_failure" or "stripe_fee" or "reserve_transaction") && m.Category is not "payout_minimum_balance_hold")
+            .Sum(m => m.Amount) / 100m;
+        // Two digits swapped, and nobody has noticed yet.
+        if (till.Account == 44100002 && day == world.Gate.PlusDays(-90) && sold != 0)
+            sold -= 18m;
+        if (sold == 0)
+            return;
+
+        var net = Math.Round(sold / (1 + till.VatPercent / 100m), 2);
+        var text = $"{books.AccountOf(till.Account).Name}, ventas {day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
+        books.Enter(day, "entry",
+        [
+            Side(till.Account, sold, text), Side(income, -net, text),
+            Side(till.VatPercent == 10 ? LowTaxCollected : TaxCollected, net - sold, text),
+        ]);
     }
 
     private static void Bills(HoldedBooks books, World world, LocalDate day)
@@ -257,5 +264,5 @@ internal static class Bookkeeper
     private static Instant At(LocalDate day) => day.At(new LocalTime(17, 0)).InZoneLeniently(World.Zone).ToInstant();
 
     /// <summary>A card account in Holded, and what Stripe says happened on it.</summary>
-    private sealed record Till(int Account, int Income, int VatPercent, IReadOnlyList<StripeBooks.Movement> Movements, IReadOnlyList<StripeBooks.Payout> Payouts);
+    private sealed record Till(int Account, int? Income, int VatPercent, IReadOnlyList<StripeBooks.Movement> Movements, IReadOnlyList<StripeBooks.Payout> Payouts);
 }

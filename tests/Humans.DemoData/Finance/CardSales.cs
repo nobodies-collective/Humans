@@ -7,8 +7,8 @@ using static Humans.DemoData.Host.StripeBooks;
 namespace Humans.DemoData.Finance;
 
 /// <summary>
-/// What the association sells by card outside the app: seats on the bus, ice at the event, and what barrios pay for.
-/// Tickets are the ticket shop's.
+/// What the association sells by card outside the app: seats on the bus, and ice at the event. Tickets are the ticket
+/// shop's, and what barrios pay for goes through the app's own Store; here that money only goes to the bank.
 /// </summary>
 internal static class CardSales
 {
@@ -22,24 +22,8 @@ internal static class CardSales
 
     private static readonly int[] IcePrices = [300, 500, 500, 1000, 1500, 300];
 
-    /// <summary>What a barrio paid, in cents. One of them pays in pounds.</summary>
-    private static readonly (int Day, string Barrio, string What, long Amount, string Currency)[] BarrioPayments =
-    [
-        (-405, "Los Grillos", "water and half a container", 64000, "eur"),
-        (-402, "Kamp Kompost", "power and water", 118500, "eur"),
-        (-399, "The Slow Club", "container, first half", 42000, "gbp"),
-        (-396, "Casa Mandarina", "power, 32 amps", 142000, "eur"),
-        (-394, "Le Petit Désordre", "water", 31000, "eur"),
-        (-389, "La Siesta Eterna", "power, water and a container", 186000, "eur"),
-        (-384, "Nube Nueve", "half a container", 45000, "eur"),
-        (-381, "Kamp Kompost", "ice for the week", 21000, "eur"),
-        (-376, "Barrio Luciérnaga", "power, 16 amps", 78000, "eur"),
-        (-88, "Los Grillos", "deposit", 45000, "eur"),
-        (-86, "La Siesta Eterna", "deposit", 60000, "eur"),
-        (-83, "Kamp Kompost", "deposit", 60000, "eur"),
-        (-78, "Nube Nueve", "deposit", 30000, "eur"),
-        (-72, "Casa Mandarina", "deposit", 60000, "eur"),
-    ];
+    /// <summary>Barrios get their deposits back from what stays at Stripe.</summary>
+    private const long Deposits = 600000;
 
     public static Task CatchUpAsync(World world) => world.Outside<PretendStripe>().WriteAsync(books =>
     {
@@ -48,12 +32,13 @@ internal static class CardSales
             var before = Period.Between(world.Gate, day, PeriodUnits.Days).Days;
             SellSeats(books, world, day, before);
             SellIce(books, world, day);
-            foreach (var paid in BarrioPayments.Where(p => p.Day == before))
-                books.Sell(PretendStripe.Store, At(day, 12), paid.Amount, $"{paid.Barrio}: {paid.What}", paid.Barrio, currency: paid.Currency);
-            if (day.DayOfWeek is IsoDayOfWeek.Thursday && before < -300)
-                books.PayOut(PretendStripe.Store, At(day, 5));
+            // The app only sells in euros, so this one came through a payment link.
+            if (before == -399)
+                books.Sell(PretendStripe.Store, At(day, 12), 42000, "The Slow Club: a donation for more shade", "The Slow Club", currency: "gbp");
+            if (day.DayOfWeek is IsoDayOfWeek.Thursday)
+                books.PayOut(PretendStripe.Store, At(day, 5), before is > -300 and < -200 ? 0 : Deposits);
             if (before == -76)
-                books.PayOut(PretendStripe.Store, At(day, 11), isAutomatic: false);
+                books.PayOut(PretendStripe.Store, At(day, 11), Deposits / 4, isAutomatic: false);
         }
 
         books.DoneUntil = world.Today;

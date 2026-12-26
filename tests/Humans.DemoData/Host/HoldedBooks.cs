@@ -5,7 +5,7 @@ namespace Humans.DemoData.Host;
 
 /// <summary>
 /// The association's bookkeeping, as <see cref="PretendHolded"/> keeps it: a chart of accounts, contacts, supplier
-/// bills, a double-entry journal and the lines of its bank accounts. The app writes some of it; the story's bookkeeper
+/// bills, sales, a double-entry journal and the lines of its bank accounts. The app writes some of it; the story's bookkeeper
 /// writes the rest. An entry that doesn't balance is refused.
 /// </summary>
 internal sealed class HoldedBooks
@@ -17,8 +17,12 @@ internal sealed class HoldedBooks
     /// <summary>Where a bill goes when nobody says where.</summary>
     private const int OtherServices = 62900000;
 
+    /// <summary>Buyers without a name share this one.</summary>
+    private const int Anybody = 43000000;
+
     public int LastId { get; set; }
     public int LastBill { get; set; }
+    public int LastSale { get; set; }
     public int Calls { get; set; }
 
     /// <summary>The bookkeeper has entered everything before this day.</summary>
@@ -27,8 +31,12 @@ internal sealed class HoldedBooks
     public List<Account> Chart { get; init; } = [];
     public List<Contact> Contacts { get; init; } = [];
     public List<Bill> Bills { get; init; } = [];
+    public List<Sale> Sales { get; init; } = [];
     public List<Entry> Journal { get; init; } = [];
     public List<BankLine> BankLines { get; init; } = [];
+
+    /// <summary>What Stripe calls everything that already has its line here.</summary>
+    public HashSet<string> FedByStripe { get; init; } = new(StringComparer.Ordinal);
 
     public Account Open(int number, string name, bool isArchived = false)
     {
@@ -43,9 +51,9 @@ internal sealed class HoldedBooks
         ?? throw new InvalidOperationException($"The books have no account {number}.");
 
     /// <summary>Its creditor account opens with its first bill, as in Holded.</summary>
-    public Contact Meet(string name, bool isMember = false)
+    public Contact Meet(string name, bool isMember = false, bool isClient = false)
     {
-        var contact = new Contact(NewId(), name, isMember);
+        var contact = new Contact(NewId(), name, isMember) { IsClient = isClient };
         Contacts.Add(contact);
         return contact;
     }
@@ -100,6 +108,39 @@ internal sealed class HoldedBooks
         return payment;
     }
 
+    /// <summary>Gives the sale its number and books it. A buyer's account opens with their first one.</summary>
+    public void Approve(Sale sale, Instant at)
+    {
+        if (sale.ApprovedAt is not null)
+            throw new InvalidOperationException($"Sale {sale.Number} is already approved.");
+        sale.ApprovedAt = at;
+        sale.Number = string.Create(CultureInfo.InvariantCulture, $"{(sale.IsReceipt ? "T" : "F")}{sale.Date.Year % 100:00}{++LastSale:0000}");
+        var text = $"Venta {sale.Number}, {sale.Text}";
+        var lines = new List<EntryLine> { new(DebtorOf(sale), sale.Total, 0, text) };
+        lines.AddRange(sale.Rows.Where(r => sale.NetOf(r) != 0).Select(r => new EntryLine(r.Account, 0, sale.NetOf(r), text)));
+        // Each rate of tax has its own account.
+        lines.AddRange(sale.Rows.GroupBy(r => r.VatPercent).Where(g => g.Sum(sale.TaxOf) != 0)
+            .Select(g => new EntryLine(47700000 + g.Key, 0, g.Sum(sale.TaxOf), text)));
+        sale.Entry = Enter(sale.Date, "invoice", lines).Number;
+    }
+
+    /// <summary>The buyer pays.</summary>
+    public void Pay(Sale sale, decimal amount, Treasury into, LocalDate date)
+    {
+        var payment = new BillPayment(NewId(), amount, date, into.Id);
+        sale.Payments.Add(payment);
+        payment.Entry = Move(date, into.Account, DebtorOf(sale), amount, $"Cobro {sale.Number}", "payment").Number;
+    }
+
+    /// <summary>Money from a buyer that belongs to no sale, or below zero back to them.</summary>
+    public string Settle(Contact buyer, decimal amount, Treasury account, LocalDate date, string text)
+    {
+        var debtor = buyer.ClientAccount ??= OpenDebtor(buyer);
+        return (amount > 0
+            ? Move(date, account.Account, debtor, amount, text, "payment")
+            : Move(date, debtor, account.Account, -amount, text, "payment")).Id;
+    }
+
     /// <summary>With everything it wrote in the journal.</summary>
     public void Delete(Bill bill)
     {
@@ -129,6 +170,10 @@ internal sealed class HoldedBooks
         BankLines.Add(line);
         return line;
     }
+
+    /// <summary>A line of an account that knows the second, as the one fed by Stripe does.</summary>
+    public void Feed(Treasury account, Instant at, decimal amount, string text, bool isMatched) => BankLines.Add(
+        new BankLine(NewId(), account.Id, at.InUtc().Date, amount, text) { Status = isMatched ? "reconciled" : "pending", At = at });
 
     /// <summary>What the chart says: an entry nobody confirmed yet isn't in it.</summary>
     public (decimal Debit, decimal Credit) TotalsOf(int account)
@@ -164,7 +209,17 @@ internal sealed class HoldedBooks
         return Open(number, contact.Name).Number;
     }
 
-    private string NewId() => VendorIds.Of("holded", ++LastId);
+    private int DebtorOf(Sale sale)
+    {
+        if (sale.ContactId is { } id)
+            return ContactOf(id).ClientAccount ??= OpenDebtor(ContactOf(id));
+        return Chart.Find(a => a.Number == Anybody)?.Number ?? Open(Anybody, "Clientes varios").Number;
+    }
+
+    private int OpenDebtor(Contact buyer) =>
+        Open(Chart.Where(a => a.Number / 1000000 == 43).Select(a => a.Number).DefaultIfEmpty(Anybody).Max() + 1, buyer.Name).Number;
+
+    public string NewId() => VendorIds.Of("holded", ++LastId);
 
     internal sealed record Account(string Id, int Number, string Name)
     {
@@ -182,7 +237,13 @@ internal sealed class HoldedBooks
         public string? Phone { get; set; }
         public string? Street { get; set; }
         public string? City { get; set; }
+        public string Country { get; set; } = "España";
         public int? Account { get; set; }
+
+        /// <summary>Somebody who buys, with an account in the 430 series.</summary>
+        public bool IsClient { get; init; }
+
+        public int? ClientAccount { get; set; }
     }
 
     /// <summary>One thing on a bill. <paramref name="Net"/> is before tax, and <paramref name="Account"/> where it is booked.</summary>
@@ -217,6 +278,32 @@ internal sealed class HoldedBooks
         private static decimal Percent(decimal net, int percent) => Math.Round(net * percent / 100, 2, MidpointRounding.AwayFromZero);
     }
 
+    /// <summary>One thing that was sold. <paramref name="Price"/> is for one, before tax.</summary>
+    internal sealed record SaleRow(string Text, decimal Units, decimal Price, int VatPercent, int Account);
+
+    /// <summary>An invoice, or a receipt when the buyer gave no details. It has no number until it is approved.</summary>
+    internal sealed record Sale(string Id, bool IsReceipt, string? ContactId, LocalDate Date, string Text, List<SaleRow> Rows)
+    {
+        public string? Notes { get; init; }
+        public List<string> Tags { get; init; } = [];
+        public decimal DiscountPercent { get; init; }
+        public string Number { get; set; } = "";
+        public Instant? ApprovedAt { get; set; }
+        public int? Entry { get; set; }
+        public List<BillPayment> Payments { get; init; } = [];
+
+        public decimal Net => Rows.Sum(NetOf);
+        public decimal Tax => Rows.Sum(TaxOf);
+        public decimal Total => Net + Tax;
+        public decimal Unpaid => Total - Payments.Sum(p => p.Amount);
+
+        public decimal NetOf(SaleRow row) => Cents(row.Units * row.Price * (1 - DiscountPercent / 100));
+
+        public decimal TaxOf(SaleRow row) => Cents(NetOf(row) * row.VatPercent / 100);
+
+        private static decimal Cents(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+    }
+
     internal sealed record EntryLine(int Account, decimal Debit, decimal Credit, string Text);
 
     internal sealed record Entry(int Number, string Id, LocalDate Date, string Type, IReadOnlyList<EntryLine> Lines)
@@ -231,6 +318,9 @@ internal sealed class HoldedBooks
     internal sealed record BankLine(string Id, string TreasuryId, LocalDate Date, decimal Amount, string Text)
     {
         public required string Status { get; set; }
+
+        /// <summary>When exactly, if the account knows.</summary>
+        public Instant? At { get; init; }
 
         /// <summary>The bank sent the line without a date.</summary>
         public bool IsUndated { get; set; }

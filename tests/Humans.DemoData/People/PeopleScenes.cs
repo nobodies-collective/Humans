@@ -56,6 +56,7 @@ internal static class PeopleScenes
             await GiveRoleAsync(world, NamedPeople.CantinaAdmin, "CantinaAdmin");
             await GiveRoleAsync(world, NamedPeople.CantinaAdmin, "RideshareAdmin");
         }),
+        new(-600, "Somebody looks after the store", world => GiveRoleAsync(world, NamedPeople.StoreAdmin, "StoreAdmin")),
         new(-460, "Somebody looks after the programme", world => GiveRoleAsync(world, NamedPeople.EventsAdmin, "EventsAdmin")),
         new(-415, "Somebody takes over tickets", world => GiveRoleAsync(world, NamedPeople.TicketsAdmin, "TicketsAdmin")),
 

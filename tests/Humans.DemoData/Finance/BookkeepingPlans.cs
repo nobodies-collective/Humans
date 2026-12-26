@@ -32,10 +32,18 @@ internal static class BookkeepingPlans
     public const int TicketSales = 72100001;
     public const int BusSales = 75900001;
     public const int IceSales = 75900002;
+    public const int WaterSales = 75900003;
+    public const int ContainerSales = 75900004;
     public const int BarrioSales = 75900005;
+    public const int PowerSales = 75900006;
+    public const int ToiletSales = 75900007;
     public const int BusCosts = 62900130;
     public const int IceCosts = 62900134;
     public const int BarrioCosts = 62900133;
+    public const int PowerUsed = 62990001;
+    public const int ContainersUsed = 62990008;
+    public const int IceUsed = 62990009;
+    public const int WaterUsed = 62990010;
     public const int Advisers = 62300000;
     public const int Rent = 62100000;
     public const int BankFees = 62600000;
@@ -97,21 +105,21 @@ internal static class BookkeepingPlans
         (BusCosts, "Autobuses, coste"),
         (BarrioCosts, "Contenedores, coste"),
         (IceCosts, "Hielo, coste"),
-        (62990001, "Repercusión de energía"),
-        (62990008, "Repercusión de contenedores"),
-        (62990009, "Repercusión de hielo"),
-        (62990010, "Repercusión de agua"),
+        (PowerUsed, "Repercusión de energía"),
+        (ContainersUsed, "Repercusión de contenedores"),
+        (IceUsed, "Repercusión de hielo"),
+        (WaterUsed, "Repercusión de agua"),
         (Wear, "Amortización del inmovilizado material"),
         (Dues, "Cuotas de asociados y afiliados"),
         (TicketSales, "Entradas"),
         (Gifts, "Donaciones"),
         (BusSales, "Autobuses, venta de plazas"),
         (IceSales, "Hielo, ventas"),
-        (75900003, "Agua, ventas"),
-        (75900004, "Contenedores, alquiler"),
+        (WaterSales, "Agua, ventas"),
+        (ContainerSales, "Contenedores, alquiler"),
         (BarrioSales, "Barrios, servicios"),
-        (75900006, "Energía, ventas"),
-        (75900007, "Cabinas, ventas"),
+        (PowerSales, "Energía, ventas"),
+        (ToiletSales, "Cabinas, ventas"),
     ];
 
     /// <summary>From before the association had a site of its own.</summary>
@@ -208,12 +216,12 @@ internal static class BookkeepingPlans
     /// <summary>What the shop that sold tickets before the app did sent over, tax included.</summary>
     public static readonly IReadOnlyList<(int Day, decimal Amount)> OldTicketSales = [(-470, 18400m), (-430, 19600m), (-385, 11300m)];
 
-    /// <summary>What each card balance in Holded is called in the app's mirror of Stripe.</summary>
-    public static readonly IReadOnlyList<(int Account, string Stripe, int Income, int VatPercent)> Tills =
+    /// <summary>What each card balance in Holded is called in the app's mirror of Stripe, and where its sales are booked. The app books the Store's.</summary>
+    public static readonly IReadOnlyList<(int Account, string Stripe, int? Income, int VatPercent)> Tills =
     [
         (44100001, Host.PretendStripe.Tickets, TicketSales, 10),
         (44100002, Host.PretendStripe.Buses, BusSales, 10),
-        (44100003, Host.PretendStripe.Store, BarrioSales, 21),
+        (44100003, Host.PretendStripe.Store, null, 21),
         (44100004, Host.PretendStripe.Ice, IceSales, 10),
     ];
 }

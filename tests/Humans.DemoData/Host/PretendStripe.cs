@@ -1,7 +1,11 @@
 using System.Globalization;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Humans.Stripe.Services;
 using Humans.Tickets.Contracts;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Hosting;
 using NodaTime;
 using static Humans.DemoData.Host.StripeBooks;
@@ -19,8 +23,16 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
     public const string Store = "acct_1DemoStore000000";
     public const string Ice = "acct_1DemoIce00000000";
 
+    /// <summary>The Store's Pay button has a key of its own, which only opens checkouts.</summary>
+    public const string CheckoutKey = "rk_demo_checkout";
+
+    /// <summary>What Stripe signs its messages to the app with.</summary>
+    public const string MessageSecret = "whsec_demo";
+
     private const string SharedKey = "rk_demo_shared";
     private const string IceKey = "rk_demo_ice";
+
+    private const string OrderField = "humans_store_order_id";
 
     private static readonly Duration Week = Duration.FromDays(7);
     private static readonly Duration Year = Duration.FromDays(365);
@@ -41,12 +53,24 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
     public async Task<(IReadOnlyList<Movement> Movements, IReadOnlyList<Payout> Payouts)> StatementAsync(string account) =>
         account is Tickets ? await TicketsAsync() : await ReadAsync(books => OwnBooks(books, account));
 
+    /// <summary>A message to the app about <paramref name="page"/>, and its signature.</summary>
+    public static (string Body, string Signature) Tell(PayPage page, string what)
+    {
+        var body = JsonSerializer.Serialize(new { id = $"evt_{page.Id}_{what}", @object = "event", type = what, data = new { @object = Show(page) } });
+        // The app's library holds the signature against the computer's clock, not the story's.
+        var second = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        var signed = HMACSHA256.HashData(Encoding.UTF8.GetBytes(MessageSecret), Encoding.UTF8.GetBytes($"{second}.{body}"));
+        return (body, $"t={second},v1={Convert.ToHexStringLower(signed)}");
+    }
+
     protected override async Task<HttpResponseMessage?> AnswerAsync(StripeBooks books, VendorCall call)
     {
         var key = call.Request.Headers.Authorization?.Parameter;
+        if (key is CheckoutKey)
+            return await CheckOutAsync(books, call);
         var account = key is IceKey ? Ice : call.Request.Headers.GetValues("Stripe-Context").Single();
         if (account is Ice && IsIceKeyExpired)
-            return Refused(HttpStatusCode.Unauthorized, "Expired API key provided: rk_live_****************ICE1");
+            return Refused(HttpStatusCode.Unauthorized, "Expired API key provided: rk_live_****************ICE1", "api_key_expired");
         if (call.Method is not "GET")
             return null;
 
@@ -66,12 +90,52 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
                 pending = Totals(movements.Where(m => m.AvailableOn > now && m.Type is not "reserve_transaction")),
                 livemode = false,
             }),
+            [_, "refunds"] => Page(call, [.. movements.Where(m => m.Type is "refund" && string.Equals(m.Intent, call["payment_intent"], StringComparison.Ordinal))],
+                m => m.Source!, ShowRefund),
+            [_, "payment_intents", var intent] => Ok(new
+            {
+                id = intent,
+                @object = "payment_intent",
+                latest_charge = movements.Where(m => m.Type is "charge" && string.Equals(m.Intent, intent, StringComparison.Ordinal))
+                    .Select(m => new { id = m.Source, @object = "charge", amount = m.Amount, currency = m.Currency, created = m.At.ToUnixTimeSeconds() }).Single(),
+            }),
             _ => null,
         };
     }
 
+    private async Task<HttpResponseMessage?> CheckOutAsync(StripeBooks books, VendorCall call)
+    {
+        switch (call.Method, call.Path[1..])
+        {
+            case ("GET", ["checkout", "sessions"]):
+                return Page(call, books.PayPages, c => c.Id, Show);
+            case ("POST", ["checkout", "sessions"]):
+                var form = QueryHelpers.ParseQuery(await call.Request.Content!.ReadAsStringAsync());
+                return Ok(Show(books.Open(call.Request.Headers.GetValues("Idempotency-Key").Single(), clock.GetCurrentInstant(),
+                    long.Parse(form["line_items[0][price_data][unit_amount]"].ToString(), CultureInfo.InvariantCulture),
+                    form["line_items[0][price_data][product_data][name]"].ToString(), Guid.Parse(form[$"metadata[{OrderField}]"].ToString()),
+                    form["success_url"].ToString(), form.TryGetValue("customer_email", out var email) ? email.ToString() : null)));
+        }
+
+        if (call.Path is not [_, "checkout", "sessions", var id, .. var rest] || books.PayPages.Find(c => string.Equals(c.Id, id, StringComparison.Ordinal)) is not { } page)
+            return null;
+        switch (call.Method, rest)
+        {
+            case ("GET", []):
+                return Ok(Show(page));
+            case ("POST", ["expire"]) when page.Status is not "open":
+                return Refused(HttpStatusCode.BadRequest, "Only Checkout Sessions with a status in [\"open\"] can be expired.", "resource_missing");
+            case ("POST", ["expire"]):
+                page.Status = "expired";
+                return Ok(Show(page));
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>The story writes some of it a few days late.</summary>
     private static (IReadOnlyList<Movement>, IReadOnlyList<Payout>) OwnBooks(StripeBooks books, string account) => (
-        [.. books.Movements.Where(m => string.Equals(m.Account, account, StringComparison.Ordinal))],
+        [.. books.Movements.Where(m => string.Equals(m.Account, account, StringComparison.Ordinal)).OrderBy(m => m.At)],
         [.. books.Payouts.Where(p => string.Equals(p.Account, account, StringComparison.Ordinal))]);
 
     /// <summary>The shop lists at most a year at a time.</summary>
@@ -152,6 +216,33 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
         },
     };
 
+    private static object ShowRefund(Movement m) => new
+    {
+        id = m.Source,
+        @object = "refund",
+        amount = -m.Amount,
+        currency = m.Currency,
+        created = m.At.ToUnixTimeSeconds(),
+        payment_intent = m.Intent,
+        status = m.IsOnItsWay ? "pending" : "succeeded",
+    };
+
+    /// <summary>There is no payment page: the Pay button brings you straight back to the order.</summary>
+    private static object Show(PayPage c) => new
+    {
+        id = c.Id,
+        @object = "checkout.session",
+        amount_total = c.Amount,
+        currency = "eur",
+        created = c.At.ToUnixTimeSeconds(),
+        customer_email = c.Email,
+        metadata = new Dictionary<string, string>(StringComparer.Ordinal) { [OrderField] = c.Order.ToString() },
+        payment_intent = c.Intent,
+        payment_status = c.IsPaid ? "paid" : "unpaid",
+        status = c.Status,
+        url = c.Status is "open" ? c.BackTo : null,
+    };
+
     private static object Show(Payout p, IReadOnlyList<Movement> movements, Instant now) => new
     {
         id = p.Id,
@@ -185,9 +276,9 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
         return Ok(new { @object = "list", data = page.Take(limit).Select(show), has_more = page.Count > limit, url = call.Request.RequestUri!.AbsolutePath });
     }
 
-    private static HttpResponseMessage Refused(HttpStatusCode status, string message)
+    private static HttpResponseMessage Refused(HttpStatusCode status, string message, string code)
     {
-        var answer = Ok(new { error = new { message, type = "invalid_request_error", code = "api_key_expired" } });
+        var answer = Ok(new { error = new { message, type = "invalid_request_error", code } });
         answer.StatusCode = status;
         return answer;
     }

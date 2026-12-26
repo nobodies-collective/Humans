@@ -1,6 +1,7 @@
 using System.Net;
 using Humans.DemoData.Host;
 using Humans.DemoData.People;
+using Humans.DemoData.Store;
 using Humans.DemoData.Telling;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
@@ -70,6 +71,7 @@ internal static class FinanceScenes
     private static async Task ImportAsync(World world)
     {
         await CardSales.CatchUpAsync(world);
+        await StripeFeed.CatchUpAsync(world);
         await CardSpending.CatchUpAsync(world);
         foreach (var job in new[] { "holded-sync", "pleo-sync", "expense-recon", "stripe-mirror-sync", "finance-creditor-link-check", "finance-daily-difference", "sepa-bank-booking" })
             await world.RunJobAsync(job);

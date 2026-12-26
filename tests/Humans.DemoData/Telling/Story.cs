@@ -17,6 +17,7 @@ using Humans.DemoData.Preapprovals;
 using Humans.DemoData.Programme;
 using Humans.DemoData.Rides;
 using Humans.DemoData.Shifts;
+using Humans.DemoData.Store;
 using Humans.DemoData.Teams;
 using Humans.DemoData.Tickets;
 using Humans.Development.Services;
@@ -47,6 +48,7 @@ internal static class Story
         .. EarlyEntryScenes.All,
         .. FoodScenes.All,
         .. ProgrammeScenes.All,
+        .. StoreScenes.All,
         .. FinanceScenes.All,
         .. GrantScenes.All,
         .. PreapprovalScenes.All,

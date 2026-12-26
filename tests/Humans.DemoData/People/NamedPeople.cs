@@ -26,6 +26,9 @@ internal static class NamedPeople
     /// <summary>Ran the tickets last year, still holds that role, and never signed the new code of conduct.</summary>
     public const string FormerOrganiser = "former-organiser";
 
+    /// <summary>Runs the store where barrios order water, power and containers.</summary>
+    public const string StoreAdmin = "store-admin";
+
     /// <summary>An ordinary volunteer with a few shifts.</summary>
     public const string Volunteer = "volunteer";
 
@@ -82,6 +85,7 @@ internal static class NamedPeople
         new(EventsAdmin, "Second Encore", "Baptiste", "Lemaire", "fr", "Lille", "FR", -470),
         new(CantinaAdmin, "Two Ladles", "Assumpta", "Riera Bonet", "ca", "Vic", "ES", -610),
         new(MapMaker, "Contour Line", "Hannes", "Eggers", "de", "Bremen", "DE", -605),
+        new(StoreAdmin, "Loose Change", "Aoife", "Brannigan", "en", "Galway", "IE", -650),
         new(LeavingToo, "Adiós", "Íñigo", "Etxeberria", "es", "Bilbao", "ES", -233),
     ];
 }

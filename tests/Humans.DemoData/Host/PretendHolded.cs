@@ -10,7 +10,7 @@ namespace Humans.DemoData.Host;
 
 /// <summary>
 /// Stands in for Holded, the association's bookkeeping program, at the address the app calls. The books themselves are
-/// <see cref="HoldedBooks"/>. It knows no sales documents: only the Store makes those.
+/// <see cref="HoldedBooks"/>.
 /// </summary>
 internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : PretendVendor<HoldedBooks>("holded", files)
 {
@@ -21,6 +21,9 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
 
     /// <summary>The payment cards.</summary>
     public static readonly Treasury Cards = new("5f3a1c9e7b2d4a6800c1d2e5", 57200003);
+
+    /// <summary>What the Store has at Stripe. Holded fills its lines from there.</summary>
+    public static readonly Treasury StoreTill = new("5f3a1c9e7b2d4a6800c1d2e6", 44100003);
 
     /// <summary>What it answers when the app wants to make a bill, until the story clears it.</summary>
     public (HttpStatusCode Status, string Message)? BillTrouble { get; set; }
@@ -48,6 +51,10 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
             ("GET", ["purchases"]) => Page(call, books.Bills.Select(b => ShowBill(books, b))),
             ("POST", ["purchases"]) => BillTrouble is { } trouble ? Refuse(trouble.Status, trouble.Message) : Ok(new { id = Draft(books, call.Body!).Id }),
             (_, ["purchases", var id, .. var rest]) => OneBill(books, call, id, rest),
+            ("GET", ["invoices" or "sales-receipts"]) => Page(call, books.Sales.Where(s => s.IsReceipt == IsReceipts(call)).Select(ShowSale)),
+            ("POST", ["invoices" or "sales-receipts"]) => Ok(new { id = Sell(books, call.Body!, IsReceipts(call)).Id }),
+            (_, ["invoices" or "sales-receipts", var id, .. var rest]) => OneSale(books, call, id, rest),
+            ("POST", ["payments"]) => Ok(new { id = Settle(books, call.Body!) }),
             ("GET", ["treasury", "accounts", var id, "bank-movements"]) => ShowBankLines(books, call, id),
             ("POST", ["treasury", "accounts", _, "bank-movements", var id, "reconcile"]) =>
                 IsMatchingDown ? Refuse(HttpStatusCode.ServiceUnavailable, "Service unavailable") : Match(books, id),
@@ -98,8 +105,37 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
                 bill.Files.Add(((MultipartFormDataContent)call.Request.Content!).Single().Headers.ContentDisposition!.FileName!.Trim('"'));
                 return Ok(new { id });
             case ("POST", ["payments"]):
-                var from = Accounts.Single(t => string.Equals(t.Id, Text(call.Body, "treasury_id"), StringComparison.Ordinal));
-                books.Pay(bill, Amount(call.Body, "amount"), from, Day(call.Body, "date"));
+                books.Pay(bill, Amount(call.Body, "amount"), TreasuryOf(call.Body, "treasury_id"), Day(call.Body, "date"));
+                return Ok(new { status = 1 });
+            default:
+                return null;
+        }
+    }
+
+    private HttpResponseMessage? OneSale(HoldedBooks books, VendorCall call, string id, string[] rest)
+    {
+        if (books.Sales.Find(s => string.Equals(s.Id, id, StringComparison.Ordinal)) is not { } sale)
+            return Refuse(HttpStatusCode.NotFound, "Document not found");
+        switch (call.Method, rest)
+        {
+            case ("GET", []):
+                return Ok(ShowSale(sale));
+            case ("GET", ["pdf"]):
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(PaperReceipt.Print("Asociación Elsewhere", sale.Date,
+                        [.. sale.Rows.Select(r => ($"{Plain(r.Units)} x {r.Text}", sale.NetOf(r) + sale.TaxOf(r)))],
+                        $"{(sale.IsReceipt ? "FACTURA SIMPLIFICADA" : "FACTURA")} {sale.Number}")),
+                };
+            case ("POST", ["approve"]) when sale.ApprovedAt is not null:
+                return Refuse(HttpStatusCode.BadRequest, "Document already approved");
+            case ("POST", ["approve"]):
+                books.Approve(sale, clock.GetCurrentInstant());
+                return Ok(new { id });
+            case ("POST", ["send"]):
+                return Ok(new { id });
+            case ("POST", ["payments"]):
+                books.Pay(sale, Amount(call.Body, "amount"), TreasuryOf(call.Body, "treasury_id"), Day(call.Body, "date"));
                 return Ok(new { status = 1 });
             default:
                 return null;
@@ -138,8 +174,8 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
             .Select(l => new
             {
                 id = l.Id,
-                booking_date = l.IsUndated ? "" : $"{LocalDatePattern.Iso.Format(l.Date)}T00:00:00+00:00",
-                value_date = l.IsUndated ? "" : $"{LocalDatePattern.Iso.Format(l.Date)}T00:00:00+00:00",
+                booking_date = l.IsUndated ? "" : Second.Format(l.At ?? l.Date.AtMidnight().InUtc().ToInstant()),
+                value_date = l.IsUndated ? "" : Second.Format(l.Date.AtMidnight().InUtc().ToInstant()),
                 amount = Money(l.Amount),
                 description = l.Text,
                 status = l.Status,
@@ -159,11 +195,18 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
 
     private static Contact Meet(HoldedBooks books, JsonNode body)
     {
-        var contact = books.Meet(Text(body, "name"), string.Equals(Optional(body, "type"), "creditor", StringComparison.Ordinal));
+        var contact = books.Meet(Text(body, "name"), isMember: Optional(body, "type") is "creditor", isClient: Optional(body, "type") is "client");
         contact.TradeName = Optional(body, "trade_name");
         contact.TaxCode = Optional(body, "code");
         contact.Iban = Optional(body, "iban");
         contact.Email = Optional(body, "email");
+        if (body["bill_address"] is { } address)
+        {
+            contact.Street = Optional(address, "address");
+            if (Optional(address, "country_code") is { Length: 2 } country)
+                contact.Country = new RegionInfo(country).NativeName;
+        }
+
         return contact;
     }
 
@@ -175,6 +218,28 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
             : new BillRow(Text(i, "name"), i["price"]!.GetValue<decimal>(),
                 books.Chart.Single(a => string.Equals(a.Id, Text(i, "account"), StringComparison.Ordinal)).Number))],
         Optional(body, "notes"));
+
+    private static Sale Sell(HoldedBooks books, JsonNode body, bool isReceipt)
+    {
+        var sale = new Sale(books.NewId(), isReceipt, Optional(body, "contact_id"), Day(body, "date"), Text(body, "description"),
+            [.. body["items"]!.AsArray().Select(i => new SaleRow(Text(i, "name"), i!["units"]!.GetValue<decimal>(), i["price"]!.GetValue<decimal>(),
+                // Its name for a rate, like s_iva_21.
+                int.Parse(i["taxes"]!.AsArray().Single()!.GetValue<string>()["s_iva_".Length..], CultureInfo.InvariantCulture),
+                books.Chart.Single(a => string.Equals(a.Id, Text(i, "account"), StringComparison.Ordinal)).Number))])
+        {
+            Notes = Optional(body, "notes"),
+            Tags = [.. body["tags"]!.AsArray().Select(t => t!.GetValue<string>())],
+            DiscountPercent = body["discount"]?.GetValue<decimal>() ?? 0,
+        };
+        books.Sales.Add(sale);
+        return sale;
+    }
+
+    private static string Settle(HoldedBooks books, JsonNode body) => books.Settle(books.ContactOf(Text(body, "contact_id")),
+        Text(body, "type") is "collection" ? Amount(body, "amount") : -Amount(body, "amount"),
+        TreasuryOf(body, "bank_account_id"), Day(body, "date"), Text(body, "description"));
+
+    private static bool IsReceipts(VendorCall call) => call.Path[2] is "sales-receipts";
 
     private static object ShowAccount(HoldedBooks books, Account account)
     {
@@ -203,12 +268,15 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         email = contact.Email,
         phone = contact.Phone,
         mobile = (string?)null,
-        type = contact.IsMember ? "creditor" : "supplier",
-        supplier_record = contact.Account is { } number ? new { num = number, name = books.AccountOf(number).Name } : (object)Array.Empty<string>(),
-        client_record = Array.Empty<string>(),
+        type = contact.IsClient ? "client" : contact.IsMember ? "creditor" : "supplier",
+        supplier_record = ShowRecord(books, contact.Account),
+        client_record = ShowRecord(books, contact.ClientAccount),
         extra_emails = Array.Empty<string>(),
-        bill_address = new { address = contact.Street, city = contact.City, country = contact.Street is null ? null : "España" },
+        bill_address = new { address = contact.Street, city = contact.City, country = contact.Street is null ? null : contact.Country },
     };
+
+    private static object ShowRecord(HoldedBooks books, int? account) =>
+        account is { } number ? new { num = number, name = books.AccountOf(number).Name } : Array.Empty<string>();
 
     private static object ShowBill(HoldedBooks books, Bill bill, bool isWhole = false) => new
     {
@@ -229,12 +297,37 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         approved_at = bill.ApprovedAt is { } at ? InstantPattern.General.Format(at) : null,
         // Its list of bills leaves these two out.
         notes = isWhole ? bill.Notes : null,
-        payments_detail = isWhole
-            ? bill.Payments.Select(p => new { id = p.Id, amount = Money(p.Amount), date = LocalDatePattern.Iso.Format(p.Date), bank_id = p.TreasuryId })
-            : null,
+        payments_detail = isWhole ? bill.Payments.Select(ShowPayment) : null,
     };
 
-    private static readonly IReadOnlyList<Treasury> Accounts = [Bank, Savings, Cards];
+    private static object ShowSale(Sale sale) => new
+    {
+        id = sale.Id,
+        document_number = sale.Number,
+        contact_id = sale.ContactId,
+        description = sale.Text,
+        date = LocalDatePattern.Iso.Format(sale.Date),
+        subtotal = Money(sale.Net),
+        tax = Money(sale.Tax),
+        total = Money(sale.Total),
+        payments_pending = Money(sale.Unpaid),
+        draft = sale.ApprovedAt is null,
+        currency = "eur",
+        notes = sale.Notes,
+        tags = sale.Tags,
+        lines = sale.Rows.Select(r => new { name = r.Text, units = Plain(r.Units), price = Money(r.Price), tax = Plain(r.VatPercent) }),
+        payments_detail = sale.Payments.Select(ShowPayment),
+    };
+
+    private static object ShowPayment(BillPayment p) =>
+        new { id = p.Id, amount = Money(p.Amount), date = LocalDatePattern.Iso.Format(p.Date), bank_id = p.TreasuryId };
+
+    private static readonly InstantPattern Second = InstantPattern.CreateWithInvariantCulture("uuuu-MM-dd'T'HH:mm:ss'+00:00'");
+
+    private static readonly IReadOnlyList<Treasury> Accounts = [Bank, Savings, Cards, StoreTill];
+
+    private static Treasury TreasuryOf(JsonNode? node, string field) =>
+        Accounts.Single(t => string.Equals(t.Id, Text(node, field), StringComparison.Ordinal));
 
     private static HttpResponseMessage Page(VendorCall call, IEnumerable<object> all)
     {
@@ -253,6 +346,8 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         (LocalDatePattern.Iso.Parse(call["start_date"]!).Value, LocalDatePattern.Iso.Parse(call["end_date"]!).Value);
 
     private static string Money(decimal amount) => amount.ToString("F2", CultureInfo.InvariantCulture);
+
+    private static string Plain(decimal number) => number.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static string? Optional(JsonNode? node, string field) => node![field]?.GetValue<string>();
 

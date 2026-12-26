@@ -129,6 +129,10 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
         services.AddSingleton<global::Stripe.IHttpClient>(sp =>
             new global::Stripe.SystemNetHttpClient(new HttpClient(sp.GetRequiredService<PretendStripe>().NewLine())));
         services.PostConfigure<StripeMirrorOptions>(options => options.Accounts = [.. PretendStripe.Accounts]);
+        services.PostConfigure<StripeSettings>(options =>
+            (options.StoreKey, options.StoreWebhookSecret) = (PretendStripe.CheckoutKey, PretendStripe.MessageSecret));
+        // It tries the keys on the real Stripe.
+        services.Remove(services.Single(s => s.ImplementationType == typeof(StripeStartupSmokeService)));
 
         services.AddSingleton<IPretendVendor>(sp => sp.GetRequiredService<PretendHolded>());
         services.AddSingleton<IPretendVendor>(sp => sp.GetRequiredService<PretendPleo>());
