@@ -17,6 +17,7 @@ function page(hash = '') {
             id: 'grant-1', classList: classes('modal', 'record-dialog'),
             querySelector: selector => selector === '.show [data-record-dialog-back]' ? { click: () => p.backs++ } : null,
         },
+        'grant-2': { id: 'grant-2', classList: classes('modal', 'record-dialog') },
         'another-modal': { id: 'another-modal', classList: classes('modal') },
     };
     p.dialog = elements['grant-1'];
@@ -63,6 +64,28 @@ test("leaving a dialog's address closes it", () => {
     p.location.hash = '';
     p.on.hashchange();
     assert.deepEqual(p.hidden, [p.dialog]);
+
+    p.on['hidden.bs.modal']({ target: p.dialog });
+    assert.equal(p.linkFocused, 1);
+});
+
+test('an address left while its dialog was opening is followed once it is open', () => {
+    const p = page('#grant-1');
+    p.location.hash = '';
+    p.on.hashchange();
+    assert.deepEqual(p.hidden, []);
+
+    p.on['shown.bs.modal']({ target: p.modal });
+    assert.deepEqual(p.hidden, []);
+    p.on['shown.bs.modal']({ target: p.dialog });
+    assert.deepEqual(p.hidden, [p.dialog]);
+});
+
+test('closing for another dialog leaves that one its address and the focus', () => {
+    const p = page('#grant-1');
+    p.location.hash = '#grant-2';
+    p.on['hidden.bs.modal']({ target: p.dialog });
+    assert.deepEqual([p.location.hash, p.linkFocused], ['#grant-2', 0]);
 });
 
 test('closing a dialog frees its address, returns to its first form and hands back the focus', () => {
@@ -76,15 +99,17 @@ test('closing a dialog frees its address, returns to its first form and hands ba
 });
 
 test('an open dialog puts the cursor in its first field only when that is empty', () => {
-    const p = page();
+    const p = page('#grant-1');
     let focused = 0;
-    const shown = field => p.on['shown.bs.modal']({ target: {
-        querySelector: selector => selector === '.record-dialog-step.show' ? { querySelector: () => field } : null,
-    } });
+    const shown = field => {
+        p.dialog.querySelector = selector => selector === '.record-dialog-step.show' ? { querySelector: () => field } : null;
+        p.on['shown.bs.modal']({ target: p.dialog });
+    };
 
     shown({ value: '150.00', focus: () => focused++ });
     shown(null);
-    p.on['shown.bs.modal']({ target: { querySelector: () => null } });
+    p.dialog.querySelector = () => null;
+    p.on['shown.bs.modal']({ target: p.dialog });
     assert.equal(focused, 0);
     shown({ value: '', focus: () => focused++ });
     assert.equal(focused, 1);

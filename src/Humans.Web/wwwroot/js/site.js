@@ -848,14 +848,18 @@ document.addEventListener('click', function (e) {
     });
 })();
 
-// <record-dialog>: its address (#its-id) opens it, so a row's data-href and any link to it do too. Leaving that
-// address (the browser's Back) closes it.
+// <record-dialog>: its address (#its-id), and nothing else, opens it, so a row's data-href and any link to it do too.
+// Leaving that address (the browser's Back) closes it.
 (function () {
+    function addressed() {
+        var dialog = document.getElementById(location.hash.slice(1));
+        return dialog && dialog.classList.contains('record-dialog') ? dialog : null;
+    }
     function followAddress() {
         var open = document.querySelector('.record-dialog.show');
-        if (open && '#' + open.id !== location.hash) bootstrap.Modal.getInstance(open).hide();
-        var dialog = document.getElementById(location.hash.slice(1));
-        if (dialog && dialog.classList.contains('record-dialog')) bootstrap.Modal.getOrCreateInstance(dialog).show();
+        var wanted = addressed();
+        if (open && open !== wanted) bootstrap.Modal.getInstance(open).hide();
+        if (wanted) bootstrap.Modal.getOrCreateInstance(wanted).show();
     }
     window.addEventListener('hashchange', followAddress);
     followAddress();
@@ -863,7 +867,11 @@ document.addEventListener('click', function (e) {
     // An empty first field gets the cursor.
     var fields = 'textarea, select, input:not([type=hidden])';
     document.addEventListener('shown.bs.modal', function (event) {
-        var field = event.target.querySelector('.record-dialog-step.show')?.querySelector(fields);
+        var dialog = event.target;
+        if (!dialog.classList.contains('record-dialog')) return;
+        // Bootstrap ignores hide() while a modal is opening, so an address left in that moment is followed now.
+        if (dialog !== addressed()) return bootstrap.Modal.getInstance(dialog).hide();
+        var field = dialog.querySelector('.record-dialog-step.show')?.querySelector(fields);
         if (field && !field.value) field.focus();
     });
 
@@ -882,9 +890,8 @@ document.addEventListener('click', function (e) {
         var dialog = event.target;
         if (!dialog.classList.contains('record-dialog')) return;
         dialog.querySelector('.show [data-record-dialog-back]')?.click();
-        if (location.hash !== '#' + dialog.id) return;
-        history.replaceState(null, '', location.pathname + location.search);
-        document.querySelector('a[href="#' + dialog.id + '"]')?.focus();
+        if (dialog === addressed()) history.replaceState(null, '', location.pathname + location.search);
+        if (!addressed()) document.querySelector('a[href="#' + dialog.id + '"]')?.focus();
     });
 
     // The button that switches forms is hidden with the old one, and Escape needs the focus inside.
