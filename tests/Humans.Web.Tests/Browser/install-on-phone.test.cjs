@@ -35,6 +35,7 @@ function pasteForm(standalone) {
         classList: { toggle: (name, on) => { if (on) classes.add(name); else classes.delete(name); } },
         setAttribute(name, value) { attributes[name] = value; },
         focus() {},
+        addEventListener(_, listener) { page.type = () => listener({}); },
     };
     const page = { input, attributes, classes, opened: [] };
     page.form = {
@@ -72,5 +73,7 @@ test('anything else pasted is refused at the field', () => {
         assert.deepEqual(page.opened, [], wrong);
         assert.ok(page.classes.has('is-invalid'), wrong);
         assert.match(page.attributes['aria-describedby'], /pasted-link-error/);
+        page.type();
+        assert.equal(page.classes.has('is-invalid'), false, 'typing again clears the error');
     }
 });

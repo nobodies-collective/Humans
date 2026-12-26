@@ -904,9 +904,9 @@
   <data name="SignInLinkSent_Expiry" xml:space="preserve">
     <value>Je link verloopt om {0}.</value>
   </data>
-  <data name="SignInLinkSent_Paste_Label" xml:space="preserve"><value>Inloglink</value></data>
-  <data name="SignInLinkSent_Paste_Help" xml:space="preserve"><value>De link in je e-mail opent in je browser, niet in deze app. Houd de link in de e-mail ingedrukt, kopieer hem en plak hem hier.</value></data>
-  <data name="SignInLinkSent_Paste_Error" xml:space="preserve"><value>Dit is niet de link uit je e-mail. Kopieer de volledige link en plak hem opnieuw.</value></data>
+  <data name="SignInLinkPaste_Label" xml:space="preserve"><value>Inloglink</value></data>
+  <data name="SignInLinkPaste_Help" xml:space="preserve"><value>Tik niet op de link in je e-mail: die opent in je browser, niet in deze app. Houd hem ingedrukt, kopieer hem en plak hem hier.</value></data>
+  <data name="SignInLinkPaste_Error" xml:space="preserve"><value>Dit is niet de link uit je e-mail. Kopieer de volledige link en plak hem opnieuw.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve">
     <value>Inloggen</value>
   </data>

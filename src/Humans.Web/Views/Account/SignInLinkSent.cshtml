@@ -9,19 +9,8 @@
     {
         <p class="text-muted small">@Localizer["SignInLinkSent_Expiry", expiryTime]</p>
     }
-    @* Shown by paste-sign-in-link.js, in the installed iPhone app only. *@
-    <form id="paste-sign-in-link" class="mx-auto mt-4 text-start mw-540" novalidate hidden>
-        <label class="form-label" for="pasted-link">@Localizer["SignInLinkSent_Paste_Label"]</label>
-        <div id="pasted-link-help" class="form-text mt-0 mb-2">@Localizer["SignInLinkSent_Paste_Help"]</div>
-        <input type="url" id="pasted-link" class="form-control" placeholder="https://…" autocomplete="off" aria-describedby="pasted-link-help" />
-        <div id="pasted-link-error" class="invalid-feedback">@Localizer["SignInLinkSent_Paste_Error"]</div>
-        <button type="submit" class="btn btn-primary w-100 mt-3">@Localizer["SignInLinkConfirm_SignIn"]</button>
-    </form>
+    <partial name="_PasteSignInLink" />
     <a asp-action="Login" class="btn btn-outline-secondary mt-3">
         <i class="fa-solid fa-arrow-left me-1"></i> @Localizer["SignInLinkSent_BackToLogin"]
     </a>
 </page-hero>
-
-@section Scripts {
-    <script src="~/js/paste-sign-in-link.js" asp-append-version="true"></script>
-}

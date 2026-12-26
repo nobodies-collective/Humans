@@ -904,9 +904,9 @@
   <data name="SignInLinkSent_Expiry" xml:space="preserve">
     <value>Votre lien expire à {0}.</value>
   </data>
-  <data name="SignInLinkSent_Paste_Label" xml:space="preserve"><value>Lien de connexion</value></data>
-  <data name="SignInLinkSent_Paste_Help" xml:space="preserve"><value>Le lien de votre e-mail s'ouvre dans le navigateur, pas dans cette application. Maintenez le doigt sur le lien dans l'e-mail, copiez-le et collez-le ici.</value></data>
-  <data name="SignInLinkSent_Paste_Error" xml:space="preserve"><value>Ce n'est pas le lien de votre e-mail. Copiez le lien complet et collez-le à nouveau.</value></data>
+  <data name="SignInLinkPaste_Label" xml:space="preserve"><value>Lien de connexion</value></data>
+  <data name="SignInLinkPaste_Help" xml:space="preserve"><value>Ne touchez pas le lien de votre e-mail : il s'ouvrirait dans le navigateur, pas dans cette application. Maintenez le doigt dessus, copiez-le et collez-le ici.</value></data>
+  <data name="SignInLinkPaste_Error" xml:space="preserve"><value>Ce n'est pas le lien de votre e-mail. Copiez le lien complet et collez-le à nouveau.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve">
     <value>Se connecter</value>
   </data>
