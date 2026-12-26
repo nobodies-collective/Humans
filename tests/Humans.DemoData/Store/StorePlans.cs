@@ -113,7 +113,7 @@ internal static class StorePlans
         },
         new(Water, "Water cube, 1,000 litres", "Drinking water in a cube with a tap. A person uses about ten litres a day.", 26m, 10, 90m, -21)
         {
-            LastYear = (24m, 75m), Books = (BookkeepingPlans.WaterSales, BookkeepingPlans.Water, BookkeepingPlans.WaterUsed),
+            LastYear = (24m, 75m), Books = (BookkeepingPlans.WaterSales, BookkeepingPlans.WaterCosts, BookkeepingPlans.WaterUsed),
         },
         new(Power, "Power, 16 amps", "Enough for lights, a fridge and a small sound system. Not for a kettle and an oven at the same time.", 90m, 21, null, -45)
         {

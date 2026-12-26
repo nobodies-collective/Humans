@@ -40,7 +40,7 @@ internal static class FoodScenes
 
     private static readonly IReadOnlyList<Character> Asked = [.. PeopleScenes.Everybody.Where(p =>
         p.Standing is Standing.Active && p.Joined < -76 && p.Number % 6 > 0
-        && p.Role is not (NamedPeople.Suspended or NamedPeople.Rejected or NamedPeople.SecondAccount or NamedPeople.Leaving or NamedPeople.LeavingToo))];
+        && p.Role is not (NamedPeople.Suspended or NamedPeople.Rejected or NamedPeople.SecondAccount or NamedPeople.Leaving or NamedPeople.LeavingToo or NamedPeople.Gone))];
 
     public static readonly IReadOnlyList<Scene> All =
     [

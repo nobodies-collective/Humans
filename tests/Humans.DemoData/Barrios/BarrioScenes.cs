@@ -276,7 +276,7 @@ internal static class BarrioScenes
             .Concat(Let.Select(barrio => (Role: barrio.IsHandedOver ? barrio.Second! : barrio.Lead, barrio.Key)))
             .ToDictionary(home => home.Role, home => home.Key, StringComparer.Ordinal);
         foreach (var person in PeopleScenes.Everybody.Where(p => p.Standing is Standing.Active && p.Joined < -74 && p.Number % 5 > 0
-            && p.Role is not (NamedPeople.Suspended or NamedPeople.Rejected or NamedPeople.SecondAccount or NamedPeople.Leaving or NamedPeople.LeavingToo)))
+            && p.Role is not (NamedPeople.Suspended or NamedPeople.Rejected or NamedPeople.SecondAccount or NamedPeople.Leaving or NamedPeople.LeavingToo or NamedPeople.Gone)))
         {
             await world.AsAsync(world.Cast[person.Role], async services =>
             {

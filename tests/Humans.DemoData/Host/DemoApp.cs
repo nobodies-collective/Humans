@@ -4,6 +4,7 @@ using Humans.Agent.Services.Preload;
 using Humans.Backdoor.OAuth;
 using Humans.Base.Interfaces;
 using Humans.Consent.Services;
+using Humans.Cron.Services;
 using Humans.Email.Services;
 using Humans.Holded.Services;
 using Humans.LLMs.Services.Anthropic;
@@ -60,9 +61,9 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
         builder.UseSetting("Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore", "Error");
         if (clock is not null)
         {
-            // Refused mail and a newsletter service that doesn't answer are part of the story.
-            builder.UseSetting($"Serilog:MinimumLevel:Override:{typeof(EmailOutboxProcessor).FullName}", "Fatal");
-            builder.UseSetting("Serilog:MinimumLevel:Override:Humans.MailerLite.Services", "Fatal");
+            // Refused mail, a newsletter service that doesn't answer and a key that ran out are part of the story.
+            foreach (var name in new[] { typeof(EmailOutboxProcessor).FullName, typeof(CronRunner).FullName, typeof(StripeMirrorService).FullName, "Humans.MailerLite.Services" })
+                builder.UseSetting($"Serilog:MinimumLevel:Override:{name}", "Fatal");
         }
 
         builder.UseStaticWebAssets();
