@@ -8,6 +8,7 @@
   src/Humans.Base/Authorization/RoleChecks.cs
   src/Sections/Humans.Camps.Contracts/CampsRoles.cs
   src/Sections/Humans.Containers/Authorization/ContainerAuthorizationHandler.cs
+  src/Sections/Humans.Containers/Services/ContainersCaller.cs
 -->
 <!-- freshness:flag-on-change
   Map view, polygon edit/save/restore flow, placement-phase toggle, overlay uploads, GeoJSON export, and City Planning team admin access. Review when map views, controllers, or entities change.
