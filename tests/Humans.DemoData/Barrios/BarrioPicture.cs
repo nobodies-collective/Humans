@@ -35,7 +35,7 @@ internal static class BarrioPicture
         if (isNight)
         {
             for (var star = 0; star < 90; star++)
-                drawing.Ellipse((star * 397 + number * 71) % Width, star * 211 % 330, 1.6, 1.6, 0, 360);
+                drawing.Ellipse(Scatter(star * 2 + number, Width), Scatter(star * 2 + number + 1000, 330), 1 + star % 3 * 0.5, 1 + star % 3 * 0.5, 0, 360);
         }
 
         drawing.FillColor(new MagickColor(sky.Hills))
@@ -45,7 +45,10 @@ internal static class BarrioPicture
 
         for (var i = 0; i < 5; i++)
             Tent(drawing, 130 + i * 235 + (number * 37 + i * 53) % 70, Ground + 22 + (number + i) % 3 * 12, 62 + (number * 3 + i * 17) % 34, Cloth(number + i * 4));
-        Shade(drawing, 420 + number * 67 % 330, Ground + 130, Cloth(number * 2 + 1), Cloth(number * 2 + 6));
+        if (number % 3 == 1)
+            Dome(drawing, 420 + number * 67 % 330, Ground + 140, Cloth(number * 2 + 1));
+        else
+            Shade(drawing, 420 + number * 67 % 330, Ground + 130, Cloth(number * 2 + 1), Cloth(number * 2 + 6));
         Lights(drawing, number);
 
         drawing.Draw(image);
@@ -78,6 +81,30 @@ internal static class BarrioPicture
             drawing.FillColor(new MagickColor(Cloths[(i * 2 + stripes) % Cloths.Length])).Ellipse(x - 210 + i * 84, y + 18, 34, 13, 0, 360);
     }
 
+    /// <summary>A frame of triangles, a third of them covered with cloth.</summary>
+    private static void Dome(IDrawables<byte> drawing, double x, double y, string cloth)
+    {
+        const int sides = 8;
+        PointD At(int ring, double step)
+        {
+            var (angle, up) = (Math.PI * step / sides, ring * Math.PI / 8);
+            return new(x - Math.Cos(angle) * 230 * Math.Cos(up), y - Math.Sin(up) * 215 - Math.Sin(angle) * 26 * Math.Cos(up));
+        }
+
+        drawing.FillColor(new MagickColor("#2a223055")).Ellipse(x, y, 236, 215, 180, 360)
+            .StrokeColor(new MagickColor("#f4efe6")).StrokeWidth(4);
+        for (var ring = 0; ring < 4; ring++)
+        {
+            for (var step = 0; step < sides; step++)
+            {
+                drawing.FillColor((step + ring) % 3 == 0 ? new MagickColor(cloth) : MagickColors.Transparent)
+                    .Polygon(At(ring, step), At(ring, step + 1), At(ring + 1, step + 0.5));
+            }
+        }
+
+        drawing.StrokeColor(MagickColors.Transparent).StrokeWidth(0);
+    }
+
     private static void Lights(IDrawables<byte> drawing, int number)
     {
         for (var i = 0; i <= 24; i++)
@@ -86,6 +113,13 @@ internal static class BarrioPicture
             var y = 330 + Math.Abs(Math.Sin(x / 200 * Math.PI)) * 46 + number % 4 * 6;
             drawing.FillColor(new MagickColor(i % 3 == 0 ? "#ffef9f" : i % 3 == 1 ? "#ffd166" : "#fff8e7")).Ellipse(x, y, 7, 7, 0, 360);
         }
+    }
+
+    /// <summary>Always the same for one number, and without a pattern anybody sees.</summary>
+    private static double Scatter(int number, int below)
+    {
+        var x = Math.Sin(number * 12.9898) * 43758.5453;
+        return (x - Math.Floor(x)) * below;
     }
 
     private static string Cloth(int number) => Cloths[number % Cloths.Length];

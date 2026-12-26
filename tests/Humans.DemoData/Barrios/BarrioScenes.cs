@@ -30,7 +30,7 @@ internal static class BarrioScenes
     [
         new(-600, "Barrios learn which jobs they need to fill", WriteJobsAsync),
         new(LastYearOpened, "Last year's barrio registration opens", world => OpenAsync(world, EventScenes.LastYear,
-            "Tell us how big you are and how loud you are. Placement starts in April, after that names stay as they are.")),
+            "Tell us how big you are and how loud you are. Three months before the gate the map opens, and from then on names stay as they are.")),
         .. ThereLastYear.Select((barrio, i) => new Scene(LastYearOpened + 6 + i * 4, "Barrios sign up for last year", world => RegisterAsync(world, barrio, EventScenes.LastYear))),
         .. ThereLastYear.Select((barrio, i) => new Scene(LastYearOpened + 8 + i * 4, "Barrios are let in", world => ApproveAsync(world, barrio, EventScenes.LastYear))),
         .. ThereLastYear.SelectMany(barrio => Joining(barrio, EventScenes.LastYear, from: LastYearOpened + 75, until: -375)),
@@ -41,7 +41,7 @@ internal static class BarrioScenes
         new(ThisYearOpened, "This year's barrio registration opens", async world =>
         {
             await OpenAsync(world, EventScenes.ThisYear,
-                "**Coming back?** Open your barrio and press *Return*. **New?** Fill in the form; the barrio team reads it within a week.\n\nThe map opens in May. Send questions to barrios@example.org.");
+                "**Coming back?** Open your barrio and press *Return*. **New?** Fill in the form; the barrio team reads it within a week.\n\nThe map opens twelve weeks before the gate. Send questions to barrios@example.org.");
             await AsBarrioTeamAsync(world, services => services.GetRequiredService<ICampManagement>().CloseSeasonAsync(world.Cast.Id(EventScenes.LastYear)));
         }),
         .. ThisYear.Where(b => b.WasThere).Select(barrio => new Scene(barrio.Joins, "Barrios come back", world => ReturnAsync(world, barrio))),
@@ -150,7 +150,7 @@ internal static class BarrioScenes
         await AsLeadAsync(world, barrio, async (camps, _) =>
         {
             var made = await camps.CreateCampAsync(name, barrio.Email, PhoneOf(barrio), webOrSocialUrl: null,
-                [.. barrio.Links.Select(url => new CampLink { Url = url })], barrio.IsSwiss, barrio.WasThere ? Math.Max(barrio.Times - 1, 0) : 0,
+                [.. barrio.Links.Select(url => new CampLink { Url = url })], barrio.IsSwiss, barrio.Times,
                 DataOf(barrio, isLastYear: atEvent is EventScenes.LastYear), [.. barrio.OlderNames], world.Cast.Id(atEvent));
             World.Require(made.ErrorKey is null, $"{name} could not sign up: {made.ErrorKey}");
 

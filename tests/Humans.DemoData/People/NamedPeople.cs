@@ -20,6 +20,9 @@ internal static class NamedPeople
     /// <summary>Feeds everybody, and also knows who drives where.</summary>
     public const string CantinaAdmin = "cantina-admin";
 
+    /// <summary>Runs City Planning, so also the containers.</summary>
+    public const string MapMaker = "map-maker";
+
     /// <summary>Ran the tickets last year, still holds that role, and never signed the new code of conduct.</summary>
     public const string FormerOrganiser = "former-organiser";
 
@@ -78,7 +81,7 @@ internal static class NamedPeople
         new(CampsAdmin, "Compass Rose", "Marlies", "Brouwer", "nl", "Haarlem", "NL", -742),
         new(EventsAdmin, "Second Encore", "Baptiste", "Lemaire", "fr", "Lille", "FR", -470),
         new(CantinaAdmin, "Two Ladles", "Assumpta", "Riera Bonet", "ca", "Vic", "ES", -610),
-        new("map-maker", "Contour Line", "Hannes", "Eggers", "de", "Bremen", "DE", -605),
+        new(MapMaker, "Contour Line", "Hannes", "Eggers", "de", "Bremen", "DE", -605),
         new(LeavingToo, "Adiós", "Íñigo", "Etxeberria", "es", "Bilbao", "ES", -233),
     ];
 }
