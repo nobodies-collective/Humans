@@ -19,8 +19,8 @@ Repository: `ICityPlanningRepository`.
 | CampPolygonHistories | R/W |
 
 Cross-section calls via `ICampService`, `ITeamService`,
-`IUserService`, `ISettingsService` (active event), `IContainerService` (container export reads), plus the `IAuditLogService` crosscut for settings
-writes. `GetLeadCampsAsync` composes the shared event-scoped leadership lookup from Camps’ read models for this section’s pages, exports and camp placement component. Uses `CityPlanningOptions`. No `IMemoryCache`.
+`IUserService`, `ISettingsService` (active event), plus the `IAuditLogService` crosscut for settings
+writes. City Planning's controllers call `IContainerService` for inventory, placement and exports. `GetLeadCampsAsync` composes the shared event-scoped leadership lookup from Camps’ read models for this section’s pages, exports and camp placement component. Uses `CityPlanningOptions`. No `IMemoryCache`.
 
 ---
 

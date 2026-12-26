@@ -121,13 +121,6 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         }
     }
 
-    public enum ContainerPlacementWrite
-    {
-        SavePlacement,
-        UpdatePlacementNotes,
-        ClearPlacement,
-    }
-
     [HumansFact]
     public async Task InvalidContainerPlacement_ReturnsTheOwnersLocalizedError()
     {

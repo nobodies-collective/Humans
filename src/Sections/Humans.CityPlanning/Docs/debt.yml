@@ -2,12 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 14
-inbox:
-  - added: 2026-12-24
-    id: CITY-12
-    what: "src/Sections/Humans.CityPlanning/Docs: container claims have drifted from the code. health.md lists the container routes with a year where they now take an event id, and puts the placement check in the API controller when Containers' service (ContainersCaller) makes it; data-access.md names IContainerService as something the service calls when only the controllers do; the freshness triggers in CityPlanning.md and docs/guide/CityPlanning.md watch ContainerAuthorizationHandler.cs, not ContainersCaller.cs, where the rule lives; the overview help says containers belong only to barrios, but departments own them too. Found by the Containers section-doctor run."
-    review: light
-  - added: 2026-12-24
-    id: CITY-13
-    what: "tests/Humans.CityPlanning.Tests/CityPlanningApiControllerTests.cs: the ContainerPlacementWrite enum is used by nothing; delete it. Found by the Containers section-doctor run."
-    review: light
+inbox: []
