@@ -59,7 +59,7 @@ internal class MoneyWebApplicationFactory(string connectionString) : HumansWebAp
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
 
-            services.AddSingleton<global::Stripe.IHttpClient>(
+            services.AddSingleton<IHttpClient>(
                 new SystemNetHttpClient(new HttpClient(Stripe), maxNetworkRetries: 0));
             services.RemoveAll<IStripeService>();
             services.AddScoped<IStripeService, StripeService>();

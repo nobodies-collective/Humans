@@ -26,7 +26,7 @@ internal static class TeamScenes
         .. TeamPlans.All.Select((team, i) => new Scene(Founded + i * 3, "Teams are founded", world => FoundAsync(world, team))),
         .. TeamPlans.All.Select(team => new Scene(LeadDay(team), "Teams get coordinators", world => SeatLeadsAsync(world, team)) { Time = new LocalTime(18, 0) }),
         .. TeamPlans.All.SelectMany(Joining),
-        .. TeamPlans.All.Where(team => team.Jobs.Length > 0)
+        .. TeamPlans.All.Where(team => team.Jobs.Count > 0)
             .Select(team => new Scene(-120, "Coordinators describe the jobs they need", world => AddJobsAsync(world, team))),
 
         .. WaitingForIce().Select((person, i) => new Scene(-73 + i, "Three people ask to help with the ice", world => JoinAsync(world, TeamPlans.Ice, person,
@@ -116,7 +116,7 @@ internal static class TeamScenes
         var roles = services.GetRequiredService<IRoleManagementService>();
         var owner = TeamOwner.Of(world.Cast.Id(team.Key));
         var holders = new Queue<Character>(Members(team).Where(p => p.Joined < -125).Skip(2));
-        for (var i = 0; i < team.Jobs.Length; i++)
+        for (var i = 0; i < team.Jobs.Count; i++)
         {
             var job = team.Jobs[i];
             var role = Done(await roles.CreateAsync(owner, new RoleInput(job.Name, CustomSlug: null, job.About, job.Seats,

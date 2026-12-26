@@ -20,13 +20,13 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     {
         var adult = await PaidAdultAsync();
 
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Double charged", 22500, Guid.NewGuid())).Refusal.Should().BeNull();
+        (await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Double charged", 22500, Guid.NewGuid())).Refusal.Should().BeNull();
 
         adult.State.Should().Be(TicketCheckoutTicketState.Void);
-        await _platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.AmountMinor == 22500), Arg.Any<CancellationToken>());
-        _repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.Voided && e.Detail.Contains("225.00 refunded"));
-        await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), adult.OrderId,
-            Arg.Is<string>(d => d.Contains("refunding 225.00", StringComparison.Ordinal)), _adminId, _buyerId, AuditSubjectTypes.User);
+        await Platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.AmountMinor == 22500), Arg.Any<CancellationToken>());
+        Repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.Voided && e.Detail.Contains("225.00 refunded"));
+        await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), adult.OrderId,
+            Arg.Is<string>(d => d.Contains("refunding 225.00", StringComparison.Ordinal)), AdminId, BuyerId, AuditSubjectTypes.User);
     }
 
     [HumansTheory]
@@ -37,7 +37,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     {
         var adult = await PaidAdultAsync();
         var form = Guid.NewGuid();
-        await _repo.AddRefundAsync(new TicketCheckoutRefund
+        await Repo.AddRefundAsync(new TicketCheckoutRefund
         {
             Id = form,
             OrderId = adult.OrderId,
@@ -47,10 +47,10 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
             CreatedAt = Now,
         });
 
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Double charged", 5000, form)).Succeeded.Should().Be(voids);
+        (await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Double charged", 5000, form)).Succeeded.Should().Be(voids);
 
         adult.State.Should().Be(voids ? TicketCheckoutTicketState.Void : TicketCheckoutTicketState.Valid);
-        await _platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
+        await Platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -58,7 +58,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     {
         var adult = await PaidAdultAsync();
         var form = Guid.NewGuid();
-        await _repo.AddRefundAsync(new TicketCheckoutRefund
+        await Repo.AddRefundAsync(new TicketCheckoutRefund
         {
             Id = form,
             OrderId = adult.OrderId,
@@ -67,14 +67,14 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
             State = RefundState.Pending,
             CreatedAt = Now,
         });
-        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+        Platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
             .Returns(new RefundResult(RefundState.Failed, null, "card expired"));
 
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Double charged", 5000, form)).Refusal
+        (await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Double charged", 5000, form)).Refusal
             .Should().EndWith("Nothing was voided.");
 
         adult.State.Should().Be(TicketCheckoutTicketState.Valid);
-        await _platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.RefundId == form), Arg.Any<CancellationToken>());
+        await Platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.RefundId == form), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -82,12 +82,12 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     {
         var adult = await PaidAdultAsync();
 
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Fraud", 0, Guid.NewGuid())).Refusal.Should().BeNull();
+        (await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Fraud", 0, Guid.NewGuid())).Refusal.Should().BeNull();
 
-        await _platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
-        _repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.Voided && e.Detail.Contains("no money goes back"));
-        await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), adult.OrderId,
-            Arg.Is<string>(d => d.Contains("with no refund", StringComparison.Ordinal)), _adminId, _buyerId, AuditSubjectTypes.User);
+        await Platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
+        Repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.Voided && e.Detail.Contains("no money goes back"));
+        await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), adult.OrderId,
+            Arg.Is<string>(d => d.Contains("with no refund", StringComparison.Ordinal)), AdminId, BuyerId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -95,14 +95,14 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     {
         var adult = await PaidAdultAsync();
 
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Too much", 22501, Guid.NewGuid())).Refusal.Should().EndWith("Nothing was voided.");
-        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+        (await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Too much", 22501, Guid.NewGuid())).Refusal.Should().EndWith("Nothing was voided.");
+        Platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
             .Returns(new RefundResult(RefundState.Failed, null, "card expired"));
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Declined", 22500, Guid.NewGuid())).Refusal
+        (await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Declined", 22500, Guid.NewGuid())).Refusal
             .Should().Contain("card expired").And.EndWith("Nothing was voided.");
 
         adult.State.Should().Be(TicketCheckoutTicketState.Valid);
-        await _audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), Arg.Any<Guid>(),
+        await Audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), Arg.Any<Guid>(),
             Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -110,26 +110,26 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     public async Task Restore_VoidedTicket_IsAudited()
     {
         var adult = await PaidAdultAsync();
-        await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Wrong ticket", 0, Guid.NewGuid());
+        await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Wrong ticket", 0, Guid.NewGuid());
 
-        (await _service.As(Caller, _adminId).RestoreTicketAsync(adult.Id, "Voided the wrong one")).Refusal.Should().BeNull();
+        (await Service.As(Caller, AdminId).RestoreTicketAsync(adult.Id, "Voided the wrong one")).Refusal.Should().BeNull();
 
         adult.State.Should().Be(TicketCheckoutTicketState.Valid);
         adult.VoidedAt.Should().BeNull();
-        _repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.Restored && e.ActorUserId == _adminId);
-        await _audit.Received(1).LogAsync(TicketsAuditActions.TicketOverride, Arg.Any<string>(), adult.OrderId,
-            Arg.Is<string>(d => d.StartsWith("Override:", StringComparison.Ordinal)), _adminId, _buyerId, AuditSubjectTypes.User);
-        (await _service.As(Caller, _adminId).RestoreTicketAsync(adult.Id, "Again")).Refusal.Should().Be("Only a voided ticket can be restored.");
+        Repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.Restored && e.ActorUserId == AdminId);
+        await Audit.Received(1).LogAsync(TicketsAuditActions.TicketOverride, Arg.Any<string>(), adult.OrderId,
+            Arg.Is<string>(d => d.StartsWith("Override:", StringComparison.Ordinal)), AdminId, BuyerId, AuditSubjectTypes.User);
+        (await Service.As(Caller, AdminId).RestoreTicketAsync(adult.Id, "Again")).Refusal.Should().Be("Only a voided ticket can be restored.");
     }
 
     [HumansFact]
     public async Task Restore_HolderHasOtherTicket_IsRefused()
     {
         var adult = await PaidAdultAsync();
-        await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Rebought", 0, Guid.NewGuid());
-        await BuyPaidOrderAsync(Buy(), _buyerId);
+        await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Rebought", 0, Guid.NewGuid());
+        await BuyPaidOrderAsync(Buy(), BuyerId);
 
-        (await _service.As(Caller, _adminId).RestoreTicketAsync(adult.Id, "Oops")).Refusal
+        (await Service.As(Caller, AdminId).RestoreTicketAsync(adult.Id, "Oops")).Refusal
             .Should().Be("The holder already holds another ticket for this event.");
         adult.State.Should().Be(TicketCheckoutTicketState.Void);
     }
@@ -137,79 +137,79 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     [HumansFact]
     public async Task OverrideRename_ClassPricedTicket_IsAudited()
     {
-        _grants.GetActiveGrantsAsync(_buyerId, Arg.Any<CancellationToken>())
-            .Returns([new ActiveGrantInfo(LowIncomeProgram, _event.Id, Now)]);
+        Grants.GetActiveGrantsAsync(BuyerId, Arg.Any<CancellationToken>())
+            .Returns([new ActiveGrantInfo(LowIncomeProgram, Event.Id, Now)]);
         var ticket = await PaidAdultAsync();
         var newHolder = Guid.NewGuid();
-        _provisioning.FindOrCreateUserByEmailAsync("cy@example.com", null, ContactSource.Manual, Arg.Any<CancellationToken>())
+        Provisioning.FindOrCreateUserByEmailAsync("cy@example.com", null, ContactSource.Manual, Arg.Any<CancellationToken>())
             .Returns(new AccountProvisioningResult(newHolder, Created: true));
 
-        (await _service.As(Caller, _adminId).RenameTicketAsync(ticket.Id, "Cy", "cy@example.com", "Board agreed", true))
+        (await Service.As(Caller, AdminId).RenameTicketAsync(ticket.Id, "Cy", "cy@example.com", "Board agreed", true))
             .Refusal.Should().BeNull();
 
         ticket.HolderUserId.Should().Be(newHolder);
-        await _audit.Received(2).LogAsync(TicketsAuditActions.TicketOverride, Arg.Any<string>(), ticket.OrderId,
-            Arg.Is<string>(d => d.StartsWith("Override:", StringComparison.Ordinal)), _adminId, Arg.Any<Guid?>(), AuditSubjectTypes.User);
+        await Audit.Received(2).LogAsync(TicketsAuditActions.TicketOverride, Arg.Any<string>(), ticket.OrderId,
+            Arg.Is<string>(d => d.StartsWith("Override:", StringComparison.Ordinal)), AdminId, Arg.Any<Guid?>(), AuditSubjectTypes.User);
     }
 
     [HumansFact]
     public async Task OverrideCompanion_PastCapacity_IsAudited()
     {
         var adult = await PaidAdultAsync();
-        _ticketing.Capacity = 1;
+        Ticketing.Capacity = 1;
 
-        (await _service.As(Caller, _adminId).IssueCompanionAsync(adult.Id, "Helper Ruiz", null, "Carer", false)).Succeeded.Should().BeFalse();
-        (await _service.As(Caller, _adminId).IssueCompanionAsync(adult.Id, "Helper Ruiz", null, "Carer", true)).Refusal.Should().BeNull();
+        (await Service.As(Caller, AdminId).IssueCompanionAsync(adult.Id, "Helper Ruiz", null, "Carer", false)).Succeeded.Should().BeFalse();
+        (await Service.As(Caller, AdminId).IssueCompanionAsync(adult.Id, "Helper Ruiz", null, "Carer", true)).Refusal.Should().BeNull();
 
-        _repo.Tickets.Should().ContainSingle(t => t.Kind == TicketHolderKind.Companion);
-        await _audit.Received(1).LogAsync(TicketsAuditActions.TicketOverride, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), _adminId, _buyerId, AuditSubjectTypes.User);
+        Repo.Tickets.Should().ContainSingle(t => t.Kind == TicketHolderKind.Companion);
+        await Audit.Received(1).LogAsync(TicketsAuditActions.TicketOverride, Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(), AdminId, BuyerId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
     public async Task TeamWithdraw_BuyerPaying_IsRefused()
     {
         var adult = await OfferedTicketAsync();
-        var offer = _repo.Offers.Single();
+        var offer = Repo.Offers.Single();
         offer.State = TicketResaleOfferState.Reserved;
-        (await _service.As(Caller, _adminId).WithdrawOfferForHolderAsync(offer.Id, "Holder asked by phone")).Succeeded.Should().BeFalse();
+        (await Service.As(Caller, AdminId).WithdrawOfferForHolderAsync(offer.Id, "Holder asked by phone")).Succeeded.Should().BeFalse();
 
         offer.State = TicketResaleOfferState.Open;
-        (await _service.As(Caller, _adminId).WithdrawOfferForHolderAsync(offer.Id, "Holder asked by phone")).Refusal.Should().BeNull();
+        (await Service.As(Caller, AdminId).WithdrawOfferForHolderAsync(offer.Id, "Holder asked by phone")).Refusal.Should().BeNull();
 
         offer.State.Should().Be(TicketResaleOfferState.Withdrawn);
         adult.State.Should().Be(TicketCheckoutTicketState.Valid);
-        await _audit.Received(1).LogAsync(TicketsAuditActions.TicketResaleWithdrawnByTeam, Arg.Any<string>(), adult.OrderId,
-            Arg.Any<string>(), _adminId, _buyerId, AuditSubjectTypes.User);
+        await Audit.Received(1).LogAsync(TicketsAuditActions.TicketResaleWithdrawnByTeam, Arg.Any<string>(), adult.OrderId,
+            Arg.Any<string>(), AdminId, BuyerId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
     public async Task CancelEvent_PaidOrders_RefundedOnce()
     {
-        _ticketing.ChildTypes = [new TicketChildType { Name = "Child", UnderAge = 13, PriceMinor = 5000 }];
-        var first = await BuyPaidOrderAsync(Buy(donation: 1000) with { Children = [new("Kid García", null)] }, _buyerId);
-        var second = await BuyPaidOrderAsync(Buy(), _otherBuyerId);
-        _email.ClearReceivedCalls();
+        Ticketing.ChildTypes = [new TicketChildType { Name = "Child", UnderAge = 13, PriceMinor = 5000 }];
+        var first = await BuyPaidOrderAsync(Buy(donation: 1000) with { Children = [new("Kid García", null)] }, BuyerId);
+        var second = await BuyPaidOrderAsync(Buy(), OtherBuyerId);
+        Email.ClearReceivedCalls();
 
-        (await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm")).Refusal.Should().BeNull();
-        _ticketing.Mode.Should().Be(TicketSalesMode.Closed);
-        (await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Again")).Succeeded.Should().BeFalse();
-        (await _service.GetCancellationProgressAsync(_ticketing.Id))!.ToDo.Should().Be(2);
+        (await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm")).Refusal.Should().BeNull();
+        Ticketing.Mode.Should().Be(TicketSalesMode.Closed);
+        (await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Again")).Succeeded.Should().BeFalse();
+        (await Service.GetCancellationProgressAsync(Ticketing.Id))!.ToDo.Should().Be(2);
 
-        await _service.ReconcileOpenOrdersAsync();
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
-        _repo.Tickets.Should().OnlyContain(t => t.State == TicketCheckoutTicketState.Void);
-        await _platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.PlatformOrderId == first.PlatformOrderId && r.AmountMinor == 27500),
+        Repo.Tickets.Should().OnlyContain(t => t.State == TicketCheckoutTicketState.Void);
+        await Platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.PlatformOrderId == first.PlatformOrderId && r.AmountMinor == 27500),
             Arg.Any<CancellationToken>());
-        await _platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.PlatformOrderId == second.PlatformOrderId && r.AmountMinor == 22500),
+        await Platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.PlatformOrderId == second.PlatformOrderId && r.AmountMinor == 22500),
             Arg.Any<CancellationToken>());
-        await _email.Received(2).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "ticket_event_cancelled"), Arg.Any<CancellationToken>());
-        _repo.Events.Count(e => e.Kind == TicketCheckoutOrderEventKind.EventCancelled).Should().Be(2);
-        await _audit.Received(1).LogAsync(TicketsAuditActions.TicketSalesEventCancelled, Arg.Any<string>(), _ticketing.Id,
-            Arg.Any<string>(), _adminId, Arg.Any<Guid?>(), Arg.Any<string?>());
+        await Email.Received(2).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "ticket_event_cancelled"), Arg.Any<CancellationToken>());
+        Repo.Events.Count(e => e.Kind == TicketCheckoutOrderEventKind.EventCancelled).Should().Be(2);
+        await Audit.Received(1).LogAsync(TicketsAuditActions.TicketSalesEventCancelled, Arg.Any<string>(), Ticketing.Id,
+            Arg.Any<string>(), AdminId, Arg.Any<Guid?>(), Arg.Any<string?>());
 
-        var progress = (await _service.GetCancellationProgressAsync(_ticketing.Id))!;
+        var progress = (await Service.GetCancellationProgressAsync(Ticketing.Id))!;
         progress.ToDo.Should().Be(0);
         progress.LiveTickets.Should().Be(0);
         progress.StillRefundableMinor.Should().Be(0);
@@ -223,74 +223,74 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     {
         var old = await OfferedTicketAsync();
 
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
-        await _service.ReconcileOpenOrdersAsync();
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
+        await Service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
-        await _delivery.DidNotReceiveWithAnyArgs().ResaleUnsoldAsync(default);
-        _repo.Events.Should().NotContain(e => e.Kind == TicketCheckoutOrderEventKind.ResaleUnsold);
-        _repo.Offers.Single().State.Should().Be(TicketResaleOfferState.Withdrawn);
-        _repo.Tickets.Single(t => t.Id == old.Id).State.Should().Be(TicketCheckoutTicketState.Void);
+        await Delivery.DidNotReceiveWithAnyArgs().ResaleUnsoldAsync(default);
+        Repo.Events.Should().NotContain(e => e.Kind == TicketCheckoutOrderEventKind.ResaleUnsold);
+        Repo.Offers.Single().State.Should().Be(TicketResaleOfferState.Withdrawn);
+        Repo.Tickets.Single(t => t.Id == old.Id).State.Should().Be(TicketCheckoutTicketState.Void);
     }
 
     [HumansFact]
     public async Task EveningBatch_CancelledEvent_IsSkipped()
     {
         var old = await OfferedTicketAsync();
-        var buyer = await BuyPaidOrderAsync(Buy(), _otherBuyerId);
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
-        await _service.ReconcileOpenOrdersAsync();
-        _platform.ClearReceivedCalls();
-        _audit.ClearReceivedCalls();
+        var buyer = await BuyPaidOrderAsync(Buy(), OtherBuyerId);
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
+        await Service.ReconcileOpenOrdersAsync();
+        Platform.ClearReceivedCalls();
+        Audit.ClearReceivedCalls();
 
         (await RefundBatchAsync()).Should().Be(new ResaleRefundBatch(0, 0, 0, 0));
 
-        await _platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
-        _repo.Offers.Single().RefundId.Should().BeNull("nothing is held back: the cancellation already refunded the seller");
-        _repo.Refunds.Select(r => r.Refund).Where(r => r.OrderId == old.OrderId || r.OrderId == buyer.Id)
+        await Platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
+        Repo.Offers.Single().RefundId.Should().BeNull("nothing is held back: the cancellation already refunded the seller");
+        Repo.Refunds.Select(r => r.Refund).Where(r => r.OrderId == old.OrderId || r.OrderId == buyer.Id)
             .Should().HaveCount(2).And.OnlyContain(r => r.AmountMinor == 22500 && r.State != RefundState.Failed);
-        await _audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutNeedsAttention, Arg.Any<string>(), Arg.Any<Guid>(),
+        await Audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutNeedsAttention, Arg.Any<string>(), Arg.Any<Guid>(),
             Arg.Any<string>(), Arg.Any<string>());
     }
 
     [HumansFact]
     public async Task CancelEvent_RefundTurnedDown_IsNotRetried()
     {
-        await BuyPaidOrderAsync(Buy(), _buyerId);
-        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+        await BuyPaidOrderAsync(Buy(), BuyerId);
+        Platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
             .Returns(new RefundResult(RefundState.Failed, null, "card closed"));
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
 
-        await _service.ReconcileOpenOrdersAsync();
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
-        await _platform.Received(1).RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
-        var progress = (await _service.GetCancellationProgressAsync(_ticketing.Id))!;
+        await Platform.Received(1).RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
+        var progress = (await Service.GetCancellationProgressAsync(Ticketing.Id))!;
         progress.ToDo.Should().Be(0);
         progress.StillRefundableMinor.Should().Be(22500);
         progress.RefundsSince.Should().ContainSingle(r => r.State == RefundState.Failed && r.AmountMinor == 22500);
-        _repo.Events.Should().ContainSingle(e => e.Kind == TicketCheckoutOrderEventKind.EventCancelled && e.Detail.Contains("by hand"));
-        await _email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "ticket_event_cancelled"
+        Repo.Events.Should().ContainSingle(e => e.Kind == TicketCheckoutOrderEventKind.EventCancelled && e.Detail.Contains("by hand"));
+        await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "ticket_event_cancelled"
             && m.HtmlBody.Contains("Tickets_Cancel_Email_RefundByHand")), Arg.Any<CancellationToken>());
-        await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutNeedsAttention, Arg.Any<string>(), Arg.Any<Guid>(),
+        await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutNeedsAttention, Arg.Any<string>(), Arg.Any<Guid>(),
             Arg.Is<string>(d => d.Contains("card closed")), Arg.Any<string>());
     }
 
     [HumansFact]
     public async Task CancelEventAsync_RefundFailsDuringRefresh_UsesManualNotice()
     {
-        await BuyPaidOrderAsync(Buy(), _buyerId);
-        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+        await BuyPaidOrderAsync(Buy(), BuyerId);
+        Platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
             .Returns(new RefundResult(RefundState.Pending, "re_1", null),
                 new RefundResult(RefundState.Failed, "re_1", "Card closed"));
-        _email.ClearReceivedCalls();
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
+        Email.ClearReceivedCalls();
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
 
-        await _service.ReconcileOpenOrdersAsync();
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
-        _repo.Refunds.Should().ContainSingle().Which.Refund.State.Should().Be(RefundState.Failed);
-        await _email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "ticket_event_cancelled"
+        Repo.Refunds.Should().ContainSingle().Which.Refund.State.Should().Be(RefundState.Failed);
+        await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "ticket_event_cancelled"
             && m.HtmlBody.Contains("Tickets_Cancel_Email_RefundByHand")), Arg.Any<CancellationToken>());
     }
 
@@ -299,69 +299,69 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     [InlineData(true)]
     public async Task CancelEventAsync_ManualRefund_UsesManualNotice(bool retry)
     {
-        var order = await BuyPaidOrderAsync(Buy(), _buyerId);
+        var order = await BuyPaidOrderAsync(Buy(), BuyerId);
         var manualUrl = new Uri("https://payments.example/refund");
-        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+        Platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
             .Returns(new RefundResult(RefundState.ManualRequired, null, "Bank transfer", manualUrl));
-        _email.ClearReceivedCalls();
+        Email.ClearReceivedCalls();
         if (retry)
-            _email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            Email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(new InvalidOperationException("outbox down")), Task.CompletedTask);
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
 
-        await _service.ReconcileOpenOrdersAsync();
-        await _service.ReconcileOpenOrdersAsync();
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
-        var notices = _email.ReceivedCalls().Select(c => c.GetArguments()[0]).OfType<EmailMessage>()
+        var notices = Email.ReceivedCalls().Select(c => c.GetArguments()[0]).OfType<EmailMessage>()
             .Where(m => string.Equals(m.TemplateName, "ticket_event_cancelled", StringComparison.Ordinal)).ToList();
         notices.Should().HaveCount(retry ? 2 : 1);
         notices.Should().OnlyContain(m => m.HtmlBody.Contains("Tickets_Cancel_Email_RefundByHand"));
         notices.Select(m => m.DeliveryId).Distinct().Should().ContainSingle();
-        _repo.Refunds.Should().ContainSingle().Which.Refund.State.Should().Be(RefundState.ManualRequired);
-        _repo.Refunds.Single().Refund.ManualRefundUrl.Should().Be(manualUrl.ToString());
-        await _platform.Received(1).RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
+        Repo.Refunds.Should().ContainSingle().Which.Refund.State.Should().Be(RefundState.ManualRequired);
+        Repo.Refunds.Single().Refund.ManualRefundUrl.Should().Be(manualUrl.ToString());
+        await Platform.Received(1).RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
         order.CancellationEmailedAt.Should().NotBeNull();
-        var progress = (await _service.GetCancellationProgressAsync(_ticketing.Id))!;
+        var progress = (await Service.GetCancellationProgressAsync(Ticketing.Id))!;
         progress.ToDo.Should().Be(0);
         progress.InFlightMinor.Should().Be(22500);
-        _repo.Events.Where(e => e.Kind == TicketCheckoutOrderEventKind.EventCancelled)
+        Repo.Events.Where(e => e.Kind == TicketCheckoutOrderEventKind.EventCancelled)
             .Should().OnlyContain(e => e.Detail.Contains("by hand"));
     }
 
     [HumansFact]
     public async Task CancelEvent_EmailFails_IsSentNextRun()
     {
-        await BuyPaidOrderAsync(Buy(), _buyerId);
-        _email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+        await BuyPaidOrderAsync(Buy(), BuyerId);
+        Email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("outbox down")), Task.CompletedTask);
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
 
-        await _service.ReconcileOpenOrdersAsync();
-        (await _service.GetCancellationProgressAsync(_ticketing.Id))!.ToDo.Should().Be(1);
-        await _service.ReconcileOpenOrdersAsync();
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
+        (await Service.GetCancellationProgressAsync(Ticketing.Id))!.ToDo.Should().Be(1);
+        await Service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
-        await _platform.Received(1).RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
-        var sent = _email.ReceivedCalls().Select(c => c.GetArguments()[0]).OfType<EmailMessage>()
+        await Platform.Received(1).RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
+        var sent = Email.ReceivedCalls().Select(c => c.GetArguments()[0]).OfType<EmailMessage>()
             .Where(m => string.Equals(m.TemplateName, "ticket_event_cancelled", StringComparison.Ordinal)).ToList();
         sent.Should().HaveCount(2);
         sent.Should().OnlyContain(m => m.HtmlBody.Contains("Tickets_Cancel_Email_Refund") && m.DeliveryId == sent[0].DeliveryId);
-        (await _service.GetCancellationProgressAsync(_ticketing.Id))!.ToDo.Should().Be(0);
+        (await Service.GetCancellationProgressAsync(Ticketing.Id))!.ToDo.Should().Be(0);
     }
 
     [HumansFact]
     public async Task CancelEvent_DonationOnlyOrder_GetsNoRefund()
     {
-        await BuyPaidOrderAsync(Buy(forSelf: false, donation: 5000), _buyerId);
-        _email.ClearReceivedCalls();
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
+        await BuyPaidOrderAsync(Buy(forSelf: false, donation: 5000), BuyerId);
+        Email.ClearReceivedCalls();
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
 
-        await _service.ReconcileOpenOrdersAsync();
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
-        await _platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
-        await _email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "ticket_event_cancelled"
+        await Platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
+        await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "ticket_event_cancelled"
             && m.HtmlBody.Contains("Tickets_Cancel_Email_Donation") && !m.HtmlBody.Contains("Tickets_Cancel_Email_Refund")),
             Arg.Any<CancellationToken>());
     }
@@ -370,41 +370,41 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     public async Task CancelledEvent_SettingsOrResale_AreRefused()
     {
         var adult = await PaidAdultAsync();
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
+        await Service.ReconcileOpenOrdersAsync();
 
-        (await _service.As(Caller, _adminId).SetResaleOpenAsync(_ticketing.Id, true)).Succeeded.Should().BeFalse();
-        (await _service.As(Caller, _adminId).RestoreTicketAsync(adult.Id, "Oops")).Refusal.Should().Be("The event is cancelled; its tickets stay void.");
+        (await Service.As(Caller, AdminId).SetResaleOpenAsync(Ticketing.Id, true)).Succeeded.Should().BeFalse();
+        (await Service.As(Caller, AdminId).RestoreTicketAsync(adult.Id, "Oops")).Refusal.Should().Be("The event is cancelled; its tickets stay void.");
     }
 
     [HumansFact]
     public async Task CancelEvent_ResaleBuyerPaying_Waits()
     {
         var adult = await OfferedTicketAsync();
-        _repo.Offers.Single().State = TicketResaleOfferState.Reserved;
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
+        Repo.Offers.Single().State = TicketResaleOfferState.Reserved;
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
 
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
         adult.State.Should().Be(TicketCheckoutTicketState.Offered);
-        (await _service.GetCancellationProgressAsync(_ticketing.Id))!.ToDo.Should().Be(1);
+        (await Service.GetCancellationProgressAsync(Ticketing.Id))!.ToDo.Should().Be(1);
     }
 
     [HumansFact]
     public async Task CancelEvent_TeamRefundAfter_LeavesRestOwed()
     {
-        _ticketing.ChildTypes = [new TicketChildType { Name = "Child", UnderAge = 13, PriceMinor = 5000 }];
-        var order = await BuyPaidOrderAsync(Buy() with { Children = [new("Kid García", null)] }, _buyerId);
-        var child = _repo.Tickets.Single(t => t.Kind == TicketHolderKind.Child);
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
-        (await _service.As(Caller, _adminId).VoidTicketAsync(child.Id, "Asked first", 5000, Guid.NewGuid())).Refusal.Should().BeNull();
+        Ticketing.ChildTypes = [new TicketChildType { Name = "Child", UnderAge = 13, PriceMinor = 5000 }];
+        var order = await BuyPaidOrderAsync(Buy() with { Children = [new("Kid García", null)] }, BuyerId);
+        var child = Repo.Tickets.Single(t => t.Kind == TicketHolderKind.Child);
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
+        (await Service.As(Caller, AdminId).VoidTicketAsync(child.Id, "Asked first", 5000, Guid.NewGuid())).Refusal.Should().BeNull();
 
-        await _service.ReconcileOpenOrdersAsync();
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
-        await _platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.PlatformOrderId == order.PlatformOrderId && r.AmountMinor == 22500),
+        await Platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.PlatformOrderId == order.PlatformOrderId && r.AmountMinor == 22500),
             Arg.Any<CancellationToken>());
-        var progress = (await _service.GetCancellationProgressAsync(_ticketing.Id))!;
+        var progress = (await Service.GetCancellationProgressAsync(Ticketing.Id))!;
         progress.ToDo.Should().Be(0);
         progress.StillRefundableMinor.Should().Be(0);
     }
@@ -412,34 +412,34 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     [HumansFact]
     public async Task CancelEvent_RefundCannotStart_IsRecordedFailed()
     {
-        var order = await BuyPaidOrderAsync(Buy(), _buyerId);
+        var order = await BuyPaidOrderAsync(Buy(), BuyerId);
         order.PlatformOrderId = null;
-        _email.ClearReceivedCalls();
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
+        Email.ClearReceivedCalls();
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
 
-        await _service.ReconcileOpenOrdersAsync();
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
-        _repo.Refunds.Should().ContainSingle(r => r.Refund.OrderId == order.Id && r.Refund.State == RefundState.Failed);
-        await _email.Received(1).SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
-        _repo.Events.Should().ContainSingle(e => e.Kind == TicketCheckoutOrderEventKind.EventCancelled && e.Detail.Contains("by hand"));
-        (await _service.GetCancellationProgressAsync(_ticketing.Id))!.ToDo.Should().Be(0);
+        Repo.Refunds.Should().ContainSingle(r => r.Refund.OrderId == order.Id && r.Refund.State == RefundState.Failed);
+        await Email.Received(1).SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
+        Repo.Events.Should().ContainSingle(e => e.Kind == TicketCheckoutOrderEventKind.EventCancelled && e.Detail.Contains("by hand"));
+        (await Service.GetCancellationProgressAsync(Ticketing.Id))!.ToDo.Should().Be(0);
     }
 
     [HumansFact]
     public async Task Void_Suggestion_StaysWithinRefundable()
     {
-        _ticketing.ChildTypes = [new TicketChildType { Name = "Child", UnderAge = 13, PriceMinor = 5000 }];
-        var order = await BuyPaidOrderAsync(Buy() with { Children = [new("Kid García", null)] }, _buyerId);
-        var adult = _repo.Tickets.Single(t => t.Kind == TicketHolderKind.Adult);
-        var child = _repo.Tickets.Single(t => t.Kind == TicketHolderKind.Child);
+        Ticketing.ChildTypes = [new TicketChildType { Name = "Child", UnderAge = 13, PriceMinor = 5000 }];
+        var order = await BuyPaidOrderAsync(Buy() with { Children = [new("Kid García", null)] }, BuyerId);
+        var adult = Repo.Tickets.Single(t => t.Kind == TicketHolderKind.Adult);
+        var child = Repo.Tickets.Single(t => t.Kind == TicketHolderKind.Child);
 
-        var detail = (await _service.GetOrderDetailAsync(order.Id))!;
+        var detail = (await Service.GetOrderDetailAsync(order.Id))!;
         detail.VoidRefundMinor(adult).Should().Be(27500);
         detail.VoidRefundMinor(child).Should().Be(5000);
 
-        await _service.As(Caller, _adminId).RefundAsync(order.Id, 25000, "Partly back", Guid.NewGuid());
-        (await _service.GetOrderDetailAsync(order.Id))!.VoidRefundMinor(adult).Should().Be(2500);
+        await Service.As(Caller, AdminId).RefundAsync(order.Id, 25000, "Partly back", Guid.NewGuid());
+        (await Service.GetOrderDetailAsync(order.Id))!.VoidRefundMinor(adult).Should().Be(2500);
     }
 
     [HumansTheory]
@@ -451,7 +451,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     {
         var holding = new TicketCheckoutOrder { Id = Guid.NewGuid(), State = Enum.Parse<TicketCheckoutOrderState>(state), ExpiresAt = Now - Duration.FromHours(hoursPastHold) };
         var offer = new TicketResaleOffer { Id = Guid.NewGuid(), State = TicketResaleOfferState.Reserved, ReservedByOrderId = holding.Id };
-        var model = new ResaleViewModel(_ticketing.Id, "Event", _ticketing, [],
+        var model = new ResaleViewModel(Ticketing.Id, "Event", Ticketing, [],
             new Dictionary<Guid, TicketCheckoutOrder> { [holding.Id] = holding }, Now);
 
         model.IsStuck(offer).Should().Be(stuck);

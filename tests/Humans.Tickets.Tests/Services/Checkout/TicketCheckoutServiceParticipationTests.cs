@@ -14,7 +14,7 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     {
         await PaidAdultAsync();
 
-        (await ParticipationOfAsync(_buyerId)).Should().BeEquivalentTo(new
+        (await ParticipationOfAsync(BuyerId)).Should().BeEquivalentTo(new
         {
             Status = ParticipationStatus.Ticketed,
             Source = ParticipationSource.TicketSync,
@@ -24,46 +24,46 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     [HumansFact]
     public async Task Issue_NotAttendingDeclared_SupersedesDeclaration()
     {
-        await _participations.DeclareNotAttendingAsync(_buyerId, _event.Id);
+        await Participations.DeclareNotAttendingAsync(BuyerId, Event.Id);
 
         await PaidAdultAsync();
 
-        (await ParticipationOfAsync(_buyerId))!.Status.Should().Be(ParticipationStatus.Ticketed);
+        (await ParticipationOfAsync(BuyerId))!.Status.Should().Be(ParticipationStatus.Ticketed);
     }
 
     [HumansFact]
     public async Task Void_LastTicket_ClearsTicketed()
     {
         var adult = await PaidAdultAsync();
-        (await ParticipationOfAsync(_buyerId)).Should().NotBeNull();
+        (await ParticipationOfAsync(BuyerId)).Should().NotBeNull();
 
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Stolen card", 0, Guid.NewGuid())).Refusal.Should().BeNull();
+        (await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Stolen card", 0, Guid.NewGuid())).Refusal.Should().BeNull();
 
-        (await ParticipationOfAsync(_buyerId)).Should().BeNull();
+        (await ParticipationOfAsync(BuyerId)).Should().BeNull();
     }
 
     [HumansFact]
     public async Task Void_AttendedHolder_StaysAttended()
     {
         var adult = await PaidAdultAsync();
-        await _participations.RecordParticipationAsync(_buyerId, _event.Id, ParticipationStatus.Attended, Now);
+        await Participations.RecordParticipationAsync(BuyerId, Event.Id, ParticipationStatus.Attended, Now);
 
-        await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Stolen card", 0, Guid.NewGuid());
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Stolen card", 0, Guid.NewGuid());
+        await Service.ReconcileOpenOrdersAsync();
 
-        (await ParticipationOfAsync(_buyerId))!.Status.Should().Be(ParticipationStatus.Attended);
+        (await ParticipationOfAsync(BuyerId))!.Status.Should().Be(ParticipationStatus.Attended);
     }
 
     [HumansFact]
     public async Task Void_AdminBackfillRow_KeepsRow()
     {
-        await _participations.BackfillParticipationsAsync(_event.Id, [(_buyerId, ParticipationStatus.Ticketed)], _adminId);
+        await Participations.BackfillParticipationsAsync(Event.Id, [(BuyerId, ParticipationStatus.Ticketed)], AdminId);
         var adult = await PaidAdultAsync();
 
-        await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Stolen card", 0, Guid.NewGuid());
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Stolen card", 0, Guid.NewGuid());
+        await Service.ReconcileOpenOrdersAsync();
 
-        (await ParticipationOfAsync(_buyerId)).Should().BeEquivalentTo(new
+        (await ParticipationOfAsync(BuyerId)).Should().BeEquivalentTo(new
         {
             Status = ParticipationStatus.Ticketed,
             Source = ParticipationSource.AdminBackfill,
@@ -74,10 +74,10 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     public async Task Sweep_UserDeclared_KeepsDeclaration()
     {
         var declared = Guid.NewGuid();
-        await _participations.DeclareNotAttendingAsync(declared, _event.Id);
+        await Participations.DeclareNotAttendingAsync(declared, Event.Id);
         await PaidAdultAsync();
 
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
         (await ParticipationOfAsync(declared)).Should().BeEquivalentTo(new
         {
@@ -90,11 +90,11 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     public async Task Restore_VoidedTicket_RecordsTicketed()
     {
         var adult = await PaidAdultAsync();
-        await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Wrong ticket", 0, Guid.NewGuid());
+        await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Wrong ticket", 0, Guid.NewGuid());
 
-        (await _service.As(Caller, _adminId).RestoreTicketAsync(adult.Id, "Voided the wrong one")).Refusal.Should().BeNull();
+        (await Service.As(Caller, AdminId).RestoreTicketAsync(adult.Id, "Voided the wrong one")).Refusal.Should().BeNull();
 
-        (await ParticipationOfAsync(_buyerId))!.Status.Should().Be(ParticipationStatus.Ticketed);
+        (await ParticipationOfAsync(BuyerId))!.Status.Should().Be(ParticipationStatus.Ticketed);
     }
 
     [HumansFact]
@@ -102,13 +102,13 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     {
         var adult = await PaidAdultAsync();
         var newHolder = Guid.NewGuid();
-        _provisioning.FindOrCreateUserByEmailAsync("cy@example.com", null, ContactSource.Manual, Arg.Any<CancellationToken>())
+        Provisioning.FindOrCreateUserByEmailAsync("cy@example.com", null, ContactSource.Manual, Arg.Any<CancellationToken>())
             .Returns(new AccountProvisioningResult(newHolder, Created: true));
 
-        (await _service.As(Caller, _adminId).RenameTicketAsync(adult.Id, "Cy", "cy@example.com", "Gave it to a friend", false))
+        (await Service.As(Caller, AdminId).RenameTicketAsync(adult.Id, "Cy", "cy@example.com", "Gave it to a friend", false))
             .Refusal.Should().BeNull();
 
-        (await ParticipationOfAsync(_buyerId)).Should().BeNull();
+        (await ParticipationOfAsync(BuyerId)).Should().BeNull();
         (await ParticipationOfAsync(newHolder))!.Status.Should().Be(ParticipationStatus.Ticketed);
     }
 
@@ -116,12 +116,12 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     public async Task Resale_Sold_MovesTicketed()
     {
         await OfferedTicketAsync();
-        (await ParticipationOfAsync(_buyerId))!.Status.Should().Be(ParticipationStatus.Ticketed, "an offered ticket is still held");
+        (await ParticipationOfAsync(BuyerId))!.Status.Should().Be(ParticipationStatus.Ticketed, "an offered ticket is still held");
 
-        await BuyPaidOrderAsync(Buy(), _otherBuyerId);
+        await BuyPaidOrderAsync(Buy(), OtherBuyerId);
 
-        (await ParticipationOfAsync(_buyerId)).Should().BeNull();
-        (await ParticipationOfAsync(_otherBuyerId))!.Status.Should().Be(ParticipationStatus.Ticketed);
+        (await ParticipationOfAsync(BuyerId)).Should().BeNull();
+        (await ParticipationOfAsync(OtherBuyerId))!.Status.Should().Be(ParticipationStatus.Ticketed);
     }
 
     [HumansFact]
@@ -130,7 +130,7 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
         var adult = await PaidAdultAsync();
         var companion = Human("cy@example.com", "Cy", "Ruiz");
 
-        (await _service.As(Caller, _adminId).IssueCompanionAsync(adult.Id, "Cy Ruiz", "cy@example.com", "Carer", false)).Refusal.Should().BeNull();
+        (await Service.As(Caller, AdminId).IssueCompanionAsync(adult.Id, "Cy Ruiz", "cy@example.com", "Carer", false)).Refusal.Should().BeNull();
 
         (await ParticipationOfAsync(companion))!.Status.Should().Be(ParticipationStatus.Ticketed);
     }
@@ -140,23 +140,23 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     {
         await PaidAdultAsync();
 
-        await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.As(Caller, AdminId).CancelEventAsync(Ticketing.Id, "Storm");
+        await Service.ReconcileOpenOrdersAsync();
 
-        (await ParticipationOfAsync(_buyerId)).Should().BeNull();
+        (await ParticipationOfAsync(BuyerId)).Should().BeNull();
     }
 
     [HumansFact]
     public async Task Erasure_TicketsVoided_RetainsParticipation()
     {
         await PaidAdultAsync();
-        _resolved[_buyerId] = UserInfo.Create(new User { Id = _buyerId, State = UserState.Deleted }, [], [], null);
+        Resolved[BuyerId] = UserInfo.Create(new User { Id = BuyerId, State = UserState.Deleted }, [], [], null);
 
-        await _service.EraseForUserAsync(_buyerId, CancellationToken.None);
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.EraseForUserAsync(BuyerId, CancellationToken.None);
+        await Service.ReconcileOpenOrdersAsync();
 
-        _repo.Tickets.Should().OnlyContain(t => t.State == TicketCheckoutTicketState.Void);
-        (await ParticipationOfAsync(_buyerId))!.Status.Should().Be(ParticipationStatus.Ticketed);
+        Repo.Tickets.Should().OnlyContain(t => t.State == TicketCheckoutTicketState.Void);
+        (await ParticipationOfAsync(BuyerId))!.Status.Should().Be(ParticipationStatus.Ticketed);
     }
 
     [HumansFact]
@@ -164,10 +164,10 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     {
         var mergedAway = Guid.NewGuid();
         var survivor = Guid.NewGuid();
-        _resolved[mergedAway] = UserInfo.Create(new User { Id = survivor, BurnerName = "Moth" }, [], [], null);
+        Resolved[mergedAway] = UserInfo.Create(new User { Id = survivor, BurnerName = "Moth" }, [], [], null);
         AddTicket(holder: mergedAway);
 
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
         (await ParticipationOfAsync(survivor))!.Status.Should().Be(ParticipationStatus.Ticketed);
         (await ParticipationOfAsync(mergedAway)).Should().BeNull();
@@ -180,9 +180,9 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
         var stale = Guid.NewGuid();
         AddTicket(holder: holder);
         AddTicket(holder: stale, state: TicketCheckoutTicketState.Void);
-        await _participations.RecordParticipationAsync(stale, _event.Id, ParticipationStatus.Ticketed, null);
+        await Participations.RecordParticipationAsync(stale, Event.Id, ParticipationStatus.Ticketed, null);
 
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
         (await ParticipationOfAsync(holder))!.Status.Should().Be(ParticipationStatus.Ticketed);
         (await ParticipationOfAsync(stale)).Should().BeNull();
@@ -192,10 +192,10 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     public async Task Sweep_NoCheckoutTickets_KeepsParticipation()
     {
         var otherHolder = Guid.NewGuid();
-        await _participations.RecordParticipationAsync(otherHolder, _event.Id, ParticipationStatus.Ticketed, null);
-        AddTicket(holder: _buyerId);
+        await Participations.RecordParticipationAsync(otherHolder, Event.Id, ParticipationStatus.Ticketed, null);
+        AddTicket(holder: BuyerId);
 
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.ReconcileOpenOrdersAsync();
 
         (await ParticipationOfAsync(otherHolder)).Should().BeEquivalentTo(new
         {
@@ -207,15 +207,15 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     [HumansFact]
     public async Task Void_HistoricalVendorTicket_ClearsCheckoutParticipation()
     {
-        _holdingsInner.GetUserTicketHoldingsAsync(_buyerId, Arg.Any<CancellationToken>())
+        HoldingsInner.GetUserTicketHoldingsAsync(BuyerId, Arg.Any<CancellationToken>())
             .Returns(new UserTicketHoldings(0, [new UserTicketHoldingRow("Sparky", null, TicketAttendeeStatus.Valid)]));
-        (await _holdings.GetUserTicketHoldingsAsync(_buyerId)).Tickets.Should().ContainSingle();
+        (await Holdings.GetUserTicketHoldingsAsync(BuyerId)).Tickets.Should().ContainSingle();
 
         var adult = await PaidAdultAsync();
 
-        await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Bought twice", 0, Guid.NewGuid());
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Bought twice", 0, Guid.NewGuid());
+        await Service.ReconcileOpenOrdersAsync();
 
-        (await ParticipationOfAsync(_buyerId)).Should().BeNull();
+        (await ParticipationOfAsync(BuyerId)).Should().BeNull();
     }
 }

@@ -105,7 +105,7 @@ internal static class SignupPlans
     {
         var shifts = rota.Shifts.ToList();
         var places = rota.Cap * rota.Fill;
-        if (rota.Slots.Length > 0)
+        if (rota.Slots.Count > 0)
         {
             // A fraction of a place is one place every so many shifts.
             return shifts.SelectMany((shift, i) => Enumerable.Repeat<IReadOnlyList<ShiftPlan>>([shift], (int)((i + 1) * places) - (int)(i * places)));
@@ -124,7 +124,7 @@ internal static class SignupPlans
     private static Ending EndingOf(RotaPlan rota, int draw) => (draw % 23) switch
     {
         5 => Ending.Bailed,
-        11 or 17 when rota.Slots.Length > 0 && TeamPlans.Of(rota.Team).Leads.Length > 0 => Ending.Placed,
+        11 or 17 when rota.Slots.Count > 0 && TeamPlans.Of(rota.Team).Leads.Length > 0 => Ending.Placed,
         _ => Ending.Confirmed,
     };
 
