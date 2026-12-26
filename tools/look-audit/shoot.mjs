@@ -1,8 +1,9 @@
 // Screenshots named pages at desktop and phone width, with measured facts, for looking at a change.
-// Usage: LOOK_AUDIT_BASE_URL=http://localhost:<port> node shoot.mjs [--seed] <outName> <persona|anon> <name=/path>... [<persona> <name=/path>...]
-// Signs in through /dev/login/<persona> (previews and local Development only). Writes out/<outName>/.
-// <name=/path::css selector> also saves that element alone as <name>-<width>-crop.png, for a change that is part of a page.
-// --seed signs in as admin and runs the demo, budget and camp-role seeds first (localhost only).
+// Usage: LOOK_AUDIT_DEMO=<file> node shoot.mjs [--lang <culture>] <outName> <person|anon> <name=page>... [<person> <name=page>...]
+// The file is what tests/Humans.DemoData writes with --pages: where the demo is and who is in it. A person is a role from
+// it (treasurer, volunteer, person-042, admin). A page is an address (/Teams), or an action (Team/Details) for the one
+// address the file has for it. Without LOOK_AUDIT_DEMO: LOOK_AUDIT_BASE_URL and /dev/login/<person>, as on a preview.
+// <name=page::css selector> also saves that element alone as <name>-<width>-crop.png, for a change that is part of a page.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,41 +15,41 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
-const BASE = (process.env.LOOK_AUDIT_BASE_URL || 'http://localhost:5080').replace(/\/$/, '');
-const SEED = '/Development/Seed';
+const demo = process.env.LOOK_AUDIT_DEMO ? JSON.parse(fs.readFileSync(process.env.LOOK_AUDIT_DEMO, 'utf8')) : null;
+const BASE = (demo?.url ?? process.env.LOOK_AUDIT_BASE_URL ?? 'http://localhost:5080').replace(/\/$/, '');
+const usage = 'Usage: node shoot.mjs [--lang <culture>] <outName> <person|anon> <name=page>... [<person> <name=page>...]  (names unique)';
+const stop = why => { console.error(why); process.exit(1); };
 const args = process.argv.slice(2);
-const seed = args[0] === '--seed' && args.shift();
+// People in the demo read their own language; a reviewer reads one.
+const lang = args[0] === '--lang' ? args.splice(0, 2)[1] : 'en';
 const [outName, ...rest] = args;
 // A word without "=" starts a persona's group of pages.
 const jobs = [];
 let bad = false;
 for (const arg of rest) {
   if (!arg.includes('=')) jobs.push({ persona: arg, pages: [] });
-  else if (/^[^=/]+=\//.test(arg) && jobs.length) {
-    const [route, crop] = arg.slice(arg.indexOf('=') + 1).split('::');
-    jobs.at(-1).pages.push({ name: arg.slice(0, arg.indexOf('=')), route, crop });
+  else if (/^[^=/]+=[^=]/.test(arg) && jobs.length) {
+    const [page, crop] = arg.slice(arg.indexOf('=') + 1).split('::');
+    jobs.at(-1).pages.push({ name: arg.slice(0, arg.indexOf('=')), route: page.startsWith('/') ? page : addressOf(page), crop });
   }
   else bad = true;
 }
 const names = jobs.flatMap(j => j.pages.map(p => p.name));
 // The output folder is emptied first, so its name is one plain folder name: never a path, never "..".
 if (bad || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(outName ?? '') || jobs.length === 0 || jobs.some(j => j.pages.length === 0) || new Set(names).size !== names.length) {
-  console.error('Usage: node shoot.mjs [--seed] <outName> <persona|anon> <name=/path>... [<persona> <name=/path>...]  (names unique)');
-  process.exit(1);
+  stop(usage);
 }
-const local = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(BASE).hostname);
-if (seed && !local) {
-  console.error('--seed only runs against localhost: it writes demo rows.');
-  process.exit(1);
+if (demo && !demo.cultures.includes(lang)) stop(`The app has no language "${lang}": ${demo.cultures.join(', ')}.`);
+for (const { persona } of jobs) {
+  if (demo && persona !== 'anon' && !demo.people[persona])
+    stop(`Nobody in the demo is "${persona}". There are ${Object.keys(demo.people).filter(p => !p.startsWith('person-')).join(', ')}, and person-001 and up.`);
 }
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out', outName);
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch();
-// local.sh names the Postgres container it started for this run; publish.sh needs it (R91).
-const report = { baseUrl: BASE, throwawayDb: process.env.LOOK_AUDIT_THROWAWAY_DB || null, startedAt: new Date().toISOString(), seed: { ran: false }, pages: [] };
-if (seed) report.seed = await runSeeds();
+const report = { baseUrl: BASE, startedAt: new Date().toISOString(), pages: [] };
 
 const WIDTHS = [[1440, 900, 'desktop'], [390, 844, 'mobile']];
 for (const { persona, pages } of jobs) {
@@ -56,9 +57,10 @@ for (const { persona, pages } of jobs) {
   for (const [width, height, label] of WIDTHS) {
     // Same contexts as capture.mjs, so these shots compare with the audit's anchors.
     const mobile = label === 'mobile';
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile,
+      extraHTTPHeaders: demo ? { 'X-Screen-Language': lang } : {} });
     const page = await context.newPage();
-    if (persona !== 'anon') await page.goto(`${BASE}/dev/login/${persona}`, { waitUntil: 'load' });
+    if (persona !== 'anon') await page.goto(`${BASE}/dev/login/${demo ? `users/${demo.people[persona].id}` : persona}`, { waitUntil: 'load' });
     for (const { name, route, crop } of pages) {
       // Admin-shell pages are desktop only (R16, R89).
       if (mobile && adminShell.has(name)) continue;
@@ -89,7 +91,9 @@ for (const { persona, pages } of jobs) {
       // Which screen-high part a fact sits in, so a reviewer opens the right image.
       const facts = [...measured.facts, ...contrastFacts(axe)]
         .map(f => ({ ...f, part: images.parts && f.y != null && f.y < images.parts.length * height ? Math.floor(f.y / height) + 1 : null }));
-      report.pages.push({ name, persona, route, label, status: response?.status(), landed: page.url().replace(BASE, ''), title: measured.title, adminShell: measured.adminShell, overflow: measured.overflow, images, facts, axe });
+      // Only the demo's host says which action answered; publish.sh takes nothing else (R91).
+      const fromDemo = response?.headers()['x-screen-action'] !== undefined;
+      report.pages.push({ name, persona, route, label, fromDemo, status: response?.status(), landed: page.url().replace(BASE, ''), title: measured.title, adminShell: measured.adminShell, overflow: measured.overflow, images, facts, axe });
     }
     await context.close();
   }
@@ -100,67 +104,11 @@ fs.writeFileSync(path.join(out, 'index.md'), indexMarkdown(report));
 for (const r of report.pages) console.log(r.name, r.label, r.status, r.landed, 'overflow', r.overflow, 'facts', r.facts.length);
 console.log(`Wrote ${out}`);
 
-// Budget and camp roles are separate seeds. Shifts and tasks need an active event, which a fresh database lacks.
-async function runSeeds() {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await context.newPage();
-  await page.goto(`${BASE}/dev/login/admin`, { waitUntil: 'load' });
-  let demo = await runDemo(page);
-  let event = null;
-  if (demo.some(l => l.includes('no active event'))) {
-    event = await createEvent(page);
-    demo = await runDemo(page);
-  }
-  const single = { event };
-  for (const what of ['budget', 'camp-roles']) {
-    await page.goto(`${BASE}${SEED}`, { waitUntil: 'load' });
-    await page.locator(`form[action="${SEED}/${what}"] button`).click();
-    await page.waitForLoadState('load');
-    single[what] = (await page.locator('.alert').allTextContents()).map(t => t.trim()).filter(Boolean);
-  }
-  await context.close();
-  console.log('Seeded:', demo.join(' | '));
-  return { ran: true, at: new Date().toISOString(), demo, ...single };
-}
-
-// The demo build runs as a background job; wait for its report.
-async function runDemo(page) {
-  await page.goto(`${BASE}${SEED}`, { waitUntil: 'load' });
-  await page.locator(`form[action="${SEED}/demo"]:not(:has(input[name=reset])) button`).click();
-  await page.waitForLoadState('load');
-  const deadline = Date.now() + 15 * 60 * 1000;
-  while (await page.getByText('Running. Reload for progress.').count()) {
-    if (Date.now() > deadline) throw new Error('Demo seed still running after 15 minutes.');
-    await page.waitForTimeout(3000);
-    await page.reload({ waitUntil: 'load' });
-  }
-  const lines = await page.locator('.card-body li').allTextContents();
-  // The runner's last line is "Generation N is up to date" only when every story told; a refusal, a failed job
-  // or a story that threw ("Stopped here.") ends without it.
-  if (!lines.some(l => /^Generation \d+ is up to date/.test(l.trim()))) throw new Error(`Demo seed did not finish: ${lines.join(' | ')}`);
-  return lines;
-}
-
-// An active event whose gate opens in 60 days, through the admin's own Settings form.
-async function createEvent(page) {
-  await page.goto(`${BASE}/Settings#event`, { waitUntil: 'load' });
-  const form = page.locator('form:has(input[name=EventName])').first();
-  const gate = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
-  await form.locator('input[name=EventName]').fill('Demo Event');
-  await form.locator('input[name=GateOpeningDate]').fill(gate);
-  await form.locator('input[name=IsActive][type=checkbox]').check();
-  await form.locator('button[type=submit]').click();
-  await page.waitForLoadState('load');
-  const said = (await page.locator('.alert').allTextContents()).map(t => t.trim()).filter(Boolean);
-  if (!said.some(t => t.includes('saved'))) throw new Error(`Creating the demo event failed: ${said.join(' | ')}`);
-  // Volunteers see the demo rotas only while shift browsing is open. The form sits in a hidden tab.
-  await page.goto(`${BASE}/Settings`, { waitUntil: 'load' });
-  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.evaluate(() => {
-    const f = document.querySelector('form:has(input[name=IsShiftBrowsingOpen])');
-    f.querySelector('input[name=IsShiftBrowsingOpen][type=checkbox]').checked = true;
-    f.requestSubmit();
-  })]);
-  return { name: 'Demo Event', gate, said, shiftBrowsing: (await page.locator('.alert').allTextContents()).map(t => t.trim()).filter(Boolean) };
+function addressOf(action) {
+  const page = demo?.pages.find(p => p.action === action);
+  if (!page) stop(`${demo ? 'The demo has no page for' : 'Without the demo there is no address for'} "${action}".`);
+  // The list has the part that the page itself loads into a frame.
+  return page.url.replace('?partial=true', '');
 }
 
 async function acceptCookies(page) {
@@ -207,7 +155,7 @@ function contrastFacts(axe) {
 }
 
 function indexMarkdown(r) {
-  const lines = [`# Screens`, '', `Base URL ${r.baseUrl}, started ${r.startedAt}. Demo seed: ${r.seed.ran ? 'ran in this run' : 'not run'}.`, ''];
+  const lines = [`# Screens`, '', `Base URL ${r.baseUrl}, started ${r.startedAt}. ${r.pages.every(p => p.fromDemo) ? 'Demo data.' : 'Not only demo data: never publish it.'}`, ''];
   const total = r.pages.reduce((n, p) => n + p.facts.length, 0);
   lines.push(`${new Set(r.pages.map(p => p.name)).size} pages, ${r.pages.length} captures, ${total} facts. Facts are measurements, not verdicts: check each against the image.`, '');
   for (const name of [...new Set(r.pages.map(p => p.name))]) {
