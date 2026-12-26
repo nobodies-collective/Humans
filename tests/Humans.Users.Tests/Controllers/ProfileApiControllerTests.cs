@@ -100,13 +100,11 @@ public class ProfileApiControllerTests
 
     private static UserInfo MakeUserInfo(
         Guid userId,
-        Guid profileId,
         string burnerName = "Target Burner",
         bool isRejected = false)
     {
         var profile = new Profile
         {
-            Id = profileId,
             UserId = userId,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
@@ -318,12 +316,11 @@ public class ProfileApiControllerTests
         var viewer = MakeUser(Guid.NewGuid());
         var targetUserId = Guid.NewGuid();
         var resolvedUserId = mergedOwner ? Guid.NewGuid() : targetUserId;
-        var targetProfileId = Guid.NewGuid();
 
         _userEmailService.FindByAddressAsync("Friend@Example.com", false, true, Arg.Any<CancellationToken>())
             .Returns([UserEmailFixtures.Row(targetUserId, "friend@example.com")]);
         _userService.GetUserInfoAsync(targetUserId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(MakeUserInfo(resolvedUserId, targetProfileId, burnerName: "Friend")));
+            .Returns(new ValueTask<UserInfo?>(MakeUserInfo(resolvedUserId, burnerName: "Friend")));
         _contactFieldService.GetViewerAccessLevelAsync(resolvedUserId, Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.AllActiveProfiles);
         _userEmailService.GetVisibleEmailsAsync(resolvedUserId, Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())
@@ -397,10 +394,9 @@ public class ProfileApiControllerTests
     {
         var viewer = MakeUser(Guid.NewGuid());
         var targetUserId = Guid.NewGuid();
-        var targetProfileId = Guid.NewGuid();
 
         _userService.GetUserInfoAsync(targetUserId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(MakeUserInfo(targetUserId, targetProfileId, isRejected: true)));
+            .Returns(new ValueTask<UserInfo?>(MakeUserInfo(targetUserId, isRejected: true)));
 
         var sut = BuildSut(viewer);
 
@@ -414,10 +410,9 @@ public class ProfileApiControllerTests
     {
         var viewer = MakeUser(Guid.NewGuid());
         var targetUserId = Guid.NewGuid();
-        var targetProfileId = Guid.NewGuid();
 
         _userService.GetUserInfoAsync(targetUserId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(MakeUserInfo(targetUserId, targetProfileId, burnerName: "Davey")));
+            .Returns(new ValueTask<UserInfo?>(MakeUserInfo(targetUserId, burnerName: "Davey")));
         _contactFieldService.GetViewerAccessLevelAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.AllActiveProfiles);
         _userEmailService.GetVisibleEmailsAsync(targetUserId, Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())

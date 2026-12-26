@@ -986,6 +986,19 @@ src/Sections/Humans.Shifts/Data/Migrations/20261208031918_DropEventSettingsDeadC
 # Approval: Peter, 2026-12-11, per-drop yes to "drop the number Method column from store_payments" (peterdrier/Humans#1925).
 src/Sections/Humans.Store/Data/Migrations/20261211151321_DropStorePaymentMethod.cs:DropColumn(name=Method,table=store_payments)#1
 
+# Users: the Id column of user_profiles and its primary key PK_user_profiles, a random per-profile
+# GUID; UserId (already unique, the FK to users) becomes the key under the same name.
+# Evidence: since nobodies-collective/Humans#1366 nothing reads Profile.Id: picture files are
+# named by user id, ProfileInfo.Id is gone, cleanup looks profiles up by user id. No FK targets
+# user_profiles.Id, no other section's snapshot holds a profile id column. The handover
+# users.profile-pictures-by-user-id stores the key of each picture still named by the profile id, and
+# names this migration as its Before. Down() cannot restore it on a populated table (every row gets the zero GUID).
+# Approval: production GET /api/backfills, read 2026-12-19: users.profile-pictures-by-user-id
+# pending 0, done true; "Standing approval: a backfill reporting done" in
+# memory/architecture/destructive-drops-need-approval.md (peterdrier/Humans#2872).
+src/Sections/Humans.Users/Data/Migrations/20261219191905_DropUserProfilesId.cs:DropPrimaryKey(name=PK_user_profiles,table=user_profiles)#1
+src/Sections/Humans.Users/Data/Migrations/20261219191905_DropUserProfilesId.cs:DropColumn(name=Id,table=user_profiles)#1
+
 # Budget: the budget_audit_logs table (entity BudgetChange), Budget's legacy per-field change log
 # (year, entity, field, old/new value, description, actor user id, time).
 # Evidence: no writer since peterdrier/Humans#2773 (33c6827c0, 2026-11-28) moved budget changes to
