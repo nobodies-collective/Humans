@@ -1388,12 +1388,6 @@ body.page-wide .main-content {
         width: 100%;
     }
 
-    /* Two actions side by side share the row. */
-    .table-cards > tbody > tr > td[data-phone="action"] .d-flex > :is(form, .btn) {
-        flex: 1 1 auto;
-        width: auto;
-    }
-
     .table-cards > tbody > tr > td[data-phone="action"] .btn {
         display: inline-flex;
         flex: 1 1 auto;
