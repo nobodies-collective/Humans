@@ -154,7 +154,7 @@ export function collect({ phone }) {
     const named = text(b) || b.getAttribute('aria-label')?.trim() || b.getAttribute('title')?.trim()
       || (b.getAttribute('aria-labelledby') ?? '').split(/\s+/).some(id => id && document.getElementById(id)?.textContent.trim())
       || [...b.querySelectorAll('img[alt]')].some(i => i.alt.trim())
-      || [...b.querySelectorAll('[aria-label], [title]')].some(i => !i.closest('[aria-hidden=true]') && (i.getAttribute('aria-label')?.trim() || i.title.trim()));
+      || [...b.querySelectorAll('[aria-label], [title]')].some(i => shown(i) && (i.getAttribute('aria-label')?.trim() || i.title.trim()));
     if (!named) add('R82', 'icon-only control with no accessible name', b, b.innerHTML.replace(/\s+/g, ' ').slice(0, 80));
   }
 
