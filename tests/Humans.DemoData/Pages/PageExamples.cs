@@ -192,7 +192,7 @@ internal sealed class PageExamples(DemoApp app, Cast cast)
         "DiditFake/Index" => Admin(Volunteer, "Fake ID check", (await AskAsync<IDiditService, DiditSession>(didit => didit.StartAsync(new DiditSessionRequest(
             cast[Volunteer].Id, PeopleScenes.Of(Volunteer).First, PeopleScenes.Of(Volunteer).Last, new Uri("http://localhost/Grants"), "en")))).SessionId),
 
-        "StoreAdmin/Edit" => Admin(NamedPeople.StoreAdmin, "Container", cast.Id($"product:{EventScenes.ThisYear}:container")),
+        "StoreAdmin/Edit" => Admin(NamedPeople.StoreAdmin, "Container, 20 ft", cast.Id($"product:{EventScenes.ThisYear}:container")),
         "Store/Order" => Page(BarrioLead, Barrio.Name, cast.Id($"store-order:{EventScenes.LastYear}:{Barrio.Key}")),
         "Store/InvoicePdf" => File(BarrioLead, cast.Id($"store-order:{EventScenes.LastYear}:{Barrio.Key}")),
         "BudgetAdmin/YearDetail" => Admin(Treasurer, (await BudgetAsync()).Name, (await BudgetAsync()).Id),
@@ -234,13 +234,13 @@ internal sealed class PageExamples(DemoApp app, Cast cast)
         "Survey/Public" => Page(Anybody, Said("workshops", s => s.Title), "workshops"),
         "Survey/PublicPage" => Page(Anybody, Said("workshops", s => s.Questions[0].Prompt), "workshops"),
         "Survey/PublicThankYou" => Page(Anybody, Said("workshops", s => s.Thanks), "workshops"),
-        "SurveyAdmin/Check" or "SurveyAdmin/Edit" or "SurveyAdmin/Translate" or "SurveyAdmin/PreviewEmail" =>
-            Page("consent-lead", Said("next", s => s.Title), cast.Id(DraftSurvey)),
+        "SurveyAdmin/PreviewEmail" => Page("consent-lead", Said("next", s => s.Title), cast.Id(DraftSurvey)),
         "SurveyAdmin/CheckResult" => Page("consent-lead", "What is still not right?", cast.Id(DraftSurvey)),
-        "SurveyAdmin/Preview" => Page("consent-lead", Said("next", s => s.Intro), cast.Id(DraftSurvey)),
-        "SurveyAdmin/PreviewPage" => Page("consent-lead", Said("next", s => s.Questions[0].Prompt), cast.Id(DraftSurvey)),
-        "SurveyAdmin/PreviewThankYou" => Page("consent-lead", Said("next", s => s.Thanks), cast.Id(DraftSurvey)),
         // In the language the survey was written in.
+        "SurveyAdmin/Check" or "SurveyAdmin/Edit" or "SurveyAdmin/Translate" => Page("consent-lead", Survey("next").Title["en"], cast.Id(DraftSurvey)),
+        "SurveyAdmin/Preview" => Page("consent-lead", Survey("next").Intro["en"], cast.Id(DraftSurvey)),
+        "SurveyAdmin/PreviewPage" => Page("consent-lead", Survey("next").Questions[0].Prompt["en"], cast.Id(DraftSurvey)),
+        "SurveyAdmin/PreviewThankYou" => Page("consent-lead", Survey("next").Thanks["en"], cast.Id(DraftSurvey)),
         "SurveyAdmin/Send" => Admin("consent-lead", Survey("workshops").Title["es"], cast.Id(OpenSurvey)),
         "SurveyAdmin/Results" => Page("consent-lead", Survey("workshops").Title["es"], cast.Id(OpenSurvey)),
         "SurveyAdmin/ExportCsv" or "SurveyAdmin/ExportJson" => File("consent-lead", cast.Id(OpenSurvey)),

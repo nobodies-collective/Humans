@@ -28,6 +28,7 @@ internal sealed record PageList(string Url, bool IsKept, IReadOnlyList<string> C
         ["surveys-admin"] = "consent-lead",
         ["city-planning"] = NamedPeople.MapMaker,
         ["barrio-lead"] = BarrioPlans.All.Single(b => b.Key is BarrioPlans.Siesta).Lead,
+        ["barrio-second-lead"] = BarrioPlans.All.Single(b => b.Key is BarrioPlans.Siesta).Second!,
     };
 
     private static readonly JsonSerializerOptions Format = new(JsonSerializerDefaults.Web)

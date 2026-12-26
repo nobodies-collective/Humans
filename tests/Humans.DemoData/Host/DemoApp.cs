@@ -44,6 +44,9 @@ namespace Humans.DemoData.Host;
 internal sealed class DemoApp(string connectionString, DemoFiles files, PretendLegalRepository legal, IClock? clock = null)
     : WebApplicationFactory<Program>
 {
+    /// <summary>What a test puts in place of the app's own services.</summary>
+    public Action<IServiceCollection>? Change { get; init; }
+
     /// <summary>The address people open. Only on this machine.</summary>
     public string Listen(int port)
     {
@@ -167,6 +170,7 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
         // A story signs in hundreds of times a minute, over plain http.
         services.PostConfigure<RateLimiterOptions>(options => options.GlobalLimiter = null);
         services.ConfigureApplicationCookie(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
+        Change?.Invoke(services);
     }
 
     /// <summary>Only what is on the other end of the line changes: the sections keep their own clients.</summary>

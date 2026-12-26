@@ -32,9 +32,13 @@ internal static class Cli
         using var terminated = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
 
         CutOff();
-        // One from an earlier start would name a demo that is gone.
-        if (options.Pages is { } old)
-            File.Delete(old);
+        if (options.Pages is { } list)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(list)!);
+            // One from an earlier start would name a demo that is gone.
+            File.Delete(list);
+        }
+
         // The host factory looks for its manifest in the current folder.
         Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 
