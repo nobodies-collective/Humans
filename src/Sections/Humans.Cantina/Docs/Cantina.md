@@ -50,9 +50,9 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any signed-in human | Save, change or decline their own food answers, even before their membership is active |
+| Any signed-in person | Save, change or decline their own food answers |
 | Cantina Admin, Admin | Read the weekly and daily roster, reveal the hidden answers, download both as CSV |
-| Board | Read the roster and reveal the hidden answers |
+| Board | Read and download the roster, and reveal the hidden answers |
 
 ## Negative Access Rules
 

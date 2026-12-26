@@ -77,7 +77,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone, signed in or not | Browse the directory, the camp pages and the Free Camping guide; read public camp data through the API |
-| Any signed-in human | Additionally: register a camp, ask to join one, withdraw their request, leave, write to a camp, and, with a ticket for the event, say where they are camping |
+| Any active member | Additionally: register a camp, ask to join one, withdraw their request, leave, write to a camp, and, with a ticket for the event, say where they are camping |
 | Workshop Lead | Additionally: submit events for their camp |
 | Camp lead | For their camp: edit its page, images and past names; bring it back for a new event; withdraw it or mark it Full; accept, refuse, add and remove members; assign roles; give Early Entry |
 | Coordinator, or anyone else who manages a team's shifts | Additionally: view which camps have filled their required roles, and who holds each role |

@@ -13,7 +13,7 @@ LowIncome is where somebody with little money gets a cheaper ticket. For the mom
 
 **What good looks like.** The person gets the right price, hears about it at once, and the Board can see who gave the grant.
 
-**Deliberate choices.** The page is a stand-in until the association has a real process for asking and deciding. Only an Admin may use it, because it says something private about a person and is worth money. It records no reason for giving the grant; a reason for removing it is optional, and the person sees it.
+**Deliberate choices.** The page is a stand-in until the association has a real process for asking and deciding. Only an Admin may change anything on it, because it says something private about a person and is worth money. It records no reason for giving the grant; a reason for removing it is optional, and the person sees it.
 
 **Out of scope.** Keeping the grant, its audit entry and the notice to the person (Grants). What the price is (Tickets). Collecting proof of income.
 

@@ -113,8 +113,8 @@ Expenses gets members their money back. A member who paid for something, or who 
 | First reviewer | See the reports they review. While Submitted: endorse, reject, set or lower the cap, decline a line or undo a decline |
 | Finance Admin, Admin | See every report, and do all a first reviewer can on any of them. Until approval: approve or reject, decline a line, change the account when approving, add a no-receipt line. Always: retry a failed booking, and link a member to their Holded creditor account |
 | Finance Admin, Admin, for another member | File, edit and submit the report, and set the member's IBAN |
-| Board | The count and requested total of all reports, without the reports |
-| Admin | Reveal a member's full IBAN, on Finance's page |
+| Board | Read every report, and the count and requested total of all of them |
+| Board, Admin | Reveal a member's full IBAN, on Finance's page |
 
 A budget coordinator reviews through the `Expenses.Manage` permission on the category's team or a team above it. The rules per action are in [`authorization.md`](authorization.md).
 

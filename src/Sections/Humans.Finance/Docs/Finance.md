@@ -21,7 +21,7 @@ Finance is where the treasurer sees what really happened to the money, and acts 
 
 **What good looks like.** The treasurer opens one page and knows how much cash there is, what is owed and what needs doing. Members are paid the right amount, once, to the right account. Every difference between our books and the outside world is visible and leads to the page that settles it.
 
-**Deliberate choices.** Holded is the accounting record; Humans copies it and adds to it, but keeps no books of its own. When Humans is not sure, it shows the problem and leaves the decision to a person. A missing figure is shown as unknown, never as zero. Board can read every page here, with IBANs masked, and change nothing.
+**Deliberate choices.** Holded is the accounting record; Humans copies it and adds to it, but keeps no books of its own. When Humans is not sure, it shows the problem and leaves the decision to a person. A missing figure is shown as unknown, never as zero. Board can read every page here and change nothing.
 
 **Out of scope.** Planning (Budget), approving claims (Expenses), the connection to Holded and its copies (Holded), and filing taxes, which the accountant does.
 
@@ -130,7 +130,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 |-------|--------------|
 | Finance Admin, Admin | Everything on the Finance pages: accounts, creditor links, payouts, booking, reconciliation |
 | Board | Read the same pages |
-| Admin | Additionally: see a member's masked bank details on their admin page, and reveal the full IBAN |
+| Board, Admin | Additionally: see a member's masked bank details on their admin page, and reveal the full IBAN |
 
 ## Negative Access Rules
 

@@ -49,7 +49,7 @@ How work and alerts are divided is in [Notification board](features/notification
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any signed-in human, before active membership too | Read, search and mark their own alerts; see their own waiting work |
+| Any signed-in person | Read, search and mark their own alerts; see their own waiting work |
 | An integration or assistant acting for a person | Read that person's unread alerts and waiting work; change nothing |
 
 ## Negative Access Rules

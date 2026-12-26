@@ -102,7 +102,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone | Sign up or sign in with Google or an emailed link. See profile pictures by address, and the short card of a coordinator whose team publishes its coordinators |
-| Any signed-in person whose account is not erased or merged away | View and edit their own profile, addresses, contact fields, picture and medical conditions, merge two accounts they control, and see who read their medical conditions |
+| Any signed-in person | View and edit their own profile, addresses, contact fields, picture and medical conditions, merge two accounts they control, and see who read their medical conditions |
 | Active member | Search for people, see profiles, popovers, the birthday calendar and the map, and message someone |
 | Coordinator, or a role that approves shift signups | On someone else's profile, also see the messages sent to them through Humans |
 | Users Admin, Board, Admin | See the human list and each person's admin page, their addresses and preferred language included |

@@ -46,7 +46,7 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 |-------|--------------|
 | Admin | Everything: create, edit, activate and complete campaigns, import and generate codes, send waves, send a code again |
 | Tickets Admin | View a campaign, generate discount codes |
-| Board | View a campaign |
+| Board | View every campaign |
 | Users Admin, Board, Admin | See every code a member holds, on that member's admin page |
 | Any member | See their own codes from Active and Completed campaigns on their own profile |
 

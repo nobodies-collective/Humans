@@ -13,7 +13,7 @@
 
 Gdpr lets people use their rights over their own data: get a copy of everything Humans holds about them, and have it erased. Both work the same way. Every section answers for the data it keeps, and Gdpr asks them all and joins the answers.
 
-**What good looks like.** A member downloads one file that holds everything, or is told plainly that it failed. A member who asks to be erased can change their mind for a while, and after that nothing personal is left except what the law makes the association keep, with the reason stated.
+**What good looks like.** A member downloads one file that holds everything or says what is missing, or is told plainly that it failed. A member who asks to be erased can change their mind for a while, and after that nothing personal is left except what the law makes the association keep, with the reason stated.
 
 **Deliberate choices.** There is no list of what an export contains: each section adds its own part, so the file grows with the app. A failed export is better than one with a silent gap. Nobody can export another person's data, Admin included.
 
@@ -52,7 +52,7 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any signed-in person, also without their names filled in | Downloads their own data, asks for deletion, cancels it |
+| Any signed-in person | Downloads their own data, asks for deletion, cancels it |
 | Suspended or rejected member | The same, and sees why the account is closed at `/Gdpr/Status` |
 | Person waiting for deletion | Lands on `/Gdpr/Deletion`, where they can cancel |
 | Admin | Asks for a deletion on a member's behalf, from the member's admin page |

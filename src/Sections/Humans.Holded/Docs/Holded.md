@@ -35,6 +35,7 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 
 | Actor | Capabilities |
 |-------|--------------|
+| Any member | See their own balance through Expenses, not here |
 | Board | Read every `/Holded` page and the read-only assistant tools |
 | FinanceAdmin, Admin | All Board capabilities. Additionally: Sync now, full resync, and refresh the usage figure |
 

@@ -74,9 +74,9 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 | Actor | May |
 |-------|-----|
 | Anyone | Sign in or sign up with a link or a provider |
-| Board | See who holds which system role |
+| Board | Read everything an Admin can read, who holds which system role included |
 | Users Admin | The same; give and take away every system role except Admin and Board seats |
-| Admin | Everything above, for every role; tick permissions onto roles |
+| Admin | Everything above; give and take away the Admin role; tick permissions onto roles |
 
 Who may give or end a Board seat: Admin and Users Admin, on `/Governance/Board`.
 

@@ -86,7 +86,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone, signed in or not | Read the statutes and the agent chat terms at `/Legal` |
-| Any signed-in person, before they are active too | See, read and sign their own documents at `/Consent`; see their signatures at `/Consent/MyData` |
+| Any signed-in person | See, read and sign their own documents at `/Consent`; see their signatures at `/Consent/MyData` |
 | Rejected member | Reads the reason on their account status page |
 | Consent Admin | Reads the review queue; clears, flags and rejects |
 | Users Admin | Sees a member's review on the member's admin page |
