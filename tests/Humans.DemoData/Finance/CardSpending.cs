@@ -182,6 +182,10 @@ internal static class CardSpending
                 books.Entries.Single(e => e.Note is "Shade cloth samples").CategoryId = books.Categories.Single(c => c.Name is Infrastructure).Id;
                 books.Entries.Single(e => e.Note is "Fuel, second visit").Amount = -6177;
                 break;
+            case -73:
+                // The receipt turns up after the app had booked it without.
+                books.Entries.Single(e => e.Note is "Coffee with the new coordinators").Receipts.Add(VendorIds.Of("pleo-late-receipt", 1));
+                break;
             case -71:
                 books.Add(Buy(Newest) with { IsPending = true });
                 break;

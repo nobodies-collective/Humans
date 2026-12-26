@@ -221,7 +221,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         subtotal = Money(bill.Net),
         tax = Money(bill.Tax),
         total = Money(bill.Total),
-        payments_pending = bill.ApprovedAt is null ? null : Money(bill.Unpaid),
+        payments_pending = Money(bill.Unpaid),
         draft = bill.ApprovedAt is null,
         currency = "eur",
         tags = bill.Tags,

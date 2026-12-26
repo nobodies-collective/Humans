@@ -233,6 +233,6 @@ internal sealed class HoldedBooks
         public required string Status { get; set; }
 
         /// <summary>The bank sent the line without a date.</summary>
-        public bool IsUndated { get; init; }
+        public bool IsUndated { get; set; }
     }
 }

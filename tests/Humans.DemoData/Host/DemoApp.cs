@@ -74,6 +74,7 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
                 ["Sepa:CreditorIban"] = "ES7921000813610123456789",
                 ["Sepa:CreditorBic"] = "CAIXESBBXXX",
                 ["Sepa:CreditorIdentifier"] = "ES95000G00000000",
+                ["Sepa:MaxPayoutPerTransfer"] = "1000",
                 ["Sepa:TreasuryAccountId"] = PretendHolded.Bank.Id,
                 ["Sepa:TreasuryLedgerAccount"] = PretendHolded.Bank.Account.ToString(CultureInfo.InvariantCulture),
             });

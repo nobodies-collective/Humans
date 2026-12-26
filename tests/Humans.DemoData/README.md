@@ -1,7 +1,7 @@
 # Demo data
 
-A program that starts the real app, already lived in for two years: people, teams, events, shifts, budgets and ticket
-sales. It is not part of the app and never ships.
+A program that starts the real app, already lived in for two years: people, teams, events, shifts, tickets and
+money. It is not part of the app and never ships.
 
 ```bash
 dotnet run --project tests/Humans.DemoData                    # ten weeks before the event; keeps its data
@@ -27,7 +27,9 @@ story, then the app starts again at the real time.
 - **Nothing goes past the services.** Repositories, DbContexts and entities are a build error here (HUM0076).
 - **A refusal stops the story.** So does a page that fails. When a change to the app breaks a scene, fix the scene or
   the app.
-- **Others are pretended**, in `Host/`: the legal texts' repository and a ticket shop whose books sometimes disagree.
+- **Others are pretended**, in `Host/`: the legal texts' repository, a ticket shop whose books sometimes disagree, and
+  Holded, Stripe and Pleo, which keep books of their own that the story writes in too. A call they don't know stops the
+  story.
 
 ## Adding to it
 

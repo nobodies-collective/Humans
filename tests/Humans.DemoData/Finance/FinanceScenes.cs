@@ -1,3 +1,4 @@
+using System.Net;
 using Humans.DemoData.Host;
 using Humans.DemoData.People;
 using Humans.DemoData.Telling;
@@ -22,11 +23,12 @@ internal static class FinanceScenes
     /// <summary>The first evening with the books, and how many days until the next one.</summary>
     private const int Books = -784;
     private const int Pace = 28;
+    private const int LastBooks = Today - 2;
 
     private static readonly LocalTime Night = new(3, 0);
     private static readonly LocalTime Evening = new(19, 0);
 
-    private static readonly int[] BookDays = [.. Enumerable.Range(0, (Today - 1 - Books) / Pace + 1).Select(i => Books + i * Pace), Today - 1];
+    private static readonly int[] BookDays = [.. Enumerable.Range(0, (LastBooks - Books) / Pace + 1).Select(i => Books + i * Pace), LastBooks];
 
     /// <summary>In the real app every night. Here after the bookkeeper worked, and more often towards the end.</summary>
     private static readonly int[] Nights = [.. BookDays.Select(d => d + 1)
@@ -43,15 +45,19 @@ internal static class FinanceScenes
         new(-595, "Budget lines get an account in Holded", world => ProvisionAsync(world, 62900200, left: 0)),
         new(-275, "Budget lines get an account in Holded", world => ProvisionAsync(world, 62900300, left: 1)),
         new(-425, "The treasurer picks accounts for the cards", AddCardAccountsAsync),
+        new(-448, "The treasurer picks accounts for costs outside the budget", world => AddAccountsAsync(world, "Low income travel support")),
         new(-300, "The treasurer tells the app which card account is which", LinkStripeAsync),
-        new(-272, "The treasurer picks accounts for costs outside the budget", AddAccountsAsync),
+        new(-272, "The treasurer picks accounts for costs outside the budget", AddThisYearsAccountsAsync),
 
-        .. new[] { -385, -340, -299, -104, -82 }.Select(day => new Scene(day, "Card payments go into the books", BookCardsAsync) { Time = new LocalTime(16, 0) }),
+        // Not the last time: some are still waiting.
+        .. BookDays[..^1].Where(day => day > CardSpending.TopUps[0].Day).Select(day =>
+            new Scene(day + 1, "Card payments go into the books", BookCardsAsync) { Time = new LocalTime(16, 0) }),
         new(-298, "The treasurer sorts the Pleo categories", SortCategoriesAsync),
+        new(-74, "Holded doesn't answer about a card payment", LoseAnswerAsync) { Time = new LocalTime(16, 0) },
 
         new(-96, "The treasurer writes down what is left to do", AddTodosAsync),
         new(-75, "The treasurer crosses something off", FinishTodoAsync),
-        new(Today - 1, "Somebody else touches the books", SpoilBooksAsync) { Time = new LocalTime(20, 0) },
+        new(LastBooks, "Somebody else touches the books", SpoilBooksAsync) { Time = new LocalTime(20, 0) },
         new(Today, "The ice stand's key to Stripe runs out", LoseKeyAsync) { Time = new LocalTime(8, 0) },
     ];
 
@@ -83,20 +89,27 @@ internal static class FinanceScenes
             await finance.CreateOrLinkExpenseAccountAsync(name, number);
     });
 
-    private static Task AddAccountsAsync(World world) => AsTreasurerAsync<IFinanceWrite>(world, async finance =>
+    private static async Task AddThisYearsAccountsAsync(World world)
     {
-        foreach (var name in new[] { "Low income travel support", "Art grants", "Workgroups / Welcome guide" })
+        await AddAccountsAsync(world, "Art grants", "Workshop materials", "Workgroups / Welcome guide");
+        await AsTreasurerAsync<IFinanceWrite>(world, async finance =>
+        {
+            var old = await finance.CreateOrLinkExpenseAccountAsync("Old workshop rent", existingAccountNum: null);
+            await finance.SetExpenseAccountActiveAsync(old.AccountNum, isActive: false);
+        });
+    }
+
+    private static Task AddAccountsAsync(World world, params string[] names) => AsTreasurerAsync<IFinanceWrite>(world, async finance =>
+    {
+        foreach (var name in names)
             await finance.CreateOrLinkExpenseAccountAsync(name, existingAccountNum: null);
-        var old = await finance.CreateOrLinkExpenseAccountAsync("Old workshop rent", existingAccountNum: null);
-        await finance.SetExpenseAccountActiveAsync(old.AccountNum, isActive: false);
     });
 
     private static Task LinkStripeAsync(World world) => AsTreasurerAsync<FinanceOverviewService>(world, async finance =>
         Accepted(await finance.SaveStripeLinksAsync(BookkeepingPlans.Tills.ToDictionary(t => t.Account, string? (t) => t.Stripe))));
 
-    private static Task BookCardsAsync(World world) => world.AsAsync(world.Cast[NamedPeople.Treasurer], async services =>
+    private static Task BookCardsAsync(World world) => AsTreasurerAsync<PleoBooking>(world, async cards =>
     {
-        var cards = services.GetRequiredService<PleoBooking>();
         if ((await cards.GetSettingsAsync()).ContactId is null)
         {
             var contact = await world.Outside<PretendHolded>().ReadAsync(books => books.Contacts.Single(c => c.Name is BookkeepingPlans.CardShops).Id);
@@ -106,6 +119,15 @@ internal static class FinanceScenes
         foreach (var kind in new[] { PleoRunKind.Book, PleoRunKind.Receipts, PleoRunKind.Corrections })
             await cards.RunAsync(kind, limit: null, world.Cast[NamedPeople.Treasurer].Id, CancellationToken.None);
     });
+
+    /// <summary>It may have landed or not, so the app never sends that one again.</summary>
+    private static async Task LoseAnswerAsync(World world)
+    {
+        var holded = world.Outside<PretendHolded>();
+        holded.BillTrouble = (HttpStatusCode.ServiceUnavailable, "Service unavailable");
+        await AsTreasurerAsync<PleoBooking>(world, cards => cards.RunAsync(PleoRunKind.Book, limit: 1, world.Cast[NamedPeople.Treasurer].Id, CancellationToken.None));
+        holded.BillTrouble = null;
+    }
 
     private static Task SortCategoriesAsync(World world) => AsTreasurerAsync<IPleoAdminService>(world, async pleo =>
     {
@@ -129,17 +151,28 @@ internal static class FinanceScenes
         World.Require(await todo.MarkManualItemDoneAsync(items.First(i => i.Text.StartsWith("Find", StringComparison.Ordinal)).Id), "The app has no such item.");
     });
 
-    /// <summary>What a night's import should notice: an entry nobody confirmed, and bank lines nobody has explained.</summary>
-    private static Task SpoilBooksAsync(World world) => world.Outside<PretendHolded>().WriteAsync(books =>
+    /// <summary>What a night's import should notice: things nobody has confirmed, explained or finished.</summary>
+    private static async Task SpoilBooksAsync(World world)
     {
-        var day = world.Today;
-        books.Move(day.PlusDays(-2), BookkeepingPlans.Rent, PretendHolded.Bank.Account, 121m, "Alquiler de nave, revisar").IsUnconfirmed = true;
-        books.Statement(PretendHolded.Bank, day.PlusDays(-5), 120m, "TRANSF. M OLIVARES DEVOLUCION");
-        books.Statement(PretendHolded.Bank, day.PlusDays(-4), -183.40m, "TRANSF. FERRETERIA CASA JULIAN");
-        books.Statement(PretendHolded.Bank, day.PlusDays(-3), -64.13m, "ADEUDO SEGUROS ALMENARA");
-        foreach (var entry in books.Journal.Where(e => e.Date.Year < day.Year))
-            entry.IsChecked = true;
-    });
+        var (half, twice) = await world.Outside<PretendPleo>().ReadAsync(cards => (CardOf(cards, "Two shovels and a pickaxe"), CardOf(cards, "Fuel, second visit")));
+        await world.Outside<PretendHolded>().WriteAsync(books =>
+        {
+            var day = world.Today;
+            books.Move(day.PlusDays(-2), BookkeepingPlans.Rent, PretendHolded.Bank.Account, 121m, "Alquiler de nave, revisar").IsUnconfirmed = true;
+            books.Statement(PretendHolded.Bank, day.PlusDays(-5), 120m, "TRANSF. M OLIVARES DEVOLUCION");
+            books.Statement(PretendHolded.Bank, day.PlusDays(-4), -183.40m, "TRANSF. FERRETERIA CASA JULIAN");
+            books.Statement(PretendHolded.Bank, day.PlusDays(-3), -64.13m, "ADEUDO SEGUROS ALMENARA");
+            foreach (var entry in books.Journal.Where(e => e.Date.Year < day.Year))
+                entry.IsChecked = true;
+
+            books.Move(day.PlusDays(-3), BookkeepingPlans.BankFees, PretendHolded.Cards.Account, 14.90m, "Cargo sin identificar");
+            var shops = books.Contacts.Single(c => c.Name is BookkeepingPlans.CardShops);
+            books.Draft(shops, day.PlusDays(-7), "Ferretería Casa Julián", $"Pleo-{half}", [new HoldedBooks.BillRow("Ferretería Casa Julián", 118.60m, 62900112)]);
+            books.Draft(shops, day.PlusDays(-1), "Gasolinera La Cruz", $"Pleo-{twice}", [new HoldedBooks.BillRow("Gasolinera La Cruz", 59.77m, 62900118)]);
+        });
+
+        static string CardOf(PleoBooks cards, string note) => cards.Entries.Single(e => string.Equals(e.Note, note, StringComparison.Ordinal)).Id;
+    }
 
     private static async Task LoseKeyAsync(World world)
     {

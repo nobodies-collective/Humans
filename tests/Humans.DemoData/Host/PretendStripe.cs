@@ -62,7 +62,8 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
             {
                 @object = "balance",
                 available = Totals(movements.Where(m => m.AvailableOn <= now)),
-                pending = Totals(movements.Where(m => m.AvailableOn > now)),
+                // Money it holds back is in neither until it lets go of it.
+                pending = Totals(movements.Where(m => m.AvailableOn > now && m.Type is not "reserve_transaction")),
                 livemode = false,
             }),
             _ => null,

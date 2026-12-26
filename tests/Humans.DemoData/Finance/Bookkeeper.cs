@@ -54,8 +54,8 @@ internal static class Bookkeeper
 
         books.Meet(CardShops);
 
-        const string text = "Asiento de apertura";
-        books.Enter(first, "opening",
+        const string text = "Saldos al empezar con Holded";
+        books.Enter(first, "entry",
         [
             new(PretendHolded.Bank.Account, 9200m, 0, text), new(PretendHolded.Savings.Account, 4000m, 0, text), new(OwnTools, 3200m, 0, text),
             new(WornOff, 0, 640m, text), new(Fund, 0, 3000m, text), new(Earlier, 0, 12760m, text),
