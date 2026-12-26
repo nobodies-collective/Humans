@@ -9,8 +9,8 @@ and continue permitted work. Reviews and questions alone do not authorize delive
 
 For authorized delivery, follow memory/process/always-open-a-pr.md. Open the PR
 against main without routine confirmation. Use the available attribution in
-.github/pull_request_template.md. Open unfinished work as a draft. Request
-@codex review once at ready. Keep the release and nightly runner exceptions.
+.github/pull_request_template.md. Open unfinished work as a draft. Leave
+review requests to T3. Keep the release and nightly runner exceptions.
 Opening, merging and releasing are separate actions.
 
 Use the skill branch convention over a default name when permitted. A branch
