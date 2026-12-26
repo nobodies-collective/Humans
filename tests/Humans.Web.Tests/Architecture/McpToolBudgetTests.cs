@@ -41,6 +41,8 @@ public sealed class McpToolBudgetTests
     private static List<McpServerTool> Tools(IEnumerable<Type> types)
     {
         using var provider = new ServiceCollection().AddMcpServer().WithTools(types).Services.BuildServiceProvider();
-        return [.. provider.GetServices<McpServerTool>()];
+        List<McpServerTool> tools = [.. provider.GetServices<McpServerTool>()];
+        tools.Should().NotBeEmpty("a budget over no tools is always met");
+        return tools;
     }
 }

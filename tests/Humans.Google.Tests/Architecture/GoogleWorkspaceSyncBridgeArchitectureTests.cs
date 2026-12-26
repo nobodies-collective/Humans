@@ -1,27 +1,20 @@
 using Xunit;
-using Humans.Google.Services.Workspace;
 using Humans.Google.Tests.Infrastructure;
 
 namespace Humans.Google.Tests.Architecture;
 
 /// <summary>
-/// The Google Workspace SDK bridge interfaces gate every <c>global::Google.Apis.*</c> call made by
-/// <c>GoogleWorkspaceSyncService</c>. The tests below are the guarantee that the bridge
-/// surface stays shape-neutral and that the section's own service layer names no SDK type.
+/// The interfaces in the connector namespace gate every <c>Google.Apis.*</c> call the section makes. The tests
+/// below are the guarantee that they stay shape-neutral and that the section's own service layer names no SDK type.
 /// </summary>
 public class GoogleWorkspaceSyncBridgeArchitectureTests
 {
-    /// <summary>Every bridge interface; a new one must be added here too.</summary>
-    public static readonly IReadOnlyList<Type> BridgeInterfaces =
-    [
-        typeof(IGoogleGroupMembershipClient),
-        typeof(IGoogleGroupProvisioningClient),
-        typeof(IGoogleDrivePermissionsClient),
-        typeof(IGoogleDirectoryClient),
-    ];
-
+    /// <summary>Every bridge interface, found by namespace; xUnit fails the theory if there are none.</summary>
     public static IEnumerable<object[]> BridgeInterfaceCases =>
-        BridgeInterfaces.Select(t => new object[] { t });
+        typeof(Section).Assembly.GetTypes()
+            .Where(t => t.IsInterface
+                && string.Equals(t.Namespace, GoogleSdkContainment.ConnectorNamespace, StringComparison.Ordinal))
+            .Select(t => new object[] { t });
 
     /// <summary>
     /// The interface and its implementation share an assembly, so what the bridge buys is asserted

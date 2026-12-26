@@ -46,7 +46,9 @@ public class AgentSectionDocReaderTests
 
         // File.Exists is case-sensitive on the CI runner, as GitHub paths are; the reader
         // fetches "{canonicalKey}.md" verbatim.
-        MakeReader(new FakeSource()).KnownSections.Should().OnlyContain(
+        var known = MakeReader(new FakeSource()).KnownSections;
+        known.Should().NotBeEmpty("the agent reads section docs; an empty whitelist checks nothing");
+        known.Should().OnlyContain(
             key => File.Exists(Path.Combine(root, AgentSectionDocReader.SectionProjectFolder(key), key + ".md")),
             "every whitelisted key is fetched as src/Sections/Humans.<key>/Docs/<key>.md with exact casing");
     }
