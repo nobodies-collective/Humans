@@ -50,6 +50,13 @@ internal static class PeopleScenes
             await GiveRoleAsync(world, NamedPeople.FormerOrganiser, "TicketsAdmin", "Until we find somebody else");
         }),
         new(-755, "Somebody takes over shifts", world => GiveRoleAsync(world, NamedPeople.ShiftsAdmin, "ShiftsAdmin")),
+        new(-605, "Somebody looks after the barrios", world => GiveRoleAsync(world, NamedPeople.CampsAdmin, "CampsAdmin")),
+        new(-600, "Somebody looks after the kitchen", async world =>
+        {
+            await GiveRoleAsync(world, NamedPeople.CantinaAdmin, "CantinaAdmin");
+            await GiveRoleAsync(world, NamedPeople.CantinaAdmin, "RideshareAdmin");
+        }),
+        new(-460, "Somebody looks after the programme", world => GiveRoleAsync(world, NamedPeople.EventsAdmin, "EventsAdmin")),
         new(-415, "Somebody takes over tickets", world => GiveRoleAsync(world, NamedPeople.TicketsAdmin, "TicketsAdmin")),
 
         .. Enumerable.Range(0, 12).Select(i => new Scene(-740 + i * 60, "New people are looked at", ReviewAsync)),

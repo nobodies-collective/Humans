@@ -2,6 +2,7 @@ using System.Net;
 using Humans.Base.Interfaces;
 using Humans.Consent.Services;
 using Humans.Email.Services;
+using Humans.Rideshare.Services.Routing;
 using Humans.Tickets.Contracts;
 using Humans.Web.Services;
 using Microsoft.AspNetCore.Hosting;
@@ -89,6 +90,7 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
         services.Replace(ServiceDescriptor.Singleton<IGuideContentSource, CheckoutGuide>());
         services.Replace(ServiceDescriptor.Singleton<IGitHubLegalDocumentConnector>(legal));
         services.Replace(ServiceDescriptor.Scoped<IEmailTransport, StubEmailTransport>());
+        services.Replace(ServiceDescriptor.Singleton<IRouteProvider, PretendRoads>());
         services.AddSingleton(sp => new PretendTicketShop(files, sp.GetRequiredService<IClock>()));
         services.AddSingleton<ITicketingPlatform>(sp => sp.GetRequiredService<PretendTicketShop>());
 

@@ -1,10 +1,17 @@
 using System.Diagnostics;
 using System.Globalization;
+using Humans.DemoData.Barrios;
 using Humans.DemoData.Budget;
+using Humans.DemoData.Calendar;
+using Humans.DemoData.EarlyEntry;
 using Humans.DemoData.Events;
+using Humans.DemoData.Food;
 using Humans.DemoData.Host;
 using Humans.DemoData.Legal;
+using Humans.DemoData.Map;
 using Humans.DemoData.People;
+using Humans.DemoData.Programme;
+using Humans.DemoData.Rides;
 using Humans.DemoData.Shifts;
 using Humans.DemoData.Teams;
 using Humans.DemoData.Tickets;
@@ -29,6 +36,13 @@ internal static class Story
         .. ShiftScenes.All,
         .. TicketScenes.All,
         .. BudgetScenes.All,
+        .. BarrioScenes.All,
+        .. MapScenes.All,
+        .. RideScenes.All,
+        .. CalendarScenes.All,
+        .. EarlyEntryScenes.All,
+        .. FoodScenes.All,
+        .. ProgrammeScenes.All,
     ];
 
     public static async Task TellAsync(string connectionString, DemoFiles files, StartingCase start)
