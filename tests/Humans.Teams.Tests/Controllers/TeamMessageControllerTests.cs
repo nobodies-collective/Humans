@@ -263,7 +263,7 @@ public sealed class TeamMessageControllerTests
     }
 
     [HumansFact]
-    public async Task Post_TeamNotOfferedToViewer_IsForbiddenAndDoesNotSend()
+    public async Task SendMessage_TeamNotOfferedToViewer_IsForbidden()
     {
         var result = await _controller.SendMessage(
             Guid.NewGuid(), _targetId, new TeamSendMessageViewModel { Message = "Hello" });
@@ -313,7 +313,7 @@ public sealed class TeamMessageControllerTests
     [InlineData("", "en")]
     [InlineData("not-a-culture", "en")]
     [InlineData("pt", "en")]
-    public async Task Post_TeamOfferedToViewer_UsesGroupReplyToAndAudits(string language, string expectedCulture)
+    public async Task SendMessage_OfferedTeam_RepliesGoToGroup(string language, string expectedCulture)
     {
         using var actorCulture = new CultureScope("fr");
         _users.GetUserInfoAsync(_targetId, Arg.Any<CancellationToken>())

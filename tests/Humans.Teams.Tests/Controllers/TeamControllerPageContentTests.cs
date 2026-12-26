@@ -38,7 +38,7 @@ public class TeamControllerPageContentTests
     }
 
     [HumansFact]
-    public async Task Summary_OrdersAllParentsAndChildren_AndInheritsParentBuckets()
+    public async Task Summary_ChildTeam_JoinsParentsBucket()
     {
         var teams = Substitute.For<ITeamManagementService>();
         AdminTeamSummary Row(string name, Guid? parentId = null, bool hidden = false, bool system = false) =>
@@ -115,7 +115,7 @@ public class TeamControllerPageContentTests
 
     [HumansTheory]
     [MemberData(nameof(TeamMutationRows))]
-    public async Task TeamMutation_RejectionsKeepReasonWithoutStack_AndUnexpectedHandling(TeamMutationCase scenario)
+    public async Task TeamMutation_Failure_OnlyRefusalsShowTheirReason(TeamMutationCase scenario)
     {
         var unexpected = scenario.Unexpected;
         var action = scenario.Kind;
@@ -383,7 +383,7 @@ public class TeamControllerPageContentTests
 
     [HumansTheory]
     [MemberData(nameof(MemberActionRows))]
-    public async Task MemberActionErrors_LocalizeRefusalsAndPropagateDependencyFailures(MemberActionCase scenario)
+    public async Task MembershipAction_Failure_OnlyRefusalsAreLocalized(MemberActionCase scenario)
     {
         var unknown = scenario.Unknown;
         var originalCulture = CultureInfo.CurrentUICulture;
@@ -451,7 +451,7 @@ public class TeamControllerPageContentTests
     }
 
     [HumansFact]
-    public async Task EditTeam_GroupReactivationNeedsConfirmation_KeepsFormAndShowsWarning()
+    public async Task EditTeam_UnconfirmedGroupReactivation_AsksForConfirmation()
     {
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         var teams = Substitute.For<ITeamManagementService>();
@@ -500,7 +500,7 @@ public class TeamControllerPageContentTests
     }
 
     [HumansFact]
-    public async Task EditTeam_ConfirmedGroupReactivation_ForwardsConfirmationAndRedirects()
+    public async Task EditTeam_ConfirmedGroupReactivation_ForwardsConfirmation()
     {
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         var teams = Substitute.For<ITeamManagementService>();
@@ -636,7 +636,7 @@ public class TeamControllerPageContentTests
     }
 
     [HumansFact]
-    public async Task Details_OrdersMembersAndChildLinksBeforeMapping()
+    public async Task Details_UnsortedPage_SortsEveryList()
     {
         var team = new TeamPageTeamSummary(
             Guid.NewGuid(), "Test", null, "test", true, false, false,

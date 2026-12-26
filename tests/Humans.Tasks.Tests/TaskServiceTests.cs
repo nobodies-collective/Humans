@@ -137,7 +137,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task Update_APickedDateIsWorkedOutFromTheNewEvent()
+    public async Task Update_NewEventWithPickedDate_CountsFromNewGate()
     {
         var task = await _kit.CreateAsync(Input(eventId: Spring, due: new(true, SpringGate.PlusDays(-3))));
 
@@ -159,7 +159,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task Update_MovesATaskToAnotherTeamAndAuditsIt()
+    public async Task Update_AnotherTeam_AuditsTheMove()
     {
         var task = await _kit.CreateAsync();
 
@@ -186,7 +186,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task SetStatus_BlockedNeedsANoteAndLeavingBlockedClearsIt()
+    public async Task SetStatus_Blocked_NeedsANoteUntilUnblocked()
     {
         var task = await _kit.CreateAsync();
 
@@ -257,7 +257,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task Dependencies_RefuseSelfDuplicateAndCircles()
+    public async Task AddDependency_SelfDuplicateOrCircle_Refused()
     {
         var a = await _kit.CreateAsync(Input(title: "A"));
         var b = await _kit.CreateAsync(Input(title: "B", team: Art));
@@ -273,7 +273,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task Dependencies_CanBeRemoved_AndAMissingOneIsRefused()
+    public async Task RemoveDependency_RemovedTwice_SecondIsRefused()
     {
         var a = await _kit.CreateAsync(Input(title: "A"));
         var b = await _kit.CreateAsync(Input(title: "B"));
@@ -284,7 +284,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task Delete_RemovesTheTaskAndEveryLinkToIt()
+    public async Task Delete_LinkedTask_RemovesItsLinks()
     {
         var a = await _kit.CreateAsync(Input(title: "A"));
         var b = await _kit.CreateAsync(Input(title: "B"));
@@ -298,7 +298,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task Assign_AManagerCanOverfillAndNothingChangesTheSlotCount()
+    public async Task Assign_ManagerOverfills_SlotCountStays()
     {
         var task = await _kit.CreateAsync(Input(slots: 4));
         TaskInfo? info = null;
@@ -324,7 +324,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task Assign_RefusesSomeoneAlreadyOnAndAnUnknownPerson()
+    public async Task Assign_AlreadyOnOrUnknownPerson_Refused()
     {
         var task = await _kit.CreateAsync(Input(slots: 2));
         var person = Guid.NewGuid();
@@ -367,7 +367,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task Unassign_RemovesThePersonAndRefusesSomeoneNotOnTheTask()
+    public async Task Unassign_RemovedTwice_SecondIsRefused()
     {
         var task = await _kit.CreateAsync();
         var person = Guid.NewGuid();
@@ -378,7 +378,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task EveryChangeWritesAnAuditEntry()
+    public async Task AnyWrite_Succeeds_WritesAnAuditEntry()
     {
         var a = await _kit.CreateAsync(Input(title: "A"));
         var b = await _kit.CreateAsync(Input(title: "B"));
@@ -404,7 +404,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task ARefusedWriteWritesNoAuditEntry()
+    public async Task AnyWrite_Refused_WritesNoAuditEntry()
     {
         await _kit.Service.CreateAsync(Input(title: ""), _kit.Actor);
         await _kit.Service.DeleteAsync(Guid.NewGuid(), _kit.Actor);
@@ -414,7 +414,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task Listed_IsTheActiveEventsTasksAndEventlessOnes_WithoutFinishedOnes()
+    public async Task Listed_MixedTasks_KeepsUnfinishedOnesOfActiveEvent()
     {
         var spring = await _kit.CreateAsync(Input(title: "Spring", eventId: Spring));
         var none = await _kit.CreateAsync(Input(title: "No event"));
@@ -472,7 +472,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task AdminSummary_CountsTheListedSetPerTeam_AndListsEveryBlockedTask()
+    public async Task GetAdminSummary_MixedTasks_CountsListedOnesPerTeam()
     {
         _kit.SignIn(Guid.NewGuid(), [], TasksSystemRoles.TasksAdmin);
         await _kit.CreateAsync(Input(title: "One", team: Production, slots: 3));
@@ -499,7 +499,7 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
-    public async Task ATaskOfAHiddenTeamCountsAsHidden()
+    public async Task GetTask_HiddenTeam_TaskCountsAsHidden()
     {
         var task = await _kit.CreateAsync(Input(team: HiddenTeam));
 

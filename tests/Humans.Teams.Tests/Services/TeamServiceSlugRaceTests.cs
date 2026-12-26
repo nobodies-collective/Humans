@@ -23,7 +23,7 @@ public class TeamServiceSlugRaceTests
     /// must retry with the next suffix rather than bubble an exception.
     /// </summary>
     [HumansFact]
-    public async Task CreateTeamAsync_WhenFirstPersistReportsSlugConflict_RetriesWithSuffixedSlug()
+    public async Task CreateTeam_SlugConflict_RetriesWithSuffix()
     {
         var repo = BuildRepoForRace(firstAttemptSucceeds: false);
         var service = BuildService(repo);
@@ -59,7 +59,7 @@ public class TeamServiceSlugRaceTests
     }
 
     [HumansFact]
-    public async Task CreateTeamWithGoogleGroup_PrefixConflict_DoesNotRetryOrProvision()
+    public async Task CreateTeamWithGoogleGroup_PrefixConflict_DoesNotRetry()
     {
         var repo = BuildRepoForRace(firstAttemptSucceeds: true);
         repo.AddTeamWithRequiresApprovalOverrideAsync(Arg.Any<Team>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())

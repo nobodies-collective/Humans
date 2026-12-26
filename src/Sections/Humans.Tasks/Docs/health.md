@@ -71,10 +71,10 @@ Section.cs                 DI, the TasksAdmin role, the Tasks.Manage permission,
   with an event — `TaskService.InputRefusals`, `TaskService.OrderRefusal`,
   `TaskServiceTests.Create_RefusesBadInput`, `TaskServiceTests.Create_RefusesADueDateBeforeTheStart`.
 - Blocked needs a note and leaving blocked clears it — `TaskService.SetStatusAsync`,
-  `TaskServiceTests.SetStatus_BlockedNeedsANoteAndLeavingBlockedClearsIt`.
+  `TaskServiceTests.SetStatus_Blocked_NeedsANoteUntilUnblocked`.
 - No task waits on itself and no circle of waits is stored — `TaskService.Reaches`,
   `TaskBulkLoadTests.Load_DependencyCircle_IsOneProblemNamingItsTasks`,
-  `TaskServiceTests.Dependencies_RefuseSelfDuplicateAndCircles`.
+  `TaskServiceTests.AddDependency_SelfDuplicateOrCircle_Refused`.
 - A person is on a task at most once; only confirmed people fill slots; a claim on a full, done or
   cancelled task is refused, while approving and assigning may overfill — `TaskService.ClaimAsync`,
   `TaskClaimingTests.Claim_IsRefusedOnAFullTask`, `TaskClaimingTests.Approve_OverfillsATaskThatFilledUpMeanwhile`.
@@ -87,7 +87,7 @@ Section.cs                 DI, the TasksAdmin role, the Tasks.Manage permission,
   `TaskService.BulkLoadAsync`, `TaskBulkLoadTests.Load_OneBadTaskCreatesNothing`,
   `TaskBulkLoadTests.Load_ListsEveryProblemNotJustTheFirst`.
 - Every successful write is audited and a refused one writes nothing —
-  `TaskServiceTests.EveryChangeWritesAnAuditEntry`, `TaskServiceTests.ARefusedWriteWritesNoAuditEntry`.
+  `TaskServiceTests.AnyWrite_Succeeds_WritesAnAuditEntry`, `TaskServiceTests.AnyWrite_Refused_WritesNoAuditEntry`.
 - Erasure removes a person's places and requests; a merge keeps one row per task, confirmed
   winning — `TaskService.EraseForUserAsync`, `TaskService.ReassignAsync`,
   `TaskGdprTests.Merge_MovesPlaces_ConfirmedWinsOnTask`.

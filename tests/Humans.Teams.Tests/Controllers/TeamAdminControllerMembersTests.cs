@@ -169,7 +169,7 @@ public class TeamAdminControllerMembersTests
 
     [HumansTheory]
     [MemberData(nameof(TeamMutationRows))]
-    public async Task TeamMutation_RefusalFeedbackAndDependencyFailures(TeamMutationCase scenario)
+    public async Task EarlyEntryAction_Failure_OnlyRefusalsBecomeFeedback(TeamMutationCase scenario)
     {
         var dependencyFailure = scenario.DependencyFailure;
         var actorId = Guid.NewGuid();
@@ -398,7 +398,7 @@ public class TeamAdminControllerMembersTests
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ProvisionEmail_PassesTeamScopeAndShowsCommittedAccountWarning(bool memberInControllerSnapshot)
+    public async Task ProvisionEmail_ResultWithWarning_ShowsWarning(bool memberInControllerSnapshot)
     {
         var actorId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
@@ -478,7 +478,7 @@ public class TeamAdminControllerMembersTests
 
     [HumansTheory]
     [MemberData(nameof(MemberRejectionRows))]
-    public async Task ExpectedRejection_PreservesFeedbackAndContextWithoutStack_UnexpectedFailurePropagates(
+    public async Task MemberAction_Failure_OnlyRefusalsBecomeFeedback(
         MemberRejectionCase scenario)
     {
         var unexpected = scenario.Unexpected;
@@ -593,7 +593,7 @@ public class TeamAdminControllerMembersTests
     }
 
     [HumansFact]
-    public async Task Board_reads_the_members_and_roster_pages_without_any_management_controls()
+    public async Task Members_BoardMember_ReadsWithoutManaging()
     {
         var userId = Guid.NewGuid();
         var teams = Substitute.For<ITeamManagementService>();
