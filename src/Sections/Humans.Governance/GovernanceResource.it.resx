@@ -83,7 +83,7 @@
     <value>È un/a Colaborador/a approvato/a di Nobodies Collective.</value>
   </data>
   <data name="Governance_ApprovedMessageAsociado" xml:space="preserve">
-    <value>Benvenuto/a! Ora è Asociado/a di Nobodies Collective.</value>
+    <value>Benvenuto/a. Ora è Asociado/a di Nobodies Collective.</value>
   </data>
   <data name="Governance_Tier" xml:space="preserve">
     <value>Categoria</value>
@@ -125,7 +125,7 @@
     <value>Meta-volontari e team lead</value>
   </data>
   <data name="Governance_LongTermMembers" xml:space="preserve">
-    <value>Membri della comunità impegnati a lungo termine</value>
+    <value>Humans con un impegno a lungo termine nella comunità</value>
   </data>
   <data name="Governance_BoardReviews" xml:space="preserve">
     <value>Il Consiglio esamina le domande in base al coinvolgimento nella comunità e all'allineamento con la missione del collettivo.</value>
@@ -622,12 +622,12 @@
     <value>Informazioni aggiuntive (facoltativo)</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve">
-    <value>Benvenuto/a nell'associazione!</value>
+    <value>Ti diamo il benvenuto nell'associazione</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve">
-    <value>&lt;h2&gt;La tua domanda è stata approvata!&lt;/h2&gt;
+    <value>&lt;h2&gt;La tua domanda è stata approvata&lt;/h2&gt;
 &lt;p&gt;Ciao {0},&lt;/p&gt;
-&lt;p&gt;Siamo lieti di informarti che la tua domanda di {1} è stata approvata. Benvenuto/a nell'associazione!&lt;/p&gt;
+&lt;p&gt;Siamo lieti di informarti che la tua domanda di {1} è stata approvata. Ti diamo il benvenuto nell'associazione.&lt;/p&gt;
 &lt;p&gt;Ora puoi accedere al tuo profilo ed esplorare i team:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;Visualizza il tuo profilo&lt;/a&gt;&lt;/li&gt;
@@ -635,7 +635,7 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Consulta i documenti legali&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Se hai domande, non esitare a contattarci.&lt;/p&gt;
-&lt;p&gt;Benvenuto/a!&lt;br/&gt;Il team di Humans&lt;/p&gt;</value>
+&lt;p&gt;A presto,&lt;br/&gt;Il team di Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier, {2} = base URL</comment>
   </data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve">
@@ -661,7 +661,7 @@
 &lt;p&gt;Se desideri continuare come {1}, invia una domanda di rinnovo prima della scadenza del tuo mandato.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Invia domanda di rinnovo&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Senza rinnovo, rimarrai un human attivo ma non avrai più l'accesso di categoria {1}.&lt;/p&gt;
-&lt;p&gt;Grazie per il tuo impegno!&lt;br/&gt;Il team di Humans&lt;/p&gt;</value>
+&lt;p&gt;Grazie per il tuo impegno,&lt;br/&gt;Il team di Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Votazione annullata: {0}</value><comment>{0} = vote title</comment></data>
@@ -676,7 +676,7 @@
     <comment>{0} = reason text (HTML-encoded by caller)</comment>
   </data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>La tua domanda per {0} è stata approvata</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Congratulazioni! La tua domanda per {0} è stata approvata.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Congratulazioni, la tua domanda per {0} è stata approvata.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>La tua domanda per {0} non è stata approvata</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>La tua domanda per {0} non è stata approvata.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>Visualizza la domanda</value></data>

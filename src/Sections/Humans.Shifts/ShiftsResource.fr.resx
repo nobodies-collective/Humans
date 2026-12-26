@@ -314,7 +314,7 @@
     <value>Tu es inscrit·e — touche pour te retirer</value>
   </data>
   <data name="Shifts_BrowsingClosed" xml:space="preserve">
-    <value>La navigation des quarts n'est pas encore ouverte. Revenez plus tard !</value>
+    <value>La navigation des quarts n'est pas encore ouverte. Revenez plus tard.</value>
   </data>
   <data name="Shifts_NoActiveEvent" xml:space="preserve">
     <value>Aucun événement actif configuré. Un administrateur doit d'abord configurer les paramètres de l'événement.</value>
@@ -1263,11 +1263,11 @@
   <data name="Shifts_Search_Category" xml:space="preserve"><value>Quarts</value></data>
   <data name="Shifts_NameRequiredBeforeShifts" xml:space="preserve"><value>Ajoutez d'abord votre nom — nous en avons besoin avant que vous puissiez vous inscrire aux quarts.</value></data>
   <data name="Shifts_Permission_Manage_Title" xml:space="preserve"><value>Gérer les quarts</value></data>
-  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Créer et modifier les rotations et les quarts de l'équipe, écrire à ses bénévoles, et approuver, refuser et affecter les inscriptions.</value></data>
+  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Créer et modifier les rotations et les quarts de l'équipe, écrire aux humans inscrits, et approuver, refuser et affecter les inscriptions.</value></data>
   <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Trouver du renfort pour {0}</value></data>
   <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Coordination de l’équipe</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Tes créneaux pour {0} sont prêts à être revus</value></data>
-  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Tes plannings ont été copiés de la dernière édition et sont masqués aux bénévoles. Ajuste-les, puis utilise le bouton en forme d'œil pour afficher chaque planning aux bénévoles.</value></data>
+  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Tes plannings ont été copiés de la dernière édition et sont masqués aux autres humans. Ajuste-les, puis utilise le bouton en forme d'œil pour leur afficher chaque planning.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revoir les créneaux →</value></data>
   <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Résumé hebdomadaire des créneaux : {0}</value></data>
   <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Nouvelles inscriptions : {0}</value></data>

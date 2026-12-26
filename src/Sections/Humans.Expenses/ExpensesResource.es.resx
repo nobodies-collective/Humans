@@ -74,7 +74,7 @@
   <data name="Expenses_EndorseConfirm" xml:space="preserve"><value>¿Avalar este informe de gastos?</value></data>
   <data name="Expenses_FileFirst" xml:space="preserve"><value>Presenta tu primer informe</value></data>
   <data name="Expenses_FinanceAdminDecision" xml:space="preserve"><value>Decisión del administrador financiero</value></data>
-  <data name="Expenses_ForMember" xml:space="preserve"><value>Para el miembro</value></data>
+  <data name="Expenses_ForMember" xml:space="preserve"><value>En nombre de</value></data>
   <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Déjalo contigo mismo para presentar tu propio informe. Si eliges a otra persona, el informe será suyo: se le pagará a su IBAN y aparecerá en su página de gastos.</value></data>
   <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Introduce el IBAN completo de {0} sin espacios. Déjalo vacío para eliminarlo.</value></data>
   <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Introduce el IBAN completo de {0} sin espacios.</value></data>
@@ -261,7 +261,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Enviado y aprobado</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Registrado en Holded</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>Se te deben {0}</value></data>
-  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>Se le deben {0} al miembro</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>Se le deben {0} a quien presenta el informe</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Incluye {0} por otros conceptos (anticipos / ajustes en Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagado {0} — saldo 0 €</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagado {0} el {1} — saldo 0 €</value></data>

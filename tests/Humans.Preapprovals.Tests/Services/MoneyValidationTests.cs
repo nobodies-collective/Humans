@@ -121,7 +121,7 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
         var service = NewService();
 
         var refusal = bulk
-            ? (await service.As(Caller, actor).IssueManyAsync(program.Id, [beneficiary])).Refusal
+            ? (await service.As(Caller, actor).IssueManyAsync(program.Id, [beneficiary], null)).Refusal
             : (await service.As(Caller, actor).IssueAsync(program.Id, beneficiary, null, null)).Refusal;
 
         refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountPositive);

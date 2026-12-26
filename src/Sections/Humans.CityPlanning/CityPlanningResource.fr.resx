@@ -252,7 +252,7 @@
     <value>Les barrios déjà placés peuvent être ajustés jusqu’au :</value>
   </data>
   <data name="CityPlanning_Help_WhenPlaceholder" xml:space="preserve">
-    <value>La phase de placement dure un temps limité — les dates exactes seront affichées ici bientôt. Place ton barrio avant la fermeture !</value>
+    <value>La phase de placement dure un temps limité — les dates exactes seront affichées ici bientôt. Place ton barrio avant la fermeture.</value>
   </data>
   <data name="CityPlanning_Help_PlacingTitle" xml:space="preserve">
     <value>Placer ton barrio</value>
@@ -294,7 +294,7 @@
     <value>Les zones en pointillés délimitent les zones de camping sécurisées, protégées par des paratonnerres. La couleur des pointillés indique le niveau sonore de la zone — du bleu (plus calme) au rouge (plus bruyant). Camper en dehors est interdit, garde donc ton barrio à l'intérieur de ces limites.</value>
   </data>
   <data name="CityPlanning_Help_OverlapsTitle" xml:space="preserve">
-    <value>Chevauchements ? Parlez-en !</value>
+    <value>Chevauchements ? Parlez-en</value>
   </data>
   <data name="CityPlanning_Help_OverlapsBody" xml:space="preserve">
     <value>Si ton barrio chevauche un autre, contacte-nous sur {0} et réglez ça ensemble. Si des conflits ne sont pas résolus en fin de phase, l'équipe city planning s'en chargera.</value>

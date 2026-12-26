@@ -289,6 +289,24 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; o &lt;code&gt;{3}&lt;/code&gt;: colora l'icona o il codice, altrimenti il titolo</value>
   </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Modifica un elemento di un elenco o ne aggiunge uno. La pagina scrive i campi; la finestra mette la cornice: un'azione distruttiva discreta a sinistra, Annulla e un pulsante principale a destra. Il suo indirizzo (&lt;code&gt;{0}&lt;/code&gt;) la apre, quindi una riga di tabella usa &lt;code&gt;{1}&lt;/code&gt;. Per pagine solo desktop (amministrazione): non è ancora deciso come funziona sul telefono.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>l'indirizzo della finestra, e l'elemento o l'attività come testo semplice</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>ciò che sta sotto il titolo, di solito la persona, e lo stato come &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>un passo, scritto dalla pagina; un secondo modulo è un secondo passo. Senza modulo, il contenuto è di sola lettura</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>i pulsanti del modulo: la pagina scrive quello principale, e &lt;code&gt;{0}&lt;/code&gt; è il testo discreto che apre il secondo modulo</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Aperta da un link, con un secondo passo distruttivo</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Pagina di messaggio con un codice, un tono, testo e un pulsante</value>
   </data>

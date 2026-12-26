@@ -50,7 +50,7 @@ Task-triggered rules that cut across sections and have no other home. Fetch the 
 
 ## process/
 
-- [`always-open-a-pr`](process/always-open-a-pr.md) — Open authorized PRs without asking. Follow the attribution template and request `@codex review` once at ready. Check the release and nightly runner exceptions.
+- [`always-open-a-pr`](process/always-open-a-pr.md) — Open authorized PRs without asking. Follow the attribution template and leave review requests to T3. Check the release and nightly runner exceptions.
 - [`always-use-worktree`](process/always-use-worktree.md) — HARD RULE (local only). Any branch work or PR fix happens in a `.claude/worktrees/<name>` worktree off `origin/main`; the main checkout is read-only. Cloud runs use the repo root.
 - [`authorized-decision-makers`](process/authorized-decision-makers.md) — Daniel (`swombat`) has full decision authority alongside Peter — no sign-off needed — but agents must check arch/reuse rules themselves before acting on his direction.
 - [`debt-ledger-additions`](process/debt-ledger-additions.md) — Tech debt spotted mid-task goes in a ledger (section's `Docs/debt.yml`, or central `debt-ledger.yml`) for `/debt-sweep`; code judged sound is not debt.
