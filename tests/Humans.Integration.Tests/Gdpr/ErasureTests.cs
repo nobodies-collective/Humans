@@ -93,7 +93,7 @@ public class ErasureTests(HumansTestDatabase database) : IntegrationTestBase(dat
         # The programme of what ran, and its moderation (Events).
         event_moderation_actions of events.SubmitterUserId: Reason
         event_moderation_actions.ActorUserId: Reason
-        events.SubmitterUserId: AdminNotes, Description, LocationNote, RecurrenceDays, Title
+        events.SubmitterUserId: Description, LocationNote, RecurrenceDays, Title
         # Content that stays without its author: comments on others' issues, survey answers, working-group records.
         issue_comments.SenderUserId: Content
         survey_answers of survey_responses.UserId: SelectedOptionValues, TextValue

@@ -1034,6 +1034,14 @@ src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYe
 src/Sections/Humans.CityPlanning/Data/Migrations/20261223122421_RequireCityPlanningEventDropYear.cs:DropIndex(name=IX_city_settings_Year,table=city_settings)#1
 src/Sections/Humans.CityPlanning/Data/Migrations/20261223122421_RequireCityPlanningEventDropYear.cs:DropColumn(name=Year,table=city_settings)#1
 
+# Events: the AdminNotes column on events (varchar 1000, nullable), meant for a moderator's private note.
+# Evidence: pickaxe over full history (git log -G 'AdminNotes'): ed0b72c28 (2026-05-15) added the
+# property and its mapping, and no code has ever written or read it. Down() re-adds it empty.
+# Approval: Peter, 2026-12-26, T3 thread, shown a table that names the admin note on events under
+# "Deleted, unused today" and told that deleted text can't be recovered: "go with your recommendations
+# from before.. 2 remove, 2 keep".
+src/Sections/Humans.Events/Data/Migrations/20261226010610_DropEventAdminNotes.cs:DropColumn(name=AdminNotes,table=events)#1
+
 # Containers: the Year column on container_placements, its index IX_container_placements_Year, and
 # the key PK_container_placements, rebuilt in the same migration on (ContainerId, EventSettingsId).
 # Year said which event a row belongs to; the required EventSettingsId says it now.
