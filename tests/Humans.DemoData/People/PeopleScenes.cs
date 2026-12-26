@@ -82,6 +82,8 @@ internal static class PeopleScenes
         }),
         new(-95, "People who didn't sign in time are suspended", world => world.RunJobAsync("users-suspend-non-compliant")),
 
+        new(-188, "Somebody asks to be forgotten", world => LeaveAsync(world, NamedPeople.Gone)),
+        new(-157, "The app forgets whoever asked for it a month ago", world => world.RunJobAsync("users-account-deletions")),
         new(-84, "Somebody asks to be forgotten", world => LeaveAsync(world, NamedPeople.Leaving)),
         new(-72, "Somebody else asks to be forgotten", world => LeaveAsync(world, NamedPeople.LeavingToo)),
     ];

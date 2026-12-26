@@ -12,6 +12,7 @@ using Humans.DemoData.Settings;
 using Humans.DemoData.Shifts;
 using Humans.DemoData.Teams;
 using Humans.DemoData.Tickets;
+using Humans.DemoData.Workgroups;
 using Humans.Development.Services;
 using NodaTime;
 using NodaTime.Testing;
@@ -37,6 +38,7 @@ internal static class Story
         .. RoleScenes.All,
         .. AuthScenes.All,
         .. SettingsScenes.All,
+        .. WorkgroupScenes.All,
     ];
 
     public static async Task TellAsync(string connectionString, DemoFiles files, StartingCase start)
