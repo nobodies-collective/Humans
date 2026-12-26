@@ -154,7 +154,7 @@ public sealed class GoogleDriveAccessSyncServiceTests
         result.Diffs.Should().ContainSingle().Which.ErrorMessage.Should().Contain("GoogleWorkspace:ServiceAccountKeyJson");
         DriveWrites().Should().OnlyContain(c =>
             c.GetMethodInfo().Name == nameof(IGoogleDrivePermissionsClient.ListPermissionsAsync));
-        await _resources.DidNotReceiveWithAnyArgs().MarkSyncedManyAsync(default!, default, default);
+        await _resources.DidNotReceiveWithAnyArgs().MarkSyncedManyAsync(default!, default);
         _removalNotifications.ReceivedCalls().Should().BeEmpty();
     }
 

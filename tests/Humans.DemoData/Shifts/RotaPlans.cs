@@ -13,7 +13,7 @@ namespace Humans.DemoData.Shifts;
 internal sealed record RotaPlan(string Team, string Name, RotaPeriod Period, int FirstDay, int LastDay, int Need, int Cap, double Fill)
 {
     /// <summary>Start and hours of each shift of a day. None means one shift that takes the whole day.</summary>
-    public (string Start, double Hours)[] Slots { get; init; } = [];
+    public IReadOnlyList<(string Start, double Hours)> Slots { get; init; } = [];
 
     public bool IsLastYear { get; init; }
     public ShiftPriority Priority { get; init; } = ShiftPriority.Normal;
@@ -24,11 +24,11 @@ internal sealed record RotaPlan(string Team, string Name, RotaPeriod Period, int
 
     public string About { get; init; } = "";
     public string Practical { get; init; } = "";
-    public string[] Tags { get; init; } = [];
+    public IReadOnlyList<string> Tags { get; init; } = [];
 
     public string Key => $"rota:{(IsLastYear ? "last" : "this")}:{Team}:{Name}";
 
-    public IEnumerable<ShiftPlan> Shifts => Enumerable.Range(FirstDay, LastDay - FirstDay + 1).SelectMany(day => Slots.Length == 0
+    public IEnumerable<ShiftPlan> Shifts => Enumerable.Range(FirstDay, LastDay - FirstDay + 1).SelectMany(day => Slots.Count == 0
         ? [new ShiftPlan(this, day, null, 24)]
         : Slots.Select(slot => new ShiftPlan(this, day, LocalTime.FromTimeOnly(TimeOnly.Parse(slot.Start, CultureInfo.InvariantCulture)), slot.Hours)));
 }

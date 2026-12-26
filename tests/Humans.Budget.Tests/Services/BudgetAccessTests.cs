@@ -3,6 +3,7 @@ using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Budget.Data;
+using Humans.Budget.Domain;
 using Humans.Finance.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Base.Authorization;
@@ -122,7 +123,7 @@ public sealed class BudgetAccessTests
         var repository = Substitute.For<IBudgetRepository>();
         repository.GetLineItemCategoryIdAsync(lineItemId, Arg.Any<CancellationToken>()).Returns(categoryId);
         repository.GetCategoryByIdAsync(categoryId, Arg.Any<CancellationToken>())
-            .Returns(new Humans.Budget.Domain.BudgetCategory { Id = categoryId, TeamId = OtherTeamId, Name = "Other" });
+            .Returns(new BudgetCategory { Id = categoryId, TeamId = OtherTeamId, Name = "Other" });
         var service = new BudgetServiceImpl(repository, Substitute.For<IAuditLogService>(),
             Substitute.For<ITeamService>(),
             _caller, _roles, _permissions, Substitute.For<ISettingsService>(), new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);

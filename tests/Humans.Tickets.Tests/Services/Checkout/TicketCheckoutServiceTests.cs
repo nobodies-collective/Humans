@@ -277,7 +277,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
 
         result.Succeeded.Should().BeTrue();
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutRefunded, "TicketCheckoutOrder", adult.OrderId,
-            Arg.Any<string>(), AdminId, null, null);
+            Arg.Any<string>(), AdminId);
         await Audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutRefunded, Arg.Any<string>(), adult.OrderId,
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -292,7 +292,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await Service.ReconcileOpenOrdersAsync();
 
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutRefunded, "TicketCheckoutOrder", adult.OrderId,
-            Arg.Any<string>(), "TicketCheckout", null, null);
+            Arg.Any<string>(), "TicketCheckout");
         await Audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutRefunded, Arg.Any<string>(), adult.OrderId,
             Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }

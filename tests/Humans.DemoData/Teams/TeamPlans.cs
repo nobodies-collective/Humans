@@ -21,7 +21,7 @@ internal sealed record TeamPlan(string Key, string Name, string? Parent, string 
     /// <summary>One coordinator seat more than there are coordinators.</summary>
     public bool LooksForLead { get; init; }
 
-    public JobPlan[] Jobs { get; init; } = [];
+    public IReadOnlyList<JobPlan> Jobs { get; init; } = [];
 }
 
 /// <summary>A role inside a team besides coordinating it: <paramref name="Filled"/> of <paramref name="Seats"/> are taken.</summary>
