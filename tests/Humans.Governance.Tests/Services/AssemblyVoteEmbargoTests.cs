@@ -87,8 +87,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         peeks.Should().ContainSingle(p => p.AdminUserId == adminId);
 
         await _fx.Audit.Received(1).LogAsync(
-            GovernanceAuditActions.AssemblyVotePeeked, Arg.Any<string>(), vote.Id, Arg.Any<string>(), adminId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            GovernanceAuditActions.AssemblyVotePeeked, Arg.Any<string>(), vote.Id, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -251,8 +250,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
         await _fx.Audit.Received(1).LogAsync(
-            GovernanceAuditActions.AssemblyVoteCancelled, Arg.Any<string>(), vote.Id, Arg.Any<string>(), adminId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            GovernanceAuditActions.AssemblyVoteCancelled, Arg.Any<string>(), vote.Id, Arg.Any<string>());
     }
 
     [HumansFact]

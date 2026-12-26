@@ -261,7 +261,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
         (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, Guid.NewGuid(), null))
             .Success.Should().BeFalse();
 
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

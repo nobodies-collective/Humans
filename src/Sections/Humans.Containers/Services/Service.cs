@@ -224,7 +224,7 @@ internal sealed class Service(
     public async Task<ContainerMutationResult<ContainerPlacementDto>> SavePlacementAsync(
         Guid containerId, Guid eventSettingsId, string geoJson, CancellationToken ct = default)
     {
-        var actorUserId = await RequirePlacerAsync(containerId, eventSettingsId, ct);
+        await RequirePlacerAsync(containerId, eventSettingsId, ct);
         if (!IsValidContainerPlacementGeoJson(geoJson))
             return new(null, "Containers_Error_InvalidPlacementGeoJson");
 
@@ -234,7 +234,6 @@ internal sealed class Service(
         await auditLog.LogAsync(
             ContainersAuditActions.ContainerPlacementSaved, ContainersAuditSubjectTypes.ContainerPlacement, containerId,
             $"Placed container on map for {evt.EventName}",
-            actorUserId,
             targetId: containerId, targetType: ContainersAuditSubjectTypes.Container);
         return new(ToPlacementDto(placement, eventSettingsId));
     }
@@ -289,7 +288,7 @@ internal sealed class Service(
 
     public async Task ClearPlacementAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct = default)
     {
-        var actorUserId = await RequirePlacerAsync(containerId, eventSettingsId, ct);
+        await RequirePlacerAsync(containerId, eventSettingsId, ct);
         var evt = await ResolveEventAsync(eventSettingsId, ct);
         var existing = await repo.GetPlacementAsync(containerId, eventSettingsId, ct);
         if (existing is null) return;
@@ -311,7 +310,6 @@ internal sealed class Service(
         await auditLog.LogAsync(
             ContainersAuditActions.ContainerPlacementCleared, ContainersAuditSubjectTypes.ContainerPlacement, containerId,
             $"Cleared container placement for {evt.EventName}",
-            actorUserId,
             targetId: containerId, targetType: ContainersAuditSubjectTypes.Container);
     }
 
@@ -323,7 +321,7 @@ internal sealed class Service(
         bool removeImage,
         CancellationToken ct = default)
     {
-        var actorUserId = await RequirePlacerAsync(containerId, eventSettingsId, ct);
+        await RequirePlacerAsync(containerId, eventSettingsId, ct);
         if (notes is { Length: > MaxPlacementNotesLength } && !string.IsNullOrWhiteSpace(notes))
             return new(null, "Containers_Error_PlacementNotesLength", [MaxPlacementNotesLength]);
 
@@ -358,7 +356,6 @@ internal sealed class Service(
             await auditLog.LogAsync(
                 ContainersAuditActions.ContainerPlacementNotesUpdated, ContainersAuditSubjectTypes.ContainerPlacement, containerId,
                 $"Updated placement notes for {evt.EventName}",
-                actorUserId,
                 targetId: containerId, targetType: ContainersAuditSubjectTypes.Container);
             return new(ToPlacementDto(placement, eventSettingsId));
         }

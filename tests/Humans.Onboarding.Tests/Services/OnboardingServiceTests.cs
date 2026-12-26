@@ -88,8 +88,7 @@ public sealed class OnboardingServiceTests
             OnboardingAuditActions.SignupRejected,
             OnboardingAuditSubjectTypes.Profile,
             userId,
-            Arg.Any<string>(),
-            reviewerId);
+            Arg.Any<string>());
         await _syncJob.Received(1).SyncMembershipForUserAsync(userId, SystemTeamType.Volunteers, Arg.Any<CancellationToken>());
         await _emailService.DidNotReceive().SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == "signup_rejected"),
@@ -162,8 +161,7 @@ public sealed class OnboardingServiceTests
             OnboardingAuditActions.SignupRejected,
             OnboardingAuditSubjectTypes.Profile,
             userId,
-            "Signup rejected: duplicate account",
-            originalReviewer);
+            "Signup rejected: duplicate account");
         await _syncJob.Received(1).SyncMembershipForUserAsync(
             userId, Arg.Any<SystemTeamType>(), Arg.Any<CancellationToken>());
     }
@@ -236,7 +234,7 @@ public sealed class OnboardingServiceTests
         await _consentWrite.Received(1).RecordRejectionAsync(userId, reviewerId, reason, Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(
             OnboardingAuditActions.SignupRejected, OnboardingAuditSubjectTypes.Profile, userId,
-            "Signup rejected: " + reason, reviewerId);
+            "Signup rejected: " + reason);
         _syncJob.ReceivedCalls().Should().HaveCount(1);
     }
 
@@ -286,8 +284,7 @@ public sealed class OnboardingServiceTests
             OnboardingAuditActions.SignupRejected,
             OnboardingAuditSubjectTypes.Profile,
             userId,
-            $"Signup rejected: {reason}",
-            reviewerId);
+            $"Signup rejected: {reason}");
 
         // The Volunteers team only; Governance's bodies drop the account on Google's next sweep.
         await _syncJob.Received(1).SyncMembershipForUserAsync(

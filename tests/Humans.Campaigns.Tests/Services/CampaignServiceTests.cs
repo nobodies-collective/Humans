@@ -232,8 +232,9 @@ public sealed class CampaignServiceTests
             CampaignsAuditActions.CampaignCodesImported, CampaignsAuditActions.CampaignActivated,
             CampaignsAuditActions.CampaignWaveSent, CampaignsAuditActions.CampaignGrantResent,
             CampaignsAuditActions.CampaignCompleted);
-        entries.Should().OnlyContain(args => (Guid)args[4]! == _actorId);
-        entries.Single(args => (AuditActionDefinition)args[0]! == CampaignsAuditActions.CampaignWaveSent)[5].Should().Be(user.Id);
+        // Seven arguments: the overload that names the actor. The others leave it to the audit log.
+        entries.Where(args => args.Length == 7).Should().OnlyContain(args => (Guid)args[4]! == _actorId);
+        entries.Single(args => (AuditActionDefinition)args[0]! == CampaignsAuditActions.CampaignWaveSent)[4].Should().Be(user.Id);
         ClearAllTrackers();
         (await _campaignsDb.Campaigns.SingleAsync()).Status.Should().Be(CampaignStatus.Completed);
         var reloadedGrant = await _campaignsDb.CampaignGrants.SingleAsync();
@@ -1129,7 +1130,7 @@ public sealed class CampaignServiceTests
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaign.Id,
             Arg.Is<string>(description => description.Contains(grant.Id.ToString(), StringComparison.Ordinal)),
-            _actorId, user.Id, "User");
+            user.Id, "User");
     }
 
     [HumansFact]
@@ -1195,7 +1196,7 @@ public sealed class CampaignServiceTests
             Arg.Is<EmailMessage>(m => m.UserId == user.Id && m.CampaignId == campaign.Id),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignGrantResent, "CampaignGrant", grant.Id,
-            Arg.Any<string>(), _actorId, user.Id, "User");
+            Arg.Any<string>(), user.Id, "User");
     }
 
     [HumansFact]
@@ -1341,7 +1342,7 @@ public sealed class CampaignServiceTests
         (await _campaignsDb.CampaignGrants.SingleAsync()).UserId.Should().Be(user.Id);
         await _emailService.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.UserId == user.Id));
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaign.Id,
-            Arg.Any<string>(), _actorId, user.Id, "User");
+            Arg.Any<string>(), user.Id, "User");
         ((IReadOnlyList<Guid>)_notifications.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[4]!)
             .Should().Equal(user.Id);
     }

@@ -167,14 +167,14 @@ internal sealed partial class TicketCheckoutService(
             $"ticket rules {ticketing.TermsFolder ?? "none"}; resale {save.Switches.Resale}" +
             (existing?.ResaleOpenedAt is not null && ticketing.ResaleOpenedAt is null ? " (resale paused)" : string.Empty) + ", " +
             $"tickets for others {OnOff(save.Switches.PartnerTickets)}, donations {OnOff(save.Switches.Donations)}, " +
-            $"mailing list opt-in {OnOff(save.Switches.MailingListOptIn)}, companion tickets {OnOff(save.Switches.CompanionTicketsOn)}", actorUserId);
+            $"mailing list opt-in {OnOff(save.Switches.MailingListOptIn)}, companion tickets {OnOff(save.Switches.CompanionTicketsOn)}");
         return CheckoutMutationResult.Ok;
     }
 
     public async Task<CheckoutMutationResult> SetResaleOpenAsync(
         Guid settingsId, bool open, CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         var ticketing = await repository.GetTicketingSettingsAsync(settingsId, ct);
         if (ticketing is null)
             return new("Those ticketing settings no longer exist.");
@@ -192,7 +192,7 @@ internal sealed partial class TicketCheckoutService(
         ticketing.UpdatedAt = now;
         await repository.SaveTicketingSettingsAsync(ticketing, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketResaleOpenSet, TicketingSettingsAuditSubjectType, ticketing.Id,
-            open ? "Resale opened by hand." : "Resale paused by hand.", actorUserId);
+            open ? "Resale opened by hand." : "Resale paused by hand.");
         return CheckoutMutationResult.Ok;
     }
 
@@ -2405,7 +2405,7 @@ internal sealed partial class TicketCheckoutService(
             $"Ticket {ticket.Barcode} voided" + (dependents > 0 ? $" with {dependents} dependent ticket(s)" : string.Empty) +
             (offer is not null ? ", withdrawing its resale offer" : string.Empty) +
             (refundMinor > 0 ? $", refunding {FormatMinor(refundMinor)}" : ", with no refund") + $": {why}",
-            actorUserId, ticket.HolderUserId, ticket.HolderUserId is null ? null : AuditSubjectTypes.User);
+            ticket.HolderUserId, ticket.HolderUserId is null ? null : AuditSubjectTypes.User);
         return CheckoutMutationResult.Ok;
     }
 
@@ -2478,7 +2478,7 @@ internal sealed partial class TicketCheckoutService(
             $"Ticket {ticket.Barcode} restored by an override: {why} (it was voided: {wasVoided})", actorUserId, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketOverride, AuditSubjectType, ticket.OrderId,
             $"Override: ticket {ticket.Barcode} restored after it was voided ({wasVoided}): {why}",
-            actorUserId, ticket.HolderUserId, ticket.HolderUserId is null ? null : AuditSubjectTypes.User);
+            ticket.HolderUserId, ticket.HolderUserId is null ? null : AuditSubjectTypes.User);
         return CheckoutMutationResult.Ok;
     }
 
@@ -2736,7 +2736,7 @@ internal sealed partial class TicketCheckoutService(
         if (parent is not null)
             await TimelineAsync(parent.OrderId, TicketCheckoutOrderEventKind.CompanionRequestDecided, summary, actorUserId, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketCompanionRequestDecided, CompanionRequestAuditSubjectType, request.Id,
-            summary, actorUserId, request.HolderUserId, AuditSubjectTypes.User);
+            summary, request.HolderUserId, AuditSubjectTypes.User);
         return CheckoutMutationResult.Ok;
     }
 
@@ -2784,7 +2784,7 @@ internal sealed partial class TicketCheckoutService(
                 $"Ticket {barcode} taken out of the resale queue by the ticketing team: {why}", actorUserId, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketResaleWithdrawnByTeam, AuditSubjectType, ticket?.OrderId ?? offer.Id,
             $"Ticket {barcode} taken out of the resale queue for its holder: {why}",
-            actorUserId, offer.HolderUserId, AuditSubjectTypes.User);
+            offer.HolderUserId, AuditSubjectTypes.User);
         return CheckoutMutationResult.Ok;
     }
 
@@ -2811,7 +2811,7 @@ internal sealed partial class TicketCheckoutService(
         await repository.SaveTicketingSettingsAsync(ticketing, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketSalesEventCancelled, TicketingSettingsAuditSubjectType, ticketing.Id,
             $"Event cancelled (sales were {before}): every ticket is voided and every paid order refunded what its tickets cost. " +
-            $"Reason: {ticketing.CancelReason}", actorUserId);
+            $"Reason: {ticketing.CancelReason}");
         return CheckoutMutationResult.Ok;
     }
 

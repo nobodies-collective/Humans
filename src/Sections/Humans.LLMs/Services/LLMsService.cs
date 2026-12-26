@@ -163,7 +163,7 @@ internal sealed class LLMsService(
 
     public async Task<bool> SetDefaultAsync(string family, string effort, CancellationToken ct = default)
     {
-        var actorUserId = await RequireAdminAsync(ct);
+        await RequireAdminAsync(ct);
         if (LLMModelCatalog.FindCurrent(family)?.Efforts.Contains(effort, StringComparer.Ordinal) != true)
             return false;
         var previous = await GetDefaultAsync(ct);
@@ -174,7 +174,7 @@ internal sealed class LLMsService(
         await settings.SetValueAsync(SettingKeys.LLMsDefaultModel, family, ct);
         await settings.SetValueAsync(SettingKeys.LLMsDefaultEffort, effort, ct);
         await auditLog.LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, AuditSubjectType, Guid.Empty,
-            $"Default model changed from {previous.Family} at {previous.PickedEffort} effort to {family} at {effort} effort", actorUserId);
+            $"Default model changed from {previous.Family} at {previous.PickedEffort} effort to {family} at {effort} effort");
         return true;
     }
 

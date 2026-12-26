@@ -191,7 +191,7 @@ public sealed class WorkspaceIdentityServiceTests
         (await _sut.SetAsync(info.Id, "alice@example.org", info.Id)).Should().Be(WorkspaceIdentityRefusal.NobodiesAddressWins);
 
         _repo.Rows.Should().BeEmpty();
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

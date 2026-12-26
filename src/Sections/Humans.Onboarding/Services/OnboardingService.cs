@@ -75,8 +75,7 @@ internal sealed class OnboardingService(
             OnboardingAuditActions.SignupRejected,
             OnboardingAuditSubjectTypes.Profile,
             userId,
-            $"Signup rejected{(string.IsNullOrWhiteSpace(reason) ? "" : $": {reason}")}",
-            reviewerId);
+            $"Signup rejected{(string.IsNullOrWhiteSpace(reason) ? "" : $": {reason}")}");
 
         logger.LogInformation("Signup rejected for user {UserId} by {ReviewerId}", userId, reviewerId);
 

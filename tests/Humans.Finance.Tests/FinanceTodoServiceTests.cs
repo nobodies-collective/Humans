@@ -112,8 +112,7 @@ public class FinanceTodoServiceTests
             Arg.Is<ManualTodoItem>(i => i.Text == "Ice bill, not booked" && i.Amount == 20m && i.CreatedAt == Now),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(FinanceAuditActions.FinanceManualTodoItemAdded, Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Is<string>(d => d.Contains("Ice bill, not booked")), actor,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<Guid>(), Arg.Is<string>(d => d.Contains("Ice bill, not booked")));
     }
 
     [HumansFact]
@@ -142,7 +141,7 @@ public class FinanceTodoServiceTests
         (await service.MarkManualItemDoneAsync(Guid.NewGuid())).Should().BeFalse();
 
         await _audit.Received(1).LogAsync(FinanceAuditActions.FinanceManualTodoItemDone, Arg.Any<string>(),
-            item.Id, Arg.Is<string>(d => d.Contains("Ice bill")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            item.Id, Arg.Is<string>(d => d.Contains("Ice bill")));
     }
 
     [HumansFact]

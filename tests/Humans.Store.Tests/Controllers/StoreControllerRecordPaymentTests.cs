@@ -321,7 +321,7 @@ public sealed class StoreControllerRecordPaymentTests
             StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment, payment.Id,
             Arg.Is<string>(d => d.Contains("bank transfer") && d.Contains("7216.71")
                 && d.Contains("6a3b8e7cbd5b6f5ec40cbb87") && d.Contains("2026-06-24")),
-            _userId, _order.Id, StoreAuditSubjectTypes.Order);
+            _order.Id, StoreAuditSubjectTypes.Order);
         (await _service.GetOrderAsync(_order.Id))!.BalanceEur.Should().Be(0m);
     }
 
@@ -378,7 +378,7 @@ public sealed class StoreControllerRecordPaymentTests
         await _repo.DidNotReceive().DeletePaymentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _audit.DidNotReceive().LogAsync(
             StoreAuditActions.StorePaymentDeleted, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -412,7 +412,7 @@ public sealed class StoreControllerRecordPaymentTests
             Arg.Is<string>(d => d.Contains("Refund") && d.Contains("-3.00") && d.Contains("Paid")
                 && !d.Contains(_order.Id.ToString()) && d.Contains("ref-1") && d.Contains("2026-08-01")
                 && d.Contains(recorder.ToString()) && d.Contains("wrong order")),
-            _userId, _order.Id, StoreAuditSubjectTypes.Order);
+            _order.Id, StoreAuditSubjectTypes.Order);
         (await _service.GetOrderAsync(_order.Id))!.BalanceEur.Should().Be(0m);
     }
 
@@ -453,7 +453,7 @@ public sealed class StoreControllerRecordPaymentTests
         Func<Task> action = () => operation(controller, payment);
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
         controller.TempData["ErrorMessage"].Should().BeNull();
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansTheory]

@@ -211,7 +211,7 @@ internal sealed class SurveyResultsService(
         if (!await caller.CanAsync(SurveyOperation.ExportResults, StatusOf(survey), survey.CreatedByUserId,
                 survey.OwnerId, survey.ShareResults == true, ct))
             throw new AccessDeniedException("Only a Surveys Admin, an Admin, or who reads a closed survey's results exports it.");
-        var actorUserId = caller.RequireUserId();
+        caller.RequireUserId();
         if (survey.IsAsociadoVote == true && StatusOf(survey) != SurveyStatus.Closed) return null;
 
         var culture = survey.DefaultCulture;
@@ -286,7 +286,7 @@ internal sealed class SurveyResultsService(
             .ToList();
 
         await auditLog.LogAsync(SurveysAuditActions.SurveyResponsesExported, SurveysAuditSubjectTypes.Survey, surveyId,
-            $"Survey responses exported: {rows.Count} rows", actorUserId);
+            $"Survey responses exported: {rows.Count} rows");
         return new SurveyResponseExport(surveyId, survey.Title.Resolve(culture, culture), culture, questions, rows);
     }
 

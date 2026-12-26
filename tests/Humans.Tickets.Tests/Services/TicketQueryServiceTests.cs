@@ -127,7 +127,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
         (await _service.GetPostEventHoldDaysAsync()).Should().Be(45);
         await _auditLog.Received(1).LogAsync(TicketsAuditActions.TicketPostEventHoldSet, "TicketSettings", Guid.Empty,
-            "Set the post-event hold to 45 day(s).", actor);
+            "Set the post-event hold to 45 day(s).");
     }
 
     [HumansFact]
@@ -1262,7 +1262,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         rows.Select(r => r.AttendeeName).Should().BeEquivalentTo("Alice", "Zara");
         rows.Should().OnlyContain(r => string.Equals(r.VendorOrderId, "ord_export", StringComparison.Ordinal));
         await _auditLog.Received(1).LogAsync(TicketsAuditActions.TicketAttendeesExported, "Tickets", Guid.Empty,
-            "Attendee list exported: 2 rows", actor);
+            "Attendee list exported: 2 rows");
     }
 
     [HumansFact]
@@ -1281,7 +1281,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         rows.Single(r => string.Equals(r.Date, "2026-03-01", StringComparison.Ordinal)).AttendeeCount.Should().Be(2);
         rows.Single(r => string.Equals(r.Date, "2026-01-01", StringComparison.Ordinal)).AttendeeCount.Should().Be(1);
         await _auditLog.Received(1).LogAsync(TicketsAuditActions.TicketOrdersExported, "Tickets", Guid.Empty,
-            "Order list exported: 2 rows", actor);
+            "Order list exported: 2 rows");
     }
 
     [HumansFact]
@@ -1346,8 +1346,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         rows.Should().AllSatisfy(r => r.BuyerEmail.Should().Be("buyer@example.com"));
         await _auditLog.Received(1).LogAsync(
             TicketsAuditActions.TicketDonationsExported, "Tickets", Guid.Empty,
-            Arg.Is<string>(d => d.Contains("4 donation rows", StringComparison.Ordinal) && d.Contains("270.00", StringComparison.Ordinal)),
-            actor);
+            Arg.Is<string>(d => d.Contains("4 donation rows", StringComparison.Ordinal) && d.Contains("270.00", StringComparison.Ordinal)));
     }
 
     [HumansFact]

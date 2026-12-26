@@ -151,8 +151,7 @@ internal sealed class ApplicationDecisionService(
             application.Id,
             keepsHigherTier
                 ? $"{application.MembershipTier} application {decision}; Asociado tier kept until its term ends"
-                : $"{application.MembershipTier} application {decision}",
-            reviewerUserId);
+                : $"{application.MembershipTier} application {decision}");
 
         GovernanceMetricsService.ApplicationsProcessed.Add(1, new KeyValuePair<string, object?>("action", decision));
         logger.LogInformation(

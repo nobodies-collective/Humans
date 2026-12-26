@@ -34,7 +34,7 @@ internal sealed partial class TeamResourceService(
         DrivePermissionLevel permissionLevel = DrivePermissionLevel.Contributor,
         CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireTeamResourcesManagerAsync(teamId, ct);
+        await caller.RequireTeamResourcesManagerAsync(teamId, ct);
         var (googleId, isFolder) = ParseDriveLink(url);
         if (googleId is null)
         {
@@ -80,13 +80,13 @@ internal sealed partial class TeamResourceService(
                 lookup.Item.Id, lookup.Item.Name, teamId, permissionLevel);
 
         await AuditResourceChangeAsync(GoogleAuditActions.GoogleResourceLinked, resource,
-            $"Linked {resource.ResourceType} resource to team.", actorUserId);
+            $"Linked {resource.ResourceType} resource to team.");
         return new LinkResourceResult(true, Resource: resource);
     }
 
     public async Task<LinkResourceResult> LinkGroupAsync(Guid teamId, string groupEmail, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireTeamResourcesManagerAsync(teamId, ct);
+        await caller.RequireTeamResourcesManagerAsync(teamId, ct);
         var normalizedGroupEmail = NormalizeGroupEmail(groupEmail);
         if (normalizedGroupEmail is null)
         {
@@ -155,7 +155,7 @@ internal sealed partial class TeamResourceService(
             lookup.Group.NormalizedEmail, lookup.Group.DisplayName, teamId);
 
         await AuditResourceChangeAsync(GoogleAuditActions.GoogleResourceLinked, resource,
-            "Linked Google Group resource to team.", actorUserId);
+            "Linked Google Group resource to team.");
         return new LinkResourceResult(true, Resource: resource);
     }
 
@@ -221,13 +221,13 @@ internal sealed partial class TeamResourceService(
             return;
         }
 
-        var actorUserId = await caller.RequireTeamResourcesManagerAsync(existing.TeamId, ct);
+        await caller.RequireTeamResourcesManagerAsync(existing.TeamId, ct);
 
         await repository.UnlinkAsync(resourceId, ct);
         if (existing.IsActive)
         {
             await AuditResourceChangeAsync(GoogleAuditActions.GoogleResourceUnlinked, existing,
-                "Unlinked resource from team.", actorUserId);
+                "Unlinked resource from team.");
         }
         logger.LogInformation("Unlinked resource {ResourceId} ({ResourceName})", resourceId, existing.Name);
     }
@@ -267,13 +267,13 @@ internal sealed partial class TeamResourceService(
             return;
         }
 
-        var actorUserId = await caller.RequireTeamResourcesManagerAsync(existing.TeamId, ct);
+        await caller.RequireTeamResourcesManagerAsync(existing.TeamId, ct);
 
         var updated = await repository.UpdatePermissionLevelAsync(resourceId, level, ct);
         if (updated)
         {
             await AuditResourceChangeAsync(GoogleAuditActions.GoogleResourceUpdated, existing,
-                $"Set Drive permission level from {existing.DrivePermissionLevel} to {level}.", actorUserId);
+                $"Set Drive permission level from {existing.DrivePermissionLevel} to {level}.");
             logger.LogInformation("Updated DrivePermissionLevel to {Level} for resource {ResourceId}", level, resourceId);
         }
         else
@@ -294,7 +294,7 @@ internal sealed partial class TeamResourceService(
             return GoogleMutationResult.Success();
         }
 
-        var actorUserId = await caller.RequireTeamResourcesManagerAsync(existing.TeamId, ct);
+        await caller.RequireTeamResourcesManagerAsync(existing.TeamId, ct);
         try
         {
             if (existing.ResourceType != GoogleResourceType.DriveFolder)
@@ -313,7 +313,7 @@ internal sealed partial class TeamResourceService(
 
             // Audit the committed preference, even if the subsequent Drive enforcement fails.
             await AuditResourceChangeAsync(GoogleAuditActions.GoogleResourceUpdated, mutated,
-                $"Set desired inherited-access restriction from {existing.RestrictInheritedAccess} to {restrict}; Drive enforcement requested.", actorUserId);
+                $"Set desired inherited-access restriction from {existing.RestrictInheritedAccess} to {restrict}; Drive enforcement requested.");
             var error = await drivePermissions.SetInheritedPermissionsDisabledAsync(mutated.GoogleId, restrict, ct);
             if (error is not null)
             {
@@ -333,9 +333,9 @@ internal sealed partial class TeamResourceService(
     }
 
     private Task AuditResourceChangeAsync(
-        AuditActionDefinition action, TeamGoogleResource resource, string description, Guid actorUserId) =>
+        AuditActionDefinition action, TeamGoogleResource resource, string description) =>
         auditLogService.LogAsync(action, TeamGoogleResource.AuditSubjectType, resource.Id, description,
-            actorUserId, resource.TeamId, TeamAuditSubjectType);
+            resource.TeamId, TeamAuditSubjectType);
 
 
     public Task<string> GetServiceAccountEmailAsync(CancellationToken ct = default)

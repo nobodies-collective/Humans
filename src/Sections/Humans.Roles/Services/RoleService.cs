@@ -189,7 +189,7 @@ internal sealed class RoleService(
 
         await audit.LogAsync(RolesAuditActions.RoleCreated, AuditSubjectType, role.Id,
             $"Role '{role.Name}' created on {await OwnerNameAsync(owner, ct)}{PermissionText(role)}{GroupText(role)}",
-            actorUserId, targetId: owner.Id, targetType: owner.Kind);
+            targetId: owner.Id, targetType: owner.Kind);
         await RequestGroupSyncAsync(role);
 
         return new(ToInfo(role), Warning: group.Warning);
@@ -246,7 +246,7 @@ internal sealed class RoleService(
             change += role.GoogleGroupEmail is { } email ? $"; email group set to {email}" : "; email group cleared";
         await audit.LogAsync(RolesAuditActions.RoleUpdated, AuditSubjectType, role.Id,
             $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} updated{change}",
-            actorUserId, targetId: owner.Id, targetType: owner.Kind);
+            targetId: owner.Id, targetType: owner.Kind);
         if (groupChanged)
             await RequestGroupSyncAsync(role);
 
@@ -269,7 +269,7 @@ internal sealed class RoleService(
 
         await audit.LogAsync(RolesAuditActions.RoleDeleted, AuditSubjectType, role.Id,
             $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} deleted with {role.Assignments.Count} holder(s)",
-            actorUserId, targetId: owner.Id, targetType: owner.Kind);
+            targetId: owner.Id, targetType: owner.Kind);
 
         return new(ToInfo(role));
     }
@@ -314,7 +314,7 @@ internal sealed class RoleService(
 
         await audit.LogAsync(RolesAuditActions.HolderAdded, AuditSubjectType, role.Id,
             $"Assigned to role '{role.Name}' on {await OwnerNameAsync(owner, ct)}",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            targetId: userId, targetType: AuditSubjectTypes.User);
         await RequestGroupSyncAsync(role);
 
         role.Assignments.Add(assignment);
@@ -339,7 +339,7 @@ internal sealed class RoleService(
 
         await audit.LogAsync(RolesAuditActions.HolderRemoved, AuditSubjectType, role.Id,
             $"Unassigned from role '{role.Name}' on {await OwnerNameAsync(owner, ct)}",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            targetId: userId, targetType: AuditSubjectTypes.User);
         await RequestGroupSyncAsync(role);
 
         return new(ToInfo(role));

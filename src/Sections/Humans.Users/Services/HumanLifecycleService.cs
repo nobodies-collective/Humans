@@ -73,7 +73,7 @@ internal sealed class HumanLifecycleService(
     public async Task<OnboardingResult> UnsuspendAsync(
         Guid userId, CancellationToken ct = default)
     {
-        var adminId = await usersCaller.RequireUsersAdminAsync(ct);
+        await usersCaller.RequireUsersAdminAsync(ct);
         var result = await userService.SetSuspensionAsync(userId, suspended: false, ct: ct);
         if (!result.Success)
             return result;
@@ -82,8 +82,7 @@ internal sealed class HumanLifecycleService(
             UsersAuditActions.MemberUnsuspended,
             AuditSubjectTypes.User,
             userId,
-            "Unsuspended",
-            adminId);
+            "Unsuspended");
 
         await ResolveSuspensionNoticeAsync(userId);
 

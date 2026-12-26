@@ -235,8 +235,7 @@ internal sealed partial class LegalDocumentSyncService(
 
         await audit.LogAsync(ConsentAuditActions.LegalDocumentUpdated, "LegalDocument", documentId,
             $"Updated '{request.Name}': team {request.TeamId}, required {request.IsRequired}, " +
-            $"active {request.IsActive}, grace period {request.GracePeriodDays} days, folder '{request.GitHubFolderPath}'.",
-            actorUserId);
+            $"active {request.IsActive}, grace period {request.GracePeriodDays} days, folder '{request.GitHubFolderPath}'.");
         return await repository.GetByIdAsync(documentId, cancellationToken);
     }
 
@@ -274,7 +273,7 @@ internal sealed partial class LegalDocumentSyncService(
         string? changesSummary,
         CancellationToken cancellationToken = default)
     {
-        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
+        await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         var summary = string.IsNullOrWhiteSpace(changesSummary) ? null : changesSummary.Trim();
         if (summary?.Length > 2000)
         {
@@ -298,8 +297,7 @@ internal sealed partial class LegalDocumentSyncService(
         if (updated == true)
         {
             await audit.LogAsync(ConsentAuditActions.LegalDocumentVersionSummaryUpdated, "LegalDocument", documentId,
-                $"Updated summary of version {versionId} to '{summary}'.", actorUserId,
-                targetId: versionId, targetType: "DocumentVersion");
+                $"Updated summary of version {versionId} to '{summary}'.", targetId: versionId, targetType: "DocumentVersion");
         }
 
         return updated == true ? VersionSummaryUpdateResult.Updated : VersionSummaryUpdateResult.NotFound;

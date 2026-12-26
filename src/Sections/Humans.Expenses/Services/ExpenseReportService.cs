@@ -279,7 +279,7 @@ internal sealed class ExpenseReportService(
     {
         var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
         return await RunMutationAsync(logger, ct,
-            async () => await RemoveAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), lineId, ct),
+            async () => await RemoveAsync(reportId, await EditStatusesAsync(actorUserId, ct), lineId, ct),
             "Error removing attachment from line {LineId} on report {ReportId}", lineId, reportId);
     }
 
@@ -548,7 +548,7 @@ internal sealed class ExpenseReportService(
     }
 
     private async Task<ExpenseMutationResult> RemoveAsync(
-        Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
+        Guid reportId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         Guid lineId, CancellationToken ct)
     {
         var (editableReport, refusal) = await GetEditableReportAsync(reportId, allowedStatuses, ct);
@@ -571,7 +571,6 @@ internal sealed class ExpenseReportService(
                 ExpensesAuditActions.ExpenseAttachmentRemoved,
                 ExpensesAuditSubjectTypes.Report, reportId,
                 $"Attachment removed from line {lineId}.",
-                actorUserId,
                 targetId: report.SubmitterUserId,
                 targetType: AuditSubjectTypes.User);
             return ExpenseMutationResult.Success;

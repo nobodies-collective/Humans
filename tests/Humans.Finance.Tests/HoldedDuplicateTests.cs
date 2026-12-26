@@ -363,11 +363,11 @@ public class HoldedDuplicateTests
 
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, "ExpenseLine", Arg.Any<Guid>(),
             Arg.Is<string>(d => d.Contains("doc-b") && d.Contains("kept doc-a") && d.Contains("41000067")),
-            Actor, UserId, nameof(User));
+            UserId, nameof(User));
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, "ExpenseLine", Arg.Any<Guid>(),
-            Arg.Is<string>(d => d.Contains("doc-c")), Actor, UserId, nameof(User));
+            Arg.Is<string>(d => d.Contains("doc-c")), UserId, nameof(User));
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, nameof(User), UserId,
-            Arg.Is<string>(d => d.Contains("contact c2") && d.Contains("kept c1")), Actor);
+            Arg.Is<string>(d => d.Contains("contact c2") && d.Contains("kept c1")));
     }
 
     [HumansFact]
@@ -432,7 +432,7 @@ public class HoldedDuplicateTests
 
         result.Members.Single().DeletedDocIds.Should().Equal("doc-b2");
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, "ExpenseLine", line2.LineId,
-            Arg.Is<string>(d => d.Contains("doc-b2") && d.Contains("kept doc-b")), Actor, UserId, nameof(User));
+            Arg.Is<string>(d => d.Contains("doc-b2") && d.Contains("kept doc-b")), UserId, nameof(User));
     }
 
     [HumansFact]

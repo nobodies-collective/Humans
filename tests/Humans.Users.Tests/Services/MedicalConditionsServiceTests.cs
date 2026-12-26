@@ -36,8 +36,7 @@ public class MedicalConditionsServiceTests
 
         text.Should().Be("Epilepsy");
         await _audit.Received(1).LogAsync(UsersAuditActions.MedicalConditionsRevealed, AuditSubjectTypes.User,
-            subjectId, Arg.Is<string>(d => !d.Contains("Epilepsy")), _actorId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            subjectId, Arg.Is<string>(d => !d.Contains("Epilepsy")));
     }
 
     [HumansTheory]
@@ -49,7 +48,7 @@ public class MedicalConditionsServiceTests
 
         (await _sut.RevealAsync(subjectId)).Should().BeNull();
 
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -57,7 +56,7 @@ public class MedicalConditionsServiceTests
     {
         (await _sut.RevealAsync(Guid.NewGuid())).Should().BeNull();
 
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -71,7 +70,7 @@ public class MedicalConditionsServiceTests
         (await _sut.RevealAsync(mergedId)).Should().Be("Asthma");
 
         await _audit.Received(1).LogAsync(UsersAuditActions.MedicalConditionsRevealed, AuditSubjectTypes.User,
-            survivorId, Arg.Any<string>(), _actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            survivorId, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -97,7 +96,7 @@ public class MedicalConditionsServiceTests
         var reveal = () => _sut.RevealAsync(subjectId);
 
         await reveal.Should().ThrowAsync<AccessDeniedException>();
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     private Guid StubMember(string? medical)

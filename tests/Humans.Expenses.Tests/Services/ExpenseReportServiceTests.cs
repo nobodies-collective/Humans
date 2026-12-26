@@ -458,8 +458,7 @@ public sealed class ExpenseReportServiceTests
         await _sut.As(Caller, submitter).CreateDraftAsync(submitter, CategoryAccountNumber, "Project X");
 
         // No audit on mere draft creation
-        await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, null!, Guid.Empty, null!, Guid.Empty);
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
 
@@ -947,8 +946,13 @@ public sealed class ExpenseReportServiceTests
                 : inner.GetReportIdByAttachmentIdAsync(call.Arg<Guid>(), call.Arg<CancellationToken>());
         });
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
+        {
+            // Removing a line names the actor; removing an attachment leaves it to the audit log.
             _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
+            _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
+                Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
+        }
         var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
 
         var result = removeLine
@@ -998,7 +1002,6 @@ public sealed class ExpenseReportServiceTests
                 "ExpenseReport", id,
                 Arg.Any<string>(),
                 submitter,
-                submitter,
                 AuditSubjectTypes.User);
             _ = _fileStorage.DeleteAsync(
                 $"uploads/expense-attachments/{attach.Id}{attach.Extension}",
@@ -1031,7 +1034,7 @@ public sealed class ExpenseReportServiceTests
         (await db.ExpenseLines.AsNoTracking().SingleAsync(l => l.Id == lineId)).AttachmentId.Should().BeNull();
         (await db.ExpenseAttachments.AsNoTracking().AnyAsync(a => a.Id == attachment.Id)).Should().BeFalse();
         await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseAttachmentRemoved,
-            "ExpenseReport", id, Arg.Any<string>(), actor, actor, AuditSubjectTypes.User);
+            "ExpenseReport", id, Arg.Any<string>(), actor, AuditSubjectTypes.User);
         await _fileStorage.Received(1).DeleteAsync(
             ExpenseReportService.AttachmentKey(attachment.Id, attachment.Extension), CancellationToken.None);
     }
@@ -2080,8 +2083,7 @@ public sealed class ExpenseReportServiceTests
         result.Error!.ResourceKey.Should().Be("Expenses_Flash_WithdrawFailed");
         (await _sut.GetAsync(reportId))!.Status
             .Should().Be(ExpenseReportStatus.Approved);
-        await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, null!, Guid.Empty, null!, Guid.Empty);
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -2798,8 +2800,7 @@ public sealed class ExpenseReportServiceTests
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseApprove,
             "ExpenseReport", reportId,
-            Arg.Any<string>(),
-            actor);
+            Arg.Any<string>());
     }
 
     [HumansTheory]
@@ -2909,7 +2910,7 @@ public sealed class ExpenseReportServiceTests
                 : inner.GetLatestOutboxForReportAsync(reportId, call.Arg<CancellationToken>());
         });
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
-            _auditLog.LogAsync(ExpensesAuditActions.ExpenseApprove, ExpensesAuditSubjectTypes.Report, reportId, Arg.Any<string>(), actor)
+            _auditLog.LogAsync(ExpensesAuditActions.ExpenseApprove, ExpensesAuditSubjectTypes.Report, reportId, Arg.Any<string>())
                 .Returns(Task.FromException(failure));
         var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
         var serviceReview = new ExpenseReviewService(repository, service, _expenseCaller, _budgetService, PermissionService(), _userService, _roles, _emailService, TestExpensesEmails.Create(), _auditLog, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReviewService>.Instance);
@@ -3027,11 +3028,11 @@ public sealed class ExpenseReportServiceTests
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseApprove,
             "ExpenseReport", reportId,
-            Arg.Any<string>(), actor);
+            Arg.Any<string>());
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseCategoryOverride,
             "ExpenseReport", reportId,
-            Arg.Any<string>(), actor);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -3052,7 +3053,7 @@ public sealed class ExpenseReportServiceTests
         loaded!.Status.Should().Be(ExpenseReportStatus.Submitted);
         loaded.BudgetYearId.Should().Be(oldYearId);
         await _auditLog.DidNotReceive().LogAsync(
-            ExpensesAuditActions.ExpenseCategoryOverride, Arg.Any<string>(), reportId, Arg.Any<string>(), Arg.Any<Guid>());
+            ExpensesAuditActions.ExpenseCategoryOverride, Arg.Any<string>(), reportId, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -3074,7 +3075,7 @@ public sealed class ExpenseReportServiceTests
         var loaded = await _sut.GetAsync(reportId);
         loaded!.BudgetCategoryId.Should().Be(category.Id);
         await _auditLog.DidNotReceive().LogAsync(
-            ExpensesAuditActions.ExpenseCategoryOverride, Arg.Any<string>(), reportId, Arg.Any<string>(), Arg.Any<Guid>());
+            ExpensesAuditActions.ExpenseCategoryOverride, Arg.Any<string>(), reportId, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -3142,7 +3143,7 @@ public sealed class ExpenseReportServiceTests
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseReject,
             "ExpenseReport", reportId,
-            Arg.Any<string>(), actor);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -3472,8 +3473,7 @@ public sealed class ExpenseReportServiceTests
         declined.DeclinedAt.Should().Be(FakeNow);
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseLineDeclined, "ExpenseReport", reportId,
-            Arg.Is<string>(d => d.Contains("Line 1") && d.Contains("Alcohol is not reimbursable")),
-            DeclineFinanceAdmin);
+            Arg.Is<string>(d => d.Contains("Line 1") && d.Contains("Alcohol is not reimbursable")));
     }
 
     [HumansFact]
@@ -3526,7 +3526,7 @@ public sealed class ExpenseReportServiceTests
         line.DeclinedAt.Should().BeNull();
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseLineDeclineUndone, "ExpenseReport", reportId,
-            Arg.Is<string>(d => d.Contains("Line 0")), DeclineFinanceAdmin);
+            Arg.Is<string>(d => d.Contains("Line 0")));
     }
 
     [HumansFact]

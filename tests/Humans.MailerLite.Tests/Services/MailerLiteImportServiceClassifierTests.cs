@@ -73,7 +73,7 @@ public class MailerLiteImportServiceClassifierTests
         state.Summary.Should().Be(result.FormatSummary());
         await harness.Audit.Received(1).LogAsync(
             MailerLiteAuditActions.MailerLiteReconciliationCompleted, "MailerLite", state.Id,
-            result.FormatSummary(), actorUserId: TestCaller.AdminId);
+            result.FormatSummary());
     }
 
     [HumansTheory]

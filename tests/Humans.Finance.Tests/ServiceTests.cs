@@ -1328,7 +1328,7 @@ public class HoldedFinanceServiceTests
                 c.SupplierAccountNum == 40000004 && c.Source == CreditorContactSource.Manual),
             FixedNow, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorBound, Arg.Any<string>(), userId,
-            Arg.Is<string>(d => d.Contains("40000004")), Admin, userId, Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("40000004")), userId, Arg.Any<string?>());
     }
 
     // The automatic write paths: Holded assigned the number to the contact just pushed, so it is
@@ -1511,7 +1511,7 @@ public class HoldedFinanceServiceTests
         removed.Should().BeTrue();
         await _repo.Received(1).DeleteCreditorContactAsync(userId, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorUnbound, Arg.Any<string>(), userId,
-            Arg.Is<string>(d => d.Contains("40000004") && d.Contains("c1")), Admin, userId, Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("40000004") && d.Contains("c1")), userId, Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -1665,7 +1665,7 @@ public class HoldedFinanceServiceTests
         row.Tag.Should().NotBeNullOrEmpty();
         catB.Should().NotBe(catA);
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCategoryAccountProvisioned, Arg.Any<string>(), catA,
-            Arg.Is<string>(d => d.Contains("6290010")), Admin, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("6290010")));
     }
 
     [HumansFact]
@@ -1719,7 +1719,7 @@ public class HoldedFinanceServiceTests
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("db down");
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCategoryAccountProvisioned, Arg.Any<string>(), catA,
-            Arg.Is<string>(d => d.Contains("6290010")), Admin, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("6290010")));
     }
 
     /// <summary>An active year with two unmapped categories, "Alpha" then "Beta", and an empty map.</summary>
@@ -2269,7 +2269,7 @@ public class HoldedFinanceServiceTests
             FinanceAuditActions.SepaPayoutTransfer, Arg.Any<string>(), Arg.Any<Guid>(),
             Arg.Is<string>(d => d.Contains("ES79****789", StringComparison.Ordinal)
                                 && !d.Contains(AnaIban, StringComparison.Ordinal)),
-            actor, userId, Arg.Any<string>());
+            userId, Arg.Any<string>());
     }
 
     [HumansTheory]
@@ -2345,7 +2345,7 @@ public class HoldedFinanceServiceTests
         result.Xml.Should().Be(saved!.Xml);
         result.FileName.Should().Be(saved.FileName);
         await _audit.Received(1).LogAsync(FinanceAuditActions.SepaPayoutTransfer,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Admin, userId, Arg.Any<string>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), userId, Arg.Any<string>());
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.RecipientEmail == "ana@example.com"), CancellationToken.None);
         await _users.Received(1).GetUserInfosAsync(
@@ -2387,7 +2387,7 @@ public class HoldedFinanceServiceTests
             Arg.Any<IReadOnlyList<SepaPayoutTransfer>>(), Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransfer, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), userId, Arg.Any<string>());
+            Arg.Any<string>(), userId, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -2471,7 +2471,7 @@ public class HoldedFinanceServiceTests
                 && rows.Any(row => row.UserId == unavailableId && row.Amount == 10m)
                 && rows.Any(row => row.UserId == liveId && row.Amount == 10m)), Arg.Any<CancellationToken>());
         await _audit.Received(2).LogAsync(FinanceAuditActions.SepaPayoutTransfer,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
         var message = _emailService.ReceivedCalls().Select(call => call.GetArguments()[0]).Cast<EmailMessage>()
             .Should().ContainSingle().Subject;
         message.UserId.Should().Be(liveId);

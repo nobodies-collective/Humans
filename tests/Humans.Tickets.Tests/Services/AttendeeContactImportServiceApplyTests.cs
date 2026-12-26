@@ -66,8 +66,7 @@ public class AttendeeContactImportServiceApplyTests
         await harness.Audit.Received(1).LogAsync(
             TicketsAuditActions.TicketContactsImported,
             "Tickets", Guid.Empty,
-            Arg.Is<string>(s => s.Contains("attached=1")),
-            actorId);
+            Arg.Is<string>(s => s.Contains("attached=1")));
     }
 
     [HumansTheory]
@@ -130,7 +129,7 @@ public class AttendeeContactImportServiceApplyTests
             CancellationToken.None);
         await harness.Audit.Received(1).LogAsync(
             TicketsAuditActions.TicketContactsImported, "Tickets", Guid.Empty,
-            Arg.Is<string>(summary => summary.Contains("created=1")), actorId);
+            Arg.Is<string>(summary => summary.Contains("created=1")));
         result.UsersCreated.Should().Be(1);
         attendee.MatchedUserId.Should().Be(newUserId);
 
