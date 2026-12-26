@@ -98,7 +98,7 @@ internal sealed class SurveysDemoStory(SurveyService surveys, SurveysCaller call
                     ], RankedSettings: RankedQuestionSettings.Default),
                 new QuestionInput(null, 2, 1, SurveyQuestionType.LongText,
                     Localize("What would you add?", "¿Qué añadirías?", "Was würdest du hinzufügen?", "Cosa aggiungeresti?",
-                        "Qu’ajouteriez-vous ?", "Què hi afegiries?", "Wat zou je toevoegen?"),
+                        "Qu’ajouterais-tu ?", "Què hi afegiries?", "Wat zou je toevoegen?"),
                     empty, false, null, null, empty, empty, null, []),
             ]);
     }

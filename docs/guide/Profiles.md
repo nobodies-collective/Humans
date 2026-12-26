@@ -25,7 +25,7 @@
 
 Your profile is how the organization knows you and how other humans reach you. It holds your name, city, country, birthday (month and day only), profile picture, contact handles, email addresses, shift preferences, and communication settings. Every authenticated human has a profile, and you can edit yours at any time — including while onboarding.
 
-Each contact field has its own visibility setting, so you can share your Signal handle with every active human while keeping your phone number visible only to the [Board](Glossary.md#board). This is where you go to export your data or request deletion under GDPR.
+Each contact field has its own visibility setting, so you can share your Signal handle with every active human while keeping your phone number to the [Board](Glossary.md#board) and admins. This is where you go to export your data or request deletion under GDPR.
 
 ## Key pages at a glance
 
@@ -44,7 +44,7 @@ Each contact field has its own visibility setting, so you can share your Signal 
 
 ### View your profile
 
-Go to `/Profile/Me`. You see every field you have filled in, including anything marked board-only — on your own profile, visibility limits do not hide things from you. If you have consents still to sign, a banner links to the consent page.
+Go to `/Profile/Me`. You see every field you have filled in, including anything marked Board and admins — on your own profile, visibility limits do not hide things from you. If you have consents still to sign, a banner links to the consent page.
 
 ### Edit your profile
 
@@ -54,7 +54,7 @@ From your profile, click Edit (or go to `/Profile/Me/Edit`). The edit page is or
 
 On the edit page, add contact fields for Phone, Signal, Telegram, WhatsApp, Discord, or an "Other" type with a custom label. For each field, pick a visibility level:
 
-- **Board only** — only Board members can see it
+- **Board and admins** — the Board, plus the admins who help run the system
 - **Coordinators and Board** — Coordinators of any team plus the Board
 - **My teams** — humans who share a team with you
 - **All active humans** — any active human in the system
