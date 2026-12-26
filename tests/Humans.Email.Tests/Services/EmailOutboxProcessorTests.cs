@@ -272,8 +272,8 @@ public class EmailOutboxProcessorTests : IDisposable
     private static IEmailOutboxRepository SubstituteRepo()
     {
         var repo = Substitute.For<IEmailOutboxRepository>();
-        repo.FailInterruptedAsync(default, default, default!, default).ReturnsForAnyArgs([]);
-        repo.MarkPickedUpAsync(default, default, default).ReturnsForAnyArgs(true);
+        repo.FailInterruptedAsync(default, default, default!).ReturnsForAnyArgs([]);
+        repo.MarkPickedUpAsync(default, default).ReturnsForAnyArgs(true);
         return repo;
     }
 

@@ -181,15 +181,15 @@ themes:
     detect: "jb inspectcode Humans.slnx --severity=WARNING -f=Sarif -o=insp.sarif; jq -r '.runs[].results[] | select(.level==\"warning\") | .ruleId' insp.sarif | grep -vc '^SLOP'"
     review: light
     last_swept: 2026-12-25
-    remaining: 177
+    remaining: 156
     notes: >-
       Not in the build, so agents never see them. Tooling, traps and per-PR
       counts on the issue. AccessToDisposedClosure, AccessToModifiedClosure and
       ExplicitCallerInfoArgument are off under tests/ only (Peter, 2026-12-11
       and 2026-12-20); every other rule stays on. Count from an empty
-      --caches-home: a reused one reports stale hits. 177 holds once
-      nobodies-collective/Humans PRs 1545, 1547, 1548, 1551 and 1556 are all
-      merged; 67 of them are deliberate, signed off by Peter on 2026-12-20.
+      --caches-home: a reused one reports stale hits. 156 holds once
+      nobodies-collective/Humans PRs 1545, 1547, 1548 and 1551 are merged; 67
+      of them are deliberate, signed off by Peter on 2026-12-20.
   - id: inbox
     title: One-off inbox items
     detect: "cat docs/architecture/debt-ledger.yml src/Sections/*/Docs/debt.yml 2>/dev/null | grep -c '^  - added:'"
