@@ -74,7 +74,7 @@ public class ApplicationTests
     /// than silently applying for whichever tier the enum's zero member happens to be.
     /// </summary>
     [HumansFact]
-    public void ApplicationWithNoTierSet_LandsOnVolunteer_WhichValidateTierRejects()
+    public void ValidateTier_NoTierSet_Throws()
     {
         var application = new MemberApplication
         {

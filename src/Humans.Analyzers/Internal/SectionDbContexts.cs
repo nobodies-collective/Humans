@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 
 namespace Humans.Analyzers.Internal;
@@ -68,6 +69,27 @@ internal static class SectionDbContexts
             return FindReferencedSectionDbContext(arr.ElementType, efDbContext);
 
         return null;
+    }
+
+    /// <summary>
+    /// True when <paramref name="candidate"/> names EF's own <c>DbContext</c>, or a type parameter constrained to a
+    /// context, directly or as a generic argument or array element.
+    /// </summary>
+    public static bool ReferencesBareDbContext(ITypeSymbol candidate, INamedTypeSymbol efDbContext)
+    {
+        // A constraint may name its own parameter (where T : IComparable<T>), so each one is opened once.
+        var seen = new HashSet<ITypeParameterSymbol>(SymbolEqualityComparer.Default);
+        return References(candidate);
+
+        bool References(ITypeSymbol type) => type switch
+        {
+            ITypeParameterSymbol parameter => seen.Add(parameter)
+                && parameter.ConstraintTypes.Any(c => IsSectionDbContext(c, efDbContext) || References(c)),
+            IArrayTypeSymbol array => References(array.ElementType),
+            INamedTypeSymbol named => SymbolEqualityComparer.Default.Equals(named, efDbContext)
+                || named.TypeArguments.Any(References),
+            _ => false,
+        };
     }
 
     /// <summary>

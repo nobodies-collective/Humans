@@ -454,6 +454,7 @@
                     @ParamsBlock(
                         ("field-name", ReferenceLocalizer["Development_Reference_Param_HumanSearch_FieldName", "string", "userId"]),
                         ("instance-key", ReferenceLocalizer["Development_Reference_Param_HumanSearch_InstanceKey", "string?"]),
+                        ("label", ReferenceLocalizer["Development_Reference_Param_HumanSearch_Label", "string?"]),
                         ("placeholder", ReferenceLocalizer["Development_Reference_Param_HumanSearch_Placeholder", "string?"]),
                         ("exclude-user-ids", ReferenceLocalizer["Development_Reference_Param_HumanSearch_ExcludeUserIds", "IEnumerable<Guid>?"]),
                         ("scope", ReferenceLocalizer["Development_Reference_Param_HumanSearch_Scope", "HumanSearchScope", "Name", "All"]),
@@ -652,6 +653,47 @@
                                 <p class="lead text-muted">@SharedLocalizer["Error404_Description"]</p>
                                 <a href="#" class="btn btn-primary">@SharedLocalizer["Common_ReturnHome"]</a>
                             </page-hero>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;record-dialog&gt;</span>
+                            <span class="wg-card-kind kind-th">TagHelper</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/TagHelpers/RecordDialogTagHelper.cs · src/Humans.Web/wwwroot/js/site.js</span>
+                    </div>
+                    <div class="wg-card-note">@ReferenceLocalizer["Development_Reference_Note_RecordDialog", "#id", ".RowHref(g => $\"#grant-{g.Id}\")"]</div>
+                    @ParamsBlock(
+                        ("id / title", ReferenceLocalizer["Development_Reference_Param_RecordDialog_Title"]),
+                        ("<record-dialog-subtitle> / <record-dialog-badge>", ReferenceLocalizer["Development_Reference_Param_RecordDialog_Slots", "<status-badge>"]),
+                        ("<form>", ReferenceLocalizer["Development_Reference_Param_RecordDialog_Form"]),
+                        ("<record-dialog-footer>", ReferenceLocalizer["Development_Reference_Param_RecordDialog_Footer", "danger=\"…\""])
+                    )
+                    <div class="wg-variants">
+                        <div class="wg-variant-label">@ReferenceLocalizer["Development_Reference_Variant_RecordDialog"]</div>
+                        <div class="wg-variant-render">
+                            <a href="#demo-record" class="btn btn-outline-primary">@SharedLocalizer["Common_Edit"]</a>
+                            <record-dialog id="demo-record" title="@Localizer["Development_Demo_OpeningShift"]">
+                                <record-dialog-subtitle><span class="text-muted">@Localizer["Development_Demo_CantinaTeam"]</span></record-dialog-subtitle>
+                                <record-dialog-badge><status-badge value="@EmailOutboxStatus.Sent" /></record-dialog-badge>
+                                <form>
+                                    <label for="demo-record-amount" class="form-label">@SharedLocalizer["Common_Amount"]</label>
+                                    <input type="number" id="demo-record-amount" class="form-control mw-240" value="20" />
+                                    <record-dialog-footer danger="@($"{SharedLocalizer["Common_Delete"].Value}…")">
+                                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">@SharedLocalizer["Common_Save"]</button>
+                                    </record-dialog-footer>
+                                </form>
+                                <form>
+                                    <label for="demo-record-message" class="form-label">@Localizer["Development_Demo_Message"]</label>
+                                    <textarea id="demo-record-message" class="form-control" rows="3"></textarea>
+                                    <record-dialog-footer>
+                                        <button type="button" class="btn btn-danger" data-bs-dismiss="modal">@SharedLocalizer["Common_Delete"]</button>
+                                    </record-dialog-footer>
+                                </form>
+                            </record-dialog>
                         </div>
                     </div>
                 </div>

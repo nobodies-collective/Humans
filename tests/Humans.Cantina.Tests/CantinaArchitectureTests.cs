@@ -11,8 +11,12 @@ public class CantinaArchitectureTests
         // the cantina plans around food, not medical history. MedicalConditions rides on the
         // cached UserInfo (its Profile) the service already holds for names, so nothing but
         // this stops it being projected out (docs Cantina.md — Negative Access Rules).
-        var offenders = typeof(Section).Assembly.GetTypes()
+        var dtos = typeof(Section).Assembly.GetTypes()
             .Where(t => string.Equals(t.Namespace, "Humans.Cantina.Services.Dtos", StringComparison.Ordinal))
+            .ToList();
+        dtos.Should().NotBeEmpty("the sweep is anchored on a namespace string; none found means the DTOs moved");
+
+        var offenders = dtos
             .SelectMany(t => t.GetProperties().Select(p => $"{t.Name}.{p.Name}"))
             .Where(name => name.Contains("Medical", StringComparison.OrdinalIgnoreCase))
             .Order(StringComparer.Ordinal)

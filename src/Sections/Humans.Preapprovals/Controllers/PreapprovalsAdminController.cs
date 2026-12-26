@@ -127,9 +127,9 @@ internal sealed class PreapprovalsAdminController(
 
     [HttpPost("{programId:guid}/IssueMany")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> IssueMany(Guid programId, Guid[] userIds) =>
-        ManageAsync(programId, () => preapprovals.IssueManyAsync(programId, userIds),
-            "Pre-approvals issued");
+    public Task<IActionResult> IssueMany(Guid programId, Guid[] userIds, string? label) =>
+        ManageAsync(programId, () => preapprovals.IssueManyAsync(programId, userIds, label),
+            userIds.Length == 1 ? "Pre-approval issued" : "Pre-approvals issued");
 
     [HttpPost("{programId:guid}/Grants/{grantId:guid}/Approve")]
     [ValidateAntiForgeryToken]

@@ -74,7 +74,7 @@
   <data name="Expenses_EndorseConfirm" xml:space="preserve"><value>Endorse this expense report?</value></data>
   <data name="Expenses_FileFirst" xml:space="preserve"><value>File your first report</value></data>
   <data name="Expenses_FinanceAdminDecision" xml:space="preserve"><value>Finance Admin Decision</value></data>
-  <data name="Expenses_ForMember" xml:space="preserve"><value>For member</value></data>
+  <data name="Expenses_ForMember" xml:space="preserve"><value>On behalf of</value></data>
   <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Leave this as yourself to file your own report. Choose someone else and the report belongs to them — it is paid to their IBAN and appears on their expenses page.</value></data>
   <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Enter {0}'s full IBAN without spaces. Leave empty to remove.</value></data>
   <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Enter {0}'s full IBAN without spaces.</value></data>
@@ -274,7 +274,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Submitted &amp; approved</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Registered in Holded</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} owed to you</value></data>
-  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} owed to the member</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} owed to the submitter</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Includes {0} other (fronted / adjustments in Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Paid {0} — balance €0</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Paid {0} on {1} — balance €0</value></data>

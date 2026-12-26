@@ -400,7 +400,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [InlineData(50, 1001, 2000, 2000, "AdditionalInfoTooLong")]
     [InlineData(50, 1000, 2001, 2000, "SignificantContributionTooLong")]
     [InlineData(50, 1000, 2000, 2001, "RoleUnderstandingTooLong")]
-    public async Task Submission_and_preflight_enforce_the_same_field_limits(
+    public async Task Submit_FieldLimits_MatchPreflight(
         int motivationLength, int additionalLength, int contributionLength, int roleLength, string? errorKey)
     {
         var motivation = new string('m', motivationLength);
@@ -433,7 +433,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
     [HumansTheory]
     [MemberData(nameof(InvalidMotivations))]
-    public async Task Create_invalid_motivation_reaches_localized_service_validation(string culture, string? motivation, string resourceKey)
+    public async Task Create_InvalidMotivation_ShowsLocalizedError(string culture, string? motivation, string resourceKey)
     {
         using var cultureScope = new CultureScope(culture);
         var registrations = new ServiceCollection().AddLogging().AddLocalization();
@@ -548,7 +548,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Detail_reads_carry_the_submitted_only_withdraw_and_decide_rules()
+    public async Task GetApplicationDetail_NoLongerSubmitted_OffersNoActions()
     {
         var userId = Guid.NewGuid();
         var app = await SeedSubmittedApplicationAsync(userId);
@@ -569,7 +569,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task GetAdminStatsAsync_CountsApplicationsAndExcludesWithdrawnAcrossTiers(bool populated)
+    public async Task GetAdminStats_WithdrawnApplications_AreNotCounted(bool populated)
     {
         if (populated)
         {
@@ -646,7 +646,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ApproveAsync_records_the_governance_audit_entry()
+    public async Task Approve_SubmittedApplication_IsAudited()
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
         var reviewerId = Guid.NewGuid();
@@ -665,7 +665,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ApproveAsync_TierSaveFailurePreservesSubmittedApplicationAndVotes(bool existingTier)
+    public async Task Approve_TierSaveFails_ChangesNothing(bool existingTier)
     {
         var interceptor = new RejectTierGrantSave();
         var factory = new TestDbContextFactory<GovernanceDbContext>(new DbContextOptionsBuilder<GovernanceDbContext>()
@@ -940,7 +940,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansTheory]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task RejectAsync_without_a_decision_note_is_refused_before_finalizing(string reason)
+    public async Task Reject_BlankNote_ChangesNothing(string reason)
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         await SeedBoardVoteAsync(application.Id);
@@ -984,7 +984,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [InlineData(true, true)]
     [InlineData(false, false)]
     [InlineData(false, true)]
-    public async Task FinalizeAsync_EmailPreparationOrDeliveryFailureKeepsDecisionSuccessfulAndDispatchesNotice(
+    public async Task Finalize_EmailFails_DecisionStillStands(
         bool approve, bool deliveryFailure)
     {
         var userId = Guid.NewGuid();
@@ -1181,7 +1181,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RejectAsync_records_the_governance_audit_entry()
+    public async Task Reject_SubmittedApplication_IsAudited()
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         var reviewerId = Guid.NewGuid();
@@ -1255,7 +1255,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CastBoardVoteAsync_evicts_only_the_voters_badge_count()
+    public async Task CastBoardVote_EvictsOnlyTheVotersBadge()
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         var voterId = Guid.NewGuid();
@@ -1318,7 +1318,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [InlineData(false, 4000)]
     [InlineData(true, 4001)]
     [InlineData(false, 4001)]
-    public async Task Finalize_enforces_decision_note_limit_before_changing_application_or_votes(bool approve, int length)
+    public async Task Finalize_NoteOverLimit_ChangesNothing(bool approve, int length)
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         await SeedBoardVoteAsync(application.Id);
@@ -1413,7 +1413,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetBoardVotingDetailAsync_ReturnsVotesWithoutUnusedVoterNameLookup()
+    public async Task GetBoardVotingDetail_NameLookupDown_StillReturnsVotes()
     {
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         var voterId = Guid.NewGuid();
@@ -1606,7 +1606,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetUserApplicationDetailAsync_ReturnsReviewerAndHistoryActorIds()
+    public async Task GetUserApplicationDetail_DecidedApplication_NamesActorsById()
     {
         var userId = Guid.NewGuid();
         var reviewerId = Guid.NewGuid();
@@ -1686,7 +1686,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [InlineData(110, "", 100, "...")]
     [InlineData(99, "😀 tail", 99, "...")]
     [InlineData(98, "😀 tail", 98, "😀...")]
-    public async Task Admin_preview_preserves_unicode_and_original_motivation(
+    public async Task Admin_LongMotivation_PreviewKeepsWholeCharacters(
         int prefixLength, string suffix, int expectedPrefixLength, string expectedSuffix)
     {
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
@@ -1832,7 +1832,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ContributeForUserAsync_IncludesApplicationLifecycleTimesOnlyForTheOwner(bool reminderSent)
+    public async Task ContributeForUser_OwnApplication_IncludesLifecycleTimes(bool reminderSent)
     {
         var userId = Guid.NewGuid();
         var application = await SeedSubmittedApplicationAsync(userId);
@@ -1868,6 +1868,35 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         json.RootElement.EnumerateArray().Should().ContainSingle()
             .Which.GetProperty("DecisionNote").GetString().Should().Be("Not yet");
+    }
+
+    [HumansFact]
+    public async Task ContributeForIdentityChainAsync_BoardMember_ExportsVotesWithoutNotes()
+    {
+        var member = Guid.NewGuid();
+        var archived = Guid.NewGuid();
+        var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        var other = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        await _governanceDb.BoardVotes.AddRangeAsync(
+            VoteBy(member, application, VoteChoice.No, hour: 10), VoteBy(archived, other, VoteChoice.Maybe, hour: 11),
+            VoteBy(Guid.NewGuid(), application, VoteChoice.Yay, hour: 12));
+        await SaveAllAsync();
+
+        var slices = await _service.ContributeForIdentityChainAsync(member, [member, archived], CancellationToken.None);
+
+        // The note is about the applicant, and which application it was says who that is.
+        JsonSerializer.Serialize(slices.Should().ContainSingle().Subject).Should().Be(
+            """{"SectionName":"BoardVotes","Data":[{"Vote":"No","VotedAt":"2026-10-02T10:00:00Z","UpdatedAt":null},{"Vote":"Maybe","VotedAt":"2026-10-02T11:00:00Z","UpdatedAt":null}]}""");
+
+        static BoardVote VoteBy(Guid voterId, MemberApplication on, VoteChoice vote, int hour) => new()
+        {
+            Id = Guid.NewGuid(),
+            ApplicationId = on.Id,
+            BoardMemberUserId = voterId,
+            Vote = vote,
+            Note = "About the applicant",
+            VotedAt = Instant.FromUtc(2026, 10, 2, hour, 0),
+        };
     }
 
     private async Task<MemberApplication> SeedSubmittedApplicationAsync(

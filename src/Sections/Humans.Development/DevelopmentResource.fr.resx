@@ -289,6 +289,24 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; ou &lt;code&gt;{3}&lt;/code&gt; : colore l'icône ou le code, sinon le titre</value>
   </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Modifie un élément d’une liste ou en ajoute un. La page écrit les champs ; la fenêtre apporte le cadre : une action destructive discrète à gauche, Annuler et un bouton principal à droite. Son adresse (&lt;code&gt;{0}&lt;/code&gt;) l’ouvre, une ligne de tableau utilise donc &lt;code&gt;{1}&lt;/code&gt;. Pour les pages réservées à l’ordinateur (administration) : son fonctionnement sur téléphone n’est pas encore décidé.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>l’adresse de la fenêtre, et l’élément ou la tâche en texte brut</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>ce qui se trouve sous le titre, en général la personne, et l’état sous forme de &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>une étape, écrite par la page ; un second formulaire est une seconde étape. Sans formulaire, le contenu est en lecture seule</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>les boutons du formulaire : la page écrit le bouton principal, et &lt;code&gt;{0}&lt;/code&gt; est le texte discret qui ouvre le second formulaire</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Ouverte par un lien, avec une seconde étape destructive</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Page de message avec un code, un ton, du texte et un bouton</value>
   </data>
@@ -387,6 +405,9 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obligatoire pour plusieurs instances sur une page</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — libellé visible au-dessus du champ, également lu par les lecteurs d’écran</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — texte indicatif (par défaut « Rechercher par nom… »)</value>

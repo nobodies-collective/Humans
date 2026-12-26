@@ -289,6 +289,24 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; o &lt;code&gt;{3}&lt;/code&gt;: colorea el icono o el código, o el título si no hay ninguno</value>
   </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Cambia un registro de una lista o añade uno. La página escribe los campos; el diálogo pone el marco: una acción destructiva discreta a la izquierda, Cancelar y un botón principal a la derecha. Su dirección (&lt;code&gt;{0}&lt;/code&gt;) lo abre, así que una fila de tabla usa &lt;code&gt;{1}&lt;/code&gt;. Para páginas solo de escritorio (administración): aún no está decidido cómo funciona en el móvil.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>la dirección del diálogo, y el registro o la tarea en texto plano</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>lo que va bajo el título, normalmente la persona, y el estado como &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>un paso, escrito por la página; un segundo formulario es un segundo paso. Sin formulario, el contenido es de solo lectura</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>los botones del formulario: la página escribe el principal, y &lt;code&gt;{0}&lt;/code&gt; es el texto discreto que abre el segundo formulario</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Abierto con un enlace, con un segundo paso destructivo</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Página de mensaje con un código, un tono, texto y un botón</value>
   </data>
@@ -387,6 +405,9 @@ Segunda línea (pre-wrap conserva este salto)</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obligatorio si hay varias instancias en una página</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — etiqueta visible sobre el campo, que también leen los lectores de pantalla</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — texto indicativo del campo (por defecto «Buscar por nombre…»)</value>

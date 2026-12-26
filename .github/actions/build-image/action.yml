@@ -47,8 +47,7 @@ runs:
         dotnet restore "$PROJECT"
         dotnet build "$PROJECT" --no-restore --configuration Release \
           -p:SourceRevisionId="${HEAD_SHA::7}" \
-          -p:RunAnalyzersDuringBuild=false \
-          -p:UseSharedCompilation=false
+          -p:RunAnalyzersDuringBuild=false
         if [ -n "$HUMANS_INTEGRATION_TESTS" ]; then
           # The producer workspace root, so shards on another runner can rebase manifest paths.
           printf '%s' "$GITHUB_WORKSPACE" > tests/Humans.Integration.Tests/bin/Release/net10.0/build-workspace.txt
@@ -88,7 +87,6 @@ runs:
         dotnet publish src/Humans.Web/Humans.Web.csproj --no-restore --configuration Release \
           -p:SourceRevisionId="${HEAD_SHA::7}" \
           -p:RunAnalyzersDuringBuild=false \
-          -p:UseSharedCompilation=false \
           --output "$pub"
         mkdir -p "$deps_dir" "$app_dir"
         shopt -s dotglob nullglob

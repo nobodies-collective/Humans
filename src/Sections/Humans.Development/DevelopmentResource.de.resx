@@ -289,6 +289,24 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; oder &lt;code&gt;{3}&lt;/code&gt;: färbt das Symbol oder den Code, sonst den Titel</value>
   </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Ändert einen Eintrag einer Liste oder fügt einen hinzu. Die Seite schreibt die Felder, der Dialog bringt den Rahmen: links eine unauffällige zerstörende Aktion, dann Abbrechen und rechts eine Hauptschaltfläche. Seine Adresse (&lt;code&gt;{0}&lt;/code&gt;) öffnet ihn, eine Tabellenzeile nutzt also &lt;code&gt;{1}&lt;/code&gt;. Nur für Desktop-Seiten (Verwaltung): Wie er auf dem Handy funktioniert, ist noch offen.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>die Adresse des Dialogs und der Eintrag oder die Aufgabe als reiner Text</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>was unter dem Titel steht, meist die Person, und der Status als &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>ein Schritt, von der Seite geschrieben; ein zweites Formular ist ein zweiter Schritt. Ohne Formular ist der Inhalt schreibgeschützt</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>die Schaltflächen des Formulars: Die Hauptschaltfläche schreibt die Seite, &lt;code&gt;{0}&lt;/code&gt; ist der unauffällige Text, der das zweite Formular öffnet</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Über einen Link geöffnet, mit einem zerstörenden zweiten Schritt</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Meldungsseite mit Code, Ton, Text und Schaltfläche</value>
   </data>
@@ -387,6 +405,9 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — bei mehreren Instanzen auf einer Seite erforderlich</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — sichtbare Beschriftung über dem Feld, die auch Screenreader vorlesen</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Platzhalter im Feld (Standard „Nach Namen suchen…“)</value>

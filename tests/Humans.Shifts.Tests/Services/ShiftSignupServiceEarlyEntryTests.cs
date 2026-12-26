@@ -8,7 +8,6 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
-using Humans.Shifts.Services;
 using Humans.Shifts.Tests.Infrastructure;
 using Humans.Base.Enums;
 using ShiftSignupService = Humans.Shifts.Services.ShiftSignupService;
@@ -37,17 +36,6 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
             .With(teamService)
             .With(systemRoleService)
             .Build();
-
-        var shiftRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
-
-        var shiftMgmt = new ShiftManagementService(
-            shiftRepo,
-            AuditLog,
-            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
-            serviceProvider,
-            NewCalendarResolver(),
-            Clock,
-            NullLogger<ShiftManagementService>.Instance);
 
         var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
         var users = Substitute.For<IUserService>();

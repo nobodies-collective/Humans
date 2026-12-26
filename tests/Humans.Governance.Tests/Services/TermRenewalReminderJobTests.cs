@@ -284,7 +284,7 @@ public sealed class TermRenewalReminderJobTests
     [Xunit.InlineData(" ", "en")]
     [Xunit.InlineData("not a culture!", "en")]
     [Xunit.InlineData("fr-FR", "en")]
-    public async Task ExecuteAsync_LocalizesNoticeAndDateWithoutLeakingRecipientCulture(string language, string expectedCulture)
+    public async Task Execute_RecipientLanguage_LocalizesTheNotice(string language, string expectedCulture)
     {
         using var serverCulture = new CultureScope("fr");
         var applications = Substitute.For<IGovernanceManagement>();

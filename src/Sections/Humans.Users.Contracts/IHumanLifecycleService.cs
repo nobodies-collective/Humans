@@ -1,10 +1,11 @@
+using Humans.Base.Interfaces;
 using Humans.Onboarding.Contracts;
 
 namespace Humans.Users.Contracts;
 
 /// <summary>The state machine for already-onboarded humans, beside the intake funnel and the deletion cascade.</summary>
 /// <remarks>Reads and state writes honor caller cancellation. After a successful write, notification work finishes independently.</remarks>
-public interface IHumanLifecycleService
+public interface IHumanLifecycleService : IOrchestrator
 {
     /// <summary>
     /// Sets <c>AdminSuspended</c>, records the audit metadata, sends an <c>AccessSuspended</c> notification and

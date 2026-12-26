@@ -60,7 +60,7 @@
   <data name="Roles_Grid_Manage" xml:space="preserve"><value>Gestisci</value></data>
   <data name="Roles_Form_Priorities" xml:space="preserve"><value>Priorità di ogni posto</value></data>
   <data name="Roles_Form_PrioritiesHelp" xml:space="preserve"><value>I nuovi posti partono senza priorità. Salva, poi impostala.</value></data>
-  <data name="Roles_Form_Public" xml:space="preserve"><value>Visibile ai membri</value></data>
+  <data name="Roles_Form_Public" xml:space="preserve"><value>Visibile a tutti gli humans</value></data>
   <data name="Roles_Form_Save" xml:space="preserve"><value>Salva</value></data>
   <data name="Roles_Form_SlotN" xml:space="preserve"><value>Posto {0}</value></data>
   <data name="Roles_Form_Slots" xml:space="preserve"><value>Posti</value></data>
