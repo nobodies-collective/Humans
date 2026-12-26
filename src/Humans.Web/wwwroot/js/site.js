@@ -112,6 +112,12 @@
             text.value = '';
             refresh();
         });
+        // Enter adds the picked person; it never submits a form the picker stands in.
+        text.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented) return;
+            event.preventDefault();
+            add.click();
+        });
         refresh();
     }
 
@@ -839,6 +845,53 @@ document.addEventListener('click', function (e) {
                 icon.classList.toggle('fa-chevron-down', expanding);
             }
         });
+    });
+})();
+
+// <record-dialog>: its address (#its-id) opens it, so a row's data-href and any link to it do too. Leaving that
+// address (the browser's Back) closes it.
+(function () {
+    function followAddress() {
+        var open = document.querySelector('.record-dialog.show');
+        if (open && '#' + open.id !== location.hash) bootstrap.Modal.getInstance(open).hide();
+        var dialog = document.getElementById(location.hash.slice(1));
+        if (dialog && dialog.classList.contains('record-dialog')) bootstrap.Modal.getOrCreateInstance(dialog).show();
+    }
+    window.addEventListener('hashchange', followAddress);
+    followAddress();
+
+    // An empty first field gets the cursor.
+    var fields = 'textarea, select, input:not([type=hidden])';
+    document.addEventListener('shown.bs.modal', function (event) {
+        var field = event.target.querySelector('.record-dialog-step.show')?.querySelector(fields);
+        if (field && !field.value) field.focus();
+    });
+
+    // A form sends once, however often its button is clicked; a page the browser brings back may send again.
+    var sent = new WeakSet();
+    window.addEventListener('pageshow', function () { sent = new WeakSet(); });
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form.classList.contains('record-dialog-step')) return;
+        if (sent.has(form)) event.preventDefault();
+        sent.add(form);
+    });
+
+    // Closed, it goes back to its first form, frees its address and hands the focus to the link that opens it.
+    document.addEventListener('hidden.bs.modal', function (event) {
+        var dialog = event.target;
+        if (!dialog.classList.contains('record-dialog')) return;
+        dialog.querySelector('.show [data-record-dialog-back]')?.click();
+        if (location.hash !== '#' + dialog.id) return;
+        history.replaceState(null, '', location.pathname + location.search);
+        document.querySelector('a[href="#' + dialog.id + '"]')?.focus();
+    });
+
+    // The button that switches forms is hidden with the old one, and Escape needs the focus inside.
+    document.addEventListener('shown.bs.collapse', function (event) {
+        var step = event.target;
+        if (!step.classList.contains('record-dialog-step') || !step.closest('.modal.show')) return;
+        step.querySelector(fields + ', .modal-footer button').focus();
     });
 })();
 

@@ -289,6 +289,24 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; o &lt;code&gt;{3}&lt;/code&gt;: acoloreix la icona o el codi, o el títol si no n'hi ha cap</value>
   </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Canvia un registre d'una llista o n'afegeix un. La pàgina escriu els camps; el diàleg hi posa el marc: una acció destructiva discreta a l'esquerra, Cancel·la i un botó principal a la dreta. La seva adreça (&lt;code&gt;{0}&lt;/code&gt;) l'obre, de manera que una fila de taula fa servir &lt;code&gt;{1}&lt;/code&gt;. Per a pàgines només d'escriptori (administració): encara no s'ha decidit com funciona al mòbil.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>l'adreça del diàleg, i el registre o la tasca en text pla</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>el que va sota el títol, normalment la persona, i l'estat com a &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>un pas, escrit per la pàgina; un segon formulari és un segon pas. Sense formulari, el contingut és només de lectura</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>els botons del formulari: la pàgina escriu el principal, i &lt;code&gt;{0}&lt;/code&gt; és el text discret que obre el segon formulari</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Obert amb un enllaç, amb un segon pas destructiu</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Pàgina de missatge amb un codi, un to, text i un botó</value>
   </data>
