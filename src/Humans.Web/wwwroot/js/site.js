@@ -872,7 +872,7 @@ document.addEventListener('click', function (e) {
     window.addEventListener('pageshow', function () { sent = new WeakSet(); });
     document.addEventListener('submit', function (event) {
         var form = event.target;
-        if (!form.classList.contains('record-dialog-step')) return;
+        if (event.defaultPrevented || !form.classList.contains('record-dialog-step')) return;
         if (sent.has(form)) event.preventDefault();
         sent.add(form);
     });

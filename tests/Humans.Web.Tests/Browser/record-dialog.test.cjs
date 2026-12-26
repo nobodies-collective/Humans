@@ -93,12 +93,13 @@ test('an open dialog puts the cursor in its first field only when that is empty'
 test('a dialog form sends once, and again on a page the browser brings back', () => {
     const p = page();
     const form = { classList: classes('record-dialog-step') };
-    const submit = target => {
+    const submit = (target, defaultPrevented = false) => {
         let stopped = false;
-        p.on.submit({ target, preventDefault: () => { stopped = true; } });
+        p.on.submit({ target, defaultPrevented, preventDefault: () => { stopped = true; } });
         return stopped;
     };
 
+    submit(form, true); // Cancelled by a confirmation or validation: nothing was sent.
     assert.deepEqual([submit(form), submit(form)], [false, true]);
     p.on.pageshow({});
     assert.equal(submit(form), false);
