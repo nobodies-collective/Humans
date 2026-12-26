@@ -139,9 +139,8 @@ else
         <form method="post" asp-action="@(fixedKind ? "IssueMany" : "Issue")" asp-route-programId="@p.Id">
             @if (fixedKind)
             {
-                <label for="human-search-many" class="form-label">People</label>
-                <div class="d-flex gap-2 mb-2">
-                    <vc:human-search field-name="pendingUserId" scope="Name" placeholder="Search by name" instance-key="many" />
+                <div class="d-flex align-items-end gap-2 mb-2">
+                    <vc:human-search field-name="pendingUserId" label="People" scope="Name" placeholder="Search by name" instance-key="many" />
                     <button type="button" class="btn btn-outline-primary" id="pre-add-many">@SharedLocalizer["Common_Add"]</button>
                 </div>
                 <ul class="list-group mb-3" id="pre-many-list"></ul>
@@ -149,8 +148,7 @@ else
             else
             {
                 <div class="mb-3">
-                    <label for="human-search-issue" class="form-label">Person</label>
-                    <vc:human-search field-name="userId" scope="Name" placeholder="Search by name" instance-key="issue" />
+                    <vc:human-search field-name="userId" label="Person" scope="Name" placeholder="Search by name" instance-key="issue" />
                 </div>
                 <div class="mb-3">
                     <label for="issue-amount" class="form-label">Amount</label>
