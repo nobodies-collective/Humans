@@ -61,7 +61,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-29.** A rejected person cannot be rejected again, except to finish a rejection that stopped halfway (Onboarding-18).
 - **Consent-21.** Every verdict is audited with the reviewer's name.
 - **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason. No mark clears, flags or rejects anyone, or contacts them.
-- **Consent-26.** Only an Admin sees or changes the hold list. A reviewer learns that a name matches, never what the list says, and the audit log records a change without the name.
+- **Consent-26.** Only an Admin changes the hold list, and only the Board and Admins see it. A reviewer learns that a name matches, never what the list says, and the audit log records a change without the name.
 - **Consent-27.** Once a week Claude Haiku is asked which new or changed legal names of active people look made up. It gets the names and nothing else, and its answer is a mark for the reviewer. Nothing is sent until an Admin starts the first run, which covers every active person.
 - **Consent-28.** The same name of a person is not asked about twice, and a mark by the model disappears when the name changes.
 
@@ -76,7 +76,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone, signed in or not | Read the statutes and the agent chat terms at `/Legal` |
-| Anyone signed in with their names filled in, also while suspended, rejected or waiting for deletion | See, read and sign their own documents at `/Consent`; see their signatures at `/Consent/MyData` |
+| Any signed-in person | See, read and sign their own documents at `/Consent`; see their signatures at `/Consent/MyData` |
 | Rejected member | Reads the reason on their account status page |
 | Consent Admin | Reads the review queue; clears, flags and rejects |
 | Users Admin | Sees a member's review on the member's admin page |
@@ -89,7 +89,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - A member **cannot** see or sign another person's documents.
 - A member **cannot** manage documents or open the review queue.
 - A Consent Admin **cannot** manage documents.
-- A Consent Admin or the Board **cannot** open the hold list.
+- A Consent Admin **cannot** open the hold list.
 - A Shifts Admin **cannot** open the review queue.
 - A Users Admin **cannot** open the review queue; they reject a signup from the member's admin page.
 

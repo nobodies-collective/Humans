@@ -97,7 +97,6 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 |-------|--------------|
 | Signed-out visitor | See what is on sale at the public price, ask for a sign-in link, and see an attendance forecast they have the link to |
 | Any active member | Buy tickets, see and cancel their own unpaid order, see their tickets and QR codes, offer a ticket for resale and invite buyers, ask for a companion ticket, say they are not attending and take that back |
-| Somebody who is suspended, rejected or waiting for deletion | See their own tickets and QR codes |
 | Board | Read orders, attendees, refunds, resale, reports, settings, reconciliation, the gate terminal's status and who is onsite |
 | Tickets Admin | All Board capabilities. Additionally: ticketing settings, setting the attendance forecast by hand, opening and pausing resale, refunds, voids, renames, companion tickets, resending emails, the post-event hold, attendee, order and accountant downloads, contact import, the gate terminal password, and issues filed on Tickets |
 | Admin | All Tickets Admin capabilities. Additionally: overrides, cancelling an event, the donor list, and the participation import |
@@ -106,7 +105,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 ## Negative Access Rules
 
 - Members **cannot** open the ticket administration pages.
-- Board **cannot** change settings, set the forecast by hand, refund, void, rename, issue, resend, import contacts, set the gate password, or download buyers and attendees.
+- Board **cannot** change settings, set the forecast by hand, refund, void, rename, issue, resend, import contacts or set the gate password.
 - Tickets Admin **cannot** use an override, cancel an event, download the donor list, or import participation.
 - A member **cannot** act on another holder's ticket, or say for somebody else that they are not attending.
 - Members and visitors **cannot** see how many tickets are sold.

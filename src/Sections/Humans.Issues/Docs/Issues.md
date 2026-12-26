@@ -63,7 +63,7 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 | Actor | Capabilities |
 |-------|--------------|
-| Anyone signed in with their names filled in, also while suspended, rejected or waiting for deletion | Report an issue with a screenshot. See, comment on and reopen their own |
+| Any signed-in person | Report an issue with a screenshot. See, comment on and reopen their own |
 | Handler | On issues in their queues: see, comment, change status, area and GitHub link, assign, and reply and resolve in one step |
 | Admin | A handler's rights on every issue, and the filter by reporter |
 | Personal API key, agent tools | What the owner may do. The API can also file an issue for another human |

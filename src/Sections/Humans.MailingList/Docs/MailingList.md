@@ -36,7 +36,7 @@ Mailing List decides who belongs on which mailing list. It works out groups of h
 
 ## Negative Access Rules
 
-- The Board, a Users Admin and every other role besides Admin **cannot** open the overview.
+- Nobody but Board and Admin **can** open the overview.
 
 ## Concepts
 

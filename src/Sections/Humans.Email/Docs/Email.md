@@ -75,7 +75,7 @@
 |-------|--------------|
 | Anyone with a valid unsubscribe link | Change that person's communication preferences |
 | Anyone with a newsletter confirmation link | Confirm that signup |
-| Anyone signed in with their names filled in, also while suspended, rejected or waiting for deletion | See their own mail history; change their own preferences |
+| Any signed-in person | See their own mail history; change their own preferences |
 | Any active member | Message another member; preview an email they are writing and send it to themselves (at most 5 a minute) |
 | Users Admin, Board, Admin | Read another member's mail history and preferences |
 | Admin | See the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |
@@ -83,7 +83,8 @@
 ## Negative Access Rules
 
 - A member **cannot** see or change another member's preferences or mail; the pages take no member id.
-- Users Admin and Board **cannot** change a member's preferences, and cannot open the outbox.
+- Users Admin and Board **cannot** change a member's preferences.
+- A Users Admin **cannot** open the outbox.
 - "Send to me" **cannot** go to any address but the signed-in human's own.
 - The guest preferences page **cannot** be opened without a session or a valid link: visitors are asked to sign in.
 - Pages that preview a message **cannot** put it in the outbox.

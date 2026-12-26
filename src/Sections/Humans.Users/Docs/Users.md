@@ -32,7 +32,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 ### Account access
 
 - **Users-1.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
-- **Users-2.** Everyone with their names filled in can edit their own profile, email addresses and medical conditions, also while suspended, rejected or waiting for deletion.
+- **Users-2.** Everyone can edit their own profile, email addresses and medical conditions.
 - **Users-3.** Only the member, a Users Admin or an Admin can change that member's email addresses by hand.
 - **Users-42.** Only an Admin can add or confirm an address by hand without the emailed link.
 - **Users-43.** Making an @nobodies.team account adds that address as confirmed (Google-19).
@@ -98,7 +98,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone | Sign up or sign in with Google or an emailed link. See profile pictures by address, and the short card of a coordinator whose team publishes its coordinators |
-| Any signed-in person with their names filled in, whose account is not erased or merged away | View and edit their own profile, addresses, contact fields, picture and medical conditions, merge two accounts they control, and see who read their medical conditions |
+| Any signed-in person | View and edit their own profile, addresses, contact fields, picture and medical conditions, merge two accounts they control, and see who read their medical conditions |
 | Active member | Search for people, see profiles, popovers, the birthday calendar and the map, and message someone |
 | Coordinator, or a role that approves shift signups | On someone else's profile, also see the messages sent to them through Humans |
 | Users Admin, Board, Admin | See the human list and each person's admin page, their addresses and preferred language included |

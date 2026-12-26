@@ -87,7 +87,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 - Humans **cannot** edit a camp they do not lead, or act on another human's request or membership in it.
 - Camp leads **cannot** approve, reject or reactivate a season, their own included.
 - Camp leads **cannot** change the role catalogue, a name-lock date or the number of Early Entry slots.
-- Board **cannot** change anything on the Barrios admin pages, or download the camp export.
+- Board **cannot** change anything on the Barrios admin pages.
 - Camps Admin **cannot** delete a camp.
 - A human who is not an active member of the camp that season **cannot** be given Early Entry; giving them a role makes them a member.
 - Camp leads and admins **cannot** take Early Entry back from someone who has already entered the event.

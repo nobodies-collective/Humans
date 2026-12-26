@@ -44,8 +44,7 @@ Where it points them depends on what the association needs right now. The shifts
 - **Onboarding-1.** A new account becomes Active when the person supplies their burner name and legal first and last names.
 - **Onboarding-2.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
 - **Onboarding-3.** Being in the Volunteers team never decides whether somebody reaches the app.
-- **Onboarding-4.** A signed-in person without the required names is sent to the name form, except for their data export and deletion (Gdpr-14).
-- **Onboarding-21.** Signing in is never refused because names are missing.
+- **Onboarding-4.** A signed-in person without the required names reaches only the name form, their data export and the deletion of their account, whatever roles they hold.
 - **Onboarding-5.** Send an account that is not Active to the page for its state: onboarding, pending deletion or account status.
 - **Onboarding-6.** `/Welcome` is open to everyone; it sends a signed-in active member to the shifts and any other signed-in person to the guided flow.
 
@@ -83,8 +82,6 @@ Where it points them depends on what the association needs right now. The shifts
 
 ## Negative Access Rules
 
-- Someone without the required names **cannot** open anything but the name form and their data export and deletion, whatever roles they hold.
-- A suspended, rejected, deleted or merged account **cannot** use the guided flow to get back in or to take a shift.
 - A Consent Admin **cannot** vote on or decide a Colaborador or Asociado application.
 - Nobody **can** approve a volunteer by hand.
 

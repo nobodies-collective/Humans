@@ -69,7 +69,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 - Members **cannot** send in an event for a camp unless they are its Camp Lead or Workshop Lead.
 - Workshop Leads **cannot** manage anything else about the camp.
 - Events Admins **cannot** send in or upload events for a camp unless they also lead it.
-- Board **cannot** decide on an event, change the guide or download the CSV.
+- Board **cannot** decide on an event or change the guide.
 - Camps Admin **cannot** open the moderation queue.
 - Other websites **cannot** read or change a member's favourites or excluded categories.
 

@@ -21,7 +21,7 @@ Finance is where the treasurer sees what really happened to the money, and acts 
 
 **What good looks like.** The treasurer opens one page and knows how much cash there is, what is owed and what needs doing. Members are paid the right amount, once, to the right account. Every difference between our books and the outside world is visible and leads to the page that settles it.
 
-**Deliberate choices.** Holded is the accounting record; Humans copies it and adds to it, but keeps no books of its own. When Humans is not sure, it shows the problem and leaves the decision to a person. A missing figure is shown as unknown, never as zero. Board can read every page here, with IBANs masked, and change nothing.
+**Deliberate choices.** Holded is the accounting record; Humans copies it and adds to it, but keeps no books of its own. When Humans is not sure, it shows the problem and leaves the decision to a person. A missing figure is shown as unknown, never as zero. Board can read every page here and change nothing.
 
 **Out of scope.** Planning (Budget), approving claims (Expenses), the connection to Holded and its copies (Holded), and filing taxes, which the accountant does.
 
@@ -34,10 +34,9 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 ### Access and privacy
 
 - **Finance-1.** Only Finance Admin, Board and Admin can open a Finance page, and only Finance Admin and Admin can change anything there.
-- **Finance-2.** Only an Admin can reveal a member's saved IBAN from their admin page, and every reveal is audited against that member.
-- **Finance-3.** The creditor statement shows the full IBAN to Finance Admin and Admin, because they make the payments.
-- **Finance-41.** In Finance, only the creditor statement, an Admin's look at one member's IBAN (Finance-2) and the file for the bank show a full IBAN.
-- **Finance-42.** The Board sees every IBAN masked.
+- **Finance-2.** Only the Board and Admins can reveal a member's saved IBAN from that member's admin page, and every reveal is audited against that member.
+- **Finance-3.** The creditor statement shows the full IBAN, because payments are made from it.
+- **Finance-41.** In Finance, only the creditor statement, the reveal of one member's IBAN (Finance-2) and the file for the bank show a full IBAN.
 
 ### Budget actuals
 
@@ -64,7 +63,6 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 ### SEPA payouts
 
 - **Finance-17.** A payout pays what the association owes a member, in full or in part, and never marks an expense report as paid.
-- **Finance-18.** A creditor account can be paid only when it is linked to exactly one member.
 - **Finance-37.** A creditor account can be paid only while money is owed on it.
 - **Finance-38.** A creditor account can be paid only when its Holded contact has an IBAN.
 - **Finance-39.** A member is not paid while Holded shows duplicate documents for them.
@@ -103,13 +101,13 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 |-------|--------------|
 | Finance Admin, Admin | Everything on the Finance pages: accounts, creditor links, payouts, booking, reconciliation |
 | Board | Read the same pages |
-| Admin | Additionally: see a member's masked bank details on their admin page, and reveal the full IBAN |
+| Board, Admin | Additionally: see a member's masked bank details on their admin page, and reveal the full IBAN |
 
 ## Negative Access Rules
 
 - Members and coordinators **cannot** open any Finance page.
 - Board **cannot** change, pay or book anything.
-- Finance Admin and Board **cannot** use the IBAN reveal on a member's admin page.
+- A Finance Admin **cannot** use the IBAN reveal on a member's admin page.
 - The Finance tools that AI programs use through `/mcp` **cannot** change anything.
 - The Finance tools that AI programs use through `/mcp` **cannot** return a member's email, phone, address or tax code.
 

@@ -61,7 +61,7 @@ Early Entry answers one question: may this human enter the site before the gates
 
 - Coordinators and camp leads **cannot** open the roster, even when they give early entry to their own people.
 - Shifts Admin **cannot** open the roster through that role.
-- Board and Teams Admin **cannot** download it.
+- A Teams Admin **cannot** download it.
 - Members **cannot** see another member's early entry on that member's profile.
 
 ## Concepts

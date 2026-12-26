@@ -96,7 +96,7 @@ The shifts permission is `Shifts.Manage`. Coordinators hold it through their tea
 
 - Coordinators **cannot** touch rotas or signups of a parent, sibling or other team.
 - Coordinators **cannot** see the coordinator activity on the dashboard, or assign humans from there; nor open volunteer tracking, the workload report or the post-event report.
-- Board **cannot** change anything, or download volunteer tracking.
+- Board **cannot** change anything.
 - Shifts Admin **cannot** copy an earlier event or change the shift settings; only Admin can.
 - A human whose account is not active **cannot** sign themselves up.
 - Someone's signups, build days and no-shows on their profile **are not** shown to other members, only to Admin, Shifts Admin and people holding the shifts permission on some team.

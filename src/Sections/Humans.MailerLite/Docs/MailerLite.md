@@ -54,7 +54,8 @@ MailerLite connects Humans to the newsletter service of the same name. It brings
 
 ## Negative Access Rules
 
-- Anyone who is not an Admin **cannot** open these pages or start an import or push.
+- Nobody but Board and Admin **can** open these pages.
+- Nobody but an Admin **can** start an import or push.
 - The import **cannot** start from a schedule.
 
 ## Concepts
