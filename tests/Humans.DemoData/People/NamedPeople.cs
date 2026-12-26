@@ -44,6 +44,9 @@ internal static class NamedPeople
     public const string Leaving = "leaving";
     public const string LeavingToo = "leaving-too";
 
+    /// <summary>Asked to be forgotten half a year ago, and is.</summary>
+    public const string Gone = "gone";
+
     public static readonly IReadOnlyList<Character> All =
     [
         new(Founder, "Marea", "Ona", "Vidal i Casals", "ca", "Barcelona", "ES", -799),
@@ -87,5 +90,6 @@ internal static class NamedPeople
         new(MapMaker, "Contour Line", "Hannes", "Eggers", "de", "Bremen", "DE", -605),
         new(StoreAdmin, "Loose Change", "Aoife", "Brannigan", "en", "Galway", "IE", -650),
         new(LeavingToo, "Adiós", "Íñigo", "Etxeberria", "es", "Bilbao", "ES", -233),
+        new(Gone, "Papallona", "Berta", "Camprubí Oller", "ca", "Vic", "ES", -610),
     ];
 }

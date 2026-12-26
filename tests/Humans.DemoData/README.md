@@ -1,8 +1,8 @@
 # Demo data
 
 A program that starts the real app, already lived in for two years: people, teams, events, shifts, tickets, money,
-barrios and their map, containers, lifts, meetings, food, early entry and the programme. It is not part of the app and
-never ships.
+barrios and their map, the store, lifts, meetings, food, the programme, assemblies, working groups, surveys, tasks and
+issues. It is not part of the app and never ships.
 
 ```bash
 dotnet run --project tests/Humans.DemoData                    # ten weeks before the event; keeps its data
@@ -29,7 +29,8 @@ story, then the app starts again at the real time.
 - **A refusal stops the story.** So does a page that fails. When a change to the app breaks a scene, fix the scene or
   the app.
 - **Others are pretended**, in `Host/`: the legal texts' repository, the roads a lift drives, a ticket shop whose books
-  sometimes disagree, and Holded, Stripe and Pleo, which keep books of their own that the story writes in too. A call
+  sometimes disagree, a post office that can refuse an address, an assistant that only knows the answers in
+  `Agent/AgentPlans.cs`, and Holded, Stripe and Pleo, which keep books of their own that the story writes in too. A call
   they don't know stops the story.
 
 ## Adding to it

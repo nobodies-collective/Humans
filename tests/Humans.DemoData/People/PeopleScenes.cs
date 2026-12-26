@@ -90,6 +90,8 @@ internal static class PeopleScenes
         }),
         new(-95, "People who didn't sign in time are suspended", world => world.RunJobAsync("users-suspend-non-compliant")),
 
+        new(-188, "Somebody asks to be forgotten", world => LeaveAsync(world, NamedPeople.Gone)),
+        new(-157, "The app forgets whoever asked for it a month ago", world => world.RunJobAsync("users-account-deletions")),
         new(-84, "Somebody asks to be forgotten", world => LeaveAsync(world, NamedPeople.Leaving)),
         new(-72, "Somebody else asks to be forgotten", world => LeaveAsync(world, NamedPeople.LeavingToo)),
     ];
@@ -147,7 +149,8 @@ internal static class PeopleScenes
             await SignAsync(world, person);
     }
 
-    private static async Task SeatAsync(World world, string role, string? position)
+    /// <summary>The founder gives somebody a seat on the board.</summary>
+    public static async Task SeatAsync(World world, string role, string? position)
     {
         var person = world.Cast[role];
         var browser = await world.BrowseAsync(world.Cast[NamedPeople.Founder]);
