@@ -199,6 +199,7 @@ internal sealed class CampService(
     internal const string CampRoleAssignments = "CampRoleAssignments";
     internal const string CampMemberships = "CampMemberships";
     internal const string CampingPlans = "CampingPlans";
+    internal const string CampContactDetails = "CampContactDetails";
 
     public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct)
@@ -262,6 +263,10 @@ internal sealed class CampService(
             [CampRoleAssignments] = null,
             [CampMemberships] = null,
             [CampingPlans] = null,
+            [CampContactDetails] =
+                "Retained: a camp's contact email and phone are the camp's own, also when a member gave theirs. " +
+                "The camp must stay reachable (legitimate interest, Art. 6(1)(f)); its leads or a Camps Admin " +
+                "replace them on the camp's edit page.",
         };
 
     /// <summary>

@@ -1,8 +1,7 @@
 # Screenshot Maintenance
 
-Process for keeping screenshots in `docs/guide/` current. User guides ship with
-placeholders (`![TODO: screenshot — <description>]`); real screenshots get
-filled in over time.
+Process for keeping screenshots in `docs/guide/` current. A guide page
+without a picture has no placeholder for one: members would read it.
 
 ## Capture environment
 
@@ -21,25 +20,21 @@ filled in over time.
   - `docs/guide/img/shifts-signup-page.png`
   - `docs/guide/img/admin-audit-log.png`
 
-## Replacing a placeholder
+## Adding a picture
 
-1. Find a TODO marker: `grep -rn "TODO: screenshot" docs/guide/`.
-2. Capture the screenshot and save it at the naming convention above.
-3. Replace the placeholder in the markdown:
-   - Before: `![TODO: screenshot — profile edit page showing contact-field visibility controls]`
-   - After: `![Profile edit page showing contact-field visibility controls](img/profiles-edit.png)`
-4. The alt text doubles as a caption — keep it descriptive.
+1. Capture the screenshot and save it at the naming convention above.
+2. Add it to the page: `![Profile edit page showing contact-field visibility controls](img/profiles-edit.png)`
+3. The alt text doubles as a caption — keep it descriptive.
 
 ## Cadence
 
 Screenshot review is part of monthly maintenance. Each month:
 
-1. List outstanding placeholders: `grep -rn "TODO: screenshot" docs/guide/`.
-2. Open the app at `nuc.home` and spot-check existing screenshots against the live UI.
-3. Replace outdated images (UI has changed) and fill in any placeholders that have become important.
-4. Log the review in `docs/architecture/maintenance-log.md`.
+1. Open the app at `nuc.home` and spot-check existing screenshots against the live UI.
+2. Replace outdated images (UI has changed) and add any that have become important.
+3. Log the review in `docs/architecture/maintenance-log.md`.
 
-Don't chase perfection — a placeholder in a low-traffic guide is fine. Priorities:
+Don't chase perfection — a low-traffic guide is fine without pictures. Priorities:
 
 1. `GettingStarted.md` and `Profiles.md` (every user sees these).
 2. Sections with complex UI flows (Shifts, Budget, Camps).

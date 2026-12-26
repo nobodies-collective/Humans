@@ -107,7 +107,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Early Entry** grants join the gate's list once the event has an Early Entry start.
 - **A role with a short name** keeps a Google Group for its holders in each year; events of one year share it. A camp with nobody in the role is represented by its leads.
 - **Merging accounts** moves memberships and roles to the surviving account. Its own camping plan wins, and a plan that moves becomes private.
-- **A data export** includes every membership, role and camping plan. **Erasure** deletes them all.
+- **A data export** includes every membership, role and camping plan. **Erasure** deletes them all. The camp's contact email and phone are the camp's and stay.
 
 ## Architecture
 

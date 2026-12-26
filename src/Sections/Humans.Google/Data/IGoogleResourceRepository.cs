@@ -119,6 +119,6 @@ internal interface IGoogleResourceRepository : IRepository
 
     Task UpdateNameAsync(Guid resourceId, string name, CancellationToken ct = default);
 
-    /// <summary>Writes no audit entry; the caller does.</summary>
-    Task DeactivateAsync(Guid resourceId, CancellationToken ct = default);
+    /// <summary>Changes nothing else on the row. Writes no audit entry; the caller does.</summary>
+    Task SetActiveAsync(Guid resourceId, bool isActive, CancellationToken ct = default);
 }
