@@ -5681,7 +5681,7 @@ public class SurveyServiceTests
         var export = await CreateResults().GetResponseExportAsync(surveyId);
 
         await _audit.Received(1).LogAsync(SurveysAuditActions.SurveyResponsesExported, "Survey", surveyId,
-            "Survey responses exported: 3 rows", actor);
+            "Survey responses exported: 3 rows");
         export.Should().NotBeNull();
         export.Rows.Should().HaveCount(3);   // every tier appears so totals reconcile
 
