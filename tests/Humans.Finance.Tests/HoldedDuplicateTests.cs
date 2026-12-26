@@ -40,7 +40,7 @@ public class HoldedDuplicateTests
 
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, _write, _expenses, new FakeClock(FixedNow),
-        _audit, Substitute.For<IAuditViewerService>(), Substitute.For<IUserService>(),
+        _audit, Substitute.For<IUserService>(),
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
         Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
@@ -71,13 +71,12 @@ public class HoldedDuplicateTests
     {
         UserId = userId ?? UserId,
         HoldedContactId = contactId,
-        SupplierAccountNum = Account,
         Source = CreditorContactSource.Auto,
     };
 
     private static ExpenseHoldedBooking Booking(
         string docId, decimal amount = 120m, string description = "ER: Train to Madrid", Guid? report = null) =>
-        new(report ?? ReportId, Guid.NewGuid(), UserId, "c1", docId, description, $"Expense report {report ?? ReportId}", amount);
+        new(report ?? ReportId, Guid.NewGuid(), UserId, docId, description, $"Expense report {report ?? ReportId}", amount);
 
     /// <summary>A list item, as the v2 purchase list returns it: never any notes.</summary>
     private static HoldedPurchaseDocInfo Doc(

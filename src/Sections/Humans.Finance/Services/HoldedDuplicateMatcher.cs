@@ -65,11 +65,7 @@ internal static class HoldedDuplicateMatcher
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var keptIds = bookings.Select(b => b.HoldedDocId).ToHashSet(StringComparer.Ordinal);
         var docsByContact = docs.Where(d => !string.IsNullOrEmpty(d.ContactId))
-            .ToLookup(d => d.ContactId!, StringComparer.Ordinal);
-        var bookingContactsByUser = bookings
-            .Where(b => !string.IsNullOrEmpty(b.HoldedContactId))
-            .GroupBy(b => b.CreditorUserId)
-            .ToDictionary(g => g.Key, g => g.Select(b => b.HoldedContactId!).ToHashSet(StringComparer.Ordinal));
+            .ToLookup(d => d.ContactId, StringComparer.Ordinal);
 
         var claimed = new HashSet<string>(StringComparer.Ordinal);
         var matches = new List<Match>();
@@ -79,7 +75,6 @@ internal static class HoldedDuplicateMatcher
 
             var contacts = new HashSet<string>(StringComparer.Ordinal);
             if (contactsByUser.TryGetValue(booking.CreditorUserId, out var known)) contacts.UnionWith(known);
-            if (bookingContactsByUser.TryGetValue(booking.CreditorUserId, out var named)) contacts.UnionWith(named);
             if (!string.IsNullOrEmpty(kept.ContactId)) contacts.Add(kept.ContactId);
 
             var duplicates = contacts

@@ -10,8 +10,7 @@ namespace Humans.Finance.Tests;
 
 /// <summary>
 /// The repository owns every Finance table. What is pinned here is the part
-/// that is not a one-line query: what a document snapshot replaces, what updates preserve,
-/// and which binding facts cannot be erased by missing metadata.
+/// that is not a one-line query: what a document snapshot replaces and what updates preserve.
 /// </summary>
 public class RepositoryTests
 {
@@ -32,78 +31,13 @@ public class RepositoryTests
     }
 
     [HumansFact]
-    public async Task UpsertCreditorContact_NullAccountNumber_KeepsResolvedOne()
-    {
-        // A push that has not resolved the 400000xx yet still writes the contact id. It must not
-        // clear a number an earlier push or an admin already recorded.
-        var (repo, factory) = Make();
-        var userId = Guid.NewGuid();
-        await repo.UpsertCreditorContactAsync(
-            Binding(userId, "contact-1", 40000004, CreditorContactSource.Manual), Created);
-
-        await repo.UpsertCreditorContactAsync(
-            Binding(userId, "contact-2", null), Now);
-
-        await using var ctx = await factory.CreateDbContextAsync();
-        var stored = await ctx.HoldedCreditorContacts.SingleAsync();
-        stored.HoldedContactId.Should().Be("contact-2");
-        stored.SupplierAccountNum.Should().Be(40000004);
-        stored.UpdatedAt.Should().Be(Now);
-    }
-
-    [HumansFact]
-    public async Task UpsertCreditorContact_InsertOrUpdate_ReturnsTrue()
-    {
-        // The false branch (Postgres 23505 on IX_holded_creditor_contacts_UserId) cannot be raised here:
-        // EF InMemory enforces no unique indexes. It is covered in the service tests via the substitute.
-        var (repo, _) = Make();
-        var userId = Guid.NewGuid();
-
-        (await repo.UpsertCreditorContactAsync(Binding(userId, "contact-1", 40000004), Created))
-            .Should().BeTrue();
-        (await repo.UpsertCreditorContactAsync(Binding(userId, "contact-2", 40000004), Now))
-            .Should().BeTrue();
-    }
-
-    [HumansFact]
-    public async Task TryInsertCreditorContact_FreshMember_StoresRow()
-    {
-        // The false branch (Postgres 23505 on IX_holded_creditor_contacts_UserId) cannot be raised here:
-        // EF InMemory enforces no unique indexes. It is covered in the service tests via the substitute.
-        var (repo, factory) = Make();
-        var userId = Guid.NewGuid();
-
-        (await repo.TryInsertCreditorContactAsync(Binding(userId, "contact-1", 40000004)))
-            .Should().BeTrue();
-
-        await using var ctx = await factory.CreateDbContextAsync();
-        (await ctx.HoldedCreditorContacts.SingleAsync()).HoldedContactId.Should().Be("contact-1");
-    }
-
-    [HumansFact]
-    public async Task UpsertCreditorContact_SameMember_KeepsOneBinding()
-    {
-        var (repo, factory) = Make();
-        var userId = Guid.NewGuid();
-        await repo.UpsertCreditorContactAsync(
-            Binding(userId, "contact-1", 40000004), Created);
-        await repo.UpsertCreditorContactAsync(
-            Binding(userId, "contact-2", 40000009), Now);
-
-        await using var ctx = await factory.CreateDbContextAsync();
-        var stored = await ctx.HoldedCreditorContacts.SingleAsync();
-        stored.SupplierAccountNum.Should().Be(40000009);
-        stored.CreatedAt.Should().Be(Created); // mutated in place, not replaced
-    }
-
-    [HumansFact]
     public async Task DeleteCreditorContact_RemovesOnlyThatMembersRow()
     {
         var (repo, factory) = Make();
         var ana = Guid.NewGuid();
         var bo = Guid.NewGuid();
-        await repo.UpsertCreditorContactAsync(Binding(ana, "c-a", 40000004), Now);
-        await repo.UpsertCreditorContactAsync(Binding(bo, "c-b", 40000005), Now);
+        await repo.AddCreditorContactAsync(Binding(ana, "c-a"));
+        await repo.AddCreditorContactAsync(Binding(bo, "c-b"));
 
         (await repo.DeleteCreditorContactAsync(ana))!.HoldedContactId.Should().Be("c-a");
         (await repo.DeleteCreditorContactAsync(ana)).Should().BeNull();
@@ -374,13 +308,12 @@ public class RepositoryTests
     }
 
     private static HoldedCreditorContact Binding(
-        Guid userId, string contactId, int? accountNum,
+        Guid userId, string contactId,
         CreditorContactSource source = CreditorContactSource.Auto) => new()
         {
             Id = Guid.NewGuid(),
             UserId = userId,
             HoldedContactId = contactId,
-            SupplierAccountNum = accountNum,
             Source = source,
             CreatedAt = Created,
             UpdatedAt = Created,

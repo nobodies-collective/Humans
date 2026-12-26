@@ -89,10 +89,15 @@ internal sealed class ExpensePageBuilder(
             FailedHoldedPushReportIds = isFinanceAdmin
                 ? (await review.GetFailedHoldedPushReportIdsAsync(ct)).ToHashSet()
                 : [],
-            IsFinanceAdmin = isFinanceAdmin,
+            HoldedAccounts = isFinanceAdmin ? await HoldedAccountsAsync(ct) : [],
             AllReportTotals = allReports is null ? null : (allReports.Count, allReports.Sum(r => r.Total)),
         };
     }
+
+    private async Task<Dictionary<Guid, int>> HoldedAccountsAsync(CancellationToken ct) =>
+        (await finance.ListCreditorAccountsAsync(ct)).Accounts
+        .SelectMany(a => a.Bindings.Select(b => (b.UserId, a.SupplierAccountNum)))
+        .ToDictionary(x => x.UserId, x => x.SupplierAccountNum);
 
     public async Task<IReadOnlyDictionary<Guid, string>> ResolveBookingLabelsAsync(
         IReadOnlyList<ExpenseReportDto> reports, CancellationToken ct = default)

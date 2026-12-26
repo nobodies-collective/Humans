@@ -85,5 +85,5 @@ dependency so Finance can inject it without a DI cycle.
 | HoldedExpenseOutboxEvents | R (latest create event per report) |
 
 Cross-section calls via `IUserService` (the submitter's name for the creditor
-`ExpenseReportBackgroundProcessor` binds) and `IHoldedService.IsConfigured` (the
+`ExpenseReportBackgroundProcessor` links) and `IHoldedService.IsConfigured` (the
 `NotConfigured` sync state). No `IMemoryCache`.

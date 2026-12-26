@@ -594,12 +594,10 @@ internal sealed class ExpenseReportService(
         var paid = false;
         LocalDate? paidOn = null;
 
-        // No contact id means no push has ever linked this member to a Holded creditor, so there is
-        // no ledger to read. The push half below still has something to say about why.
-        if (!string.IsNullOrEmpty(report.HoldedContactId))
+        // Without a link there is no ledger to read. The push half below still has something to say about why.
+        if (await finance.GetCreditorContactByUserAsync(report.SubmitterUserId, ct) is { } link)
         {
-            var status = await finance.GetCreditorStatusAsync(
-                report.HoldedSupplierAccountNum, ct);
+            var status = await finance.GetCreditorStatusAsync(link.SupplierAccountNum, ct);
 
             // Count the documents whatever the report status: reports withdrawn after approval (before that
             // was refused) still have their booking. RegisteredAmount excludes lines not pushed yet.

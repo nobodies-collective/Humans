@@ -3,7 +3,8 @@ using NodaTime;
 
 namespace Humans.Finance.Domain;
 
-/// <summary>One per member: created on the first expense push, or set by a finance admin before any push.</summary>
+/// <summary>Which Holded contact a member is. One per member, made once: on their first expense push, or by a finance
+/// admin before it. Everything else about the contact, its account number included, is read from Holded.</summary>
 internal sealed class HoldedCreditorContact
 {
     public Guid Id { get; init; }
@@ -11,11 +12,7 @@ internal sealed class HoldedCreditorContact
     /// <summary>Unique.</summary>
     public Guid UserId { get; set; }
 
-    /// <summary>The stable key for every push and ledger or payment lookup.</summary>
     public string HoldedContactId { get; set; } = "";
-
-    /// <summary>supplierRecord.num. Null until Holded assigns it.</summary>
-    public int? SupplierAccountNum { get; set; }
 
     public CreditorContactSource Source { get; set; }
 

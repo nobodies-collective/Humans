@@ -4,7 +4,7 @@ using Humans.Base.Interfaces;
 namespace Humans.Finance.Contracts;
 
 /// <summary>Finance's cross-section writes: member payment details, expense-account resolution for workgroups and
-/// creditor-contact binding for expense payouts.</summary>
+/// the member's Holded contact for expense payouts.</summary>
 public interface IFinanceWrite : IApplicationService
 {
     /// <summary>Normalizes, or clears on a blank <paramref name="iban"/>. The caller validates the format and writes
@@ -24,16 +24,10 @@ public interface IFinanceWrite : IApplicationService
     /// manage.</summary>
     Task SetExpenseAccountActiveAsync(int accountNum, bool isActive, CancellationToken ct = default);
 
-    /// <summary>Reuses the existing binding, else the seed from a prior report, else creates a contact. A linked contact
-    /// is never updated in Holded: its PUT is a full replacement that resets the creditor account. A Manual binding is
-    /// never downgraded to Auto. <paramref name="jobName"/> is the audit actor when a concurrent push forces this call
-    /// to retract a contact it created.</summary>
+    /// <summary>The member's Holded contact id: the one they are linked to, else the one in Holded with their name and
+    /// IBAN, else a new one. Linked once, so a later call always gives the same contact. <paramref name="jobName"/> is
+    /// the audit actor.</summary>
     [ExternalWrite]
     Task<string> EnsureCreditorContactAsync(
-        Guid userId, string legalName, string? burnerName, string? iban,
-        string? seedContactId, int? seedAccountNum, string jobName, CancellationToken ct = default);
-
-    /// <summary>Called once the payable exists. A number that differs from the binding's is audited under
-    /// <paramref name="jobName"/>.</summary>
-    Task SetCreditorAccountNumAsync(Guid userId, int supplierAccountNum, string jobName, CancellationToken ct = default);
+        Guid userId, string legalName, string? burnerName, string? iban, string jobName, CancellationToken ct = default);
 }

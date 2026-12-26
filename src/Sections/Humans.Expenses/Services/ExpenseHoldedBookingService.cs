@@ -23,7 +23,6 @@ internal sealed class ExpenseHoldedBookingService(
                     report.Id,
                     a.Line.Id,
                     creditors(report.SubmitterUserId),
-                    report.HoldedContactId,
                     a.Line.HoldedDocId!,
                     ExpenseReportBackgroundProcessor.DocDescription(a.Line.Description),
                     ExpenseReportBackgroundProcessor.DocNotes(report.Id, a.Line.NoReceiptReason),

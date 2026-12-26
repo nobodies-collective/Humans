@@ -35,8 +35,7 @@ The rules are in [Expenses.md](Expenses.md).
 | ApprovedByUserId | Guid? | scalar FK |
 | ApprovedAt | Instant? | |
 | HoldedDocId | string? | Only on old reports pushed as a single document |
-| HoldedContactId | string? | The submitter's Holded contact |
-| HoldedSupplierAccountNum | int? | The submitter's creditor account, 40000000–41999999 |
+| HoldedContactId, HoldedSupplierAccountNum | — | Unused. Finance holds the submitter's Holded link |
 | LastRejectionReason / LastRejectedByUserId / LastRejectedAt | — | last rejection details |
 | CreatedAt / UpdatedAt | Instant | |
 

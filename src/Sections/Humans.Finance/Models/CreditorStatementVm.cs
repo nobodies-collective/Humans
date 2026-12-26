@@ -17,16 +17,16 @@ internal sealed record CreditorStatementVm(
 {
     public decimal OwedBalance => -Ledger.Balance;
 
-    /// <summary>The reports booked to the account, plus every report whose expected lines <see cref="CreditorMatchVm"/>
-    /// counts on it (its bound members' lines), so an approved report not yet booked is listed beside its Missing
-    /// warning. Newest first.</summary>
+    /// <summary>The reports of <paramref name="memberIds"/>, who are linked to the account, plus every report whose
+    /// expected lines <see cref="CreditorMatchVm"/> counts on it, so one sent before an account merge is listed too.
+    /// Newest first.</summary>
     public static IReadOnlyList<ExpenseReportDto> ReportsFor(
-        IReadOnlyList<ExpenseReportDto> queue, ExpenseReconReport recon, int supplierAccountNum)
+        IReadOnlyList<ExpenseReportDto> queue, ExpenseReconReport recon, int supplierAccountNum, IReadOnlyCollection<Guid> memberIds)
     {
         var users = recon.Members.Where(m => m.SupplierAccountNum == supplierAccountNum).Select(m => m.UserId).ToHashSet();
         var matched = recon.Lines.Where(l => users.Contains(l.CreditorUserId)).Select(l => l.ExpenseReportId).ToHashSet();
         return [.. queue
-            .Where(r => r.HoldedSupplierAccountNum == supplierAccountNum || matched.Contains(r.Id))
+            .Where(r => memberIds.Contains(r.SubmitterUserId) || matched.Contains(r.Id))
             .OrderByDescending(r => r.ApprovedAt ?? r.SubmittedAt ?? r.CreatedAt)];
     }
 }

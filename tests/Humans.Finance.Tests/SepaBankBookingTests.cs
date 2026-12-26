@@ -59,7 +59,7 @@ public class SepaBankBookingTests
     private Service MakeService() => MakeService(NullLogger<Service>.Instance);
 
     private Service MakeService(ILogger<Service> logger) => new(
-        FixedOrgTimeZone.Madrid, _repo, _budget, _holded, _write, Substitute.For<IExpenseHoldedBookingService>(), _clock, _audit, Substitute.For<IAuditViewerService>(),
+        FixedOrgTimeZone.Madrid, _repo, _budget, _holded, _write, Substitute.For<IExpenseHoldedBookingService>(), _clock, _audit,
         Substitute.For<IUserService>(), Substitute.For<IEmailService>(),
         TestFinanceEmails.Create(), Options.Create(_sepa), _bookingState,
         Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(new()), logger);
@@ -591,7 +591,7 @@ public class SepaBankBookingTests
         var secondUser = Guid.NewGuid();
         SeedRows(Row(TransferId, _userId), Row(second, secondUser, account: 40000007, amount: 45m));
         SeedTransfer(45m, id: second, userId: secondUser, account: 40000007);
-        SeedBinding(secondUser, account: 40000007);
+        SeedBinding(secondUser);
         SeedOwed(30m, (40000007, 45m));
         SeedMovements(Movement(), Movement(id: "mov-2", amount: -45m, description: "TRANSF 40000007 - NCA - BO"));
         _repo.SaveSepaTransferBookingAsync(TransferId, FixedNow, null, MovementId, Arg.Any<Instant?>(),
@@ -963,7 +963,7 @@ public class SepaBankBookingTests
         _repo.GetCreditorContactByUserAsync(_userId, Arg.Any<CancellationToken>())
             .Returns((HoldedCreditorContact?)null);
         SeedTransfer(45m, id: second, userId: secondUser, account: 40000007);
-        SeedBinding(secondUser, account: 40000007);
+        SeedBinding(secondUser);
         SeedMovements(
             Movement(),
             Movement(id: "mov-2", amount: -45m, description: "TRANSF 40000007 - NCA - BO"));
@@ -1456,7 +1456,7 @@ public class SepaBankBookingTests
 
         rows.Should().ContainSingle().Which.CandidateBankMovementId.Should().BeNull();
         unmatched.Should().ContainSingle().Which.Reason.Should()
-            .Contain("cannot be booked").And.Contain("no Holded contact binding");
+            .Contain("cannot be booked").And.Contain("not linked to a Holded contact");
     }
 
     [HumansFact]
@@ -1649,8 +1649,8 @@ public class SepaBankBookingTests
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
             new List<HoldedCreditorContact>
             {
-                new() { UserId = _userId, HoldedContactId = "c1", SupplierAccountNum = Account, Source = CreditorContactSource.Auto },
-                new() { UserId = otherUser, HoldedContactId = "c1", SupplierAccountNum = OtherAccount, Source = CreditorContactSource.Auto },
+                new() { UserId = _userId, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
+                new() { UserId = otherUser, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
             });
         SeedMovements(Movement(), Movement("mov-2", description: Textless));
         var service = MakeService();
@@ -1722,12 +1722,12 @@ public class SepaBankBookingTests
             Row(TransferId, _userId, fileId: MatchedFileId),
             Row(OtherTransferId, otherUser, OtherAccount, 45m, fileId: MatchedFileId));
         SeedTransfer(45m, OtherTransferId, otherUser, OtherAccount);
-        SeedBinding(otherUser, OtherAccount);
+        SeedBinding(otherUser);
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
             new List<HoldedCreditorContact>
             {
-                new() { UserId = _userId, HoldedContactId = "c1", SupplierAccountNum = Account, Source = CreditorContactSource.Auto },
-                new() { UserId = otherUser, HoldedContactId = "c1", SupplierAccountNum = OtherAccount, Source = CreditorContactSource.Auto },
+                new() { UserId = _userId, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
+                new() { UserId = otherUser, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
             });
         SeedOwed(30m, (OtherAccount, 45m));
         SeedMovements(bothLines
@@ -1750,8 +1750,8 @@ public class SepaBankBookingTests
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
             new List<HoldedCreditorContact>
             {
-                new() { UserId = _userId, HoldedContactId = "c1", SupplierAccountNum = Account, Source = CreditorContactSource.Auto },
-                new() { UserId = otherUser, HoldedContactId = "c1", SupplierAccountNum = OtherAccount, Source = CreditorContactSource.Auto },
+                new() { UserId = _userId, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
+                new() { UserId = otherUser, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
             });
         var service = MakeService();
 
@@ -1906,7 +1906,7 @@ public class SepaBankBookingTests
         for (var i = 1; i < transfers; i++)
         {
             SeedTransfer(30m, ids[i], users[i], accounts[i]);
-            SeedBinding(users[i], accounts[i]);
+            SeedBinding(users[i]);
         }
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
             [.. Enumerable.Range(0, transfers)
@@ -1915,7 +1915,6 @@ public class SepaBankBookingTests
                 {
                     UserId = users[i],
                     HoldedContactId = "c1",
-                    SupplierAccountNum = accounts[i],
                     Source = CreditorContactSource.Auto,
                 })]);
         SeedOwed(30m, (OtherAccount, 30m), (40000009, 30m));
@@ -2014,7 +2013,7 @@ public class SepaBankBookingTests
         var result = await service.BookSepaFileMatchesAsync(MatchedFileId, Guid.NewGuid());
 
         rows.Should().OnlyContain(r => !r.CanBook);
-        rows.Single(r => r.TransferId == OtherTransferId).NotBookableReason.Should().Contain("no Holded contact binding");
+        rows.Single(r => r.TransferId == OtherTransferId).NotBookableReason.Should().Contain("not linked to a Holded contact");
         unmatched.Should().HaveCount(2);
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Contain("2 of the file's 2 unbooked transfers have no Sabadell line");
@@ -2266,14 +2265,13 @@ public class SepaBankBookingTests
         foreach (var t in Batch)
         {
             SeedTransfer(t.Amount, t.Id, t.User, t.Account, contactId: "c-" + t.Account.ToString(CultureInfo.InvariantCulture));
-            SeedBinding(t.User, t.Account, contactId: "c-" + t.Account.ToString(CultureInfo.InvariantCulture));
+            SeedBinding(t.User, contactId: "c-" + t.Account.ToString(CultureInfo.InvariantCulture));
         }
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
             [.. Batch.Select(t => new HoldedCreditorContact
             {
                 UserId = t.User,
                 HoldedContactId = "c-" + t.Account.ToString(CultureInfo.InvariantCulture),
-                SupplierAccountNum = t.Account,
                 Source = CreditorContactSource.Auto,
             })]);
         if (withDocs)
@@ -2378,13 +2376,12 @@ public class SepaBankBookingTests
             {
                 UserId = t.User,
                 HoldedContactId = "c-" + t.Account.ToString(CultureInfo.InvariantCulture),
-                SupplierAccountNum = t.Account,
                 Source = CreditorContactSource.Auto,
             })]);
 
         var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
-        rows[0].BatchLine!.NotProcessableReason.Should().Contain("40000011").And.Contain("no Holded contact binding");
+        rows[0].BatchLine!.NotProcessableReason.Should().Contain("40000011").And.Contain("not linked to a Holded contact");
     }
 
     [HumansFact]
@@ -2453,7 +2450,6 @@ public class SepaBankBookingTests
             {
                 UserId = t.User,
                 HoldedContactId = "c-" + t.Account.ToString(CultureInfo.InvariantCulture),
-                SupplierAccountNum = t.Account,
                 Source = CreditorContactSource.Auto,
             })]);
 
@@ -2514,7 +2510,6 @@ public class SepaBankBookingTests
             {
                 UserId = u,
                 HoldedContactId = "c1",
-                SupplierAccountNum = Account,
                 Source = CreditorContactSource.Auto,
             })]);
 
@@ -2571,13 +2566,12 @@ public class SepaBankBookingTests
                 WithdrawnAt = withdrawnAt,
             });
 
-    private void SeedBinding(Guid userId, int account = Account, string contactId = "c1") =>
+    private void SeedBinding(Guid userId, string contactId = "c1") =>
         _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
             new HoldedCreditorContact
             {
                 UserId = userId,
                 HoldedContactId = contactId,
-                SupplierAccountNum = account,
                 Source = CreditorContactSource.Auto,
             });
 

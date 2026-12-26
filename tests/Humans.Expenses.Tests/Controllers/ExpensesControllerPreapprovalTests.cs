@@ -475,12 +475,17 @@ public sealed class ExpensesControllerPreapprovalTests
             .Returns(financeAccess ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         _reports.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([]);
         _review.GetFailedHoldedPushReportIdsAsync(Arg.Any<CancellationToken>()).Returns([failedId]);
+        var member = Guid.NewGuid();
+        _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns((
+            [new CreditorAccountRow(41000004, "Ana", 0m, 0m, [new CreditorContactBinding(member, "c1", 41000004, CreditorContactSource.Auto)])],
+            [], null));
         var controller = Build();
 
         var model = (await controller.Review()).Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeOfType<ExpenseReviewViewModel>().Which;
 
-        model.IsFinanceAdmin.Should().Be(financeAccess);
+        model.HoldedAccounts.Should().BeEquivalentTo(
+            financeAccess ? new Dictionary<Guid, int> { [member] = 41000004 } : []);
         if (financeAccess)
         {
             model.FailedHoldedPushReportIds.Should().BeEquivalentTo([failedId]);

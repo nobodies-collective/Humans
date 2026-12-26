@@ -52,10 +52,11 @@ public class SupplierReconTests
     {
         var bindings = new List<HoldedCreditorContact>
         {
-            new() { HoldedContactId = "c-member", SupplierAccountNum = 41000001 },
+            new() { HoldedContactId = "c-member" },
         };
         var contacts = new List<HoldedContactDto>
         {
+            new() { Id = "c-member", Name = "Ana", SupplierAccountNum = 41000001 },
             new() { Id = "c-twin", Name = "Ana", SupplierAccountNum = 41000001 },
             new() { Id = "c-vendor", Name = "Vendor", SupplierAccountNum = 40000009 },
         };
