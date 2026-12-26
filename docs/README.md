@@ -128,7 +128,7 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Camps](../src/Sections/Humans.Camps/Docs/Camps.md) | Themed community camps (Barrios) with per-year season registrations, leads, images, and renaming history |
 | [Cantina](../src/Sections/Humans.Cantina/Docs/Cantina.md) | Who is on site each day and what they can and cannot eat, for the food team; keeps what members say they eat |
 | [City Planning](../src/Sections/Humans.CityPlanning/Docs/CityPlanning.md) | Interactive map surface with three screens: read-only overview, barrio polygon editing, and container placement |
-| [Containers](../src/Sections/Humans.Containers/Docs/Containers.md) | Physical shipping containers managed per-barrio or at org level, placed on the City Planning map |
+| [Containers](../src/Sections/Humans.Containers/Docs/Containers.md) | Physical shipping containers managed by camp or department and placed on the City Planning map |
 | [Debug](../src/Sections/Humans.Debug/Docs/Debug.md) | Developer/diagnostics section: Board-readable pages with Admin-only actions exposing operational insight (client demographics, request health) that no domain section owns — owns no tables |
 | [Development](../src/Sections/Humans.Development/Docs/Development.md) | Signed-in design reference and admin tabs. Dev login and fixture seeding require a non-Production host |
 | [Early Entry](../src/Sections/Humans.EarlyEntry/Docs/EarlyEntry.md) | Cross-source Early Entry: who may enter the site before gates open, on which day, and because of what — owns no data, fans out over every contributing section |

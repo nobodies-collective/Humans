@@ -32,14 +32,14 @@ structural item below follows from this table.
 
 | Shape | Question it answers | Surface today |
 |---|---|---|
-| **See the site** | What is placed where, this year? | `GET /CityPlanning/`, `GET /api/city-planning/state`, `GET /api/city-planning/containers/{year}` |
+| **See the site** | What is placed where, this year? | `GET /CityPlanning/`, `GET /api/city-planning/state`, `GET /api/city-planning/containers/{eventId}` |
 | **Claim a barrio** | Where is my camp, and what was it before? | `GET /CityPlanning/BarrioMap`, `PUT /api/city-planning/camp-polygons/{campSeasonId}`, `GET …/history`, `POST …/restore/{historyId}` |
-| **Place a container** | Where does this box go, and what should it look like? | `GET /CityPlanning/ContainerMap/{year}`, `PUT/DELETE /api/city-planning/containers/{id}/placement/{year}`, `PUT …/notes` |
+| **Place a container** | Where does this box go, and what should it look like? | `GET /CityPlanning/ContainerMap/{eventId}`, `PUT/DELETE /api/city-planning/containers/{id}/placement/{eventId}`, `PUT …/notes` |
 | **Run the phases** | Is placement open, when, and who may act now? | The `/Settings#city-planning` tab (`CityPlanningSettingsTabViewComponent`) posting to `OpenPlacement`, `ClosePlacement`, `FollowPlacementSchedule` (the override) and `UpdatePlacementSchedule` (the day-offset schedule); container phase posts `OpenContainerPlacement` / `CloseContainerPlacement` from the containers page; `ICityPlanningService.GetSettingsAsync` |
 | **Publish the ground truth** | What is the boundary and what are the named zones? | `GET /CityPlanning/BarrioMap/Admin`, the upload, download and delete posts for the limit zone and the official zones |
 | **Bulk-load barrios** | Here is the surveyor's file — match it to camps and apply it. | `wwwroot/js/city-planning/barrio-map/admin-import.js` on the admin page: reads `GET …/state`, matches features to camps by name or slug, then `PUT`s each match |
-| **Curate containers** | Which containers exist for which barrio? | `GET /CityPlanning/BarrioMap/Admin/Containers/{year}` plus its Create/Edit/Delete posts (entity owned by Containers) |
-| **Hand the data out** | Give me this as a file. | `GET /api/city-planning/export.geojson`, `GET /api/city-planning/containers/{year}/export.geojson` |
+| **Curate containers** | Which containers belong to which camp or department? | `GET /CityPlanning/BarrioMap/Admin/Containers/{eventId}` plus its Create/Edit/Delete posts (entity owned by Containers) |
+| **Hand the data out** | Give me this as a file. | `GET /api/city-planning/export.geojson`, `GET /api/city-planning/containers/{eventId}/export.geojson` |
 | **Tell other sections** | Is placement open? Is this user an organiser? | `ICityPlanningService`; `ICampDeletionListener`; the placement box on the camp page (`ICampPart`); the `CityPlanningMapAdmin` policy |
 | **Watch each other work** | Who else is on the barrio map right now? | `CityPlanningHub` at `/hubs/city-planning` (cursors + polygon broadcast), barrio map only |
 | **Explain itself to the Shell** | Where is the section, what does it mean, who can do what? | `ISectionNav`, `ISectionAdminNav`, `ISectionSettings`, `ISectionHelp` over `Docs/help/`, `ISectionAccessMatrix`, `ISectionConfiguration`, the `IIssueQueueOwner` queue key |
@@ -104,9 +104,8 @@ Stated so a violation is recognisable:
 5. A polygon save or restore for a camp season that does not exist writes nothing and answers
    400, for map admins too (`Services/CityPlanningService.cs:74`).
 6. A camp lead may place, annotate or clear their own camp's containers only while
-   `IsContainerPlacementOpen` — the `ContainerOperationRequirement.Place` check each placement
-   endpoint makes against the route year (`Controllers/CityPlanningApiController.cs:262`),
-   decided by Containers' handler. Same exemptions.
+   container placement is open for the route event. `ContainersCaller` checks the phase and
+   camp leadership for the service write. Organisers are exempt.
 7. Restore and the polygon export are map-admin only — a lead cannot restore even their own
    camp's polygon (`Controllers/CityPlanningApiController.cs:118`,
    `Controllers/CityPlanningApiController.cs:163`).
@@ -132,7 +131,7 @@ Stated so a violation is recognisable:
 13. The city-planning team slug is normalized on both sides before comparing, and a blank
     configured slug matches nothing (`Services/CityPlanningService.cs:458`, `Services/CityPlanningService.cs:463`).
 14. The container map page refuses anyone who is neither a map admin nor a lead of a camp that
-    passes the `Place` check for the route year (`Controllers/CityPlanningController.cs:308`).
+    passes the `Place` check for the route event (`Controllers/CityPlanningController.cs:285–286`).
 
 ## 5. Seams
 

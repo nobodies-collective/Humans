@@ -2,6 +2,7 @@
   src/Sections/Humans.CityPlanning/**
   src/Sections/Humans.CityPlanning.Contracts/**
   src/Sections/Humans.Containers/Authorization/ContainerAuthorizationHandler.cs
+  src/Sections/Humans.Containers/Services/ContainersCaller.cs
   src/Sections/Humans.Containers/Contracts/ContainerOperationRequirement.cs
   src/Sections/Humans.Containers/Controllers/ContainerController.cs
 -->

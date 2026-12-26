@@ -11,7 +11,7 @@ The overview map is a full-screen, read-only view of the festival site for the a
 
 Use the layer buttons to show or hide additional data:
 
-- **Containers** — shipping containers that have been placed by barrio leads
+- **Containers** — placed shipping containers belonging to camps or departments
 - **Camp limits** — the site boundary zone uploaded by Map Admins
 
 ### Measure Tool
