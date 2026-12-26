@@ -88,9 +88,6 @@ internal sealed class HoldListService(
         await users.GetUserInfoAsync(userId, ct) is { } info
             ? [.. (await repo.GetAllAsync(ct)).Where(h => NameScreen.Identifies(h.Name, info.FirstName, info.LastName))]
             : [];
-
-    internal async Task<bool> ExistsAsync(Guid id, CancellationToken ct) =>
-        (await repo.GetAllAsync(ct)).Any(h => h.Id == id);
 }
 
 internal sealed record HoldListEntry(Guid Id, string Name, string? Note, Instant AddedAt);

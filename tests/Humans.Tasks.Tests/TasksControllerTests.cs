@@ -547,7 +547,7 @@ public sealed class TasksControllerTests
         return task;
     }
 
-    private async Task<TaskInfo> ReloadAsync(Guid id) => (await ((ITaskSeeding)_kit.Service).GetTaskAsync(id))!;
+    private async Task<TaskInfo> ReloadAsync(Guid id) => (await _kit.Service.FindInfoAsync(id, default))!;
 
     [HumansFact]
     public async Task Details_OffersTheRightButtonToTheRightPerson()

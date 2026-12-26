@@ -70,7 +70,7 @@
       the build with NU1010 under Central Package Management. UserManager<User>,
       SignInManager<User> and IWebHostEnvironment all arrive through the framework reference
       Sdk.Razor already adds (step 1). NodaTime: the seeders stamp Instant/Duration/LocalTime
-      on every fixture they create. EF Core for the demo ledger, its one table.
+      on every fixture they create. EF Core for demo_ledger, a table only waiting to be dropped.
     -->
     <PackageReference Include="NodaTime" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />

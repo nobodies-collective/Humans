@@ -135,7 +135,7 @@ internal sealed class ExpenseReportService(
         return await CreateDraftCoreAsync(submitterUserId, actorUserId, holdedAccountNumber, note, preapprovalGrantId, ct);
     }
 
-    internal async Task<ExpenseCreateDraftResult> CreateDraftCoreAsync(
+    private async Task<ExpenseCreateDraftResult> CreateDraftCoreAsync(
         Guid submitterUserId, Guid actorUserId, int holdedAccountNumber, string? note,
         Guid? preapprovalGrantId, CancellationToken ct)
     {
@@ -670,7 +670,7 @@ internal sealed class ExpenseReportService(
         return await SaveSubmitterIbanCoreAsync(report, actorUserId, iban, ct);
     }
 
-    internal async Task<ExpenseIbanSaveResult> SaveSubmitterIbanCoreAsync(
+    private async Task<ExpenseIbanSaveResult> SaveSubmitterIbanCoreAsync(
         ExpenseReportDto report, Guid actorUserId, string? iban, CancellationToken ct)
     {
         var submitterUserId = report.SubmitterUserId;
@@ -1065,7 +1065,7 @@ internal sealed class ExpenseReportService(
         return (new(true, null, line.Id), report);
     }
 
-    internal async Task<ExpenseAddLineResult> AddLineCoreAsync(
+    private async Task<ExpenseAddLineResult> AddLineCoreAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         string description, decimal amount,
         ExpenseLineType lineType = ExpenseLineType.Receipt,
@@ -1360,7 +1360,7 @@ internal sealed class ExpenseReportService(
         return ExpenseMutationResult.Success;
     }
 
-    internal async Task<ExpenseMutationResult> SubmitCoreAsync(
+    private async Task<ExpenseMutationResult> SubmitCoreAsync(
         Guid reportId, Guid actorUserId, CancellationToken ct = default)
     {
         using var transition = await TransitionLock.AcquireAsync(logger, ct);
@@ -1444,7 +1444,7 @@ internal sealed class ExpenseReportService(
         return ExpenseMutationResult.Success;
     }
 
-    internal async Task<ExpenseMutationResult> WithdrawCoreAsync(
+    private async Task<ExpenseMutationResult> WithdrawCoreAsync(
         Guid reportId, Guid submitterUserId, CancellationToken ct = default)
     {
         using var transition = await TransitionLock.AcquireAsync(logger, ct);

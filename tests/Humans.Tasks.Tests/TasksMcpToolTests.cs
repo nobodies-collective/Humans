@@ -90,7 +90,7 @@ public sealed class TasksMcpToolTests
         return task;
     }
 
-    private async Task<TaskInfo> StoredAsync(Guid id) => (await ((ITaskSeeding)_kit.Service).GetTaskAsync(id))!;
+    private async Task<TaskInfo> StoredAsync(Guid id) => (await _kit.Service.FindInfoAsync(id, default))!;
 
     [HumansTheory]
     [InlineData(false, false)]

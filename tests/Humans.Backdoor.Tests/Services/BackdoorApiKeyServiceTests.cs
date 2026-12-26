@@ -1,5 +1,3 @@
-using Humans.Base.Demo;
-using Humans.Backdoor.Services.Demo;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
@@ -53,91 +51,6 @@ public class BackdoorApiKeyServiceTests
     {
         TestBackdoorCaller.SignIn(Caller, _callerRoles, userId, roles);
         return _sut;
-    }
-
-    [HumansFact]
-    public async Task DemoKeys_InterruptedTopUp_PreservesLifecycleRows()
-    {
-        MakeEligible(_owner);
-        var options = TestDbOptions.InMemory<BackdoorDbContext>();
-        await using var db = new BackdoorDbContext(options);
-        var repository = new BackdoorApiKeyRepository(new TestDbContextFactory<BackdoorDbContext>(options));
-        var unrelated = ExistingKey();
-        await repository.AddAsync(unrelated);
-        var clock = new FakeClock(Now);
-        var service = new BackdoorApiKeyService(repository, _roles, _permissions, _users, _audit, clock,
-            TestBackdoorCaller.Create(Caller, _callerRoles), NullLogger<BackdoorApiKeyService>.Instance);
-        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(_actor);
-        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(
-            Task.FromResult<IReadOnlyDictionary<string, Guid>>(made));
-        var interrupt = true;
-        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
-            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            var key = call.Arg<string>();
-            var ct = call.Arg<CancellationToken>();
-            if (made.TryGetValue(key, out var existing)
-                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct))
-                return existing;
-            if (!planned.TryGetValue(key, out var id)) planned[key] = id = Guid.NewGuid();
-            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
-            if (interrupt && key.EndsWith(":expired", StringComparison.Ordinal))
-            {
-                interrupt = false;
-                throw new IOException("Ledger update interrupted");
-            }
-            made[key] = created;
-            return created;
-        });
-        var story = new BackdoorDemoStory(service, clock);
-
-        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
-        interrupted.Should().BeOfType<IOException>();
-        await story.TellAsync(world, CancellationToken.None);
-        await story.TellAsync(world, CancellationToken.None);
-
-        TestBackdoorCaller.SignIn(Caller, _callerRoles, _actor, [RoleNames.Admin]);
-        var rows = await service.ListAsync();
-        rows.Should().HaveCount(4);
-        made.Should().HaveCount(3);
-        var active = rows.Single(r => r.Id == made["backdoor:key:active"]);
-        active.IsUsable.Should().BeTrue();
-        active.ExpiresAt.Should().Be(Now + Duration.FromHours(12));
-        rows.Single(r => r.Id == made["backdoor:key:expired"]).IsExpired.Should().BeTrue();
-        rows.Single(r => r.Id == made["backdoor:key:revoked"]).IsRevoked.Should().BeTrue();
-        await _audit.Received(3).LogAsync(BackdoorAuditActions.BackdoorApiKeyCreated,
-            BackdoorAuditSubjectTypes.BackdoorApiKey, Arg.Any<Guid>(), Arg.Any<string>(), _actor,
-            targetId: _actor, targetType: AuditSubjectTypes.User);
-        await _audit.Received(1).LogAsync(BackdoorAuditActions.BackdoorApiKeyRevoked,
-            BackdoorAuditSubjectTypes.BackdoorApiKey, Arg.Any<Guid>(), Arg.Any<string>(), _actor,
-            targetId: _actor, targetType: AuditSubjectTypes.User);
-
-        await story.RetireAsync(world, CancellationToken.None);
-        await story.RetireAsync(world, CancellationToken.None);
-
-        var retired = await service.ListAsync();
-        retired.Where(r => made.ContainsValue(r.Id)).Should().OnlyContain(r => r.IsRevoked);
-        retired.Single(r => r.Id == unrelated.Id).IsRevoked.Should().BeFalse();
-        retired.Should().HaveCount(4);
-    }
-
-    [HumansFact]
-    public async Task CreateForDemo_LaterCap_PreservesNormalExpiry()
-    {
-        MakeEligible(_owner, admin: false, board: false);
-        _permissions.GetOwnersOfAsync(_owner, TasksPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns([new Owner("Team", Guid.NewGuid())]);
-        BackdoorApiKey? stored = null;
-        await _repository.AddAsync(Arg.Do<BackdoorApiKey>(key => stored = key), Arg.Any<CancellationToken>());
-        var planned = Guid.NewGuid();
-
-        var id = await _sut.CreateForDemoAsync(planned, _owner, "Demo capped key", Now + Duration.FromDays(60), CancellationToken.None);
-
-        id.Should().Be(planned);
-        stored!.ExpiresAt.Should().Be(Now + BackdoorApiKeyService.ShortKeyLifetime);
     }
 
     [HumansFact]
