@@ -9,7 +9,7 @@ allowed-tools: "Bash(git:*), Bash(gh:*), Bash(jq:*), Bash(dotnet:*), Read, Edit,
 
 The default verdict is **REFUTED**. A finding earns a fix only by surviving every gate below. Reviewer bots are wrong more often than right on this codebase; treat their output as borderline hostile. Blind-fixing has been piling guards for impossible states on top of each other and turning clean PRs into a mess — that stops here.
 
-Mechanics (fetch every comment kind, per-thread reply, resolve, 👍/👎, no `@codex review`): [`REVIEW.md`, *Answering findings*](../../../REVIEW.md#answering-findings). Posture: [`REVIEW.md`, *Triaging findings*](../../../REVIEW.md#triaging-findings). This skill is the judgment step.
+Mechanics (fetch every comment kind, per-thread reply, resolve, 👍/👎, no manual review requests): [`REVIEW.md`, *Answering findings*](../../../REVIEW.md#answering-findings). Posture: [`REVIEW.md`, *Triaging findings*](../../../REVIEW.md#triaging-findings). This skill is the judgment step.
 
 ## 1. Resolve the PR and the round
 
@@ -20,7 +20,8 @@ Mechanics (fetch every comment kind, per-thread reply, resolve, 👍/👎, no `@
 ```bash
 reviews=$(gh api "repos/{owner}/{repo}/pulls/<N>/reviews" --paginate --slurp) &&
   printf '%s\n' "$reviews" |
-  jq '[.[][] | select(.user.type=="Bot" or (.user.login|test("codex|claude|gemini";"i")))] | length'
+  jq '[.[][] | select(.user.type=="Bot" or (.user.login|test("codex|claude|gemini";"i")) or
+    (.user.login=="peterdrier" and ((.body // "")|startswith("<!-- t3-personal-review:"))))] | length'
 ```
 
 Before acting, count separately the bot submissions for the severity table, [response commits](../../steward.md#review-round-budget) including CI fixes, and [unsuccessful iterations](../../../REVIEW.md). Record the reviewed head. Stop at the first applicable ceiling, including lower skill limits. The severity table never extends a budget or waives a blocker.
@@ -98,5 +99,5 @@ Then:
 - Fix something outside the diff because it was "easy".
 - Fix a P2 after round 2, or anything but a P0 after round 5.
 - File an issue for a P3 or a style opinion.
-- Ping `@codex review` or ask for a re-review.
+- Request a review or re-review.
 - Ask Peter whether to fix a finding — the gates decide; if the gates genuinely can't, it's `WONTFIX` with the reason stated.
