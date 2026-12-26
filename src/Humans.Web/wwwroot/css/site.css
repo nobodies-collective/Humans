@@ -2863,6 +2863,13 @@ a.notification-row-line:hover .notification-title {
     visibility: hidden;
 }
 
+/* Issues: a line between the list and the open issue, where they stand side by side. */
+@media (min-width: 768px) {
+    .issues-list-pane {
+        border-right: 1px solid var(--h-border);
+    }
+}
+
 /* A phone's month: day numbers and a dot per busy day; the events are listed under the grid. */
 @media (max-width: 767.98px) {
     .calendar-day-cell {

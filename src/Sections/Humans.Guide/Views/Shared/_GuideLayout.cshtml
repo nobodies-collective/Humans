@@ -1,16 +1,13 @@
 @model GuideViewModel
-@{
-    // On a phone the menu would push the page's text down three screens, so it opens on a tap. The front page is a menu.
-    var menuOpen = string.Equals(Model.Sidebar.ActiveStem, Humans.Guide.Services.GuideFiles.Readme, StringComparison.OrdinalIgnoreCase);
-}
 
 <div class="row">
     <aside class="col-md-3 mb-4">
+        @* On a phone the menu would push the page's text down three screens, so it opens on a tap. *@
         <button type="button" class="btn btn-outline-secondary d-md-none" data-bs-toggle="collapse" data-bs-target="#guide-menu"
-                aria-controls="guide-menu" aria-expanded="@(menuOpen ? "true" : "false")">
+                aria-controls="guide-menu" aria-expanded="false">
             <i class="fa-solid fa-bars me-1"></i>@Localizer["Guide_Navigation"]
         </button>
-        <nav id="guide-menu" class="nav flex-column collapse d-md-flex @(menuOpen ? "show" : null)" aria-label="@Localizer["Guide_Navigation"]">
+        <nav id="guide-menu" class="nav flex-column collapse d-md-flex" aria-label="@Localizer["Guide_Navigation"]">
             @foreach (var group in Model.Sidebar.Entries.GroupBy(e => e.Group))
             {
                 <div class="text-uppercase text-muted small mt-3 mb-1">@group.Key</div>

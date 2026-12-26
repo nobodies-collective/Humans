@@ -32,15 +32,15 @@ else
         <ul class="list-unstyled">
             @foreach (var (day, o) in dayGroup.OrderBy(x => x.Occ.OccurrenceStartUtc))
             {
-                <li class="mb-2">
+                <li class="mb-3">
                     @await Html.PartialAsync("_CalendarOccurrenceLabel", (o, day, Model.Zone, true, "badge bg-light text-dark me-2"))
                     @if (!string.IsNullOrWhiteSpace(o.Location) || !string.IsNullOrWhiteSpace(o.LocationUrl))
                     {
-                        <div class="small text-muted ms-5"><partial name="_CalendarLocation" model="(o.Location, o.LocationUrl)" /></div>
+                        <div class="small text-muted"><partial name="_CalendarLocation" model="(o.Location, o.LocationUrl)" /></div>
                     }
                     @if (!string.IsNullOrWhiteSpace(o.Description))
                     {
-                        <div class="small ms-5">@Html.SanitizedMarkdown(o.Description)</div>
+                        <div class="small">@Html.SanitizedMarkdown(o.Description)</div>
                     }
                 </li>
             }

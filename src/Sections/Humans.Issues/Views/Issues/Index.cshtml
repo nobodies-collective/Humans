@@ -96,7 +96,7 @@
 
     <div class="row">
         <!-- Left column: list -->
-        <div class="col-md-5 col-lg-4 border-end overflow-auto mh-60vh">
+        <div class="col-md-5 col-lg-4 overflow-auto mh-60vh issues-list-pane" id="issues-list">
             @{
                 Func<IssueListSnapshot, IHtmlContent> statusCell = @<text>
                     <status-badge value="@item.Status" localizer="@Localizer" />
@@ -122,6 +122,14 @@
                         {
                             <span> · @Localizer["Issue_AssignedTo"] <span class="position-relative z-1"><vc:human user-id="@item.AssigneeUserId.Value" /></span></span>
                         }
+                        @* A phone has no room for the last column, so its date and comment count sit here. *@
+                        <span class="d-md-none">
+                            · @item.UpdatedAt.ToWeekdayDayMonth()
+                            @if (item.CommentCount > 0)
+                            {
+                                <text>· <i class="fa-solid fa-comment fa-xs"></i> @item.CommentCount</text>
+                            }
+                        </span>
                     </div>
                 </text>;
                 Func<IssueListSnapshot, IHtmlContent> updatedCell = @<text>
@@ -135,7 +143,7 @@
                 var issuesTable = TableModel.For(Model.Issues)
                     .Template(Localizer["Issue_ColStatus"].Value, statusCell)
                     .Template(Localizer["Issue_ColTitle"].Value, titleCell)
-                    .Template(Localizer["Issue_ColUpdated"].Value, updatedCell, c => c.Css("text-muted small text-end"))
+                    .Template(Localizer["Issue_ColUpdated"].Value, updatedCell, c => c.Css("text-muted small text-end d-none d-md-table-cell"))
                     .NoHeader()
                     .Css("align-middle issues-table")
                     .RowCss(i => i.Id == Model.SelectedIssueId ? "issues-list-item position-relative table-active" : "issues-list-item position-relative")
