@@ -1,35 +1,33 @@
 import { expect, type Browser, type Page, type ViewportSize } from '@playwright/test';
 import fs from 'node:fs';
 
-const source = process.env.HUMANS_SCREEN_MANIFEST;
-if (!source) throw new Error('Start tools/ScreenHost and set HUMANS_SCREEN_MANIFEST to its JSON file.');
+/** One page of the demo and somebody who may open it, as tests/Humans.DemoData wrote it with `--pages`. */
 export type Example = {
   action: string;
   template: string | null;
   url: string;
   actor: string;
   audience: 'Public' | 'Restricted';
-  file: boolean; // a file or image, never a translated page
+  kind: 'Page' | 'File' | 'Data' | 'Redirect';
+  shows: string | Record<string, string> | null; // words the page must have, by culture where they are translated
 };
 
-export const manifest = JSON.parse(fs.readFileSync(source, 'utf8')) as {
+export const manifest = JSON.parse(fs.readFileSync(process.env.HUMANS_SCREEN_MANIFEST!, 'utf8')) as {
   url: string;
+  isKept: boolean;
   cultures: string[];
-  routes: Example[];
-  fixture: {
-    previousEventId: string;
-    seasonId: string;
-    eventId: string;
-    people: Record<string, string>;
-    camp: string;
-    team: string;
-    teamId: string;
-    rotaId: string;
-    shiftId: string;
-  };
+  people: Record<string, { id: string; name: string; email: string }>;
+  things: Record<string, string>;
+  pages: Example[];
+  gaps: { action: string; why: string }[];
 };
-if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(manifest.url))
-  throw new Error('These scenarios require a disposable ScreenHost on IPv4 loopback.');
+if (!/^http:\/\/localhost:\d+$/.test(manifest.url) || manifest.isKept)
+  throw new Error('These checks change data: they need a demo started with --throwaway.');
+
+export const idOf = (slug: string) => slug === 'anonymous' ? slug : manifest.people[slug].id;
+export const pageOf = (action: string) => manifest.pages.find(p => p.action === action)!;
+export const wordsOf = (page: Example, culture = 'en') =>
+  typeof page.shows === 'object' && page.shows ? page.shows[culture] : page.shows;
 
 export const sizes = {
   desktop: { width: 1440, height: 1000 },
@@ -61,13 +59,13 @@ export async function actor(browser: Browser, slug: string, viewport: ViewportSi
   await context.addCookies([{ name: 'cookieConsent', value: 'accepted', url: manifest.url }]);
   const page = await context.newPage();
   if (slug !== 'anonymous') {
-    const login = await page.request.get('/dev/login/' + slug, { maxRedirects: 0 });
+    const login = await page.request.get('/dev/login/users/' + idOf(slug), { maxRedirects: 0 });
     expect(login.status(), slug).toBe(302);
     const home = await page.goto('/', { waitUntil: 'domcontentloaded' });
     expect(new URL(page.url()).pathname, slug).not.toMatch(/\/Account\/|\/Gdpr\/|\/OnboardingWidget/);
-    const id = home?.headers()['x-screen-actor'];
-    expect(id, slug).toMatch(/^[a-f0-9-]{36}$/);
-    if (slug in manifest.fixture.people) expect(id).toBe(manifest.fixture.people[slug]);
+    expect(home?.headers()['x-screen-actor'], slug).toBe(idOf(slug));
+    // People in the story read their own language; the checks start in English.
+    await language(page, 'en');
   }
   return page;
 }
