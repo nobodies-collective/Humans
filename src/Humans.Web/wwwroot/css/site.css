@@ -1466,8 +1466,6 @@ body.page-wide .main-content {
         gap: 0.25rem 0.75rem;
         padding: 0.75rem 1rem;
         margin-bottom: 0.5rem;
-        /* Tab and screen readers follow what is seen: an opened row's controls come after its chevron. */
-        reading-flow: flex-visual;
     }
 
     /* Rows, not cards, where a card already holds the list. */

@@ -12,6 +12,9 @@
     var phoneDetail = cards && cols.Any(c => c.Phone == PhonePriority.Detail);
     var toggleCol = Model.HasDetail || phoneDetail;
     var toggleCss = Model.HasDetail ? "table-detail-toggle" : "table-detail-toggle d-md-none";
+    // A phone-only toggle comes before the first cell it opens, so Tab goes from it into them. One that also opens a
+    // .Detail() row on a computer is the last column.
+    var toggleAt = phoneDetail && !Model.HasDetail ? cols.ToList().FindIndex(c => c.Phone == PhonePriority.Detail) : cols.Count;
     var colspan = cols.Count + (toggleCol ? 1 : 0);
     var detailIdPrefix = "table-detail-" + Guid.NewGuid().ToString("N");
     var anyFilter = cols.Any(c => c.FilterKind != ColumnFilterKind.None);
@@ -59,13 +62,37 @@
         return QueryHelpers.AddQueryString(Context.Request.Path, query!);
     }
 
+    async Task RenderToggle(string? collapseId, bool hasDetailRow)
+    {
+        <td class="@toggleCss text-end" role="@Role("cell")">
+            @if (collapseId is not null)
+            {
+                @* A card toggles its detail cells and detail row together, so it targets a class. *@
+                <button type="button" class="@(hasDetailRow ? "btn btn-sm btn-link text-muted py-0" : "btn btn-sm btn-link text-muted py-0 d-md-none")"
+                        data-bs-toggle="collapse" data-bs-target="@(cards ? "." : "#")@collapseId" aria-expanded="false"
+                        aria-controls="@(hasDetailRow ? collapseId : null)" aria-label="@Localizer["Common_Details"]">
+                    @if (cards)
+                    {
+                        <span class="d-md-none">@Localizer["Common_Details"]</span>
+                    }
+                    <i class="fa-solid fa-chevron-down role-desc-chevron" aria-hidden="true"></i>
+                </button>
+            }
+        </td>
+    }
+
     // Razor's null-attribute suppression skips data-* attributes, so a row without an
     // href must branch around the attribute entirely — data-href="" would make site.js
     // navigate to "" (page reload) on any row click.
     async Task RenderCells(object row, string? collapseId, bool hasDetailRow)
     {
-        foreach (var col in cols)
+        for (var i = 0; i < cols.Count; i++)
         {
+            if (i == toggleAt)
+            {
+                await RenderToggle(collapseId, hasDetailRow);
+            }
+            var col = cols[i];
             if (col.Human(row) is { } human)
             {
                 <td class="@CellClass(col, collapseId)" @CardAttrs(col)><vc:human user-id="@human.UserId" layout="@human.Layout" link="@human.Link" /></td>
@@ -75,23 +102,9 @@
                 <td class="@CellClass(col, collapseId)" @CardAttrs(col) data-sort-value="@col.SortValue(row)">@col.Cell(row)</td>
             }
         }
-        if (toggleCol)
+        if (toggleCol && toggleAt == cols.Count)
         {
-            <td class="@toggleCss text-end" role="@Role("cell")">
-                @if (collapseId is not null)
-                {
-                    @* A card toggles its detail cells and detail row together, so it targets a class. *@
-                    <button type="button" class="@(hasDetailRow ? "btn btn-sm btn-link text-muted py-0" : "btn btn-sm btn-link text-muted py-0 d-md-none")"
-                            data-bs-toggle="collapse" data-bs-target="@(cards ? "." : "#")@collapseId" aria-expanded="false"
-                            aria-controls="@(hasDetailRow ? collapseId : null)" aria-label="@Localizer["Common_Details"]">
-                        @if (cards)
-                        {
-                            <span class="d-md-none">@Localizer["Common_Details"]</span>
-                        }
-                        <i class="fa-solid fa-chevron-down role-desc-chevron" aria-hidden="true"></i>
-                    </button>
-                }
-            </td>
+            await RenderToggle(collapseId, hasDetailRow);
         }
     }
 }
@@ -154,8 +167,13 @@
         <table id="@Model.Id" class="@tableClass" role="@Role("table")" data-sortable-table="@(clientSort ? "" : null)" @(Model.ActInPlace ? Html.Raw($"data-act-in-place=\"{Html.Encode(Localizer["Common_ActInPlaceUnknown"].Value)}\"") : null)>
             <thead class="@(Model.NoHeader ? "visually-hidden" : null)" role="@Role("rowgroup")">
                 <tr role="@Role("row")">
-                    @foreach (var col in cols)
+                    @for (var i = 0; i < cols.Count; i++)
                     {
+                        if (i == toggleAt)
+                        {
+                            <td class="@toggleCss" role="@Role("cell")"></td>
+                        }
+                        var col = cols[i];
                         if (clientSort && col.ClientSortable)
                         {
                             var isActive = Model.SortBy is not null && string.Equals(Model.SortBy, col.SortKey, StringComparison.OrdinalIgnoreCase);
@@ -182,7 +200,7 @@
                             <th scope="col" class="@col.HeaderCssClass" role="@Role("columnheader")">@col.Header</th>
                         }
                     }
-                    @if (toggleCol)
+                    @if (toggleCol && toggleAt == cols.Count)
                     {
                         <td class="@toggleCss" role="@Role("cell")"></td>
                     }
@@ -192,16 +210,21 @@
                     <tr role="@Role("row")" data-table-filter-row>
                         @for (var i = 0; i < cols.Count; i++)
                         {
+                            var cellIndex = i < toggleAt ? i : i + 1;
+                            if (i == toggleAt)
+                            {
+                                <td class="@toggleCss" role="@Role("cell")"></td>
+                            }
                             @* td, not th: a filter cell labels nothing, and an empty header cell confuses screen readers. *@
                             <td class="@cols[i].HeaderCssClass" role="@Role("cell")" @FilterLabel(cols[i])>
                                 @if (cols[i].FilterKind == ColumnFilterKind.Text)
                                 {
                                     <input type="search" class="form-control form-control-sm fw-normal"
-                                           data-filter-col="@i" placeholder="@Localizer["Common_Filter"]…" aria-label="@Localizer["Common_FilterColumn", cols[i].Header]" />
+                                           data-filter-col="@cellIndex" placeholder="@Localizer["Common_Filter"]…" aria-label="@Localizer["Common_FilterColumn", cols[i].Header]" />
                                 }
                                 else if (cols[i].FilterKind == ColumnFilterKind.Select)
                                 {
-                                    <select class="form-select form-select-sm fw-normal" data-filter-col="@i"
+                                    <select class="form-select form-select-sm fw-normal" data-filter-col="@cellIndex"
                                             aria-label="@Localizer["Common_FilterColumn", cols[i].Header]">
                                         <option value="">@Localizer["Common_All"]</option>
                                         @foreach (var opt in cols[i].FilterOptions)
@@ -212,7 +235,7 @@
                                 }
                             </td>
                         }
-                        @if (toggleCol)
+                        @if (toggleCol && toggleAt == cols.Count)
                         {
                             <td class="@toggleCss" role="@Role("cell")"></td>
                         }
