@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Base.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -300,6 +301,9 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         // Nothing reads the GoogleEmail shadow column any more, but old rows still hold an address.
         ctx.Entry(user).Property("GoogleEmail").CurrentValue = null;
         user.ExternalSourceId = null;
+        user.ContactSource = null;
+        user.LastSignInAt = null;
+        user.PreferredLanguage = CultureCatalog.DefaultCultureCode;
 
         // External logins go too, or the erased account could still sign in.
         var logins = await ctx.Set<IdentityUserLogin<Guid>>()
