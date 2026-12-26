@@ -27,7 +27,7 @@ public sealed class GovernanceBodyGoogleSourceTests
         NullLogger<GovernanceBodyGoogleSource>.Instance);
 
     [HumansFact]
-    public async Task Each_body_claims_its_group_and_files_for_its_roster()
+    public async Task GetExpected_EachBody_ClaimsForItsRoster()
     {
         var (asociada, colaborador, boardMember) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         _applications.GetActiveApprovedTierUserIdsAsync(MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
@@ -57,7 +57,7 @@ public sealed class GovernanceBodyGoogleSourceTests
     }
 
     [HumansFact]
-    public async Task A_failed_read_leaves_everything_unclaimed_instead_of_throwing()
+    public async Task GetExpected_RepositoryDown_ClaimsNothing()
     {
         var broken = Substitute.For<IGovernanceBodyRepository>();
         broken.GetAllAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("db down"));

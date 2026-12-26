@@ -16,8 +16,12 @@ public class SectionHelpCorpusTests
     private static IReadOnlyList<ISectionHelp> Contributions() =>
         SectionDiscoveryExtensions.DiscoverImplementations<ISectionHelp>();
 
-    private static IReadOnlyList<SectionHelpEntry> Entries() =>
-        [.. Contributions().SelectMany(c => c.HelpEntries).OrderBy(e => e.Order)];
+    private static IReadOnlyList<SectionHelpEntry> Entries()
+    {
+        List<SectionHelpEntry> entries = [.. Contributions().SelectMany(c => c.HelpEntries).OrderBy(e => e.Order)];
+        entries.Should().NotBeEmpty("the sections contribute help pages; finding none means the sweep is broken");
+        return entries;
+    }
 
     /// <summary>
     /// A <c>Docs/help/</c> file with no entry is content nothing renders; an entry with no file is an empty help modal.
@@ -35,6 +39,7 @@ public class SectionHelpCorpusTests
             .OrderBy(x => x.Assembly, StringComparer.Ordinal).ThenBy(x => x.Key, StringComparer.Ordinal)
             .ToList();
 
+        shipped.Should().NotBeEmpty("the sections embed Docs/help pages; finding none means the resource names changed");
         contributed.Should().Equal(shipped,
             "every embedded Docs/help markdown is claimed by exactly one ISectionHelp entry, and vice versa");
     }
@@ -92,7 +97,7 @@ public class SectionHelpCorpusTests
                 .Select(l => l.TrimEnd())
                 .Where(l => l.StartsWith(prefix, StringComparison.Ordinal))
                 .Distinct(StringComparer.Ordinal)
-                .Should().HaveCountLessThanOrEqualTo(1, $"'{term}' must read the same in every glossary");
+                .Should().ContainSingle($"'{term}' must read the same in every glossary, and be found in one");
         }
     }
 

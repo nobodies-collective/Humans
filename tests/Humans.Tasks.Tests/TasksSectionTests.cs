@@ -35,7 +35,7 @@ public sealed class TasksSectionTests
     [InlineData(RoleNames.Board, true)]
     [InlineData(TasksSystemRoles.TasksAdmin, true)]
     [InlineData("Volunteer", false)]
-    public void ReadPolicy_AdmitsTasksAdminBoardAndAdminOnly(string role, bool admitted)
+    public void ReadPolicy_ByRole_AdmitsOnlyAdminsOrBoard(string role, bool admitted)
     {
         var options = new AuthorizationOptions();
         ((ISectionPolicies)_section).AddPolicies(options);
