@@ -10,6 +10,9 @@ internal sealed class StripeBooks
     /// <summary>The story has told everything before this day.</summary>
     public LocalDate? DoneUntil { get; set; }
 
+    /// <summary>The ice stand's key ran out. Nobody has made a new one yet.</summary>
+    public bool IsIceKeyExpired { get; set; }
+
     public List<Movement> Movements { get; init; } = [];
     public List<Payout> Payouts { get; init; } = [];
     public List<PayPage> PayPages { get; init; } = [];

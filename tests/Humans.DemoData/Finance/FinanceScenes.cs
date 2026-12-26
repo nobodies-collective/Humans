@@ -190,7 +190,7 @@ internal static class FinanceScenes
 
     private static async Task LoseKeyAsync(World world)
     {
-        world.Outside<PretendStripe>().IsIceKeyExpired = true;
+        await world.Outside<PretendStripe>().WriteAsync(books => { books.IsIceKeyExpired = true; });
         await AsTreasurerAsync<IStripeMirrorAdminService>(world, stripe => stripe.SyncAsync());
     }
 
