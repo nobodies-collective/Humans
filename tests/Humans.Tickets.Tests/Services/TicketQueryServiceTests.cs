@@ -365,7 +365,6 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             ReceiverEmail = "nova@example.org",
             SenderReason = "I broke my leg",
             Status = TicketTransferStatus.Approved,
-            AdminNotes = "Called them both",
             RequestedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
             DecidedAt = Instant.FromUtc(2026, 3, 2, 10, 0),
         };

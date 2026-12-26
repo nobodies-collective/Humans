@@ -50,7 +50,7 @@
   </ItemGroup>
 
   <!-- The shared harness (HumansFact/HumansTheory attributes, ServiceLocatorBuilder,
-       CapturingLogger, TestDbContextFactory, Shifts DTO fixtures) is a real project,
+       CapturingLogger, TestDbContextFactory, UserInfo fixtures) is a real project,
        referenced once here rather than declared in every test csproj.
        Humans.Analyzers.Tests is excluded: the reference would put Humans.*, EF and
        AspNetCore assemblies on its TPA list, where AnalyzerTestHarness's synthetic

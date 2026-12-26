@@ -118,7 +118,6 @@ public static class MergeFixtureExtensions
 
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = now,
             UpdatedAt = now,
