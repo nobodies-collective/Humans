@@ -29,8 +29,6 @@ Governance handles three things. **Tier applications** — applying to become a 
 
 Both tiers run on synchronized 2-year terms that expire on December 31 of the current cycle's odd year (2027, 2029, ...), so a term granted mid-cycle is shorter than two years. An approval from October of an odd year onward, the renewal window, runs to the end of the next cycle. Terms, votes, and role assignments all leave an audit trail on your profile and on the human detail page.
 
-![TODO: screenshot — the Board Voting dashboard: applications as rows, Board members as columns, each cell showing an individual vote, with Review/Finalize actions on the right]
-
 ## Key pages at a glance
 
 - `/Governance/Asociados`, `/Governance/Colaboradores`, `/Governance/Board` — who is in each body (the Board with its offices). A body's members also see its Google group and shared files; Board and Admin see every body's and manage them.

@@ -39,8 +39,6 @@ Use the month grid at `/Calendar`, the list at `/Calendar/List`, or the upcoming
 
 The calendar of all teams also shows public items from other parts of the system, labelled with where they came from; their links take you back there rather than to a calendar event.
 
-![TODO: screenshot — month grid with a mix of one-off and repeating events]
-
 ### Add an event
 
 Go to `/Calendar/Event/Create`. Every event needs a title and a team it belongs to — the team list covers every active, non-hidden team. Tick **All-day event** and you pick a start date and an end date (the end date is included, so a one-day event uses the same date twice); leave it unticked and you pick a start time and an end time instead. You can also add a description, a location, and a link. For repeating events, set how often it repeats and the timezone (the default is the zone picked at the top of the calendar pages).

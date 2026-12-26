@@ -17,7 +17,7 @@ The first Saturday of each month, the [maintenance dispatcher](dispatcher.md) ru
    - **Tour page stats.** `src/Sections/Humans.Tour/Views/Tour/Index.cshtml` ("2000+ humans", "50+ sections"). Compare with prod user count (or file a question) and `ls src/Sections`.
    - **README "Selected Milestones".** Add the month just finished: merged PRs and shipped features since the last entry.
    - **About page contributors.** `src/Humans.Web/Views/About/Index.cshtml`: names still match the contributors on the repos.
-   - **Screenshot placeholders.** Count `TODO: screenshot` in `docs/guide/`; fill what the app can now show, following [`docs/architecture/screenshot-maintenance.md`](../architecture/screenshot-maintenance.md).
+   - **Guide screenshots.** Follow [`docs/architecture/screenshot-maintenance.md`](../architecture/screenshot-maintenance.md).
    - **Background-job health.** Failed Cron runs in the last 30 days; provider syncs whose keys can expire (Holded, Pleo, Stripe, TicketTailor, Google, SEPA); the GitHub token that syncs legal documents from nobodies-collective/legal; `MailerLite:AudienceSyncCron` unset (is that still intended?). Each failure or expiring key is a `question` issue naming the job, the error and the date.
 3. **Quarterly checks** (first Saturday of Jan, Apr, Jul, Oct only):
    - **GDPR audit.** Every personal-data field has an export contributor, a deletion path and consent where it applies; no password, secret or token in the logs (email addresses and names belong there, Backdoor-29); the Privacy page's "up to 7 years" retention claim, which no job enforces (state in the PR or a question whether it is still true).
