@@ -162,7 +162,7 @@
     <value>Weitere Informationen, die du teilen möchtest...</value>
   </data>
   <data name="Governance_Create_AdditionalInfoHelp" xml:space="preserve">
-    <value>Optional. Nenne relevante Fähigkeiten und Erfahrungen, oder wie du von uns erfahren hast.</value>
+    <value>Optional. Nenne relevante Fähigkeiten und Erfahrungen oder beschreibe, wie du von uns erfahren hast.</value>
   </data>
   <data name="Governance_Create_ConfirmAccuracy" xml:space="preserve">
     <value>Ich bestätige, dass alle in diesem Antrag gemachten Angaben korrekt und wahrheitsgemäß sind.</value>

@@ -308,7 +308,7 @@
     <value>Einladungen zurückziehen</value>
   </data>
   <data name="Tickets_Resale_InviteEmail" xml:space="preserve">
-    <value>E-Mail dieser Person (mehrere mit Kommas trennen)</value>
+    <value>E-Mail-Adresse (mehrere mit Kommas trennen)</value>
   </data>
   <data name="Tickets_Resale_Invite" xml:space="preserve">
     <value>Käufer einladen</value>

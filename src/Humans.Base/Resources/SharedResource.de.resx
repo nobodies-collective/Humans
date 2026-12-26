@@ -983,7 +983,7 @@
     <value>Ein spanischer gemeinnütziger Verein mit Sitz in Madrid (NIF G26726299).</value>
   </data>
   <data name="Privacy_DataControllerDPO" xml:space="preserve">
-    <value>Für Datenschutzanfragen kontaktiere unseren Datenschutzbeauftragten unter:</value>
+    <value>Für Datenschutzanfragen kontaktieren Sie unseren Datenschutzbeauftragten unter:</value>
   </data>
   <data name="Privacy_DataWeCollectTitle" xml:space="preserve">
     <value>Daten, die wir erheben</value>
@@ -1046,7 +1046,7 @@
     <value>Datenspeicherung</value>
   </data>
   <data name="Privacy_DataRetentionIntro" xml:space="preserve">
-    <value>Wir speichern Ihre Daten gemäß folgender Richtlinien:</value>
+    <value>Wir speichern Ihre Daten gemäß folgenden Richtlinien:</value>
   </data>
   <data name="Privacy_Retention_Active" xml:space="preserve">
     <value>Daten werden gespeichert, solange Ihr Konto aktiv ist</value>
@@ -1149,7 +1149,7 @@
     <value>Kontakt &amp; Beschwerden</value>
   </data>
   <data name="Privacy_ContactBody" xml:space="preserve">
-    <value>Bei Fragen oder Bedenken zu dieser Richtlinie kontaktiere unseren Datenschutzbeauftragten unter {0}.</value>
+    <value>Bei Fragen oder Bedenken zu dieser Richtlinie kontaktieren Sie unseren Datenschutzbeauftragten unter {0}.</value>
     <comment>{0} = DPO email</comment>
   </data>
   <data name="Privacy_ComplaintBody" xml:space="preserve">
