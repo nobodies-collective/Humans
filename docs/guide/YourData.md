@@ -28,14 +28,14 @@ You decide, field by field. For each contact handle (phone, Signal, WhatsApp,
 and so on) and each email address on your profile, you pick **who's allowed to
 see it**:
 
-- **Board only** — just the Board.
+- **Board and admins** — the Board, plus the admins who help run the system.
 - **Coordinators and Board** — team coordinators plus the Board.
 - **My teams** — only people who share a team with you.
 - **All active humans** — anyone active in the system.
 
 You set these on your profile's edit page (`/Profile/Me/Edit`); email addresses get theirs on the Emails page (`/Profile/Me/Emails`). When someone
 looks at your profile, they only see the things your settings allow — so you can,
-say, share your Signal with everyone but keep your phone number to the Board.
+say, share your Signal with everyone but keep your phone number to the Board and admins.
 
 There's also a **Send Message** button on profiles that lets people email you
 *without either of you seeing the other's address*. Don't want that? Turn off

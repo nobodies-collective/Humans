@@ -87,10 +87,10 @@ public sealed record UserInfo(
     /// <summary>The single source of truth for access; only <see cref="UserState.Active"/> has full access.</summary>
     public UserState State { get; init; }
 
-    /// <summary>Legal given name, from the users row. Visible to the member and the Board only.</summary>
+    /// <summary>Legal given name, from the users row. Not shown to ordinary members.</summary>
     public string FirstName { get; init; } = string.Empty;
 
-    /// <summary>Legal family name, from the users row. Visible to the member and the Board only.</summary>
+    /// <summary>Legal family name, from the users row. Not shown to ordinary members.</summary>
     public string LastName { get; init; } = string.Empty;
 
     /// <summary>The legal name: <see cref="FirstName"/> and <see cref="LastName"/> joined. Never stored.</summary>

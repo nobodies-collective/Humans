@@ -17,7 +17,7 @@ Open `/Profile/Me/Edit` (the Home dashboard's "Things to do" list also nudges yo
 
 - Your burner name and legal first and last name, pronouns, city, country, bio, and birthday (month and day).
 - A profile picture, if you want one.
-- Any contact fields you want to share — Phone, Signal, Telegram, WhatsApp, Discord, or a custom "Other" handle. Each field has its own **visibility** setting: Board only, Coordinators + Board, My teams (plus coordinators and Board), or All active humans. You pick one per field when you add it.
+- Any contact fields you want to share — Phone, Signal, Telegram, WhatsApp, Discord, or a custom "Other" handle. Each field has its own **visibility** setting: Board and admins, Coordinators + Board, My teams (plus coordinators and Board), or All active humans. You pick one per field when you add it.
 - An emergency contact (optional, recommended).
 - Your skills and shift preferences (you'll be nudged through `/Shifts/ShiftInfo` separately). **Fill these in honestly and fully** — coordinators search by skill to find the right person for a role, so a thin profile is harder to place.
 
