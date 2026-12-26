@@ -319,7 +319,7 @@ internal sealed class PretendTicketShop : ITicketingPlatform
         try
         {
             var answer = act();
-            await File.WriteAllTextAsync(_file, JsonSerializer.Serialize(_orders.Values, Json));
+            await DemoFiles.WriteAsync(_file, JsonSerializer.Serialize(_orders.Values, Json));
             return answer;
         }
         finally

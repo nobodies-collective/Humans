@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Humans.DemoData.Host;
 using Microsoft.Extensions.Hosting;
 
 namespace Humans.DemoData.Telling;
@@ -42,7 +43,7 @@ internal sealed class Cast
 
     /// <summary>Written beside the demo's uploads, so a demo that is opened again still knows who is who.</summary>
     public Task SaveAsync(IHostEnvironment files) =>
-        File.WriteAllTextAsync(FileIn(files), JsonSerializer.Serialize(new Kept(_people, _things, _links)));
+        DemoFiles.WriteAsync(FileIn(files), JsonSerializer.Serialize(new Kept(_people, _things, _links)));
 
     /// <summary>Null for a demo that was never told to its end.</summary>
     public static async Task<Cast?> FindAsync(IHostEnvironment files)

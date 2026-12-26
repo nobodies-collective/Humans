@@ -101,7 +101,7 @@ internal abstract class PretendVendor<TBooks> : IPretendVendor
         {
             var answer = await act(_books);
             if (writes)
-                await File.WriteAllTextAsync(_file, JsonSerializer.Serialize(_books, Json));
+                await DemoFiles.WriteAsync(_file, JsonSerializer.Serialize(_books, Json));
             return answer;
         }
         finally

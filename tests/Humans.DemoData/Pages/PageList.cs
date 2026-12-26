@@ -50,9 +50,6 @@ internal sealed record PageList(string Url, bool IsKept, IReadOnlyList<string> C
 
         people.TryAdd("admin", cast[NamedPeople.Installer]);
         var list = new PageList(url, isKept, CultureCatalog.SupportedCultureCodes, people, cast.Things, catalog.Pages, catalog.Gaps);
-        // Whoever waits for this file must never read half of it.
-        var unfinished = file + ".part";
-        await File.WriteAllTextAsync(unfinished, JsonSerializer.Serialize(list, Format));
-        File.Move(unfinished, file, overwrite: true);
+        await DemoFiles.WriteAsync(file, JsonSerializer.Serialize(list, Format));
     }
 }

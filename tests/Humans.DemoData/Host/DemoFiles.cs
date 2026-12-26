@@ -51,6 +51,14 @@ internal sealed class DemoFiles : IHostEnvironment
         }
     }
 
+    /// <summary>Replaces <paramref name="file"/> in one go: whoever reads it, or a demo stopped halfway, never finds half of it.</summary>
+    public static async Task WriteAsync(string file, string text)
+    {
+        var unfinished = file + ".part";
+        await File.WriteAllTextAsync(unfinished, text);
+        File.Move(unfinished, file, overwrite: true);
+    }
+
     private static string RootOf(string name) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
         "Humans.DemoData", name);

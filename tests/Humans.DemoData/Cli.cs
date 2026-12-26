@@ -53,9 +53,15 @@ internal static class Cli
         await Console.Out.WriteLineAsync($"Starting \"{options.Start.Name}\": {options.Start.Shows}.");
         await using var database = await DemoDatabase.StartAsync(options.Throwaway ? null : $"humans-demo-{name}");
 
-        // Without its cast a kept demo can't say who is who, so it is told again.
-        var fill = options.Fresh || !await database.IsFilledAsync() || await Cast.FindAsync(DemoFiles.For(name, fresh: false)) is null;
+        var fill = options.Fresh || !await database.IsFilledAsync();
         var files = DemoFiles.For(name, fresh: fill);
+        // Never filled again unasked: people may have added things of their own.
+        if (options.Pages is not null && !fill && await Cast.FindAsync(files) is null)
+        {
+            await Console.Error.WriteLineAsync("This demo was made before demos kept a list of who is who. Add --fresh to make it again.");
+            return 1;
+        }
+
         try
         {
             if (fill)

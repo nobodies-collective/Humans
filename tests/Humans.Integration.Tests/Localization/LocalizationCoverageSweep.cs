@@ -47,6 +47,7 @@ public sealed class LocalizationCoverageSweep(
         var cancel = TestContext.Current.CancellationToken;
         var connectionString = await database.CreateEmptyDatabaseAsync("localization_sweep", cancel);
         // The pretended services are all it may call.
+        var network = HttpClient.DefaultProxy;
         HttpClient.DefaultProxy = new NoNetwork();
         var files = DemoFiles.For($"throwaway-{Guid.NewGuid():N}", fresh: true);
         try
@@ -82,6 +83,7 @@ public sealed class LocalizationCoverageSweep(
         }
         finally
         {
+            HttpClient.DefaultProxy = network;
             files.Delete();
         }
     }
