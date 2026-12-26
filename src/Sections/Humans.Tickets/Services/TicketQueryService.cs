@@ -280,7 +280,7 @@ internal sealed class TicketQueryService(
             [TicketAttendeeMatches] = SalesRecordRetention,
             [TicketTransfers] =
                 "Partially retained: that a ticket changed hands, when and between which tombstoned ids stays with " +
-                "the sales record it corrects. The reason, the receiver's name and email and the admin's notes are cleared.",
+                "the sales record it corrects. The reason and the receiver's name and email are cleared.",
         };
 
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
@@ -954,7 +954,7 @@ internal sealed class TicketQueryService(
             Status = a.Status.ToString(),
         }).ToList());
 
-        // Each side sees its own details only: not who the other was, and not the admin's notes on both.
+        // Each side sees its own details only: not who the other was.
         var transfers = await ticketTransferRepository.GetForUserAsync(userId, ct);
         var transfersSlice = new UserDataSlice(TicketTransfers, transfers.OrderBy(t => t.RequestedAt).Select(t => new
         {

@@ -50,7 +50,7 @@
     <value>Handlungsbedarf:</value>
   </data>
   <data name="Users_Profile_PendingConsents" xml:space="preserve">
-    <value>Sie haben {0} ausstehende Einwilligung(en) zur Prüfung.</value>
+    <value>Du hast {0} ausstehende Einwilligung(en) zur Prüfung.</value>
     <comment>{0} = pending count</comment>
   </data>
   <data name="Users_Profile_ReviewNow" xml:space="preserve">
@@ -105,10 +105,10 @@
     <value>Gesprochene Sprachen</value>
   </data>
   <data name="Users_Profile_EnterEmail" xml:space="preserve">
-    <value>Geben Sie eine E-Mail-Adresse ein.</value>
+    <value>Gib eine E-Mail-Adresse ein.</value>
   </data>
   <data name="Users_Profile_VerificationSent" xml:space="preserve">
-    <value>Bestätigungs-E-Mail an {0} gesendet. Überprüfen Sie Ihren Posteingang.</value>
+    <value>Bestätigungs-E-Mail an {0} gesendet. Überprüfe deinen Posteingang.</value>
     <comment>{0} = email address</comment>
   </data>
   <data name="Users_Profile_InvalidVerificationLink" xml:space="preserve">
@@ -196,19 +196,19 @@
     <value>Profil bearbeiten</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNamePlaceholder" xml:space="preserve">
-    <value>Der Name, unter dem Sie bekannt sind</value>
+    <value>Der Name, unter dem du bekannt bist</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameHelp" xml:space="preserve">
-    <value>Dies ist Ihr öffentlicher Anzeigename, der für alle sichtbar ist.</value>
+    <value>Dies ist dein öffentlicher Anzeigename, der für alle sichtbar ist.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameMatchesLegalName" xml:space="preserve">
-    <value>Ihr Burner Name scheint mit Ihrem bürgerlichen Namen übereinzustimmen. Erwägen Sie einen anderen Namen, um Ihre Privatsphäre zu schützen — dieser Name ist für alle Humans sichtbar.</value>
+    <value>Dein Burner Name scheint mit deinem bürgerlichen Namen übereinzustimmen. Erwäge einen anderen Namen, um deine Privatsphäre zu schützen — dieser Name ist für alle Humans sichtbar.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve">
-    <value>Es gibt 1 weiteren Human mit dem Namen '{1}' — sorgen Sie dafür, dass man erkennen kann, welcher Sie sind.</value>
+    <value>Es gibt 1 weiteren Human mit dem Namen '{1}' — sorge dafür, dass man erkennen kann, welcher du bist.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve">
-    <value>Es gibt {0} weitere Humans mit dem Namen '{1}' — sorgen Sie dafür, dass man erkennen kann, welcher Sie sind.</value>
+    <value>Es gibt {0} weitere Humans mit dem Namen '{1}' — sorge dafür, dass man erkennen kann, welcher du bist.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
     <value>Erforderlich für offizielle Dokumente und Unterschriften.</value>
@@ -217,13 +217,13 @@
     <value>Stadt</value>
   </data>
   <data name="Users_ProfileEdit_CityHelp" xml:space="preserve">
-    <value>Suchen Sie nach Ihrer Stadt, um Ihren Standort festzulegen.</value>
+    <value>Suche nach deiner Stadt, um deinen Standort festzulegen.</value>
   </data>
   <data name="Users_ProfileEdit_CurrentLocation" xml:space="preserve">
     <value>Aktueller Standort:</value>
   </data>
   <data name="Users_ProfileEdit_BioHelp" xml:space="preserve">
-    <value>Erzählen Sie uns ein wenig über sich.</value>
+    <value>Erzähle uns ein wenig über dich.</value>
   </data>
   <data name="Users_ProfileEdit_LanguagesHelp" xml:space="preserve">
     <value>Welche Sprachen sprichst du? Das hilft bei der Koordination in unserer mehrsprachigen Community.</value>
@@ -235,25 +235,25 @@
     <value>z. B., they/them, sie/ihr, er/ihm</value>
   </data>
   <data name="Users_ProfileEdit_ContactInfoHelp" xml:space="preserve">
-    <value>Fügen Sie Kontaktmöglichkeiten für andere humans hinzu. Kontrollieren Sie, wer welche Information sehen kann.</value>
+    <value>Füge Kontaktmöglichkeiten für andere humans hinzu. Kontrolliere, wer welche Information sehen kann.</value>
   </data>
   <data name="Users_ProfileEdit_AddContactField" xml:space="preserve">
     <value>Kontaktfeld hinzufügen</value>
   </data>
   <data name="Users_ProfileEdit_BurnerCVHelp" xml:space="preserve">
-    <value>Dokumentieren Sie Ihre Beteiligung an Veranstaltungen, Rollen und Camps. Einträge werden nach Datum sortiert (neueste zuerst).</value>
+    <value>Dokumentiere deine Beteiligung an Veranstaltungen, Rollen und Camps. Einträge werden nach Datum sortiert (neueste zuerst).</value>
   </data>
   <data name="Users_ProfileEdit_AddEntry" xml:space="preserve">
     <value>Eintrag hinzufügen</value>
   </data>
   <data name="Users_ProfileEdit_PictureHelp" xml:space="preserve">
-    <value>Laden Sie ein JPEG-, PNG-, WebP- oder HEIC-Bild hoch (max. 20MB). Große Bilder werden automatisch verkleinert.</value>
+    <value>Lade ein JPEG-, PNG-, WebP- oder HEIC-Bild hoch (max. 20MB). Große Bilder werden automatisch verkleinert.</value>
   </data>
   <data name="Users_ProfileEdit_RemovePicture" xml:space="preserve">
     <value>Benutzerdefiniertes Bild entfernen</value>
   </data>
   <data name="Users_ProfileEdit_EmergencyContactHelp" xml:space="preserve">
-    <value>Geben Sie eine Kontaktperson für Notfälle bei Veranstaltungen an.</value>
+    <value>Gib eine Kontaktperson für Notfälle bei Veranstaltungen an.</value>
   </data>
   <data name="Users_ProfileEdit_SectionGeneral" xml:space="preserve">
     <value>Allgemeine Informationen</value>
@@ -615,7 +615,7 @@
     <value>Sperre aufheben</value>
   </data>
   <data name="Users_AdminHuman_SuspendConfirm" xml:space="preserve">
-    <value>Sind Sie sicher, dass Sie diesen Human sperren möchten?</value>
+    <value>Bist du sicher, dass du diesen Human sperren möchtest?</value>
   </data>
   <data name="Users_AdminHuman_SuspendReasonPlaceholder" xml:space="preserve">
     <value>Grund der Sperrung (optional)</value>
@@ -650,7 +650,7 @@
   <data name="Enum_LanguageProficiency_Fluent" xml:space="preserve"><value>Fließend</value></data>
   <data name="Enum_LanguageProficiency_Native" xml:space="preserve"><value>Muttersprache</value></data>
   <data name="Users_Email_AccessSuspended_Subject" xml:space="preserve">
-    <value>Ihr Mitgliedschaftszugang wurde gesperrt</value>
+    <value>Dein Mitgliedschaftszugang wurde gesperrt</value>
   </data>
   <data name="Users_Email_AccessSuspended_Body" xml:space="preserve">
     <value>&lt;h2&gt;Zugang gesperrt&lt;/h2&gt;
@@ -666,7 +666,7 @@
     <comment>{0} = user name, {1} = reason, {2} = base URL, {3} = admin email</comment>
   </data>
   <data name="Users_Email_VerifyEmail_Subject" xml:space="preserve">
-    <value>Bestätigen Sie Ihre E-Mail-Adresse</value>
+    <value>Bestätige deine E-Mail-Adresse</value>
   </data>
   <data name="Users_Email_EmailVerification_Body" xml:space="preserve">
     <value>&lt;h2&gt;Bestätige diese E-Mail-Adresse&lt;/h2&gt;
@@ -702,7 +702,7 @@
     <comment>{0} = user name, {1} = formatted deletion date, {2} = base URL</comment>
   </data>
   <data name="Users_Email_AccountDeleted_Subject" xml:space="preserve">
-    <value>Ihr Konto wurde gelöscht</value>
+    <value>Dein Konto wurde gelöscht</value>
   </data>
   <data name="Users_Email_AccountDeleted_Body" xml:space="preserve">
     <value>&lt;h2&gt;Konto gelöscht&lt;/h2&gt;
