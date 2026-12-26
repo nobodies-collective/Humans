@@ -235,6 +235,10 @@ Anyone who holds `Tasks.Manage` for the task's team. Not Teams' sub-team manager
 What public-facing text calls the people here, in every language. Admin screens may say "users" for the users table.
 _Avoid_: members, volunteers (in member-facing copy)
 
+**Form of address**:
+Informal, emails and consent pages included: French says tu, German says du. Only legal text is formal (vous, Sie): the privacy policy and terms and conditions.
+_Avoid_: vous or Sie to one person anywhere else
+
 **Membership tier**:
 Volunteer, Colaborador or Asociado: a commitment, not a rank.
 _Avoid_: tier status, standing, level, upgrade
