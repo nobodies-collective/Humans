@@ -148,7 +148,7 @@
 
         <!-- Right column: detail -->
         <div class="col-md-7 col-lg-8" id="detail-panel">
-            <div class="d-flex align-items-center justify-content-center h-100 text-muted">
+            <div class="d-none d-md-flex align-items-center justify-content-center h-100 text-muted">
                 <p>@Localizer["Issue_SelectOne"]</p>
             </div>
         </div>
@@ -172,7 +172,7 @@
             const selected = document.querySelector(`[data-issue-id="${issueId}"]`);
             if (selected) selected.classList.add('table-active');
 
-            fetch(`/Issues/${issueId}?partial=true`, {
+            const loaded = fetch(`/Issues/${issueId}?partial=true`, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             })
             .then(r => r.ok
@@ -189,6 +189,14 @@
             .catch(err => console.error('Failed to load detail:', err));
 
             history.replaceState(null, '', `/Issues?selected=${issueId}`);
+            return loaded;
+        }
+
+        // On a phone the issue opens below the list, out of sight, so go to it.
+        function showIssue(issueId) {
+            loadIssueDetail(issueId).then(() => {
+                if (window.matchMedia('(max-width: 767.98px)').matches) document.getElementById('detail-panel').scrollIntoView();
+            });
         }
 
         document.querySelectorAll('[data-issue-id]').forEach(el => {
@@ -196,7 +204,7 @@
                 // Reporter and assignee links navigate; a modified click opens the title link as usual.
                 if (e.target.closest('a:not(.stretched-link)') || e.ctrlKey || e.metaKey || e.shiftKey) return;
                 e.preventDefault();
-                loadIssueDetail(el.dataset.issueId);
+                showIssue(el.dataset.issueId);
             });
         });
 
@@ -204,7 +212,7 @@
         {
             <text>
             document.addEventListener('DOMContentLoaded', function() {
-                loadIssueDetail('@Model.SelectedIssueId');
+                showIssue('@Model.SelectedIssueId');
             });
             </text>
         }

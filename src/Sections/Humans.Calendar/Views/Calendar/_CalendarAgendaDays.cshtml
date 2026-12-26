@@ -1,0 +1,49 @@
+@model (IReadOnlyList<CalendarOccurrence> Occurrences, DateTimeZone Zone, LocalDate From, LocalDate To)
+@* Days with events, in order, each with its events. A multi-day event appears on every day it spans. *@
+@{
+    var expanded = new List<(LocalDate Day, CalendarOccurrence Occ)>();
+    foreach (var o in Model.Occurrences)
+    {
+        var s = o.StartLocalDate(Model.Zone);
+        var e = o.EndLocalDate(Model.Zone);
+        var clipStart = s < Model.From ? Model.From : s;
+        var clipEnd = e > Model.To ? Model.To : e;
+        for (var d = clipStart; d <= clipEnd; d = d.PlusDays(1))
+        {
+            expanded.Add((d, o));
+        }
+    }
+
+    var grouped = expanded
+        .GroupBy(x => x.Day)
+        .OrderBy(g => g.Key)
+        .ToList();
+}
+
+@if (!grouped.Any())
+{
+    <empty-state>@Localizer["Calendar_NoEventsInRange"]</empty-state>
+}
+else
+{
+    @foreach (var dayGroup in grouped)
+    {
+        <h2 class="h5 mt-4" id="day-@dayGroup.Key.ToInvariantDate()">@dayGroup.Key.ToWeekdayDayMonth()</h2>
+        <ul class="list-unstyled">
+            @foreach (var (day, o) in dayGroup.OrderBy(x => x.Occ.OccurrenceStartUtc))
+            {
+                <li class="mb-2">
+                    @await Html.PartialAsync("_CalendarOccurrenceLabel", (o, day, Model.Zone, true, "badge bg-light text-dark me-2"))
+                    @if (!string.IsNullOrWhiteSpace(o.Location) || !string.IsNullOrWhiteSpace(o.LocationUrl))
+                    {
+                        <div class="small text-muted ms-5"><partial name="_CalendarLocation" model="(o.Location, o.LocationUrl)" /></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(o.Description))
+                    {
+                        <div class="small ms-5">@Html.SanitizedMarkdown(o.Description)</div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+}

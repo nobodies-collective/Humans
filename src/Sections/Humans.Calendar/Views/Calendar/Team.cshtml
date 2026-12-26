@@ -8,11 +8,13 @@
 
 <div class="container py-4">
     <page-header title="@($"{teamName} — {Model.Month.Year} {System.Globalization.CultureInfo.CurrentUICulture.DateTimeFormat.GetMonthName(Model.Month.Month)}")">
-        <div>
+        <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-sm btn-primary" asp-action="Create" asp-route-teamId="@Model.FilterTeamId">@Localizer["Calendar_NewEvent"]</a>
-            <a class="btn btn-sm btn-outline-secondary" asp-action="Team" asp-route-teamId="@Model.FilterTeamId" asp-route-year="@prev.Year" asp-route-month="@prev.Month">&larr; @Localizer["Calendar_Prev"]</a>
-            <a class="btn btn-sm btn-outline-secondary" asp-action="Team" asp-route-teamId="@Model.FilterTeamId">@Localizer["Calendar_Today"]</a>
-            <a class="btn btn-sm btn-outline-secondary" asp-action="Team" asp-route-teamId="@Model.FilterTeamId" asp-route-year="@next.Year" asp-route-month="@next.Month">@Localizer["Calendar_Next"] &rarr;</a>
+            <div class="btn-group">
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Team" asp-route-teamId="@Model.FilterTeamId" asp-route-year="@prev.Year" asp-route-month="@prev.Month">&larr; @Localizer["Calendar_Prev"]</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Team" asp-route-teamId="@Model.FilterTeamId">@Localizer["Calendar_Today"]</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Team" asp-route-teamId="@Model.FilterTeamId" asp-route-year="@next.Year" asp-route-month="@next.Month">@Localizer["Calendar_Next"] &rarr;</a>
+            </div>
         </div>
     </page-header>
 

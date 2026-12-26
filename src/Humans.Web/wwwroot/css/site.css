@@ -2863,21 +2863,23 @@ a.notification-row-line:hover .notification-title {
     visibility: hidden;
 }
 
-/* Mobile: keep the table scrollable horizontally rather than letting banners force
-   a reflow that squeezes columns below legibility. */
-@media (max-width: 576px) {
-    .calendar-grid {
-        font-size: 0.75rem;
-    }
-
+/* A phone's month: day numbers and a dot per busy day; the events are listed under the grid. */
+@media (max-width: 767.98px) {
     .calendar-day-cell {
-        height: 6rem;
-        padding: 0.125rem;
+        position: relative;
+        height: 2.75rem;
+        padding: 0.25rem;
+        text-align: center;
     }
 
-    .calendar-banner {
-        font-size: 0.7rem;
-        padding: 0.0625rem 0.25rem;
+    .calendar-day-dot::before {
+        content: "";
+        display: block;
+        width: 6px;
+        height: 6px;
+        margin-inline: auto;
+        border-radius: 50%;
+        background: var(--h-gold-dark);
     }
 }
 
