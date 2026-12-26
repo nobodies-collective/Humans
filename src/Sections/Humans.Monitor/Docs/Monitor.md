@@ -28,7 +28,6 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 - **Monitor-2.** A change made by Humans itself is never reported.
 - **Monitor-3.** Each check of the managed Drive folders starts where the last complete check ended, and a check that could not read every folder is not complete.
 - **Monitor-4.** Changes found by an incomplete check are still recorded.
-- **Monitor-5.** A check that could read no folder at all counts as failed, never as "nothing found".
 
 ## Actors & Roles
 
@@ -39,9 +38,8 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 
 ## Negative Access Rules
 
-- The Board **cannot** start a check.
 - Nobody but Board and Admin **can** read what a check found.
-- A member without an admin role **cannot** start a check.
+- Nobody but an Admin **can** start a check.
 
 ## Concepts
 
@@ -51,7 +49,6 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 ## Triggers
 
 - **Every hour**, and when an Admin asks, the managed Drive folders are checked for permission changes.
-- **Each change found** writes an audit entry, which can hold the email addresses of the people involved, also of people outside the association.
 
 ## Architecture
 

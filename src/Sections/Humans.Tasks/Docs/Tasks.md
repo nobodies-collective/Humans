@@ -91,9 +91,7 @@ Agents use the same rights through the `tasks`, `task_mine` and `task_manage` to
 - Someone confirmed on a task **cannot** cancel it, edit it, or change who is on it.
 - Someone who only asked to join **cannot** set the task's status.
 - A member **cannot** release somebody else's place or withdraw somebody else's request.
-- A manager **cannot** change the tasks of a parent or sibling team.
 - A manager **cannot** open the overview of all teams' tasks at `/Tasks/Admin`.
-- The Board **cannot** change any task.
 - A bulk load **cannot** put people on a task or set its status, or link to a task outside the load.
 
 ## Concepts
@@ -109,9 +107,8 @@ Agents use the same rights through the `tasks`, `task_mine` and `task_manage` to
 ## Triggers
 
 - **Taking or leaving a place, a request and its answer** each write an audit entry naming the person.
-- **Approving or declining a request to join a task** emails the person in their own language.
+- **Approving or declining a request to join a task** emails the person.
 - **Approving or declining a request to join a task** puts the manager's optional reason only in the email and the audit entry.
-- **A failed email about a request to join a task** never undoes the manager's answer.
 - **Deleting a task** emails nobody, not even the people who asked to join.
 - **A waiting request to join a task** shows on Home and in the live work list of everyone who manages the team until it is answered, even if the task is finished.
 - **A bulk load** writes the same audit entries as making the tasks by hand.

@@ -35,11 +35,10 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 - **Finance-1.** Only Finance Admin, Board and Admin can open a Finance page.
 - **Finance-43.** Only Finance Admin and Admin can change anything on a Finance page.
-- **Finance-2.** Only an Admin can reveal a member's saved IBAN on that member's admin page.
+- **Finance-2.** Only the Board and Admins can reveal a member's saved IBAN on that member's admin page.
 - **Finance-44.** Every reveal of a member's saved IBAN is written to the audit log under that member.
-- **Finance-3.** The creditor statement shows the full IBAN to Finance Admin and Admin, because they make the payments.
-- **Finance-41.** Besides the creditor statement, only an Admin's look at one member's IBAN (Finance-2) and the file for the bank show a full IBAN.
-- **Finance-42.** The Board sees every IBAN masked.
+- **Finance-3.** The creditor statement shows the full IBAN, because payments are made from it.
+- **Finance-41.** An IBAN is masked everywhere, except on the creditor statement, in the reveal of one member's IBAN (Finance-2), in the file for the bank and in an audit entry (Expenses-39).
 
 ### Budget actuals
 
@@ -58,6 +57,10 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Finance-9.** Finance never deletes a Holded expense account, or a budget category's link to one.
 - **Finance-10.** When an open Holded expense account already has the requested name, Finance links to that account instead of creating a new one.
 
+### Amounts
+
+- **Finance-70.** An amount of money that somebody enters with a fraction of a cent is refused, never rounded.
+
 ### Creditor accounts
 
 - **Finance-11.** Each creditor account and its Holded contact belong to at most one member, and a member's merged Humans accounts count as one member.
@@ -73,16 +76,14 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 ### SEPA payouts
 
 - **Finance-17.** A payout pays what the association owes a member, in full or in part.
-- **Finance-52.** A payout never marks an expense report as paid.
-- **Finance-18.** A creditor account can be paid only when it is linked to exactly one member.
 - **Finance-37.** A creditor account can be paid only while money is owed on it.
 - **Finance-38.** A creditor account can be paid only when its Holded contact has an IBAN.
 - **Finance-39.** A member is not paid while Holded shows duplicate documents for them.
 - **Finance-40.** A creditor account is not paid while an earlier transfer to it is still waiting to be booked or withdrawn, however old.
 - **Finance-19.** A payout file is refused as a whole if one transfer in it is invalid.
-- **Finance-53.** A transfer in a payout file is valid only if its creditor account is payable (Finance-18) and appears once in the file, and its IBAN is valid.
-- **Finance-54.** A transfer amount in a payout file is in whole cents, at least €0.01, and not above the amount owed or the batch cap.
-- **Finance-20.** A payout goes to the IBAN that the member's linked Holded contact has at the moment the file is made.
+- **Finance-53.** A transfer in a payout file is valid only if its creditor account can be paid (Finance-37 to Finance-40) and appears once in the file, and its IBAN is valid.
+- **Finance-54.** A transfer amount in a payout file is at least €0.01, and not above the amount owed or the batch cap.
+- **Finance-20.** A payout goes to the IBAN that the member's linked Holded contact has when the file is made, not to the one on an expense report.
 - **Finance-55.** No payout file is made if an IBAN cannot be read from Holded or duplicate documents cannot be ruled out.
 - **Finance-21.** Every file is kept exactly as sent, with who made it, when, and each transfer in it.
 - **Finance-22.** The association's name, IBAN, bank presenter id and the accounts that bookings are paid from are set in the configuration, never guessed.
@@ -110,7 +111,6 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 - **Finance-31.** A Holded document is deleted as a duplicate only when its description, amount and notes, as Holded has them at that moment, match an expense line that already has its own document.
 - **Finance-32.** The expense reconciliation only reports, and never changes anything or blocks a payout.
-- **Finance-64.** The expense reconciliation says that it is unavailable when it cannot read what it needs.
 
 ### Pleo
 
@@ -134,11 +134,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 ## Negative Access Rules
 
-- Members and coordinators **cannot** open any Finance page.
-- Board **cannot** change, pay or book anything.
-- Finance Admin and Board **cannot** use the IBAN reveal on a member's admin page.
 - The Finance tools that AI programs use through `/mcp` **cannot** change anything.
-- The Finance tools that AI programs use through `/mcp` **cannot** return a member's email, phone, address or tax code.
 
 ## Concepts
 
@@ -155,15 +151,13 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 - **Making a payout file** or **withdrawing one transfer** emails the members concerned.
 - **Booking a transfer** or **cancelling a whole payout file** emails nobody.
-- **A failed email** never undoes the payout file or the withdrawal that it was about.
 - **A member's first expense booking** creates and links their Holded contact.
-- **Every two hours** new bank lines are read and the transfers they name are booked.
+- **Several times a day** new bank lines are read, and the transfers they name are booked.
 - **Every night** members' changed names and IBANs are copied to their Holded contacts.
 - **Every night** the expense reconciliation is checked.
 - **Every night** the total difference between the cash accounts in Holded and their real balances is stored for that day.
 - **A Holded account that two members share** is left out of their exports until a finance admin settles it.
 - **A data export** says so when a shared Holded account was left out of it.
-- **Erasing a member** keeps their payouts and ledger lines, because the law requires accounting records to be kept.
 
 ## Architecture
 

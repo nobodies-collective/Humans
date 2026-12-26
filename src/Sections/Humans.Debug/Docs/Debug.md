@@ -30,7 +30,6 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 - **Debug-5.** Visitor statistics hold no user, address or other way to recognise a visitor.
 - **Debug-6.** The error list, which does hold addresses and signed-in users, is kept in memory only and never saved.
 - **Debug-7.** The community figures are counts; no names, addresses or lists of people reach the browser.
-- **Debug-8.** If a figure behind the community numbers cannot be read, the whole card says so.
 
 ## Actors & Roles
 
@@ -42,7 +41,7 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 
 ## Negative Access Rules
 
-- The Board **cannot** apply a backfill or reset statistics.
+None.
 
 ## Concepts
 
@@ -53,7 +52,7 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 
 ## Triggers
 
-- **Any other action on the Debug pages** writes no audit entry.
+- **Resetting the database or cache statistics** writes no audit entry.
 
 ## Architecture
 

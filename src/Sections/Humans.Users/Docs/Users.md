@@ -31,7 +31,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 ### Account access
 
-- **Users-2.** Everyone with their names filled in can edit their own profile, email addresses and medical conditions, also while suspended, rejected or waiting for deletion.
+- **Users-2.** Everyone can edit their own profile, email addresses and medical conditions.
 - **Users-3.** Only the member, a Users Admin or an Admin can change that member's email addresses by hand.
 - **Users-42.** Only an Admin can add or confirm an address by hand without the emailed link.
 - **Users-43.** Making an @nobodies.team account adds that address as confirmed (Google-19).
@@ -45,16 +45,13 @@ Users is the register of people. It knows who each human is, how they sign in, w
 - **Users-7.** An address that the sign-in provider (such as Google) has not verified is added as an ordinary pending address and goes through the normal emailed confirmation.
 - **Users-45.** An address that the sign-in provider has not verified never replaces or confirms an existing address.
 - **Users-8.** Using Google while already signed in links that Google login to the current account and never switches to another account.
-- **Users-46.** A Google login cannot be linked to an account when another account has that login or has confirmed its address.
+- **Users-46.** A login from a provider such as Google cannot be linked to an account when another account has that login or has confirmed its address.
 - **Users-9.** The text of a saved address changes only when the Google account linked to it signs in with a new address; every other route adds or removes addresses.
 
 ### Deleting and erasing
 
-- **Users-10.** An account waiting for deletion is erased once both the grace period and any ticket hold have passed.
-- **Users-47.** A member waiting for deletion is shown the later of two dates: the end of the grace period or the end of the ticket hold.
-- **Users-11.** A deletion request and the loss of all teams and roles happen together or not at all.
-- **Users-13.** An erased person's confirmed addresses never come back through a sign-up, a Google sign-in, an import, an added address or an admin, until an Admin takes the address off the erased list.
-- **Users-14.** Nobody can use the sign-in page to find out whether someone else's address was erased: the link is always sent, and only someone who controls the address is told.
+- **Users-13.** An erased person's confirmed addresses never come back through a sign-up, newsletter signup, provider sign-in, import, added address or admin, until an Admin takes the address off the erased list.
+- **Users-14.** Nobody can use the sign-in page to find out whether someone else's address was erased: only someone who controls the address is told.
 - **Users-15.** An account is only ever emptied, never deleted, so that old records still point at something, except when a sign-up fails part-way.
 
 ### Merging accounts
@@ -69,15 +66,15 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 ### What others can see
 
-- **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose ([levels](features/contact-fields.md#who-sees-what)).
+- **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose ([levels](features/contact-fields.md#who-sees-what)), with one exception (Users-38).
 - **Users-38.** The owner, the Board, Admins, Teams Admins and Consent Admins see all contact details on a profile except hidden addresses.
 - **Users-39.** The admin page shows every address, hidden ones included, to Users Admin, Board and Admin.
 - **Users-21.** A contact field cannot be saved without choosing an audience.
 - **Users-50.** An address with no valid audience stays hidden.
-- **Users-22.** Any active member can see another's burner name, photo, city and teams, also when the Consent Admin has not cleared that person yet.
-- **Users-35.** A profile names a hidden team only to those who may see that team (Teams-10).
-- **Users-36.** Members see only a suspended person's burner name and photo, on the profile card and in search.
-- **Users-37.** Only admin roles see admin notes, suspension reasons and consent status.
+- **Users-22.** Any active member can see another active member's burner name, photo, city and teams, except a hidden team (Teams-10).
+- **Users-57.** Active members see somebody the Consent Admin has not cleared yet in the same way as any other active member.
+- **Users-36.** Of a suspended person, other members see only the burner name and photo, on the profile card and in search.
+- **Users-37.** Of other people, only admin roles see the admin notes, suspension reasons and consent status.
 - **Users-23.** Only the member, the Board and Admins can read a member's medical conditions.
 - **Users-51.** Every time someone else reads a member's medical conditions, the member can see who did.
 - **Users-24.** Pictures of people are served by Humans itself, never loaded from another company.
@@ -86,10 +83,8 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 ### Finding people
 
-- **Users-27.** Every place that finds a person uses the same search and the same picker.
 - **Users-52.** People found by a search are listed best match first, and then by burner name.
 - **Users-28.** Only Users Admin, Board and Admin can search people by legal name, private contact details or unshared addresses.
-- **Users-53.** Gate staff can search tickets by legal name, and see the name on the ticket.
 - **Users-54.** Nobody can search people by emergency contacts, notes or medical conditions.
 - **Users-29.** A picker that accepts email finds a person by an unshared address only when the whole confirmed address is typed.
 - **Users-55.** A picker that finds a person by an unshared address shows nothing about them that the viewer could not already see.
@@ -122,16 +117,11 @@ The rules per page are in [`authorization.md`](authorization.md).
 ## Negative Access Rules
 
 - An ordinary member **cannot** see another member's legal name, emergency contact, notes to the Board or preferred language.
-- A Users Admin **cannot** read medical conditions.
-- The Board **cannot** suspend anyone.
-- The Board **cannot** change anyone's addresses.
 - Nobody **can** open a suspended member's profile page, or find them in the birthday calendar or on the map.
-- Someone whose account is not Active **cannot** look at other people, message them or use an admin page, whatever role they hold.
-- A member **cannot** see someone's address by sending them a message through Humans.
 - An admin **cannot** link a Google login for someone else; only the person can, from their own session.
 - An Admin **cannot** purge their own account.
 - Nobody **can** purge an account in Production.
-- Nobody **can** delete an account's primary address, its last confirmed address, or an address a ticket depends on.
+- Nobody **can** delete an account's primary address, its last confirmed address, or an address a ticket depends on, except by unlinking a Google login (Users/triggers-18).
 - Nobody **can** unlink a Google login when no other confirmed address would remain.
 
 ## Concepts
@@ -149,14 +139,10 @@ The rules per page are in [`authorization.md`](authorization.md).
 ## Triggers
 
 - **A suspension** is told to the person in the app, and also by email when it is for missing consents.
-- **Lifting a suspension** clears the notice about the suspension.
-- **Signing the missing consents** lifts a suspension for missing consents, but not a suspension that an admin gave.
-- **A deletion request** ends all the person's teams and roles at once.
-- **A deletion request** sends the person an email with the deletion date and a cancel link.
+- **Having nothing left to sign** lifts a suspension for missing consents, but not a suspension that an admin gave.
 - **A deletion request** is audited, together with who made it.
 - **Erasing an account** is audited without the person's name.
 - **Erasing an account** sends the person one last email.
-- **A ticket taken after a deletion request** moves the deletion date.
 - **A merge** is audited, finished or not.
 - **A merge** moves everything the old account has to the surviving account, unless a section says otherwise.
 - **A merge of two accounts that both have the same thing** keeps the one of the surviving account, unless a section says otherwise.

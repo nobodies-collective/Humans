@@ -21,8 +21,6 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 
 ### Production stays clean
 
-- **Development-1.** In Production nobody can sign in as somebody else.
-- **Development-15.** In Production nothing creates test people or demo data.
 - **Development-2.** Dev sign-in and demo seeding work only outside Production, and only with DevAuth enabled.
 - **Development-16.** If Humans cannot tell which environment it runs in, it acts as if it is in Production.
 
@@ -65,10 +63,7 @@ Seeding always needs the two conditions of Development-2.
 
 ## Negative Access Rules
 
-- Someone signed out **cannot** open the reference pages.
-- A deleted or merged account **cannot** open the reference pages, because it can open nothing but its own status page.
 - A member **cannot** see or use the seed page.
-- Nobody **can** become Admin through dev sign-in on QA, because QA holds real Google Workspace data.
 
 ## Concepts
 
@@ -80,7 +75,6 @@ Seeding always needs the two conditions of Development-2.
 ## Triggers
 
 - **Choosing a persona on the sign-in page** signs the tester in as that persona, which is made first if it does not exist.
-- **Pressing build or reset on the seed page** starts a background job.
 - **A build or reset of the demo** shows its report on the seed page.
 - **Pressing the contact scrub button** empties the contact details before the page returns.
 

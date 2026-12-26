@@ -24,11 +24,10 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ### Access and privacy
 
-- **Cantina-1.** Only Cantina Admin, Admin and Board can open the food roster.
-- **Cantina-15.** Only Cantina Admin and Admin can download the food roster.
+- **Cantina-1.** Only Cantina Admin, Admin and Board can open or download the food roster.
 - **Cantina-2.** Members see and change only their own food answers.
 - **Cantina-3.** The food roster opens with weekly numbers only, and that includes allergies and intolerances.
-- **Cantina-14.** A viewer has to press a button to see who has which allergy or intolerance, the daily counts, and answers typed under Other (Cantina-4).
+- **Cantina-14.** A viewer has to press a button to see who has which allergy or intolerance, how many people have each on one day, and answers typed under Other (Cantina-4).
 - **Cantina-4.** Asking to see the hidden food answers shows them only for the chosen week or day, and only once.
 - **Cantina-16.** Each time someone asks to see hidden food answers, the audit log records who looked, at which week or day, and at how many people.
 - **Cantina-5.** The audit entry for a roster download contains nobody’s food answers.
@@ -44,7 +43,6 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 ### Who is counted
 
 - **Cantina-10.** The food roster counts a person on the days they have confirmed shifts and on the day before their first confirmed shift of the event.
-- **Cantina-11.** Only confirmed signups count; pending, refused, cancelled, bailed and no-show signups do not.
 - **Cantina-12.** A week counts each human once, however many days they are there.
 - **Cantina-13.** Humans who declined or have not answered are still counted as people to feed, and shown as unanswered.
 
@@ -58,8 +56,6 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ## Negative Access Rules
 
-- Members and coordinators of the kitchen team **cannot** open the food roster unless they are Cantina Admin, Admin or Board.
-- Board **cannot** download the roster.
 - Nobody **can** change another member's food answers.
 
 ## Concepts

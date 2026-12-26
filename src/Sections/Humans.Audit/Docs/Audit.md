@@ -26,7 +26,7 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 - **Audit-3.** When an audit write fails, the failure log includes what the entry said.
 - **Audit-4.** An audit description can include personal details about the person it concerns.
 - **Audit-14.** An audit description names anyone else only by ID, with one exception (Audit-15).
-- **Audit-15.** An entry about a permission change found in Google Drive names the email addresses involved.
+- **Audit-15.** An entry about a permission change found in Google Drive names the email addresses involved, also of people outside the association.
 - **Audit-5.** An audit action is never renamed or removed, so that the old entries that use it can still be read.
 
 ### The two sides
@@ -59,9 +59,8 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 
 ## Negative Access Rules
 
-- Nobody, Admin included, **can** change an entry or delete a permanent one.
 - Members **cannot** open the log itself, only histories on pages they may see.
-- Nobody **can** delete a temporary entry by hand.
+- Nobody **can** change a temporary entry, or delete one by hand.
 
 ## Concepts
 

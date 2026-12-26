@@ -34,7 +34,6 @@ MailerLite connects Humans to the newsletter service of the same name. It brings
 - **MailerLite-7.** The import makes a new contact for an address that Humans does not know.
 - **MailerLite-19.** The import moves an address that an account holds unconfirmed to a new contact.
 - **MailerLite-20.** If the import cannot move an unconfirmed address to a new contact, the address stays where it was.
-- **MailerLite-8.** The import never brings back an address that was erased from Humans.
 - **MailerLite-9.** Running the import twice with nothing changed changes nothing the second time.
 - **MailerLite-10.** A Marketing opt-in that the import made for somebody outside the `Website` group goes back to "no choice made", not to an opt-out, unless they first agreed before 19 May 2026.
 
@@ -59,8 +58,8 @@ MailerLite connects Humans to the newsletter service of the same name. It brings
 
 ## Negative Access Rules
 
-- Anyone who is not an Admin **cannot** open the MailerLite pages.
-- Anyone who is not an Admin **cannot** start an import or a push.
+- Nobody but Board and Admin **can** open the MailerLite pages.
+- Nobody but an Admin **can** start an import or a push.
 - The import **cannot** start from a schedule.
 
 ## Concepts

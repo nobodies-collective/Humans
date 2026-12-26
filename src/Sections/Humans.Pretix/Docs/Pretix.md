@@ -23,17 +23,8 @@ pretix is an open-source ticketing system, self-hosted (`deploy/pretix/` for Coo
 
 ## Invariants
 
-- **Pretix-1.** pretix charges exactly the lines, tax and currency Humans asked for; when it cannot, the order is refused and nobody can pay it.
-- **Pretix-2.** Creating the same order twice gives the same pretix order, never a second one.
-- **Pretix-3.** An order whose payment arrives after it expired or was cancelled is reported to Humans as paid.
-- **Pretix-4.** Asking pretix for the same refund twice sends the money only once.
-- **Pretix-12.** A refund in pretix is never more than the payment has left.
-- **Pretix-5.** A refund without a clear answer stays pending until pretix says how it ended.
 - **Pretix-6.** A buyer is never asked to pay again for money that was refunded.
-- **Pretix-7.** An order that is paid, or whose payment is on its way, cannot be cancelled.
 - **Pretix-8.** Humans sends pretix the buyer's email and no names.
-- **Pretix-9.** Erasing a buyer clears their email, phone and any names on the pretix order; amounts stay.
-- **Pretix-10.** After the post-event hold, all personal data that pretix still keeps about the event is destroyed.
 - **Pretix-13.** After the post-event hold, the event's shop in pretix goes offline.
 - **Pretix-11.** Buyers get their mail from Humans, never from pretix.
 
@@ -48,9 +39,6 @@ pretix is an open-source ticketing system, self-hosted (`deploy/pretix/` for Coo
 
 ## Negative Access Rules
 
-- A caller without the secret in the webhook address **cannot** make Humans look at an order.
-- A webhook **cannot** change an order: Tickets asks pretix for the truth.
-- An Admin **cannot** read the token or the secret in Humans; they are only shown as set or missing.
 - pretix's token **cannot** reach any event except the ones Humans sells on, because it can refund as well as create orders.
 
 ## Concepts
@@ -63,7 +51,7 @@ pretix is an open-source ticketing system, self-hosted (`deploy/pretix/` for Coo
 
 ## Triggers
 
-- A message from pretix makes Tickets read that order again.
+None.
 
 ## Architecture
 

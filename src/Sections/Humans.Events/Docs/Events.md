@@ -39,7 +39,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 ### Review
 
-- **Events-7.** Only approved events appear in the guide, the search, the public API, the exports and the print guide.
+- **Events-7.** Only approved events appear in the guide, the search (also by id), the public API, the exports and the print guide.
 - **Events-8.** Only a pending event can be approved, rejected or sent back.
 - **Events-20.** An event cannot be rejected or sent back without a reason.
 - **Events-9.** Submitters can edit an event that is pending, rejected or sent back.
@@ -76,7 +76,6 @@ This section makes the event guide: the programme of workshops, performances, ta
 - Members **cannot** approve, reject, send back or correct another person's event.
 - Members **cannot** send in an event for a camp unless they are its Camp Lead or Workshop Lead.
 - Events Admins **cannot** send in or upload events for a camp unless they also lead it.
-- Board **cannot** decide on an event, change the guide or download the CSV.
 - Camps Admin **cannot** open the moderation queue.
 - Other websites **cannot** read or change a member's favourites or excluded categories.
 

@@ -32,8 +32,10 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-1.** A buyer pays for their own ticket the price of the current wave, or their cheapest class price if they have one, minus all their discounts, and never less than zero.
 - **Tickets-2.** Somebody with a wave pin grant pays the price of the wave on the day they got the grant, when that is cheaper than today's wave.
 - **Tickets-3.** A ticket for another adult always costs the public price.
-- **Tickets-4.** The payment platform charges exactly the lines Humans sends.
+- **Tickets-4.** The payment platform charges exactly the lines, tax and currency that Humans sends.
 - **Tickets-47.** Humans refuses to sell when the payment platform cannot charge exactly the lines Humans sends.
+- **Tickets-92.** A message from a payment platform counts only if its signature or secret address proves where it comes from.
+- **Tickets-93.** A message from a payment platform never changes an order by itself: Humans reads the order at the platform again.
 - **Tickets-5.** In early sales, only people with an early access grant can buy.
 - **Tickets-48.** In early sales, people can buy only for themselves and their children.
 - **Tickets-49.** Somebody with several early access discounts gets only the largest one.
@@ -55,14 +57,14 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-58.** Each ticket of a paid order is issued exactly once.
 - **Tickets-13.** An unpaid order holds its tickets for an hour.
 - **Tickets-59.** An order whose payment is on its way holds its tickets until the payment succeeds or fails.
-- **Tickets-60.** Nobody can cancel an order whose payment is on its way.
+- **Tickets-60.** Nobody can cancel an order that is paid or whose payment is on its way.
 
 ### Refunds and chargebacks
 
 - **Tickets-14.** Only the ticketing team refunds an order from its page, only a paid one, always with a reason.
 - **Tickets-15.** The refunds of an order never add up to more than its tickets cost, less what the buyer's bank has taken back.
 - **Tickets-61.** Donations are not refunded.
-- **Tickets-16.** Asking for the same refund twice never sends the money twice.
+- **Tickets-16.** Asking a payment platform for the same order or the same refund twice never makes a second order and never moves money twice.
 - **Tickets-62.** A refund whose outcome is unknown counts as sent until the outcome is known.
 - **Tickets-17.** A refund alone never voids a ticket.
 - **Tickets-63.** Voiding a ticket always asks how much to refund.
@@ -77,7 +79,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 ### Resale
 
 - **Tickets-20.** Only the holder can offer an adult ticket for resale.
-- **Tickets-69.** A ticket cannot be offered for resale once the gate has admitted that ticket, or a child or companion ticket that belongs to it.
+- **Tickets-69.** A ticket cannot be offered or sold in resale once the gate has admitted that ticket, or a child or companion ticket that belongs to it.
 - **Tickets-21.** The resale queue sells the oldest offer first, unless an invited buyer has already bought the ticket that they were invited to.
 - **Tickets-70.** A ticket in resale costs the current public price, less the buyer's discounts.
 - **Tickets-22.** When a ticket is resold, the buyer gets a new ticket in place of the old one, which stops working.
@@ -112,9 +114,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-32.** A person's tickets, QR codes included, are shown to them and to the people who administer members or tickets, never on their public profile.
 - **Tickets-33.** The person named on a ticket is its holder, even when somebody else bought the ticket.
 - **Tickets-34.** An old Ticket Tailor order or ticket is linked to a person only by an address that exactly one person has verified.
-- **Tickets-46.** A person cannot remove an address that links them to an old Ticket Tailor order.
-- **Tickets-35.** The account of a member who holds a ticket is erased only after the post-event hold ends.
-- **Tickets-36.** Erasing a member first removes their data at the payment platform, and stops if that fails.
+- **Tickets-36.** Erasing a member first removes their data at the payment platform.
 - **Tickets-85.** Erasing a member voids their tickets and withdraws their resale offers.
 - **Tickets-86.** Erasing a member also removes their children's names and emails from Tickets.
 - **Tickets-87.** Amounts, dates and participation stay when a member is erased.
@@ -131,7 +131,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-44.** While an event is on sale, one day is added to its attendance forecast every night.
 - **Tickets-90.** A past day in the attendance forecast never changes, even when a new forecast model is used.
 - **Tickets-45.** Anyone with the link to an attendance forecast sees the expected range, rounded to hundreds.
-- **Tickets-91.** Beside the attendance forecast, only people who may read ticket administration see the number of tickets sold.
+- **Tickets-91.** Only people who may read ticket administration see how many tickets are sold.
 
 ## Actors & Roles
 
@@ -147,13 +147,10 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 ## Negative Access Rules
 
 - Members **cannot** open the ticket administration pages.
-- Board **cannot** change settings, set the forecast by hand, refund, void, rename, issue, resend, import contacts, set the gate password, or download buyers and attendees.
 - Tickets Admin **cannot** use an override, cancel an event, download the donor list, or import participation.
 - A member **cannot** act on another holder's ticket.
 - A member **cannot** say for somebody else that this person is not attending.
-- Members and visitors **cannot** see how many tickets are sold.
 - A holder **cannot** withdraw an offer while a buyer's unpaid order holds it.
-- An Admin **cannot** refund a donation.
 - After an event is cancelled, an Admin **cannot** change its ticketing settings, reopen its resale or restore a ticket for it.
 - An Admin **cannot** see a payment platform's keys in Humans, only whether each is set or missing.
 - An Admin **cannot** change a payment platform's keys in Humans.
@@ -179,8 +176,6 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **A chargeback that opens or grows** emails the ticketing team, again every night while the order still has a working ticket.
 - **A job** checks every open order with its payment platform.
 - **Every evening**, the refunds for resold tickets go out.
-- **Every night**, personal data at the payment platforms that is past the post-event hold is erased.
-- **A gate admission** marks the holder as attended.
 - **A gate admission** shows "Onsite since" to the holder and to people who may read tickets.
 - **A data export** never tells one holder who paid, or one side of an old ticket transfer who the other side was.
 - **An account merge** where both accounts have participation for one event keeps attended over ticketed, and ticketed over not coming.

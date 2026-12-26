@@ -26,24 +26,23 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 ### Promises
 
 - **Preapprovals-1.** The amounts of a program's open, claimed and used grants together never go above the program's ceiling.
-- **Preapprovals-19.** Nobody can lower a program's ceiling below the total of its open, claimed and used grants.
 - **Preapprovals-2.** Issuing to many people at once gives every one of them a grant, or none.
 - **Preapprovals-3.** In a fixed program every grant is issued at the program's amount.
 - **Preapprovals-20.** In a per-grant program the manager sets the amount of each grant.
 - **Preapprovals-4.** A grant's amount changes only when a manager or finance admin changes it.
 - **Preapprovals-21.** Every change of a grant's amount is recorded with the old and the new amount.
-- **Preapprovals-5.** Amounts and ceilings are above zero with at most two decimals; anything else is refused, not rounded.
+- **Preapprovals-5.** Amounts and ceilings are above zero.
 - **Preapprovals-6.** Whether a program is fixed or per-grant cannot change once it has a grant.
 
 ### Life of a grant
 
 - **Preapprovals-7.** An application is either approved, which makes it an Open grant, or declined.
-- **Preapprovals-22.** The status of an Open grant can change only to Claimed or Revoked.
-- **Preapprovals-23.** The status of a Claimed grant can change only to Consumed, to Revoked, or back to Open when its expense report is withdrawn or drops the grant.
+- **Preapprovals-22.** An Open grant becomes Claimed when an expense report on it is submitted, or Revoked; its status changes in no other way.
+- **Preapprovals-23.** A Claimed grant becomes Consumed when its expense report is approved, Open again when the report is withdrawn or drops it, or Revoked; its status changes in no other way.
 - **Preapprovals-24.** A grant that is Consumed, Declined or Revoked never changes status again.
 - **Preapprovals-8.** A grant is held by one expense report at a time, and used up by one.
-- **Preapprovals-9.** A grant can be claimed up to and including the claim deadline, in the association's time zone.
-- **Preapprovals-18.** A report that was sent in before the claim deadline can be sent in again after it.
+- **Preapprovals-9.** A grant can be claimed only up to and including the claim deadline, in the association's time zone.
+- **Preapprovals-18.** A report that claimed its grant in time can be sent in again after the claim deadline.
 - **Preapprovals-10.** An unused grant stays Open after the claim deadline, so it still counts toward the amount promised.
 - **Preapprovals-11.** No grant is issued or approved in a closed program or after its deadline.
 - **Preapprovals-12.** Closing a program leaves the grants already given usable until the deadline.
@@ -59,7 +58,7 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 ### People and records
 
 - **Preapprovals-16.** A grant is issued only to a real, current account.
-- **Preapprovals-28.** Erasing a person keeps every decided grant, because accounting records must be kept by law.
+- **Preapprovals-28.** Erasing a person keeps every decided grant, as an accounting record.
 
 ## Actors & Roles
 
@@ -77,10 +76,6 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 - A member with no grant, no managed program and nothing to apply to **cannot** open `/Preapprovals`.
 - A program manager **cannot** create, edit or close a program, set its ceiling or name managers.
 - A manager of one program **cannot** see or act on another program's grants.
-- Board **cannot** change anything.
-- An expense report **cannot** claim a grant that another report holds.
-- An expense report **cannot** release or use a grant that it does not hold.
-- The reminder job **cannot** change a grant or a program.
 
 ## Concepts
 
@@ -95,10 +90,8 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 ## Triggers
 
 - **Issuing a grant or approving an application** sends the person a notification and an email.
-- **Submitting an expense report against a grant** removes the person's notification about that grant.
 - **Withdrawing an expense report** brings back the person's notification about the grant it claimed, if that grant can still be claimed.
 - **Applying for a pre-approval** sends every manager of the program a notification and an email.
-- **Deciding an application** removes the managers' notification about it.
 - **Editing a pending application** sends the managers an email but no new notification.
 - **Declining an application, revoking a grant or changing its amount** sends the person a notification and an email.
 - **Revoking a claimed grant** also asks the person to correct the expense report.

@@ -51,7 +51,6 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 ### Deciding entry
 
-- **Gate-4.** When the agent confirms, the server checks the ticket again using its own clock.
 - **Gate-5.** The gate admits only a valid ticket issued by Humans.
 - **Gate-6.** While no general entry time is set, nobody can be admitted, not even with the PIN.
 - **Gate-24.** While no general entry time is set, every otherwise valid ticket shows amber.
@@ -73,7 +72,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 ### Finding and undoing
 
-- **Gate-15.** Searching by name at the gate shows only the ticket's own name and type.
+- **Gate-15.** Gate staff can search tickets by legal name, and see only the ticket's own name and type.
 - **Gate-28.** Picking a ticket from a name search runs the normal scan of that ticket.
 - **Gate-16.** A verdict card never shows why a guest has early entry or who scanned the ticket before.
 - **Gate-17.** Undoing an entry at the door needs the PIN.
@@ -98,10 +97,6 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 ## Negative Access Rules
 
-- Members and coordinators **cannot** open any gate page.
-- Board **cannot** admit anyone or undo an entry.
-- Board **cannot** change when general entry opens.
-- The gate terminal account **cannot** open the arrivals report, or anything else in Humans.
 - Gate staff **cannot** find a guest by email.
 - Gate staff **cannot** see the name a search matched on, when it is not the name on the ticket.
 
@@ -116,10 +111,8 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 ## Triggers
 
-- **Admitting a guest** marks them as attended.
 - **Undoing an entry** puts the guest back to ticketed, unless another entry of theirs for the same event still stands.
-- **An admitted ticket** can no longer be offered or sold on resale.
-- **The kiosk clears itself** so names do not stay on screen: after 10 seconds for an admit, 30 for a stop or amber, and 60 for an open ID check or name search.
+- **The kiosk clears itself** after a short time, so that names do not stay on screen.
 - **A data export** leaves out the ticket codes and the other people on the member's gate scans.
 
 ## Architecture

@@ -29,7 +29,6 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 - **Agent-2.** While the Assistant is switched off, members do not see it.
 - **Agent-21.** While the Assistant is switched off, it answers no question.
 - **Agent-3.** Each member has an hourly and a daily question limit, and a daily limit on how much text the Assistant can process for them.
-- **Agent-22.** The Assistant sends a question to Anthropic only if the member is within their question limits and their daily text limit.
 - **Agent-4.** The Assistant can look up only the docs of approved sections, feature specs, the Community FAQ, and the asking member's own history and shifts.
 - **Agent-6.** When the Assistant gives no answer, Humans records whether the member hit a limit, got the distress message, or the request failed.
 - **Agent-7.** A member can continue and read only their own conversations with the Assistant.
@@ -59,11 +58,7 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 
 ## Negative Access Rules
 
-- Someone who is not signed in **cannot** see or use the Assistant.
-- The Board **cannot** change the Assistant's settings or reload the Community FAQ.
 - The Assistant **cannot** file an issue or change anything in Humans.
-- The Assistant **cannot** look up another member's history or shifts.
-- An Admin **cannot** bring back a deleted conversation; there is no archive.
 
 ## Concepts
 
@@ -78,8 +73,6 @@ The words of this section are in its [glossary](CONTEXT.md). The most used:
 ## Triggers
 
 - **A handoff from the Assistant** opens the issue form with the draft filled in.
-- **A handoff from the Assistant** saves nothing until the member files the issue.
-- **Changing the Assistant's settings** takes effect on the next question.
 
 ## Architecture
 

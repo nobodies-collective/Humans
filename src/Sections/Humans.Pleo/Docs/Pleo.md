@@ -37,8 +37,6 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 ### The copy
 
-- **Pleo-10.** When a Pleo sync fails, the previous data is kept.
-- **Pleo-15.** When a Pleo sync fails, the error is shown.
 - **Pleo-11.** Humans never changes anything in Pleo.
 - **Pleo-12.** Only the name and code of a Pleo cardholder are copied, never the email or phone number.
 - **Pleo-16.** A Pleo cardholder is not linked to any member.
@@ -55,7 +53,6 @@ Pleo is the company behind the association's payment cards. This section keeps a
 ## Negative Access Rules
 
 - Nobody but Finance Admin, Board and Admin **can** open a `/Pleo` page or a receipt.
-- Board **cannot** sync, or link, unlink or add a category.
 
 ## Concepts
 
@@ -69,8 +66,7 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 - **Every night** the wallet is copied from Pleo again.
 - **Every night** new categories are linked to the Holded account that Pleo has for them.
-- **A data export** says that it holds no card spending, and whom to ask.
-- **Erasing a member** leaves card spending as it is, because the law requires accounting records.
+- **A data export** says that Humans keeps card spending that is not in the file, and whom to ask about it.
 
 ## Architecture
 

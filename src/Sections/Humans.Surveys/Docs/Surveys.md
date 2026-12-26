@@ -122,7 +122,6 @@ An Asociado vote stays sealed for all of them until it closes (Surveys-13).
 - A maker or coordinator **cannot** see the results of a survey before it closes.
 - A maker or coordinator **cannot** open or send a survey.
 - Work group members **cannot** make, edit, submit or export the group's surveys.
-- Board **cannot** change, approve or export a survey it does not run.
 - A coordinator **cannot** take a survey out of its work group, or move it to a group they do not coordinate; a Surveys Admin or Admin can.
 - Results, exports and the machine API **cannot** show who gave a CompletionTracked or Anonymous answer, or any ballot in an Asociado vote.
 - A submitted answer **cannot** appear in the audit log, because its time and actor would name the respondent.
@@ -141,7 +140,7 @@ An Asociado vote stays sealed for all of them until it closes (Surveys-13).
 
 ## Triggers
 
-- **Sending a survey**, or approving a submitted one, emails each new person in their own language.
+- **Sending a survey**, or approving a submitted one, emails each new person.
 - **Sending a survey**, or approving a submitted one, tells the Admin how many emails could not be put in the sending queue.
 - **Every morning**, the survey reminders that are due are sent (Surveys-34).
 - **An open invitation** shows among a member's things to do on Home until they complete the survey or it can no longer be answered.

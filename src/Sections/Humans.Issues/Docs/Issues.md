@@ -34,7 +34,6 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 - **Issues-2.** An issue whose area no section claims, or that has no area, is handled by Admin only.
 - **Issues-3.** Give the same answer when an issue is private and when it does not exist.
 - **Issues-4.** A screenshot is shown only to people who may see its issue, never through a direct file address.
-- **Issues-5.** An API key or agent tool sees and does exactly what its owner may.
 
 ### Who changes an issue
 
@@ -74,9 +73,7 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ## Negative Access Rules
 
-- A handler **cannot** see issues of another queue, unless they reported them.
-- A reporter **cannot** change the status, area, assignee or GitHub link of their own report, or be assigned to it for being its reporter.
-- A handler of the old queue **cannot** follow an issue after moving it, unless they also handle the new queue.
+None.
 
 ## Concepts
 
@@ -89,17 +86,15 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ## Triggers
 
-- **A handler's comment** emails the reporter in the reporter's own language.
+- **A handler's comment** emails the reporter.
 - **A reporter's comment** sends no email.
 - **A reporter's comment** moves the issue up in the waiting work of its handlers.
 - **Assigning an issue to somebody else** alerts them.
-- **Reassigning, moving or closing an issue** takes away the alert about its assignment.
 - **Closing** an issue tells its reporter, unless they closed it themselves.
 - **An open issue without an assignee** is waiting work for everyone with a role that handles its queue.
 - **An open issue with an assignee** is waiting work only for that person.
 - **Filing an issue through the API** writes an audit entry, because the filer may not be the reporter.
 - **Filing an issue in the app, or commenting on one,** writes no audit entry.
-- **A failed email or alert** never undoes the comment or change.
 
 ## Architecture
 

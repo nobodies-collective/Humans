@@ -39,7 +39,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-8.** The version a person must sign is the newest one that has taken effect, so a future version counts only from its effective date.
 - **Consent-9.** A new required version makes signatures on earlier versions insufficient.
 - **Consent-10.** The deadline for a version is the day it takes effect plus the document's grace period.
-- **Consent-11.** Only people with a system role, such as Board or Tickets Admin, have a deadline for signing the Volunteers documents.
+- **Consent-11.** Only the Volunteers documents have a deadline for signing, and only for people with a system role, such as Board or Tickets Admin.
 - **Consent-32.** Reminder emails about signing go only to people who have a deadline (Consent-11).
 - **Consent-30.** Somebody who misses their deadline for signing (Consent-11) is suspended until they sign.
 - **Consent-31.** Somebody without a system role is never suspended for not signing.
@@ -53,7 +53,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ### Messages
 
-- **Consent-16.** A person gets one email per sync, listing only documents they still have to sign.
+- **Consent-16.** A nightly sync that finds new versions sends each member of a required document's team one email, listing only what they still have to sign.
 - **Consent-17.** A consent reminder lists only the Volunteers documents the person has not signed.
 - **Consent-38.** A consent reminder is not repeated within the cooldown, even if the person's accounts are merged in between.
 
@@ -63,10 +63,9 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-39.** Rejected people, test accounts and system accounts never appear in the review queue.
 - **Consent-19.** Clearing or flagging a signup, unlike rejecting it, leaves app access and team membership as they were.
 - **Consent-20.** Somebody who was rejected cannot be cleared afterwards.
-- **Consent-29.** A rejected person cannot be rejected again, except to finish a rejection that stopped halfway (Onboarding-18).
 - **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason.
 - **Consent-40.** A mark on a name never clears, flags, rejects or contacts anyone.
-- **Consent-26.** Only an Admin sees or changes the hold list.
+- **Consent-26.** Only the Board and Admins can see the hold list.
 - **Consent-41.** A reviewer learns that a name matches the hold list, never what the list says.
 - **Consent-42.** The audit log records a change to the hold list, but not the name that was added or removed.
 - **Consent-27.** Once a week, Claude Haiku marks for the reviewer which new or changed legal names of active people look made up.
@@ -96,14 +95,9 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ## Negative Access Rules
 
-- Nobody, Admin included, **can** change or delete a signature.
 - A member **cannot** see or sign another person's documents.
-- A member **cannot** manage documents.
-- A member **cannot** open the review queue.
-- A Consent Admin **cannot** manage documents.
-- A Consent Admin or the Board **cannot** open the hold list.
-- A Shifts Admin **cannot** open the review queue.
-- A Users Admin **cannot** open the review queue.
+- Nobody but Board and Admin **can** manage documents.
+- Nobody but Consent Admin, Board and Admin **can** open the review queue.
 
 ## Concepts
 
@@ -119,9 +113,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 - **Every night** the document sync publishes new versions.
 - **A new version found by the nightly sync** sends the members of a required document's team a notice.
-- **A nightly sync that finds new versions** sends each member of a required document's team one email in all, for what they still owe.
 - **Syncing one document by hand** sends the notice about a new version but no email.
-- **Signing a version** closes the person's notices about that version.
 - **Signing the last Volunteers document** sets the person's review to pending.
 - **Every night** people near or past their consent deadline get an email.
 - **A name that got no answer from Claude Haiku** is asked about again the next week.

@@ -41,9 +41,6 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 - **Roles-10.** A role's email address reaches all holders of the role and nobody else.
 - **Roles-15.** Only an Admin or a Roles Admin sets a role's email address.
 
-**Records and personal data**
-
-
 ## Actors & Roles
 
 | Actor | May |
@@ -56,10 +53,7 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 ## Negative Access Rules
 
-- A coordinator **cannot** change who holds a coordinator role, not even their own.
-- A coordinator **cannot** manage roles on a parent or neighbouring team.
 - A coordinator **cannot** open `/Roles/Admin`.
-- Somebody **cannot** manage a team's roles just by being a Teams Admin.
 - A Roles Admin **does not** hold any permission through being Roles Admin.
 - Nobody **can** see the roles of an inactive team on the board or a role page.
 
@@ -76,11 +70,6 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 - When someone is given a role on a team they are not in, Teams adds them to it.
 - When someone leaves a team or is removed, when the team is deactivated, or when their account is deleted, their roles there end.
 - **When a coordinator role changes hands**, the rights move at once.
-- **When a coordinator role changes hands**, the members of the Coordinators team are updated to match.
-- When a role with an email address changes hands, its Google Group is synced.
-- **Giving a role an email address that belongs to something other than a role in Humans** saves the address with a warning.
-- **When a role and something else in Humans use the same email address**, Google stops syncing the group with that address until only one of them uses it.
-- **When a role gets an email address that another role uses**, the address is refused.
 - When an address is cleared or the role is deleted, the Google Group stays as it was.
 
 ## Architecture

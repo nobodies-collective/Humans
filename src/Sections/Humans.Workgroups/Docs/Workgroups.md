@@ -84,13 +84,12 @@ Workgroups is the register of the association's working groups, which a Board re
 ### Budget, email group and files
 
 - **Workgroups-21.** Only the Board and Admins see or set a group's budget, and the group's own coordinators do not see it either.
-- **Workgroups-22.** A group's budget is a whole number of cents, zero or more.
+- **Workgroups-22.** A group's budget is zero or more.
 - **Workgroups-36.** The budget of a refused or withdrawn group cannot be changed.
 - **Workgroups-23.** If the group's Holded account cannot be made or found, neither the budget nor the registration is saved.
 - **Workgroups-24.** Removing a group's budget keeps its Holded account linked.
 - **Workgroups-37.** Linking a group to another Holded account changes nothing in the old account.
 - **Workgroups-25.** Only the Board and Admins give a group its email address.
-- **Workgroups-38.** Two groups cannot share one email address.
 - **Workgroups-26.** Members can edit their group's Drive folder while the group is Active.
 - **Workgroups-39.** Members can only read their group's Drive folder once the group has ended.
 - **Workgroups-40.** A group that is neither Active nor ended gives nobody access to its Drive folder.
@@ -111,13 +110,8 @@ Members may see their group's surveys. The survey rights are in [Surveys](../../
 
 ## Negative Access Rules
 
-- Somebody who is not signed in, or whose account is not active, **cannot** open any workgroup page.
 - Somebody outside the group **cannot** read its drafts, write in its history, or change its entry, meetings or documents.
-- Somebody outside a sensitive group **cannot** comment on its documents, Board and Admins included.
-- Somebody who asked to join **cannot** do the group's work, see a sensitive group, get into its files or be named coordinator.
-- A plain member **cannot** let people in or turn them down.
-- A coordinator **cannot** register, refer, refuse, withdraw, close or reactivate a group, answer a delivered document for the Board, or ask for a status update.
-- Members of an ended group **cannot** change anything in it, not even answer a comment.
+- A coordinator **cannot** answer a delivered document for the Board, or ask for a status update.
 - The Board and Admins **cannot** let people into a group that is not Active.
 
 ## Concepts

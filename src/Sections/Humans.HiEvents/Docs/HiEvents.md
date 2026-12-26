@@ -21,18 +21,9 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
 
 ## Invariants
 
-- **HiEvents-1.** Hi.Events charges exactly the lines and currency Humans asked for; otherwise the order is refused.
-- **HiEvents-2.** Creating the same order twice gives the same Hi.Events order, never a second one.
-- **HiEvents-3.** Asking Hi.Events for the same refund twice sends the money only once.
-- **HiEvents-10.** The answer to a repeated refund request is always the outcome of that same refund.
-- **HiEvents-4.** An order in Hi.Events whose payment arrives after it expired or was cancelled is reported to Humans as paid.
-- **HiEvents-11.** A payment that arrives after its Hi.Events order expired or was cancelled is kept, not sent back.
-- **HiEvents-5.** An order that is paid, or whose payment is on its way, cannot be cancelled.
 - **HiEvents-6.** Nothing sells on Hi.Events' public event page: Humans refuses to sell while a product there is visible.
 - **HiEvents-7.** Buyers and holders get their mail from Humans, never from Hi.Events.
 - **HiEvents-8.** Erasing one person removes the personal data of everybody on their Hi.Events order, because all of them carry the buyer's email there.
-- **HiEvents-12.** Amounts, states and dates of a Hi.Events order stay when somebody on the order is erased.
-- **HiEvents-9.** A list of Hi.Events orders that could not be read completely is an error, never a shorter list.
 
 ## Actors & Roles
 
@@ -45,9 +36,7 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
 
 ## Negative Access Rules
 
-- A webhook without a valid signature **cannot** make Humans look at an order.
-- A webhook **cannot** change an order: Tickets asks Hi.Events for the truth.
-- An Admin **cannot** read the key or the secret in Humans; they are only shown as set or missing.
+None.
 
 ## Concepts
 
@@ -57,7 +46,7 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
 
 ## Triggers
 
-- A message from Hi.Events makes Tickets read that order again.
+None.
 
 ## Architecture
 

@@ -36,7 +36,6 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Camps-6.** In Camps, only the camp's leads, Camps Admin and Admin see which members have Early Entry.
 - **Camps-7.** In the camp directory, only Camps Admin, Board and Admin see how many places of each camp role are filled.
 - **Camps-27.** The camp directory never names the people who hold a camp role.
-- **Camps-8.** A message to a camp carries the sender's email address only if the sender chose to share it.
 
 ### Registration and seasons
 
@@ -69,8 +68,8 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 ### Deleting a camp
 
-- **Camps-21.** A camp cannot be deleted while it has an order that cannot be deleted (Store-9) or an event whose history must be kept (Events-12).
-- **Camps-22.** Deleting a camp also deletes what other sections keep for it.
+- **Camps-21.** A camp cannot be deleted while it has an order that cannot be deleted (Store-9) or an entry in the event guide whose history must be kept (Events-12).
+- **Camps-22.** Deleting a camp also deletes what other sections keep for its seasons.
 - **Camps-23.** If any part of deleting a camp fails, nothing is deleted.
 
 ## Actors & Roles
@@ -94,8 +93,6 @@ Camps are the themed communities, also called barrios, that people build and liv
 - Someone who is not a lead of the camp, Camps Admin or Admin **cannot** act on another human's join request or membership in the camp.
 - Camp leads **cannot** approve, reject or reactivate a season, their own included.
 - Camp leads **cannot** change the role catalogue, a name-lock date or the number of Early Entry slots.
-- Board **cannot** change anything on the Barrios admin pages.
-- Board **cannot** download the camp export.
 - Camps Admin **cannot** delete a camp.
 - A human who is not an active member of a camp for the season **cannot** be given Early Entry by that camp.
 - Camp leads and admins **cannot** take Early Entry back from someone who has already entered the event.

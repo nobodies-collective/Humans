@@ -29,7 +29,7 @@ Settings keeps the values that belong to the whole app rather than to any one se
 - **Settings-4.** Early entry to an event starts during the event's build period, before the gate opens.
 - **Settings-5.** One timezone holds for every event and for every date the association works with.
 - **Settings-6.** Only an Admin changes an event, the timezone or the retention period.
-- **Settings-8.** Temporary audit entries, old camp placements, gate scans, the Google sync log and records of Holded calls are deleted once they are older than the retention period.
+- **Settings-8.** Temporary audit entries, old versions of camp placements, gate scans, the Google sync log and records of Holded calls are deleted once they are older than the retention period.
 
 ## Actors & Roles
 
@@ -43,8 +43,6 @@ Who may see or change another tab is decided by the section that owns it.
 ## Negative Access Rules
 
 - A member **cannot** see an event that is not active, unless a section opens it to them, such as camp registration.
-- A member **cannot** change an event.
-- An Admin **cannot** make a second event active through the event form.
 
 ## Concepts
 
@@ -57,7 +55,6 @@ Who may see or change another tab is decided by the section that owns it.
 
 ## Triggers
 
-- When an event or the timezone changes, Camps, Events and Rideshare are told at once.
 - When a change is refused, nothing is saved and the form says why.
 - **Starting "Create next event"** fills the form with the details of last year's event, moved one year on.
 - **Starting "Create next event"** creates nothing until the Admin saves the form.

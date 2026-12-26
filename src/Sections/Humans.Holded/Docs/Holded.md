@@ -18,13 +18,11 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 
 ### The copies
 
-- **Holded-1.** A copy is never silently short: if Holded cannot be read completely, the last good copy stays and the page shows the error and its age.
 - **Holded-2.** A line, document or contact that Holded no longer has disappears from our copy too.
 - **Holded-3.** After every ledger sync the total of each account that is not archived is compared with Holded's, and an account that still disagrees is shown as a mismatch.
 - **Holded-4.** A purchase document counts as approved only when Holded says it is not a draft.
 - **Holded-5.** On the Holded pages, a plus means the association's money went up and a minus means it went down.
 - **Holded-6.** Every call that Holded answers is counted.
-- **Holded-12.** Only the Holded section calls Holded.
 
 ### Changing things in Holded
 
@@ -32,10 +30,6 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 - **Holded-8.** A name or IBAN is changed only on a contact that carries the creditor account the caller expects.
 - **Holded-9.** A payment or journal entry Holded accepted is never reported as failed, even when its id cannot be read, so nobody sends it twice.
 - **Holded-10.** An issued invoice is never edited; it is corrected with a corrective invoice (*factura rectificativa*).
-
-### Personal data
-
-- **Holded-11.** An error shown or logged here never contains a full IBAN.
 
 ## Actors & Roles
 
@@ -47,7 +41,6 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 ## Negative Access Rules
 
 - Nobody but Finance Admin, Board and Admin **can** open a `/Holded` page.
-- Board **cannot** start a sync.
 - The `/Holded` pages and assistant tools **cannot** change anything in Holded's books.
 
 ## Concepts
@@ -62,9 +55,7 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 
 ## Triggers
 
-- **Every night** purchase documents, contacts and the last 45 days of the ledger are copied from Holded.
-- **A nightly part skipped because another sync was running** is shown on `/Holded`.
-- The bank feed is copied whenever Finance or the Store is about to act on it.
+- **Every night** purchase documents, contacts and the recent part of the ledger are copied from Holded.
 
 ## Architecture
 

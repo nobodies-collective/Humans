@@ -34,7 +34,6 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 ### Access and privacy
 
-- **Rideshare-1.** Only signed-in members with access to the app can see the ride board.
 - **Rideshare-19.** Every ride, ride request and reply is tied to a member.
 - **Rideshare-2.** Only the member who posted a ride or request can change or cancel it.
 - **Rideshare-20.** A cancelled ride or request cannot be changed.
@@ -81,10 +80,7 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 ## Negative Access Rules
 
-- Visitors who are not signed in **cannot** see anything in Rideshare.
 - Nobody **can** accept or decline on someone else's ride or request, Admin included.
-- Board **cannot** change the settings.
-- Members **cannot** see who travels in someone else's ride.
 
 ## Concepts
 
@@ -100,7 +96,7 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 - **Accepting or declining a seat request or an offered ride** notifies the member who asked or offered.
 - **Cancelling a ride or request** notifies everyone who was accepted or is still waiting, without a reason.
 - **Withdrawing an accepted seat** notifies the other side without a reason, whether the rider or the driver withdraws.
-- **Withdrawing an unanswered question** notifies nobody.
+- **Withdrawing an unanswered question or offer** notifies nobody.
 - **What members do with rides and requests** is not audited.
 - **Merging accounts** drops an interest that would now be in the person's own ride, and a duplicate open one.
 

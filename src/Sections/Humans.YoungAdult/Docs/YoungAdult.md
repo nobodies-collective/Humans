@@ -22,7 +22,6 @@ YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and 
 
 - **YoungAdult-1.** A member must be at least 18 on the day the gates open.
 - **YoungAdult-8.** A member must be under 26 on the day of the check, in the association's time zone.
-- **YoungAdult-2.** The birth date and the name on the ID are never stored, logged or passed on.
 - **YoungAdult-3.** A member qualifies only when the name on the ID matches their legal name in Humans.
 - **YoungAdult-6.** The age check is offered only while the young adult program is open for an event, and only to a member who does not have the young adult grant yet.
 - **YoungAdult-7.** A fault in this section never stops anybody from buying a ticket.
@@ -36,9 +35,7 @@ YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and 
 
 ## Negative Access Rules
 
-- A member **cannot** use somebody else's age check to get the young adult price.
-- Signed-out visitors and accounts that are not active yet **cannot** start a check.
-- An Admin **cannot** see a member's ID or birth date in Humans, because neither is here.
+None.
 
 ## Concepts
 

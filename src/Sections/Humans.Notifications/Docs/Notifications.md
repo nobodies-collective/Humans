@@ -55,10 +55,8 @@ How work and alerts are divided is in [Notification board](features/notification
 ## Negative Access Rules
 
 - An Admin **cannot** see or mark another person's alerts, and neither can anyone else.
-- A signed-out visitor **cannot** see any alert.
 - An expired or ended alert, or one that belongs to somebody else, **cannot** be marked or followed.
 - Opening a page **cannot** mark an alert as read; only a button or following the alert does.
-- An integration **cannot** see the internal key of a request to act.
 
 ## Concepts
 
@@ -73,7 +71,6 @@ How work and alerts are divided is in [Notification board](features/notification
 - **When something happens that concerns a person**, the section it belongs to sends them an alert.
 - **When the matter behind an alert is over**, the section that sent the alert ends it.
 - **Sending an alert** does not send the email about the same event, which goes out separately.
-- **Every day** a job deletes alerts older than 30 days, alerts that ended over 7 days ago and open alerts of kinds that are no longer sent.
 - **A data export** leaves out the text of old group alerts and of kinds of alert that are no longer sent.
 - **Merging accounts** keeps an alert read if it was read on either account.
 

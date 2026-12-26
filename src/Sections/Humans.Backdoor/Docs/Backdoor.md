@@ -73,14 +73,13 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 ### Other people's data
 
 - **Backdoor-21.** Through MCP a person is only a burner name, an id, their public profile text and the contact details they show to all active members.
-- **Backdoor-38.** MCP never gives private contact details, emails, birthdays, health or emergency contacts, not even to an Admin, except in the logs (Backdoor-29).
+- **Backdoor-38.** MCP never gives private contact details, emails, tax codes, birthdays, health or emergency contacts, not even to an Admin, except in the logs (Backdoor-29).
 - **Backdoor-39.** MCP never gives a legal name, not even to an Admin, except in the logs (Backdoor-29) and in the finance tools `holded_accounts`, `sepa_transfers` and `creditor_ledger`.
 - **Backdoor-22.** The key API holds back the same data about people as MCP (Backdoor-21, Backdoor-38, Backdoor-39), except what the work needs (Backdoor-40, Backdoor-41) and the logs (Backdoor-29).
 - **Backdoor-40.** The key API gives the reporter's email on an issue and the payee's name on an expense report.
 - **Backdoor-41.** The key API gives finance admins the names Holded holds, and on a creditor's ledger also the creditor's email, phone, address and tax code.
 - **Backdoor-29.** Board and Admin can read the server logs as written, personal data included, through the `logs` tool, the key API and `/Debug/Logs`.
 - **Backdoor-42.** Only passwords, secrets and calendar feed tokens are hidden in the server logs.
-- **Backdoor-23.** The key API shows only masked IBANs, never the full number in a field, a text or a filename.
 
 ### Personal data
 
@@ -112,13 +111,10 @@ What a Board or Admin key may read or change:
 
 - A member who only connects apps **cannot** be given a key, by Admin either.
 - Someone who may not connect an app **cannot** open `/Backdoor` or approve a connection.
-- The Board **cannot** make, rotate or revoke someone else's key.
-- Nobody, its owner included, **can** see a key again after it was made.
 - A tasks manager's key **cannot** reach anything but the bulk load of tasks.
 - Being signed in to Humans in a browser **cannot** open the API or the MCP endpoint.
 - A call with both a key and a sign-in **cannot** get in, so two people's rights never mix.
 - A missing, unknown, revoked and expired key **cannot** be told apart: all get the same refusal.
-- An agent **cannot** run a tool directly by its name, only through the four listed tools: `find_tools`, `describe_tool`, `read` and `write`.
 
 ## Concepts
 

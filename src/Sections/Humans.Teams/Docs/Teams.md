@@ -35,15 +35,15 @@ Teams is how the collective organises people around shared work. It holds who be
 - **Teams-5.** A person has at most one pending request per team.
 - **Teams-6.** Rejecting a request needs a reason.
 - **Teams-7.** Nobody can join an inactive team, ask to join it or be added to it.
-- **Teams-8.** Someone who leaves a team, or is removed from it, holds no role on it either.
 - **Teams-9.** Ended memberships are kept, unless an Admin erases a deactivated team's members.
 
 **Who sees what**
 
-- **Teams-10.** Besides its own people, only Admin, Board and Teams Admin see a hidden team, with three exceptions (Teams-25).
+- **Teams-10.** Besides its own people, only Admin, Board and Teams Admin see a hidden team, with four exceptions (Teams-25 and Teams-36).
 - **Teams-23.** Members of a hidden team see their membership only on their own profile.
 - **Teams-24.** Coordinators of a hidden team can open its management pages.
-- **Teams-25.** Three others see a part of a hidden team: a Tasks Admin its tasks (Tasks-1), a Roles Admin its roles (Roles-9) and an Early Entry Admin its early entry (EarlyEntry-1).
+- **Teams-25.** Three admin roles see a part of a hidden team: a Tasks Admin its tasks (Tasks-1), a Roles Admin its roles (Roles-9) and an Early Entry Admin its early entry (EarlyEntry-1).
+- **Teams-36.** Somebody who is on a task of a hidden team, or asked to join it, sees that task (Tasks-1).
 - **Teams-11.** An anonymous visitor sees only departments with a public page, the names of their sub-teams in the tree, and promoted sub-teams.
 - **Teams-28.** An anonymous visitor sees a team's coordinators only where the team shows them.
 - **Teams-29.** An anonymous visitor never sees members' email addresses.
@@ -63,8 +63,6 @@ Teams is how the collective organises people around shared work. It holds who be
 
 - **Teams-16.** Only a coordinator of an active team can send a message as that team, and no admin role gets around this limit.
 - **Teams-33.** A coordinator can send a message as a team only while the team's Google Group works, so that replies reach the team.
-- **Teams-17.** Nobody can send a message as a team to themselves or to someone who opted out of these messages.
-- **Teams-34.** Someone who sends a message as a team chooses each time whether their own address is shared.
 
 **Records and personal data**
 
@@ -91,11 +89,8 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 ## Negative Access Rules
 
 - Coordinators and Sub-team Managers **cannot** create or deactivate teams, or change a team's name, approval, parent, group address or marks.
-- A Sub-team Manager **cannot** manage the department, its other sub-teams or any Google resources.
-- Board **cannot** change anything in Teams.
 - A Teams Admin **cannot** use Deactivate or Erase members on a team.
 - A Teams Admin **cannot** open a team's roster with legal names.
-- A Teams Admin **cannot** manage a team's named roles through the Teams Admin role alone.
 - An Early Entry Admin **cannot** do anything else on a team.
 - A signed-in person without a profile **cannot** see more than an anonymous visitor, except that the team tree shows them every department that is not hidden.
 
@@ -122,14 +117,11 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 - **Choosing or removing a coordinator in Roles** updates the Coordinators team at the next hourly sync.
 - **Every hour** the members of all system teams are worked out again.
 - **Someone waiting for deletion** is in no system team.
-- **The Volunteers team** holds everyone whose name is filled in, who signed the required documents, is not suspended and was not rejected by the Consent Admin.
 - **The Coordinators team** holds everyone who has the coordinator role on an active department and signed the documents that coordinators must sign.
 - **The Barrio Leads team** holds everyone who leads an active camp.
 - **An Admin deactivating a team** ends every membership, and empties the team's roles and its Google Group.
 - **Deactivating a team that has active sub-teams** is refused.
 - When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles.
-- **Giving a team a group address that belongs to something other than a team in Humans** saves the address with a warning.
-- **Giving a team the group address of another team** is refused.
 
 ## Architecture
 

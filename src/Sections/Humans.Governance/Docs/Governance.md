@@ -19,12 +19,6 @@ Governance is where the association decides things about itself on the record: w
 
 ## Invariants
 
-### Scope
-
-- **Governance-1.** Governance covers Colaborador and Asociado applications, the Board's votes on them, and the association's assembly votes.
-- **Governance-50.** A feature does not belong to Governance just because the Board uses it.
-- **Governance-2.** Becoming a Volunteer never waits on a tier application.
-
 ### Who votes in an assembly vote
 
 - **Governance-3.** The voter list is frozen when voting opens.
@@ -69,10 +63,9 @@ Governance is where the association decides things about itself on the record: w
 - **Governance-43.** A person has one standing ballot in a vote.
 - **Governance-44.** The record that somebody voted is never deleted.
 - **Governance-17.** Once a vote opens, its wording, options, kind, number of seats, majority, audience and closing time cannot change.
-- **Governance-18.** A vote closes at its deadline, even if the hourly job has not run.
+- **Governance-18.** A vote closes at its deadline.
 - **Governance-64.** The recorded closing time of a vote is its deadline, or the moment an Admin closed it early.
 - **Governance-19.** Closed and Cancelled are final for an assembly vote, so redoing one takes a new vote.
-- **Governance-20.** The ballots of an assembly vote are counted only once, when the vote closes.
 - **Governance-65.** Everything published about a vote's result comes from the count stored when the vote closed, never from a recount.
 - **Governance-21.** A ballot the voter was told is recorded is always in the count.
 - **Governance-22.** Cancelling a vote needs a reason and produces no result.
@@ -136,8 +129,6 @@ The hourly job may close a vote whose time has passed and send the reminder. It 
 - Somebody who is neither on the Board nor an Admin **cannot** see another person's application.
 - Somebody who is not on the Board **cannot** vote on an application, not even an Admin.
 - A member with an application waiting for a decision **cannot** submit another, for any tier.
-- Nobody **can** see another person's ballot on any screen, before or after the vote closes, Board and Admins included.
-- Somebody who is not on the voter list **cannot** cast a ballot.
 - The Board **cannot** open, stop, cancel or peek at a vote.
 - The Board **cannot** announce an assembly.
 - The Board **cannot** approve or reject an application.
@@ -167,7 +158,6 @@ The hourly job may close a vote whose time has passed and send the reminder. It 
 - **Submitting** an application adds it to the to-do count of every Board member who has not voted on it.
 - **Approving or rejecting an application** emails and notifies the applicant.
 - **Approving an application** asks Google to add the person to the group and files of the body they join.
-- **A failed message about an application** changes nothing about the decision.
 - **In the last ninety days of a term**, the member gets one reminder, unless they have already applied again.
 - **When a term ends** without a renewal, the member leaves the body (the Asociados or the Colaboradores) at once.
 - **When a term ends** without a renewal, the person's access to the body's Google group and files ends at the next Google run.

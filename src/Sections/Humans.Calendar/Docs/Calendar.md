@@ -68,7 +68,6 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 ## Negative Access Rules
 
-- Someone who is not signed in **cannot** see the calendar.
 - The address of a personal feed **cannot** open anything except that feed.
 - An admin or any other member **cannot** see or replace another member's feed address.
 - A wrong feed address **cannot** be told apart from one that never existed: both give a plain 404, as do deleted and merged-away accounts.

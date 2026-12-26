@@ -43,8 +43,7 @@ Where it points them depends on what the association needs right now. The shifts
 
 - **Onboarding-1.** A new account becomes Active when the person supplies their burner name and legal first and last names.
 - **Onboarding-3.** Being in the Volunteers team never decides whether somebody reaches the app.
-- **Onboarding-4.** A signed-in person without the required names is sent to the name form, except for their data export and deletion (Gdpr-14).
-- **Onboarding-21.** Signing in is never refused because names are missing.
+- **Onboarding-4.** A signed-in person without the required names reaches only the name form, their data export and the deletion of their account, whatever roles they hold.
 - **Onboarding-5.** A person whose account is not Active is sent to the page for its state: onboarding, pending deletion or account status.
 - **Onboarding-6.** `/Welcome` is open to everyone.
 - **Onboarding-22.** `/Welcome` sends a signed-in active member to the shifts and any other signed-in person to the guided flow.
@@ -56,22 +55,18 @@ Where it points them depends on what the association needs right now. The shifts
 - **Onboarding-9.** Someone who has signed any document before skips the shifts step.
 - **Onboarding-10.** The name form is filled in only from the person's saved profile, never from their Google account.
 - **Onboarding-23.** Saving the name form changes nothing else in the profile.
-- **Onboarding-11.** Taking a shift in the guided flow follows the same rules as anywhere else in Shifts.
-- **Onboarding-12.** Someone suspended for missing consents who has nothing left to sign gets their access back.
 
 ### Joining the Volunteers team
 
-- **Onboarding-13.** A person joins the Volunteers team once their names are filled in and every document it requires is signed, unless they are suspended, rejected or waiting for deletion.
+- **Onboarding-13.** The Volunteers team holds everyone whose names are filled in and who signed every document it requires, unless they are suspended, rejected or waiting for deletion.
 - **Onboarding-14.** Neither the Consent Admin's review nor a Colaborador or Asociado application holds back joining the Volunteers team.
 
 ### Rejecting somebody
 
 - **Onboarding-15.** Only a Consent Admin, Users Admin, Board member or Admin can reject somebody.
 - **Onboarding-20.** Anyone can be rejected, however long they have been a member.
-- **Onboarding-16.** Rejecting a signup closes the account's access.
-- **Onboarding-24.** Rejecting a signup takes the person out of the Volunteers team at once.
+- **Onboarding-16.** Rejecting a signup takes the person out of the Volunteers team at once.
 - **Onboarding-17.** A person whose signup is rejected is told by email and by notice, in their own language.
-- **Onboarding-26.** A message about a rejection that fails to go out does not undo the rejection.
 - **Onboarding-18.** Repeating a rejection that stopped halfway finishes it with the original reason.
 - **Onboarding-27.** A finished rejection cannot be repeated.
 
@@ -87,8 +82,6 @@ Where it points them depends on what the association needs right now. The shifts
 
 ## Negative Access Rules
 
-- Someone without the required names **cannot** open anything but the name form and their data export and deletion, whatever roles they hold.
-- A suspended, rejected, deleted or merged account **cannot** use the guided flow to get back in or to take a shift.
 - A Consent Admin **cannot** vote on or decide a Colaborador or Asociado application.
 - Nobody **can** approve a volunteer by hand.
 

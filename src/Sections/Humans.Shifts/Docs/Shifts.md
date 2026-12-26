@@ -106,14 +106,11 @@ The shifts permission is `Shifts.Manage`. Coordinators hold it through their tea
 
 ## Negative Access Rules
 
-- Coordinators **cannot** touch rotas or signups of a parent, sibling or other team.
 - Coordinators **cannot** see the coordinator activity on the shift dashboard.
 - Coordinators **cannot** assign humans from the shift dashboard.
 - Coordinators **cannot** open volunteer tracking, the workload report or the post-event report.
-- Board **cannot** change anything, or download volunteer tracking.
 - Shifts Admin **cannot** copy an earlier event, because only Admin can.
 - Shifts Admin **cannot** change the shift settings, because only Admin can.
-- A human whose account is not active **cannot** sign themselves up.
 - Someone's signups, build days and no-shows on their profile **are not** shown to other members, only to Admin, Shifts Admin and people holding the shifts permission on some team.
 - Volunteer tracking downloads **never** contain legal names or emails.
 
@@ -134,7 +131,6 @@ The shifts permission is `Shifts.Manage`. Coordinators hold it through their tea
 - **Assigning a human to a shift** notifies that human.
 - **Approving, refusing or assigning for shifts that have already ended** notifies nobody.
 - **A coming shift falling below its minimum** alerts the team's coordinators once.
-- **Filling a shift, deleting it or lowering the number of people it needs** removes the alert that it was below its minimum.
 - **Every Monday morning** the coordinators of each team with something to report get their team's week in numbers.
 - **Every Monday morning** Shifts Admins get one overview.
 - **Copying an earlier event** tells the coordinators that their rotas are ready to check.

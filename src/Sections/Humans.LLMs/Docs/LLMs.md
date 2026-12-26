@@ -43,7 +43,6 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 ## Negative Access Rules
 
-- The Board **cannot** change the default model.
 - Nobody but Board and Admin **can** see `/LLMs`.
 
 ## Concepts
@@ -55,7 +54,6 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 ## Triggers
 
-- **Running out of Anthropic credit** logs an error.
 - **Running out of Anthropic credit** turns the Anthropic health check red.
 
 ## Architecture

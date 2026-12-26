@@ -33,11 +33,11 @@
 - **Email-31.** Turning off email from other members does not stop mail that a coordinator sends to the people on a rota, because that is shift mail.
 - **Email-8.** Humans never sends the same message twice, unless somebody sends it again by hand.
 - **Email-32.** If Humans cannot tell whether a message left, the message waits until an Admin decides.
+- **Email-47.** An email to a member is written in the language that the member chose.
 
 ### Preferences and unsubscribe links
 
 - **Email-9.** Every change to a communication preference is audited, with the channel it came through.
-- **Email-35.** When a signed-in member changes a preference on a preferences page, the audit entry names them as the person who did it.
 - **Email-10.** The date a member first opted in to a category is never overwritten.
 - **Email-11.** An unsubscribe link works without signing in, for 90 days, and opens nothing but that person's communication preferences.
 - **Email-12.** If you open the communication preferences page from an unsubscribe link while signed in, the page changes your own preferences.
@@ -54,7 +54,6 @@
 - **Email-39.** The confirmation link of a newsletter signup works for 7 days.
 - **Email-28.** The newsletter signup form gives the same answer whether or not Humans knows the address.
 - **Email-40.** The newsletter signup form sends a new confirmation link each time.
-- **Email-41.** An erased address cannot be signed up for the newsletter.
 - **Email-29.** An address an account holds unconfirmed never signs that account up.
 - **Email-30.** For a confirmed newsletter signup, Humans keeps when and from where it was sent in and confirmed, until the account is erased.
 - **Email-42.** For a newsletter signup that is never confirmed, Humans keeps nothing except the email that it sent.
@@ -62,16 +61,15 @@
 ### Messages between members
 
 - **Email-15.** A member who sends another member a message through Humans cannot see the recipient's address.
-- **Email-43.** The recipient of a message from another member sees the sender's address only if the sender shares it.
-- **Email-16.** A member cannot send a message to themselves, to a deleted account, or to someone who turned off email from other members.
+- **Email-43.** A message to a member, to a camp or from a team shows the sender's own address only if the sender chose that for this message.
+- **Email-16.** A member cannot send a message, also not as a team, to themselves, to a deleted account, or to someone who turned off email from other members.
 - **Email-44.** Whether a member may write to another member is checked again when the message is sent.
 - **Email-17.** Every message between members is audited, naming both.
 
 ### Sending
 
 - **Email-18.** Pausing the sending of email holds all queued mail, urgent mail included, until an Admin resumes it.
-- **Email-19.** A failed email is tried up to ten times, waiting longer each time, and then stays on record until an Admin retries or discards it.
-- **Email-20.** Mail that was accepted by the mail server is never marked failed because of something that went wrong afterwards.
+- **Email-19.** A failed email is tried again several times, and then stays on record until an Admin retries or discards it.
 - **Email-21.** An overlong subject is shortened, and the full subject is put in the body.
 - **Email-22.** The email confirming that an account was erased is sent directly and leaves no record of the address, so it is never retried and ignores the pause.
 - **Email-23.** Text a person typed is cleaned before it is sent: no scripts or styles, and images only over `https://`.
@@ -97,8 +95,8 @@
 ## Negative Access Rules
 
 - A member **cannot** see or change another member's communication preferences or mail.
-- Users Admin and Board **cannot** change a member's communication preferences.
-- Users Admin and Board **cannot** open the outbox.
+- A Users Admin **cannot** change a member's communication preferences.
+- A Users Admin **cannot** open the outbox.
 - "Send to me" **cannot** go to any address but the signed-in human's own.
 - The guest preferences page **cannot** be opened without a session or a valid link: visitors are asked to sign in.
 - Pages that preview a message **cannot** put it in the outbox.
@@ -123,11 +121,10 @@ Each section writes its own emails; Email delivers them.
 
 ## Triggers
 
-- **Every minute**, waiting mail in the outbox is sent, ten messages at a time.
-- **Urgent mail** is sent at once, without waiting for the next minute.
+- **Urgent mail** is sent at once, while other mail waits for the next run of the job.
 - **Deleting old mail** does not touch the daily totals per template, which are kept forever.
-- **Changing a preference** takes effect on the next email.
 - **Merging accounts** keeps the later choice for each email category.
+- **A failed email or alert** never undoes what it was about.
 - **Merging accounts** never changes the date on which the surviving account first opted in to a category.
 
 ## Architecture

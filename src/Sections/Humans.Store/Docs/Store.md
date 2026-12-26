@@ -60,7 +60,6 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 - **Store-13.** An order's balance counts cleared payments and refunds already sent, but not pending incoming payments or failed transactions.
 - **Store-14.** A camp can pay online any amount up to its balance, but at most €999,999.99 per checkout, which is Stripe's limit.
 - **Store-42.** A camp cannot pay online while an earlier online payment is still settling.
-- **Store-15.** An order never has two Stripe checkouts that can both be paid.
 - **Store-16.** Each Stripe payment is recorded at most once.
 - **Store-43.** A Stripe payment is recorded in euros, for the amount and the order that Stripe reports.
 - **Store-17.** A Store admin can recover a paid Stripe payment that Humans missed.
@@ -73,7 +72,7 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 - **Store-48.** A write-off needs a reason.
 - **Store-20.** Payments on a camp order can be recorded both before and after its invoice is issued.
 - **Store-49.** A write-off can be recorded only before the invoice is issued, and only while the camp owes money.
-- **Store-21.** Prices, deposits, VAT rates and payments have at most two decimals; anything finer is refused, not rounded.
+- **Store-21.** A VAT rate with more than two decimals is refused, never rounded.
 
 ### Invoices
 
@@ -112,16 +111,12 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 ## Negative Access Rules
 
 - A camp lead **cannot** see or edit an order of a camp season they do not lead, even another season of the same camp.
-- A camp lead, department holder or TeamsAdmin **cannot** change a line after the product's order deadline.
 - A **Store.Manage** holding on a sub-team **cannot** be used to order.
 - Camp leads and department holders **cannot** delete an order.
 - TeamsAdmin **cannot** change a camp order.
-- Admins **cannot** pay, bill or invoice a department order.
-- Admins **cannot** invoice an order twice.
-- Camp leads, department holders, TeamsAdmin and Board **cannot** issue an invoice or record any payment by hand.
+- Camp leads, department holders and TeamsAdmin **cannot** issue an invoice or record any payment by hand.
 - StoreAdmin **cannot** record a bank transfer, refund or write-off, check Stripe for refunds, retry booking or resend an invoice.
 - StoreAdmin and FinanceAdmin **cannot** delete a payment; only Admin can.
-- Board **cannot** change anything.
 
 ## Concepts
 

@@ -33,20 +33,18 @@ Expenses gets members their money back. A member who paid for something, or who 
 - **Expenses-44.** The amount on the endorse or approve form replaces the report's old cap, except on a pre-approved report (Expenses-33).
 - **Expenses-45.** Leaving the amount on the endorse or approve form empty removes the cap, except on a pre-approved report (Expenses-33).
 - **Expenses-4.** Rejecting an expense report keeps its spending cap.
-- **Expenses-5.** Line amounts and caps are whole cents between €0.01 and €1,000,000; a fraction of a cent is refused, not rounded.
+- **Expenses-5.** Line amounts and caps are between €0.01 and €1,000,000.
 - **Expenses-6.** The member's Holded creditor account shows whether they have been paid, because Humans keeps no paid flag on the report.
 
 ### Payee and IBAN
 
 - **Expenses-7.** A report belongs to, and pays, the member it was filed for, whoever files, edits or submits it.
 - **Expenses-8.** Submitting copies the member's legal name and IBAN onto the report as a record.
-- **Expenses-42.** A reimbursement goes to the IBAN on the member's Holded contact, not to the one on the report (Finance-20).
 - **Expenses-9.** Changing the IBAN from a report's own page also updates that report's copy while it is Submitted or CoordinatorEndorsed; no other submitted report changes.
 - **Expenses-10.** The IBAN cannot be removed from the page of a report that is Submitted or CoordinatorEndorsed.
-- **Expenses-11.** Expenses masks an IBAN in every page, email, log, audit entry, error message and export, with one exception (Expenses-39).
 - **Expenses-38.** Expenses sends the full IBAN only to Holded.
 - **Expenses-39.** When somebody sets another member's IBAN, the audit entry keeps the full number, so that a mistake can be traced.
-- **Expenses-43.** Only an Admin can read a full IBAN in an audit entry.
+- **Expenses-43.** Only the Board and Admins can read a full IBAN in an audit entry.
 - **Expenses-46.** An account merge does not change the legal name and IBAN already copied onto submitted reports.
 
 ### Who sees and decides
@@ -96,15 +94,11 @@ Expenses gets members their money back. A member who paid for something, or who 
 
 ### Pre-approvals
 
-- **Expenses-33.** Submitting caps a pre-approved report at the pre-approval's current amount, or at a lower cap a reviewer set before.
-- **Expenses-40.** A reviewer cannot raise the cap of a pre-approved report above the pre-approval.
-- **Expenses-41.** On a pre-approved report, a blank cap means the pre-approval's amount.
+- **Expenses-33.** A pre-approved report is capped at its pre-approval's amount.
+- **Expenses-40.** A reviewer can lower the cap of a pre-approved report, for that report only, but never raise it.
 - **Expenses-34.** A report can claim only an open pre-approval of the member it was filed for, up to the claim deadline (Preapprovals-9).
 - **Expenses-35.** A pre-approved report is booked to the program's account, outside the budget.
 - **Expenses-61.** After a pre-approved report is submitted, its account and its pre-approval can change only once the report is rejected.
-- **Expenses-36.** Submitting a report claims its pre-approval.
-- **Expenses-62.** Approving a report uses up its pre-approval.
-- **Expenses-63.** Withdrawing a report, or removing the pre-approval from a draft, frees the pre-approval.
 - **Expenses-64.** A rejected report keeps its claim on the pre-approval.
 - **Expenses-37.** A report on a revoked pre-approval can be neither submitted nor approved.
 - **Expenses-65.** A report on a revoked pre-approval says that the pre-approval is revoked.
@@ -134,7 +128,7 @@ A budget coordinator reviews through the `Expenses.Manage` permission on the cat
 - A submitter **cannot** set the cap of a report.
 - A submitter **cannot** decline a line.
 - A finance admin **cannot** withdraw a member's report.
-- A member's data export **cannot** contain what they did on somebody else's report.
+- A member's data export **cannot** describe what they did on somebody else's report (Audit-16).
 
 ## Concepts
 
@@ -153,9 +147,6 @@ A budget coordinator reviews through the `Expenses.Manage` permission on the cat
 - **Creating or changing one's own draft** writes no audit entry, except for its files and IBAN.
 - **Approving a report** makes a job book it in Holded.
 - **Approving a report** emails the submitter the payable amount and the masked IBAN.
-- **A failed email** never undoes the approval of a report.
-- **Sending a member's booking to Holded** is followed by reading the member's creditor account back.
-- **Erasing a member** keeps their reports, names and IBANs included: Spanish law requires accounting records for six years (Código de Comercio art. 30).
 
 ## Architecture
 

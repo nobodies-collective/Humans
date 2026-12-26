@@ -39,7 +39,6 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 
 ## Negative Access Rules
 
-- The Board **cannot** run a job.
 - An agent tool **cannot** run a job, not even for an Admin.
 - Nobody but Board and Admin **can** see the scheduled jobs.
 
@@ -55,7 +54,7 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 
 - **A failed job run** shows red on `/Cron`.
 - **A job in which one part fails** still runs its other parts, and counts as failed.
-- **A failed job run** is logged with its error.
+- **A job that cannot copy everything from an outside service** leaves the last good copy in place, and the page shows the error and how old the copy is.
 
 ## Architecture
 

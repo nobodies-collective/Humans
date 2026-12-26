@@ -36,9 +36,8 @@ Budget is where the association plans its money for a year: what it expects to e
 
 ### Amounts
 
-- **Budget-8.** An amount with fractions of a cent, or a fee percentage with more than four decimals, is refused, never rounded.
+- **Budget-8.** A fee percentage with more than four decimals is refused, never rounded.
 - **Budget-9.** A VAT rate outside 0 to 21 percent is refused.
-- **Budget-10.** Amount, expenditure type, VAT rate, year status and projection figures are required where the form asks for them.
 - **Budget-11.** Cashflow-only lines never count toward income, expenses, planned or available totals.
 
 ### Ticketing
@@ -63,10 +62,8 @@ Department coordinators hold Edit budget through their role in Roles. A holding 
 
 - People who have neither Edit budget nor the Board, FinanceAdmin or Admin role **cannot** see more of the budget than its summary.
 - People with Edit budget **cannot** change a year, group or category, or any line in a restricted or ticketing group.
-- People with Edit budget **cannot** open a category in a restricted group or see its lines.
 - People with Edit budget **cannot** see the subtotal of a restricted group or the amounts of its categories, only the names.
 - People with Edit budget **cannot** see ticketing groups or open a ticketing category.
-- Board **cannot** change anything.
 
 ## Concepts
 
@@ -83,7 +80,6 @@ Department coordinators hold Edit budget through their role in Roles. A holding 
 - **Every change to the budget** shows in its history.
 - **Saving the projection settings** rebuilds the projected lines in the same save, so if the save fails neither changes.
 - **Every night**, the ticket sales sync updates the Active year's weekly lines and rebuilds the projection.
-- **A nightly ticket sales sync** appears in the budget history under the name of its job.
 - Issues filed about the budget go to FinanceAdmin and Admin.
 
 ## Architecture

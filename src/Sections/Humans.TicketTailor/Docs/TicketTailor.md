@@ -32,7 +32,6 @@ TicketTailor is the connection to Ticket Tailor, the outside ticket shop the ass
 
 - **TicketTailor-1.** Only production reaches the live Ticket Tailor account, whatever key is configured elsewhere.
 - **TicketTailor-2.** A discount code counts as created only when Ticket Tailor returns it.
-- **TicketTailor-4.** A missing or unreadable answer from Ticket Tailor is an error.
 - **TicketTailor-3.** Humans never automatically repeats a failed request for discount codes, because the first request may already have made them.
 
 ## Actors & Roles
@@ -41,8 +40,7 @@ No human uses this section directly: it has no pages. Tickets asks it for codes 
 
 ## Negative Access Rules
 
-- Sections other than Tickets **cannot** use the connection to Ticket Tailor; they ask Tickets.
-- A test, preview or development environment **cannot** reach the live shop.
+None.
 
 ## Concepts
 

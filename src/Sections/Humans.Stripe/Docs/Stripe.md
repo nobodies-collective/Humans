@@ -39,11 +39,8 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 
 ### The copy
 
-- **Stripe-10.** Humans' copy of a Stripe account is replaced completely or not at all.
-- **Stripe-17.** When updating the copy of one Stripe account fails, the copies of the other accounts are not affected.
-- **Stripe-11.** An incomplete answer from Stripe fails that account's update instead of being stored.
 - **Stripe-12.** Totals add up euros only; amounts in other currencies are shown and flagged, never summed.
-- **Stripe-13.** Card and address details are never stored.
+- **Stripe-13.** Humans never stores the card, bank or address details that a buyer gives to Stripe.
 
 ## Actors & Roles
 
@@ -55,11 +52,8 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 ## Negative Access Rules
 
 - Nobody but Finance Admin, Board and Admin **can** open a `/Stripe` page.
-- The Board **cannot** refresh Humans' copy of the Stripe accounts.
-- Finance and Board **cannot** export buyers' names and emails in bulk from the Stripe pages, only see the rows that match a search.
-- Finance and Board **cannot** issue a refund, payout or chargeback from the Stripe pages in Humans.
-- The Stripe section **cannot** decide what a payment means; the Store and Tickets decide that.
-- The Stripe section **cannot** change an order; only the Store and Tickets can.
+- A Finance Admin **cannot** export buyers' names and emails in bulk from the Stripe pages, only see the rows that match a search.
+- A Finance Admin **cannot** issue a refund, payout or chargeback from the Stripe pages in Humans.
 
 ## Concepts
 
@@ -74,13 +68,7 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 ## Triggers
 
 - **Every night**, Humans copies each Stripe account again.
-- **A Stripe account that fails to copy** keeps its old copy and shows the error.
-- **At start-up**, Humans tries the ticketing and Store keys for Stripe once, and logs a warning if one is missing or lacks a permission.
-- **A failed check of the Stripe keys** at start-up never stops the app.
-- **Starting a preview environment** registers its own Store webhook at Stripe.
-- **Starting a preview environment** removes the Store webhooks of closed pull requests.
 - **A data export** holds every payment whose buyer email is one of the member's verified addresses.
-- **Erasing a member** keeps their payments in Humans' copy of Stripe, because the law requires financial records to be kept.
 
 ## Architecture
 

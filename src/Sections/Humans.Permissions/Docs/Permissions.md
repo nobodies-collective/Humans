@@ -43,7 +43,6 @@ Nobody changes anything here. Team roles are changed in [Roles](../../Humans.Rol
 ## Negative Access Rules
 
 - A coordinator **cannot** open the overview.
-- `EarlyEntry.Manage` on one team **cannot** open the early-entry list of the whole event.
 
 ## Concepts
 

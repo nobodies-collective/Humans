@@ -40,8 +40,6 @@ Grants is the one record of who is entitled to what, for which event. A grant en
 ### Issuing
 
 - **Grants-10.** If one person in a batch no longer has an account, nobody in that batch gets a grant.
-- **Grants-11.** A failed email or notice never undoes a grant or a revocation.
-- **Grants-12.** The section that fills a program decides who qualifies and who may record the grant; the Grants section checks neither.
 
 ## Actors & Roles
 
@@ -64,8 +62,6 @@ On a program filled by another section, managers cannot issue but can still revo
 - A section **cannot** issue a grant in a program that is filled by hand or by another section.
 - A grant holder **cannot** open the Grants admin pages.
 - A grant holder **cannot** see anybody else's grants.
-- The Board **cannot** create or edit grant programs.
-- The Board **cannot** issue or revoke a grant, or send its notice again.
 - Finance Admin and Tickets Admin **cannot** manage grants through those roles.
 
 ## Concepts
