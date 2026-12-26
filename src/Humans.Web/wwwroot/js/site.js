@@ -617,9 +617,7 @@ document.addEventListener('click', function (e) {
 (function () {
     var cache = {};
     function initializePopover(e) {
-        // Document-level mouseenter bubbles up with e.target === document
-        // for cursor entries that don't land on an Element; guard so
-        // calling .closest() on a non-Element doesn't throw.
+        // The target can be the document itself, which has no closest().
         if (!e.target || typeof e.target.closest !== 'function') return;
         // Public-popover variant (#771) serves a reduced partial to anonymous
         // viewers on public team pages. The full popover is preferred when
@@ -645,7 +643,6 @@ document.addEventListener('click', function (e) {
             content: '<div class="text-center p-2"><div class="spinner-border spinner-border-sm"></div></div>',
             sanitize: false
         });
-        popover.show();
 
         if (cache[cacheKey]) {
             popover.setContent({ '.popover-body': cache[cacheKey] });
@@ -674,8 +671,10 @@ document.addEventListener('click', function (e) {
                 });
         }
     }
-    document.addEventListener('mouseenter', initializePopover, true);
-    document.addEventListener('focusin', initializePopover);
+    // Capture, so the popover exists before this same event reaches the name and Bootstrap opens it itself.
+    // Opened by our own show(), Bootstrap thinks the pointer is elsewhere and closes it.
+    document.addEventListener('mouseover', initializePopover, true);
+    document.addEventListener('focusin', initializePopover, true);
 })();
 
 // Admin sidebar (a horizontal strip of group rows on mobile) and group tabs.
