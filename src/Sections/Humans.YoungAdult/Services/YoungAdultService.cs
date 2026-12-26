@@ -28,9 +28,6 @@ internal sealed class YoungAdultService(
     public async Task<bool> OffersCheckAsync(Guid userId, CancellationToken ct = default) =>
         await OpenProgramAsync(ct) is { } program && !await HoldsAsync(userId, program, ct);
 
-    /// <summary>True when an open young-adult program for an event exists.</summary>
-    internal async Task<bool> IsOnOfferAsync(CancellationToken ct = default) => await OpenProgramAsync(ct) is not null;
-
     /// <summary>Where to send the person; null when the check is not on offer to them.</summary>
     public async Task<Uri?> StartAsync(Guid userId, Uri returnUrl, string language, CancellationToken ct = default)
     {
@@ -52,12 +49,6 @@ internal sealed class YoungAdultService(
             logger.LogWarning("Under-26 check {SessionId} for {UserId}: Didit knows no such session", sessionId, userId);
             return YoungAdultOutcome.CheckFailed;
         }
-        return await DecideAsync(userId, decision, ct);
-    }
-
-    /// <summary>Also the demo story's way in, with a made-up decision.</summary>
-    internal async Task<YoungAdultOutcome> DecideAsync(Guid userId, DiditDecision decision, CancellationToken ct = default)
-    {
         var outcome = await JudgeAsync(userId, decision, ct);
         if (outcome == YoungAdultOutcome.Qualified)
         {

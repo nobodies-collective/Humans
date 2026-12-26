@@ -41,12 +41,6 @@ internal sealed class AccountDeletionService(
     public async Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, CancellationToken ct = default)
     {
         var caller = await usersCaller.RequireSelfOrAdminAsync(userId, ct);
-        return await RequestDeletionAsync(userId, caller, ct);
-    }
-
-    // The non-production demo runner supplies its authenticated admin actor.
-    internal async Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, Guid caller, CancellationToken ct)
-    {
         Guid? actorId = caller == userId ? null : caller;
         var user = await userService.GetRawUserInfoAsync(userId, ct);
         if (user is null)

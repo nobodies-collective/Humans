@@ -10,8 +10,6 @@ using Humans.Expenses.Data;
 using Humans.Expenses.Jobs;
 using Humans.Expenses.Models;
 using Humans.Expenses.Services;
-using Humans.Expenses.Services.Demo;
-using Humans.Base.Demo;
 using Humans.Gdpr.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -49,7 +47,6 @@ public sealed class Section :
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<ExpenseReportService>());
 
-
         services.AddScoped<ExpensesEmails>();
         services.AddScoped<IEmailPreviewContributor, ExpensesEmailPreviews>();
 
@@ -79,7 +76,6 @@ public sealed class Section :
         });
 
         services.AddScoped<HoldedExpenseOutboxJob>();
-        services.AddDemoStory<ExpensesDemoStory>(configuration);
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -90,7 +86,6 @@ public sealed class Section :
             AdminLink<ExpensesController>("Review", nameof(ExpensesController.Review), "fa-solid fa-magnifying-glass-dollar", FinancePolicies.Manage),
         ]),
     ];
-
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

@@ -1,6 +1,5 @@
 using Humans.Notifications.Contracts;
 using Humans.Audit.Contracts;
-using Humans.Base.Demo;
 using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
@@ -15,7 +14,6 @@ using Humans.Tasks.Domain;
 using Humans.Tasks.Mcp;
 using Humans.Tasks.Models;
 using Humans.Tasks.Services;
-using Humans.Tasks.Services.Demo;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -82,8 +80,6 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
 
         services.AddSingleton<ITaskRepository, TaskRepository>();   // IDbContextFactory => Singleton-safe
 
-        services.AddDemoStory<TasksDemoStory>(configuration);
-
         services.AddScoped<IAuthorizationHandler, TasksManagerHandler>();
         services.AddScoped<TasksMcpKit>();
         services.AddMcpServer().WithTools<TasksTool>().WithTools<TaskMemberTool>().WithTools<TaskManagerTool>();
@@ -94,7 +90,6 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         services.AddScoped<TaskService>();
         services.AddScoped<INotificationMeterContributor>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<ITaskService>(sp => sp.GetRequiredService<TaskService>());
-        services.AddScoped<ITaskSeeding>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<ITaskRead>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<ITaskWrite>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<TaskService>());

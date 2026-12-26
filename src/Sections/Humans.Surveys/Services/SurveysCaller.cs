@@ -89,7 +89,7 @@ internal sealed class SurveysCaller(
         return result;
     }
 
-    internal async Task<bool> ManagesAsync(Guid userId, CancellationToken ct) =>
+    private async Task<bool> ManagesAsync(Guid userId, CancellationToken ct) =>
         await roles.IsUserAdminAsync(userId, ct) || await roles.HasActiveRoleAsync(userId, SurveysRoles.SurveysAdmin, ct);
 
     private async Task<bool> SeesAsync(Guid userId, CancellationToken ct) =>

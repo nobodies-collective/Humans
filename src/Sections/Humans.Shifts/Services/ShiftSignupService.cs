@@ -68,9 +68,6 @@ internal sealed class ShiftSignupService(
         return await EnrollAsync(userId, shiftId, Enrollment.Voluntell(actorUserId));
     }
 
-    Task<SignupResult> IShiftSignupSeeding.VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId) =>
-        EnrollAsync(userId, shiftId, Enrollment.Voluntell(enrollerUserId));
-
     public Task<SignupResult> SignUpRangeAsync(
         Guid userId,
         Guid rotaId,
@@ -361,13 +358,6 @@ internal sealed class ShiftSignupService(
         var signup = await repo.GetByIdForMutationAsync(signupId);
         if (signup is null) return SignupResult.Fail(localizer["Shifts_SignupNotFound"]);
         var reviewerUserId = await shiftsCaller.RequireApproverAsync(signup.Shift.Rota.TeamId);
-        return await RefuseGroupAsync([signup], reviewerUserId, reason);
-    }
-
-    async Task<SignupResult> IShiftSignupSeeding.RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason)
-    {
-        var signup = await repo.GetByIdForMutationAsync(signupId);
-        if (signup is null) return SignupResult.Fail(localizer["Shifts_SignupNotFound"]);
         return await RefuseGroupAsync([signup], reviewerUserId, reason);
     }
 

@@ -13,8 +13,6 @@ using Humans.Stripe.Controllers;
 using Humans.Base.Models.Tables;
 using Humans.Stripe.Models;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: its data arrives through the Stripe sync, never from demo stories.")]
-
 namespace Humans.Stripe;
 
 /// <summary>

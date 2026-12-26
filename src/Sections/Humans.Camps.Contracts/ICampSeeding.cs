@@ -3,7 +3,6 @@ namespace Humans.Camps.Contracts;
 /// <summary>The camp writes the dev seeders need; the full write surface stays internal.</summary>
 public interface ICampSeeding
 {
-    /// <summary>A supplied planned id reuses its existing registration on retry.</summary>
     Task<Guid> CreateCampForSeedAsync(
         Guid createdByUserId,
         string name,
@@ -13,8 +12,7 @@ public interface ICampSeeding
         int timesAtNowhere,
         CampSeasonData seasonData,
         Guid eventSettingsId,
-        CancellationToken cancellationToken = default,
-        Guid? plannedId = null);
+        CancellationToken cancellationToken = default);
 
     Task OptInToSeasonAsync(Guid campId, Guid eventSettingsId, CancellationToken cancellationToken = default);
 

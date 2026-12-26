@@ -15,8 +15,6 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Crosscut: filled by the actions other sections' stories take.")]
-
 namespace Humans.Audit;
 
 public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISectionAccessMatrix

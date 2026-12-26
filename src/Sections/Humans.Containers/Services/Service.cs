@@ -35,16 +35,9 @@ internal sealed class Service(
     private const int MaxImageFileNameLength = 256;
     private const int MaxPlacementNotesLength = 5000;
 
-    public Task<ContainerMutationResult<ContainerDto>> CreateAsync(ContainerData data, CancellationToken ct = default) =>
-        CreateAsync(data, null, null, ct);
-
-    // The non-production demo runner supplies its authenticated admin actor and planned row ID.
-    internal async Task<ContainerMutationResult<ContainerDto>> CreateAsync(
-        ContainerData data, Guid? actorId, Guid? plannedId, CancellationToken ct)
+    public async Task<ContainerMutationResult<ContainerDto>> CreateAsync(ContainerData data, CancellationToken ct = default)
     {
-        var actorUserId = actorId ?? await caller.RequireAsync(data.Inventory is null ? data.CampId : null, null, ContainerOperation.Manage, ct);
-        if (plannedId is { } savedId && await repo.GetByIdAsync(savedId, ct) is { } existing)
-            return new((await ToDtosAsync([existing], ct)).Single());
+        var actorUserId = await caller.RequireAsync(data.Inventory is null ? data.CampId : null, null, ContainerOperation.Manage, ct);
         if (ValidateName(data.Name) is { } nameError) return nameError.ToResult<ContainerDto>();
 
         var uploads = data.NewImages ?? [];
@@ -55,7 +48,7 @@ internal sealed class Service(
         if (ValidateImageCount(uploads.Count) is { } countError) return countError.ToResult<ContainerDto>();
 
         var now = clock.GetCurrentInstant();
-        var id = plannedId ?? Guid.NewGuid();
+        var id = Guid.NewGuid();
         var container = new Container
         {
             Id = id,
@@ -148,13 +141,11 @@ internal sealed class Service(
         }
     }
 
-    public Task DeleteAsync(Guid id, CancellationToken ct = default) => DeleteAsync(id, null, ct);
-
-    internal async Task DeleteAsync(Guid id, Guid? actorId, CancellationToken ct)
+    public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var container = await repo.GetByIdAsync(id, ct)
             ?? throw new InvalidOperationException("Container not found.");
-        var actorUserId = actorId ?? await caller.RequireAsync(container.CampId, null, ContainerOperation.Manage, ct);
+        var actorUserId = await caller.RequireAsync(container.CampId, null, ContainerOperation.Manage, ct);
         var candidates = (await repo.GetImagesAsync([id], ct)).Select(image => image.StoragePath)
             .Concat((await repo.GetPlacementsAsync(null, ct)).Where(p => p.ContainerId == id)
                 .Select(p => p.PlacementImageStoragePath).OfType<string>()).ToList();

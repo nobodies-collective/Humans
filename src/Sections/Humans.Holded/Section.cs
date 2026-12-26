@@ -15,8 +15,6 @@ using Humans.Audit.Contracts;
 using Humans.Base.Models.Tables;
 using Humans.Holded.Models;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: its data arrives through the Holded sync, never from demo stories.")]
-
 namespace Humans.Holded;
 
 /// <summary>No GDPR contributor: no table is user-scoped. The member-to-creditor binding is Finance's, and Finance

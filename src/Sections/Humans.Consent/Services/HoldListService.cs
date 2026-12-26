@@ -36,12 +36,10 @@ internal sealed class HoldListService(
     public async Task<NameScreen> GetScreenAsync(CancellationToken ct = default) =>
         new((await repo.GetAllAsync(ct)).Select(h => h.Name));
 
-    public async Task AddAsync(string name, string? note, CancellationToken ct = default) =>
-        await AddAsync(Guid.NewGuid(), name, note, await caller.RequireAdminAsync(ct), ct);
-
-    internal async Task AddAsync(Guid id, string name, string? note, Guid actorUserId, CancellationToken ct)
+    public async Task AddAsync(string name, string? note, CancellationToken ct = default)
     {
-        await caller.RequireAdminAsync(actorUserId, ct);
+        var actorUserId = await caller.RequireAdminAsync(ct);
+        var id = Guid.NewGuid();
         await repo.AddAsync(new HoldName
         {
             Id = id,
@@ -54,12 +52,9 @@ internal sealed class HoldListService(
         await auditLog.LogAsync(ConsentAuditActions.HoldNameAdded, SubjectType, id, "Name added to the hold list", actorUserId);
     }
 
-    public async Task<bool> RemoveAsync(Guid id, CancellationToken ct = default) =>
-        await RemoveAsync(id, await caller.RequireAdminAsync(ct), ct);
-
-    internal async Task<bool> RemoveAsync(Guid id, Guid actorUserId, CancellationToken ct)
+    public async Task<bool> RemoveAsync(Guid id, CancellationToken ct = default)
     {
-        await caller.RequireAdminAsync(actorUserId, ct);
+        var actorUserId = await caller.RequireAdminAsync(ct);
         if (!await repo.DeleteAsync(id, ct))
             return false;
         await auditLog.LogAsync(ConsentAuditActions.HoldNameRemoved, SubjectType, id, "Name removed from the hold list", actorUserId);

@@ -7,10 +7,9 @@ using Humans.Base.Interfaces;
 namespace Humans.Shifts.Services;
 
 /// <summary>
-/// The signup state machine. Members other sections call live on <see cref="IShiftSignups"/> and
-/// <see cref="IShiftSignupSeeding"/>, which this inherits.
+/// The signup state machine. Members other sections call live on <see cref="IShiftSignups"/>, which this inherits.
 /// </summary>
-internal interface IShiftSignupService : IShiftSignupSeeding, IApplicationService
+internal interface IShiftSignupService : IShiftSignups, IApplicationService
 {
     /// <summary>The caller approves the shift's team; assignment is recorded as theirs.</summary>
     Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId);

@@ -1,6 +1,4 @@
 using Humans.Camps.Mcp;
-using Humans.Camps.Services.Demo;
-using Humans.Base.Demo;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces.Caching;
@@ -72,7 +70,6 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddDemoStory<CampsDemoStory>(configuration);
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {
             [CampSeasonStatus.Pending] = "bg-warning text-dark",

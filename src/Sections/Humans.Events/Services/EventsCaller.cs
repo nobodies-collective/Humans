@@ -8,11 +8,9 @@ namespace Humans.Events.Services;
 internal sealed class EventsCaller(ICurrentUserContext caller, ISystemRoleService systemRoles)
 {
     /// <summary>The caller, when they hold Events Admin or Admin.</summary>
-    public Task<Guid> RequireManagerAsync(CancellationToken ct) =>
-        RequireManagerAsync(caller.RequireUserId(), ct);
-
-    internal async Task<Guid> RequireManagerAsync(Guid userId, CancellationToken ct)
+    public async Task<Guid> RequireManagerAsync(CancellationToken ct)
     {
+        var userId = caller.RequireUserId();
         if (!await systemRoles.IsUserAdminAsync(userId, ct)
             && !await systemRoles.HasActiveRoleAsync(userId, EventsRoles.EventsAdmin, ct))
             throw new AccessDeniedException("Only Events Admin or Admin does this.");

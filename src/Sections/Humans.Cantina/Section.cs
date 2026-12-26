@@ -17,8 +17,6 @@ using Microsoft.Extensions.Localization;
 using Humans.Audit.Contracts;
 using Humans.Cantina.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Cantina;
 
 public sealed class Section :

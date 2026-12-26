@@ -24,8 +24,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Agent.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Agent;
 
 /// <summary>The help assistant. It calls the model through the LLMs section's <c>ILLMsService</c>.</summary>
@@ -62,7 +60,6 @@ public sealed class Section :
         services.AddScoped<IAgentSettingsService>(sp => sp.GetRequiredService<AgentSettingsService>());
         services.AddScoped<IAgentUserContextProvider, AgentUserContextProvider>();
         services.AddScoped<IAgentAdminStatusService, AgentAdminStatusService>();
-
 
         // Stateless readers over the shared IMemoryCache; IGuideContentSource is a singleton, so capturing it is safe.
         services.AddSingleton<AgentSectionDocReader>();
