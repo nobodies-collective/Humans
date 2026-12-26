@@ -34,7 +34,6 @@ One entry in the guide.
 | Host | string? | max 40 |
 | PriorityRank | int? | 1–100, lower goes first; null = unranked |
 | Status | EventStatus | See below; max 30 |
-| AdminNotes | string? | max 1000; not used |
 | SubmittedAt | Instant | Set again when an approved event is resubmitted |
 | LastUpdatedAt | Instant | |
 

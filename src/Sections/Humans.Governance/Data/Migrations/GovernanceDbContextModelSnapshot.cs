@@ -184,11 +184,6 @@ namespace Humans.Governance.Data.Migrations
                     b.Property<LocalDate?>("AssemblyDate")
                         .HasColumnType("date");
 
-                    b.Property<string>("BallotDisclosure")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
                     b.Property<string>("CancelReason")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");

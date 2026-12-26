@@ -55,8 +55,6 @@ internal sealed class TicketTransferRequestConfiguration : IEntityTypeConfigurat
             .HasDefaultValue("[]")
             .HasColumnType("text");
 
-        builder.Property(x => x.AdminNotes).HasMaxLength(1000);
-
         builder.Property(x => x.RequestedAt).IsRequired();
 
         builder.HasIndex(x => new { x.SenderUserId, x.Status });
