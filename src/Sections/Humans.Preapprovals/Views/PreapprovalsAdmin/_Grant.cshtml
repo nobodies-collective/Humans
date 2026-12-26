@@ -31,96 +31,67 @@
     </text>))(null);
 }
 
-<div class="modal fade" id="grant-@g.Id" tabindex="-1" aria-labelledby="grant-title-@g.Id" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content overflow-hidden">
-            <div class="modal-header border-0 px-4 pt-4 pb-0 gap-3 align-items-start">
-                <div>
-                    <h2 class="modal-title h4 mb-2" id="grant-title-@g.Id">@(applied ? "Application" : g.Label ?? p.Name)</h2>
-                    <div class="d-inline-flex"><vc:human user-id="@g.BeneficiaryUserId" layout="AvatarName" size="28" /></div>
+<record-dialog id="grant-@g.Id" title="@(applied ? "Application" : g.Label ?? p.Name)">
+    <record-dialog-subtitle><vc:human user-id="@g.BeneficiaryUserId" layout="AvatarName" size="28" /></record-dialog-subtitle>
+    <record-dialog-badge><status-badge value="@g.Status" /></record-dialog-badge>
+    @if (!canAct)
+    {
+        <div class="h3">@g.MaxAmount.ToEuro()</div>
+        @if (g.ApplicationNote is { } note)
+        {
+            <p class="pre-line">@note</p>
+        }
+        @Facts()
+    }
+    @if (canSave)
+    {
+        <form method="post" asp-action="@(applied ? "Approve" : "Amount")" asp-route-programId="@p.Id" asp-route-grantId="@g.Id">
+            @if (g.ApplicationNote is { } note)
+            {
+                <p class="pre-line">@note</p>
+            }
+            @if (!applied || !fixedKind)
+            {
+                <div class="mb-3">
+                    <label for="grant-amount-@g.Id" class="form-label">Amount</label>
+                    <input type="hidden" name="__Invariant" value="amount" />
+                    <div class="input-group mw-240">
+                        <input type="number" id="grant-amount-@g.Id" name="amount" step="0.01" min="0.01" class="form-control" value="@((applied ? g.RequestedAmount : g.MaxAmount)?.ToString(CultureInfo.InvariantCulture))" required />
+                        <span class="input-group-text">€</span>
+                    </div>
                 </div>
-                <status-badge value="@g.Status" class="ms-auto mt-1" />
-                <button type="button" class="btn-close m-0 p-1" data-bs-dismiss="modal" aria-label="Close"></button>
+            }
+            @Facts()
+            <record-dialog-footer danger="@($"{end}…")">
+                <button type="submit" class="btn btn-primary">@(!applied ? "Save amount" : fixedKind ? $"Approve {g.MaxAmount.ToEuro()}" : "Approve")</button>
+            </record-dialog-footer>
+        </form>
+    }
+    @if (canAct)
+    {
+        <form method="post" asp-action="@end" asp-route-programId="@p.Id" asp-route-grantId="@g.Id">
+            @if (!canSave)
+            {
+                @if (g.ApplicationNote is { } note)
+                {
+                    <p class="pre-line">@note</p>
+                }
+                <p>The program is closed or past its claim deadline, so this can only be declined.</p>
+            }
+            <label for="grant-reason-@g.Id" class="form-label">Reason (optional)</label>
+            <textarea id="grant-reason-@g.Id" name="@(applied ? "note" : "reason")" class="form-control mb-3" rows="3" maxlength="2000"></textarea>
+            <div class="small text-muted">
+                <div>They get an email with your reason.</div>
+                @if (!applied)
+                {
+                    <div>The @g.MaxAmount.ToEuro() stays on record as not claimed.</div>
+                }
+                @if (g.Status == GrantStatus.Claimed)
+                {
+                    <div>Their expense report uses this pre-approval, so they are asked to correct it.</div>
+                }
             </div>
-
-            @if (!canAct)
-            {
-                <div class="modal-body px-4">
-                    <div class="h3">@g.MaxAmount.ToEuro()</div>
-                    @if (g.ApplicationNote is { } note)
-                    {
-                        <p class="pre-line">@note</p>
-                    }
-                    @Facts()
-                </div>
-            }
-            @if (canSave)
-            {
-                <form method="post" asp-action="@(applied ? "Approve" : "Amount")" asp-route-programId="@p.Id" asp-route-grantId="@g.Id" class="collapse show grant-@g.Id">
-                    <div class="modal-body px-4">
-                        @if (g.ApplicationNote is { } note)
-                        {
-                            <p class="pre-line">@note</p>
-                        }
-                        @if (!applied || !fixedKind)
-                        {
-                            <div class="mb-3">
-                                <label for="grant-amount-@g.Id" class="form-label">Amount</label>
-                                <input type="hidden" name="__Invariant" value="amount" />
-                                <div class="input-group mw-240">
-                                    <input type="number" id="grant-amount-@g.Id" name="amount" step="0.01" min="0.01" class="form-control" value="@((applied ? g.RequestedAmount : g.MaxAmount)?.ToString(CultureInfo.InvariantCulture))" required />
-                                    <span class="input-group-text">€</span>
-                                </div>
-                            </div>
-                        }
-                        @Facts()
-                    </div>
-                    <div class="modal-footer px-4">
-                        <button type="button" class="btn btn-link link-danger text-decoration-none px-0 ms-0 me-auto" data-bs-toggle="collapse" data-bs-target=".grant-@g.Id">@end…</button>
-                        <button type="button" class="btn btn-link link-secondary text-decoration-none" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">@(!applied ? "Save amount" : fixedKind ? $"Approve {g.MaxAmount.ToEuro()}" : "Approve")</button>
-                    </div>
-                </form>
-            }
-            @if (canAct)
-            {
-                <form method="post" asp-action="@end" asp-route-programId="@p.Id" asp-route-grantId="@g.Id" class="collapse @(canSave ? "" : "show") grant-@g.Id">
-                    <div class="modal-body px-4">
-                        @if (!canSave)
-                        {
-                            @if (g.ApplicationNote is { } note)
-                            {
-                                <p class="pre-line">@note</p>
-                            }
-                            <p>The program is closed or past its claim deadline, so this can only be declined.</p>
-                        }
-                        <label for="grant-reason-@g.Id" class="form-label">Reason (optional)</label>
-                        <textarea id="grant-reason-@g.Id" name="@(applied ? "note" : "reason")" class="form-control mb-3" rows="3" maxlength="2000"></textarea>
-                        <div class="small text-muted">
-                            <div>They get an email with your reason.</div>
-                            @if (!applied)
-                            {
-                                <div>The @g.MaxAmount.ToEuro() stays on record as not claimed.</div>
-                            }
-                            @if (g.Status == GrantStatus.Claimed)
-                            {
-                                <div>Their expense report uses this pre-approval, so they are asked to correct it.</div>
-                            }
-                        </div>
-                    </div>
-                    <div class="modal-footer px-4">
-                        @if (canSave)
-                        {
-                            <button type="button" class="btn btn-link link-secondary text-decoration-none" data-bs-toggle="collapse" data-bs-target=".grant-@g.Id" data-grant-back>Back</button>
-                        }
-                        else
-                        {
-                            <button type="button" class="btn btn-link link-secondary text-decoration-none" data-bs-dismiss="modal">Cancel</button>
-                        }
-                        <button type="submit" class="btn btn-danger">@end</button>
-                    </div>
-                </form>
-            }
-        </div>
-    </div>
-</div>
+            <record-dialog-footer><button type="submit" class="btn btn-danger">@end</button></record-dialog-footer>
+        </form>
+    }
+</record-dialog>

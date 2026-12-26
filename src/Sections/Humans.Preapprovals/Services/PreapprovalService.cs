@@ -493,7 +493,7 @@ internal sealed class PreapprovalService(
     }
 
     public async Task<PreapprovalMutationResult<IReadOnlyList<Guid>>> IssueManyAsync(
-        Guid programId, IReadOnlyList<Guid> beneficiaryUserIds, CancellationToken ct = default)
+        Guid programId, IReadOnlyList<Guid> beneficiaryUserIds, string? label, CancellationToken ct = default)
     {
         using var gate = await GrantLock.AcquireAsync(logger, ct);
         var program = await repository.GetProgramAsync(programId, ct);
@@ -501,6 +501,7 @@ internal sealed class PreapprovalService(
         var actorUserId = await caller.RequireManagerAsync(ManagerIds(program), ct);
         if (program.Kind != ProgramKind.FixedPerPerson)
             return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.IssueManyFixedOnly));
+        if ((label?.Length ?? 0) > LabelMax) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.TextTooLong));
         if (CanCommit(program) is { } closed) return new(Refusal: closed);
 
         var recipients = new List<Guid>();
@@ -518,9 +519,10 @@ internal sealed class PreapprovalService(
         if (CeilingCheck(program, each * ids.Count) is { } over) return new(Refusal: over);
 
         var now = clock.GetCurrentInstant();
-        var grants = ids.Select(id => NewGrant(program, id, each, null, GrantStatus.Open, now)).ToList();
+        var grants = ids.Select(id => NewGrant(program, id, each, Trimmed(label), GrantStatus.Open, now)).ToList();
+        var batch = grants.Count == 1 ? "" : $" (batch of {grants.Count})";
         await PersistIssuedGrantsAsync(program, grants, actorUserId,
-            grant => $"Issued {Euros(grant.MaxAmount)} under \"{program.Name}\" to {grant.BeneficiaryUserId} (batch of {grants.Count}); claim by {program.ClaimBy.ToInvariantDate()}.", ct);
+            grant => $"Issued {Euros(grant.MaxAmount)} under \"{program.Name}\"{LabelSuffix(grant)} to {grant.BeneficiaryUserId}{batch}; claim by {program.ClaimBy.ToInvariantDate()}.", ct);
         return new([.. grants.Select(g => g.Id)]);
     }
 
