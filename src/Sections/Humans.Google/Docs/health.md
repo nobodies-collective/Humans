@@ -117,12 +117,13 @@ The shapes imply:
   (`EmailProvisioningService.cs:96`), rejects any address already bound to another human
   or to a team's group (`EmailProvisioningService.cs:60`, `EmailProvisioningService.cs:75`),
   and audits the act (`EmailProvisioningService.cs:124`).
-- **Without credentials the section boots, stubbed**: registration swaps real clients for
-  stubs by configuration alone, in every environment (`Section.cs:82`); the missing
-  credentials surface through the health check, never as a refusal to start. The
+- **Without credentials the section boots**: outside Production registration swaps the real
+  clients for stubs; Production, or a host without an environment name, keeps the real
+  clients, whose calls fail naming the missing setting (`Section.cs`). The missing
+  credentials also surface through the health check, never as a refusal to start. The
   reconciliation job (`GoogleResourceReconciliationJob.cs:39`) and the scoped sync
   schedulers (`CronGoogleDriveAccessSyncScheduler.cs`,
-  `CronGoogleGroupSyncScheduler.cs`) skip rather than reconcile against stubs.
+  `CronGoogleGroupSyncScheduler.cs`) skip rather than reconcile against stubs or fail.
 - **A reconcile never stops mid-list**: one resource's failure is recorded against that
   resource and the walk continues (`GoogleDriveAccessSyncService.cs:220`), and one phase's
   failure in the nightly job does not stop the next phase
@@ -184,7 +185,7 @@ The shapes imply:
   writes Google's own `google_workspace_identities` (Users decomposition
   commit 15); the former cross-section write into Users is gone.
 - **Paired DI registrations per client type** (real vs stub) chosen by
-  `hasGoogleCredentials` in `Section.cs`; the stubs are the test doubles for the whole
+  `hasGoogleCredentials` and the environment in `Section.cs`; the stubs are the test doubles for the whole
   section and are deliberately not in the test project.
 - **`GoogleWorkspaceSyncService` is still the section's largest class**: the facade
   every outside caller sees (via `IGoogleSyncService` / `IGoogleSyncWrite`) plus group

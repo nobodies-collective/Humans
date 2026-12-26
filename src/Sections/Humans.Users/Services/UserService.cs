@@ -363,6 +363,7 @@ internal sealed class UserService(
             user.PreferredLanguage,
             user.HighContrast,
             ContactSource = user.ContactSource?.ToString(),
+            user.ExternalSourceId,
             State = user.State.ToString(),
             DeletionRequestedAt = user.DeletionRequestedAt.ToIso8601(),
             DeletionScheduledFor = user.DeletionScheduledFor.ToIso8601(),
@@ -801,19 +802,7 @@ internal sealed class UserService(
         using var _ = await ProfileStubLockFor(userId).AcquireAsync(logger, ct);
 
         var now = clock.GetCurrentInstant();
-        var profile = await repo.GetByUserIdAsync(userId, ct);
-
-        if (profile is null)
-        {
-            profile = new Profile
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                CreatedAt = now,
-                UpdatedAt = now,
-            };
-            await repo.AddAsync(profile, ct);
-        }
+        var profile = await LoadOrCreateProfileAsync(userId, now, ct);
 
         var previousPictureKey = ProfilePictureKeys.Resolve(
             profile.ProfilePictureContentType, profile.ProfilePictureStorageKey);
@@ -934,23 +923,28 @@ internal sealed class UserService(
         using var _ = await ProfileStubLockFor(userId).AcquireAsync(logger, ct);
 
         var now = clock.GetCurrentInstant();
-        var profile = await repo.GetByUserIdAsync(userId, ct);
-        if (profile is null)
-        {
-            profile = new Profile
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                CreatedAt = now,
-                UpdatedAt = now,
-            };
-            await repo.AddAsync(profile, ct);
-        }
+        var profile = await LoadOrCreateProfileAsync(userId, now, ct);
 
         profile.MedicalConditions = medicalConditions;
         profile.UpdatedAt = now;
 
         await repo.UpdateAsync(profile, ct);
+    }
+
+    private async Task<Profile> LoadOrCreateProfileAsync(Guid userId, Instant now, CancellationToken ct)
+    {
+        if (await repo.GetByUserIdAsync(userId, ct) is { } profile)
+            return profile;
+
+        var stub = new Profile
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        await repo.AddAsync(stub, ct);
+        return stub;
     }
 
     public async Task<UserProfileLanguagesSaveResult> SaveProfileLanguagesAsync(

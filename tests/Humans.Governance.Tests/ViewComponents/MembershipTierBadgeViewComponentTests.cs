@@ -33,7 +33,7 @@ public sealed class MembershipTierBadgeViewComponentTests
     [InlineData(MembershipTier.Volunteer, false)]
     [InlineData(MembershipTier.Colaborador, true)]
     [InlineData(MembershipTier.Asociado, true)]
-    public async Task RendersOnlyForANonVolunteerTier(MembershipTier tier, bool renders)
+    public async Task Invoke_ByTier_RendersForAllButVolunteers(MembershipTier tier, bool renders)
     {
         var userId = Guid.NewGuid();
         var governance = Substitute.For<IGovernanceService>();
@@ -48,7 +48,7 @@ public sealed class MembershipTierBadgeViewComponentTests
     }
 
     [HumansFact]
-    public async Task A_board_member_shows_Board_over_their_tier()
+    public async Task Invoke_BoardMember_ShowsBoardOverTier()
     {
         var governance = Substitute.For<IGovernanceService>();
         governance.GetMembershipTierAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(MembershipTier.Asociado);

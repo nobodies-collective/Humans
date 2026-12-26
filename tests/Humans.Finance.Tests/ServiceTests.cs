@@ -1301,8 +1301,7 @@ public class HoldedFinanceServiceTests
         result.ErrorMessage.Should().Contain("No Holded contact");
         await _repo.DidNotReceive().UpsertCreditorContactAsync(
             Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, default!, default, default!, Guid.Empty);
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -1525,8 +1524,7 @@ public class HoldedFinanceServiceTests
             userId);
 
         removed.Should().BeFalse();
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, default!, default, default!, Guid.Empty);
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -2241,8 +2239,7 @@ public class HoldedFinanceServiceTests
         line.OwedAfter.Should().Be(line.Owed - 12.34m);
         await _repo.DidNotReceive().AddSepaPayoutAsync(
             Arg.Any<SepaPayoutFile>(), Arg.Any<IReadOnlyList<SepaPayoutTransfer>>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -2545,6 +2542,34 @@ public class HoldedFinanceServiceTests
         stored.FileName.Should().Be(result.FileName);
         stored.Checksum.Should().Be(
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(result.Xml!))).ToLowerInvariant());
+    }
+
+    [HumansFact]
+    public async Task GenerateSepaPayout_FormSentTwice_PaysOnce()
+    {
+        ConfigureSepa();
+        SeedPayableCreditor(owed: 40m);
+        var rows = new List<SepaPayoutTransferRow>();
+        _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(_ => [.. rows]);
+        var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _repo.AddSepaPayoutAsync(Arg.Any<SepaPayoutFile>(), Arg.Any<IReadOnlyList<SepaPayoutTransfer>>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                await saving.Task.WaitAsync(TestContext.Current.CancellationToken);
+                rows.AddRange(call.Arg<IReadOnlyList<SepaPayoutTransfer>>().Select(t => new SepaPayoutTransferRow(
+                    t.Id, t.FileId, "payout.xml", FixedNow, Guid.NewGuid(), t.UserId, t.SupplierAccountNum, "c1", "Ana Ruiz",
+                    t.IbanMasked, t.Amount, null, null, null, null, null, null, null)));
+            });
+        Task<SepaPayoutResult> GenerateAsync() => MakeService().As(Caller, Admin)
+            .GenerateSepaPayoutAsync([new SepaPayoutSelection(40000004, 40m)], 50m);
+
+        var first = GenerateAsync();
+        var second = GenerateAsync();
+        saving.SetResult();
+
+        (await first).Succeeded.Should().BeTrue();
+        (await second).Succeeded.Should().BeFalse();
+        rows.Should().ContainSingle();
     }
 
     [HumansFact]

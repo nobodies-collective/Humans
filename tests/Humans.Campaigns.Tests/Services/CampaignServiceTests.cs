@@ -1199,6 +1199,25 @@ public sealed class CampaignServiceTests
     }
 
     [HumansFact]
+    public async Task ResendToGrantAsync_CompletedCampaign_SendsNothing()
+    {
+        var campaign = await SeedActiveCampaignWithCodesAsync(["RESEND-CODE"]);
+        var user = SeedUser();
+        var team = SeedTeam("Completed");
+        SeedTeamMember(team.Id, user.Id);
+        await _service.SendWaveAsync(campaign.Id, team.Id);
+        await _service.CompleteAsync(campaign.Id);
+        _emailService.ClearReceivedCalls();
+        _audit.ClearReceivedCalls();
+        var grant = await _campaignsDb.CampaignGrants.SingleAsync();
+
+        await _service.ResendToGrantAsync(grant.Id);
+
+        _emailService.ReceivedCalls().Should().BeEmpty();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task ResendToGrantAsync_UserUnavailable_KeepsGrant() =>
         await AssertResendFailsKeepingGrantAsync(user => _people.Remove(user.Id), "*unavailable*");
 
@@ -1503,6 +1522,33 @@ public sealed class CampaignServiceTests
         var remaining = await _campaignsDb.CampaignGrants.ToListAsync();
         remaining.Should().ContainSingle();
         remaining[0].UserId.Should().Be(kept.Id);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task SendWave_CodeOfDepartedMember_IsNotReused(bool merged)
+    {
+        var campaign = await SeedActiveCampaignWithCodesAsync(["SPENT-1", "SPENT-2"]);
+        var gone = SeedUser(displayName: "Gone");
+        var kept = SeedUser(displayName: "Kept");
+        var team = SeedTeam("First wave");
+        SeedTeamMember(team.Id, gone.Id);
+        SeedTeamMember(team.Id, kept.Id);
+        var late = SeedUser(displayName: "Late");
+        var lateTeam = SeedTeam("Second wave");
+        SeedTeamMember(lateTeam.Id, late.Id);
+        await SaveAllAsync();
+        await _service.SendWaveAsync(campaign.Id, team.Id);
+
+        if (merged)
+            await _service.ReassignAsync(gone.Id, kept.Id, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
+        else
+            await _service.EraseForUserAsync(gone.Id, CancellationToken.None);
+        ClearAllTrackers();
+
+        (await _service.SendWaveAsync(campaign.Id, lateTeam.Id)).ErrorKey.Should().Be("NotEnoughCodes");
+        (await _service.GetDetailPageAsync(campaign.Id))!.Stats.AvailableCodes.Should().Be(0);
     }
 
     [HumansFact]

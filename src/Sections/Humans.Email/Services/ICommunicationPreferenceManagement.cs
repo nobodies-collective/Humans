@@ -12,10 +12,11 @@ internal interface ICommunicationPreferenceManagement
     /// <summary>
     /// For an unsubscribe-link holder: the edge checked the token. Idempotent and audited as the service. Refuses
     /// unavailable accounts and categories locked by <see cref="ICommunicationPreferenceLock"/> without writing.
+    /// <paramref name="renew"/> records a repeated choice as made now, so an older one from elsewhere cannot win later.
     /// </summary>
     Task<PreferenceUpdateOutcome> UpdatePreferenceAsync(
         Guid userId, MessageCategory category, bool optedOut, bool inboxEnabled, string source,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default, bool renew = false);
 
     /// <summary>The signed-in caller's own preference, audited as them; otherwise as <see cref="UpdatePreferenceAsync"/>.</summary>
     Task<PreferenceUpdateOutcome> UpdateOwnPreferenceAsync(

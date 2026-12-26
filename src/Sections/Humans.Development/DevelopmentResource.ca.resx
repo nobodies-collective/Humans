@@ -388,6 +388,9 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obligatori si hi ha diverses instàncies en una pàgina</value>
   </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — etiqueta visible sobre el camp, que també llegeixen els lectors de pantalla</value>
+  </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — text indicatiu del camp (per defecte «Cerca per nom…»)</value>
   </data>

@@ -23,10 +23,11 @@
     <None Include="$(MSBuildThisFileDirectory)xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- Common test packages. Humans.Testing is the one non-test project here (a plain
-       library the group below must not turn into a test host); it declares its own
-       packages. -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Humans.Testing'">
+  <!-- Common test packages. Humans.Testing (a plain library) and Humans.DemoData (a command)
+       are not test projects, and the group below must not turn them into test hosts; they
+       declare their own packages. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Humans.Testing'
+                        AND '$(MSBuildProjectName)' != 'Humans.DemoData'">
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NSubstitute" />
@@ -56,6 +57,7 @@
        compilations collide with the stubs the tests declare (CS0433). It compiles the
        four attribute files directly in its own csproj instead. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Humans.Testing'
+                        AND '$(MSBuildProjectName)' != 'Humans.DemoData'
                         AND '$(MSBuildProjectName)' != 'Humans.Analyzers.Tests'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)Humans.Testing\Humans.Testing.csproj" />
     <Using Include="Humans.Testing" />

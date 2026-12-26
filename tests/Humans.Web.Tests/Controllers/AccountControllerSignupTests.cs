@@ -59,6 +59,18 @@ public sealed class AccountControllerSignupTests
     }
 
     [HumansFact]
+    public async Task CompleteSignup_InitialAsLastName_LeavesTokenUnspent()
+    {
+        var signInLinks = SignupLinks();
+        var controller = Controller(SignIn(), signInLinks, Substitute.For<IAccountProvisioningService>());
+
+        await controller.CompleteSignup(Token, "Burner", "First", "L.", Email, "/");
+
+        controller.ModelState["lastName"]!.Errors.Should().ContainSingle();
+        await signInLinks.DidNotReceive().ConsumeSignupTokenAsync(Arg.Any<string>(), Arg.Any<string?>());
+    }
+
+    [HumansFact]
     public async Task CompleteSignup_ProvisioningThrows_ReleasesReservation()
     {
         var signIn = SignIn();

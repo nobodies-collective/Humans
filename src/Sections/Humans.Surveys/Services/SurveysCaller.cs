@@ -52,16 +52,16 @@ internal sealed class SurveysCaller(
         return operation switch
         {
             SurveyOperation.Edit => await ManagesAsync(userId, ct)
-                || (status == SurveyStatus.Draft && await RunsAsync()),
-            SurveyOperation.Submit => status == SurveyStatus.Draft && await RunsAsync(),
+                || (status == SurveyStatus.Draft && await MayManageAsync()),
+            SurveyOperation.Submit => status == SurveyStatus.Draft && await MayManageAsync(),
             SurveyOperation.ViewResults => await SeesAsync(userId, ct) || (closed && await ViewsAsync()),
-            SurveyOperation.ExportResults => await ManagesAsync(userId, ct) || (closed && await RunsAsync()),
+            SurveyOperation.ExportResults => await ManagesAsync(userId, ct) || (closed && await MayManageAsync()),
             SurveyOperation.ViewSharedResults => closed && sharesResults,
             SurveyOperation.Preview => await SeesAsync(userId, ct) || await ViewsAsync(),
             _ => false,
         };
 
-        Task<bool> RunsAsync() => HoldsAsync(userId, SurveysPermissions.Manage, makerId, madeForId, ct);
+        Task<bool> MayManageAsync() => HoldsAsync(userId, SurveysPermissions.Manage, makerId, madeForId, ct);
         Task<bool> ViewsAsync() => HoldsAsync(userId, SurveysPermissions.View, makerId, madeForId, ct);
     }
 

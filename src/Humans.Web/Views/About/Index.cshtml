@@ -2,7 +2,7 @@
 @using Microsoft.AspNetCore.Html
 @using Humans.Base.Models.Tables
 @{
-    ViewData["Title"] = "About";
+    ViewData["Title"] = Localizer["About_Title"].Value;
 }
 @functions {
     private sealed record Package(string? Category, string Name, string Url, string Version, string License);
@@ -171,7 +171,7 @@
             new StatTileViewModel("analyzer rules", Model.AnalyzerRuleCount.ToString()),
             new StatTileViewModel("commits with an AI co-author", $"{Model.ClaudeCoauthoredCommitPercent}%"),
         };
-        var contributorsTable = Humans.Base.Models.Tables.TableModel.For(Model.Contributors)
+        var contributorsTable = TableModel.For(Model.Contributors)
             .Column("Contributor", c => c.Name, o => o.Phone(PhonePriority.Primary))
             .Column("Commits", c => c.Commits, o => o.Number().End().Phone(PhonePriority.Key))
             .Column("Lines added", c => c.LinesAdded, o => o.Number().End().Phone(PhonePriority.Key))
@@ -202,7 +202,7 @@
         @Localizer["About_AnthropicNote"]
     </p>
     @{
-        var packagesTable = Humans.Base.Models.Tables.TableModel.For(new Package[]
+        var packagesTable = TableModel.For(new Package[]
             {
                 new(Localizer["About_Cat_AILLM"].Value, "Anthropic", "https://www.nuget.org/packages/Anthropic", "13.22.0", "Apache-2.0"),
                 new(Localizer["About_Cat_AILLM"].Value, "ModelContextProtocol.AspNetCore", "https://www.nuget.org/packages/ModelContextProtocol.AspNetCore", "2.4.1", "Apache-2.0"),
@@ -266,7 +266,7 @@
 
     <h4 class="mt-4">@Localizer["About_FrontendHeading"]</h4>
     @{
-        var librariesTable = Humans.Base.Models.Tables.TableModel.For(new Package[]
+        var librariesTable = TableModel.For(new Package[]
             {
                 new(null, "Bootstrap", "https://getbootstrap.com/", "5.3.9", "MIT"),
                 new(null, "Font Awesome", "https://fontawesome.com/", "7.3.1", "Icons: CC BY 4.0 · Fonts: SIL OFL 1.1 · Code: MIT"),

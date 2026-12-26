@@ -18,6 +18,7 @@ Who may use them: [authorization](authorization.md).
 | `/Buy/Order/{id}` | An order you paid for or hold a ticket on |
 | `/Buy/Mine` | Your tickets with QR codes, and what you can do with them |
 | `/Buy/Resale/{token}` | The buy page for an invited buyer |
+| `/Forecast/{id}` | An event's attendance forecast. Open to anyone with the link |
 | `/Code/{token}` | The QR image the ticket email loads. Only a link Humans made works |
 
 | Action (POST) | Does |
@@ -61,6 +62,7 @@ Who may use them: [authorization](authorization.md).
 | `/Sales/Recon` | [Reconciliation](features/checkout.md#reconciliation) |
 | `/Sales/Lookup?q=` | Orders of every event by name, email, order, platform reference or ticket code |
 | `/Sales/{id}/Orders`, `/Refunds`, `/Resale`, `/Companions`, `/Report` | One event's orders, refunds, resale queue, companion requests and sales report |
+| `/Sales/{id}/Forecast` | The event's [attendance forecast](features/attendance-forecast.md), with the link to share |
 | `/Sales/{id}/Cancel` | What cancelling the event would do, then its progress |
 | `/Sales/Order/{id}` | One order with its timeline |
 | `/Sales/Order/{orderId}/Ticket/{ticketId}` | One ticket |
@@ -69,6 +71,7 @@ Who may use them: [authorization](authorization.md).
 |---------------|------|
 | `/Platforms/{key}/Check` | Tests the platform's connection; changes nothing |
 | `/Sales/Edit/{id?}` | Saves the settings |
+| `/Sales/{id}/Forecast`, `/Forecast/Remove` | Sets the forecast's range by hand, or goes back to the calculated one |
 | `/Sales/{id}/Resale/Open` | Opens or pauses resale |
 | `/Sales/{id}/Resale/{offerId}/Withdraw` | Takes an offer out of the queue for its holder |
 | `/Sales/{id}/Companions/{requestId}` | Approves or declines a companion request |

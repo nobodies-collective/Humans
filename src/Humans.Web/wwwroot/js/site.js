@@ -403,11 +403,7 @@ document.addEventListener('click', function (e) {
     try {
         var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         if (tz && document.querySelector('meta[name="tz-needed"]')) {
-            fetch('/api/timezone', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ timeZone: tz })
-            }).then(function (response) {
+            Humans.postJson('/api/timezone', { timeZone: tz }).then(function (response) {
                 if (!response.ok) console.warn('Browser timezone report refused:', response.status);
             }).catch(function () {
                 console.warn('Browser timezone report failed');

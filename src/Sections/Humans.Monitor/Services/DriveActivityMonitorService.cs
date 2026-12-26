@@ -75,7 +75,9 @@ internal sealed class DriveActivityMonitorService(
                     "Drive resource {GoogleId} not found when checking activity (may have been deleted)",
                     resource.GoogleId);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            // Without credentials every folder fails alike, so the first failure ends the check.
+            catch (Exception ex) when (driveActivityClient.IsConfigured
+                && (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested))
             {
                 hadFailures = true;
                 firstFailure ??= ex;

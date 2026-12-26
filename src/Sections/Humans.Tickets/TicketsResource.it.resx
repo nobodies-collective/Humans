@@ -640,4 +640,34 @@
   <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
     <value>Non visualizzato qui: tagliandi dei biglietti della persona indicata, con la sua data di Early Entry. Non mostra nulla se non possiede biglietti. Usa la scheda {0} sopra e appare nella pagina iniziale.</value>
   </data>
+  <data name="Tickets_Forecast_Title" xml:space="preserve">
+    <value>Previsione delle presenze</value>
+  </data>
+  <data name="Tickets_Forecast_Expected" xml:space="preserve">
+    <value>Persone previste</value>
+  </data>
+  <data name="Tickets_Forecast_AsOf" xml:space="preserve">
+    <value>Al {0}</value>
+  </data>
+  <data name="Tickets_Forecast_GatesOpen" xml:space="preserve">
+    <value>Apertura dei cancelli</value>
+  </data>
+  <data name="Tickets_Forecast_Sold" xml:space="preserve">
+    <value>Biglietti venduti</value>
+  </data>
+  <data name="Tickets_Forecast_Date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Tickets_Forecast_Explain" xml:space="preserve">
+    <value>La fascia ombreggiata indica quante persone prevediamo all’evento. All’inizio è ampia e si restringe man mano che si vendono biglietti e l’evento si avvicina, quindi pochi biglietti venduti all’inizio dicono poco sul numero finale.</value>
+  </data>
+  <data name="Tickets_Forecast_ByHand" xml:space="preserve">
+    <value>In alcuni giorni il team biglietteria ha fissato la fascia a mano.</value>
+  </data>
+  <data name="Tickets_Forecast_ByDay" xml:space="preserve">
+    <value>Numeri per giorno</value>
+  </data>
+  <data name="Tickets_Forecast_NoDays" xml:space="preserve">
+    <value>Il primo giorno viene aggiunto la notte dopo l’apertura delle vendite.</value>
+  </data>
 </root>

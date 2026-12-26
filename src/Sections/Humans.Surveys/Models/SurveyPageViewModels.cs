@@ -114,6 +114,7 @@ internal sealed class SurveyPostedAnswer
     public List<SurveyPostedRankedOption> RankedOptions { get; set; } = [];
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SurveyPostedGridRow
 {
     [ValidateNever]

@@ -385,8 +385,7 @@ public class HoldedDuplicateTests
         member.Failures.Should().ContainSingle().Which.Should().Contain("doc-b");
         await _write.DidNotReceive().DeletePurchaseDocumentByIdAsync("doc-paid", Arg.Any<CancellationToken>());
         await _write.DidNotReceive().DeleteContactAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceive().LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

@@ -108,7 +108,7 @@
         Func<ExpenseLineDto, IHtmlContent> amountCell = @<text>
             @if (item.Declined)
             {
-                <s class="text-muted">@item.Amount.ToEuro()</s>
+                <del class="text-muted">@item.Amount.ToEuro()</del>
             }
             else
             {

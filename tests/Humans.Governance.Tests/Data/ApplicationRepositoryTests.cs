@@ -386,6 +386,15 @@ public sealed class ApplicationRepositoryTests : IDisposable
             Note = "private vote note",
             VotedAt = clock.GetCurrentInstant(),
         });
+        await _dbContext.BoardVotes.AddAsync(new BoardVote
+        {
+            Id = Guid.NewGuid(),
+            ApplicationId = ownApplication.Id,
+            BoardMemberUserId = otherUserId,
+            Vote = VoteChoice.Yay,
+            Note = "about the erased applicant",
+            VotedAt = clock.GetCurrentInstant(),
+        });
         await _dbContext.SaveChangesAsync();
 
         await _repo.ScrubFreeTextForUserAsync(erasedUserId, scrubbedAt);
@@ -410,10 +419,14 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var vote = await _dbContext.BoardVotes.SingleAsync(item => item.ApplicationId == reviewedApplication.Id);
         vote.Note.Should().BeNull();
         vote.UpdatedAt.Should().Be(scrubbedAt);
+
+        var voteOnOwn = await _dbContext.BoardVotes.SingleAsync(item => item.ApplicationId == ownApplication.Id);
+        voteOnOwn.Note.Should().BeNull("it is about the erased person");
+        voteOnOwn.Vote.Should().Be(VoteChoice.Yay, "the Board's record of the decision stays");
     }
 
     [HumansFact]
-    public async Task AsociadosGauge_CountsDistinctActiveAsociadoTermsInsteadOfAllApprovals()
+    public async Task AsociadosGauge_RenewedOrExpiredTerms_CountsActivePeopleOnce()
     {
         var clock = new FakeClock(Instant.FromUtc(2026, 10, 17, 12, 0));
         var today = clock.GetCurrentInstant().InUtc().Date;

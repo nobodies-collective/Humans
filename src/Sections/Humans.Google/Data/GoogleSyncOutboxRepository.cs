@@ -50,6 +50,22 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
             .Take(batchSize)
             .ToListAsync(ct), ct);
 
+    public async Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetByUserIdsAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.GoogleSyncOutboxEvents
+            .AsNoTracking()
+            .Where(e => userIds.Contains(e.UserId))
+            .OrderByDescending(e => e.OccurredAt) // arch:db-sort-ok chronological stream
+            .ToListAsync(ct), ct);
+
+    public async Task DeleteForUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        ctx.GoogleSyncOutboxEvents.RemoveRange(
+            await ctx.GoogleSyncOutboxEvents.Where(e => e.UserId == userId).ToListAsync(ct));
+        await ctx.SaveChangesAsync(ct);
+    }
+
     public async Task<OutboxRequeue> RequeueAsync(Guid id, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);

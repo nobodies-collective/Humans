@@ -1,8 +1,7 @@
 namespace Humans.Containers.Services;
 
 /// <summary>
-/// Persisted strings, matched exactly when the audit log is read back: never rename. <c>Camp</c> stays a literal
-/// because Camps' type is not nameable from here.
+/// Persisted strings, matched exactly when the audit log is read back: never rename or replace with <c>nameof</c>.
 /// </summary>
 internal static class ContainersAuditSubjectTypes
 {

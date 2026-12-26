@@ -46,7 +46,7 @@ public sealed class FinanceToolTests
     public async Task SepaTransfers_EachState_MapsStatus()
     {
         var at = Instant.FromUtc(2026, 5, 1, 9, 0);
-        _finance.GetSepaTransfersAsync(default).ReturnsForAnyArgs(([
+        _finance.GetSepaTransfersAsync().ReturnsForAnyArgs(([
             Transfer("f1", 40000001, 10m, at, bookedAt: at, reconciledAt: at),
             Transfer("f1", 40000002, 20m, at, bookedAt: at),
             Transfer("f1", 40000003, 30m, at, withdrawnAt: at),
@@ -62,7 +62,7 @@ public sealed class FinanceToolTests
     [HumansFact]
     public async Task SepaTransfers_Payee_ShowsBurnerNameWithLegalName()
     {
-        _finance.GetSepaTransfersAsync(default).ReturnsForAnyArgs(([
+        _finance.GetSepaTransfersAsync().ReturnsForAnyArgs(([
             Transfer("f1", 40000001, 10m, Instant.FromUtc(2026, 5, 1, 9, 0)),
         ], null));
 
@@ -75,7 +75,7 @@ public sealed class FinanceToolTests
     [HumansFact]
     public async Task SepaTransfers_Year_TotalsThatYearOnly()
     {
-        _finance.GetSepaTransfersAsync(default).ReturnsForAnyArgs(([
+        _finance.GetSepaTransfersAsync().ReturnsForAnyArgs(([
             Transfer("older", 40000004, 5m, Instant.FromUtc(2025, 6, 1, 9, 0)),
             Transfer("old", 40000001, 99m, Instant.FromUtc(2025, 12, 31, 23, 30)),
             Transfer("new", 40000002, 12.5m, Instant.FromUtc(2026, 3, 1, 9, 0)),
@@ -91,16 +91,16 @@ public sealed class FinanceToolTests
     [HumansFact]
     public async Task ExpenseRecon_Lines_KeepsOnlyProblemsWithTotal()
     {
-        ExpenseReconLine Line(ExpenseReconLineStatus status, decimal expected, decimal excess) => new(
+        ExpenseReconLine Recon(ExpenseReconLineStatus status, decimal expected, decimal excess) => new(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Ana", "Taxi", expected, new LocalDate(2026, 3, 1),
             "Pushed", status, null, 40000001, 12, null, [], excess);
         _finance.GetExpenseReconAsync(2026, Arg.Any<CancellationToken>()).Returns(new ExpenseReconReport(
             2026, null, null, [2026],
             [
-                Line(ExpenseReconLineStatus.Booked, 1m, 0m),
-                Line(ExpenseReconLineStatus.Missing, 10m, 0m),
-                Line(ExpenseReconLineStatus.Duplicated, 5m, 5m),
-                Line(ExpenseReconLineStatus.Pending, 100m, 0m),
+                Recon(ExpenseReconLineStatus.Booked, 1m, 0m),
+                Recon(ExpenseReconLineStatus.Missing, 10m, 0m),
+                Recon(ExpenseReconLineStatus.Duplicated, 5m, 5m),
+                Recon(ExpenseReconLineStatus.Pending, 100m, 0m),
             ],
             [], [], new ExpenseReconTotals(1, 4, 3, 2, 1, 5m, 0, 0)));
 

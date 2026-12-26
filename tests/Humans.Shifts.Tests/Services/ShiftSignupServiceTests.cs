@@ -223,7 +223,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             .AddInterceptors(new FailSignupAcknowledgement(failure)).Options;
         await using var db = new ShiftsDbContext(options);
         var repo = new ShiftRepository(ShiftsDbFactory, db, Clock);
-        var management = Substitute.For<IShiftManagement>();
         var service = new ShiftSignupService(repo, Substitute.For<IVolunteerTrackingRepository>(),
             NewCalendarResolver(), AuditLog, Notifier, new ServiceLocatorBuilder().With(_teamService).With(_systemRoleService).Build(),
             Clock, NullLogger<ShiftSignupService>.Instance, _users, TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll), _permissions, _localizer);
@@ -1399,7 +1398,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     [InlineData(false)]
     public async Task Voluntell_NoManageOnTeam_IsDenied(bool signedIn)
     {
-        var (_, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         await SaveAllAsync();
         CallerHoldsAll = false;
         var actor = Guid.NewGuid();
@@ -2900,6 +2899,52 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     }
 
     [HumansTheory]
+    [InlineData(SignupStatus.Confirmed, SignupStatus.Bailed, true)]
+    [InlineData(SignupStatus.Confirmed, SignupStatus.Pending, true)]
+    [InlineData(SignupStatus.Pending, SignupStatus.Refused, true)]
+    [InlineData(SignupStatus.Pending, SignupStatus.Confirmed, false)]
+    [InlineData(SignupStatus.Bailed, SignupStatus.Refused, false)]
+    public async Task Reassign_SameShift_KeepsTheStrongerSignup(
+        SignupStatus source, SignupStatus target, bool sourceMoves)
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.Public);
+        var sourceId = Guid.NewGuid();
+        var targetId = Guid.NewGuid();
+        var sourceSignup = SeedSignup(sourceId, shift.Id, source);
+        var targetSignup = SeedSignup(targetId, shift.Id, target);
+        await SaveAllAsync();
+
+        await _service.ReassignAsync(sourceId, targetId, Guid.NewGuid(), TestNow, CancellationToken.None);
+
+        await using var stored = await ShiftsDbFactory.CreateDbContextAsync();
+        var rows = await stored.ShiftSignups.ToListAsync();
+        rows.Should().OnlyContain(row => row.UserId == targetId);
+        rows.Any(row => row.Id == sourceSignup.Id).Should().Be(sourceMoves);
+        rows.Count(row => row.Status is SignupStatus.Confirmed or SignupStatus.Pending)
+            .Should().Be(sourceMoves || target == SignupStatus.Confirmed ? 1 : 0);
+        // A place still in play gives way; a bailed or refused row stays as history.
+        rows.Any(row => row.Id == targetSignup.Id).Should().Be(target != SignupStatus.Pending);
+    }
+
+    [HumansTheory]
+    [InlineData(SignupStatus.Confirmed, -20, SignupStatus.Confirmed)]
+    [InlineData(SignupStatus.Pending, -20, SignupStatus.Cancelled)]
+    [InlineData(SignupStatus.Confirmed, 1, SignupStatus.Cancelled)]
+    public async Task Erase_WorkedShift_StaysConfirmed(SignupStatus status, int dayOffset, SignupStatus expected)
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.Public);
+        shift.DayOffset = dayOffset;
+        var userId = Guid.NewGuid();
+        SeedSignup(userId, shift.Id, status);
+        await SaveAllAsync();
+
+        await _service.EraseForUserAsync(userId, CancellationToken.None);
+
+        await using var stored = await ShiftsDbFactory.CreateDbContextAsync();
+        (await stored.ShiftSignups.SingleAsync()).Status.Should().Be(expected);
+    }
+
+    [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Reassign_MovesActorReferences(bool ownsDuplicateSignup)
@@ -2920,7 +2965,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         survivor.EnrolledByUserId = otherActor;
         var duplicate = ownsDuplicateSignup ? SeedSignup(source, shift.Id, SignupStatus.Pending) : null;
         await SaveAllAsync();
-        var management = Substitute.For<IShiftManagement>();
         var service = new ShiftSignupService(_repo, Substitute.For<IVolunteerTrackingRepository>(),
             NewCalendarResolver(), AuditLog, Notifier, new ServiceLocatorBuilder().Build(), Clock, NullLogger<ShiftSignupService>.Instance, _users, TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll), _permissions, _localizer);
         var mergedAt = TestNow + Duration.FromHours(1);
