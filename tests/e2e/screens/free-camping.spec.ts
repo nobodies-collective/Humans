@@ -1,9 +1,11 @@
 import fs from 'node:fs';
-import { test, expect, type Locator, type Page } from '@playwright/test';
-import { actor, capture, language, manifest, sizes, visit } from './demo';
+import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
+import { actor, capture, idOf, language, manifest, pageOf, sizes, visit, wordsOf } from './demo';
 import { postWithCsrf } from '../helpers/auth';
 
-const { eventId, previousEventId, seasonId, people, camp } = manifest.fixture;
+const { 'event:this-year': eventId, 'event:last-year': previousEventId } = manifest.things;
+const members = pageOf('Camp/Members').url;
+const campName = wordsOf(pageOf('Camp/Edit'))!;
 const guide = '/FreeCamping';
 const water = 'https://water.example.invalid/signup';
 const map = 'https://map.example.invalid/field';
@@ -15,6 +17,26 @@ async function focus(target: Locator) {
   await expect(target).toBeVisible();
   await target.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(target).toBeInViewport({ ratio: 0.9 });
+}
+
+/** The story has free campers; these checks are about who sees the first one. */
+async function clearDirectory(browser: Browser) {
+  const admin = await actor(browser, 'admin', sizes.desktop);
+  await visit(admin, guide, 'FreeCamping/Index');
+  const profiles = await admin.locator('main li a[href^="/Profile/"]').evaluateAll(links => links.map(a => a.getAttribute('href')!));
+  const campers = Object.keys(manifest.people).filter(slug => profiles.some(url => url.includes(idOf(slug))));
+  for (const id of new Set(campers.map(idOf))) {
+    const context = await browser.newContext({ baseURL: manifest.url });
+    const page = await context.newPage();
+    await page.goto('/dev/login/users/' + id + '?returnUrl=/Legal', { waitUntil: 'domcontentloaded' });
+    const saved = await postWithCsrf(page, guide + '/Plan', 'eventSettingsId=' + eventId + '&choice=Decline&visibility=Private');
+    expect(saved.headers().location).toBe('/Profile/Me#camping-plans');
+    await context.close();
+  }
+  await visit(admin, guide, 'FreeCamping/Index');
+  await expect(admin.getByText(empty, { exact: true })).toBeVisible();
+  await resources(admin, false);
+  await admin.context().close();
 }
 
 async function resources(admin: Page, enabled: boolean) {
@@ -32,7 +54,7 @@ async function resources(admin: Page, enabled: boolean) {
 async function editor(page: Page) {
   await visit(page, '/Profile/Me#camping-plans', 'Profile/Me');
   const card = page.locator('#camping-plans');
-  await expect(card).toContainText('Screen Test Burn');
+  await expect(card).toContainText(wordsOf(pageOf('TicketForecast/Index'))!);
   const form = card.locator('form[action="/FreeCamping/Plan"]');
   if (!(await form.isVisible())) await card.locator('summary').click();
   await expect(form).toBeVisible();
@@ -44,7 +66,7 @@ async function declare(page: Page, choice: 'Free' | 'Named' | 'Decline',
                        audience: 'Private' | 'Group' | 'Everyone' = 'Private', screenshot?: string) {
   const form = await editor(page);
   await form.locator('#camping-choice-' + choice).check();
-  if (choice === 'Named') await form.locator('#camping-camp').selectOption({ label: 'Barrio 1' });
+  if (choice === 'Named') await form.locator('#camping-camp').selectOption({ label: campName });
   if (choice === 'Decline') {
     await expect(form.locator('[data-camping-visibility]')).toBeHidden();
   } else {
@@ -76,17 +98,19 @@ async function listings(page: Page, name: string, shown: boolean) {
 }
 
 async function popover(page: Page, slug: string, label?: string) {
-  await visit(page, '/Profile/' + people[slug] + '/Popover', 'ProfileView/Popover');
+  await visit(page, '/Profile/' + idOf(slug) + '/Popover', 'ProfileView/Popover');
   const icon = page.locator('i.fa-campground');
   if (label) await expect(icon.locator('..')).toContainText(label);
   else await expect(icon).toHaveCount(0);
 }
 
+test.beforeAll(({ browser }) => clearDirectory(browser));
+
 for (const [size, viewport] of Object.entries(sizes)) {
   test(`Free camping, audience and withdrawal on ${size}`, async ({ browser }, info) => {
     const file = (state: string) => info.outputPath(size + '-' + state + '.png');
     const slug = size === 'desktop' ? 'volunteer' : 'coordinator';
-    const name = size === 'desktop' ? 'Dev Volunteer' : 'Dev Coordinator';
+    const name = manifest.people[slug].name;
     const pages: Page[] = [];
     async function open(who: string) {
       const page = await actor(browser, who, viewport);
@@ -95,8 +119,8 @@ for (const [size, viewport] of Object.entries(sizes)) {
     }
     try {
       const member = await open(slug);
-      const lead = await open('barrio-1-lead');
-      const outside = await open('teams-admin');
+      const lead = await open('barrio-second-lead');
+      const outside = await open('person-071');
       const visitor = await open('anonymous');
       const admin = await open('admin');
 
@@ -176,7 +200,6 @@ for (const [size, viewport] of Object.entries(sizes)) {
       });
 
       await test.step('Pending named request is private. Switching back withdraws it', async () => {
-        const members = '/Camps/' + camp + '/Edit/Members';
         await declare(member, 'Named', 'Everyone');
         await expect(member.locator('#camping-plans')).toContainText('Waiting for your camp lead to confirm.');
         await listings(outside, name, false);
@@ -205,11 +228,15 @@ for (const [size, viewport] of Object.entries(sizes)) {
       await test.step('Declining after confirmation hides the affiliation and preserves the roster and Early Entry', async () => {
         // Each viewport uses a different member on the same disposable season.
         await visit(admin, '/Camps/Admin', 'CampAdmin/Index');
-        const allocation = await postWithCsrf(admin, '/Camps/Admin/SetCampSeasonEeSlotCount/' + seasonId, 'slotCount=2');
+        const slots = admin.locator('tr', { has: admin.getByRole('link', { name: campName, exact: true }) })
+          .locator('form[action*="/SetCampSeasonEeSlotCount/"]');
+        // The barrio has given out every slot it had.
+        const one = Number(await slots.locator('[name=slotCount]').inputValue()) + 1;
+        const allocation = await postWithCsrf(admin, (await slots.getAttribute('action'))!, 'slotCount=' + one);
         expect(allocation.status()).toBe(302);
         expect(allocation.headers().location).toMatch(/^\/(Barrios|Camps)\/Admin$/);
         await declare(member, 'Named', 'Everyone');
-        await visit(lead, '/Camps/' + camp + '/Edit/Members', 'Camp/Members');
+        await visit(lead, members, 'Camp/Members');
         const request = lead.locator('li').filter({ hasText: name }).locator('form[action*="/Members/Approve/"] button');
         await request.click();
         const active = lead.locator('li:has(input[name=granted])').filter({ hasText: name });
@@ -219,10 +246,10 @@ for (const [size, viewport] of Object.entries(sizes)) {
         await expect(toggle.locator('input[name=granted]')).toHaveValue('true');
         await toggle.getByRole('button').click();
         await expect(toggle.locator('input[name=granted]')).toHaveValue('false');
-        await popover(outside, slug, 'Barrio 1');
+        await popover(outside, slug, campName);
         await declare(member, 'Decline');
         await popover(outside, slug);
-        await visit(lead, '/Camps/' + camp + '/Edit/Members', 'Camp/Members');
+        await visit(lead, members, 'Camp/Members');
         await expect(toggle.locator('input[name=granted]')).toHaveValue('false');
         await focus(active);
         await capture(lead, file('confirmed'));

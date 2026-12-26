@@ -8,7 +8,7 @@ name: Localization
 #
 # Runs on vars.BUILD_RUNS_ON (default ubuntu-latest) from main, and always on
 # ubuntu-latest from any other branch. Either needs Docker for Testcontainers (the
-# seeded Postgres the integration host spins up).
+# Postgres that the story of tests/Humans.DemoData is told in, which takes minutes).
 #
 # NOTE: scheduled triggers only fire once this file is on the default branch
 # (main). Until then, run it from the Actions tab via "Run workflow".

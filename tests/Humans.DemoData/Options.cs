@@ -5,7 +5,7 @@ using Humans.DemoData.Telling;
 namespace Humans.DemoData;
 
 /// <summary>What was asked for on the command line; <see cref="Help"/> explains each.</summary>
-internal sealed record Options(StartingCase Start, bool Fresh, bool Throwaway, int? Port)
+internal sealed record Options(StartingCase Start, bool Fresh, bool Throwaway, int? Port, string? Pages)
 {
     public static string Help => $"""
         dotnet run --project tests/Humans.DemoData [-- options]
@@ -14,6 +14,7 @@ internal sealed record Options(StartingCase Start, bool Fresh, bool Throwaway, i
           --fresh          wipe that case and fill it again
           --throwaway      keep nothing after the demo stops
           --port <number>  default 5080, or a free one when that is taken
+          --pages <file>   once the app is open, write its pages, people and records there as JSON
         """;
 
     public static bool TryParse(string[] args, [NotNullWhen(true)] out Options? options)
@@ -22,6 +23,7 @@ internal sealed record Options(StartingCase Start, bool Fresh, bool Throwaway, i
         var start = StartingCase.Signup;
         bool fresh = false, throwaway = false;
         int? port = null;
+        string? pages = null;
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -42,12 +44,16 @@ internal sealed record Options(StartingCase Start, bool Fresh, bool Throwaway, i
                     port = number;
                     i++;
                     break;
+                case "--pages" when i + 1 < args.Length:
+                    // Made complete now: the program changes its folder before it writes.
+                    pages = Path.GetFullPath(args[++i]);
+                    break;
                 default:
                     return false;
             }
         }
 
-        options = new Options(start, fresh, throwaway, port);
+        options = new Options(start, fresh, throwaway, port, pages);
         return true;
     }
 }

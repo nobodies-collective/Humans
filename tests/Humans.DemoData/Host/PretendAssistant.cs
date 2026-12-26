@@ -1,15 +1,18 @@
 using System.Runtime.CompilerServices;
 using Humans.DemoData.Agent;
+using Humans.DemoData.Surveys;
 using Humans.LLMs.Contracts;
 using Humans.LLMs.Services.Anthropic;
+using Humans.Surveys.Services.WordingCheck;
 using NodaTime;
 using NodaTime.Testing;
 
 namespace Humans.DemoData.Host;
 
 /// <summary>
-/// Stands in for the company behind the assistant. It knows the answers in <see cref="AgentPlans"/> and nothing else,
-/// and says so to whoever tries the chat in an open demo.
+/// Stands in for the company behind the assistant. It knows the answers in <see cref="AgentPlans"/>, has an
+/// <see cref="SurveyPlans.Opinion"/> about one survey and knows nothing else. It says so to whoever tries the chat in an
+/// open demo.
 /// </summary>
 /// <param name="clock">In a story, thinking takes time on it.</param>
 internal sealed class PretendAssistant(IClock clock) : IAnthropicClient
@@ -21,10 +24,18 @@ internal sealed class PretendAssistant(IClock clock) : IAnthropicClient
     {
         await Task.CompletedTask;
 
-        // Something that reads forms and names instead of talking to people. Nobody wrote answers for it.
-        if (request.JsonOutputSchema is not null)
+        // Something that reads forms and names instead of talking to people.
+        if (request.JsonOutputSchema is { } shape)
         {
-            yield return Broken();
+            var draft = SurveyPlans.All.Single(s => s.Key is "next").Questions[^1].Prompt["en"];
+            if (shape is not WordingCheckPrompt.Schema || !request.Messages[^1].Text!.Contains(draft, StringComparison.Ordinal))
+            {
+                yield return Broken();
+                yield break;
+            }
+
+            yield return new LLMStreamEvent(SurveyPlans.Opinion, null, null);
+            yield return new LLMStreamEvent(null, null, Used(2600, SurveyPlans.Opinion.Length / 3, "end_turn"));
             yield break;
         }
 

@@ -7,19 +7,23 @@ Install once, from `tools/look-audit`: `npm install`, then `npx playwright insta
 ## Screens of a change
 
 ```bash
-tools/look-audit/local.sh <outName> <persona> <name=/path[::css selector]>... [<persona> <name=/path>...]
+tools/look-audit/local.sh [--fresh] [--lang <culture>] <outName> <person> <name=page[::css selector]>... [<person> <name=page>...]
 tools/look-audit/publish.sh <pr-number> <outName> <name>-<desktop|mobile>[:<screen>|:crop]...
 ```
 
-Example: `tools/look-audit/local.sh pr-3070 volunteer home=/ teams=/Teams admin budget=/Budget`. The `screen-review` skill (`.claude/skills/screen-review/`) runs these as part of a review.
+Example: `tools/look-audit/local.sh pr-3070 volunteer home=/ team=Team/Details treasurer budget=/Budget`. The `screen-review` skill (`.claude/skills/screen-review/`) runs these as part of a review.
 
-`local.sh` (Git Bash or Linux; needs Docker, the .NET SDK and Node) starts a throwaway Postgres container and the app from this checkout on free ports, in Development; signs in as admin and seeds the demo world, an active demo event with shift browsing open, the budget and the camp roles; shoots the pages; then stops the app and removes the container, also on failure. It touches nothing it did not start. Personas are `/dev/login/<persona>` slugs (`admin`, `volunteer`, `board`, `coordinator`, ...) or `anon`. A run takes 3 to 6 minutes, most of it the seed. The app's log is `out/<outName>.app.log`.
+`local.sh` (Git Bash or Linux; needs Docker, the .NET SDK and Node) builds this checkout, opens its demo (`tests/Humans.DemoData`, the app after two years of use), shoots the pages and stops the demo, also on failure. It stops nothing it did not start. The demo keeps its data, so the first run in a checkout takes minutes and later ones about half a minute. `--fresh` makes the data again: use it when the change is to data the demo has, a migration or a scene. The demo's log is `out/<outName>.app.log`.
+
+- **A person** is a role from the demo: `volunteer`, `treasurer`, `gate-lead`, `person-042`, or a job: `admin`, `board`, `coordinator`, `finance-admin`, `barrio-lead`. Or `anon`. An unknown one prints them all.
+- **A page** is an address (`/Teams`), or an action (`Team/Details`) for the demo's own example of it. `out/<outName>.pages.json` lists every page with who may open it.
+- Pages come in English, whatever language the person reads; `--lang es` for another.
 
 Output in `out/<outName>/`:
 - `<name>-desktop.png` (1440 wide) and `<name>-mobile.png` (390 wide), the whole page, plus `-fold.png`, the first screen. Admin-shell pages get desktop only.
 - A page taller than a screen and a half also gets `-partNN.png`, screen-high pieces (at most 12), and `-small.png`, the whole page shrunk.
-- `name=/path::css selector` also saves the first element the selector matches as `-crop.png`: the changed part of a page, for the PR.
-- `report.json`: the base URL, the throwaway database's name when `local.sh` made the run, the seed's report, and per page and width the status, landed URL, title, images, facts and serious axe findings.
+- `name=page::css selector` also saves the first element the selector matches as `-crop.png`: the changed part of a page, for the PR.
+- `report.json`: the base URL, and per page and width whether the demo answered, the status, landed URL, title, images, facts and serious axe findings.
 - `index.md`: each page, its images and its facts. Reviewers and the PR comment start here.
 
 Facts name a rule in `docs/design/screen-rules.md`, the element (a short selector, its text) and the part it sits in. They are measurements, not verdicts:
@@ -41,9 +45,9 @@ Not counted as facts, after checking them on real pages: anything inside a close
 
 `npm test` (from `tools/look-audit`) runs `facts.test.mjs`: one small page per fact that once misfired. A fact corrected after a review (R90) gets a case there.
 
-`publish.sh` posts one comment on the PR (marker `<!-- screen-shots -->`, a re-run replaces it) with `gh pr comment --attach` (gh 2.99 or later): at most 6 images, and the facts folded. Name each image to show (`config-desktop:5` is the fifth screen of that capture, `home-mobile` its first, `grants-desktop:crop` its cropped part); it refuses to pick for you, because only what the PR changed belongs there (`screen-review`, *Publish and report*). A capture with no image shown gets one line instead: its name, title and fact count. It refuses any run `local.sh` did not make: `report.json` must show localhost, the throwaway database `local.sh` started and the seed in that same run. Seeding an existing database adds demo rows and removes nothing, so `shoot.mjs --seed` alone never qualifies (R91: this repo is public; QA, previews and production show real people).
+`publish.sh` posts one comment on the PR (marker `<!-- screen-shots -->`, a re-run replaces it) with `gh pr comment --attach` (gh 2.99 or later): at most 6 images, and the facts folded. Name each image to show (`config-desktop:5` is the fifth screen of that capture, `home-mobile` its first, `grants-desktop:crop` its cropped part); it refuses to pick for you, because only what the PR changed belongs there (`screen-review`, *Publish and report*). A capture with no image shown gets one line instead: its name, title and fact count. It refuses a run in which any page did not come from the demo. The demo's host signs its answers (`X-Screen-Action`), has a database of its own and accepts no other, so a signed page shows invented people (R91: this repo is public; QA, previews and production show real people).
 
-`shoot.mjs` alone works against an app someone else started: `LOOK_AUDIT_BASE_URL=http://localhost:<port> node shoot.mjs [--seed] <outName> <persona> <name=/path>...` (`--seed` only on localhost). Against a preview it shows real people: look, never publish.
+`shoot.mjs` alone works against a demo that is already open: start it with `--pages <file>` and run `LOOK_AUDIT_DEMO=<file> node shoot.mjs <outName> <person> <name=page>...`. Against a preview, `LOOK_AUDIT_BASE_URL=https://<pr>.n.burn.camp` and `/dev/login/<person>` slugs (`admin`, `volunteer`, `board`, ...): it shows real people, so look, never publish.
 
 ## Every page of the app
 

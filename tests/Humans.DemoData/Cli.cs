@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using Humans.DemoData.Host;
 using Humans.DemoData.Legal;
+using Humans.DemoData.Pages;
 using Humans.DemoData.Telling;
 
 namespace Humans.DemoData;
@@ -31,14 +32,29 @@ internal static class Cli
         using var terminated = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
 
         CutOff();
+        if (options.Pages is { } list)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(list)!);
+            // One from an earlier start would name a demo that is gone.
+            File.Delete(list);
+        }
+
         // The host factory looks for its manifest in the current folder.
         Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 
         var name = options.Throwaway ? $"throwaway-{Guid.NewGuid():N}" : $"{Checkout.Id}-{options.Start.Name}";
+        using var open = options.Throwaway ? null : DemoFiles.TryOpen(name);
+        if (open is null && !options.Throwaway)
+        {
+            await Console.Error.WriteLineAsync($"\"{options.Start.Name}\" of this checkout is already open. Close it first, or add --throwaway.");
+            return 1;
+        }
+
         await Console.Out.WriteLineAsync($"Starting \"{options.Start.Name}\": {options.Start.Shows}.");
         await using var database = await DemoDatabase.StartAsync(options.Throwaway ? null : $"humans-demo-{name}");
 
-        var fill = options.Fresh || !await database.IsFilledAsync();
+        // Without its cast a kept demo can't say who is who, so it is told again.
+        var fill = options.Fresh || !await database.IsFilledAsync() || await Cast.FindAsync(DemoFiles.For(name, fresh: false)) is null;
         var files = DemoFiles.For(name, fresh: fill);
         try
         {
@@ -54,6 +70,8 @@ internal static class Cli
 
             await using var app = new DemoApp(database.ConnectionString, files, LegalTexts.Published());
             var url = app.Listen(options.Port ?? FreePort());
+            if (options.Pages is { } pages)
+                await PageList.WriteAsync(pages, app, url, (await Cast.FindAsync(files))!, isKept: !options.Throwaway);
             await Console.Out.WriteLineAsync($"Open {url}\nSign in as anyone: {url}/dev/login/users\nPress Ctrl+C to stop.");
             await stop.Task;
         }

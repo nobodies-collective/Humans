@@ -2,16 +2,23 @@ using System.Net;
 using System.Text;
 using AngleSharp.Html.Parser;
 using AwesomeAssertions;
+using Humans.DemoData.Host;
+using Humans.DemoData.Legal;
+using Humans.DemoData.Pages;
+using Humans.DemoData.Telling;
 using Humans.Integration.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Localization;
 using Xunit;
 
 namespace Humans.Integration.Tests.Localization;
 
 /// <summary>
-/// Localization-coverage sweep. Renders the whole app through the pseudo-localizer
-/// (<see cref="PseudoLocalizationWebApplicationFactory"/>) so every localized string is
-/// bracketed, then crawls every GET page and checks the rendered text:
+/// Localization-coverage sweep. Tells the story of <c>tests/Humans.DemoData</c>, opens the app on it with the
+/// pseudo-localizer (<see cref="PseudoStringLocalizerFactory"/>) so every localized string is bracketed, then crawls every
+/// page of <see cref="PageCatalog"/> and checks the rendered text:
 /// <list type="bullet">
 ///   <item>Public pages (anonymous / <c>AppAccess</c>): unbracketed prose = hard-coded string that should be localized.</item>
 ///   <item>Admin/role-gated pages: bracketed text = a string that should have stayed English-only.</item>
@@ -24,43 +31,79 @@ public sealed class LocalizationCoverageSweep(
     ITestOutputHelper output)
 {
     /// <summary>
-    /// Off in normal runs: it boots a second app host and crawls every page. Set <c>RUN_LOCALIZATION_SWEEP=1</c> on top
-    /// of the project's own opt-in to run it.
+    /// Off in normal runs: telling the story takes minutes. Set <c>RUN_LOCALIZATION_SWEEP=1</c> on top of the project's own
+    /// opt-in to run it.
     /// </summary>
     public static bool SweepEnabled =>
         string.Equals(Environment.GetEnvironmentVariable("RUN_LOCALIZATION_SWEEP"), "1", StringComparison.Ordinal);
 
     [HumansFact(
-        Timeout = 600_000,
+        // The story takes 7 minutes on a fast machine; a shared runner is several times slower.
+        Timeout = 2_400_000,
         Skip = "Set HUMANS_INTEGRATION_TESTS=1 and RUN_LOCALIZATION_SWEEP=1 to run the localization-coverage sweep (bi-weekly maintenance job).",
         SkipUnless = nameof(SweepEnabled))]
     public async Task Pages_PublicOnly_AreLocalized()
     {
-        // Built here, not injected as a fixture, which would pay for the second boot on runs that skip the sweep.
-        var connectionString = await database.CloneTemplateAsync(
-            "pseudo_localization", CancellationToken.None);
-        await using var factory = new PseudoLocalizationWebApplicationFactory(connectionString);
-        await factory.InitializeAsync();
-
-        var fixture = await ScreenFixture.CreateAsync(factory);
-        var samples = await ScreenScenarios.CreateAsync(factory, fixture);
-        var catalog = SweepRouteCatalog.Build(factory.Services, new ScreenExamples(fixture, samples));
-
-        var clients = new Dictionary<string, HttpClient>(StringComparer.Ordinal);
-        foreach (var actor in catalog.Crawlable.Select(r => r.Actor).Distinct(StringComparer.Ordinal))
+        var cancel = TestContext.Current.CancellationToken;
+        var connectionString = await database.CreateEmptyDatabaseAsync("localization_sweep", cancel);
+        // The pretended services are all it may call.
+        HttpClient.DefaultProxy = new NoNetwork();
+        var files = DemoFiles.For($"throwaway-{Guid.NewGuid():N}", fresh: true);
+        try
         {
-            var client = CreateClient(factory);
-            clients.Add(actor, client);
-            if (!string.Equals(actor, "anonymous", StringComparison.Ordinal))
+            // Told in the app's own words: scenes look for buttons and read mails.
+            await Story.TellAsync(connectionString, files, StartingCase.Signup);
+            var cast = (await Cast.FindAsync(files))!;
+            await using var app = new DemoApp(connectionString, files, LegalTexts.Published())
             {
-                using var login = await client.GetAsync($"/dev/login/{actor}");
-                login.StatusCode.Should().Be(HttpStatusCode.Redirect, $"fixture {actor} must log in");
-            }
+                Change = services => services.Replace(ServiceDescriptor.Singleton<IStringLocalizerFactory, PseudoStringLocalizerFactory>()),
+            };
+            var catalog = await PageCatalog.ReadAsync(app, cast);
+            var pages = catalog.Pages.Where(p => !SweepAllowList.IsEnglishOnly(p.Url)).ToList();
+
+            var clients = new Dictionary<string, HttpClient>(StringComparer.Ordinal);
+            foreach (var actor in pages.Select(p => p.Actor).Distinct(StringComparer.Ordinal))
+                clients.Add(actor, await SignInAsync(app, cast, actor));
+            await StartSurveyAsync(clients[PageCatalog.Anonymous]);
+
+            var allowList = await SweepAllowList.LoadAsync(connectionString, files, cancel);
+
+            var results = new List<RouteScanResult>(pages.Count);
+            foreach (var page in pages)
+                results.Add(await ScanRouteAsync(clients[page.Actor], page, allowList));
+
+            var report = SweepReport.Build(results, catalog.Gaps);
+            var path = SweepReport.Write(report);
+
+            output.WriteLine(report);
+            output.WriteLine($"{Environment.NewLine}Full report written to: {path}");
+
+            results.Should().NotBeEmpty("the sweep must crawl at least one page");
+        }
+        finally
+        {
+            files.Delete();
+        }
+    }
+
+    private static async Task<HttpClient> SignInAsync(DemoApp app, Cast cast, string actor)
+    {
+        var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        // Dates come out in the reader's language, and the allow list knows the English ones.
+        client.DefaultRequestHeaders.Add("X-Screen-Language", "en");
+        if (actor is not PageCatalog.Anonymous)
+        {
+            using var login = await client.GetAsync($"/dev/login/users/{cast[actor].Id}");
+            login.StatusCode.Should().Be(HttpStatusCode.Redirect, $"{actor} must be signed in");
         }
 
-        // Page two requires a wizard session. Start anonymously and leave the draft unanswered.
-        var visitor = clients["anonymous"];
-        using var introduction = await new HtmlParser().ParseDocumentAsync(await visitor.GetStringAsync("/Survey/screen-poll"));
+        return client;
+    }
+
+    /// <summary>The questions are only for somebody who has started. Leaves them unanswered.</summary>
+    private static async Task StartSurveyAsync(HttpClient visitor)
+    {
+        using var introduction = await new HtmlParser().ParseDocumentAsync(await visitor.GetStringAsync("/Survey/workshops"));
         var token = introduction.QuerySelector("input[name=__RequestVerificationToken]")?.GetAttribute("value")
             ?? throw new InvalidOperationException("The survey intro has no antiforgery token.");
         using var fields = new FormUrlEncodedContent(new Dictionary<string, string>(StringComparer.Ordinal)
@@ -69,30 +112,9 @@ public sealed class LocalizationCoverageSweep(
             ["culture"] = "en",
             ["anonymity"] = "Anonymous",
         });
-        using var started = await visitor.PostAsync("/Survey/screen-poll/Start", fields);
-        started.Headers.Location?.OriginalString.Should().Be("/Survey/screen-poll/Page");
-
-        // After sign-in, so the personas' own data is in it.
-        var allowList = await SweepAllowList.LoadAsync(connectionString, CancellationToken.None);
-
-        var results = new List<RouteScanResult>(catalog.Crawlable.Count);
-        foreach (var route in catalog.Crawlable)
-        {
-            var client = clients[route.Actor];
-            results.Add(await ScanRouteAsync(client, route, allowList));
-        }
-
-        var report = SweepReport.Build(results, catalog.SkippedParamRoutes);
-        var path = SweepReport.Write(report);
-
-        output.WriteLine(report);
-        output.WriteLine($"{Environment.NewLine}Full report written to: {path}");
-
-        results.Should().NotBeEmpty("the sweep must crawl at least one page");
+        using var started = await visitor.PostAsync("/Survey/workshops/Start", fields);
+        started.Headers.Location?.OriginalString.Should().Be("/Survey/workshops/Page");
     }
-
-    private static HttpClient CreateClient(PseudoLocalizationWebApplicationFactory factory) =>
-        factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     private static string? LocationOf(HttpResponseMessage response)
     {
@@ -102,7 +124,7 @@ public sealed class LocalizationCoverageSweep(
     }
 
     private static async Task<RouteScanResult> ScanRouteAsync(
-        HttpClient client, RouteCandidate route, SweepAllowList allowList)
+        HttpClient client, DemoPage route, SweepAllowList allowList)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, route.Url);
         HttpResponseMessage response;
@@ -117,8 +139,10 @@ public sealed class LocalizationCoverageSweep(
 
         using var received = response;
         var status = (int)response.StatusCode;
-        if (route.IsFile)
+        if (route.Kind is PageKind.File)
             return await ScanFileAsync(route, response);
+        if (route.Kind is PageKind.Data or PageKind.Redirect)
+            return ScanAnswer(route, response);
         if (response.StatusCode != HttpStatusCode.OK)
             return RouteScanResult.NonOk(route, status, LocationOf(response));
 
@@ -129,12 +153,10 @@ public sealed class LocalizationCoverageSweep(
         if (route.Template is not null)
         {
             // A 200 on an error page or a different action is a coverage gap.
-            var expected = $"{route.Controller}/{route.Action}";
-            if (!response.Headers.TryGetValues("X-Screen-Action", out var actions)
-                || !actions.Contains(expected, StringComparer.Ordinal)
+            if (!CameFrom(route, response)
                 || !response.Headers.TryGetValues("X-Screen-Result", out var results)
                 || !results.Any(value => value is "ViewResult" or "PartialViewResult"))
-                return RouteScanResult.Error(route, $"Expected a view from {expected} for {route.Actor}.");
+                return RouteScanResult.Error(route, $"Expected a view from {route.Action} for {route.Actor}.");
         }
 
         var html = await response.Content.ReadAsStringAsync();
@@ -152,24 +174,39 @@ public sealed class LocalizationCoverageSweep(
     private static readonly (string Type, byte[] Magic, string Name)[] Signatures =
     [
         ("image/png", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], "PNG"),
+        ("image/jpeg", [0xFF, 0xD8, 0xFF], "JPEG"),
         ("application/pdf", "%PDF-"u8.ToArray(), "PDF"),
+        ("application/json", "{"u8.ToArray(), "JSON"),
     ];
 
-    /// <summary>A file fixture passes with its own action's file result, the expected type and that type's signature.</summary>
-    private static async Task<RouteScanResult> ScanFileAsync(RouteCandidate route, HttpResponseMessage response)
+    private static bool CameFrom(DemoPage route, HttpResponseMessage response) =>
+        response.Headers.TryGetValues("X-Screen-Action", out var actions) && actions.Contains(route.Action, StringComparer.Ordinal);
+
+    /// <summary>What a script asks for, or a redirect: there is no text to scan, only whether the right action answered.</summary>
+    private static RouteScanResult ScanAnswer(DemoPage route, HttpResponseMessage response)
+    {
+        var isExpected = CameFrom(route, response)
+            && response.StatusCode == (route.Kind is PageKind.Redirect ? HttpStatusCode.Redirect : HttpStatusCode.OK);
+        var detail = LocationOf(response) ?? response.Content.Headers.ContentType?.MediaType ?? "no content type";
+        return isExpected
+            ? RouteScanResult.File(route, (int)response.StatusCode, detail, verified: true)
+            : RouteScanResult.File(route, (int)response.StatusCode, $"not from {route.Action} ({detail})", verified: false);
+    }
+
+    /// <summary>A file passes with its own action's file result, the expected type and that type's signature.</summary>
+    private static async Task<RouteScanResult> ScanFileAsync(DemoPage route, HttpResponseMessage response)
     {
         var status = (int)response.StatusCode;
         var type = response.Content.Headers.ContentType?.MediaType;
-        var expected = $"{route.Controller}/{route.Action}";
         if (response.StatusCode != HttpStatusCode.OK
-            || !response.Headers.TryGetValues("X-Screen-Action", out var actions) || !actions.Contains(expected, StringComparer.Ordinal)
+            || !CameFrom(route, response)
             || !response.Headers.TryGetValues("X-Screen-Result", out var kinds) || !kinds.Any(k => k.StartsWith("File", StringComparison.Ordinal)))
-            return RouteScanResult.File(route, status, $"no file from {expected} ({type ?? "no content type"})", verified: false);
+            return RouteScanResult.File(route, status, $"no file from {route.Action} ({type ?? "no content type"})", verified: false);
 
         var body = await response.Content.ReadAsByteArrayAsync();
         if (string.Equals(type, "text/csv", StringComparison.OrdinalIgnoreCase))
         {
-            var header = Encoding.UTF8.GetString(body).TrimStart('\uFEFF').Split('\n')[0];
+            var header = Encoding.UTF8.GetString(body).TrimStart('\uFEFF').Split('\n').FirstOrDefault(line => !line.StartsWith('#')) ?? "";
             return RouteScanResult.File(route, status, $"{type}, header `{header.Trim()}`", verified: header.Contains(',', StringComparison.Ordinal));
         }
 
@@ -193,25 +230,25 @@ internal enum ScanOutcome
 }
 
 internal sealed record RouteScanResult(
-    RouteCandidate Route,
+    DemoPage Route,
     ScanOutcome Outcome,
     int StatusCode,
     string? Detail,
     IReadOnlyList<string> Findings)
 {
-    public static RouteScanResult Scanned(RouteCandidate route, int status, IReadOnlyList<string> findings) =>
+    public static RouteScanResult Scanned(DemoPage route, int status, IReadOnlyList<string> findings) =>
         new(route, ScanOutcome.Scanned, status, null, findings);
 
-    public static RouteScanResult NonOk(RouteCandidate route, int status, string? location) =>
+    public static RouteScanResult NonOk(DemoPage route, int status, string? location) =>
         new(route, ScanOutcome.NonOk, status, location, []);
 
-    public static RouteScanResult NonHtml(RouteCandidate route, int status, string? contentType) =>
+    public static RouteScanResult NonHtml(DemoPage route, int status, string? contentType) =>
         new(route, ScanOutcome.NonHtml, status, contentType, []);
 
-    public static RouteScanResult Error(RouteCandidate route, string error) =>
+    public static RouteScanResult Error(DemoPage route, string error) =>
         new(route, ScanOutcome.Error, 0, error, []);
 
-    public static RouteScanResult File(RouteCandidate route, int status, string detail, bool verified) =>
+    public static RouteScanResult File(DemoPage route, int status, string detail, bool verified) =>
         new(route, verified ? ScanOutcome.FileVerified : ScanOutcome.FileFailed, status, detail, []);
 }
 
@@ -219,7 +256,7 @@ internal static class SweepReport
 {
     private const int MaxRunLength = 160;
 
-    public static string Build(IReadOnlyList<RouteScanResult> results, IReadOnlyList<string> skippedParamRoutes)
+    public static string Build(IReadOnlyList<RouteScanResult> results, IReadOnlyList<PageGap> gaps)
     {
         var scanned = results.Where(r => r.Outcome == ScanOutcome.Scanned).ToList();
         var publicWithBare = scanned
@@ -233,8 +270,8 @@ internal static class SweepReport
         var nonOk = results.Where(r => r.Outcome == ScanOutcome.NonOk).ToList();
         var nonHtml = results.Where(r => r.Outcome == ScanOutcome.NonHtml).ToList();
         var errors = results.Where(r => r.Outcome == ScanOutcome.Error).ToList();
-        var files = results.Where(r => r.Route.IsFile).ToList();
-        var pages = results.Count - files.Count;
+        var others = results.Where(r => r.Route.Kind is not PageKind.Page).ToList();
+        var pages = results.Count - others.Count;
 
         var sb = new StringBuilder();
         sb.AppendLine("# Localization coverage sweep");
@@ -251,8 +288,8 @@ internal static class SweepReport
         sb.AppendLineInv($"- Coverage gaps — non-200 responses: {nonOk.Count}");
         sb.AppendLineInv($"- Non-HTML responses (skipped): {nonHtml.Count}");
         sb.AppendLineInv($"- Request errors: {errors.Count}");
-        sb.AppendLineInv($"- Coverage gaps — parameterized routes (need seed data): {skippedParamRoutes.Count}");
-        sb.AppendLineInv($"- File and image fixtures (not pages): {files.Count(f => f.Outcome == ScanOutcome.FileVerified)} of {files.Count} verified");
+        sb.AppendLineInv($"- Coverage gaps — parameterized routes (no example in the story): {gaps.Count}");
+        sb.AppendLineInv($"- Files, data and redirects (not pages): {others.Count(f => f.Outcome == ScanOutcome.FileVerified)} of {others.Count} verified");
         sb.AppendLine();
 
         sb.AppendLine("## Public pages — hard-coded strings that should be localized");
@@ -263,7 +300,7 @@ internal static class SweepReport
         foreach (var result in publicWithBare)
         {
             sb.AppendLine();
-            sb.AppendLineInv($"### {result.Route.Url}  ({result.Route.Controller}/{result.Route.Action})");
+            sb.AppendLineInv($"### {result.Route.Url}  ({result.Route.Action})");
             var likelyStatic = result.Findings.Where(f => !IsLikelyDynamic(f)).ToList();
             var likelyDynamic = result.Findings.Where(IsLikelyDynamic).ToList();
             foreach (var finding in likelyStatic)
@@ -281,7 +318,7 @@ internal static class SweepReport
         foreach (var result in adminWithLocalized)
         {
             sb.AppendLine();
-            sb.AppendLineInv($"### {result.Route.Url}  ({result.Route.Controller}/{result.Route.Action})");
+            sb.AppendLineInv($"### {result.Route.Url}  ({result.Route.Action})");
             foreach (var finding in result.Findings)
                 sb.AppendLineInv($"- {Display(finding)}");
         }
@@ -290,21 +327,21 @@ internal static class SweepReport
         AppendList(sb, "## Coverage gaps — non-200 responses", nonOk
             .OrderBy(r => r.Route.Url, StringComparer.OrdinalIgnoreCase)
             .Select(r => FormattableString.Invariant(
-                $"{r.Route.Url} ({r.Route.Controller}/{r.Route.Action}) → {r.StatusCode}{(r.Detail is null ? "" : $" {r.Detail}")} [{r.Route.Audience}]")));
+                $"{r.Route.Url} ({r.Route.Action}) → {r.StatusCode}{(r.Detail is null ? "" : $" {r.Detail}")} [{r.Route.Audience}]")));
 
         AppendList(sb, "## Non-HTML responses (skipped)", nonHtml
             .OrderBy(r => r.Route.Url, StringComparer.OrdinalIgnoreCase)
-            .Select(r => $"{r.Route.Url} ({r.Route.Controller}/{r.Route.Action}) → {r.Detail ?? "?"}"));
+            .Select(r => $"{r.Route.Url} ({r.Route.Action}) → {r.Detail ?? "?"}"));
 
         AppendList(sb, "## Request errors", errors
-            .Select(r => $"{r.Route.Url} ({r.Route.Controller}/{r.Route.Action}) → {r.Detail}"));
+            .Select(r => $"{r.Route.Url} ({r.Route.Action}) → {r.Detail}"));
 
-        AppendList(sb, "## File and image fixtures (not pages)", files
+        AppendList(sb, "## Files, data and redirects (not pages)", others
             .Select(r => $"{r.Route.Template} — {r.Route.Actor} — {(r.Outcome == ScanOutcome.FileVerified ? "verified" : "FAILED")} {r.StatusCode} — {r.Detail}"));
-        AppendList(sb, "## Fixture pages (requested directly without redirects)", results
-            .Where(r => r.Route.Template is not null && !r.Route.IsFile)
+        AppendList(sb, "## Pages about one record (requested directly without redirects)", results
+            .Where(r => r.Route.Template is not null && r.Route.Kind is PageKind.Page)
             .Select(r => $"{r.Route.Template} — {r.Route.Actor} — {r.Outcome} {r.StatusCode} — {r.Route.Url}"));
-        AppendList(sb, "## Coverage gaps — parameterized routes (need seed data)", skippedParamRoutes);
+        AppendList(sb, "## Coverage gaps — parameterized routes (no example in the story)", gaps.Select(g => $"{g.Action} — {g.Template} — {g.Why}"));
 
         return sb.ToString();
     }
@@ -319,13 +356,8 @@ internal static class SweepReport
         return path;
     }
 
-    // Separates obvious dynamic data (emails, seeded persona tokens) from real hard-coded literals.
-    private static bool IsLikelyDynamic(string run)
-    {
-        var value = run.Trim();
-        return value.Contains('@', StringComparison.Ordinal)
-            || value.StartsWith("dev-", StringComparison.OrdinalIgnoreCase);
-    }
+    // Separates obvious dynamic data (emails) from real hard-coded literals.
+    private static bool IsLikelyDynamic(string run) => run.Contains('@', StringComparison.Ordinal);
 
     private static string Display(string run)
     {

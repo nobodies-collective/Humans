@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using AngleSharp.Html.Parser;
 using Humans.DemoData.Host;
 using Humans.DemoData.People;
 using Humans.DemoData.Telling;
@@ -17,6 +16,10 @@ namespace Humans.DemoData.Email;
 /// </summary>
 internal static class EmailScenes
 {
+    public const string UnopenedMail = "mail:newsletter";
+
+    private const string NewsletterPage = "/Email/Newsletter/";
+
     public static readonly IReadOnlyList<Scene> All =
     [
         .. EmailPlans.Messages.Select((plan, i) => new Scene(plan.Day, "Somebody writes to somebody else", world => WriteAsync(world, plan))
@@ -78,18 +81,14 @@ internal static class EmailScenes
         (string, string)[] filled = [("Email", plan.Address), ("Name", plan.Name), ("Language", plan.Language)];
         await browser.SubmitAsync("/Email/NewsletterSignup", "form[action$='/NewsletterSignup']",
             plan.WantsNews ? [.. filled, ("Categories", nameof(MessageCategory.Marketing))] : filled);
+        if (plan == EmailPlans.Unopened)
+            await world.KeepLinkAsync(UnopenedMail, plan.Address, NewsletterPage);
     }
 
     private static async Task ConfirmAsync(World world, NewsletterPlan plan)
     {
-        await world.RunJobAsync("email-outbox-process");
-        var letter = await world.AsVisitorAsync(services => Task.FromResult(services.GetRequiredService<PretendPostOffice>().LastTo(plan.Address)))
-            ?? throw new InvalidOperationException($"No mail reached {plan.Name}.");
-        var mail = await new HtmlParser().ParseDocumentAsync(letter.Html);
-        var link = mail.QuerySelector("a[href*='/Email/Newsletter/']")?.GetAttribute("href")
-            ?? throw new InvalidOperationException($"The mail \"{letter.Subject}\" to {plan.Name} has no link to press.");
         using var browser = world.NewBrowser(plan.Name);
-        await browser.SubmitAsync(new Uri(link).PathAndQuery, "form[method='post']:has(button.btn-lg)");
+        await browser.SubmitAsync(await world.LinkInMailAsync(plan.Address, NewsletterPage), "form[method='post']:has(button.btn-lg)");
     }
 
     /// <summary>Their mail app's own button, which reads the address from the mail's headers. System mail has none.</summary>

@@ -1,9 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { actor, capture, manifest, sizes, visit } from './demo';
+import { actor, capture, idOf, manifest, pageOf, sizes, visit, wordsOf } from './demo';
 
 const queue = '/Consent/ReviewQueue';
-const detail = queue + '/' + manifest.fixture.people.volunteer;
 
 async function denied(page: Page, path: string, slug: string) {
   const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
@@ -13,7 +12,7 @@ async function denied(page: Page, path: string, slug: string) {
   const from = response?.request().redirectedFrom();
   expect(from?.url()).toBe(manifest.url + path);
   expect((await from!.response())?.status()).toBe(302);
-  expect(response?.headers()['x-screen-actor']).toBe(manifest.fixture.people[slug]);
+  expect(response?.headers()['x-screen-actor']).toBe(idOf(slug));
   expect(response?.headers()['x-screen-action']).toBe('Account/AccessDenied');
   await expect(page.locator('.page-hero-danger h1.page-hero-title')).toHaveText('Access Denied');
   await expect(page.locator('form[action^="/Consent/ReviewQueue/"]')).toHaveCount(0);
@@ -28,6 +27,8 @@ test('Consent Admin queue and review actions are distinct from Shifts Admin acce
     const row = reviewer.locator('form[action="/Consent/ReviewQueue/BulkClear"] a[href^="/Consent/ReviewQueue/"]');
     await expect(empty.or(row).first()).toBeVisible();
     await capture(reviewer, info.outputPath('consent-queue.png'));
+    // A flagged human's page has no Flag button; everybody in this list still waits for a decision.
+    const detail = (await row.first().getAttribute('href'))!;
 
     await visit(reviewer, detail, 'ConsentReviewQueue/Detail');
     for (const decision of ['Clear', 'Flag', 'Reject'])
@@ -48,9 +49,8 @@ test('Consent Admin queue and review actions are distinct from Shifts Admin acce
     fs.writeFileSync(info.outputPath('consent.json'), JSON.stringify(observation, null, 2));
     await denied(helper, detail, 'shifts-admin');
 
-    const path = '/Teams/' + manifest.fixture.team + '/Shifts';
-    await visit(helper, path, 'ShiftAdmin/Index');
-    await expect(helper.getByText('Screen Test Rota', { exact: false }).first()).toBeVisible();
+    await visit(helper, pageOf('ShiftAdmin/Index').url, 'ShiftAdmin/Index');
+    await expect(helper.getByText(wordsOf(pageOf('ShiftAdmin/EmailRota'))!, { exact: false }).first()).toBeVisible();
     await capture(helper, info.outputPath('shifts-rota.png'));
   } finally {
     await reviewer.context().close();
@@ -59,23 +59,35 @@ test('Consent Admin queue and review actions are distinct from Shifts Admin acce
 });
 
 test('A member can open a personal draft. A different member cannot read it', async ({ browser }) => {
-  const route = manifest.routes.find(r => r.action === 'Expenses/Detail')!;
+  const route = pageOf('Expenses/Detail');
+  const invoice = wordsOf(route)!;
   const author = await actor(browser, 'volunteer', sizes.desktop);
   const other = await actor(browser, 'coordinator', sizes.desktop);
   try {
     await visit(author, route.url, route.action);
-    await expect(author.locator('main')).toContainText('Screen invoice');
+    await expect(author.locator('main')).toContainText(invoice);
     const response = await other.goto(route.url);
-    expect(response?.headers()['x-screen-actor']).toBe(manifest.fixture.people.coordinator);
+    expect(response?.headers()['x-screen-actor']).toBe(idOf('coordinator'));
     // A report the caller may not view answers like a missing one, so its existence does not leak.
     expect(response?.status()).toBe(404);
     expect(new URL(other.url()).pathname).toBe(route.url);
     // ASP.NET re-executes the error action for a bare NotFound result.
     expect(response?.headers()['x-screen-action']).toBe('Home/Error');
     await expect(other.getByText('Failed to load the expense report.', { exact: true })).toHaveCount(0);
-    await expect(other.locator('body')).not.toContainText('Screen invoice');
+    await expect(other.locator('body')).not.toContainText(invoice);
   } finally {
     await author.context().close();
     await other.context().close();
+  }
+});
+
+test('Teams Admin sees the departments of the story in Teams Summary', async ({ browser }) => {
+  const page = await actor(browser, 'teams-admin', sizes.desktop);
+  try {
+    await visit(page, '/Teams/Summary', 'Team/Summary');
+    await expect(page.getByRole('heading', { name: 'Teams summary', exact: true })).toBeVisible();
+    await expect(page.getByText(wordsOf(pageOf('Team/EditTeam'))!, { exact: true }).first()).toBeVisible();
+  } finally {
+    await page.context().close();
   }
 });

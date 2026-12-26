@@ -27,13 +27,33 @@ internal sealed class DemoFiles : IHostEnvironment
     /// <summary>The files of the demo database called <paramref name="name"/>.</summary>
     public static DemoFiles For(string name, bool fresh)
     {
-        var root = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
-            "Humans.DemoData", name);
+        var root = RootOf(name);
         if (fresh && Directory.Exists(root))
             Directory.Delete(root, recursive: true);
         return new DemoFiles(root);
     }
+
+    /// <summary>
+    /// Null while another program has this demo open: two Postgres servers on one volume would ruin it. The system lets go
+    /// when the program ends, however it ends.
+    /// </summary>
+    public static IDisposable? TryOpen(string name)
+    {
+        var root = RootOf(name);
+        Directory.CreateDirectory(Path.GetDirectoryName(root)!);
+        try
+        {
+            return new FileStream(root + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
+    private static string RootOf(string name) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
+        "Humans.DemoData", name);
 
     public void Delete() => Directory.Delete(ContentRootPath, recursive: true);
 }

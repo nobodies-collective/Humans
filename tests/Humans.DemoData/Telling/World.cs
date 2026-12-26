@@ -1,12 +1,10 @@
-using System.Security.Claims;
+using AngleSharp.Html.Parser;
 using Humans.Base.Authorization;
 using Humans.Cron.Domain;
 using Humans.Cron.Models;
 using Humans.Cron.Services;
 using Humans.DemoData.Host;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -90,30 +88,21 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
     /// </summary>
     public async Task<T> AsAsync<T>(Person person, Func<IServiceProvider, Task<T>> act)
     {
-        await using var scope = app.Services.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        var signedIn = await services.GetRequiredService<IClaimsTransformation>().TransformAsync(new ClaimsPrincipal(
-            new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, person.Id.ToString())], nameof(DemoData))));
-        var accessor = services.GetRequiredService<IHttpContextAccessor>();
-        accessor.HttpContext = new DefaultHttpContext
-        {
-            RequestServices = services,
-            User = signedIn,
-            Request = { Scheme = "http", Host = new HostString("localhost") },
-        };
         try
         {
-            if (!_lastSeen.TryGetValue(person.Id, out var seen) || seen != Today)
+            return await app.AsAsync(person, async services =>
             {
-                await services.GetRequiredService<IUserWrite>().RecordSignInAsync(person.Id);
-                _lastSeen[person.Id] = Today;
-            }
+                if (!_lastSeen.TryGetValue(person.Id, out var seen) || seen != Today)
+                {
+                    await services.GetRequiredService<IUserWrite>().RecordSignInAsync(person.Id);
+                    _lastSeen[person.Id] = Today;
+                }
 
-            return await act(services);
+                return await act(services);
+            });
         }
         finally
         {
-            accessor.HttpContext = null;
             await FinishRunsAsync();
         }
     }
@@ -129,6 +118,25 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
     {
         await using var scope = app.Services.CreateAsyncScope();
         return await act(scope.ServiceProvider);
+    }
+
+    /// <summary>Sends what waits, and returns where the link to <paramref name="page"/> in the last mail to <paramref name="address"/> goes.</summary>
+    public async Task<string> LinkInMailAsync(string address, string page)
+    {
+        await RunJobAsync("email-outbox-process");
+        var letter = app.Services.GetRequiredService<PretendPostOffice>().LastTo(address)
+            ?? throw new InvalidOperationException($"No mail reached {address}.");
+        using var mail = await new HtmlParser().ParseDocumentAsync(letter.Html);
+        var link = mail.QuerySelector($"a[href*='{page}']")?.GetAttribute("href")
+            ?? throw new InvalidOperationException($"The mail \"{letter.Subject}\" to {address} has no link to {page}.");
+        return new Uri(link).PathAndQuery;
+    }
+
+    /// <summary>Remembers as <paramref name="mail"/> what only that link has: the app itself keeps no more than a hash.</summary>
+    public async Task KeepLinkAsync(string mail, string address, string page)
+    {
+        var link = await LinkInMailAsync(address, page);
+        Cast.AddLink(mail, Uri.UnescapeDataString(link[page.Length..].Split('?')[0]));
     }
 
     /// <summary>What the app does on its own: a nightly job, an import.</summary>

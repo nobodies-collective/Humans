@@ -11,6 +11,9 @@ dotnet run --project tests/Humans.DemoData -- --fresh         # wipe that case a
 dotnet run --project tests/Humans.DemoData -- --throwaway     # keep nothing after it stops
 ```
 
+Three tools open the app on it: `tools/look-audit/local.sh` for pictures of a change, the browser checks in
+`tests/e2e/screens`, and the localization sweep in `tests/Humans.Integration.Tests`.
+
 It needs Docker. It prints the address, and `/dev/login/users` signs you in as anyone. The first start takes minutes;
 later ones take seconds.
 
@@ -43,3 +46,16 @@ The event's day moves with today, so its texts name no weekday or month.
 Named people (`People/NamedPeople.cs`) are the ones a story needs, like the treasurer; the crowd is `person-001` and up.
 
 Not here: the old Ticket Tailor orders, because nothing in the app can make them any more.
+
+## The list of pages
+
+`--pages <file>` writes, once the app is open, where it is, who is in it by role, the records by name, and every page with
+somebody who may open it and words it must show. That is what the tools read; a kept demo can write it too.
+
+Pages come from the app's own routes. One whose address names a record (`/Teams/{slug}`) needs a line in
+`Pages/PageExamples.cs`: which record of the story, who opens it, what it shows. Without one it is on the list as a gap, and
+the browser checks fail.
+
+The demo's host adds headers to every answer: `X-Screen-Action`, `-Result`, `-Actor` and `-Culture` say which action
+answered, how, to whom and in what language. A request with `X-Screen-Language: es` is answered in Spanish, whatever the
+person chose.

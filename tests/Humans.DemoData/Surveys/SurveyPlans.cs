@@ -301,9 +301,31 @@ internal static class SurveyPlans
             ])
         {
             Audience = SurveyAudienceType.AllActiveMembers, AllowsAnonymous = true, Window = (10, 40),
+            Thanks = Say("Thank you. We read every word before we plan the next one.", "Gracias. Lo leemos todo antes de planear el siguiente."),
         },
         new("playlist", -75, "person-107", Say("Songs for taking the shade down"), Say("Because last year it was the same song eleven times."), []),
     ];
+
+    /// <summary>What the assistant says about the wording of "next", in the shape the app asks for.</summary>
+    public const string Opinion = """
+        {
+          "title": { "findings": [], "rewrite": null },
+          "introduction": { "findings": [], "rewrite": null },
+          "questions": [
+            { "number": 1, "hears": "One mark for the whole event.", "findings": [], "offPurpose": null, "rewrite": null },
+            {
+              "number": 2,
+              "hears": "I told you something last year. Is it better now?",
+              "findings": [{ "code": "assumption", "why": "People who came for the first time told you nothing last year." }],
+              "offPurpose": null,
+              "rewrite": {
+                "type": "long_text", "prompt": "What is still not right?", "helpText": "Whether or not you told us before.", "required": false,
+                "options": [], "ratingMin": null, "ratingMax": null, "ratingMinLabel": null, "ratingMaxLabel": null
+              }
+            }
+          ]
+        }
+        """;
 
     private static Question[] AfterTheEvent() =>
     [
