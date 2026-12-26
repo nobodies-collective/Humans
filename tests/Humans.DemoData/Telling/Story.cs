@@ -98,14 +98,18 @@ internal static class Story
         using var world = new World(app, clock, gate, legal);
 
         await InstallAsync(world);
-        if (start.IsEmpty)
-            return;
+        if (!start.IsEmpty)
+            await PlayAsync(world, start.Today, today);
+        await world.Cast.SaveAsync(files);
+    }
 
+    private static async Task PlayAsync(World world, int until, Instant today)
+    {
         var watch = Stopwatch.StartNew();
         var told = new HashSet<string>(StringComparer.Ordinal);
         int? day = null;
         // OrderBy keeps scenes of one moment in the order they are written.
-        foreach (var scene in Scenes.Where(s => s.Day <= start.Today).OrderBy(s => s.Day).ThenBy(s => s.Time))
+        foreach (var scene in Scenes.Where(s => s.Day <= until).OrderBy(s => s.Day).ThenBy(s => s.Time))
         {
             if (day is not null && day != scene.Day)
                 await world.RunJobAsync("email-outbox-process");

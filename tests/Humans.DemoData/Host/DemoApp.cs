@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.Net;
+using System.Security.Claims;
 using Humans.Agent.Services.Preload;
 using Humans.Backdoor.OAuth;
 using Humans.Base.Interfaces;
 using Humans.Consent.Services;
 using Humans.Cron.Services;
+using Humans.DemoData.Telling;
 using Humans.Email.Services;
 using Humans.Holded.Services;
 using Humans.LLMs.Services.Anthropic;
@@ -13,10 +15,12 @@ using Humans.Rideshare.Services.Routing;
 using Humans.Stripe.Services;
 using Humans.Tickets.Contracts;
 using Humans.Web.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.TestHost;
@@ -45,6 +49,30 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
         StartServer();
         return Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single()
             .Replace(IPAddress.Loopback.ToString(), "localhost", StringComparison.Ordinal);
+    }
+
+    /// <summary>Runs <paramref name="act"/> with <paramref name="person"/> signed in, as if they had sent a request.</summary>
+    public async Task<T> AsAsync<T>(Person person, Func<IServiceProvider, Task<T>> act)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var signedIn = await services.GetRequiredService<IClaimsTransformation>().TransformAsync(new ClaimsPrincipal(
+            new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, person.Id.ToString())], nameof(DemoData))));
+        var accessor = services.GetRequiredService<IHttpContextAccessor>();
+        accessor.HttpContext = new DefaultHttpContext
+        {
+            RequestServices = services,
+            User = signedIn,
+            Request = { Scheme = "http", Host = new HostString("localhost") },
+        };
+        try
+        {
+            return await act(services);
+        }
+        finally
+        {
+            accessor.HttpContext = null;
+        }
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -127,6 +155,7 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
         services.AddSingleton(sp => new PretendTicketShop(files, sp.GetRequiredService<IClock>()));
         services.AddSingleton<ITicketingPlatform>(sp => sp.GetRequiredService<PretendTicketShop>());
         AddVendors(services);
+        services.Configure<MvcOptions>(options => options.Filters.Add(new AnswerHeaders()));
 
         // A story signs in hundreds of times a minute, over plain http.
         services.PostConfigure<RateLimiterOptions>(options => options.GlobalLimiter = null);
