@@ -155,7 +155,7 @@
         </div>
 
         <!-- Right column: detail -->
-        <div class="col-md-7 col-lg-8" id="detail-panel">
+        <div class="col-md-7 col-lg-8" id="detail-panel" tabindex="-1">
             <div class="d-none d-md-flex align-items-center justify-content-center h-100 text-muted">
                 <p>@Localizer["Issue_SelectOne"]</p>
             </div>
@@ -193,6 +193,7 @@
                 // Same reason: the injected _EmailComposer's own <script> never ran.
                 window.HumansMarkdownEditor && window.HumansMarkdownEditor.init(panel);
                 window.HumansEmailComposer && window.HumansEmailComposer.wire(panel);
+                return true;
             })
             .catch(err => console.error('Failed to load detail:', err));
 
@@ -202,8 +203,11 @@
 
         // On a phone the issue opens below the list, out of sight, so go to it.
         function showIssue(issueId) {
-            loadIssueDetail(issueId).then(() => {
-                if (window.matchMedia('(max-width: 767.98px)').matches) document.getElementById('detail-panel').scrollIntoView();
+            loadIssueDetail(issueId).then(shown => {
+                if (!shown || !window.matchMedia('(max-width: 767.98px)').matches) return;
+                const panel = document.getElementById('detail-panel');
+                panel.scrollIntoView();
+                panel.focus({ preventScroll: true });
             });
         }
 
@@ -220,7 +224,8 @@
         {
             <text>
             document.addEventListener('DOMContentLoaded', function() {
-                showIssue('@Model.SelectedIssueId');
+                // A message about what was just done sits at the top, so stay there with it.
+                document.querySelector('[data-temp-data-alert]') ? loadIssueDetail('@Model.SelectedIssueId') : showIssue('@Model.SelectedIssueId');
             });
             </text>
         }
