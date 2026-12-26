@@ -6,6 +6,10 @@ namespace Humans.DemoData.Host;
 internal sealed class PleoBooks
 {
     public int LastId { get; set; }
+
+    /// <summary>The story has told everything before this day.</summary>
+    public LocalDate? DoneUntil { get; set; }
+
     public List<Holder> Holders { get; init; } = [];
     public List<Code> Codes { get; init; } = [];
     public List<Category> Categories { get; init; } = [];

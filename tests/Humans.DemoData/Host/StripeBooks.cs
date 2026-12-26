@@ -6,6 +6,10 @@ namespace Humans.DemoData.Host;
 internal sealed class StripeBooks
 {
     public int LastId { get; set; }
+
+    /// <summary>The story has told everything before this day.</summary>
+    public LocalDate? DoneUntil { get; set; }
+
     public List<Movement> Movements { get; init; } = [];
     public List<Payout> Payouts { get; init; } = [];
 

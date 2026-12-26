@@ -25,6 +25,9 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
     /// <summary>What it answers when the app wants to make a bill, until the story clears it.</summary>
     public (HttpStatusCode Status, string Message)? BillTrouble { get; set; }
 
+    /// <summary>It doesn't answer when the app ties payments to a line of the bank, until the story clears it.</summary>
+    public bool IsMatchingDown { get; set; }
+
     protected override Task<HttpResponseMessage?> AnswerAsync(HoldedBooks books, VendorCall call) => Task.FromResult(Answer(books, call));
 
     private HttpResponseMessage? Answer(HoldedBooks books, VendorCall call)
@@ -46,7 +49,8 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
             ("POST", ["purchases"]) => BillTrouble is { } trouble ? Refuse(trouble.Status, trouble.Message) : Ok(new { id = Draft(books, call.Body!).Id }),
             (_, ["purchases", var id, .. var rest]) => OneBill(books, call, id, rest),
             ("GET", ["treasury", "accounts", var id, "bank-movements"]) => ShowBankLines(books, call, id),
-            ("POST", ["treasury", "accounts", _, "bank-movements", var id, "reconcile"]) => Match(books, id),
+            ("POST", ["treasury", "accounts", _, "bank-movements", var id, "reconcile"]) =>
+                IsMatchingDown ? Refuse(HttpStatusCode.ServiceUnavailable, "Service unavailable") : Match(books, id),
             _ => null,
         };
     }
@@ -221,7 +225,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         draft = bill.ApprovedAt is null,
         currency = "eur",
         tags = bill.Tags,
-        lines = bill.Rows.Select(r => new { name = r.Text, account = books.AccountOf(r.Account).Id, tags = Array.Empty<string>() }),
+        lines = bill.Rows.Select(r => new { name = r.Text, account = r.Account is { } account ? books.AccountOf(account).Id : null, tags = Array.Empty<string>() }),
         approved_at = bill.ApprovedAt is { } at ? InstantPattern.General.Format(at) : null,
         // Its list of bills leaves these two out.
         notes = isWhole ? bill.Notes : null,

@@ -14,10 +14,16 @@ internal sealed class HoldedBooks
     public const int WithheldTax = 47510000;
     private const int YearResult = 12900000;
 
+    /// <summary>Where a bill goes when nobody says where.</summary>
+    private const int OtherServices = 62900000;
+
     public int LastId { get; set; }
     public int LastBill { get; set; }
     public int Calls { get; set; }
-    public int? LastClosedYear { get; set; }
+
+    /// <summary>The bookkeeper has entered everything before this day.</summary>
+    public LocalDate? DoneUntil { get; set; }
+
     public List<Account> Chart { get; init; } = [];
     public List<Contact> Contacts { get; init; } = [];
     public List<Bill> Bills { get; init; } = [];
@@ -50,9 +56,13 @@ internal sealed class HoldedBooks
     public Bill BillOf(string id) => Bills.Find(b => string.Equals(b.Id, id, StringComparison.Ordinal))
         ?? throw new InvalidOperationException($"The books have no bill {id}.");
 
-    public Bill Draft(Contact from, LocalDate date, string text, string? number, IReadOnlyList<BillRow> rows, string? notes = null)
+    public Bill Draft(Contact from, LocalDate date, string text, string? number, IReadOnlyList<BillRow> rows, string? notes = null, string? tag = null)
     {
-        var bill = new Bill(NewId(), number ?? string.Create(CultureInfo.InvariantCulture, $"C{date.Year % 100:00}{++LastBill:0000}"), from.Id, date, text, [.. rows]) { Notes = notes };
+        var bill = new Bill(NewId(), number ?? string.Create(CultureInfo.InvariantCulture, $"C{date.Year % 100:00}{++LastBill:0000}"), from.Id, date, text, [.. rows])
+        {
+            Notes = notes,
+            Tags = tag is null ? [] : [tag],
+        };
         Bills.Add(bill);
         return bill;
     }
@@ -67,7 +77,7 @@ internal sealed class HoldedBooks
         bill.ApprovedAt = at;
 
         var text = $"Compra, {contact.Name}, {bill.Text}, {bill.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
-        var lines = bill.Rows.Select(r => new EntryLine(r.Account, r.Net, 0, text)).ToList();
+        var lines = bill.Rows.Select(r => new EntryLine(r.Account ?? OtherServices, r.Net, 0, text)).ToList();
         if (bill.Tax != 0)
             lines.Add(new EntryLine(Vat, bill.Tax, 0, text));
         if (bill.Withheld != 0)
@@ -137,7 +147,6 @@ internal sealed class HoldedBooks
         var balances = BalancesUntil(last);
         Enter(last, "closing", Reverse(balances, "Asiento de cierre"));
         Enter(last.PlusDays(1), "opening", Reverse([.. balances.Select(b => (b.Account, -b.Balance))], "Asiento de apertura"));
-        LastClosedYear = year;
     }
 
     private List<(int Account, decimal Balance)> BalancesUntil(LocalDate day) =>
@@ -177,7 +186,7 @@ internal sealed class HoldedBooks
     }
 
     /// <summary>One thing on a bill. <paramref name="Net"/> is before tax, and <paramref name="Account"/> where it is booked.</summary>
-    internal sealed record BillRow(string Text, decimal Net, int Account)
+    internal sealed record BillRow(string Text, decimal Net, int? Account)
     {
         public int VatPercent { get; init; }
 
