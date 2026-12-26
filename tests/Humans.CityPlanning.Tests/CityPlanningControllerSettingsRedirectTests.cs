@@ -36,7 +36,7 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
             .Returns(new CampSettingsInfo());
 
         var service = new CityPlanningService(
-            new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, _userService, Substitute.For<IAuditLogService>(), ActiveEvent(2026), NewCaller());
+            new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, _userService, Substitute.For<IAuditLogService>(), ActiveEvent(), NewCaller());
 
         _controller = new CityPlanningController(
             service, Substitute.For<IContainerService>(), Substitute.For<IStringLocalizer<ContainersResource>>(), _userService,

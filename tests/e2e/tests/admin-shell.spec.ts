@@ -226,6 +226,25 @@ test.describe('Admin shell — chrome', () => {
     await expect(page.locator('a.exit-admin')).toBeVisible();
   });
 
+  test('a label on a wide page stands beside its own value', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loginAs(page, 'board');
+    await page.goto('/Admin');
+
+    // A list of its own: the pages with a wide one need data the target may not have.
+    const tops = await page.locator('.admin-page').evaluate((el) => {
+      const pair = '<dt class="col-sm-2">Label</dt><dd class="col-sm-10">Value</dd>';
+      el.innerHTML = `<dl class="row">${pair.repeat(3)}</dl>`;
+      (el as HTMLElement).style.width = '100%';
+      const top = (selector: string) =>
+        [...el.querySelectorAll(selector)].map((e) => Math.round(e.getBoundingClientRect().top));
+      return { labels: top('dt'), values: top('dd') };
+    });
+
+    expect(new Set(tops.labels).size, 'one label per line').toBe(3);
+    expect(tops.values).toEqual(tops.labels);
+  });
+
   test('exit-admin link navigates to member home', async ({ page }) => {
     await loginAs(page, 'board');
     await page.goto('/Admin');

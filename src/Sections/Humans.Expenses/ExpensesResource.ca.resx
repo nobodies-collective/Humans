@@ -74,7 +74,7 @@
   <data name="Expenses_EndorseConfirm" xml:space="preserve"><value>Vols avalar aquest informe de despeses?</value></data>
   <data name="Expenses_FileFirst" xml:space="preserve"><value>Presenta el teu primer informe</value></data>
   <data name="Expenses_FinanceAdminDecision" xml:space="preserve"><value>Decisió de l'administrador financer</value></data>
-  <data name="Expenses_ForMember" xml:space="preserve"><value>Per al membre</value></data>
+  <data name="Expenses_ForMember" xml:space="preserve"><value>En nom de</value></data>
   <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Deixa't a tu mateix per presentar el teu propi informe. Si tries una altra persona, l'informe serà seu: se li pagarà al seu IBAN i apareixerà a la seva pàgina de despeses.</value></data>
   <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Introdueix l'IBAN complet de {0} sense espais. Deixa-ho buit per eliminar-lo.</value></data>
   <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Introdueix l'IBAN complet de {0} sense espais.</value></data>
@@ -261,7 +261,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Enviat i aprovat</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Registrat a Holded</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>Se’t deuen {0}</value></data>
-  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>Se li deuen {0} al membre</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>Se li deuen {0} a qui presenta l'informe</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Inclou {0} per altres conceptes (bestretes / ajustos a Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagat {0} — saldo 0 €</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagat {0} el {1} — saldo 0 €</value></data>

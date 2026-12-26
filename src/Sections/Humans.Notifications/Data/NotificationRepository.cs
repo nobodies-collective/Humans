@@ -29,8 +29,8 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
             var active = open.ToLookup(r => (r.UserId, r.Notification.Source, r.Notification.SourceKey));
             foreach (var delivery in notifications)
             {
-                var existing = active[(delivery.Recipients.Single().UserId, delivery.Source, delivery.SourceKey)];
-                if (delivery.Class != NotificationClass.Actionable || !existing.Any())
+                var existing = active[(delivery.Recipients.Single().UserId, delivery.Source, delivery.SourceKey)].ToList();
+                if (delivery.Class != NotificationClass.Actionable || existing.Count == 0)
                 {
                     ctx.Notifications.Add(delivery);
                     continue;

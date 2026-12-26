@@ -248,8 +248,8 @@ internal sealed class ExpenseReviewService(
         Guid reportId, Guid actorUserId, Guid lineId, string reason, CancellationToken ct)
     {
         var allowedStatuses = await GetDeclineStatusesAsync(actorUserId, ct);
-        var trimmed = reason?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
+        var trimmed = reason.Trim();
+        if (trimmed.Length == 0)
             return ExpenseMutationResult.OperatorFailure("A reason is required to decline a line.");
         if (trimmed.Length > DeclineReasonMaxLength)
             return ExpenseMutationResult.OperatorFailure(

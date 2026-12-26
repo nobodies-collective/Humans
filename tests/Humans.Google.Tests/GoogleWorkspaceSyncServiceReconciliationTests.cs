@@ -113,7 +113,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [InlineData("12345", false)]
     [InlineData("target@nobodies.team", true)]
     [InlineData("12345", true)]
-    public async Task EnsureTeamGroupAsync_ReactivatesMatchingInactiveGroupWithoutReplacingManualGroups(
+    public async Task EnsureTeamGroup_InactiveMatch_ReactivatesOnConfirm(
         string inactiveGoogleId,
         bool confirmReactivation)
     {
@@ -168,7 +168,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_SoftDeletedTeamWithExtraPermission_RevokesAccessAndDeactivatesResource()
+    public async Task ReconcileAll_DeletedTeamsFolder_IsRevoked()
     {
         var teamId = Guid.NewGuid();
         var googleId = CreateGoogleFolder("Doomed Folder");
@@ -254,7 +254,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_PartialErrorWithinTeam_DefersDeactivationForBothRows()
+    public async Task ReconcileAll_OneFolderErrors_KeepsAllTeamRowsActive()
     {
         var teamId = Guid.NewGuid();
 
@@ -302,7 +302,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_DriveFilePass_RevokesAccessAndDeactivatesResource()
+    public async Task ReconcileAll_DriveFilePass_CleansDeletedTeamsFiles()
     {
         // The DriveFile pass must load rows of exactly the requested type: a DriveFolder-only
         // loader filters at the DB, so this pass would load nothing and silently leave
@@ -361,7 +361,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [HumansTheory]
     [InlineData(GoogleResourceType.DriveFolder)]
     [InlineData(GoogleResourceType.DriveFile)]
-    public async Task SyncSingleResourceAsync_SharedDriveItem_PreservesOtherTeamsMemberAccess(
+    public async Task SyncSingleResource_SharedItem_KeepsOtherTeamsAccess(
         GoogleResourceType resourceType)
     {
         var firstTeam = Guid.NewGuid();

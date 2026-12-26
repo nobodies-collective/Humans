@@ -11,6 +11,9 @@ internal interface ITicketTransferRepository : IRepository
 {
     Task<IReadOnlyList<TicketTransferRequest>> GetApprovedAsync(CancellationToken ct = default);
 
+    /// <summary>Every request the user sent or was to receive.</summary>
+    Task<IReadOnlyList<TicketTransferRequest>> GetForUserAsync(Guid userId, CancellationToken ct = default);
+
     Task ReassignUserAsync(Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);
 
     /// <summary>

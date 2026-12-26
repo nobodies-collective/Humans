@@ -16,7 +16,7 @@ public class TermExpiryCalculatorTests
     [InlineData(2028, 1, 1, 2029, 12, 31)]   // even year → end of the 2028/29 cycle
     [InlineData(2028, 11, 1, 2029, 12, 31)]  // Q4 of an even year is not a renewal window
     [InlineData(2029, 7, 15, 2029, 12, 31)]  // odd year → end of that same year
-    public void ComputeTermExpiry_ReturnsDec31OfCurrentCyclesOddYear(
+    public void ComputeTermExpiry_AnyDate_EndsTheTwoYearCycle(
         int year, int month, int day,
         int expectedYear, int expectedMonth, int expectedDay)
     {

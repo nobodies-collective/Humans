@@ -4,6 +4,7 @@ using Humans.Base.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
@@ -59,6 +60,21 @@ public sealed class SectionDbContextRegistrationTests
         core.IsSensitiveDataLoggingEnabled.Should().Be(diagnostics);
         core.DetailedErrorsEnabled.Should().Be(diagnostics);
         core.Interceptors.Should().ContainSingle(i => i is QueryMonitoringInterceptor);
+    }
+
+    [HumansFact]
+    public void Registration_ManySections_CacheHoldsMoreThanEfDefault()
+    {
+        using var provider = CreateProvider(Environments.Production);
+        var cache = provider.GetRequiredService<DbContextOptions<RegistrationDbContext>>()
+            .FindExtension<CoreOptionsExtension>()!.MemoryCache!;
+        var key = new object();
+
+        // EF's own limit is 10,240; a cache drops an entry that doesn't fit.
+        cache.Set(key, true, new MemoryCacheEntryOptions { Size = 50_000 });
+
+        cache.TryGetValue(key, out _).Should().BeTrue();
+        cache.Remove(key);
     }
 
     private static ServiceProvider CreateProvider(string environment)

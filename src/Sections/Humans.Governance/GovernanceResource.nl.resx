@@ -83,7 +83,7 @@
     <value>Je bent een goedgekeurde Colaborador van Nobodies Collective.</value>
   </data>
   <data name="Governance_ApprovedMessageAsociado" xml:space="preserve">
-    <value>Welkom! Je bent nu een Asociado van Nobodies Collective.</value>
+    <value>Welkom. Je bent nu een Asociado van Nobodies Collective.</value>
   </data>
   <data name="Governance_Tier" xml:space="preserve">
     <value>Niveau</value>
@@ -125,7 +125,7 @@
     <value>Metavrijwilligers en teamleiders</value>
   </data>
   <data name="Governance_LongTermMembers" xml:space="preserve">
-    <value>Langdurig betrokken leden van de community</value>
+    <value>Humans die zich langdurig inzetten voor de community</value>
   </data>
   <data name="Governance_BoardReviews" xml:space="preserve">
     <value>Het bestuur beoordeelt aanvragen op basis van betrokkenheid bij de gemeenschap en aansluiting bij de missie van het collectief.</value>
@@ -622,12 +622,12 @@
     <value>Aanvullende informatie (optioneel)</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve">
-    <value>Welkom bij de vereniging!</value>
+    <value>Welkom bij de vereniging</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve">
-    <value>&lt;h2&gt;Je aanvraag is goedgekeurd!&lt;/h2&gt;
+    <value>&lt;h2&gt;Je aanvraag is goedgekeurd&lt;/h2&gt;
 &lt;p&gt;Beste {0},&lt;/p&gt;
-&lt;p&gt;We zijn blij je te kunnen melden dat je {1}-aanvraag is goedgekeurd. Welkom bij de vereniging!&lt;/p&gt;
+&lt;p&gt;We zijn blij je te kunnen melden dat je {1}-aanvraag is goedgekeurd. Welkom bij de vereniging.&lt;/p&gt;
 &lt;p&gt;Je hebt nu toegang tot je profiel en kunt teams verkennen:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;Je profiel bekijken&lt;/a&gt;&lt;/li&gt;
@@ -635,7 +635,7 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Juridische documenten bekijken&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Als je vragen hebt, neem dan gerust contact met ons op.&lt;/p&gt;
-&lt;p&gt;Welkom aan boord!&lt;br/&gt;Het Humans-team&lt;/p&gt;</value>
+&lt;p&gt;Welkom aan boord,&lt;br/&gt;Het Humans-team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier, {2} = base URL</comment>
   </data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve">
@@ -661,7 +661,7 @@
 &lt;p&gt;Als je wilt doorgaan als {1}, dien dan een verlengingsaanvraag in voordat je termijn afloopt.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Verlengingsaanvraag indienen&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Als je niet verlengt, blijf je een actieve human, maar heb je geen toegang meer op {1}-niveau.&lt;/p&gt;
-&lt;p&gt;Bedankt voor je blijvende inzet!&lt;br/&gt;Het Humans-team&lt;/p&gt;</value>
+&lt;p&gt;Bedankt voor je blijvende inzet,&lt;br/&gt;Het Humans-team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Stemming geannuleerd: {0}</value><comment>{0} = vote title</comment></data>
@@ -676,7 +676,7 @@
     <comment>{0} = reason text (HTML-encoded by caller)</comment>
   </data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>Je {0}-aanvraag is goedgekeurd</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Gefeliciteerd! Je {0}-aanvraag is goedgekeurd.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Gefeliciteerd, je {0}-aanvraag is goedgekeurd.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>Je {0}-aanvraag is niet goedgekeurd</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>Je {0}-aanvraag is niet goedgekeurd.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>Aanvraag bekijken</value></data>
@@ -1060,7 +1060,7 @@
   <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Breng je stem uit</value></data>
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>stemgerechtigden</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Verleng de status van {0}</value></data>
-  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>leden van wie de termijn afloopt</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>humans van wie de termijn afloopt</value></data>
   <data name="Governance_Gallery_TierBadge" xml:space="preserve">
     <value>Het Colaborador-/Asociado-insigne naast de naam op het dashboard. Een bestuurszetel heeft voorrang. Volunteers zonder bestuurszetel hebben geen insigne, dus dit voorbeeld kan leeg blijven.</value>
   </data>

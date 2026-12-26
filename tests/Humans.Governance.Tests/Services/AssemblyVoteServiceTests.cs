@@ -343,7 +343,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CastBallotAsync_AuditEntry_NamesTheVoteNeverTheBallotRow()
+    public async Task CastBallot_AuditEntry_NeverNamesTheBallotRow()
     {
         var vote = await _fx.AddVoteAsync();
         var userId = Guid.NewGuid();
@@ -457,7 +457,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     [InlineData("javascript:alert(1)", null)]
     [InlineData("data:text/html,test", null)]
     [InlineData("https://example.org/motion", "https://example.org/motion")]
-    public async Task MemberInformationLinks_FilterUnsafeStoredUrlsWithoutChangingTheRecord(string url, string? expected)
+    public async Task GetVoteForMember_UnsafeInfoUrl_IsHidden(string url, string? expected)
     {
         var vote = await _fx.AddVoteAsync();
         _fx.Db.AssemblyVotes.Attach(vote);
@@ -503,7 +503,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CreateDraftAsync_OnARankedDraftRequiringTwoThirds_IsRejected()
+    public async Task CreateDraft_RankedWithTwoThirds_IsRejected()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.RankedChoice, ["a", "b"]) with
@@ -584,7 +584,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ContributeForUserAsync_IncludesTheVotesAnOfficerRanAndPeekedAt()
+    public async Task ContributeForUser_OfficerOffTheRoster_ExportsTheirActions()
     {
         var officer = Guid.NewGuid();
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Closed);
@@ -653,7 +653,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CastBallotAsync_RankedVote_DuplicateKeysInRanking_IsRejected()
+    public async Task CastBallot_DuplicateRankedKeys_IsRejected()
     {
         var vote = await _fx.AddVoteAsync(
             kind: AssemblyVoteKind.RankedChoice,
@@ -668,7 +668,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CastBallotAsync_RankedVote_UnknownOptionKey_IsRejected()
+    public async Task CastBallot_UnknownOptionKey_IsRejected()
     {
         var vote = await _fx.AddVoteAsync(
             kind: AssemblyVoteKind.RankedChoice,
@@ -683,7 +683,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CastBallotAsync_YesNoVote_RankedChoice_IsRejected()
+    public async Task CastBallot_RankingOnYesNoVote_IsRejected()
     {
         var vote = await _fx.AddVoteAsync(kind: AssemblyVoteKind.YesNo);
         var userId = Guid.NewGuid();
@@ -696,7 +696,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CastBallotAsync_RankedVote_YesChoice_IsRejected()
+    public async Task CastBallot_YesOnRankedVote_IsRejected()
     {
         var vote = await _fx.AddVoteAsync(
             kind: AssemblyVoteKind.RankedChoice,
@@ -730,7 +730,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CastBallotAsync_RankedVote_PartialRanking_IsAccepted()
+    public async Task CastBallot_PartialRanking_IsAccepted()
     {
         var vote = await _fx.AddVoteAsync(
             kind: AssemblyVoteKind.RankedChoice,
@@ -888,7 +888,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task OpenAsync_NonDraftVote_ReturnsWrongStateAndNeverReopens()
+    public async Task Open_NonDraftVote_ReturnsWrongState()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Closed);
 
@@ -899,7 +899,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task EraseForUserAsync_TombstonesRosterRow_AndLeavesTheStoredResultIntact()
+    public async Task EraseForUser_ClosedVote_RemovesOnlyTheName()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Closed);
         var userId = Guid.NewGuid();
@@ -941,7 +941,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     // An elapsed vote is closed for every purpose, admin actions included.
 
     [HumansFact]
-    public async Task CancelAsync_AfterClosesAtPasses_IsRejectedAndTheStoredResultSurvives()
+    public async Task Cancel_AfterClosingTime_KeepsStoredResult()
     {
         var vote = await _fx.AddVoteAsync(
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromMinutes(5));
@@ -987,7 +987,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     [InlineData(false, true)]
     [InlineData(true, true)]
     [InlineData(true, false)]
-    public async Task DraftForm_MalformedKind_DoesNotCreateOrReplaceRankedOptions(bool edit, bool malformed)
+    public async Task DraftForm_MalformedKind_ChangesNothing(bool edit, bool malformed)
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft,
             kind: AssemblyVoteKind.RankedChoice, options: [("a", 0), ("b", 1)]);
@@ -1040,7 +1040,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     [InlineData(true, "", false)]
     [InlineData(false, "", true)]
     [InlineData(true, "", true)]
-    public async Task Draft_forms_require_explicit_voting_rules_and_binding_culture(bool edit, string omitted, bool ranked)
+    public async Task DraftForm_OmittedVotingRule_IsRefused(bool edit, string omitted, bool ranked)
     {
         var actor = Guid.NewGuid();
         var zeroChoices = omitted.Length == 0 && !ranked;
@@ -1217,7 +1217,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CreateDraftAsync_OnARankedDraftWithAnUnlabelledOption_IsRejected()
+    public async Task CreateDraft_UnlabelledOption_IsRejected()
     {
         var draft = new AssemblyVoteDraft(
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Test vote" },
@@ -1271,7 +1271,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task PreFillTranslationsAsync_FillsBlanksAndLeavesAuthoredTextAlone()
+    public async Task PreFillTranslations_AuthoredText_IsKept()
     {
         var vote = await _fx.AddVoteAsync(
             status: AssemblyVoteStatus.Draft,
@@ -1333,7 +1333,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task PreFillTranslationsAsync_WhenTheDraftIsEditedWhileTranslating_WritesNothing()
+    public async Task PreFillTranslations_DraftEditedMeanwhile_WritesNothing()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
 
@@ -1435,7 +1435,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CancelAsync_WithANearMaximumReason_PreservesTheFullAuditReason(bool splitPair)
+    public async Task Cancel_NearMaximumReason_AuditsItInFull(bool splitPair)
     {
         var vote = await _fx.AddVoteAsync();
         var prefix = $"Cancelled assembly vote {vote.Id}: ";
@@ -1553,7 +1553,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     // A snapshot taken before somebody else's transition never undoes it.
 
     [HumansFact]
-    public async Task UpdateAsync_WithASnapshotTakenBeforeTheVoteClosed_WritesNothing()
+    public async Task Update_SnapshotOlderThanClose_WritesNothing()
     {
         var vote = await _fx.AddVoteAsync(
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));
@@ -1795,7 +1795,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task OpenAsync_WhenTheDeadlinePassesRightAfterTheAlert_ResolvesIt()
+    public async Task Open_DeadlinePassesDuringAlert_ResolvesTheAlert()
     {
         var vote = await _fx.AddVoteAsync(
             status: AssemblyVoteStatus.Draft,
@@ -1857,7 +1857,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CastBallotAsync_OnTheMergedAwayAccountsRosterRow_IsAccepted()
+    public async Task CastBallot_MergedAwayRosterRow_IsAccepted()
     {
         var vote = await _fx.AddVoteAsync();
         var mergedAway = Guid.NewGuid();
@@ -2060,7 +2060,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task OpenWithRosterAsync_WithARosterBuiltBeforeADraftEdit_WritesNothing()
+    public async Task OpenWithRoster_DraftEditedSinceRead_WritesNothing()
     {
         var vote = await _fx.AddVoteAsync(
             status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.YesNo);
@@ -2102,7 +2102,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetVotesForMemberAsync_FinishesACloseThatNeverStoredItsResult()
+    public async Task GetVotesForMember_InterruptedClose_IsFinished()
     {
         var vote = await _fx.AddVoteAsync(
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(2));
@@ -2129,7 +2129,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RunLapseAndReminderSweepAsync_FinishesACloseThatNeverStoredItsResult()
+    public async Task RunSweep_InterruptedClose_IsFinished()
     {
         var vote = await _fx.AddVoteAsync(
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(2));
@@ -2151,7 +2151,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Read_WhileACloseIsStillFinishing_DoesNotReplayIt()
+    public async Task GetVotesForMember_CloseStillRunning_IsLeftAlone()
     {
         var vote = await _fx.AddVoteAsync(
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(2));

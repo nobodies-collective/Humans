@@ -4,7 +4,6 @@ using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Onboarding.Contracts;
-using Humans.Base.Interfaces;
 using Humans.Users.Contracts;
 
 namespace Humans.Users.Services;
@@ -15,7 +14,7 @@ internal sealed class HumanLifecycleService(
     INotificationAutoResolve notificationAutoResolve,
     IAuditLogService auditLogService,
     UsersCaller usersCaller,
-    ILogger<HumanLifecycleService> logger) : IHumanLifecycleService, IOrchestrator
+    ILogger<HumanLifecycleService> logger) : IHumanLifecycleService
 {
     private static readonly ResourceManager NoticeResources = new(typeof(UsersResource));
 

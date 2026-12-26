@@ -38,6 +38,7 @@ internal sealed class ApplicationDecisionService(
     private static readonly TrackedLock SubmissionLock = new("Governance.SubmitApplication");
 
     internal const string Applications = "Applications";
+    internal const string BoardVotes = "BoardVotes";
 
     public async Task<ApplicationDecisionResult> ApproveAsync(
         Guid applicationId,
@@ -418,6 +419,21 @@ internal sealed class ApplicationDecisionService(
         return [new UserDataSlice(Applications, shaped)];
     }
 
+    /// <summary>The votes stay on the account that cast them, so the export follows the whole chain.</summary>
+    public async Task<IReadOnlyList<UserDataSlice>> ContributeForIdentityChainAsync(
+        Guid userId, IReadOnlyList<Guid> allUserIds, CancellationToken ct)
+    {
+        var votes = await repository.GetBoardVotesCastAsync(allUserIds, ct);
+
+        // Without the note or the applicant: both are about somebody else.
+        return [new UserDataSlice(BoardVotes, votes.OrderBy(v => v.VotedAt).Select(v => new
+        {
+            Vote = v.Vote.ToString(),
+            VotedAt = v.VotedAt.ToIso8601(),
+            UpdatedAt = v.UpdatedAt.ToIso8601(),
+        }).ToList())];
+    }
+
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -429,6 +445,9 @@ internal sealed class ApplicationDecisionService(
                 "about them — motivation, additional info, contribution, role understanding, " +
                 "review and decision notes, and their own Board-vote notes " +
                 "— is cleared.",
+            [BoardVotes] =
+                "Partially retained: a vote on an application that is still open stays until the Board decides, as part " +
+                "of that decision (Ley Orgánica 1/2002 Art. 14; GDPR Art. 17(3)(b)). Its note is cleared.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

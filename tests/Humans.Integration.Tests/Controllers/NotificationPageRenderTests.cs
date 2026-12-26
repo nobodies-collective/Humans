@@ -110,7 +110,7 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
         var response = await Client.PostAsync("/Notifications/MarkAllRead", new FormUrlEncodedContent(
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["__RequestVerificationToken"] = token!,
+                ["__RequestVerificationToken"] = token,
                 ["selectedIds"] = id,
             }));
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);

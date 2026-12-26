@@ -11,7 +11,7 @@ Task-triggered rules that cut across sections and have no other home. Fetch the 
 - [`business-settings-in-settings-page`](architecture/business-settings-in-settings-page.md) — A value an admin may need to change (account number, threshold, id mapping) goes in the owning section's table and a /Settings tab, never an appsettings key.
 - [`credentials-carry-setup-instructions`](architecture/credentials-carry-setup-instructions.md) — Registering a sensitive setting, or adding a call to a vendor client: the section's `CredentialSetup` lists every scope the code needs, and it shows on `/Debug/Configuration`.
 - [`destructive-drops-need-approval`](architecture/destructive-drops-need-approval.md) — HARD RULE. Dropping a DB column, table, index or persisted file needs a written case, evidence of no readers, and Peter's per-case approval. Code deletions are exempt.
-- [`every-data-section-has-a-demo-story`](architecture/every-data-section-has-a-demo-story.md) — Adding a section with a DbContext, or data/a UI state to one: add it to the section's IDemoStory, or carry [assembly: NoDemoStory("reason")]; never seed demo data any other way.
+- [`every-data-section-has-a-demo-story`](architecture/every-data-section-has-a-demo-story.md) — Adding a section with a DbContext, or data/a UI state to one: add it to the section's IDemoStory, or carry [assembly: NoDemoStory("reason")]; people, teams, events, shifts, budget and tickets go in tests/Humans.DemoData instead.
 - [`every-human-has-an-email`](architecture/every-human-has-an-email.md) — HARD RULE — every human has an email, period. Never design for, defend against, or file findings about an emailless user; treat a no-email code path as unreachable.
 - [`financial-reconciliation`](architecture/financial-reconciliation.md) — Anything that takes or returns money ships with a scheduled per-period reconciliation against the other side's records, with a drill-down to missing, extra, duplicate items.
 - [`financial-records-never-erased`](architecture/financial-records-never-erased.md) — GDPR erasure never deletes or anonymizes financial records (expense reports, payouts, invoices, ledger lines, bank movements). They stay whole, link to the emptied account included.
@@ -50,7 +50,7 @@ Task-triggered rules that cut across sections and have no other home. Fetch the 
 
 ## process/
 
-- [`always-open-a-pr`](process/always-open-a-pr.md) — Open authorized PRs without asking. Follow the attribution template and request `@codex review` once at ready. Check the release and nightly runner exceptions.
+- [`always-open-a-pr`](process/always-open-a-pr.md) — Open authorized PRs without asking. Follow the attribution template and leave review requests to T3. Check the release and nightly runner exceptions.
 - [`always-use-worktree`](process/always-use-worktree.md) — HARD RULE (local only). Any branch work or PR fix happens in a `.claude/worktrees/<name>` worktree off `origin/main`; the main checkout is read-only. Cloud runs use the repo root.
 - [`authorized-decision-makers`](process/authorized-decision-makers.md) — Daniel (`swombat`) has full decision authority alongside Peter — no sign-off needed — but agents must check arch/reuse rules themselves before acting on his direction.
 - [`debt-ledger-additions`](process/debt-ledger-additions.md) — Tech debt spotted mid-task goes in a ledger (section's `Docs/debt.yml`, or central `debt-ledger.yml`) for `/debt-sweep`; code judged sound is not debt.

@@ -62,8 +62,9 @@ A finding from Codex, Claude, Gemini or a person is a hypothesis, not a work ite
 
 - Fetch top-level comments, inline comments and formal reviews; they are separate calls.
 - Reply in each finding's thread with a one-line disposition and the fix sha, and resolve the thread in the same step, whatever the outcome. Leave open only what still waits on someone. A finding restated later gets a reply in both threads.
-- React on each Codex finding: 👍 if its claim is right, even when you change nothing; 👎 only if the claim about the code is false.
-- Request `@codex review` once, at ready. Never again after a fix push. Record the sha each review covered.
+- React on each hosted Codex finding: 👍 if its claim is right, even when you change nothing; 👎 only if the claim about the code is false.
+- Leave review requests to T3. It reviews Peter’s PRs when ready and reassesses substantial changes. Do not summon hosted Codex by comment.
+- Treat comments marked **T3 review** from `peterdrier` as automated findings. Record the SHA each review covered. Clean T3 reviews post nothing.
 - Findings in a top-level comment have no thread: answer with one follow-up comment saying what was fixed (sha), what was not and why.
 
 ## 7. Approve and release according to risk

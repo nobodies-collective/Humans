@@ -72,7 +72,6 @@ public sealed class CachingWorkgroupServiceTests
     public async Task Join_Forwarded_ClearsRegisterCache(bool refused)
     {
         var workgroupId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
         var expected = new WorkgroupMutationResult(refused ? new(WorkgroupErrorKeys.AlreadyAMember) : null);
         _inner.JoinAsync(workgroupId).Returns(expected);
         await _service.GetRegisterAsync();

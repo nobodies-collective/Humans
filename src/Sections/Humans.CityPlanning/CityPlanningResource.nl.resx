@@ -252,7 +252,7 @@
     <value>Al geplaatste barrio's kunnen worden aangepast tot:</value>
   </data>
   <data name="CityPlanning_Help_WhenPlaceholder" xml:space="preserve">
-    <value>De plaatsingsfase duurt een beperkte tijd — de exacte datums verschijnen hier binnenkort. Plaats je barrio voordat de fase sluit!</value>
+    <value>De plaatsingsfase duurt een beperkte tijd — de exacte datums verschijnen hier binnenkort. Plaats je barrio voordat de fase sluit.</value>
   </data>
   <data name="CityPlanning_Help_PlacingTitle" xml:space="preserve">
     <value>Je barrio plaatsen</value>
@@ -285,7 +285,7 @@
     <value>Opslaan en later bewerken</value>
   </data>
   <data name="CityPlanning_Help_SavingBody" xml:space="preserve">
-    <value>Tevreden? Klik op Opslaan. Klik daarna op je barrio op de kaart om de grootte te zien en vervolgens op Bewerken om terug te gaan naar de bewerkingsmodus. Elke keer dat je opslaat wordt er een versie in de geschiedenis aangemaakt — gebruik de knop Geschiedenis om eerdere versies te bekijken en te herstellen: klik op de voorbeeldknop om de versie te tonen en sla vervolgens de versie op die je wilt herstellen. Geen stress, je kunt niets kapotmaken!</value>
+    <value>Tevreden? Klik op Opslaan. Klik daarna op je barrio op de kaart om de grootte te zien en vervolgens op Bewerken om terug te gaan naar de bewerkingsmodus. Elke keer dat je opslaat wordt er een versie in de geschiedenis aangemaakt — gebruik de knop Geschiedenis om eerdere versies te bekijken en te herstellen: klik op de voorbeeldknop om de versie te tonen en sla vervolgens de versie op die je wilt herstellen. Geen stress, je kunt niets kapotmaken.</value>
   </data>
   <data name="CityPlanning_Help_ZonesTitle" xml:space="preserve">
     <value>Blijf binnen de gestippelde zones</value>
@@ -294,7 +294,7 @@
     <value>De gestippelde gebieden markeren de veilige kampeerzones, beschermd door bliksemafleiders. De kleur van de stippellijn geeft het geluidsniveau van de zone aan — van blauw (rustiger) tot rood (luider). Kamperen daarbuiten is niet toegestaan, dus houd je barrio binnen die grenzen.</value>
   </data>
   <data name="CityPlanning_Help_OverlapsTitle" xml:space="preserve">
-    <value>Overlap? Praat het uit!</value>
+    <value>Overlap? Praat het uit</value>
   </data>
   <data name="CityPlanning_Help_OverlapsBody" xml:space="preserve">
     <value>Als je barrio overlapt met een andere, neem dan contact op via {0} en los het samen op. Zijn er aan het einde van de fase nog onopgeloste conflicten, dan lost het stadsplanningsteam die op.</value>
