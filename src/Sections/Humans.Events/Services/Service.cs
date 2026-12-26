@@ -786,6 +786,12 @@ internal sealed class EventService(
                     Status = e.Status.ToString(),
                     SubmittedAt = e.SubmittedAt.ToIso8601(),
                     LastUpdatedAt = e.LastUpdatedAt.ToIso8601(),
+                    // Only the reasons written to the submitter; a note on a moderator's own edit is internal.
+                    Decisions = e.EventModerationActions
+                        .Where(a => a.Action is EventModerationActionType.Rejected or EventModerationActionType.ResubmitRequested)
+                        .OrderBy(a => a.CreatedAt)
+                        .Select(a => new { Decision = a.Action.ToString(), a.Reason, DecidedAt = a.CreatedAt.ToIso8601() })
+                        .ToList(),
                 }).ToList(),
             Favourites = favourites
                 .OrderBy(f => f.CreatedAt)

@@ -88,6 +88,27 @@ public sealed class EventRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetAllEventsForDashboardAsync_RejectedEvent_CarriesTheReason()
+    {
+        var category = SeedCategory("Workshop", "workshop", 1);
+        var rejected = SeedEvent(category.Id, Guid.NewGuid(), EventStatus.Rejected, submittedAt: _clock.GetCurrentInstant());
+        _db.EventModerationActions.Add(new EventModerationAction
+        {
+            Id = Guid.NewGuid(),
+            GuideEventId = rejected.Id,
+            ActorUserId = Guid.NewGuid(),
+            Action = EventModerationActionType.Rejected,
+            Reason = "Fire is not allowed there",
+            CreatedAt = _clock.GetCurrentInstant(),
+        });
+        await _db.SaveChangesAsync();
+
+        var result = await _repo.GetAllEventsForDashboardAsync();
+
+        result.Single().EventModerationActions.Single().Reason.Should().Be("Fire is not allowed there");
+    }
+
+    [HumansFact]
     public async Task GetApprovedEventsAsync_Filters_AreApplied()
     {
         var includedCategory = SeedCategory("Music", "music", 1);

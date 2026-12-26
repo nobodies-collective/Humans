@@ -408,6 +408,8 @@ internal sealed class GateService(
             Role = s.GuestUserId == userId ? "Guest" : s.ScannedByUserId == userId ? "Scanner" : "UndidAdmit",
             s.LaneId,
             UndoneAt = s.UndoneAt.ToIso8601(),
+            // Written about the guest, so staff don't get it.
+            UndoReason = s.GuestUserId == userId ? s.UndoReason : null,
         }).ToList());
 
         return [slice];

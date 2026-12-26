@@ -1422,6 +1422,35 @@ public sealed class EventServiceTests
         json.GetProperty("AdditionalPreferences").GetArrayLength().Should().Be(0);
     }
 
+    [HumansFact]
+    public async Task ContributeForUserAsync_ModeratedEvent_IncludesReasonsWrittenToSubmitter()
+    {
+        var userId = Guid.NewGuid();
+        var moderatorId = Guid.NewGuid();
+        var submission = new Event { Id = Guid.NewGuid(), SubmitterUserId = userId, Title = "Fire show" };
+        AddAction(EventModerationActionType.Rejected, "Fire is not allowed there", hour: 12);
+        AddAction(EventModerationActionType.ResubmitRequested, "Name the venue", hour: 11);
+        AddAction(EventModerationActionType.Edited, "Internal: fixed a typo", hour: 10);
+        _repo.Events.Add(submission);
+
+        var slice = (await _service.ContributeForUserAsync(userId, CancellationToken.None)).Single();
+
+        var export = System.Text.Json.JsonSerializer.SerializeToElement(slice.Data).GetProperty("SubmittedEvents")[0];
+        System.Text.Json.JsonSerializer.Serialize(export.GetProperty("Decisions")).Should().Be(
+            """[{"Decision":"ResubmitRequested","Reason":"Name the venue","DecidedAt":"2026-05-01T11:00:00Z"},{"Decision":"Rejected","Reason":"Fire is not allowed there","DecidedAt":"2026-05-01T12:00:00Z"}]""");
+
+        void AddAction(EventModerationActionType type, string reason, int hour) =>
+            submission.EventModerationActions.Add(new EventModerationAction
+            {
+                Id = Guid.NewGuid(),
+                GuideEventId = submission.Id,
+                ActorUserId = moderatorId,
+                Action = type,
+                Reason = reason,
+                CreatedAt = Instant.FromUtc(2026, 5, 1, hour, 0),
+            });
+    }
+
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
