@@ -1,8 +1,12 @@
+using System.Globalization;
 using System.Net;
 using Humans.Base.Interfaces;
 using Humans.Consent.Services;
 using Humans.Email.Services;
+using Humans.Holded.Services;
+using Humans.Pleo.Services;
 using Humans.Rideshare.Services.Routing;
+using Humans.Stripe.Services;
 using Humans.Tickets.Contracts;
 using Humans.Web.Services;
 using Microsoft.AspNetCore.Hosting;
@@ -66,6 +70,14 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
                 ["Email:OutboxBatchSize"] = clock is null ? "10" : "1000",
                 ["GitHub:Owner"] = "demo",
                 ["GitHub:Repository"] = "demo",
+                // Who the bank files pay from. The IBAN is one that Spanish payment companies give out for tests.
+                ["Sepa:CreditorName"] = "Asociación Elsewhere",
+                ["Sepa:CreditorIban"] = "ES7921000813610123456789",
+                ["Sepa:CreditorBic"] = "CAIXESBBXXX",
+                ["Sepa:CreditorIdentifier"] = "ES95000G00000000",
+                ["Sepa:MaxPayoutPerTransfer"] = "1000",
+                ["Sepa:TreasuryAccountId"] = PretendHolded.Bank.Id,
+                ["Sepa:TreasuryLedgerAccount"] = PretendHolded.Bank.Account.ToString(CultureInfo.InvariantCulture),
             });
         });
         builder.ConfigureTestServices(Configure);
@@ -93,9 +105,33 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
         services.Replace(ServiceDescriptor.Singleton<IRouteProvider, PretendRoads>());
         services.AddSingleton(sp => new PretendTicketShop(files, sp.GetRequiredService<IClock>()));
         services.AddSingleton<ITicketingPlatform>(sp => sp.GetRequiredService<PretendTicketShop>());
+        AddVendors(services);
 
         // A story signs in hundreds of times a minute, over plain http.
         services.PostConfigure<RateLimiterOptions>(options => options.GlobalLimiter = null);
         services.ConfigureApplicationCookie(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
+    }
+
+    /// <summary>Only what is on the other end of the line changes: the sections keep their own clients.</summary>
+    private void AddVendors(IServiceCollection services)
+    {
+        services.AddSingleton(sp => new PretendHolded(files, sp.GetRequiredService<IClock>()));
+        services.AddHttpClient<IHoldedClient, HoldedClient>()
+            .ConfigurePrimaryHttpMessageHandler(sp => sp.GetRequiredService<PretendHolded>().NewLine());
+        services.PostConfigure<HoldedClientOptions>(options => options.ApiKey = "demo");
+
+        services.AddSingleton(sp => new PretendPleo(files, sp.GetRequiredService<IClock>()));
+        services.AddHttpClient<IPleoClient, PleoClient>()
+            .ConfigurePrimaryHttpMessageHandler(sp => sp.GetRequiredService<PretendPleo>().NewLine());
+        services.PostConfigure<PleoClientOptions>(options => (options.ApiKey, options.CompanyId) = ("demo", PretendPleo.Company));
+
+        services.AddSingleton(sp => new PretendStripe(files, sp.GetRequiredService<IClock>(), sp.GetRequiredService<PretendTicketShop>()));
+        services.AddSingleton<global::Stripe.IHttpClient>(sp =>
+            new global::Stripe.SystemNetHttpClient(new HttpClient(sp.GetRequiredService<PretendStripe>().NewLine())));
+        services.PostConfigure<StripeMirrorOptions>(options => options.Accounts = [.. PretendStripe.Accounts]);
+
+        services.AddSingleton<IPretendVendor>(sp => sp.GetRequiredService<PretendHolded>());
+        services.AddSingleton<IPretendVendor>(sp => sp.GetRequiredService<PretendPleo>());
+        services.AddSingleton<IPretendVendor>(sp => sp.GetRequiredService<PretendStripe>());
     }
 }

@@ -5,11 +5,15 @@ using Humans.DemoData.Budget;
 using Humans.DemoData.Calendar;
 using Humans.DemoData.EarlyEntry;
 using Humans.DemoData.Events;
+using Humans.DemoData.Expenses;
+using Humans.DemoData.Finance;
 using Humans.DemoData.Food;
+using Humans.DemoData.Grants;
 using Humans.DemoData.Host;
 using Humans.DemoData.Legal;
 using Humans.DemoData.Map;
 using Humans.DemoData.People;
+using Humans.DemoData.Preapprovals;
 using Humans.DemoData.Programme;
 using Humans.DemoData.Rides;
 using Humans.DemoData.Shifts;
@@ -43,6 +47,11 @@ internal static class Story
         .. EarlyEntryScenes.All,
         .. FoodScenes.All,
         .. ProgrammeScenes.All,
+        .. FinanceScenes.All,
+        .. GrantScenes.All,
+        .. PreapprovalScenes.All,
+        .. ExpenseScenes.All,
+        .. PayoutScenes.All,
     ];
 
     public static async Task TellAsync(string connectionString, DemoFiles files, StartingCase start)
@@ -78,6 +87,7 @@ internal static class Story
             try
             {
                 await scene.PlayAsync(world);
+                world.RequireAnswered();
             }
             catch (Exception ex)
             {

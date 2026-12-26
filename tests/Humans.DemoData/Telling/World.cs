@@ -58,6 +58,16 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
             throw new InvalidOperationException(refusal);
     }
 
+    /// <summary>One of the companies the association deals with, for what happens there without the app.</summary>
+    public T Outside<T>() where T : class, IPretendVendor => app.Services.GetRequiredService<T>();
+
+    /// <summary>The app survives most errors of another company, so a call the demo can't answer would go unnoticed.</summary>
+    public void RequireAnswered()
+    {
+        var failed = app.Services.GetServices<IPretendVendor>().Select(v => v.NotUnderstood).FirstOrDefault(what => what is not null);
+        Require(failed is null, failed ?? "");
+    }
+
     /// <summary>A browser this person is signed in on. The story keeps it, so they sign in once.</summary>
     public async Task<Browser> BrowseAsync(Person person)
     {
