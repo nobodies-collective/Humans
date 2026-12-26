@@ -55,7 +55,7 @@
   <data name="Enum_InterestStatus_Withdrawn" xml:space="preserve"><value>Retiré</value></data>
   <!-- Board -->
   <data name="Rideshare_Title" xml:space="preserve"><value>Covoiturage</value></data>
-  <data name="Rideshare_BoardIntro" xml:space="preserve"><value>Les conducteurs publient le trajet qu'ils font ; les passagers posent une épingle là où ils veulent être pris. Repère-toi sur la carte et dis bonjour.</value></data>
+  <data name="Rideshare_BoardIntro" xml:space="preserve"><value>Les conducteurs publient le trajet qu'ils font ; les passagers posent une épingle là où ils veulent être pris. Repère les autres sur la carte et dis-leur bonjour.</value></data>
   <data name="Rideshare_MapLoadFailed" xml:space="preserve"><value>La carte des trajets n’a pas pu être chargée. Tu peux toujours utiliser la liste ci-dessous.</value></data>
   <data name="Rideshare_BackToBoard" xml:space="preserve"><value>Retour au tableau</value></data>
   <data name="Rideshare_OfferARide" xml:space="preserve"><value>Proposer un trajet</value></data>
@@ -202,5 +202,5 @@
   <data name="Rideshare_NoticeOpen" xml:space="preserve"><value>Ouvrir le covoiturage</value></data>
   <data name="Rideshare_NoticeHuman" xml:space="preserve"><value>Un human</value></data>
   <data name="Rideshare_Work_Answer" xml:space="preserve"><value>R?pondre aux demandes de trajet</value></data>
-  <data name="Rideshare_Work_Owner" xml:space="preserve"><value>Ton trajet ou demande</value></data>
+  <data name="Rideshare_Work_Owner" xml:space="preserve"><value>Ton trajet ou ta demande</value></data>
 </root>

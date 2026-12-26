@@ -716,7 +716,7 @@
     <value>Quelle a été ta contribution la plus significative à Elsewhere ?</value>
   </data>
   <data name="Governance_Application_SignificantContributionPlaceholder" xml:space="preserve">
-    <value>Si tu n'en trouves pas, mais as contribué de manière significative à un autre Burn, parle-nous-en.</value>
+    <value>Si tu n'en trouves pas, mais que tu as contribué de manière significative à un autre Burn, parle-nous-en.</value>
   </data>
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve">
     <value>Décris ta contribution la plus significative pour une candidature Asociado.</value>

@@ -75,7 +75,7 @@
   <data name="Expenses_FileFirst" xml:space="preserve"><value>Dépose ta première note</value></data>
   <data name="Expenses_FinanceAdminDecision" xml:space="preserve"><value>Décision de l'administrateur financier</value></data>
   <data name="Expenses_ForMember" xml:space="preserve"><value>Au nom de</value></data>
-  <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Garde ton nom pour déposer ta propre note de frais. Si tu choisis quelqu'un d'autre, la note lui appartient : elle est payée sur son IBAN et apparaît sur sa page de frais.</value></data>
+  <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Laisse ton nom sélectionné pour déposer ta propre note de frais. Si tu choisis quelqu'un d'autre, la note lui appartient : elle est payée sur son IBAN et apparaît sur sa page de frais.</value></data>
   <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Saisis l'IBAN complet de {0} sans espaces. Laisse vide pour le supprimer.</value></data>
   <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Saisis l'IBAN complet de {0} sans espaces.</value></data>
   <data name="Expenses_IbanOnBehalf" xml:space="preserve"><value>Tu définis l'IBAN de paiement de {0}. Cela modifie son profil, pas le tien, et cette note de frais sera payée sur le compte que tu saisis ici.</value></data>
@@ -153,7 +153,7 @@
   <data name="Expenses_CategoryChangeWarning" xml:space="preserve"><value>Changer de catégorie après l’envoi exige de retirer puis de soumettre à nouveau le rapport.</value></data>
   <data name="Expenses_SaveHeader" xml:space="preserve"><value>Enregistrer l’en-tête</value></data>
   <data name="Expenses_ExpenseLines" xml:space="preserve"><value>Lignes de dépenses</value></data>
-  <data name="Expenses_NoLinesYet" xml:space="preserve"><value>Aucune ligne pour le moment. Ajoute ci-dessous ton premier reçu ou facture.</value></data>
+  <data name="Expenses_NoLinesYet" xml:space="preserve"><value>Aucune ligne pour le moment. Ajoute ci-dessous ton premier reçu ou ta première facture.</value></data>
   <data name="Expenses_Mileage" xml:space="preserve"><value>Indemnité kilométrique</value></data>
   <data name="Expenses_PerDiem" xml:space="preserve"><value>Indemnité journalière</value></data>
   <data name="Expenses_Invoice" xml:space="preserve"><value>Facture</value></data>
