@@ -1,13 +1,39 @@
 using System.Diagnostics;
 using System.Globalization;
+using Humans.DemoData.Agent;
+using Humans.DemoData.Auth;
+using Humans.DemoData.Backdoor;
+using Humans.DemoData.Barrios;
 using Humans.DemoData.Budget;
+using Humans.DemoData.Calendar;
+using Humans.DemoData.Campaigns;
+using Humans.DemoData.Cron;
+using Humans.DemoData.EarlyEntry;
+using Humans.DemoData.Email;
 using Humans.DemoData.Events;
+using Humans.DemoData.Expenses;
+using Humans.DemoData.Finance;
+using Humans.DemoData.Food;
+using Humans.DemoData.Governance;
+using Humans.DemoData.Grants;
 using Humans.DemoData.Host;
+using Humans.DemoData.Issues;
 using Humans.DemoData.Legal;
+using Humans.DemoData.Map;
+using Humans.DemoData.Notifications;
 using Humans.DemoData.People;
+using Humans.DemoData.Preapprovals;
+using Humans.DemoData.Programme;
+using Humans.DemoData.Rides;
+using Humans.DemoData.Roles;
+using Humans.DemoData.Settings;
 using Humans.DemoData.Shifts;
+using Humans.DemoData.Store;
+using Humans.DemoData.Surveys;
+using Humans.DemoData.Tasks;
 using Humans.DemoData.Teams;
 using Humans.DemoData.Tickets;
+using Humans.DemoData.Workgroups;
 using Humans.Development.Services;
 using NodaTime;
 using NodaTime.Testing;
@@ -29,6 +55,33 @@ internal static class Story
         .. ShiftScenes.All,
         .. TicketScenes.All,
         .. BudgetScenes.All,
+        .. BarrioScenes.All,
+        .. MapScenes.All,
+        .. RideScenes.All,
+        .. CalendarScenes.All,
+        .. EarlyEntryScenes.All,
+        .. FoodScenes.All,
+        .. ProgrammeScenes.All,
+        .. StoreScenes.All,
+        .. FinanceScenes.All,
+        .. GrantScenes.All,
+        .. PreapprovalScenes.All,
+        .. ExpenseScenes.All,
+        .. PayoutScenes.All,
+        .. GovernanceScenes.All,
+        .. RoleScenes.All,
+        .. AuthScenes.All,
+        .. SettingsScenes.All,
+        .. WorkgroupScenes.All,
+        .. TaskScenes.All,
+        .. SurveyScenes.All,
+        .. CampaignScenes.All,
+        .. IssueScenes.All,
+        .. AgentScenes.All,
+        .. BackdoorScenes.All,
+        .. EmailScenes.All,
+        .. NotificationScenes.All,
+        .. CronScenes.All,
     ];
 
     public static async Task TellAsync(string connectionString, DemoFiles files, StartingCase start)
@@ -64,6 +117,7 @@ internal static class Story
             try
             {
                 await scene.PlayAsync(world);
+                world.RequireAnswered();
             }
             catch (Exception ex)
             {

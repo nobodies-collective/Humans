@@ -50,6 +50,14 @@ internal static class PeopleScenes
             await GiveRoleAsync(world, NamedPeople.FormerOrganiser, "TicketsAdmin", "Until we find somebody else");
         }),
         new(-755, "Somebody takes over shifts", world => GiveRoleAsync(world, NamedPeople.ShiftsAdmin, "ShiftsAdmin")),
+        new(-605, "Somebody looks after the barrios", world => GiveRoleAsync(world, NamedPeople.CampsAdmin, "CampsAdmin")),
+        new(-600, "Somebody looks after the kitchen", async world =>
+        {
+            await GiveRoleAsync(world, NamedPeople.CantinaAdmin, "CantinaAdmin");
+            await GiveRoleAsync(world, NamedPeople.CantinaAdmin, "RideshareAdmin");
+        }),
+        new(-600, "Somebody looks after the store", world => GiveRoleAsync(world, NamedPeople.StoreAdmin, "StoreAdmin")),
+        new(-460, "Somebody looks after the programme", world => GiveRoleAsync(world, NamedPeople.EventsAdmin, "EventsAdmin")),
         new(-415, "Somebody takes over tickets", world => GiveRoleAsync(world, NamedPeople.TicketsAdmin, "TicketsAdmin")),
 
         .. Enumerable.Range(0, 12).Select(i => new Scene(-740 + i * 60, "New people are looked at", ReviewAsync)),
@@ -82,6 +90,8 @@ internal static class PeopleScenes
         }),
         new(-95, "People who didn't sign in time are suspended", world => world.RunJobAsync("users-suspend-non-compliant")),
 
+        new(-188, "Somebody asks to be forgotten", world => LeaveAsync(world, NamedPeople.Gone)),
+        new(-157, "The app forgets whoever asked for it a month ago", world => world.RunJobAsync("users-account-deletions")),
         new(-84, "Somebody asks to be forgotten", world => LeaveAsync(world, NamedPeople.Leaving)),
         new(-72, "Somebody else asks to be forgotten", world => LeaveAsync(world, NamedPeople.LeavingToo)),
     ];
@@ -139,7 +149,8 @@ internal static class PeopleScenes
             await SignAsync(world, person);
     }
 
-    private static async Task SeatAsync(World world, string role, string? position)
+    /// <summary>The founder gives somebody a seat on the board.</summary>
+    public static async Task SeatAsync(World world, string role, string? position)
     {
         var person = world.Cast[role];
         var browser = await world.BrowseAsync(world.Cast[NamedPeople.Founder]);
@@ -151,7 +162,7 @@ internal static class PeopleScenes
         }
     }
 
-    private static async Task GiveRoleAsync(World world, string role, string name, string? notes = null, string by = NamedPeople.Founder)
+    public static async Task GiveRoleAsync(World world, string role, string name, string? notes = null, string by = NamedPeople.Founder)
     {
         var browser = await world.BrowseAsync(world.Cast[by]);
         await browser.SubmitAsync($"/Auth/Admin/{world.Cast[role].Id}/Roles/Add", "form[action$='/Roles/Add']",

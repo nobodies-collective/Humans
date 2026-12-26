@@ -18,7 +18,7 @@ namespace Humans.DemoData.Tickets;
 internal static class TicketScenes
 {
     private const string LastYear = "sale:last-year";
-    private const string ThisYear = "sale:this-year";
+    public const string ThisYear = "sale:this-year";
 
     private static readonly LocalTime Offering = new(11, 30);
 

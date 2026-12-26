@@ -35,7 +35,7 @@ internal static class LegalScenes
     /// <summary>Within a few days everybody who was there before the change signs it, except who never signs anything.</summary>
     private static IEnumerable<Scene> SignAgain(int published, string[] except) => PeopleScenes.Everybody
         .Where(p => p.Joined < published && p.Standing is Standing.Active or Standing.OldVersion)
-        .Where(p => p.Role is not (NamedPeople.FormerOrganiser or NamedPeople.Suspended or NamedPeople.Rejected or NamedPeople.SecondAccount))
+        .Where(p => p.Role is not (NamedPeople.FormerOrganiser or NamedPeople.Suspended or NamedPeople.Rejected or NamedPeople.SecondAccount or NamedPeople.Gone))
         .Where(p => !except.Contains(p.Role, StringComparer.Ordinal))
         .Select((p, i) => new Scene(published + 1 + i % 5, "People sign the new version", world => PeopleScenes.SignAsync(world, world.Cast[p.Role]))
         {

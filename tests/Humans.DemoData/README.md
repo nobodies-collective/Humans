@@ -1,7 +1,8 @@
 # Demo data
 
-A program that starts the real app, already lived in for two years: people, teams, events, shifts, budgets and ticket
-sales. It is not part of the app and never ships.
+A program that starts the real app, already lived in for two years: people, teams, events, shifts, tickets, money,
+barrios and their map, the store, lifts, meetings, food, the programme, assemblies, working groups, surveys, tasks and
+issues. It is not part of the app and never ships.
 
 ```bash
 dotnet run --project tests/Humans.DemoData                    # ten weeks before the event; keeps its data
@@ -27,12 +28,17 @@ story, then the app starts again at the real time.
 - **Nothing goes past the services.** Repositories, DbContexts and entities are a build error here (HUM0076).
 - **A refusal stops the story.** So does a page that fails. When a change to the app breaks a scene, fix the scene or
   the app.
-- **Others are pretended**, in `Host/`: the legal texts' repository and a ticket shop whose books sometimes disagree.
+- **Others are pretended**, in `Host/`: the legal texts' repository, the roads a lift drives, a ticket shop whose books
+  sometimes disagree, a post office that can refuse an address, an assistant that only knows the answers in
+  `Agent/AgentPlans.cs`, and Holded, Stripe and Pleo, which keep books of their own that the story writes in too. A call
+  they don't know stops the story.
 
 ## Adding to it
 
 One folder per area. The `…Plans` file says who and what; the `…Scenes` file plays it. Put new scenes in `Story.Scenes`.
 Things are found again by name: `world.Cast.Add("order:gift", id)`, then `world.Cast.Id("order:gift")`.
+
+The event's day moves with today, so its texts name no weekday or month.
 
 Named people (`People/NamedPeople.cs`) are the ones a story needs, like the treasurer; the crowd is `person-001` and up.
 
