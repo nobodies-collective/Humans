@@ -1,4 +1,5 @@
 using Humans.Backdoor.OAuth;
+using Humans.DemoData.Host;
 using Humans.DemoData.People;
 
 namespace Humans.DemoData.Backdoor;
@@ -11,14 +12,15 @@ internal sealed record KeyPlan(int Day, string Owner, string Label)
     public int? RevokedOn { get; init; }
 }
 
-/// <summary>An app somebody signed in to with their Humans account.</summary>
-internal sealed record ConnectionPlan(int Day, string Person, BackdoorOAuthClient App, int? RevokedOn = null);
+/// <summary>An app somebody signed in to with their Humans account. It has to ask again after thirty days.</summary>
+internal sealed record ConnectionPlan(int Day, string Person, string App, int? RevokedOn = null)
+{
+    public string ReturnAddress => BackdoorOAuthClients.Find(App) is { } known ? known.RedirectUris[0] : PretendNotesApp.ReturnAddress;
+}
 
 internal static class BackdoorPlans
 {
-    /// <summary>Known by its web address only, as most apps are.</summary>
-    private static readonly BackdoorOAuthClient NotesApp =
-        new("https://notes.example.org/oauth/client.json", "Notes", ["https://notes.example.org/oauth/callback"]);
+    private static readonly string Claude = BackdoorOAuthClients.ClaudeTypedId.ClientId;
 
     public static readonly IReadOnlyList<KeyPlan> Keys =
     [
@@ -35,11 +37,13 @@ internal static class BackdoorPlans
 
     public static readonly IReadOnlyList<ConnectionPlan> Connections =
     [
-        new(-228, NamedPeople.Founder, BackdoorOAuthClients.ClaudeTypedId),
-        new(-176, "person-075", BackdoorOAuthClients.ClaudeTypedId, RevokedOn: -120),
-        new(-131, "gate-lead", BackdoorOAuthClients.ClaudeTypedId),
-        new(-118, "person-043", NotesApp),
-        new(-92, "person-027", BackdoorOAuthClients.ClaudeTypedId),
-        new(-79, "secretary", NotesApp),
+        // Never used again, so nothing is left of it but the audit entry.
+        new(-228, NamedPeople.Founder, Claude),
+        new(-96, NamedPeople.Founder, Claude),
+        new(-92, "person-027", Claude),
+        new(-91, "gate-lead", Claude),
+        new(-88, "person-075", Claude, RevokedOn: -81),
+        new(-84, "person-043", PretendNotesApp.ClientId),
+        new(-79, "secretary", PretendNotesApp.ClientId),
     ];
 }

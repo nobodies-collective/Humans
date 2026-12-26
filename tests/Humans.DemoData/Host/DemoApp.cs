@@ -1,5 +1,6 @@
 using System.Net;
 using Humans.Agent.Services.Preload;
+using Humans.Backdoor.OAuth;
 using Humans.Base.Interfaces;
 using Humans.Consent.Services;
 using Humans.Email.Services;
@@ -20,6 +21,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using NodaTime;
 using OpenIddict.Core;
+using OpenIddict.Server;
 
 namespace Humans.DemoData.Host;
 
@@ -95,6 +97,7 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
             }));
             // The library behind "Sign in with Humans" has a clock of its own.
             services.Configure<OpenIddictCoreOptions>(options => options.TimeProvider = new StoryTime(clock));
+            services.Configure<OpenIddictServerOptions>(options => options.TimeProvider = new StoryTime(clock));
         }
 
         services.Replace(ServiceDescriptor.Singleton<IFileStorage>(sp =>
@@ -103,6 +106,7 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
         services.Replace(ServiceDescriptor.Singleton<IGitHubLegalDocumentConnector>(legal));
         services.Replace(ServiceDescriptor.Singleton<IAnthropicClient, PretendAssistant>());
         services.Replace(ServiceDescriptor.Singleton(sp => ActivatorUtilities.CreateInstance<CommunityFaqReader>(sp, new PretendFaq())));
+        services.AddHttpClient(BackdoorClientMetadataReader.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => new PretendNotesApp());
         services.AddSingleton<PretendPostOffice>();
         services.Replace(ServiceDescriptor.Singleton<IEmailTransport>(sp => sp.GetRequiredService<PretendPostOffice>()));
         services.AddSingleton(sp => new PretendTicketShop(files, sp.GetRequiredService<IClock>()));

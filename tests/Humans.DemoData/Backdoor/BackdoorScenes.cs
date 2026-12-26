@@ -1,6 +1,11 @@
+using System.Buffers.Text;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using AngleSharp.Dom;
 using Humans.Backdoor.Services;
 using Humans.DemoData.Telling;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 
@@ -61,8 +66,19 @@ internal static class BackdoorScenes
         return owner;
     });
 
-    /// <summary>Not through the page: Allow sends the browser on to the app, which is not there.</summary>
-    private static Task ConnectAsync(World world, ConnectionPlan plan) => world.AsAsync(world.Cast[plan.Person], async services =>
-        World.Require(await services.GetRequiredService<IBackdoorConnectionService>().ApproveAsync(
-            world.Cast[plan.Person].Id, plan.App, "http://localhost/mcp") is not null, $"{plan.Person} may not connect an app."));
+    /// <summary>The person presses Allow, and the app trades what it gets back for its own way in.</summary>
+    private static async Task ConnectAsync(World world, ConnectionPlan plan)
+    {
+        var secret = $"{plan.App}/{plan.Person}/{plan.Day.ToString(CultureInfo.InvariantCulture)}".PadRight(64, '-').Replace('/', '.').Replace(':', '.');
+        var challenge = Base64Url.EncodeToString(SHA256.HashData(Encoding.ASCII.GetBytes(secret)));
+        var browser = await world.BrowseAsync(world.Cast[plan.Person]);
+        var back = await browser.LeaveAsync(
+            $"/Backdoor/OAuth/Authorize?response_type=code&client_id={Uri.EscapeDataString(plan.App)}&redirect_uri={Uri.EscapeDataString(plan.ReturnAddress)}&code_challenge={challenge}&code_challenge_method=S256",
+            "form[action$='/OAuth/Authorize']", ("decision", "allow"));
+        var code = QueryHelpers.ParseQuery(back.Query)["code"].ToString();
+
+        using var app = world.NewBrowser(plan.App);
+        await app.PostAsync("/api/backdoor/oauth/token",
+            ("grant_type", "authorization_code"), ("client_id", plan.App), ("redirect_uri", plan.ReturnAddress), ("code", code), ("code_verifier", secret));
+    }
 }

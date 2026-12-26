@@ -22,7 +22,7 @@ internal static class NotificationPlans
         new(-80, NamedPeople.Chair, ReadsAll: false),
         .. SignupPlans.All.Where(s => !s.Rota.IsLastYear)
             .GroupBy(s => s.Person)
-            .Where(g => g.Key.Role is not (NamedPeople.LongName or NamedPeople.Chair) && !Regulars.Contains(g.Key.Role, StringComparer.Ordinal))
+            .Where(g => g.Key.Role is not (NamedPeople.LongName or NamedPeople.Chair or NamedPeople.Volunteer) && !Regulars.Contains(g.Key.Role, StringComparer.Ordinal))
             .Select(g => new LookPlan(Math.Min(g.Max(s => s.On) + 2, LastDay), g.Key.Role, g.Key.Number % 2 == 0)),
     ];
 }

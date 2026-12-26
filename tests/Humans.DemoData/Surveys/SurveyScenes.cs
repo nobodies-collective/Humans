@@ -163,7 +163,11 @@ internal static class SurveyScenes
     {
         var state = new SurveyWizardState
         {
-            SurveyId = survey, UserId = person, Culture = sheet.Language, InputMethod = SurveyInputMethod.Slug, Anonymity = ResponseAnonymity.Anonymous,
+            SurveyId = survey,
+            UserId = person,
+            Culture = sheet.Language,
+            InputMethod = SurveyInputMethod.Slug,
+            Anonymity = ResponseAnonymity.Anonymous,
         };
         var link = person is { } id ? await services.GetRequiredService<ISurveyService>().GetOfficialLinkAsync(survey, id) : null;
         if (link?.InvitationToken is not { } token)

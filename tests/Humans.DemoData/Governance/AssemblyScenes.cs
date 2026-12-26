@@ -32,7 +32,8 @@ internal static class AssemblyScenes
         {
             await VoteAsync(world, plan, voter => voter % 3 != 0);
             await ChangeTheirMindAsync(world, plan);
-        }) { Time = new LocalTime(19, 0) };
+        })
+        { Time = new LocalTime(19, 0) };
 
         if (plan.Day >= LastDay)
             yield break;
