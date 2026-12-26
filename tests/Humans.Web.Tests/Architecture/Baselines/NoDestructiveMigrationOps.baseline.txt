@@ -880,6 +880,16 @@ src/Sections/Humans.Gate/Data/Migrations/20261127002352_GateSimplify.cs:DropColu
 src/Sections/Humans.Tickets/Data/Migrations/20261122020028_DropRetiredChildPriceColumns.cs:DropColumn(name=ChildMaxAge,table=ticket_sales_events)#1
 src/Sections/Humans.Tickets/Data/Migrations/20261122020028_DropRetiredChildPriceColumns.cs:DropColumn(name=ChildPriceMinor,table=ticket_sales_events)#1
 
+# Tickets: the AdminNotes column on ticket_transfer_requests (varchar 1000, nullable): what an admin
+# wrote when deciding an old request to move a Ticket Tailor ticket.
+# Evidence: pickaxe over full history (git log -G 'AdminNotes'): written from e7f9a3fc8 (2026-05-10)
+# until peterdrier/Humans#2545 (2026-11-21) removed the request pages, its only writers and readers.
+# Since then only erasure touched it, to empty it. Old rows may still hold text. Down() re-adds it empty.
+# Approval: Peter, 2026-12-26, T3 thread, shown a table that names the admin note on ticket transfers
+# under "Deleted, unused today" and told that deleted text can't be recovered: "go with your
+# recommendations from before.. 2 remove, 2 keep".
+src/Sections/Humans.Tickets/Data/Migrations/20261226010930_DropTicketTransferAdminNotes.cs:DropColumn(name=AdminNotes,table=ticket_transfer_requests)#1
+
 # governance_applications.ReviewNotes (varchar 4000, nullable) — the old copy of a tier decision's
 # note; DecisionNote holds the same text.
 # Evidence: pickaxe over full history (git log -S 'ReviewNotes ='): Approve/Reject wrote it until
