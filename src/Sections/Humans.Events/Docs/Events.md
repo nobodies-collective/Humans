@@ -89,7 +89,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 - **Saving a favourite** puts the event in the member's schedule and personal calendar feed.
 - **Downloading the guide as CSV** writes an audit entry with who did it and how many rows it held.
 - **Merging accounts** moves events and favourites to the surviving account. Its own excluded categories win.
-- **A data export** includes every event a member sent in, whatever its status, their favourites and their excluded categories, without moderators' internal notes.
+- **A data export** includes every event a member sent in, whatever its status, with the reason each time it was rejected or sent back, their favourites and their excluded categories, without moderators' internal notes.
 - **Erasure** deletes the member's favourites and excluded categories and clears the host name on their events. The events stay as a record of the programme.
 
 ## Architecture

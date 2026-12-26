@@ -106,7 +106,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 - **An admitted ticket** can no longer be offered or sold on resale.
 - **The kiosk clears itself** so names do not stay on screen: after 10 seconds for an admit, 30 for a stop or amber, and 60 for an open ID check or name search.
 - **Every day** scans older than the retention period in Settings are deleted.
-- **A data export** lists each scan the member is part of: time, verdict, lane, when it was undone, and whether they were the guest, the scanner or the one who undid it. It leaves out ticket codes and other people.
+- **A data export** lists each scan the member is part of: time, verdict, lane, when it was undone, and whether they were the guest, the scanner or the one who undid it. A guest also gets the reason it was undone. It leaves out ticket codes and other people.
 - **Merging accounts** moves scans to the surviving account.
 
 ## Architecture

@@ -42,7 +42,7 @@ clock). Overrides and undo verify the shared `Gate:SupervisorPin`. Implements `I
 `IUserMerge` (re-points `GuestUserId` / `ScannedByUserId` /
 `OverrideByUserId` / `UndoneByUserId` on merge), `IUserDataContributor` (GDPR slice under the
 export key declared as `GateService.GateScans` — data-minimized:
-verdict/time/role/lane, no barcode, no other person's identifiers). No
+verdict/time/role/lane, the undo reason for the guest only, no barcode, no other person's identifiers). No
 `IMemoryCache`.
 
 ### GateAdmissionReads (Scoped, internal, serves `IGateAdmissions`)

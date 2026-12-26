@@ -248,6 +248,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         await RunAsync(ctx => ctx.Events
             .AsNoTracking()
             .Include(e => e.Category)
+            .Include(e => e.EventModerationActions)
             .ToListAsync(ct), ct);
 
     public async Task<Dictionary<EventStatus, int>> GetModerationStatusCountsAsync(Guid? eventSettingsId, CancellationToken ct = default)
