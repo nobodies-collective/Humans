@@ -213,7 +213,7 @@
                 {
                     <form asp-controller="TeamAdmin" asp-action="ProvisionEmail" asp-route-slug="@Model.TeamSlug" asp-route-userId="@item.LiveUserId" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
-                        <div class="input-group input-group-sm flex-nowrap">
+                        <div class="input-group input-group-sm flex-nowrap w-auto d-inline-flex">
                             <input type="text" name="emailPrefix" class="form-control form-control-sm w-auto flex-grow-0"
                                    size="6" placeholder="username" aria-label="@@nobodies.team" required />
                             <span class="input-group-text d-none d-md-flex">@@nobodies.team</span>
@@ -243,12 +243,12 @@
             {
                 membersBuilder.Template("@nobodies.team", emailCell, c => c.Phone(PhonePriority.Detail), m => m.NobodiesTeamEmail);
             }
-            membersBuilder.Template(Localizer["Teams_MyTeams_Joined"], joinedCell, c => c.Phone(PhonePriority.Key), m => m.JoinedAt);
+            membersBuilder.Template(Localizer["Teams_MyTeams_Joined"], joinedCell, c => c.Css("with-label").Phone(PhonePriority.Key), m => m.JoinedAt);
             if (Model.CanManageRoles)
             {
-                membersBuilder.Template(Localizer["Teams_MyTeams_Actions"], actionsCell, o => o.NoSort().Phone(PhonePriority.Action));
+                membersBuilder.Template(Localizer["Teams_MyTeams_Actions"], actionsCell, o => o.NoSort().Phone(PhonePriority.Detail));
             }
-            var membersTable = membersBuilder.Build();
+            var membersTable = membersBuilder.Css("table-cards-compact").Build();
         }
         <partial name="_Table" model="membersTable" />
     </div>

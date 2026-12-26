@@ -1458,6 +1458,99 @@ body.page-wide .main-content {
         letter-spacing: 0;
     }
 
+    /* .Css("table-cards-compact"): a short row instead of a labelled card, for a list read by scanning. The title and the
+       row's action (or its Details toggle) share the first line; the key values follow on the next, unlabelled to the eye
+       but not to a screen reader. Column classes: "with-label" for a value that is unclear without its label, "on-title-line"
+       for a chip that belongs beside the title. */
+    .table-cards-compact > thead > tr:first-child {
+        display: none;
+    }
+
+    .table-cards-compact > tbody > tr {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 0.25rem 0.75rem;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Rows, not cards, where a card already holds the list. */
+    :is(.card, .card-body) > .table-component > .table-responsive > .table-cards-compact > tbody > tr {
+        padding-inline: 0;
+        margin-bottom: 0;
+        background: transparent;
+        border-width: 0 0 1px;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    :is(.card, .card-body) > .table-component > .table-responsive > .table-cards-compact > tbody > tr:last-child {
+        border-bottom: 0;
+    }
+
+    /* The hover tint is per cell, and these cells do not fill the row. */
+    .table-cards.table-cards-compact > tbody > tr:hover > * {
+        --bs-table-bg-state: transparent;
+    }
+
+    .table-cards-compact > tbody > tr:not([data-table-empty])::before {
+        content: "";
+        order: 1;
+        flex: 0 0 100%;
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone] {
+        padding: 0;
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone="primary"] {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone="key"] {
+        order: 2;
+        text-align: start;
+        font-size: 0.9rem;
+        color: var(--h-text-secondary);
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone="key"].on-title-line {
+        order: 0;
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone="key"][data-label]::before {
+        content: "";
+        content: "" / attr(data-label);
+        float: none;
+        width: auto;
+        margin-inline-end: 0;
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone="key"][data-label].with-label::before {
+        content: attr(data-label);
+        margin-inline-end: 0.35rem;
+        font-size: 0.75rem;
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone="action"] {
+        order: 0;
+    }
+
+    .table-cards-compact > tbody > tr > .table-detail-toggle {
+        order: 0;
+    }
+
+    .table-cards-compact > tbody > tr > .table-detail-toggle .btn {
+        gap: 0.35rem;
+        padding-inline: 0.5rem 0;
+        border-top: 0;
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone="detail"] {
+        flex: 0 0 100%;
+    }
+
     .table-cards > tfoot > tr {
         display: flex;
         justify-content: space-between;
@@ -2966,6 +3059,11 @@ a.notification-row-line:hover .notification-title {
 @media (max-width: 576px) {
     .avail-cal-day {
         padding: 4px 1px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
     }
 
     .avail-day-num {
@@ -3536,7 +3634,7 @@ body.city-map-fullscreen main {
 }
 
 @media (max-width: 767.98px) {
-    .stats { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(var(--stats-cols-phone, 1), 1fr); }
 }
 
 /* Task rows (Tasks lists, the tasks card on a team page): a priority-coloured edge, slot dots in the meta line.

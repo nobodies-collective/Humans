@@ -27,6 +27,9 @@
     else
     {
         var es = Model.EventSettings;
+        Func<MySignupItem, object?> timeRange = r => r.Signup.Shift.IsAllDay
+            ? Localizer["Shifts_AllDay"].Value
+            : $"{r.AbsoluteStart.ToTime(tz!)}–{r.AbsoluteEnd.ToTime(tz!)}";
 
         @* Jumps to the grid below, so members find it before browsing shifts by hand. *@
         <div class="card border-primary mb-4">
@@ -129,13 +132,14 @@
                             }
                         </text>;
                         var upcomingTable = TableModel.For(individualItems)
-                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.NoSort().Phone(PhonePriority.Primary))
-                            .Template(Localizer["Shifts_Phase"].Value, upcomingPhaseCell, c => c.NoSort().Phone(PhonePriority.Detail))
                             .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.NoSort().Css("text-nowrap").Phone(PhonePriority.Key))
-                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!), c => c.NoSort().Phone(PhonePriority.Key))
-                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Detail))
+                            .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap").Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Phase"].Value, upcomingPhaseCell, c => c.NoSort().Css("d-none d-md-table-cell").Phone(PhonePriority.Key))
                             .Template("", upcomingActionCell, c => c.NoSort().Phone(PhonePriority.Action))
+                            .Css("table-cards-compact")
                             .Build();
                         <partial name="_Table" model="upcomingTable" />
                     }
@@ -178,13 +182,14 @@
                             }
                         </text>;
                         var pendingTable = TableModel.For(Model.Pending)
-                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.NoSort().Phone(PhonePriority.Primary))
-                            .Template(Localizer["Shifts_Phase"].Value, pendingPhaseCell, c => c.NoSort().Phone(PhonePriority.Detail))
                             .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.NoSort().Css("text-nowrap").Phone(PhonePriority.Key))
-                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!), c => c.NoSort().Phone(PhonePriority.Key))
-                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Detail))
+                            .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap").Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Phase"].Value, pendingPhaseCell, c => c.NoSort().Css("d-none d-md-table-cell").Phone(PhonePriority.Key))
                             .Template("", pendingActionCell, c => c.NoSort().Phone(PhonePriority.Action))
+                            .Css("table-cards-compact")
                             .Build();
                     }
                     <partial name="_Table" model="pendingTable" />
@@ -211,13 +216,14 @@
                             <span class="badge bg-secondary">@Localizer.EnumDisplay(item.Signup.Status)</span>
                         </text>;
                         var pastTable = TableModel.For(Model.Past)
-                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.NoSort().Phone(PhonePriority.Primary))
-                            .Template(Localizer["Shifts_Phase"].Value, pastPhaseCell, c => c.NoSort().Phone(PhonePriority.Detail))
                             .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.NoSort().Css("text-nowrap").Phone(PhonePriority.Key))
-                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!), c => c.NoSort().Phone(PhonePriority.Key))
-                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Detail))
+                            .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap").Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Phase"].Value, pastPhaseCell, c => c.NoSort().Css("d-none d-md-table-cell").Phone(PhonePriority.Key))
                             .Template(SharedLocalizer["Common_Status"].Value, pastStatusCell, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Css("table-cards-compact")
                             .Build();
                     }
                     <partial name="_Table" model="pastTable" />

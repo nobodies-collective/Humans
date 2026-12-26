@@ -1172,7 +1172,7 @@
                             <span class="wg-card-name">@ReferenceLocalizer["Development_Reference_PhoneCardsCaption", "_Table", ".Phone"]</span>
                             <span class="wg-card-kind kind-pa">Partial</span>
                         </div>
-                        <span class="wg-card-path">src/Humans.Base/Models/Tables/TableColumn.cs · site.css .table-cards</span>
+                        <span class="wg-card-path">src/Humans.Base/Models/Tables/TableColumn.cs · site.css .table-cards, .table-cards-compact</span>
                     </div>
                     <div class="wg-card-note">@ReferenceLocalizer["Development_Reference_Note_PhoneCards", "c => c.Phone(PhonePriority.Primary | Key | Detail | Action)", ".Detail()", ".GroupBy()", "RowHref"]</div>
                     <div class="wg-card-example">
@@ -1201,6 +1201,13 @@
                                 .RowHref(_ => "#wg-tables")
                                 .Empty(Localizer["Development_Table_Empty"].Value)
                                 .Build();
+                            var compactCardTable = TableModel.For(Model.SampleTableRows)
+                                .Column(Localizer["Development_Table_Name"].Value, r => r.Name, c => c.Phone(PhonePriority.Primary))
+                                .Column(SharedLocalizer["Common_Status"].Value, r => r.Status, c => c.EnumBadge(Localizer.EnumDisplay).Phone(PhonePriority.Key))
+                                .Column(SharedLocalizer["Admin_Joined"].Value, r => r.JoinedAt, c => c.Date().Css("with-label").Phone(PhonePriority.Key))
+                                .Css("table-cards-compact")
+                                .Empty(Localizer["Development_Table_Empty"].Value)
+                                .Build();
                             var emptyCardTable = TableModel.For(new List<TableDemoRow>())
                                 .Column(Localizer["Development_Table_Name"].Value, r => r.Name, c => c.Phone(PhonePriority.Primary))
                                 .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End())
@@ -1209,6 +1216,7 @@
                         }
                         <partial name="_Table" model="cardTable" />
                         <div class="mt-3"><partial name="_Table" model="groupedCardTable" /></div>
+                        <div class="mt-3"><partial name="_Table" model="compactCardTable" /></div>
                         <div class="mt-3"><partial name="_Table" model="emptyCardTable" /></div>
                     </div>
                 </div>
