@@ -38,11 +38,13 @@
     <partial name="_CalendarViewPills" />
 
     <page-header title="@($"{Model.Month.Year} {culture.DateTimeFormat.GetMonthName(Model.Month.Month)}")">
-        <div>
+        <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-sm btn-primary" asp-action="Create">@Localizer["Calendar_NewEvent"]</a>
-            <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-year="@prev.Year" asp-route-month="@prev.Month" asp-route-teamId="@Model.FilterTeamId">&larr; @Localizer["Calendar_Prev"]</a>
-            <a class="btn btn-sm btn-outline-secondary" asp-action="Index">@Localizer["Calendar_Today"]</a>
-            <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-year="@next.Year" asp-route-month="@next.Month" asp-route-teamId="@Model.FilterTeamId">@Localizer["Calendar_Next"] &rarr;</a>
+            <div class="btn-group">
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-year="@prev.Year" asp-route-month="@prev.Month" asp-route-teamId="@Model.FilterTeamId">&larr; @Localizer["Calendar_Prev"]</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Index">@Localizer["Calendar_Today"]</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-year="@next.Year" asp-route-month="@next.Month" asp-route-teamId="@Model.FilterTeamId">@Localizer["Calendar_Next"] &rarr;</a>
+            </div>
         </div>
     </page-header>
 
@@ -80,100 +82,112 @@
                         var singleDayTake = Math.Max(0, CalendarGridLayout.MaxPerCell - bannerCountHere);
                         var moreCount = Math.Max(0, singleDay.Count - singleDayTake);
 
+                        var hasEvents = bannerCountHere + singleDay.Count > 0;
                         <td class="@cellCls calendar-day-cell align-top">
-                            <div class="small fw-bold mb-1">@day.Day</div>
-                            @for (int s = 0; s < slotCount; s++)
+                            <div class="small fw-bold mb-md-1">@day.Day</div>
+                            @* A phone's cell has no room for titles: a dot, and a tap goes to the day in the list below. *@
+                            @if (hasEvents && inMonth)
                             {
-                                if (bannersCoveringThisDay.TryGetValue(s, out var banner))
+                                <a class="stretched-link text-decoration-none lh-1 d-md-none" href="#day-@day.ToInvariantDate()" aria-label="@day.ToWeekdayDayMonth()">●</a>
+                            }
+                            <div class="d-none d-md-block">
+                                @for (int s = 0; s < slotCount; s++)
                                 {
-                                    var isStart = dow == banner.StartDow;
-                                    var isEnd = dow == banner.EndDow;
-                                    var openLeft = banner.ContinuesFromPreviousWeek && isStart;
-                                    var openRight = banner.ContinuesIntoNextWeek && isEnd;
+                                    if (bannersCoveringThisDay.TryGetValue(s, out var banner))
+                                    {
+                                        var isStart = dow == banner.StartDow;
+                                        var isEnd = dow == banner.EndDow;
+                                        var openLeft = banner.ContinuesFromPreviousWeek && isStart;
+                                        var openRight = banner.ContinuesIntoNextWeek && isEnd;
 
-                                    var classes = new List<string> { "calendar-banner" };
-                                    if (openLeft) classes.Add("calendar-banner-open-left");
-                                    if (openRight) classes.Add("calendar-banner-open-right");
-                                    if (isStart && !openLeft) classes.Add("calendar-banner-cap-left");
-                                    if (isEnd && !openRight) classes.Add("calendar-banner-cap-right");
+                                        var classes = new List<string> { "calendar-banner" };
+                                        if (openLeft) classes.Add("calendar-banner-open-left");
+                                        if (openRight) classes.Add("calendar-banner-open-right");
+                                        if (isStart && !openLeft) classes.Add("calendar-banner-cap-left");
+                                        if (isEnd && !openRight) classes.Add("calendar-banner-cap-right");
 
-                                    var isCommunityItem = banner.Occurrence.IsCommunityContribution();
-                                    var ownerSuffix = isCommunityItem
-                                        ? $" — {banner.Occurrence.LocalizedSource(Localizer)}"
-                                        : string.IsNullOrEmpty(banner.Occurrence.OwningTeamName) ? "" : $" — {banner.Occurrence.OwningTeamName}";
-                                    var titleAttr = $"{banner.Occurrence.Title}{ownerSuffix}";
-                                    <div class="@string.Join(' ', classes)" title="@titleAttr">
-                                        @if (isStart)
-                                        {
-                                            if (openLeft)
+                                        var isCommunityItem = banner.Occurrence.IsCommunityContribution();
+                                        var ownerSuffix = isCommunityItem
+                                            ? $" — {banner.Occurrence.LocalizedSource(Localizer)}"
+                                            : string.IsNullOrEmpty(banner.Occurrence.OwningTeamName) ? "" : $" — {banner.Occurrence.OwningTeamName}";
+                                        var titleAttr = $"{banner.Occurrence.Title}{ownerSuffix}";
+                                        <div class="@string.Join(' ', classes)" title="@titleAttr">
+                                            @if (isStart)
                                             {
-                                                <span class="calendar-banner-cue" aria-hidden="true">&larr;</span>
-                                            }
-                                            @if (isCommunityItem)
-                                            {
-                                                if (banner.Occurrence.Url is { } bannerUrl)
+                                                if (openLeft)
                                                 {
-                                                    <a class="calendar-banner-link" href="@bannerUrl" target="_blank" rel="noopener">@banner.Occurrence.Title</a>
+                                                    <span class="calendar-banner-cue" aria-hidden="true">&larr;</span>
+                                                }
+                                                @if (isCommunityItem)
+                                                {
+                                                    if (banner.Occurrence.Url is { } bannerUrl)
+                                                    {
+                                                        <a class="calendar-banner-link" href="@bannerUrl" target="_blank" rel="noopener">@banner.Occurrence.Title</a>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="calendar-banner-link">@banner.Occurrence.Title</span>
+                                                    }
                                                 }
                                                 else
                                                 {
-                                                    <span class="calendar-banner-link">@banner.Occurrence.Title</span>
+                                                    <a class="calendar-banner-link" asp-action="Event" asp-route-id="@banner.Occurrence.EventId">@banner.Occurrence.Title</a>
                                                 }
                                             }
-                                            else
+                                            @if (openRight && isEnd)
                                             {
-                                                <a class="calendar-banner-link" asp-action="Event" asp-route-id="@banner.Occurrence.EventId">@banner.Occurrence.Title</a>
+                                                <span class="calendar-banner-cue ms-auto" aria-hidden="true">&rarr;</span>
                                             }
-                                        }
-                                        @if (openRight && isEnd)
-                                        {
-                                            <span class="calendar-banner-cue ms-auto" aria-hidden="true">&rarr;</span>
-                                        }
-                                    </div>
-                                }
-                                else
-                                {
-                                    <div class="calendar-banner calendar-banner-spacer" aria-hidden="true"></div>
-                                }
-                            }
-                            @foreach (var o in singleDay.Take(singleDayTake))
-                            {
-                                var localStart = o.OccurrenceStartUtc?.InZone(zone).LocalDateTime;
-                                var isCommunityItem = o.IsCommunityContribution();
-                                <div class="small text-truncate" title="@(isCommunityItem ? $"{o.Title} — {o.LocalizedSource(Localizer)}" : $"{o.Title} — {o.OwningTeamName}")">
-                                    @if (!o.ShouldHideTimeLabel(zone))
-                                    {
-                                        <span class="text-muted">@DateFormattingExtensions.TimeOfDayPattern.Format(localStart!.Value.TimeOfDay)</span>
-                                    }
-                                    @if (isCommunityItem)
-                                    {
-                                        if (o.Url is { } occUrl)
-                                        {
-                                            <a href="@occUrl" target="_blank" rel="noopener">@o.Title</a>
-                                        }
-                                        else
-                                        {
-                                            @o.Title
-                                        }
-                                        <span class="badge bg-light text-muted small">@o.LocalizedSource(Localizer)</span>
+                                        </div>
                                     }
                                     else
                                     {
-                                        <a asp-action="Event" asp-route-id="@o.EventId">@o.Title</a>
+                                        <div class="calendar-banner calendar-banner-spacer" aria-hidden="true"></div>
                                     }
-                                </div>
-                            }
-                            @if (moreCount > 0)
-                            {
-                                var isoDay = day.ToInvariantDate();
-                                <a class="small text-muted" asp-action="Agenda" asp-route-from="@isoDay" asp-route-to="@isoDay" asp-route-teamId="@Model.FilterTeamId">@Localizer["Calendar_MoreCount", moreCount]</a>
-                            }
+                                }
+                                @foreach (var o in singleDay.Take(singleDayTake))
+                                {
+                                    var localStart = o.OccurrenceStartUtc?.InZone(zone).LocalDateTime;
+                                    var isCommunityItem = o.IsCommunityContribution();
+                                    <div class="small text-truncate" title="@(isCommunityItem ? $"{o.Title} — {o.LocalizedSource(Localizer)}" : $"{o.Title} — {o.OwningTeamName}")">
+                                        @if (!o.ShouldHideTimeLabel(zone))
+                                        {
+                                            <span class="text-muted">@DateFormattingExtensions.TimeOfDayPattern.Format(localStart!.Value.TimeOfDay)</span>
+                                        }
+                                        @if (isCommunityItem)
+                                        {
+                                            if (o.Url is { } occUrl)
+                                            {
+                                                <a href="@occUrl" target="_blank" rel="noopener">@o.Title</a>
+                                            }
+                                            else
+                                            {
+                                                @o.Title
+                                            }
+                                            <span class="badge bg-light text-muted small">@o.LocalizedSource(Localizer)</span>
+                                        }
+                                        else
+                                        {
+                                            <a asp-action="Event" asp-route-id="@o.EventId">@o.Title</a>
+                                        }
+                                    </div>
+                                }
+                                @if (moreCount > 0)
+                                {
+                                    var isoDay = day.ToInvariantDate();
+                                    <a class="small text-muted" asp-action="Agenda" asp-route-from="@isoDay" asp-route-to="@isoDay" asp-route-teamId="@Model.FilterTeamId">@Localizer["Calendar_MoreCount", moreCount]</a>
+                                }
+                            </div>
                         </td>
                     }
                 </tr>
             }
         </tbody>
     </table>
+
+    <div class="d-md-none mb-4">
+        @await Html.PartialAsync("_CalendarAgendaDays", (Model.Occurrences, zone, Model.Month.OnDayOfMonth(1), Model.Month.OnDayOfMonth(1).PlusMonths(1).PlusDays(-1)))
+    </div>
 
     @if (Model.ICalUrl is not null)
     {
