@@ -24,24 +24,28 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 
 ## Invariants
 
-- **Agent-1.** Using the Assistant asks for no consent, and a link to its terms is always under the question box.
-- **Agent-2.** While the Assistant is switched off, members do not see it and no question is answered.
-- **Agent-3.** Each member has an hourly and a daily question limit, plus a daily limit on how much text the Assistant can process. The Assistant sends a question to Anthropic only if it is within those limits.
-- **Agent-4.** The Assistant can only read the documentation of an approved list of sections, feature specs and the Community FAQ, and the asking member's own history and shifts.
-- **Agent-6.** If the Assistant gives no answer, Humans records why. The member hit a limit, got the distress message, or the request failed.
-- **Agent-7.** A member can continue and read only their own conversations, and cannot find out whether somebody else's exists by reading it.
-- **Agent-8.** The Assistant can draft an issue. The member decides whether to file it.
+- **Agent-1.** Nobody is asked for consent to use the Assistant.
+- **Agent-20.** A link to the Assistant's terms is always under its question box.
+- **Agent-2.** While the Assistant is switched off, members do not see it.
+- **Agent-21.** While the Assistant is switched off, it answers no question.
+- **Agent-3.** Each member has an hourly and a daily question limit, and a daily limit on how much text the Assistant can process for them.
+- **Agent-4.** The Assistant can look up only the docs of approved sections, feature specs, the Community FAQ, and the asking member's own history and shifts.
+- **Agent-6.** When the Assistant gives no answer, Humans records whether the member hit a limit, got the distress message, or the request failed.
+- **Agent-7.** A member can continue and read only their own conversations with the Assistant.
+- **Agent-23.** A member who tries to read somebody else's conversation cannot find out whether it exists.
+- **Agent-8.** The Assistant can draft an issue, but the member decides whether to file it.
 - **Agent-9.** A conversation is deleted for good once its last message is older than the retention period an Admin set.
 - **Agent-11.** A turn never ends with an empty reply.
-- **Agent-14.** If a request stops early, it still counts toward the member's limits. So does the text already processed.
-- **Agent-15.** A question with one of the known phrases about self-harm is never sent to Anthropic, and always gets the fixed distress reply, even when the member is over a limit.
+- **Agent-14.** A request to the Assistant that stops early still counts toward the member's limits, and so does the text it had already processed.
+- **Agent-15.** A question with one of the known phrases about self-harm is never sent to Anthropic.
+- **Agent-24.** A question with one of the known phrases about self-harm always gets the fixed distress reply, even when the member is over a limit.
 
 ### Personal data
 
-- **Agent-16.** With each question Anthropic receives the conversation and the member's display name, language, tier, account state, roles, teams (hidden ones included), unsigned documents, whether they hold a ticket for the current event, and upcoming shifts.
+- **Agent-16.** With each question, Anthropic receives the conversation and the member's display name, language, tier, account state, roles and teams, hidden teams included.
+- **Agent-25.** With each question, Anthropic also receives the member's unsigned documents, upcoming shifts, and whether they hold a ticket for the current event.
 - **Agent-17.** Nothing Humans adds to a question, history lines included, contains the member's email address, phone, birthday, picture, or dietary, medical or payment details.
 - **Agent-18.** When a question is about the member's own history or a shift, Anthropic also receives lines of their audit history, which can name other members, or that shift's details.
-- **Agent-19.** A personal data export includes all the member’s conversations, and erasure deletes them.
 
 ## Actors & Roles
 
@@ -54,11 +58,7 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 
 ## Negative Access Rules
 
-- Someone who is not signed in **cannot** see or use the Assistant.
-- The Board **cannot** change the Assistant's settings or reload the Community FAQ.
 - The Assistant **cannot** file an issue or change anything in Humans.
-- The Assistant **cannot** look up another member's history or shifts.
-- An Admin **cannot** bring back a deleted conversation; there is no archive.
 
 ## Concepts
 
@@ -72,9 +72,7 @@ The words of this section are in its [glossary](CONTEXT.md). The most used:
 
 ## Triggers
 
-- **A handoff** opens the issue form with the draft filled in. Nothing is saved until the member files it.
-- **Changing the settings** writes an audit entry with the new values and takes effect on the next question.
-- **Every day** expired conversations are deleted.
+- **A handoff from the Assistant** opens the issue form with the draft filled in.
 
 ## Architecture
 

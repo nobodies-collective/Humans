@@ -21,15 +21,9 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
 
 ## Invariants
 
-- **HiEvents-1.** Hi.Events charges exactly the lines and currency Humans asked for; otherwise the order is refused.
-- **HiEvents-2.** Creating the same order twice gives the same Hi.Events order, never a second one.
-- **HiEvents-3.** The same refund asked for twice sends the money once, and the answer is always that refund's own outcome.
-- **HiEvents-4.** If payment arrives after an order expires or is cancelled, keep the payment and report the order to Humans as paid.
-- **HiEvents-5.** An order that is paid, or whose payment is on its way, cannot be cancelled.
 - **HiEvents-6.** Nothing sells on Hi.Events' public event page: Humans refuses to sell while a product there is visible.
 - **HiEvents-7.** Buyers and holders get their mail from Humans, never from Hi.Events.
-- **HiEvents-8.** Erasing one person anonymizes the whole Hi.Events order, because everybody on it carries the buyer's email there; amounts, states and dates stay.
-- **HiEvents-9.** A list of orders that could not be read completely is an error, never a shorter list.
+- **HiEvents-8.** Erasing one person removes the personal data of everybody on their Hi.Events order, because all of them carry the buyer's email there.
 
 ## Actors & Roles
 
@@ -42,9 +36,7 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
 
 ## Negative Access Rules
 
-- A webhook without a valid signature **cannot** make Humans look at an order.
-- A webhook **cannot** change an order: Tickets asks Hi.Events for the truth.
-- An Admin **cannot** read the key or the secret in Humans; they are only shown as set or missing.
+None.
 
 ## Concepts
 
@@ -54,7 +46,7 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
 
 ## Triggers
 
-- A message from Hi.Events makes Tickets read that order again.
+None.
 
 ## Architecture
 

@@ -29,11 +29,11 @@ What staff do here is in the [feature spec](features/scanner-barcode.md).
 
 ## Invariants
 
-- **Scanner-1.** Neither tool ever checks anyone in, or changes a ticket or anything else in Humans.
+- **Scanner-1.** The barcode tool and the ticket lookup never check anyone in, and never change a ticket or anything else in Humans.
 - **Scanner-2.** What the barcode tool reads never leaves the browser.
 - **Scanner-3.** The ticket lookup finds only tickets of the current event.
 - **Scanner-4.** Early entry, check-in time, unsigned documents, shifts and offered events are shown only when the ticket is linked to a human.
-- **Scanner-5.** Clear the old card when a new lookup starts. Show results only for the latest lookup.
+- **Scanner-5.** From the moment a new ticket lookup starts, the screen never shows the result of an earlier one.
 - **Scanner-6.** The camera is switched off when the user presses Stop or leaves the page.
 
 ## Actors & Roles
@@ -45,7 +45,6 @@ What staff do here is in the [feature spec](features/scanner-barcode.md).
 ## Negative Access Rules
 
 - Nobody but Tickets Admin, Board and Admin **can** open Scanner.
-- The shared gate laptop **cannot** open Scanner, although its account passes the policy: it is always sent back to `/Gate`.
 
 ## Concepts
 

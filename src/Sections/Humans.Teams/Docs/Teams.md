@@ -23,17 +23,18 @@ Teams is how the collective organises people around shared work. It holds who be
 
 **Structure**
 
-- **Teams-1.** A sub-team sits under one department, and nothing sits under a sub-team.
-- **Teams-2.** Count sub-team members as department members on the team page and for Google access. Department membership inferred this way does not add consent documents.
+- **Teams-1.** A sub-team always sits directly under one department, never under another sub-team.
+- **Teams-2.** On the team page and for Google access, the members of a sub-team count as members of its department.
+- **Teams-26.** Someone who counts as a department member only through a sub-team does not have to sign the department's own consent documents.
 - **Teams-3.** Nobody adds, removes, joins or leaves a system team by hand.
 
 **Joining and leaving**
 
-- **Teams-4.** An open team takes a member at once; a team that requires approval takes them only through an approved request, or when someone who manages the team adds them.
+- **Teams-4.** An open team takes a member at once.
+- **Teams-27.** A team that requires approval takes a member only through an approved request, or when someone who manages the team adds them.
 - **Teams-5.** A person has at most one pending request per team.
 - **Teams-6.** Rejecting a request needs a reason.
 - **Teams-7.** Nobody can join an inactive team, ask to join it or be added to it.
-- **Teams-8.** Someone who leaves a team, or is removed from it, holds no role on it either.
 - **Teams-9.** Ended memberships are kept, unless an Admin erases a deactivated team's members.
 
 **Who sees what**
@@ -43,27 +44,32 @@ Teams is how the collective organises people around shared work. It holds who be
 - **Teams-24.** Coordinators of a hidden team can open its management pages.
 - **Teams-25.** Three admin roles see a part of a hidden team: a Tasks Admin its tasks (Tasks-1), a Roles Admin its roles (Roles-9) and an Early Entry Admin its early entry (EarlyEntry-1).
 - **Teams-36.** Somebody who is on a task of a hidden team, or asked to join it, sees that task (Tasks-1).
-- **Teams-11.** An anonymous visitor sees departments with a public page, their sub-teams' names in the tree, promoted sub-teams, and coordinators only where the team shows them. They never see members' email addresses.
+- **Teams-11.** An anonymous visitor sees only departments with a public page, the names of their sub-teams in the tree, and promoted sub-teams.
+- **Teams-28.** An anonymous visitor sees a team's coordinators only where the team shows them.
+- **Teams-29.** An anonymous visitor never sees members' email addresses.
 - **Teams-12.** Only a department can have a public page.
-- **Teams-22.** Only someone who manages the team sees, adds or deletes the images uploaded for its page. Anyone with an image's link can open the image itself, whoever may see the page.
-- **Teams-13.** Only an Admin marks a team sensitive or removes the mark. Adding or approving someone on a sensitive team asks for confirmation.
+- **Teams-22.** Only someone who manages a team can see the list of images uploaded for its page, add an image or delete one.
+- **Teams-30.** Anyone who has the link to an image uploaded for a team page can open the image, even if they may not see the page.
+- **Teams-13.** Only an Admin can mark a team as sensitive or remove the mark.
+- **Teams-31.** Adding or approving someone on a sensitive team asks for confirmation.
 
 **Early entry**
 
-- **Teams-14.** Early entry can be granted only on a team where it is switched on, and always for one event.
+- **Teams-14.** Early entry can be granted only on a team where early entry is switched on.
+- **Teams-32.** Early entry on a team is always granted for one event.
 - **Teams-15.** Only grants for the active event, on an active team with early entry on, give early entry.
 
 **Send as team**
 
-- **Teams-16.** Only a coordinator of an active team sends as that team, and only while its Google Group works, so replies reach the team. No admin role gets around this.
-- **Teams-17.** Nobody sends such a message to themselves or to someone who opted out, and the sender chooses each time whether their own address is shared.
+- **Teams-16.** Only a coordinator of an active team can send a message as that team, and no admin role gets around this limit.
+- **Teams-33.** A coordinator can send a message as a team only while the team's Google Group works, so that replies reach the team.
 
 **Records and personal data**
 
-- **Teams-18.** Audit manual and automatic membership changes, team page changes, Early Entry changes, changes to the sensitive flag, and messages sent as a team.
-- **Teams-19.** The personal-data export contains a person's memberships, their own join requests with notes and history, and their early-entry grants.
-- **Teams-20.** Erasing a person ends their memberships and deletes their join requests and early-entry grants.
-- **Teams-21.** Erasing a deactivated team's members adds one audit entry with the count and no names; earlier audit entries stay.
+- **Teams-18.** Every membership change is audited, also when members join or leave by themselves.
+- **Teams-20.** Erasing a person ends their team memberships, but the ended memberships stay on record (Teams-9).
+- **Teams-21.** Erasing the members of a deactivated team adds one audit entry with the number of people and no names.
+- **Teams-35.** Audit entries written before the members of a deactivated team were erased stay.
 
 ## Actors & Roles
 
@@ -83,11 +89,10 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 ## Negative Access Rules
 
 - Coordinators and Sub-team Managers **cannot** create or deactivate teams, or change a team's name, approval, parent, group address or marks.
-- A Sub-team Manager **cannot** manage the department, its other sub-teams or any Google resources.
-- Board **cannot** change anything in Teams.
-- A Teams Admin **cannot** use Deactivate or Erase members, set the sensitive mark, or open the roster with legal names. The Teams Admin role alone does not grant management of named roles; [Roles](../../Humans.Roles/Docs/Roles.md) owns that access.
+- A Teams Admin **cannot** use Deactivate or Erase members on a team.
+- A Teams Admin **cannot** open a team's roster with legal names.
 - An Early Entry Admin **cannot** do anything else on a team.
-- A signed-in person without a profile **cannot** see more than an anonymous visitor, except every department in the tree.
+- A signed-in person without a profile **cannot** see more than an anonymous visitor, except that the team tree shows them every department that is not hidden.
 
 ## Concepts
 
@@ -101,20 +106,22 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 
 ## Triggers
 
-- When someone asks to join, the team's coordinators get a notice. A sub-team's request also reaches the department's coordinators.
-- When a request is approved or someone is added, they get an email and an inbox notice, and their Google access is queued. Being added to a hidden team sends nothing. A rejected request gives an inbox notice.
+- **Asking to join a team** sends a notice to the team's coordinators.
+- **Asking to join a sub-team** also sends a notice to the coordinators of its department.
+- **Joining a team through an approved request or by being added** sends the person an email and an inbox notice.
+- **Being added to a hidden team** sends the person no email and no inbox notice.
+- **Rejecting a request to join a team** sends the person an inbox notice.
 - When someone is added directly, their pending request is approved with it.
-- When someone is removed, they get an inbox notice. Google takes their Drive access away at the next daily reconciliation.
-- When a department's coordinator leaves it, the Coordinators team follows at once. A coordinator picked or dropped in Roles is followed by the next hourly sync.
-- Every hour the system teams are recomputed. Someone waiting for deletion is in none of them:
-  - Volunteers: name filled in, required documents signed, not suspended, and not rejected by the Consent Admin.
-  - Coordinators: hold the coordinator role on an active department and signed what it requires.
-  - Barrio Leads: lead an active camp.
-- When an Admin deactivates a team, every membership ends with an audit entry, the roles on it are emptied and its Google Group empties. A team with active sub-teams can't be deactivated.
+- **Removing someone from a team** sends them an inbox notice.
+- **A coordinator leaving their department** updates the Coordinators team at once.
+- **Choosing or removing a coordinator in Roles** updates the Coordinators team at the next hourly sync.
+- **Every hour** the members of all system teams are worked out again.
+- **Someone waiting for deletion** is in no system team.
+- **The Coordinators team** holds everyone who has the coordinator role on an active department and signed the documents that coordinators must sign.
+- **The Barrio Leads team** holds everyone who leads an active camp.
+- **An Admin deactivating a team** ends every membership, and empties the team's roles and its Google Group.
+- **Deactivating a team that has active sub-teams** is refused.
 - When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles.
-- When a team is made inactive in its settings, an audit entry says who did it.
-- When a team gets a group address that something else in Humans already uses, it is saved with a warning, and Google stops syncing that group until one user is left. Another team's address is refused.
-- When accounts merge, memberships, requests and early-entry grants move to the surviving account. If both have a request pending for the same team, the archived account's is dropped.
 
 ## Architecture
 

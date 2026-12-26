@@ -33,67 +33,96 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 ### Access and privacy
 
-- **Finance-1.** Only Finance Admin, Board and Admin can open a Finance page, and only Finance Admin and Admin can change anything there.
-- **Finance-2.** Only the Board and Admins can reveal a member's saved IBAN from that member's admin page, and every reveal is audited against that member.
+- **Finance-1.** Only Finance Admin, Board and Admin can open a Finance page.
+- **Finance-43.** Only Finance Admin and Admin can change anything on a Finance page.
+- **Finance-2.** Only the Board and Admins can reveal a member's saved IBAN on that member's admin page.
+- **Finance-44.** Every reveal of a member's saved IBAN is written to the audit log under that member.
 - **Finance-3.** The creditor statement shows the full IBAN, because payments are made from it.
-- **Finance-41.** In Finance, only the creditor statement, the reveal of one member's IBAN (Finance-2) and the file for the bank show a full IBAN.
+- **Finance-41.** An IBAN is masked everywhere, except on the creditor statement, in the reveal of one member's IBAN (Finance-2), in the file for the bank and in an audit entry (Expenses-39).
 
 ### Budget actuals
 
-- **Finance-4.** Use the purchase's Holded account to pick its budget category. If that does not decide it, use the tags. If neither works, show the purchase as Unmatched.
-- **Finance-5.** A purchase booked to a managed account is matched. Leave it out of all budget categories and yearly actuals.
-- **Finance-6.** A document counts in full toward one category, chosen by its first line's account and all its tags; it is never split.
-- **Finance-7.** Add the full VAT-inclusive total of each approved purchase. The breakdown shows the same purchases as the total.
+- **Finance-4.** A purchase gets its budget category from its Holded account or, if that does not decide it, from its tags.
+- **Finance-45.** A purchase is shown as Unmatched when neither its Holded account nor its tags decide where it belongs.
+- **Finance-5.** A purchase booked to a managed account counts as matched.
+- **Finance-46.** A purchase booked to a managed account is left out of all budget categories and yearly actuals.
+- **Finance-6.** A purchase document counts in full toward one budget category and is never split.
+- **Finance-47.** The budget category of a purchase document is chosen by the account of its first line and by all its tags.
+- **Finance-7.** Budget actuals count each approved purchase at its full total, VAT included.
+- **Finance-48.** The breakdown of the budget actuals shows the same purchases as the total.
 - **Finance-8.** A document counts in the calendar year of its date in the association's time zone.
 
 ### Expense accounts
 
 - **Finance-9.** Finance never deletes a Holded expense account, or a budget category's link to one.
-- **Finance-10.** If an open Holded expense account already has the requested name, link to it.
+- **Finance-10.** When an open Holded expense account already has the requested name, Finance links to that account instead of creating a new one.
+
+### Amounts
+
+- **Finance-70.** An amount of money that somebody enters with a fraction of a cent is refused, never rounded.
 
 ### Creditor accounts
 
-- **Finance-11.** Each creditor account and its Holded contact belong to one member at most. Merged accounts count as one member. If Holded gives members the same account, pause payouts from it until a finance admin resolves it.
+- **Finance-11.** Each creditor account and its Holded contact belong to at most one member, and a member's merged Humans accounts count as one member.
+- **Finance-49.** If Holded gives several members the same creditor account, nothing is paid from that account until a finance admin settles the clash.
 - **Finance-12.** Only accounts 40000000 to 41999999 can be linked to a member or paid.
 - **Finance-13.** A member has a linked Holded account if they have an expense report or another reason to have one.
-- **Finance-14.** Only a finance admin can change which Holded account a member is linked to. If Holded reports a different account, flag it for Finance to review.
-- **Finance-15.** Unbinding a member removes the whole link, and a later expense push never links them to another member's contact again.
+- **Finance-14.** Only a finance admin can change which Holded account a member is linked to.
+- **Finance-50.** When Holded reports a different account for a member than the linked one, the difference is marked for Finance to review.
+- **Finance-15.** Unbinding a member removes the member's whole creditor link.
+- **Finance-51.** After a member is unbound, sending their expense to Holded never links them to a contact that belongs to another member.
 - **Finance-16.** A merge gives the archived account's creditor link to the surviving account only if that has none; if both have one, both stay for a finance admin to settle.
 
 ### SEPA payouts
 
-- **Finance-17.** A payout pays what the association owes a member, in full or in part, and never marks an expense report as paid.
+- **Finance-17.** A payout pays what the association owes a member, in full or in part.
 - **Finance-37.** A creditor account can be paid only while money is owed on it.
 - **Finance-38.** A creditor account can be paid only when its Holded contact has an IBAN.
 - **Finance-39.** A member is not paid while Holded shows duplicate documents for them.
 - **Finance-40.** A creditor account is not paid while an earlier transfer to it is still waiting to be booked or withdrawn, however old.
-- **Finance-19.** Reject the whole payout file if any transfer is invalid. Each account must be payable and appear once. Each IBAN must be valid. Each amount must be in whole cents, at least €0.01 and within both the amount owed and the batch cap.
-- **Finance-20.** A payout goes to the IBAN on the member's linked Holded contact, read from Holded when the file is made; if that read fails or duplicates cannot be ruled out, no file is made.
+- **Finance-19.** A payout file is refused as a whole if one transfer in it is invalid.
+- **Finance-53.** A transfer in a payout file is valid only if its creditor account can be paid (Finance-37 to Finance-40) and appears once in the file, and its IBAN is valid.
+- **Finance-54.** A transfer amount in a payout file is at least €0.01, and not above the amount owed or the batch cap.
+- **Finance-20.** A payout goes to the IBAN that the member's linked Holded contact has when the file is made, not to the one on an expense report.
+- **Finance-55.** No payout file is made if an IBAN cannot be read from Holded or duplicate documents cannot be ruled out.
 - **Finance-21.** Every file is kept exactly as sent, with who made it, when, and each transfer in it.
-- **Finance-22.** The association's name, IBAN, bank presenter id and the accounts bookings are paid from are configured, never guessed; without them, payout or booking is unavailable.
+- **Finance-22.** The association's name, IBAN, bank presenter id and the accounts that bookings are paid from are set in the configuration, never guessed.
+- **Finance-56.** A payout or booking is unavailable while the association's details for it (Finance-22) are not configured.
 
 ### SEPA booking
 
-- **Finance-23.** A transfer is booked only against the outgoing bank line that paid it, and only once.
-- **Finance-24.** Booking runs unattended only when the bank line's text names the creditor account; a line matched on amount and date alone, or one that pays a whole file, needs a finance admin's approval.
-- **Finance-25.** If a bank line could pay more than one transfer, leave it unbooked. Equal transfers in the same file may be paired when exactly the same number of matching bank lines exists.
-- **Finance-26.** A transfer can be booked only while its member is still linked to the account and Holded contact the file paid; older transfers with no contact recorded check the account only.
-- **Finance-27.** Book the whole amount that left the bank. Pay the member's approved open documents from oldest to newest, up to what each document still owes. Put the remainder in one journal entry.
-- **Finance-28.** A failed booking stays unbooked, and a retry posts only what is missing; if Humans cannot tell what was already posted, it posts nothing and leaves it to a human.
-- **Finance-29.** A transfer can be withdrawn only while it has no booking, bank line or posted payment; it stays on record, is never booked, and no longer stops its account being paid.
+- **Finance-23.** A transfer is booked only against the outgoing bank line that paid it.
+- **Finance-57.** A transfer is booked only once.
+- **Finance-24.** A bank line is booked without a finance admin's approval only if its text names the creditor account, not if only its amount and date match or if it pays a whole file.
+- **Finance-25.** A bank line that could pay more than one transfer stays unbooked, but equal transfers in one payout file may be paired with bank lines when exactly as many bank lines match them.
+- **Finance-26.** A transfer can be booked only while its member is linked to the creditor account and the Holded contact that the transfer paid, or to the account alone if no contact was recorded.
+- **Finance-27.** Booking a transfer always covers the whole amount that left the bank.
+- **Finance-58.** A booked transfer pays the member's approved open documents, oldest first, each up to what is still owed on it.
+- **Finance-59.** The part of a booked transfer that pays no open document goes into one journal entry.
+- **Finance-28.** A transfer whose booking fails stays unbooked.
+- **Finance-60.** A retry of a failed booking posts only what is still missing.
+- **Finance-61.** If Humans cannot tell what a failed booking already posted, it posts nothing and leaves the booking to a person.
+- **Finance-29.** A transfer can be withdrawn only while it has no booking, bank line or posted payment.
+- **Finance-62.** A withdrawn transfer stays on record but is never booked.
+- **Finance-63.** A withdrawn transfer no longer stops its creditor account from being paid.
 - **Finance-30.** Cancelling a file withdraws all its remaining transfers or none.
 
 ### Duplicates and reconciliation
 
 - **Finance-31.** A Holded document is deleted as a duplicate only when its description, amount and notes, as Holded has them at that moment, match an expense line that already has its own document.
-- **Finance-32.** The expense reconciliation only reports: it never changes anything or blocks a payout, and it says it is unavailable when it cannot read what it needs.
+- **Finance-32.** The expense reconciliation only reports, and never changes anything or blocks a payout.
 
 ### Pleo
 
 - **Finance-33.** Nothing from Pleo is booked, corrected or attached in Holded until a finance admin starts it.
-- **Finance-34.** Only settled card spend and refunds with a euro amount and a category on an open 629 account are booked; wallet top-ups and out-of-pocket claims are not, and a missing receipt does not block booking.
-- **Finance-35.** Book at most one Holded purchase for each Pleo entry. If an earlier booking may have gone through, flag it for review and leave it alone.
-- **Finance-36.** A booked Pleo purchase is never edited: a refund is its own purchase on its own category's account, and a later change in Pleo is corrected by a new journal entry.
+- **Finance-34.** Only settled Pleo card spend and refunds are booked, never wallet top-ups or out-of-pocket claims.
+- **Finance-65.** A Pleo entry is booked only if it has a euro amount and a category on an open 629 account.
+- **Finance-66.** A missing receipt does not stop a Pleo entry from being booked.
+- **Finance-35.** Each Pleo entry gets at most one purchase in Holded.
+- **Finance-67.** If an earlier booking of a Pleo entry may have gone through, the entry is marked for review and otherwise left alone.
+- **Finance-36.** A booked Pleo purchase is never edited.
+- **Finance-68.** A Pleo refund is booked as its own purchase, on the account of its own category.
+- **Finance-69.** A change in Pleo after the purchase was booked is corrected with a new journal entry.
 
 ## Actors & Roles
 
@@ -105,11 +134,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 ## Negative Access Rules
 
-- Members and coordinators **cannot** open any Finance page.
-- Board **cannot** change, pay or book anything.
-- A Finance Admin **cannot** use the IBAN reveal on a member's admin page.
 - The Finance tools that AI programs use through `/mcp` **cannot** change anything.
-- The Finance tools that AI programs use through `/mcp` **cannot** return a member's email, phone, address or tax code.
 
 ## Concepts
 
@@ -124,15 +149,15 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 ## Triggers
 
-- **Making a payout file**, or **withdrawing one transfer**, emails the members concerned. Booking a transfer or cancelling a whole file emails nobody. A failed email never undoes the work.
-- **Linking, paying, booking, withdrawing, deleting a duplicate, creating an account and revealing an IBAN** each write an audit entry.
+- **Making a payout file** or **withdrawing one transfer** emails the members concerned.
+- **Booking a transfer** or **cancelling a whole payout file** emails nobody.
 - **A member's first expense booking** creates and links their Holded contact.
-- **Every two hours** new bank lines are read and the transfers they name are booked.
-- **Every night** changed names and IBANs are carried to members' Holded contacts, the expense reconciliation is checked, and the day's difference is stored.
-- **A data export** holds the member's masked IBAN, creditor link, payouts, ledger lines and Holded contact.
+- **Several times a day** new bank lines are read, and the transfers they name are booked.
+- **Every night** members' changed names and IBANs are copied to their Holded contacts.
+- **Every night** the expense reconciliation is checked.
+- **Every night** the total difference between the cash accounts in Holded and their real balances is stored for that day.
 - **A Holded account that two members share** is left out of their exports until a finance admin settles it.
 - **A data export** says so when a shared Holded account was left out of it.
-- **Erasing a member** deletes their bank details and creditor link. Payouts and ledger lines stay, because the law requires accounting records to be kept.
 
 ## Architecture
 

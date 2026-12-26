@@ -29,18 +29,20 @@ Surveys asks members and the public questions, and gives the association answers
   | **CompletionTracked** | no | yes | no | no |
   | **Anonymous** | no | no | no | no |
 
-- **Surveys-2.** For a CompletionTracked answer, the system never records when that person finished, or when they started through the public link, because either time could be matched to the unlinked answer.
-- **Surveys-3.** Where a respondent may choose a tier, Identified is preselected and a start without a valid choice is refused.
-- **Surveys-4.** Where a respondent has no choice, the tier is fixed: CompletionTracked for an Asociado vote, Identified when the survey does not allow anonymous answers, and Anonymous for a signed-out visitor on the public link.
+- **Surveys-2.** The system never records when a person finished a CompletionTracked answer, or started one through the public link, because the time could show which answer is theirs.
+- **Surveys-3.** Where a person may choose a tier for their answers, Identified is preselected.
+- **Surveys-38.** Where a person may choose a tier for their answers, they cannot start the survey without a valid choice.
+- **Surveys-4.** The tier is fixed as CompletionTracked in an Asociado vote, Identified in a survey that does not allow anonymous answers, and Anonymous for a signed-out visitor on the public link.
 - **Surveys-5.** Submitting as CompletionTracked deletes the person's unfinished Identified draft for that survey.
-- **Surveys-6.** An invitation link answers as the invited person, whoever is signed in, so every invitation and reminder email asks them not to forward it.
-- **Surveys-7.** A tracked session on the public link (Identified or CompletionTracked) ends when the person signs out or switches account, before any of their answers are shown.
+- **Surveys-6.** An answer given through an invitation link counts as the invited person's, whoever is signed in.
+- **Surveys-39.** Every invitation and reminder email asks the invited person not to forward it, because an answer through its link counts as that person's.
+- **Surveys-7.** When a person signs out or switches account, their Identified or CompletionTracked session on the public link ends before any of their answers are shown.
 - **Surveys-8.** Written answers and comments in the results carry no name, except in the drill-down of Identified respondents.
 - **Surveys-9.** The wording check sends the language model the survey's own text and audience facts as counts and categories, never answers, user IDs or names taken from accounts.
 
 ### Asociado votes
 
-- **Surveys-10.** An Asociado vote invites only Asociados, and every ballot is CompletionTracked.
+- **Surveys-10.** An Asociado vote invites only Asociados.
 - **Surveys-11.** An Asociado vote can be answered only while the invited person is a current Asociado with an active account, whatever the consent review says.
 - **Surveys-12.** An account that was merged into another cannot vote, so one Asociado never holds two ballots.
 - **Surveys-13.** Until an Asociado vote is Closed, nobody, Admins included, can see or export anything derived from its answers; participation counts stay visible.
@@ -51,19 +53,28 @@ Surveys asks members and the public questions, and gives the association answers
 ### Ranked questions
 
 - **Surveys-17.** In any survey, ranked questions cannot be added or removed, and their options, option order and settings cannot change, once any answer has been saved, drafts included.
-- **Surveys-18.** After a survey closes, a Surveys Admin or Admin can mark ranked options unavailable or restore them. Keep the saved ballots. Show the original result and the result using the available options.
+- **Surveys-18.** After a survey closes, a Surveys Admin or Admin can mark ranked options unavailable or restore them.
+- **Surveys-40.** Marking a ranked option unavailable or restoring it leaves the saved ballots as they are.
+- **Surveys-41.** After a ranked option is marked unavailable, the results show both the original result and the result using only the available options.
 
 ### Answering
 
-- **Surveys-19.** A person can submit at most one Identified or CompletionTracked answer per survey, counting every account merged into theirs; Anonymous answers can be repeated.
+- **Surveys-19.** A person can submit at most one Identified or CompletionTracked answer per survey, counting every account merged into theirs.
+- **Surveys-42.** A person can submit more than one Anonymous answer to the same survey.
 - **Surveys-20.** A survey can be answered only while it is Open and inside its opening and closing dates.
 - **Surveys-21.** An Open survey whose closing date has passed is Closed everywhere: lists, results, sending and answering.
-- **Surveys-22.** If anonymous answers are allowed, anyone with the public link can answer. Otherwise, sign in and belong to the current audience, if the survey has one. Check access on every page.
-- **Surveys-23.** A question hidden by its show-if condition is never required, and any answer to it is discarded at submission.
+- **Surveys-22.** If a survey allows anonymous answers, anyone with the public link can answer.
+- **Surveys-43.** If a survey does not allow anonymous answers, only a signed-in person can answer through its public link.
+- **Surveys-44.** If a survey without anonymous answers has an audience, only people in that audience can answer through its public link.
+- **Surveys-45.** Access through the public link is checked on every page of the survey.
+- **Surveys-23.** A question hidden by its show-if condition is never required.
+- **Surveys-46.** Any answer to a question hidden by its show-if condition is discarded at submission.
 - **Surveys-24.** A show-if condition can only depend on an earlier question and on options that question still has, and never on a Grid, Information or ranked question.
 - **Surveys-25.** A text answer over 4,000 characters, a rating outside the range, or more than one pick on a single-choice question goes back to the respondent to correct; it is never cut short or saved.
 - **Surveys-26.** A survey with no question to show the respondent says so; it never reports itself as completed.
-- **Surveys-27.** Require a prompt on every question except Information. A choice question needs at least one option. A ranked question needs at least two.
+- **Surveys-27.** Every question except Information needs a prompt.
+- **Surveys-47.** A choice question needs at least one option.
+- **Surveys-48.** A ranked question needs at least two options.
 - **Surveys-28.** Changing a text in the survey's default language removes its translations, so no translation describes old wording.
 
 ### Approval and sending
@@ -71,12 +82,19 @@ Surveys asks members and the public questions, and gives the association answers
 - **Surveys-29.** A submitted survey leaves the approval queue only when a Surveys Admin or Admin approves it, which opens it and sends the invitations, or rejects it back to Draft with a written reason.
 - **Surveys-30.** A survey whose audience is empty or incomplete cannot be approved; it stays in the queue.
 - **Surveys-31.** The wording check is advice: neither its findings nor its failure stops a survey from being submitted, opened or approved.
-- **Surveys-32.** Sending again invites only people who have not been invited and have not completed the survey, counting every account merged into theirs, and never withdraws an earlier invitation.
+- **Surveys-32.** Sending a survey again invites only people who, on any account merged into theirs, were neither invited before nor completed the survey.
+- **Surveys-49.** Sending a survey again never withdraws an earlier invitation.
 - **Surveys-33.** Invitations and reminders are not marketing: a marketing opt-out does not stop them.
-- **Surveys-34.** Send each invitee at most one reminder. Wait at least seven days after the invitation. Send it only while they can still answer and have not completed the survey. Skip invitations held by merged-away accounts.
-- **Surveys-35.** The All active members and Shift participants audiences include only active accounts, never suspended, rejected, incomplete, merged or deleted ones, or ones awaiting deletion; the Consent Admin's review does not affect this.
-- **Surveys-36.** Previewing a survey or its invitation email works in any status and creates no invitation, answer or participation count.
+- **Surveys-34.** An invited person gets at most one reminder for a survey.
+- **Surveys-50.** A survey reminder is sent no earlier than seven days after the invitation.
+- **Surveys-51.** A survey reminder goes only to invited people who can still answer and have not completed the survey.
+- **Surveys-52.** An invitation held by an account that was merged away gets no reminder.
+- **Surveys-35.** The All active members and Shift participants audiences include only active accounts, never suspended, rejected, incomplete, merged or deleted ones, or ones awaiting deletion.
+- **Surveys-53.** The Consent Admin's review does not affect who is in the All active members and Shift participants audiences.
+- **Surveys-36.** Previewing a survey or its invitation email creates no invitation, answer or participation count.
+- **Surveys-54.** A survey and its invitation email can be previewed in any status.
 - **Surveys-37.** The response rate is completed invitations divided by sent invitations; Anonymous answers and people who only used the public link do not count towards it.
+- **Surveys-55.** The Logged in since audience also includes people who have not finished joining.
 
 ## Actors & Roles
 
@@ -101,14 +119,15 @@ An Asociado vote stays sealed for all of them until it closes (Surveys-13).
 
 - A member **cannot** see or open somebody else's survey unless their work group owns it, except for shared totals.
 - The maker of a survey for a work group **cannot** reach it as its maker, only through their place in the group.
-- A maker or coordinator **cannot** see the results before the survey closes, open it, or send it.
+- A maker or coordinator **cannot** see the results of a survey before it closes.
+- A maker or coordinator **cannot** open or send a survey.
 - Work group members **cannot** make, edit, submit or export the group's surveys.
-- Board **cannot** change or approve a survey it does not run.
 - A coordinator **cannot** take a survey out of its work group, or move it to a group they do not coordinate; a Surveys Admin or Admin can.
 - Results, exports and the machine API **cannot** show who gave a CompletionTracked or Anonymous answer, or any ballot in an Asociado vote.
 - A submitted answer **cannot** appear in the audit log, because its time and actor would name the respondent.
-- The wording check **cannot** be opened by somebody who could not submit, open or approve that survey at that moment, and only somebody who may edit it can accept a rewrite.
-- The Logged in since audience **cannot** include suspended, rejected, merged or deleted accounts, or ones awaiting deletion. People who have not finished joining are included.
+- Somebody who could not submit, open or approve a survey at that moment **cannot** open its wording check.
+- Somebody who may not edit a survey **cannot** accept a rewrite from its wording check.
+- The Logged in since audience **cannot** include suspended, rejected, merged or deleted accounts, or ones awaiting deletion.
 
 ## Concepts
 
@@ -121,14 +140,14 @@ An Asociado vote stays sealed for all of them until it closes (Surveys-13).
 
 ## Triggers
 
-- **Sending**, or approving a submitted survey, emails each new person in their own language. The Admin is told how many could not be queued.
-- **Every morning** the one reminder goes to whoever is due it.
+- **Sending a survey**, or approving a submitted one, emails each new person.
+- **Sending a survey**, or approving a submitted one, tells the Admin how many emails could not be put in the sending queue.
+- **Every morning**, the survey reminders that are due are sent (Surveys-34).
 - **An open invitation** shows among a member's things to do on Home until they complete the survey or it can no longer be answered.
 - **An Anonymous answer** leaves the invitation open, so that person may still get the reminder and see the entry on Home.
-- **Changing, submitting, approving, rejecting, opening, closing, sending, reminding and exporting** are audited. Answering is not.
-- **A data export** holds a member's Identified answers, including saved drafts marked as not submitted, the surveys they made with any rejection note, and their invitations, including those of merged accounts.
-- **Erasing a member** deletes their invitations. Their Identified answers stay without a name, as Anonymous ones. The surveys they made stay without a maker or rejection note.
-- **Merging accounts** moves the surveys a person made. Invitations and answers stay where they are and are counted together.
+- **Erasing a member** keeps their Identified answers without a name, as Anonymous ones.
+- **Erasing a member** keeps the surveys they made, without a maker or rejection note.
+- **Merging accounts** leaves survey invitations and answers where they are, but counts them together as one person's.
 
 ## Architecture
 

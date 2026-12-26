@@ -18,12 +18,11 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 
 ### The copies
 
-- **Holded-1.** A copy is never silently short: if Holded cannot be read completely, the last good copy stays and the page shows the error and its age.
 - **Holded-2.** A line, document or contact that Holded no longer has disappears from our copy too.
 - **Holded-3.** After every ledger sync the total of each account that is not archived is compared with Holded's, and an account that still disagrees is shown as a mismatch.
 - **Holded-4.** A purchase document counts as approved only when Holded says it is not a draft.
-- **Holded-5.** On the Holded pages, a plus means the association's money went up. A minus means it went down.
-- **Holded-6.** Nobody but this section calls Holded, and every call Holded answers is counted.
+- **Holded-5.** On the Holded pages, a plus means the association's money went up and a minus means it went down.
+- **Holded-6.** Every call that Holded answers is counted.
 
 ### Changing things in Holded
 
@@ -31,10 +30,6 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 - **Holded-8.** A name or IBAN is changed only on a contact that carries the creditor account the caller expects.
 - **Holded-9.** A payment or journal entry Holded accepted is never reported as failed, even when its id cannot be read, so nobody sends it twice.
 - **Holded-10.** An issued invoice is never edited; it is corrected with a corrective invoice (*factura rectificativa*).
-
-### Personal data
-
-- **Holded-11.** An error shown or logged here never contains a full IBAN.
 
 ## Actors & Roles
 
@@ -47,7 +42,6 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 ## Negative Access Rules
 
 - Nobody but Finance Admin, Board and Admin **can** open a `/Holded` page.
-- Board **cannot** start a sync.
 - The `/Holded` pages and assistant tools **cannot** change anything in Holded's books.
 
 ## Concepts
@@ -62,11 +56,7 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 
 ## Triggers
 
-- **Every night** purchase documents, contacts and the last 45 days of the ledger are copied. If one part fails the others still run, and the job fails.
-- A nightly part skipped because another sync was running is written to the audit log and shown on `/Holded`.
-- The bank feed is copied whenever Finance or the Store is about to act on it.
-- Records of API calls are deleted after the app-wide retention period.
-- Nothing here belongs to a member, so this section exports and erases nothing. It is not free of personal data: a creditor account carries a member's name, and a contact their IBAN and address. Finance knows whose they are and exports them.
+- **Every night** purchase documents, contacts and the recent part of the ledger are copied from Holded.
 
 ## Architecture
 

@@ -29,55 +29,67 @@ Shifts gets the work of the event done. Teams say what they need, on which day a
 
 - **Shifts-1.** Only someone holding the shifts permission on a rota's team can change that rota and its shifts, review or remove its signups, assign humans to it, or email its volunteers.
 - **Shifts-2.** Only the human who signed up, or someone holding the shifts permission on the rota's team, can bail a signup.
-- **Shifts-3.** Only a Shifts Admin or Admin can move a rota to another team, and only to a top-level department that is not a system team.
+- **Shifts-3.** Only a Shifts Admin or Admin can move a rota to another team.
+- **Shifts-38.** A rota can be moved only to a top-level department that is not a system team.
 - **Shifts-4.** A rota can only be created on a team that is not a system team, for an event that exists in Settings.
 - **Shifts-5.** While shift browsing is closed, `/Shifts` opens only for humans who already have a signup in the active event and for anyone holding the shifts permission on some team.
 - **Shifts-6.** While shift browsing is closed, humans can sign themselves up only on rotas of a team where they hold the shifts permission; an existing signup does not help.
-- **Shifts-7.** Volunteers are never shown hidden rotas or admin-only shifts while browsing, among recommendations or in department coverage, and a direct signup request for one is refused.
-- **Shifts-8.** Everyone who can browse shifts sees who is signed up, confirmed or pending. This is a temporary policy; see [Shift Signup Visibility](features/shift-signup-visibility.md).
-- **Shifts-9.** Shifts holds no health data: medical conditions belong to Users, and food answers to Cantina.
+- **Shifts-7.** Volunteers never see hidden rotas or admin-only shifts while browsing, among recommendations or in department coverage.
+- **Shifts-39.** A volunteer who asks directly for an admin-only shift or a shift on a hidden rota is refused.
+- **Shifts-8.** Everyone who can browse shifts sees who is signed up for a shift, confirmed or pending.
+- **Shifts-9.** The Shifts section holds no health data, because medical conditions belong to Users and answers about food belong to Cantina.
 
 ### Signing up
 
 - **Shifts-10.** No signup, assignment or approval takes a shift past its maximum number of confirmed humans.
 - **Shifts-11.** The rota's policy alone decides whether a volunteer's signup is confirmed at once or waits for approval; missing consents never hold it back.
-- **Shifts-12.** An assigned human is confirmed at once, and so is anyone signing up on a team where they hold the shifts permission, whatever the rota's policy.
+- **Shifts-12.** An assigned human is confirmed at once, whatever the rota's policy.
+- **Shifts-40.** Someone who signs up on a team where they hold the shifts permission is confirmed at once, whatever the rota's policy.
 - **Shifts-13.** Nobody can be signed up or assigned to a shift where they already have a pending or confirmed signup.
 - **Shifts-14.** A signup or assignment that overlaps the human's confirmed shifts is refused; a pending request for another shift does not block it.
 - **Shifts-15.** Approving a request that overlaps a confirmed shift is allowed, and warns the approver.
-- **Shifts-16.** Reject a volunteer's whole date range if any day clashes with another shift or they already have that shift. For assignments by a coordinator, skip and report those days.
-- **Shifts-17.** Full days in a date range are skipped and reported; the range is refused only when no day has room.
-- **Shifts-18.** Bailing or refusing a range covers every day of it that is still open; one day of a range can also be bailed or refused on its own.
+- **Shifts-16.** A volunteer's signup for a date range is refused whole if any day clashes with another shift, or if they are already signed up for that day.
+- **Shifts-41.** When a coordinator assigns a date range, days that clash with another shift or that the human already has are skipped and reported.
+- **Shifts-17.** Full days in a date range are skipped and reported.
+- **Shifts-42.** A date range is refused when no day in it has room.
+- **Shifts-18.** Bailing or refusing a range covers every day of it that is still open.
+- **Shifts-43.** One day of a range can also be bailed or refused on its own.
 - **Shifts-19.** Approving a request for a shift that has since filled refuses that request; in a range, the days with room are still confirmed.
-- **Shifts-20.** Once early entry closes, only people with the team's shifts permission can join or bail from shifts before gate opening. If the rule blocks one day in a range, it blocks the range.
-- **Shifts-21.** A volunteer cannot sign up for a shift that has ended; a range containing one is refused whole. A coordinator can assign a human to a shift that has already ended, so the record can be corrected; the maximum and the overlap rule still apply.
+- **Shifts-20.** Once early entry closes, only people with the team's shifts permission can sign up for or bail from shifts before gate opening.
+- **Shifts-44.** If closed early entry blocks one day of a range, it blocks the whole range.
+- **Shifts-21.** A volunteer cannot sign up for a shift that has ended, or for a date range that contains one.
+- **Shifts-45.** A coordinator can assign a human to a shift that has already ended, so that the record can be corrected.
 - **Shifts-22.** Only a confirmed signup can be marked as a no-show, and only after the shift has ended.
-- **Shifts-23.** After an account merge, signups and their checks use the surviving account, even when the request names the old one.
 
 ### Rotas and shifts
 
 - **Shifts-24.** A shift's minimum is zero or more, its maximum is at least one and not below the minimum, and a timed shift lasts longer than zero.
 - **Shifts-25.** A shift can only be placed on a day inside its rota's [period](features/shift-management.md#days-in-each-period).
-- **Shifts-26.** An all-day shift counts as 08:00 to 18:00 local time, ten hours, in every overlap check and hour total; work outside those hours needs a timed shift.
-- **Shifts-27.** Generating shifts in bulk never changes existing shifts, and one invalid value means nothing is created.
-- **Shifts-28.** Rota, shift, staffing and settings forms follow the [shared rule for required form values](../../../../docs/architecture/design-rules.md#required-form-values).
+- **Shifts-26.** An all-day shift counts as 08:00 to 18:00 local time, ten hours, in every overlap check and hour total.
+- **Shifts-46.** Work outside 08:00 to 18:00 local time needs a timed shift.
+- **Shifts-27.** Generating shifts in bulk never changes existing shifts.
+- **Shifts-47.** Generating shifts in bulk creates nothing if one value is invalid.
 
 ### Copying an event
 
-- **Shifts-29.** Copied rotas start hidden, and no signup, availability, day off or camp set-up marker is copied with them.
+- **Shifts-29.** Rotas copied from an earlier event start hidden.
+- **Shifts-48.** Copying an earlier event copies no signup, availability, day off or camp set-up marker.
 - **Shifts-30.** Copying skips any team that already has a rota in the active event, so running it again never overwrites a coordinator's work.
 
 ### Coordinator emails
 
-- **Shifts-31.** A coordinator email goes only to humans with a pending or confirmed signup on the chosen rotas, once per human even across merged accounts, and never to a deleted account.
+- **Shifts-31.** A coordinator email goes only to humans with a pending or confirmed signup on the chosen rotas.
+- **Shifts-49.** A coordinator email reaches each human only once, even across merged accounts.
+- **Shifts-50.** A coordinator email never goes to a deleted account.
 - **Shifts-32.** A coordinator email lists only the recipient's own shifts.
-- **Shifts-33.** A coordinator email comes from the shared address, and replies go to the coordinator who sent it.
+- **Shifts-33.** A coordinator email comes from the shared address of Humans.
+- **Shifts-51.** Replies to a coordinator email go to the coordinator who sent it.
 - **Shifts-34.** A team-wide email is sent only after the coordinator has seen the recipients for the audience they selected.
 
 ### Reports
 
-- **Shifts-35.** Cap each shift's confirmed headcount at its maximum when calculating department coverage, the dashboard and workload.
-- **Shifts-36.** A team has the same colour in every volunteer-tracking export.
+- **Shifts-35.** Department coverage, the dashboard and workload never count more confirmed humans on a shift than its maximum.
+- **Shifts-36.** A team has the same colour in every volunteer tracking export.
 - **Shifts-37.** The summary by camp names a human's camp only to people who may see where that human camps.
 
 ## Actors & Roles
@@ -94,11 +106,11 @@ The shifts permission is `Shifts.Manage`. Coordinators hold it through their tea
 
 ## Negative Access Rules
 
-- Coordinators **cannot** touch rotas or signups of a parent, sibling or other team.
-- Coordinators **cannot** see the coordinator activity on the dashboard, or assign humans from there; nor open volunteer tracking, the workload report or the post-event report.
-- Board **cannot** change anything.
-- Shifts Admin **cannot** copy an earlier event or change the shift settings; only Admin can.
-- A human whose account is not active **cannot** sign themselves up.
+- Coordinators **cannot** see the coordinator activity on the shift dashboard.
+- Coordinators **cannot** assign humans from the shift dashboard.
+- Coordinators **cannot** open volunteer tracking, the workload report or the post-event report.
+- Shifts Admin **cannot** copy an earlier event, because only Admin can.
+- Shifts Admin **cannot** change the shift settings, because only Admin can.
 - Someone's signups, build days and no-shows on their profile **are not** shown to other members, only to Admin, Shifts Admin and people holding the shifts permission on some team.
 - Volunteer tracking downloads **never** contain legal names or emails.
 
@@ -114,19 +126,22 @@ The shifts permission is `Shifts.Manage`. Coordinators hold it through their tea
 
 ## Triggers
 
-- **Every signup, review, assignment, bail, removal and no-show** is audited. So is every change to a rota, a shift or volunteer tracking, and every tracking download.
-- **Approving or refusing** notifies the volunteer, with the reason if refused. **Assigning** notifies them too. Neither does for shifts that have already ended.
-- **A coming shift falling below its minimum** alerts the team's coordinators once; the alert goes away when the shift is filled, deleted or needs fewer people.
-- **Every Monday morning** coordinators get their team's week in numbers, and Shifts Admins one overview. Teams with nothing to report get nothing.
-- **Copying an earlier event** is audited per team and tells the coordinators their rotas are ready to check.
-- **Emailing a rota** writes one audit entry per send.
-- **Deleting a rota or shift** is refused while someone is confirmed on it; otherwise its signups go with it, and each pending one is audited as cancelled.
-- **A confirmed signup** puts the human in the department's Google group for that event. When the event is no longer active, the group stays as it was.
+- **Every signup and bail** is audited, also when members do it for themselves.
+- **Approving or refusing a signup** notifies the volunteer, with the reason if it was refused.
+- **Assigning a human to a shift** notifies that human.
+- **Approving, refusing or assigning for shifts that have already ended** notifies nobody.
+- **A coming shift falling below its minimum** alerts the team's coordinators once.
+- **Every Monday morning** the coordinators of each team with something to report get their team's week in numbers.
+- **Every Monday morning** Shifts Admins get one overview.
+- **Copying an earlier event** tells the coordinators that their rotas are ready to check.
+- **Deleting a rota or shift** is refused while someone is confirmed on it.
+- **Deleting a rota or shift** also deletes its signups.
+- **A confirmed signup** puts the human in the department's Google group for that event.
+- **When an event is no longer active**, the Google groups for its shifts stay as they were.
 - **Confirmed and pending signups** show in the volunteer's own calendar feed.
-- **A confirmed build shift** gives early entry from the day before.
-- **A data export** contains the human's signups, availability, shift profile, preferred tags, and what coordinators noted about their build days.
-- **Erasing a member** cancels every pending signup and every confirmed one whose shift has not ended, and deletes everything else about them here, reasons included. The signup rows themselves stay, with worked shifts still confirmed, because an association must keep a record of its activities.
-- **Merging accounts** moves everything to the surviving account; where both have something, the surviving account's stays, except that a confirmed place on a shift beats a pending one, and either beats a signup that was cancelled, bailed or refused.
+- **Erasing a member** cancels every pending signup, and every confirmed signup whose shift has not ended.
+- **Erasing a member** keeps their signup records, with worked shifts still confirmed, because an association must keep a record of its activities.
+- **When both merged accounts have a signup for the same shift**, confirmed is stronger than pending, and both are stronger than cancelled, bailed or refused.
 
 ## Architecture
 

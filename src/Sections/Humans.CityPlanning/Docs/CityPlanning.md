@@ -25,33 +25,37 @@ City Planning shows everyone where things sit on the festival site, and lets the
 
 ### Who may change the map
 
-- **CityPlanning-1.** A camp lead can change only the placement of the camp they lead in the active event; leading it in another season gives no right.
-- **CityPlanning-2.** Camp leads can draw or edit placements while placement is Open. In Changeable they can only edit existing placements. In Closed they can do neither.
-- **CityPlanning-3.** A lead can place, annotate or clear their camp's containers only while container placement is open for that event.
-- **CityPlanning-4.** Map admins can do all of this for any camp at any time.
+- **CityPlanning-1.** Apart from map admins, only a camp's leads in the active event can change its placement; leading it in another season gives no right.
+- **CityPlanning-2.** Camp leads can draw a new placement for their camp only while camp placement is Open.
+- **CityPlanning-19.** Camp leads can edit their camp's existing placement only while camp placement is Open or Changeable.
+- **CityPlanning-4.** Map admins (Admin, Camps Admin and the City Planning team) can draw and edit the placement of any camp at any time.
 
 ### When placement is open
 
-- **CityPlanning-5.** Placement follows the event's schedule by the date in the association's time zone, unless a map admin has forced it open or closed.
-- **CityPlanning-6.** The schedule opens placement on its opening day. After the closing day, edits are allowed through the last day for edits. Each date includes the whole day.
-- **CityPlanning-7.** Without an opening day, or without an active event, placement is Closed. Without a closing day it stays Open once it has opened.
+- **CityPlanning-5.** Camp placement follows the event's schedule, by the date in the association's time zone, unless a map admin has forced it open or closed.
+- **CityPlanning-6.** In the schedule, camp placement is Open from the opening day through the closing day, both days included.
+- **CityPlanning-20.** In the schedule, camp placement is Changeable after the closing day, up to and including the last day for edits.
+- **CityPlanning-7.** Camp placement is Closed while there is no active event.
+- **CityPlanning-21.** Camp placement is Closed while the schedule has no opening day, unless a map admin has forced it open.
+- **CityPlanning-22.** Without a closing day in the schedule, camp placement stays Open once it has opened.
 - **CityPlanning-8.** A schedule whose days are out of order, or more than 366 days from the gate opening, is refused as a whole.
 - **CityPlanning-9.** Container placement has no schedule: it is open or closed when a map admin says so.
 
 ### Placements and their history
 
 - **CityPlanning-10.** A camp has at most one placement per season.
-- **CityPlanning-11.** Every save and every restore adds a version, with who did it and when. Versions are never edited.
-- **CityPlanning-12.** Old versions are deleted after the retention period; a camp's current placement never is.
+- **CityPlanning-11.** Every save and every restore of a camp's placement adds a version, with who did it and when.
+- **CityPlanning-23.** A version of a camp's placement is never edited.
+- **CityPlanning-12.** A camp's current placement is never deleted, however old it is.
 - **CityPlanning-13.** Overlaps, crossing the boundary and a wrong sound zone give a warning and never block a save.
 - **CityPlanning-14.** A shape that is not a real area on the map is refused, and nothing is saved.
-- **CityPlanning-15.** Members read "placement" for a camp's shape on the map, never "polygon".
 
 ### What members see
 
-- **CityPlanning-16.** Every signed-in member sees all placed camps and containers, and a placement's past versions with the burner name of whoever saved them.
-- **CityPlanning-17.** Only people who may place a container see its registration number, photo and department.
-- **CityPlanning-18.** An import saves a shape only when its name or web address fits exactly one camp; anything unclear is listed and skipped.
+- **CityPlanning-16.** Every active member can see all placed camps on the map.
+- **CityPlanning-24.** Every active member can see the past versions of a camp's placement, with the burner name of whoever saved them.
+- **CityPlanning-18.** A placement import saves an area only when its name or web address fits exactly one camp.
+- **CityPlanning-25.** A placement import lists and skips every area that it cannot match to exactly one camp.
 
 ## Actors & Roles
 
@@ -65,8 +69,6 @@ A **map admin** is an Admin, a Camps Admin, or an active member of the City Plan
 
 ## Negative Access Rules
 
-- Anonymous visitors and members without an active account **cannot** see the map or join its live updates, even with an admin role.
-- Members **cannot** change the placement of a camp they do not lead.
 - Camp leads **cannot** restore an earlier version.
 - Camp leads **cannot** export the camp placements.
 - Camp leads **cannot** open the container map while container placement is closed, or for an event in which they lead no camp.
@@ -74,7 +76,7 @@ A **map admin** is an Admin, a Camps Admin, or an active member of the City Plan
 
 ## Concepts
 
-- **Placement**: the area a camp takes up on the site, or the spot where a container goes.
+- **Placement**: the area a camp takes up on the site, or the spot where a container goes. Members read "placement" on the map, never "polygon".
 - **Boundary**: the edge of the area where camps may be placed.
 - **Official zones**: named areas drawn over the map, such as sound zones.
 - **Changeable**: the stretch after the closing day in which leads may still adjust what they drew.
@@ -83,9 +85,7 @@ A **map admin** is an Admin, a Camps Admin, or an active member of the City Plan
 ## Triggers
 
 - **Saving or restoring a camp's placement** updates the map of everyone who has it open.
-- **Any change to the schedule, a forced opening or closing, the container switch, the boundary or the zones** writes an audit entry with who did it. Camp placements have their own version history instead.
-- **Deleting a camp** deletes its placements and their versions.
-- **Every day**, versions older than the retention period are deleted.
+- **Saving or restoring a camp's placement** adds a version (CityPlanning-11) instead of an audit entry.
 
 ## Architecture
 

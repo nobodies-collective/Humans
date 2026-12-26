@@ -23,17 +23,20 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ### Signatures
 
-- **Consent-1.** A consent record is never changed or deleted, and the database itself refuses both.
+- **Consent-1.** A consent record can never be changed or deleted, not even directly in the database.
 - **Consent-2.** A signature needs the person's own explicit tick, and their burner and legal names filled in.
-- **Consent-3.** A signature belongs to one version of one document and records when, from which address and browser, and a fingerprint of the exact Spanish text shown.
+- **Consent-3.** A signature belongs to one version of one document.
+- **Consent-33.** A signature records when it was made, from which network address and browser, and a fingerprint of the exact Spanish text shown.
 - **Consent-4.** A document whose Spanish text is missing or blank cannot be signed.
 - **Consent-5.** A person signs a version once; a signature under any account merged into theirs counts.
-- **Consent-6.** After a merge, old signatures stay under the account that made them, and new ones go to the surviving account.
+- **Consent-6.** After a merge, old signatures stay under the account that made them.
 
 ### What a person must sign
 
-- **Consent-7.** Everyone must sign the Volunteers team's documents. Coordinators must also sign the Coordinators team's documents. Other teams' documents apply to their own members.
-- **Consent-8.** Sign the newest version that has taken effect. A future version starts counting on its effective date.
+- **Consent-7.** Everyone must sign the Volunteers team's documents.
+- **Consent-35.** Coordinators must also sign the Coordinators team's documents.
+- **Consent-36.** Members of any other team must sign that team's documents.
+- **Consent-8.** The version a person must sign is the newest one that has taken effect, so a future version counts only from its effective date.
 - **Consent-9.** A new required version makes signatures on earlier versions insufficient.
 - **Consent-10.** The deadline for a version is the day it takes effect plus the document's grace period.
 - **Consent-11.** Only the Volunteers documents have a deadline for signing, and only for people with a system role, such as Board or Tickets Admin.
@@ -44,32 +47,39 @@ Consent is where the association proves, to a regulator or a court, that every m
 ### Documents
 
 - **Consent-12.** Published text comes only from the configured GitHub repository and branch; nobody types it into Humans.
-- **Consent-13.** A new version appears only when the Spanish file changes, and never when that file is missing or empty.
-- **Consent-14.** A document belongs to an existing team, and archiving it keeps its versions and signatures.
-- **Consent-15.** Every change to a document and every published version is audited, under the administrator who made it or as the scheduled sync.
+- **Consent-13.** A new version of a document appears only when its Spanish file changes, and never when that file is missing or empty.
+- **Consent-14.** A document belongs to an existing team.
+- **Consent-37.** Archiving a document keeps its versions and signatures.
 
 ### Messages
 
-- **Consent-16.** A person gets one email per sync, listing only documents they still have to sign.
-- **Consent-17.** A reminder lists only the person's unsigned Volunteers documents and is not repeated within the cooldown, which a merge does not restart.
+- **Consent-16.** A nightly sync that finds new versions sends each member of a required document's team one email, listing only what they still have to sign.
+- **Consent-17.** A consent reminder lists only the Volunteers documents the person has not signed.
+- **Consent-38.** A consent reminder is not repeated within the cooldown, even if the person's accounts are merged in between.
 
 ### The Consent Admin's review
 
-- **Consent-18.** The review queue holds every active member who is not cleared yet, whether or not they have signed everything, and everyone flagged; rejected, test and system accounts never appear.
-- **Consent-19.** Clearing or flagging a signup leaves app access and team membership as they were. Rejection changes them.
+- **Consent-18.** The review queue holds everyone who is flagged and every active member who is not cleared yet, whether or not they have signed everything.
+- **Consent-39.** Rejected people, test accounts and system accounts never appear in the review queue.
+- **Consent-19.** Clearing or flagging a signup, unlike rejecting it, leaves app access and team membership as they were.
 - **Consent-20.** Somebody who was rejected cannot be cleared afterwards.
-- **Consent-29.** A rejected person cannot be rejected again, except to finish a rejection that stopped halfway (Onboarding-18).
-- **Consent-21.** Every verdict is audited with the reviewer's name.
-- **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason. No mark clears, flags or rejects anyone, or contacts them.
-- **Consent-26.** Only an Admin changes the hold list, and only the Board and Admins see it. A reviewer learns that a name matches, never what the list says, and the audit log records a change without the name.
-- **Consent-27.** Once a week Claude Haiku is asked which new or changed legal names of active people look made up. It gets the names and nothing else, and its answer is a mark for the reviewer. Nothing is sent until an Admin starts the first run, which covers every active person.
-- **Consent-28.** The same name of a person is not asked about twice, and a mark by the model disappears when the name changes.
+- **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason.
+- **Consent-40.** A mark on a name never clears, flags, rejects or contacts anyone.
+- **Consent-26.** Only the Board and Admins can see the hold list.
+- **Consent-41.** A reviewer learns that a name matches the hold list, never what the list says.
+- **Consent-42.** The audit log records a change to the hold list, but not the name that was added or removed.
+- **Consent-27.** Once a week, Claude Haiku marks for the reviewer which new or changed legal names of active people look made up.
+- **Consent-43.** Claude Haiku gets the legal names to check and nothing else.
+- **Consent-44.** No legal name is sent to Claude Haiku until an Admin starts the first run of the name check.
+- **Consent-45.** The first run of the name check covers every active person.
+- **Consent-28.** Claude Haiku is never asked twice about the same name of the same person once it has answered.
+- **Consent-46.** A mark by Claude Haiku disappears when the person's name changes.
 
 ### Personal data
 
 - **Consent-22.** Signatures survive the erasure of an account, as proof that the consent was given (GDPR Articles 7(1) and 17(3)(e)).
-- **Consent-23.** Erasing an account blanks the review's notes and rejection reason, keeps its verdict, dates and reviewer, and deletes the reminder stamp, the model's answer about the name and any hold-list entry of two or more words that matches the person's legal name.
-- **Consent-24.** A personal data export includes the person’s signatures, review and reminder dates, the model's answer about the name, and any hold-list entry, with its note, that the erasure would delete.
+- **Consent-23.** When an account is erased, its review keeps the verdict, the dates and the reviewer, but not the notes or the rejection reason.
+- **Consent-47.** Erasing an account also deletes every hold-list entry of two or more words that matches the person's legal name.
 
 ## Actors & Roles
 
@@ -85,13 +95,9 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ## Negative Access Rules
 
-- Nobody, Admin included, **can** change or delete a signature.
 - A member **cannot** see or sign another person's documents.
-- A member **cannot** manage documents or open the review queue.
-- A Consent Admin **cannot** manage documents.
-- A Consent Admin **cannot** open the hold list.
-- A Shifts Admin **cannot** open the review queue.
-- A Users Admin **cannot** open the review queue; they reject a signup from the member's admin page.
+- Nobody but Board and Admin **can** manage documents.
+- Nobody but Consent Admin, Board and Admin **can** open the review queue.
 
 ## Concepts
 
@@ -105,13 +111,12 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ## Triggers
 
-- **Nightly document sync (04:00):** new versions are published; members of a required document's team get a notice, and one email for what they still owe. Syncing one document by hand sends the notice but no email.
-- **Signing a version:** its notices close.
-- **Signing the last Volunteers document:** a suspension for missing consents is lifted, and the review becomes pending. The next team sync adds the person to Volunteers.
-- **Nightly reminder (04:05):** people near or past the deadline get an email.
-- **Nightly suspension (04:30, Users):** people past the deadline are suspended.
-- **Weekly name check (Monday 05:00):** does nothing until an Admin has pressed "Run the first AI check" on Name check. Then new and changed legal names go to Claude Haiku in batches of 100. Names that got no answer are asked again the next week, and the job shows as failed.
-- **Rejecting from the queue:** Onboarding closes the account's access and tells the person.
+- **Every night** the document sync publishes new versions.
+- **A new version found by the nightly sync** sends the members of a required document's team a notice.
+- **Syncing one document by hand** sends the notice about a new version but no email.
+- **Signing the last Volunteers document** sets the person's review to pending.
+- **Every night** people near or past their consent deadline get an email.
+- **A name that got no answer from Claude Haiku** is asked about again the next week.
 
 ## Architecture
 

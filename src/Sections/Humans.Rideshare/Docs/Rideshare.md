@@ -34,28 +34,39 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 ### Access and privacy
 
-- **Rideshare-1.** Only signed-in members with access to the app can see the board, and every ride, request and reply is tied to a member.
-- **Rideshare-2.** Only the member who posted a ride or request can change or cancel it, and a cancelled one cannot be changed.
-- **Rideshare-3.** Who was accepted into a ride is shown only to its driver and to Rideshare Admin, Board and Admin, never on the board.
+- **Rideshare-19.** Every ride, ride request and reply is tied to a member.
+- **Rideshare-2.** Only the member who posted a ride or request can change or cancel it.
+- **Rideshare-20.** A cancelled ride or request cannot be changed.
+- **Rideshare-3.** Only the driver of a ride, Rideshare Admin, Board and Admin can see who was accepted into the ride.
+- **Rideshare-21.** The ride board never shows who was accepted into a ride.
 - **Rideshare-4.** Only Rideshare Admin and Admin can set the destination and travel dates.
-- **Rideshare-5.** Declining asks for no reason and stores none; the other person sees a neutral message.
-- **Rideshare-6.** Only a city-level place is meant to be posted and sent to the mapping service; the member can always change what their profile fills in.
+- **Rideshare-5.** Declining a seat request or an offered ride asks for no reason and stores none.
+- **Rideshare-22.** Someone whose seat request or offered ride is declined sees a neutral message.
+- **Rideshare-6.** The ride and request forms ask for a city, never a home address, because the place is posted and sent to the mapping service.
+- **Rideshare-23.** A member can always change the details on a ride or request that were filled in from their profile.
 
 ### Posting
 
-- **Rideshare-7.** Everything belongs to one event, and the board shows only the active event; without one, nothing can be posted.
-- **Rideshare-8.** A driver can offer a ride after the destination and dates are set. A rider can ask for a ride before then.
-- **Rideshare-9.** Offering a ride also posts the ride back, and changing or cancelling one leaves the other alone.
+- **Rideshare-7.** Every ride, request and interest belongs to one event.
+- **Rideshare-24.** The ride board shows only the active event.
+- **Rideshare-25.** Without an active event, nobody can post a ride or request.
+- **Rideshare-8.** A driver can offer a ride only after the destination and travel dates are set.
+- **Rideshare-26.** A rider can post a request for a ride even before the destination and travel dates are set.
+- **Rideshare-9.** Offering a ride also posts a second ride for the way back.
+- **Rideshare-27.** Changing or cancelling a ride leaves the ride in the other direction unchanged.
 - **Rideshare-10.** A driver cannot offer fewer seats than they have already promised.
 
 ### Finding and answering
 
-- **Rideshare-11.** The board shows only rides that still have room, and all open requests, including those that already found a ride.
+- **Rideshare-11.** A ride is shown on the ride board only while it still has room.
+- **Rideshare-28.** The ride board shows every request that is still open, also when the person already found a ride.
 - **Rideshare-12.** Nobody can ask for a seat in their own ride, or answer their own request.
-- **Rideshare-13.** A driver answers a request with a ride of their own, for the same event, in the same direction, that is travelling on the wanted day.
-- **Rideshare-14.** The driver decides who gets a seat in a ride they posted. The rider decides whether to accept an offer on a request they posted.
+- **Rideshare-13.** A driver can answer a request only with their own ride for the same event, in the same direction and on the day the rider wants.
+- **Rideshare-14.** The driver decides who gets a seat in a ride they posted.
+- **Rideshare-29.** The rider decides whether to accept an offer on a request they posted.
 - **Rideshare-15.** Nobody can be accepted without enough free seats, or once the ride or request no longer fits.
-- **Rideshare-16.** Either side can withdraw, also after acceptance, and the seats become free again.
+- **Rideshare-16.** Both the driver and the rider can withdraw a seat request or an offered ride, even after it was accepted.
+- **Rideshare-30.** When a driver or rider withdraws after acceptance, the seats become free again.
 - **Rideshare-17.** A rider can have only one unanswered question on the same ride.
 - **Rideshare-18.** A driver cannot offer the same ride twice on one request while the first offer is unanswered.
 
@@ -69,10 +80,7 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 ## Negative Access Rules
 
-- Visitors who are not signed in **cannot** see anything here.
 - Nobody **can** accept or decline on someone else's ride or request, Admin included.
-- Board **cannot** change the settings.
-- Members **cannot** see who travels in someone else's ride.
 
 ## Concepts
 
@@ -83,14 +91,14 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 ## Triggers
 
-- **Asking for a seat or answering a request** notifies the member who posted it, and stays in their things to do until answered.
-- **Accepting or declining** notifies the member who asked or offered.
+- **Asking for a seat or answering a request** notifies the member who posted the ride or request.
+- **A seat request or an offered ride** stays in the things to do of the member who must answer until they answer.
+- **Accepting or declining a seat request or an offered ride** notifies the member who asked or offered.
 - **Cancelling a ride or request** notifies everyone who was accepted or is still waiting, without a reason.
 - **Withdrawing an accepted seat** notifies the other side without a reason, whether the rider or the driver withdraws.
 - **Withdrawing an unanswered question or offer** notifies nobody.
-- **Saving the settings** writes an audit entry; nothing else here does.
-- **A data export** contains the member's own rides, requests and interests. **Erasing a member** deletes them, with every interest in their rides.
-- **Merging accounts** moves everything to the surviving account and drops an interest that would now be in their own ride, or a duplicate open one.
+- **What members do with rides and requests** is not audited.
+- **Merging accounts** drops an interest that would now be in the person's own ride, and a duplicate open one.
 
 ## Architecture
 

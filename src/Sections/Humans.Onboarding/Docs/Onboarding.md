@@ -42,33 +42,33 @@ Where it points them depends on what the association needs right now. The shifts
 ### Reaching the app
 
 - **Onboarding-1.** A new account becomes Active when the person supplies their burner name and legal first and last names.
-- **Onboarding-2.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
 - **Onboarding-3.** Being in the Volunteers team never decides whether somebody reaches the app.
 - **Onboarding-4.** A signed-in person without the required names reaches only the name form, their data export and the deletion of their account, whatever roles they hold.
-- **Onboarding-5.** Send an account that is not Active to the page for its state: onboarding, pending deletion or account status.
-- **Onboarding-6.** `/Welcome` is open to everyone; it sends a signed-in active member to the shifts and any other signed-in person to the guided flow.
+- **Onboarding-5.** A person whose account is not Active is sent to the page for its state: onboarding, pending deletion or account status.
+- **Onboarding-6.** `/Welcome` is open to everyone.
+- **Onboarding-22.** `/Welcome` sends a signed-in active member to the shifts and any other signed-in person to the guided flow.
 
 ### The guided flow
 
 - **Onboarding-7.** The steps are names, shifts and consents, and only the shifts step is optional.
-- **Onboarding-8.** The flow is finished when the names are filled in and every document the Volunteers team requires is signed.
+- **Onboarding-8.** The guided flow is finished when the names are filled in and every document the Volunteers team requires is signed.
 - **Onboarding-9.** Someone who has signed any document before skips the shifts step.
-- **Onboarding-10.** The name form is filled in only from the person's saved profile, never from their Google account, and saving it changes nothing else in the profile.
-- **Onboarding-11.** Taking a shift here follows the same rules as anywhere else in Shifts.
-- **Onboarding-12.** Someone suspended for missing consents who has nothing left to sign gets their access back.
+- **Onboarding-10.** The name form is filled in only from the person's saved profile, never from their Google account.
+- **Onboarding-23.** Saving the name form changes nothing else in the profile.
 
 ### Joining the Volunteers team
 
-- **Onboarding-13.** A person joins the Volunteers team once their names are filled in and every document it requires is signed, unless they are suspended, rejected or waiting for deletion.
-- **Onboarding-14.** Neither the Consent Admin's review nor a Colaborador or Asociado application holds this back.
+- **Onboarding-13.** The Volunteers team holds everyone whose names are filled in and who signed every document it requires, unless they are suspended, rejected or waiting for deletion.
+- **Onboarding-14.** Neither the Consent Admin's review nor a Colaborador or Asociado application holds back joining the Volunteers team.
 
 ### Rejecting somebody
 
 - **Onboarding-15.** Only a Consent Admin, Users Admin, Board member or Admin can reject somebody.
 - **Onboarding-20.** Anyone can be rejected, however long they have been a member.
-- **Onboarding-16.** A rejection closes the account's access, takes the person out of the Volunteers team at once, and is audited with the reviewer and the reason.
-- **Onboarding-17.** The rejected person is told by email and by notice, in their own language; a message that fails does not undo the rejection.
-- **Onboarding-18.** If a rejection stops halfway through, retry it with the original reason. A finished rejection cannot be repeated.
+- **Onboarding-16.** Rejecting a signup takes the person out of the Volunteers team at once.
+- **Onboarding-17.** A person whose signup is rejected is told by email and by notice, in their own language.
+- **Onboarding-18.** Repeating a rejection that stopped halfway finishes it with the original reason.
+- **Onboarding-27.** A finished rejection cannot be repeated.
 
 ## Actors & Roles
 
@@ -94,9 +94,8 @@ Where it points them depends on what the association needs right now. The shifts
 
 ## Triggers
 
-- **Saving names:** the account becomes Active, and the flow moves to the shifts.
-- **Everything signed and names filled in:** the Consent Admin's review becomes pending, and the next team sync adds the person to Volunteers.
-- **Rejecting somebody:** access closes, the person leaves Volunteers, and gets an email and a notice.
+- **Saving their names** takes a new member to the shifts step of the guided flow.
+- **Finishing the guided flow** makes the next team sync add the person to the Volunteers team.
 
 ## Architecture
 

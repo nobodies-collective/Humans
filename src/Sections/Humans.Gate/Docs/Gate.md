@@ -43,38 +43,48 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 ### Who may do what
 
-- **Gate-1.** Only the gate terminal account, a ticket admin or Board can scan or look up a ticket; only the gate terminal account or a ticket admin can admit a guest or undo an entry at the door.
+- **Gate-1.** Only the gate terminal account, a ticket admin or Board can scan or look up a ticket.
+- **Gate-22.** Only the gate terminal account or a ticket admin can admit a guest or undo an entry at the door.
 - **Gate-2.** The gate terminal account can reach only the gate pages and its own sign-in and sign-out.
-- **Gate-3.** Only a ticket admin or Board can open the arrivals report; only a ticket admin can undo an entry from it or set when general entry opens.
+- **Gate-3.** Only a ticket admin or Board can open the arrivals report.
+- **Gate-23.** Only a ticket admin can undo an entry from the arrivals report or set when general entry opens.
 
 ### Deciding entry
 
-- **Gate-4.** When the agent confirms, the server checks the ticket again using its own clock.
-- **Gate-5.** A ticket must be a valid ticket issued by Humans. A ticket that already came in is refused, even with an override.
-- **Gate-6.** While no general entry time is set, every otherwise valid ticket shows amber and nobody can be admitted, not even with the PIN.
+- **Gate-5.** The gate admits only a valid ticket issued by Humans.
+- **Gate-6.** While no general entry time is set, nobody can be admitted, not even with the PIN.
+- **Gate-24.** While no general entry time is set, every otherwise valid ticket shows amber.
 - **Gate-7.** Before general entry, a guest comes in only if their early entry has started or a supervisor overrides.
 - **Gate-8.** When Humans cannot tell whether a guest has early entry, because their ticket matches no account, the card is amber, not red.
 - **Gate-9.** Nobody is admitted without a photo ID that matches the ticket name, except a child whom a supervisor passes with the PIN.
 - **Gate-21.** Answering No to the ID question records a refusal.
-- **Gate-10.** A ticket admits once. Going out and back in is handled by the wristband, not a second scan.
+- **Gate-10.** A ticket that already came in is refused, even with an override.
+- **Gate-25.** A guest who goes out and comes back in uses the wristband, not a second scan.
 - **Gate-11.** A ticket in resale cannot be used until it is taken off the market.
 - **Gate-12.** A child or companion ticket without its own account uses the early entry of the adult it belongs to.
 
 ### Supervisor PIN
 
-- **Gate-13.** The shared PIN overrides only three things: too early, early entry unknown, and a child without ID. With no PIN configured, every override is refused.
-- **Gate-14.** Five wrong PINs lock overrides and the undo at the door for 15 minutes, on every tablet and even for the right PIN. Scanning goes on.
+- **Gate-13.** The shared PIN can override only three things: a guest who is too early, a guest whose early entry is unknown, and a child without ID.
+- **Gate-26.** While no PIN is configured, every override is refused.
+- **Gate-14.** Five wrong PINs lock overrides and the undo at the door for 15 minutes, on every tablet and even for the right PIN.
+- **Gate-27.** Tickets can still be scanned while overrides are locked because of wrong PINs.
 
 ### Finding and undoing
 
-- **Gate-15.** Searching by name shows only the ticket's own name and type. Email never matches, and picking a result runs the normal scan.
+- **Gate-15.** Gate staff can search tickets by legal name, and see only the ticket's own name and type.
+- **Gate-28.** Picking a ticket from a name search runs the normal scan of that ticket.
 - **Gate-16.** A verdict card never shows why a guest has early entry or who scanned the ticket before.
-- **Gate-17.** At the door, undo needs the PIN. In the arrivals report, undo needs a written reason. Undo makes the ticket scannable again and keeps the original entry on record.
+- **Gate-17.** Undoing an entry at the door needs the PIN.
+- **Gate-29.** Undoing an entry in the arrivals report needs a written reason.
+- **Gate-30.** Undoing an entry makes the ticket scannable again.
+- **Gate-31.** Undoing an entry keeps the original entry on record.
 
 ### Records
 
-- **Gate-19.** An admitted guest whose ticket matches an account is marked as attended for the active event; if that fails, the guest still comes in.
-- **Gate-20.** Erasing a guest removes them from the scans made of their ticket. The account that made or undid a scan stays on it until the scan is purged, as the venue's access record.
+- **Gate-19.** An admitted guest whose ticket matches an account is marked as attended for the active event.
+- **Gate-32.** A guest still comes in when marking them as attended fails.
+- **Gate-33.** The account that made or undid a scan stays on the scan until it is purged, even after erasure, because scans are the venue's access record.
 
 ## Actors & Roles
 
@@ -87,10 +97,8 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 ## Negative Access Rules
 
-- Members and coordinators **cannot** open any gate page.
-- Board **cannot** admit anyone, undo an entry or change the entry time.
-- The gate terminal account **cannot** open the arrivals report, or anything else in Humans.
-- Gate staff **cannot** find a guest by email, or see the name a search matched on.
+- Gate staff **cannot** find a guest by email.
+- Gate staff **cannot** see the name a search matched on, when it is not the name on the ticket.
 
 ## Concepts
 
@@ -103,12 +111,9 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 ## Triggers
 
-- **Admitting a guest** marks them as attended. **Undoing it** puts them back to ticketed, unless another entry of theirs close to that date still stands, and is audited.
-- **An admitted ticket** can no longer be offered or sold on resale.
-- **The kiosk clears itself** so names do not stay on screen: after 10 seconds for an admit, 30 for a stop or amber, and 60 for an open ID check or name search.
-- **Every day** scans older than the retention period in Settings are deleted.
-- **A data export** lists each scan the member is part of: time, verdict, lane, when it was undone, and whether they were the guest, the scanner or the one who undid it. It leaves out ticket codes and other people.
-- **Merging accounts** moves scans to the surviving account.
+- **Undoing an entry** puts the guest back to ticketed, unless another entry of theirs for the same event still stands.
+- **The kiosk clears itself** after a short time, so that names do not stay on screen.
+- **A data export** leaves out the ticket codes and the other people on the member's gate scans.
 
 ## Architecture
 

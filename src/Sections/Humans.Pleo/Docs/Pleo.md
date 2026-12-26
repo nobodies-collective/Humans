@@ -22,7 +22,8 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 ### Amounts
 
-- **Pleo-1.** Use the euro amount that Pleo reports. Refunds reduce spending. For other currencies, use Pleo's euro conversion.
+- **Pleo-1.** Every Pleo amount is the euro amount that Pleo reports, also for a purchase in another currency.
+- **Pleo-14.** A refund lowers the total spending.
 - **Pleo-2.** An entry without a euro amount is left out of the totals and counted beside them.
 - **Pleo-3.** Pending entries are listed but never counted.
 - **Pleo-4.** An entry of an unknown kind is never guessed: it is listed and counted apart.
@@ -30,17 +31,17 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 ### Categories
 
-- **Pleo-6.** Mark a transaction as unmapped if its category is missing or has no Holded account.
+- **Pleo-6.** A Pleo entry is marked as unmapped if its category is missing or has no Holded account.
 - **Pleo-7.** A category that a person linked, unlinked or added is never changed by the nightly copy.
 - **Pleo-8.** The nightly copy never deletes or unlinks a category.
-- **Pleo-9.** Every change to a category is audited, because it decides where spending is booked.
 
 ### The copy
 
-- **Pleo-10.** If a Pleo sync fails, keep the previous data and show the error.
 - **Pleo-11.** Humans never changes anything in Pleo.
-- **Pleo-12.** Cardholders are copied by name and code only, never email or phone, and are linked to no member.
-- **Pleo-13.** Receipts are shown from Pleo and never stored, and only for entries we have copied.
+- **Pleo-12.** Only the name and code of a Pleo cardholder are copied, never the email or phone number.
+- **Pleo-16.** A Pleo cardholder is not linked to any member.
+- **Pleo-13.** Receipts are shown from Pleo and never stored in Humans.
+- **Pleo-17.** A receipt is shown only for an entry that was copied from Pleo.
 
 ## Actors & Roles
 
@@ -52,7 +53,6 @@ Pleo is the company behind the association's payment cards. This section keeps a
 ## Negative Access Rules
 
 - Nobody but Finance Admin, Board and Admin **can** open a `/Pleo` page or a receipt.
-- Board **cannot** sync, or link, unlink or add a category.
 
 ## Concepts
 
@@ -64,9 +64,9 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 ## Triggers
 
-- **Every night** the wallet is copied again and new categories are linked as Pleo has them. A failure makes the job fail; the next night tries again.
+- **Every night** the wallet is copied from Pleo again.
+- **Every night** new categories are linked to the Holded account that Pleo has for them.
 - **A data export** says that Humans keeps card spending that is not in the file, and whom to ask about it.
-- **Erasing a member** leaves card spending as it is, because the law requires accounting records.
 
 ## Architecture
 

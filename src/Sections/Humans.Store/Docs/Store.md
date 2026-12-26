@@ -33,47 +33,68 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 - **Store-2.** A camp season has at most one order, and a department at most one per event.
 - **Store-3.** A department's order is internal and never billed: it has no billing details, no payments and no invoice, whoever asks.
 - **Store-4.** A line can only be added for an active product from the catalog of the order's own event.
-- **Store-5.** Edit lines only while the order is Open. Store admins can edit after the product deadline. Everyone else follows the deadline in the event's time zone.
-- **Store-6.** An Open order is priced at the current catalog price; issuing the invoice freezes price, VAT and deposit on every line for good.
-- **Store-7.** A camp order goes from Open to InvoiceIssued and never back; a department's order stays Open.
-- **Store-8.** A camp lead can edit billing details only while the order is Open; a Store admin can at any time.
+- **Store-5.** Order lines can be changed only while the order is Open.
+- **Store-34.** After a product's order deadline, counted in the event's time zone, only a Store admin can still change its order lines.
+- **Store-6.** An Open order is priced at the current catalog price.
+- **Store-35.** Issuing the invoice freezes the price, VAT and deposit on every order line for good.
+- **Store-7.** A camp order goes from Open to InvoiceIssued and never back.
+- **Store-36.** A department's order always stays Open.
+- **Store-8.** A camp lead can edit an order's billing details only while the order is Open.
+- **Store-37.** A Store admin can edit a camp order's billing details at any time.
 - **Store-9.** An order can be deleted only while Open, with a zero balance, no payment of any status and no unfinished Stripe checkout.
-- **Store-32.** A new camp order starts with a copy of the billing details on the camp's previous order. Later changes to one order never reach another.
-- **Store-33.** Billing details on camp orders are the camp's data, not a person's. They are kept for fiscal retention (six years under the Spanish commercial code, four under tax law) and are neither cleared after a season nor erased with a member.
+- **Store-32.** A new camp order starts with a copy of the billing details on the camp's previous order.
+- **Store-38.** A later change to one order never changes another order.
+- **Store-33.** Billing details on a camp order belong to the camp, not to a person, and are not erased with a member.
+- **Store-39.** Billing details on a camp order are kept after the season, because the law requires it (six years under the Spanish commercial code, four under tax law).
 
 ### VAT and deposits
 
 - **Store-10.** Spanish VAT applies at the product's rate whatever the buyer's country, because all goods are handed over in Spain.
-- **Store-11.** A deposit carries no VAT while it is refundable; a deposit the association keeps is invoiced as income with 21% VAT included in the amount.
-- **Store-12.** A deposit return names its product and never exceeds the deposit still held for that product.
+- **Store-11.** A deposit carries no VAT while it is refundable.
+- **Store-40.** A deposit that the association keeps is invoiced as income, with 21% VAT included in the amount.
+- **Store-12.** A deposit return is never more than the deposit still held for its product.
+- **Store-41.** A deposit return can only be recorded for a named product.
 
 ### Payments
 
-- **Store-13.** Cleared payments and refunds already sent count toward the balance. Pending incoming payments and failed transactions stay out.
-- **Store-14.** A camp pays online any amount up to its balance and up to Stripe's €999,999.99 per checkout, but not while an earlier payment is still settling.
-- **Store-15.** An order never has two Stripe checkouts that can both be paid.
-- **Store-16.** Each Stripe payment is recorded at most once, in euros, for the amount and order Stripe reports.
-- **Store-17.** A Store admin can recover a paid Stripe payment that Humans missed; one that matches no camp order is shown and never recorded.
-- **Store-18.** A person sends a refund in Stripe. A FinanceAdmin or Admin then reads it from Stripe and records it in Humans. Record each Stripe refund once.
-- **Store-19.** A bank transfer needs its Holded bank movement id and value date, a refund entered by hand needs a reference, and a write-off needs a reason.
-- **Store-20.** Payments can be recorded before and after invoicing, but a write-off only before it and only while the camp owes money.
-- **Store-21.** Prices, deposits, VAT rates and payments have at most two decimals; anything finer is refused, not rounded.
+- **Store-13.** An order's balance counts cleared payments and refunds already sent, but not pending incoming payments or failed transactions.
+- **Store-14.** A camp can pay online any amount up to its balance, but at most €999,999.99 per checkout, which is Stripe's limit.
+- **Store-42.** A camp cannot pay online while an earlier online payment is still settling.
+- **Store-16.** Each Stripe payment is recorded at most once.
+- **Store-43.** A Stripe payment is recorded in euros, for the amount and the order that Stripe reports.
+- **Store-17.** A Store admin can recover a paid Stripe payment that Humans missed.
+- **Store-44.** A Stripe payment that matches no camp order is shown to Store admins and never recorded.
+- **Store-18.** Each Stripe refund is recorded in Humans only once.
+- **Store-45.** A refund of a Stripe payment is sent by a person in Stripe, never by Humans.
+- **Store-46.** Only a FinanceAdmin or Admin can read refunds from Stripe and record them in Humans.
+- **Store-19.** A bank transfer can only be recorded with its Holded bank movement id and value date.
+- **Store-47.** A refund entered by hand needs a reference.
+- **Store-48.** A write-off needs a reason.
+- **Store-20.** Payments on a camp order can be recorded both before and after its invoice is issued.
+- **Store-49.** A write-off can be recorded only before the invoice is issued, and only while the camp owes money.
+- **Store-21.** A VAT rate with more than two decimals is refused, never rounded.
 
 ### Invoices
 
 - **Store-22.** A new invoice is issued only at a balance of exactly zero with no refund pending.
-- **Store-23.** The invoice total is the goods plus kept deposits less any write-off, to the cent; returned deposits and overpayments never become invoice lines.
+- **Store-23.** The invoice total is the goods plus kept deposits, less any write-off, to the cent.
+- **Store-50.** Returned deposits and overpayments never become invoice lines.
 - **Store-24.** An order gets one invoice: a retry after a failure completes the document already in Holded and never creates a second one.
 - **Store-25.** An order becomes InvoiceIssued only with an approved, numbered Holded document whose totals match it; otherwise it stays Open.
-- **Store-26.** A full invoice needs the buyer's name, address and tax id or passport number; without them only a simplified invoice is possible, up to the limit in the Store settings (€400 by default) and only if the order had no refund.
+- **Store-26.** A full invoice needs the buyer's name, address and tax id or passport number.
+- **Store-51.** Without the buyer's details (Store-26), an order can only get a simplified invoice, up to the limit in the Store settings (€400 by default).
+- **Store-52.** An order that had a refund cannot get a simplified invoice.
 - **Store-27.** Every invoice line books to its product's own income account; a product without one, or with one missing from Holded, blocks the invoice.
-- **Store-28.** Before booking an invoice's payments in Holded, find every payment in the bank or Stripe feed. If posting starts and then stops, finish the booking by hand.
+- **Store-28.** An invoice's payments are booked in Holded only after every one of them is found in the bank or Stripe feed.
+- **Store-53.** If booking an invoice's payments in Holded breaks off halfway, a person finishes it by hand in Holded.
 
 ### Accounts and team transfers
 
-- **Store-29.** A product can only be given an unarchived Holded account from the right range: income 7xxxxxxx, cost 6290xxxx, department transfers 6299xxxx. An account it already holds stays valid.
+- **Store-29.** A product can only be given an unarchived Holded account from the right range: income 7xxxxxxx, cost 6290xxxx, department transfers 6299xxxx.
+- **Store-54.** A product keeps the Holded account it already has, even if that account could not be chosen for it any more.
 - **Store-30.** Department orders are booked in Holded as monthly internal transfers at the price without VAT or deposits, never as sales.
-- **Store-31.** A transfer already booked is corrected by a later entry, never by back-dating, and nothing is booked while the earlier transfer entries cannot be read.
+- **Store-31.** A team transfer already booked in Holded is corrected by a later entry, never by back-dating.
+- **Store-55.** No team transfer is booked while the earlier transfer entries cannot be read from Holded.
 
 ## Actors & Roles
 
@@ -90,15 +111,12 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 ## Negative Access Rules
 
 - A camp lead **cannot** see or edit an order of a camp season they do not lead, even another season of the same camp.
-- A camp lead, department holder or TeamsAdmin **cannot** change a line after the product's order deadline.
 - A **Store.Manage** holding on a sub-team **cannot** be used to order.
 - Camp leads and department holders **cannot** delete an order.
 - TeamsAdmin **cannot** change a camp order.
-- Admins **cannot** pay, bill or invoice a department order, or invoice an order twice.
-- Camp leads, department holders, TeamsAdmin and Board **cannot** issue an invoice or record any payment by hand.
+- Camp leads, department holders and TeamsAdmin **cannot** issue an invoice or record any payment by hand.
 - StoreAdmin **cannot** record a bank transfer, refund or write-off, check Stripe for refunds, retry booking or resend an invoice.
 - StoreAdmin and FinanceAdmin **cannot** delete a payment; only Admin can.
-- Board **cannot** change anything.
 
 ## Concepts
 
@@ -115,11 +133,12 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 
 ## Triggers
 
-- Every change to an order, its lines, payments, billing details or invoice, and every catalog or settings change, writes an audit entry. The order page shows that history, price changes included.
+- **Changing an order, its lines, payments, billing details or invoice, or the price of a product on it** shows in the history on the order's page.
 - When Stripe confirms, rejects or expires a payment, the order updates by itself.
 - Issuing an invoice also tries to book its money in Holded.
-- Once an invoice is booked, Holded emails it to the order's email, or else to the contact's. A simplified invoice without an email is not sent.
-- Exporting an order's history through the Backdoor writes an audit entry, because it names members.
+- **Booking an invoice** makes Holded email it to the order's email address, if the order has one.
+- **Booking a full invoice for an order without an email address** makes Holded email it to the contact's address.
+- **Booking a simplified invoice for an order without an email address** sends no email.
 - **A data export** holds no orders, because they belong to a camp or department.
 - **A data export** says where a camp lead can see their camp's billing details.
 - **What a member did on an order** is in their audit log.

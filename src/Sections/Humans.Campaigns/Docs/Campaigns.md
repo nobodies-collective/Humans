@@ -22,18 +22,23 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 
 ## Invariants
 
-- **Campaigns-1.** A campaign goes from Draft to Active to Completed, never back, and cannot become Active without a code.
+- **Campaigns-1.** A campaign goes from Draft to Active to Completed, and never back.
+- **Campaigns-13.** A campaign without a code cannot become Active.
 - **Campaigns-2.** Codes are sent only while the campaign is Active.
-- **Campaigns-3.** A code is given to at most one human, ever, and a human holds at most one code per campaign, counting accounts merged into theirs.
-- **Campaigns-4.** A wave goes to the members of one team who have no code from this campaign yet; members whose account is unavailable or who have no email address are left out and use up no code.
+- **Campaigns-3.** A code is given to at most one human, ever, also after that human was erased or merged.
+- **Campaigns-14.** A human holds at most one code per campaign, counting accounts merged into theirs.
+- **Campaigns-4.** A wave goes only to the members of one team who have no code from the campaign yet.
+- **Campaigns-15.** A wave gives no code to members whose account is unavailable or who have no email address.
 - **Campaigns-5.** If there are not enough free codes for everyone in a wave, nothing is sent.
-- **Campaigns-6.** A failed email never takes a code away from a member and never stops the rest of the wave; the Admin is told how many failed.
+- **Campaigns-16.** A failed email never stops the rest of its wave.
+- **Campaigns-17.** After a wave, the Admin is told how many emails failed.
 - **Campaigns-7.** Sending again to a member sends the same code, never a new one.
-- **Campaigns-8.** Code emails are always sent and have no unsubscribe link.
-- **Campaigns-9.** Generate discount codes only while the campaign is a Draft. A percentage must be a whole number from 0 to 100. A euro discount needs zero or more, in whole cents.
-- **Campaigns-10.** Reject the entire import if any line is invalid or any code is longer than 200 characters. Skip codes already in the campaign.
+- **Campaigns-9.** Discount codes can be generated only while the campaign is a Draft.
+- **Campaigns-18.** A discount is a whole percentage from 0 to 100, or an amount of zero euros or more.
+- **Campaigns-10.** A code import is refused as a whole if any line is invalid or any code is longer than 200 characters.
+- **Campaigns-19.** A code import skips codes that are already in the campaign.
 - **Campaigns-11.** A recorded redemption date is never changed or cleared; it disappears only with its grant.
-- **Campaigns-12.** Names and codes appear in the email exactly as they are; they can never add a link, an image or formatting.
+- **Campaigns-12.** In a code email, the member's name and the code appear exactly as they are, so they can never add a link, an image or formatting.
 
 ## Actors & Roles
 
@@ -48,9 +53,8 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 ## Negative Access Rules
 
 - Tickets Admin **cannot** create, edit, activate or complete a campaign, import codes or send anything.
-- Board **cannot** change or send anything.
 - A Tickets Admin **cannot** open the list of campaigns, only a campaign's own page.
-- A member **cannot** see another member's codes, on that member's profile or anywhere else.
+- Members other than Admin, Users Admin, Tickets Admin and Board **cannot** see another member's campaign codes, on that member's profile or anywhere else.
 
 ## Concepts
 
@@ -61,11 +65,9 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 
 ## Triggers
 
-- **Sending a wave** gives each member the next free code in import order, emails it, and puts a notice in their inbox in their own language that links to their profile.
-- **Every change** is audited under the name of whoever made it, with one entry per member in a wave. Codes and message text never appear in the audit log.
-- **A data export** holds the member's codes with their dates.
-- **Erasing a member** deletes their grants. Their codes are not handed out again.
-- **Merging accounts** moves the codes to the surviving account. If both hold a code from the same campaign, the surviving account keeps its own, the other grant is deleted and its code is not handed out again.
+- **Sending a wave** gives each member it reaches the next free code in import order and emails it to them.
+- **Sending a wave** also puts a notice in each member's inbox, in their own language, with a link to their profile.
+- **An audit entry about a campaign** never contains a code or the message text.
 
 ## Architecture
 

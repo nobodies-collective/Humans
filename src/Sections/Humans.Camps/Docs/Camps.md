@@ -32,34 +32,39 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Camps-24.** Anyone who may not see a season gets "not found" on its page.
 - **Camps-25.** Searching for a camp's exact id finds it whatever its status.
 - **Camps-26.** City Planning's map names every camp with a season for the event, whatever its status.
-- **Camps-5.** On a camp's page, a signed-in human sees another member, and the roles they hold, only if that member shares their [camping plan](features/free-camping.md) with them. The camp's leads, Camps Admin and Admin see everyone.
+- **Camps-5.** On a camp's page, another signed-in human sees a member and the member's roles only if they lead the camp, are Camps Admin or Admin, or the member shares their [camping plan](features/free-camping.md) with them.
 - **Camps-6.** In Camps, only the camp's leads, Camps Admin and Admin see which members have Early Entry.
 - **Camps-7.** In the camp directory, only Camps Admin, Board and Admin see how many places of each camp role are filled.
 - **Camps-27.** The camp directory never names the people who hold a camp role.
-- **Camps-8.** A message to a camp carries the sender's email address only if the sender chose to share it.
 
 ### Registration and seasons
 
 - **Camps-9.** A camp has at most one season per event.
 - **Camps-10.** A camp can register or return only for an event whose registration is open.
-- **Camps-11.** Only a Pending season can be approved or rejected, and a rejected season stays rejected.
-- **Camps-12.** Only a Pending or Active season can be withdrawn, and only an Active season can be marked Full.
+- **Camps-11.** Only a Pending season can be approved or rejected.
+- **Camps-30.** A rejected season stays rejected.
+- **Camps-12.** Only a Pending or Active season can be withdrawn.
+- **Camps-31.** Only an Active season can be marked Full.
 - **Camps-13.** Only Camps Admin and Admin can reactivate a season.
 - **Camps-28.** A full season that is reactivated becomes Active.
 - **Camps-29.** A withdrawn season that is reactivated becomes Pending and needs approval.
 - **Camps-14.** Full is only a label: people can still ask to join, because Humans does not know everyone who is in the camp.
-- **Camps-15.** From its name-lock date on, a season's name cannot change. Before that, renaming a season keeps the old name in the camp's name history.
+- **Camps-15.** From its name-lock date on, a season's name cannot change.
+- **Camps-32.** Renaming a season before its name-lock date keeps the old name in the camp's name history.
 
 ### Members and roles
 
-- **Camps-16.** Membership is for one season, and a human has at most one pending or active membership in it. Being removed or rejected does not stop them asking again.
+- **Camps-16.** A human has at most one pending or active membership in a camp for each season.
+- **Camps-33.** A human who was removed from a camp, or whose request was rejected, can ask to join the same season again.
 - **Camps-17.** A human holds a given role at most once per season.
-- **Camps-18.** A role never gets more people than it has slots. Lowering the number of slots removes nobody; the camp's leads decide who steps down.
+- **Camps-18.** A camp role is never given to more people than it has slots.
+- **Camps-34.** Lowering the number of slots of a camp role removes nobody from it, because the camp's leads decide who steps down.
 
 ### Early Entry
 
-- **Camps-19.** A new Early Entry grant is refused once the season's slots are used. Lowering the number of slots takes nobody's Early Entry away.
-- **Camps-20.** Leaving a camp normally takes away the member's Early Entry and frees their slot. Once the member has entered at the gate, that slot stays used.
+- **Camps-19.** A new Early Entry grant is refused once all the camp's Early Entry slots for the season are used.
+- **Camps-35.** Lowering a season's number of Early Entry slots takes nobody's Early Entry away.
+- **Camps-20.** Leaving a camp takes away the member's Early Entry and frees the slot, unless the member has already entered at the gate.
 
 ### Deleting a camp
 
@@ -84,12 +89,12 @@ Camps are the themed communities, also called barrios, that people build and liv
 ## Negative Access Rules
 
 - Anonymous visitors **cannot** see who belongs to a camp, who holds its roles or who has Early Entry.
-- Humans **cannot** edit a camp they do not lead, or act on another human's request or membership in it.
+- Someone who is not a lead of the camp, Camps Admin or Admin **cannot** edit the camp.
+- Someone who is not a lead of the camp, Camps Admin or Admin **cannot** act on another human's join request or membership in the camp.
 - Camp leads **cannot** approve, reject or reactivate a season, their own included.
 - Camp leads **cannot** change the role catalogue, a name-lock date or the number of Early Entry slots.
-- Board **cannot** change anything on the Barrios admin pages.
 - Camps Admin **cannot** delete a camp.
-- A human who is not an active member of the camp that season **cannot** be given Early Entry; giving them a role makes them a member.
+- A human who is not an active member of a camp for the season **cannot** be given Early Entry by that camp.
 - Camp leads and admins **cannot** take Early Entry back from someone who has already entered the event.
 - Visitors and members **cannot** see a camp's contact email or phone; only its edit page and the export show them.
 
@@ -105,18 +110,24 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 ## Triggers
 
-- **Registering a camp** makes its creator an active member and Camp Lead, and leaves the season Pending.
-- **A returning camp** gets last season's details but not its leads or members. It is Active at once if an earlier season was ever approved, otherwise Pending.
-- **Accepting or refusing a join request**, or **giving someone a role**, notifies that human. Taking a role away does not.
+- **Registering a camp** makes its creator an active member and Camp Lead.
+- **Registering a camp** leaves its season Pending.
+- **A returning camp** gets last season's details, but not last season's leads or members.
+- **A returning camp** is Active at once if an earlier season was ever approved, and otherwise Pending.
+- **Accepting or refusing a join request, or giving someone a camp role,** notifies that human.
+- **Taking a camp role away** does not notify the human who had it.
 - **Rejecting or withdrawing a season** tells everyone with a waiting request.
 - **When a withdrawn season is approved again**, its waiting requests count again.
-- **A new join request** shows that season's leads a waiting count, not a notification each. While the season has no lead, the leads of the camp's other seasons see it.
-- **Writing to a camp** emails its contact address and notifies the leads of the season shown, or of the camp's other seasons while that one has none. A human can write to the same camp once every ten minutes.
-- **Changes** to camps, seasons, members, roles, Early Entry and registration, and every download of the export, write an audit entry.
+- **A new join request** adds to the count of waiting requests that the season's leads see, instead of sending them a notification.
+- **A new join request for a season without a lead** adds to the count that the leads of the camp's other seasons see.
+- **Writing to a camp** emails the camp's contact address.
+- **Writing to a camp** notifies the leads of the season shown, or the leads of the camp's other seasons while the season shown has none.
+- **Writing to the same camp again** is possible only ten minutes after the last message from the same human.
 - **Early Entry** grants join the gate's list once the event has an Early Entry start.
-- **A role with a short name** keeps a Google Group for its holders in each year; events of one year share it. A camp with nobody in the role is represented by its leads.
-- **Merging accounts** moves memberships and roles to the surviving account. Its own camping plan wins, and a plan that moves becomes private.
-- **A data export** includes every membership, role and camping plan. **Erasure** deletes them all.
+- **A camp role with a short name** has one Google Group per year for everyone who holds the role, shared by all events of that year.
+- **When nobody in a camp holds a role**, the camp's leads are put in the Google Group of that role.
+- **Merging accounts** makes a camping plan private when it moves to the surviving account.
+- **Giving a human a camp role** makes them an active member of the camp for that season.
 
 ## Architecture
 

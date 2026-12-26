@@ -22,7 +22,8 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 **Who holds a role**
 
-- **Roles-1.** A person takes at most one place in a role, and a place has one holder.
+- **Roles-1.** A person takes at most one place in a role.
+- **Roles-14.** A place in a role never has more than one holder.
 - **Roles-2.** Someone who holds a role on a team is a member of that team.
 - **Roles-3.** A team has at most one coordinator role.
 - **Roles-4.** Only an Admin or a Roles Admin makes, changes, fills, empties or deletes a coordinator role.
@@ -30,7 +31,6 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 - **Roles-6.** A role gives a permission only where that permission can apply to its team.
 - **Roles-7.** A role edit must keep every place that already has a holder.
 - **Roles-8.** Nobody makes, edits or fills a role on an inactive team or a system team.
-- **Roles-13.** Roles only apply to current users, never to merged or deleted accounts.
 
 **Who sees a role**
 
@@ -38,12 +38,8 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 **Email address**
 
-- **Roles-10.** A role's email address reaches exactly its holders, and only an Admin or a Roles Admin sets it.
-
-**Records and personal data**
-
-- **Roles-11.** Every role made, changed or deleted, and every person who is given or loses one by hand, is audited with who did it.
-- **Roles-12.** The personal-data export lists a person's roles with the team and the date; erasing the person empties their places.
+- **Roles-10.** A role's email address reaches all holders of the role and nobody else.
+- **Roles-15.** Only an Admin or a Roles Admin sets a role's email address.
 
 ## Actors & Roles
 
@@ -57,9 +53,7 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 ## Negative Access Rules
 
-- A coordinator **cannot** change who holds a coordinator role, not even their own.
-- A coordinator **cannot** manage roles on a parent or neighbouring team, or open `/Roles/Admin`.
-- A Teams Admin **cannot** manage roles through that role alone.
+- A coordinator **cannot** open `/Roles/Admin`.
 - A Roles Admin **does not** hold any permission through being Roles Admin.
 - Nobody **can** see the roles of an inactive team on the board or a role page.
 
@@ -75,11 +69,8 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 - When someone is given a role on a team they are not in, Teams adds them to it.
 - When someone leaves a team or is removed, when the team is deactivated, or when their account is deleted, their roles there end.
-- When a coordinator role changes hands, the rights move at once. The Coordinators team follows.
-- When a role with an email address changes hands, its Google Group is synced.
-- When a role gets an address that something else in Humans uses, it is saved with a warning, and Google stops syncing that group until one lets go. Another role's address is refused.
+- **When a coordinator role changes hands**, the rights move at once.
 - When an address is cleared or the role is deleted, the Google Group stays as it was.
-- When accounts merge, the surviving account takes over the places. A role both held is kept once.
 
 ## Architecture
 

@@ -30,20 +30,22 @@ Camps and departments store their gear in shipping containers that stay with the
 
 - **Containers-1.** Every container belongs to exactly one camp or one department.
 - **Containers-2.** A container can be given only to a real camp or to an active department.
-- **Containers-3.** No two containers have the same registration number. A container may have none.
+- **Containers-3.** No two containers have the same registration number, but a container may have none.
 - **Containers-4.** A container has at most five photos.
 - **Containers-5.** If a camp skips an event, its containers stay in the inventory.
 
 ### Placement
 
 - **Containers-6.** A container has its own place, notes and sketch for each event.
-- **Containers-7.** A camp's leads can place, clear or annotate its containers only for an event in which they lead that camp, and only while container placement is open for it. Admin, Camps Admin and the City Planning team can at any time.
+- **Containers-7.** A camp's leads can place, clear or annotate its containers only for an event in which they lead that camp, and only while container placement is open for that event.
+- **Containers-12.** Admin, Camps Admin and the City Planning team can place, clear or annotate any container at any time.
 - **Containers-8.** Clearing a container's location keeps its notes and sketch.
 
 ### Who sees and changes what
 
 - **Containers-9.** A camp's leads can add, change and delete its containers all year, as long as they lead the camp in the active event.
-- **Containers-10.** Every signed-in member sees where a container is placed, its name, description, notes and sketch. Its number, photo and department are shown on the map only to those who may place it.
+- **Containers-10.** Every active member can see where a container is placed, with its name, description, notes and sketch.
+- **Containers-13.** On the map, a container's registration number, photo and department are shown only to people who may place that container.
 - **Containers-11.** Deleting a container deletes its photos and its places at every event.
 
 ## Actors & Roles
@@ -57,12 +59,9 @@ Camps and departments store their gear in shipping containers that stay with the
 ## Negative Access Rules
 
 - Members **cannot** change any container unless they lead the camp that owns it.
-- Department members and coordinators **cannot** change their department's containers.
-- Camp leads **cannot** change another camp's containers.
 - Camp leads **cannot** change a container's owner.
 - Camp leads **cannot** fill in or change a container's registration number.
 - Camp leads **cannot** open the inventory.
-- Camp leads **cannot** change any container while there is no active event.
 
 ## Concepts
 
@@ -73,8 +72,7 @@ Camps and departments store their gear in shipping containers that stay with the
 
 ## Triggers
 
-- **Adding, changing, placing, clearing, annotating or deleting a container** writes an audit entry. A new owner or number is recorded with the old one.
-- **Deleting a container or a photo** also deletes the picture files.
+- **Changing a container's owner or registration number** records both the old and the new one in the audit entry.
 
 ## Architecture
 
