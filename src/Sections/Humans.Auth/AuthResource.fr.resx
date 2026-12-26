@@ -41,16 +41,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Auth_Email_SignInLink_Subject" xml:space="preserve">
-    <value>Votre lien de connexion pour Nobodies</value>
+    <value>Ton lien de connexion pour Nobodies</value>
   </data>
   <data name="Auth_Email_SignInLink_Body" xml:space="preserve">
-    <value>&lt;p&gt;Bonjour {0},&lt;/p&gt;&lt;p&gt;Cliquez sur le lien ci-dessous pour vous connecter :&lt;/p&gt;&lt;p&gt;&lt;a href="{1}"&gt;Se connecter à Nobodies&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Ce lien expire dans 15 minutes et ne peut être utilisé qu'une seule fois.&lt;/p&gt;&lt;p&gt;Si vous n'avez pas demandé ceci, vous pouvez ignorer cet e-mail.&lt;/p&gt;</value>
+    <value>&lt;p&gt;Bonjour {0},&lt;/p&gt;&lt;p&gt;Clique sur le lien ci-dessous pour te connecter :&lt;/p&gt;&lt;p&gt;&lt;a href="{1}"&gt;Se connecter à Nobodies&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Ce lien expire dans 15 minutes et ne peut être utilisé qu'une seule fois.&lt;/p&gt;&lt;p&gt;Si tu n'as pas demandé ceci, tu peux ignorer cet e-mail.&lt;/p&gt;</value>
   </data>
   <data name="Auth_Email_SignInLinkSignup_Subject" xml:space="preserve">
-    <value>Bienvenue chez Nobodies — confirmez votre e-mail</value>
+    <value>Bienvenue chez Nobodies — confirme ton e-mail</value>
   </data>
   <data name="Auth_Email_SignInLinkSignup_Body" xml:space="preserve">
-    <value>&lt;p&gt;Bienvenue chez Nobodies.&lt;/p&gt;&lt;p&gt;Cliquez sur le lien ci-dessous pour créer votre compte :&lt;/p&gt;&lt;p&gt;&lt;a href="{0}"&gt;Créer votre compte&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Ce lien expire dans 15 minutes et ne peut être utilisé qu'une seule fois.&lt;/p&gt;&lt;p&gt;Si vous n'avez pas demandé ceci, vous pouvez ignorer cet e-mail.&lt;/p&gt;</value>
+    <value>&lt;p&gt;Bienvenue chez Nobodies.&lt;/p&gt;&lt;p&gt;Clique sur le lien ci-dessous pour créer ton compte :&lt;/p&gt;&lt;p&gt;&lt;a href="{0}"&gt;Créer ton compte&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Ce lien expire dans 15 minutes et ne peut être utilisé qu'une seule fois.&lt;/p&gt;&lt;p&gt;Si tu n'as pas demandé ceci, tu peux ignorer cet e-mail.&lt;/p&gt;</value>
   </data>
   <data name="Auth_Roles_Title" xml:space="preserve">
     <value>Rôles système</value>
