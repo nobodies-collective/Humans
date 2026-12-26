@@ -9,14 +9,7 @@ public class ApplicationServicesTakeNoDbContextRule
     [HumansFact]
     public void ApplicationServices_Constructors_TakeNoUsersDbContext()
     {
-        var assemblies = ApplicationSweepScope.Assemblies();
-
-        var violations = assemblies
-            .SelectMany(a => a.GetTypes())
-            .Where(t => t.IsClass && !t.IsAbstract)
-            .Where(t => t.Namespace?.StartsWith("Humans.Application.Services.", StringComparison.Ordinal) == true
-                     || (t.Namespace?.StartsWith("Humans.", StringComparison.Ordinal) == true
-                         && t.Namespace.EndsWith(".Services", StringComparison.Ordinal)))
+        var violations = ApplicationSweepScope.ServiceTypes()
             .SelectMany(t =>
                 t.GetConstructors()
                     .SelectMany(c => c.GetParameters())

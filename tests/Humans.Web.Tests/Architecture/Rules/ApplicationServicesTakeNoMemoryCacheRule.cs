@@ -33,14 +33,7 @@ public class ApplicationServicesTakeNoMemoryCacheRule
     [HumansFact]
     public void ApplicationServices_NotAllowlisted_TakeNoMemoryCache()
     {
-        var assemblies = ApplicationSweepScope.Assemblies();
-
-        var violations = assemblies
-            .SelectMany(a => a.GetTypes())
-            .Where(t => t.IsClass && !t.IsAbstract)
-            .Where(t => t.Namespace?.StartsWith("Humans.Application.Services.", StringComparison.Ordinal) == true
-                     || (t.Namespace?.StartsWith("Humans.", StringComparison.Ordinal) == true
-                         && t.Namespace.EndsWith(".Services", StringComparison.Ordinal)))
+        var violations = ApplicationSweepScope.ServiceTypes()
             .Where(t => !Allowlist.Contains(t))
             .SelectMany(t =>
                 t.GetConstructors()

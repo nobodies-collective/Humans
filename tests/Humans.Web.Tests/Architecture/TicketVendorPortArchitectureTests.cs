@@ -29,6 +29,9 @@ public class TicketVendorPortArchitectureTests
             .OrderBy(t => t.FullName, StringComparer.Ordinal)
             .ToList();
 
+        injectors.Should().NotBeEmpty(
+            "Tickets itself injects the port; finding no injector means the sweep looks for the wrong type");
+
         injectors.Where(t => t.Assembly != typeof(Tickets.Section).Assembly)
             .Should().BeEmpty(
                 because: "everything else asks Tickets, through Humans.Tickets.Contracts — the port has one adapter and one owning section, which is what makes the 2027 vendor swap a project delete");

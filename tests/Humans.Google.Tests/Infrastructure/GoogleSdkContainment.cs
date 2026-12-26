@@ -12,8 +12,10 @@ internal static class GoogleSdkContainment
     /// <summary>The section's business-logic layer — must never name an SDK type.</summary>
     internal const string ServiceNamespace = "Humans.Google.Services";
 
-    /// <summary>The connector layer — the only place <c>global::Google.Apis.*</c> may appear.</summary>
+    /// <summary>The connector layer — the only place <c>Google.Apis.*</c> may appear.</summary>
     internal const string ConnectorNamespace = "Humans.Google.Services.Workspace";
+
+    private const string SdkNamespace = "Google.Apis";
 
     private const BindingFlags AllMembers =
         BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -26,7 +28,7 @@ internal static class GoogleSdkContainment
     {
         NamespacesOf(type)
             .Should().NotContain(
-                ns => ns.StartsWith("Google.Apis", StringComparison.Ordinal),
+                ns => ns.StartsWith(SdkNamespace, StringComparison.Ordinal),
                 because: $"{type.Name} must not see any Google SDK type — they belong behind the connector interfaces in {ConnectorNamespace}");
     }
 
@@ -37,7 +39,13 @@ internal static class GoogleSdkContainment
     /// </summary>
     internal static void AssertNoGoogleSdkTypes()
     {
-        var serviceTypes = typeof(Section).Assembly.GetTypes()
+        var sectionTypes = typeof(Section).Assembly.GetTypes();
+        sectionTypes.Where(t => string.Equals(t.Namespace, ConnectorNamespace, StringComparison.Ordinal))
+            .SelectMany(NamespacesOf)
+            .Should().Contain(ns => ns.StartsWith(SdkNamespace, StringComparison.Ordinal),
+                because: "the connectors do name SDK types; seeing none means this scan can no longer recognise one");
+
+        var serviceTypes = sectionTypes
             .Where(t => string.Equals(t.Namespace, ServiceNamespace, StringComparison.Ordinal))
             .ToList();
 
