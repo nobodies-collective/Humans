@@ -121,12 +121,15 @@
             <page-header-subtitle>@Localizer["Development_PaletteIntro"]</page-header-subtitle>
         </page-header>
         @* Preview only: flips this page between the two looks and saves nothing. *@
-        <div class="btn-group mt-3" role="group" aria-label="@Localizer["Development_Contrast"]">
-            <input type="radio" class="btn-check" name="cp-contrast" id="cp-contrast-normal" value="normal" autocomplete="off">
-            <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-normal">@Localizer["Development_Normal"]</label>
-            <input type="radio" class="btn-check" name="cp-contrast" id="cp-contrast-high" value="high" autocomplete="off">
-            <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-high">@Localizer["Development_HighContrast"]</label>
-        </div>
+        <fieldset class="mt-3">
+            <legend class="visually-hidden">@Localizer["Development_Contrast"]</legend>
+            <div class="btn-group">
+                <input type="radio" class="btn-check" name="cp-contrast" id="cp-contrast-normal" value="normal" autocomplete="off">
+                <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-normal">@Localizer["Development_Normal"]</label>
+                <input type="radio" class="btn-check" name="cp-contrast" id="cp-contrast-high" value="high" autocomplete="off">
+                <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-high">@Localizer["Development_HighContrast"]</label>
+            </div>
+        </fieldset>
     </div>
 
     <div class="cp-section">
@@ -352,7 +355,8 @@
                             <label class="form-check-label" for="cp-check-3">@(Localizer["Development_Palette_DisabledChecked"].Value)</label>
                         </div>
                     </div>
-                    <div class="mb-3">
+                    <fieldset class="mb-3">
+                        <legend class="visually-hidden">@Localizer["Development_Palette_RadioButtons"]</legend>
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="cp-radio" id="cp-radio-1" checked />
                             <label class="form-check-label" for="cp-radio-1">@(Localizer["Development_Palette_SelectedRadio"].Value)</label>
@@ -365,7 +369,7 @@
                             <input class="form-check-input" type="radio" name="cp-radio-disabled" id="cp-radio-3" disabled checked />
                             <label class="form-check-label" for="cp-radio-3">@(Localizer["Development_Palette_DisabledSelected"].Value)</label>
                         </div>
-                    </div>
+                    </fieldset>
                 </div>
             </div>
         </div>

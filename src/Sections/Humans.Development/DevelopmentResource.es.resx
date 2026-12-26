@@ -1617,6 +1617,9 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_Palette_DisabledChecked" xml:space="preserve">
     <value>Marcada y desactivada</value>
   </data>
+  <data name="Development_Palette_RadioButtons" xml:space="preserve">
+    <value>Botones de opción</value>
+  </data>
   <data name="Development_Palette_SelectedRadio" xml:space="preserve">
     <value>Opción seleccionada</value>
   </data>
