@@ -388,6 +388,9 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obbligatorio per più istanze nella stessa pagina</value>
   </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — etichetta visibile sopra il campo, letta anche dagli screen reader</value>
+  </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — testo segnaposto (predefinito «Cerca per nome…»)</value>
   </data>
