@@ -1,11 +1,14 @@
 using System.Diagnostics;
 using System.Globalization;
+using Humans.DemoData.Auth;
 using Humans.DemoData.Budget;
 using Humans.DemoData.Events;
 using Humans.DemoData.Governance;
 using Humans.DemoData.Host;
 using Humans.DemoData.Legal;
 using Humans.DemoData.People;
+using Humans.DemoData.Roles;
+using Humans.DemoData.Settings;
 using Humans.DemoData.Shifts;
 using Humans.DemoData.Teams;
 using Humans.DemoData.Tickets;
@@ -31,6 +34,9 @@ internal static class Story
         .. TicketScenes.All,
         .. BudgetScenes.All,
         .. GovernanceScenes.All,
+        .. RoleScenes.All,
+        .. AuthScenes.All,
+        .. SettingsScenes.All,
     ];
 
     public static async Task TellAsync(string connectionString, DemoFiles files, StartingCase start)
