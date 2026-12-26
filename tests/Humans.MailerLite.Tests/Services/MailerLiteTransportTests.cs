@@ -43,6 +43,8 @@ public class MailerLiteTransportTests
         failure.StatusCode.Should().BeNull();
         failure.Message.Should().Contain("No such host is known.");
         mailerLite.Requests.Should().ContainSingle();
+        _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error && e.Exception != null
+            && e.Message.Contains("failed: POST /api/groups"));
     }
 
     [HumansFact]
@@ -60,6 +62,7 @@ public class MailerLiteTransportTests
 
         mailerLite.Requests.Should().Equal(
             ("POST /api/groups", """{"name":"Humans - New"}"""), ("POST /api/groups", """{"name":"Humans - New"}"""));
+        _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning && e.Message.EndsWith("POST /api/groups"));
     }
 
     /// <summary>The admin pages catch exactly this type to say MailerLite was slow rather than unreachable.</summary>
@@ -72,6 +75,8 @@ public class MailerLiteTransportTests
 
         await read.Should().ThrowAsync<TaskCanceledException>();
         mailerLite.Requests.Should().ContainSingle();
+        _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error && e.Exception != null
+            && e.Message.Contains("timed out: GET /api/"));
     }
 
     [HumansFact]

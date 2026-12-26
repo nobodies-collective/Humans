@@ -63,9 +63,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
             http.DefaultRequestHeaders.Add("X-Version", opts.ApiVersion);
             http.DefaultRequestHeaders.Accept.Add(
                 new MediaTypeWithQualityHeaderValue("application/json"));
-        })
-            // The default HttpClient logger prints every URL, and an erasure's holds the member's email.
-            .RemoveAllLoggers();
+        });
         services.AddSingleton<IMailerLiteService, MailerLiteClient>();
         services.AddDemoSafetyCheck<MailerLiteDemoSafetyCheck>(configuration);
 

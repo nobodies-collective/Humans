@@ -9,7 +9,6 @@ namespace Humans.MailerLite.Services.MailerLite;
 
 /// <summary>
 /// Paces and retries MailerLite calls. One per call: the client is a singleton and must not hold an <see cref="HttpClient"/>.
-/// Logs name the operation, never the address, because an erasure looks the subscriber up by email.
 /// </summary>
 internal sealed class MailerLiteTransport(HttpClient http, IClock clock, ILogger logger) : ApiClientBase(http, baseUrl: null)
 {
@@ -38,9 +37,23 @@ internal sealed class MailerLiteTransport(HttpClient http, IClock clock, ILogger
         {
             using var req = new HttpRequestMessage(method, url);
             if (content is not null) req.Content = content;
-            var resp = await SendRawAsync(req, ct, caller);
+            HttpResponseMessage resp;
+            try
+            {
+                resp = await SendRawAsync(req, ct, caller);
+            }
+            catch (HttpRequestException ex)
+            {
+                logger.LogError(ex, "MailerLite HTTP call failed: {Method} {Url}", method, url);
+                throw;
+            }
+            catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+            {
+                logger.LogError(ex, "MailerLite HTTP call timed out: {Method} {Url}", method, url);
+                throw;
+            }
             if (resp.StatusCode != HttpStatusCode.TooManyRequests || attempt == MaxSendAttempts)
-                return await SlowDownAsync(resp, caller, ct);
+                return await SlowDownAsync(resp, method, url, ct);
 
             var retryAfter = resp.Headers.RetryAfter switch
             {
@@ -51,8 +64,8 @@ internal sealed class MailerLiteTransport(HttpClient http, IClock clock, ILogger
             if (retryAfter < TimeSpan.Zero) retryAfter = TimeSpan.Zero;
             if (retryAfter > MaxRetryAfter) retryAfter = MaxRetryAfter;
             logger.LogWarning(
-                "MailerLite returned 429; retrying in {Delay:0.#}s (attempt {Attempt}/{MaxAttempts}): {Operation}",
-                retryAfter.TotalSeconds, attempt, MaxSendAttempts, caller);
+                "MailerLite returned 429; retrying in {Delay:0.#}s (attempt {Attempt}/{MaxAttempts}): {Method} {Url}",
+                retryAfter.TotalSeconds, attempt, MaxSendAttempts, method, url);
             resp.Dispose();
             // Detach the caller-owned content so disposing this request doesn't dispose it.
             req.Content = null;
@@ -60,7 +73,8 @@ internal sealed class MailerLiteTransport(HttpClient http, IClock clock, ILogger
         }
     }
 
-    private async Task<HttpResponseMessage> SlowDownAsync(HttpResponseMessage resp, string caller, CancellationToken ct)
+    private async Task<HttpResponseMessage> SlowDownAsync(
+        HttpResponseMessage resp, HttpMethod method, string url, CancellationToken ct)
     {
         if (resp.Headers.TryGetValues("X-RateLimit-Remaining", out var values)
             && int.TryParse(values.FirstOrDefault(), CultureInfo.InvariantCulture, out var remaining))
@@ -90,7 +104,7 @@ internal sealed class MailerLiteTransport(HttpClient http, IClock clock, ILogger
             }
         }
         if (!resp.IsSuccessStatusCode)
-            logger.LogWarning("MailerLite returned {StatusCode}: {Operation}", (int)resp.StatusCode, caller);
+            logger.LogWarning("MailerLite returned {StatusCode}: {Method} {Url}", (int)resp.StatusCode, method, url);
         return resp;
     }
 }
