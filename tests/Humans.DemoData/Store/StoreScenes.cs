@@ -28,6 +28,9 @@ internal static class StoreScenes
     /// <summary>Holded's bank lines are found this many days after a barrio sent the money.</summary>
     private const int BankDelay = 1;
 
+    /// <summary>After the price went up and before the event: later on, the deposit would pay for it.</summary>
+    private const int DebtLetGo = -412;
+
     private const int DepositsBack = -352;
     private const int Refunds = -349;
     private const int Invoices = -341;
@@ -162,7 +165,7 @@ internal static class StoreScenes
             yield return new(Refunds, "Barrios get money back", world => RefundAsync(world, order, year));
         if (order.LetGo is { } reason)
         {
-            yield return new(Refunds + 2, "The treasurer lets a small debt go", async world => await SendAsync(world, NamedPeople.Treasurer, IdOf(world, order, year),
+            yield return new(DebtLetGo, "The treasurer lets a small debt go", async world => await SendAsync(world, NamedPeople.Treasurer, IdOf(world, order, year),
                 "form:has(#writeOffReason)", ("notes", reason)));
         }
 
