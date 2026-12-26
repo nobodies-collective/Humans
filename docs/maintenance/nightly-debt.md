@@ -20,6 +20,8 @@ Validate each ledger file independently. In an otherwise valid file, a present `
 
 Report each skipped file or row with its path, ID if available, and reason. If counts exclude an unreadable file, call them partial. After the valid rows, run the usual discovery passes. A skipped item need not be retried on the same input. If a batch cannot pass its checks after diagnosing and addressing the failure, set it aside and keep working on other eligible batches. Run final validation and publish the completed work under the usual gates. Report remaining blockers explicitly. Use `Stop: ledger drained` only if no files or rows were skipped for validation problems.
 
+If final validation fails, diagnose the failure and retry a transient failure once. For a failure introduced by the sweep, repair or revert the offending batch on the sweep branch, then validate the remaining commits and publish them if they pass. If validation still cannot pass, retain the work and report the failing check and branch. Keep all required checks enabled.
+
 ## Work and publish
 
 1. Work actionable ledger rows first. Follow the ladder for Reforge and further discovery, using its limits and acceptance criteria. Baseline the base commit and measure the final head with Reforge. Use the defaults and reporting commands in [score-target.py](../../.codex/cron/score-target.py) and the [score configuration](../../.codex/cron/README.md#surface-score-target). Apply the ladder's per-batch measurements before committing score-motivated changes.
