@@ -50,21 +50,26 @@ COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 # rethrown from Program.cs included) ends in a glibc general protection fault, exit 139, instead of abort, exit 134.
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/docker-entrypoint.sh"]
 
+# The files restore reads, picked out of src/ so no project needs its own COPY line.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS project-files
+WORKDIR /src
+COPY src/ src/
+RUN find src \( -type f ! -name '*.csproj' ! -name '*.props' ! -name '*.targets' -o -type d -empty \) -delete
+
 # Build stage
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# Copy the whole source tree, then restore. This trades the restore layer's cache
-# granularity (any source edit now re-runs restore) for a Dockerfile that never
-# needs a per-project COPY line — the project count is heading from 9 to ~40 as
-# G5 (nobodies-collective/Humans#866) peels sections into their own projects.
-COPY .editorconfig Directory.Build.props Directory.Packages.props CultureInsensitiveTypes.cs ./
+# Restore packages before the source arrives: COPY --from compares contents, so a code
+# edit reuses this layer.
+COPY Directory.Build.props Directory.Packages.props ./
+COPY --from=project-files /src/ ./
+RUN dotnet restore src/Humans.Web/Humans.Web.csproj
+
+COPY .editorconfig CultureInsensitiveTypes.cs ./
 COPY src/ src/
 # Embedded by Humans.Development for /Development/ScreenRules.
 COPY docs/design/screen-rules.md docs/design/
-
-# Restore packages
-RUN dotnet restore src/Humans.Web/Humans.Web.csproj
 
 # A Coolify source build passes SOURCE_COMMIT as a build arg
 ARG SOURCE_COMMIT=""

@@ -114,7 +114,7 @@ internal sealed class ExpenseReviewService(
 
     public async Task<IReadOnlyList<ExpenseReportDto>> GetCoordinatorQueueAsync(CancellationToken ct = default)
     {
-        if (await expenseCaller.GetUserIdAsync(ct) is not { } coordinatorUserId) return [];
+        if (expenseCaller.UserId is not { } coordinatorUserId) return [];
         var categoryIds = await GetCoordinatorCategoryIdsAsync(ct);
         var managedGrantIds = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, coordinatorUserId, ct);
 
@@ -249,8 +249,8 @@ internal sealed class ExpenseReviewService(
         Guid reportId, Guid actorUserId, Guid lineId, string reason, CancellationToken ct)
     {
         var allowedStatuses = await GetDeclineStatusesAsync(actorUserId, ct);
-        var trimmed = reason?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
+        var trimmed = reason.Trim();
+        if (trimmed.Length == 0)
             return ExpenseMutationResult.OperatorFailure("A reason is required to decline a line.");
         if (trimmed.Length > DeclineReasonMaxLength)
             return ExpenseMutationResult.OperatorFailure(

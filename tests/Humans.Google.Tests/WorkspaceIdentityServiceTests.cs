@@ -375,7 +375,7 @@ public sealed class WorkspaceIdentityServiceTests
         (await controller.AdminSet(archivedId, target.UserEmails[0].Id)).Should().BeOfType<NotFoundResult>();
         // An email id that is not the target's own row never reaches the service.
         (await controller.AdminSet(target.Id, admin.UserEmails[0].Id)).Should().BeOfType<RedirectToActionResult>();
-        await identities.DidNotReceiveWithAnyArgs().SetAsync(default, default!, default);
+        await identities.DidNotReceiveWithAnyArgs().SetAsync(default, default!);
     }
 
     [HumansTheory]

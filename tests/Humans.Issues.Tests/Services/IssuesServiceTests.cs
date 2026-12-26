@@ -85,7 +85,6 @@ public sealed class IssuesServiceTests
 
     private readonly IssuesDbContext _issuesDb;
     private readonly FakeCurrentUserContext _caller = new();
-    private readonly IUserService _callerUsers = Substitute.For<IUserService>();
     private readonly ISystemRoleService _callerRoles = Substitute.For<ISystemRoleService>();
 
     /// <summary>Signs in as <paramref name="userId"/> (the viewer's id by default) holding the viewer's roles.</summary>
@@ -97,7 +96,7 @@ public sealed class IssuesServiceTests
             .Returns([.. viewer.Roles.Select(role => new SystemRoleSnapshot(role, null))]);
     }
 
-    private IssuesCaller NewCaller() => new(_caller, _callerUsers, _callerRoles, Domain.TestIssueQueues.Shipped());
+    private IssuesCaller NewCaller() => new(_caller, _callerRoles, Domain.TestIssueQueues.Shipped());
 
     public IssuesServiceTests()
     {
@@ -123,8 +122,6 @@ public sealed class IssuesServiceTests
             .GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
 
-        _callerUsers.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => new ValueTask<UserInfo?>(UserFixtures.MakeUserInfo(call.ArgAt<Guid>(0))));
 
         _notificationService = Substitute.For<INotificationEmitter>();
         _notificationInbox = Substitute.For<INotificationAutoResolve>();
@@ -246,7 +243,7 @@ public sealed class IssuesServiceTests
         _caller.AsSystem("DemoWorldJob");
         var story = new IssuesDemoStory(_service, _roleService);
 
-        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        var interrupted = await Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
         interrupted.Should().BeOfType<IOException>();
         await story.TellAsync(world, CancellationToken.None);
         await story.TellAsync(world, CancellationToken.None);
@@ -269,7 +266,7 @@ public sealed class IssuesServiceTests
         {
             var detail = await _service.GetIssueByIdAsync(id);
             detail.Should().NotBeNull();
-            crowd.Values.Should().Contain(detail!.ReporterUserId);
+            crowd.Values.Should().Contain(detail.ReporterUserId);
             detail.Status.Should().Be(IssueStatus.Triage);
         }
 

@@ -83,7 +83,6 @@
   <data name="Preapprovals_Notice_Issued" xml:space="preserve"><value>Je hebt een voorafgaande goedkeuring</value></data>
   <data name="Preapprovals_Notice_Released" xml:space="preserve"><value>Je voorafgaande goedkeuring staat weer open</value></data>
   <data name="Preapprovals_Notice_DeadlineChanged" xml:space="preserve"><value>De deadline van je voorafgaande goedkeuring is gewijzigd</value></data>
-  <data name="Preapprovals_Notice_Reminder" xml:space="preserve"><value>Dien je declaratie binnenkort in</value></data>
   <data name="Preapprovals_Notice_Declined" xml:space="preserve"><value>Je aanvraag is afgewezen</value></data>
   <data name="Preapprovals_Notice_Revoked" xml:space="preserve"><value>Je voorafgaande goedkeuring is ingetrokken</value></data>
   <data name="Preapprovals_Notice_AmountChanged" xml:space="preserve"><value>Het bedrag van je voorafgaande goedkeuring is gewijzigd</value></data>
@@ -111,7 +110,7 @@
   <data name="Preapprovals_Email_DeadlineChanged_Body" xml:space="preserve"><value>&lt;p&gt;{0}&lt;/p&gt;&lt;p&gt;De declaratietermijn van je voorafgaande goedkeuring binnen &lt;strong&gt;{1}&lt;/strong&gt; is verschoven.&lt;/p&gt;{2}&lt;p&gt;&lt;strong&gt;Maximaal:&lt;/strong&gt; {3}&lt;br&gt;&lt;strong&gt;Nieuwe uiterste datum:&lt;/strong&gt; {4}&lt;/p&gt;&lt;p&gt;&lt;a href="{5}"&gt;Bekijk je voorafgaande goedkeuringen&lt;/a&gt;.&lt;/p&gt;</value></data>
   <data name="Preapprovals_Error_AmountPrecision" xml:space="preserve"><value>Bedragen mogen maximaal twee decimalen hebben.</value></data>
   <data name="Preapprovals_Error_AmountTooLarge" xml:space="preserve"><value>Het bedrag is te hoog.</value></data>
-  <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Dit ledenaccount is niet meer beschikbaar.</value></data>
+  <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Het account van deze human is niet meer beschikbaar.</value></data>
   <data name="Preapprovals_Work_Applications" xml:space="preserve"><value>Aanvragen beoordelen</value></data>
   <data name="Preapprovals_Work_Manager" xml:space="preserve"><value>Programmabeheerder: {0}</value></data>
 </root>

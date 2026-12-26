@@ -8,12 +8,10 @@
 <h2 class="h5">Merge two accounts by hand</h2>
 <form asp-action="Index" method="get" class="row g-2 align-items-end mb-4">
     <div class="col-md-5">
-        <label for="human-search-merge-a" class="form-label">First account</label>
-        <vc:human-search field-name="a" instance-key="merge-a" scope="All" allow-email="true" placeholder="Name or email" />
+        <vc:human-search field-name="a" label="First account" instance-key="merge-a" scope="All" allow-email="true" placeholder="Name or email" />
     </div>
     <div class="col-md-5">
-        <label for="human-search-merge-b" class="form-label">Second account</label>
-        <vc:human-search field-name="b" instance-key="merge-b" scope="All" allow-email="true" placeholder="Name or email" />
+        <vc:human-search field-name="b" label="Second account" instance-key="merge-b" scope="All" allow-email="true" placeholder="Name or email" />
     </div>
     <div class="col-md-2">
         <button type="submit" class="btn btn-outline-primary w-100">Compare</button>

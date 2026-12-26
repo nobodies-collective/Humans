@@ -90,7 +90,7 @@ internal sealed class FinanceOverviewService(
         var firstByYear = lines.Select(l => l.Date.InZone(OrgZone).Date)
             .GroupBy(day => day.Year).ToDictionary(g => g.Key, g => g.Min());
         // A posting proves the year exists. Offer its full range only once a sweep has covered December.
-        pastYears = [.. firstByYear.Keys.Where(y => y < today.Year && new LocalDate(y, 12, 31) <= through).OrderDescending()];
+        pastYears = [.. firstByYear.Keys.Where(past => past < today.Year && new LocalDate(past, 12, 31) <= through).OrderDescending()];
         if (start > end) return Unavailable("Choose a start date on or before the end date.");
         if (end > today) return Unavailable("Choose an end date no later than today. For planned spending, open the cash forecast.");
         if (noCurrentSweep) return Unavailable($"No ledger sweep has finished in {today.Year}. Choose an earlier period or check Holded sync.");
@@ -103,8 +103,8 @@ internal sealed class FinanceOverviewService(
         // A quiet start needs both a prior book and later evidence of this year's coverage.
         int MissingYear(LocalDate begin, LocalDate finish) =>
             Enumerable.Range(begin.Year, finish.Year - begin.Year + 1)
-                .FirstOrDefault(y => !firstByYear.TryGetValue(y, out var first)
-                    || first > finish && !firstByYear.ContainsKey(y - 1));
+                .FirstOrDefault(candidate => !firstByYear.TryGetValue(candidate, out var first)
+                    || first > finish && !firstByYear.ContainsKey(candidate - 1));
         var gap = MissingYear(start, end);
         if (gap != 0) return Unavailable($"No mirrored postings in {gap} through the end date. Check ledger coverage in Holded.");
         var current = StatementLedger.Build(lines, chart, OrgZone, start, end, mode, report);

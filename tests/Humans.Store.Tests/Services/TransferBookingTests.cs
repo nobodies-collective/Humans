@@ -191,7 +191,7 @@ public class TransferBookingTests
         var repo = Substitute.For<IStoreRepository>();
         repo.GetAllProductsForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>()).Returns([]);
         var write = Substitute.For<IHoldedWrite>();
-        write.PostJournalEntryAsync(default, 0, 0, 0m, "", default)
+        write.PostJournalEntryAsync(default, 0, 0, 0m, "")
             .ReturnsForAnyArgs(new HoldedJournalEntryOutcome(true));
         var audit = Substitute.For<IAuditLogService>();
         var sut = new StoreTransferBooking(FixedOrgTimeZone.Madrid, orders, repo, budget, finance, holded, write,

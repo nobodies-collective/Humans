@@ -103,8 +103,8 @@ public sealed class SurveyAdminControllerTests
         {
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
             sut.ModelState[missingField]!.Errors.Should().NotBeEmpty();
-            await surveys.DidNotReceiveWithAnyArgs().CreateAsync(default!, default);
-            await surveys.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!, default!);
+            await surveys.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+            await surveys.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!);
         }
         else
         {
@@ -199,8 +199,8 @@ public sealed class SurveyAdminControllerTests
         {
             result.Should().BeOfType<ViewResult>();
             sut.ModelState[missingKey]!.Errors.Should().NotBeEmpty();
-            await surveys.DidNotReceiveWithAnyArgs().CreateAsync(default!, default);
-            await surveys.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!, default!);
+            await surveys.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+            await surveys.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!);
         }
         else
         {
@@ -381,7 +381,7 @@ public sealed class SurveyAdminControllerTests
 
         (await sut.Translate(id, "es")).Should().BeOfType<ForbidResult>();
         (await sut.SaveTranslations(id, "es", [])).Should().BeOfType<ForbidResult>();
-        await surveys.DidNotReceiveWithAnyArgs().SaveTranslationsAsync(default, default!, default!, default!);
+        await surveys.DidNotReceiveWithAnyArgs().SaveTranslationsAsync(default, default!, default!);
     }
 
     [HumansFact]
@@ -1348,7 +1348,7 @@ public sealed class SurveyAdminControllerTests
         roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(user.IsInRole(RoleNames.Board));
         roles.HasActiveRoleAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => user.IsInRole(call.ArgAt<string>(1)));
-        return new SurveysCaller(caller, users, roles, Substitute.For<IPermissionService>(), []);
+        return new SurveysCaller(caller, roles, Substitute.For<IPermissionService>(), []);
     }
 
     private sealed class FakeSurveyAuthorizationService : IAuthorizationService

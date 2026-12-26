@@ -193,7 +193,7 @@ internal sealed class SurveyService(
 
     public async Task<SurveySubmitResult> SubmitForApprovalAsync(Guid surveyId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireUserIdAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new SurveySubmitResult(false, "Surveys_PreviewNotFound");
@@ -270,7 +270,7 @@ internal sealed class SurveyService(
 
     public async Task<IReadOnlyList<SurveyAdminSummary>> GetAdminSummariesAsync(CancellationToken ct = default)
     {
-        if (await caller.GetUserIdAsync(ct) is not { } userId) return [];
+        if (caller.UserId is not { } userId) return [];
         var seesEverySurvey = await caller.SeesEverySurveyAsync(ct);
         var surveys = await repo.GetAllSummariesAsync(ct);
         var now = clock.GetCurrentInstant();
@@ -290,6 +290,7 @@ internal sealed class SurveyService(
         if (rows.Count == 0) return [];
 
         var invited = await repo.GetInvitedCountsBySurveyAsync(ct);
+        var completed = await repo.GetCompletedInvitationCountsAsync(ct);
         var responses = await repo.GetResponseCountsBySurveyAsync(ct);
         var groupNames = await caller.GetNamesAsync(
             [.. rows.Select(row => row.Survey.OwnerId).OfType<Guid>().Distinct()], ct);
@@ -307,7 +308,8 @@ internal sealed class SurveyService(
             row.Survey.OwnerId is { } groupId ? groupNames.GetValueOrDefault(groupId) ?? groupId.ToString() : null,
             row.Runs,
             row.Views,
-            row.Survey.ShareResults == true))];
+            row.Survey.ShareResults == true,
+            completed.GetValueOrDefault(row.Survey.Id)))];
     }
 
     public async Task<IReadOnlyList<SurveyMadeForChoice>> GetMadeForChoicesAsync(
@@ -515,7 +517,7 @@ internal sealed class SurveyService(
 
     public async Task<SurveySaveResult> CreateAsync(SurveyEditInput input, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireUserIdAsync(ct);
+        var actorUserId = caller.RequireUserId();
         return await CreateAsync(input, actorUserId, null, ct);
     }
 
@@ -577,7 +579,7 @@ internal sealed class SurveyService(
         CancellationToken ct,
         string? changeSource = null)
     {
-        var actorUserId = await caller.RequireUserIdAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var error = SurveyDefinitionValidation.AudienceConfigurationError(
             input.AudienceType, input.AudienceTeamId, input.AudienceLoggedInSince, requireAudience: false);
         if (error is not null) return new(Error: error);

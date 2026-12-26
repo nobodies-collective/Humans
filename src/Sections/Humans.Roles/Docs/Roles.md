@@ -30,6 +30,7 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 - **Roles-6.** A role gives a permission only where that permission can apply to its team.
 - **Roles-7.** A role edit must keep every place that already has a holder.
 - **Roles-8.** Nobody makes, edits or fills a role on an inactive team or a system team.
+- **Roles-13.** Roles only apply to current users, never to merged or deleted accounts.
 
 **Who sees a role**
 

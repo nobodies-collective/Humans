@@ -18,7 +18,8 @@ public sealed class HumanSearchViewComponent(IUserService userService) : ViewCom
         IEnumerable<Guid>? excludeUserIds = null,
         Guid? selectedUserId = null,
         bool allowEmail = false,
-        string? ticketLookupUrl = null)
+        string? ticketLookupUrl = null,
+        string? label = null)
     {
         // Resolve the optional prefill to the user's BurnerName (the same value the
         // dropdown shows). Render empty if the user doesn't resolve (deleted/rejected)
@@ -50,6 +51,7 @@ public sealed class HumanSearchViewComponent(IUserService userService) : ViewCom
             SelectedBurnerName = selectedBurnerName,
             AllowEmail = allowEmail,
             TicketLookupUrl = ticketLookupUrl,
+            Label = label,
         };
 
         return View("Default", model);

@@ -1,5 +1,9 @@
 @model AccountPickerModel
-<select name="@Model.Name" id="@Model.Id" class="form-select js-account-picker" aria-label="@Model.AriaLabel">
+@if (Model.ShowLabel)
+{
+    <label for="@Model.Id" class="form-label">@Model.Label</label>
+}
+<select name="@Model.Name" id="@Model.Id" class="form-select js-account-picker" aria-label="@(Model.ShowLabel ? null : Model.Label)">
     <option value="">— none —</option>
     @if (Model.Selected is { } stale && Model.Choices.All(c => c.Number != stale))
     {

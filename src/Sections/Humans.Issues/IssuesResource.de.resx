@@ -209,7 +209,7 @@
     <value>Abbrechen</value>
   </data>
   <data name="Issue_Widget_ToastSuccess" xml:space="preserve">
-    <value>Danke! Ticket erfasst. Hier ansehen: {0}</value>
+    <value>Ticket erfasst, danke. Hier ansehen: {0}</value>
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
@@ -237,7 +237,7 @@
     <value>Das ist keine E-Mail — Antworten erscheinen hier in der Konversation.</value>
   </data>
   <data name="Issue_Submitted" xml:space="preserve">
-    <value>Ticket gesendet. Danke!</value>
+    <value>Ticket gesendet, danke.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Etwas ist schiefgelaufen. Versuche es erneut.</value>
@@ -291,11 +291,6 @@
     <comment>{0} = display name, {1} = issue title, {2} = comment HTML, {3} = issue URL</comment>
   </data>
   <data name="Issue_ComposerRecipientsHandlers" xml:space="preserve"><value>Die Bearbeiter dieses Anliegens (Benachrichtigung in der App)</value></data>
-  <data name="Issue_Notice_CommentTitle" xml:space="preserve"><value>Neuer Kommentar zum Vorgang: {0}</value></data>
-  <data name="Issue_Notice_StatusChangedTitle" xml:space="preserve"><value>Status des Vorgangs geändert: {0}</value></data>
-  <data name="Issue_Notice_StatusChangedBody" xml:space="preserve"><value>Status: {0} → {1}</value></data>
-  <data name="Issue_Notice_SubmittedTitle" xml:space="preserve"><value>Neuer Vorgang eingereicht: {0}</value></data>
-  <data name="Issue_Notice_AssignedTitle" xml:space="preserve"><value>Ihnen wurde ein Vorgang zugewiesen: {0}</value></data>
   <data name="Issue_Notice_Open" xml:space="preserve"><value>Vorgang anzeigen</value></data>
   <data name="Issue_Section_TooLong" xml:space="preserve">
     <value>Der Bereich darf höchstens {0} Zeichen lang sein.</value>

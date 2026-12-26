@@ -83,7 +83,6 @@
   <data name="Preapprovals_Notice_Issued" xml:space="preserve"><value>Du hast eine Vorabgenehmigung</value></data>
   <data name="Preapprovals_Notice_Released" xml:space="preserve"><value>Deine Vorabgenehmigung ist wieder offen</value></data>
   <data name="Preapprovals_Notice_DeadlineChanged" xml:space="preserve"><value>Die Frist deiner Vorabgenehmigung hat sich geändert</value></data>
-  <data name="Preapprovals_Notice_Reminder" xml:space="preserve"><value>Reiche deine Spesenabrechnung bald ein</value></data>
   <data name="Preapprovals_Notice_Declined" xml:space="preserve"><value>Dein Antrag wurde abgelehnt</value></data>
   <data name="Preapprovals_Notice_Revoked" xml:space="preserve"><value>Deine Vorabgenehmigung wurde widerrufen</value></data>
   <data name="Preapprovals_Notice_AmountChanged" xml:space="preserve"><value>Der Betrag deiner Vorabgenehmigung hat sich geändert</value></data>
@@ -111,7 +110,7 @@
   <data name="Preapprovals_Email_DeadlineChanged_Body" xml:space="preserve"><value>&lt;p&gt;{0}&lt;/p&gt;&lt;p&gt;Die Einreichfrist deiner Vorabgenehmigung im Programm &lt;strong&gt;{1}&lt;/strong&gt; wurde verschoben.&lt;/p&gt;{2}&lt;p&gt;&lt;strong&gt;Bis zu:&lt;/strong&gt; {3}&lt;br&gt;&lt;strong&gt;Neue Frist:&lt;/strong&gt; {4}&lt;/p&gt;&lt;p&gt;&lt;a href="{5}"&gt;Deine Vorabgenehmigungen ansehen&lt;/a&gt;.&lt;/p&gt;</value></data>
   <data name="Preapprovals_Error_AmountPrecision" xml:space="preserve"><value>Beträge dürfen höchstens zwei Nachkommastellen haben.</value></data>
   <data name="Preapprovals_Error_AmountTooLarge" xml:space="preserve"><value>Der Betrag ist zu hoch.</value></data>
-  <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Dieses Mitgliedskonto ist nicht mehr verfügbar.</value></data>
+  <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Das Konto dieses Humans ist nicht mehr verfügbar.</value></data>
   <data name="Preapprovals_Work_Applications" xml:space="preserve"><value>Antr?ge pr?fen</value></data>
   <data name="Preapprovals_Work_Manager" xml:space="preserve"><value>Programmleitung: {0}</value></data>
 </root>

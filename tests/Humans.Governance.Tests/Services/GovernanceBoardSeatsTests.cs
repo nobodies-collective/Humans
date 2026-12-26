@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
@@ -7,13 +6,9 @@ using Humans.Google.Contracts;
 using Humans.Governance.Domain;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
-using Humans.Governance.Controllers;
 using Humans.Governance.Services;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Localization;
+using Humans.Governance.Tests.Infrastructure;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -27,6 +22,13 @@ public sealed class GovernanceBoardSeatsTests
     private readonly ISystemRoleWrite _write = Substitute.For<ISystemRoleWrite>();
 
     private readonly IUserService _users = Substitute.For<IUserService>();
+    private readonly TestGovernanceCaller _caller;
+
+    public GovernanceBoardSeatsTests()
+    {
+        _caller = new TestGovernanceCaller(_users, _roles);
+        _caller.AsUsersAdmin();
+    }
 
     private readonly GovernanceBodyRepository _repo = new(new TestDbContextFactory<GovernanceDbContext>(
         TestDbOptions.InMemory<GovernanceDbContext>()));
@@ -34,7 +36,7 @@ public sealed class GovernanceBoardSeatsTests
     private readonly IGoogleGroupSync _groupSync = Substitute.For<IGoogleGroupSync>();
 
     private GovernanceBoardSeats Seats() =>
-        new(_roles, _write, _users, _repo, _audit,
+        new(_roles, _write, _caller.Caller, _users, _repo, _audit,
             new GovernanceBodySync(_repo, _groupSync, Substitute.For<IGoogleSyncWrite>()), new FakeClock(Now));
 
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
@@ -51,10 +53,10 @@ public sealed class GovernanceBoardSeatsTests
     {
         var (ana, ben) = (Guid.NewGuid(), Guid.NewGuid());
         OnBoard(ana, ben);
-        await Seats().SetPositionAsync(BoardPosition.President, ana, Guid.NewGuid());
-        await Seats().SetPositionAsync(BoardPosition.Treasurer, ben, Guid.NewGuid());
+        await Seats().SetPositionAsync(BoardPosition.President, ana);
+        await Seats().SetPositionAsync(BoardPosition.Treasurer, ben);
 
-        await Seats().SetPositionAsync(BoardPosition.President, ben, Guid.NewGuid());
+        await Seats().SetPositionAsync(BoardPosition.President, ben);
 
         (await Seats().GetPositionsAsync()).Should().BeEquivalentTo(
             new Dictionary<Guid, BoardPosition> { [ben] = BoardPosition.President });
@@ -69,10 +71,10 @@ public sealed class GovernanceBoardSeatsTests
     {
         var ana = Guid.NewGuid();
         OnBoard(ana);
-        (await Seats().ClearPositionAsync(ana, Guid.NewGuid())).Success.Should().BeTrue();
-        await Seats().SetPositionAsync(BoardPosition.Secretary, ana, Guid.NewGuid());
+        (await Seats().ClearPositionAsync(ana)).Success.Should().BeTrue();
+        await Seats().SetPositionAsync(BoardPosition.Secretary, ana);
 
-        await Seats().ClearPositionAsync(ana, Guid.NewGuid());
+        await Seats().ClearPositionAsync(ana);
 
         (await _repo.GetBoardPositionsAsync()).Should().BeEmpty();
         await _audit.Received(1).LogAsync(GovernanceAuditActions.BoardPositionSet, Arg.Any<string>(), ana,
@@ -84,20 +86,20 @@ public sealed class GovernanceBoardSeatsTests
     {
         var (ana, outsider) = (Guid.NewGuid(), Guid.NewGuid());
         OnBoard(ana);
-        (await Seats().SetPositionAsync(BoardPosition.Secretary, outsider, Guid.NewGuid())).ErrorKey
+        (await Seats().SetPositionAsync(BoardPosition.Secretary, outsider)).ErrorKey
             .Should().Be(GovernanceBoardSeats.NotOnBoard);
-        await Seats().SetPositionAsync(BoardPosition.Secretary, ana, Guid.NewGuid());
+        await Seats().SetPositionAsync(BoardPosition.Secretary, ana);
         var seat = Row(ana, RoleNames.Board);
         _roles.GetByUserIdAsync(ana, Arg.Any<CancellationToken>()).Returns([seat]);
         _write.RevokeRoleAsync(seat.Id, Arg.Any<Guid>(), null, Arg.Any<CancellationToken>()).Returns(new SystemRoleResult(true));
 
-        await Seats().EndAsync(ana, Guid.NewGuid());
+        await Seats().EndAsync(ana);
 
         (await _repo.GetBoardPositionsAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task Merge_moves_the_office_unless_the_survivor_holds_one()
+    public async Task Reassign_SurvivorHasAnOffice_KeepsTheirs()
     {
         var (from, to, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         await _repo.SetBoardPositionAsync(BoardPosition.Secretary, from, Now);
@@ -118,7 +120,7 @@ public sealed class GovernanceBoardSeatsTests
         _write.AssignRoleAsync(userId, RoleNames.Board, Arg.Any<Guid>(), null, Arg.Any<CancellationToken>())
             .Returns(new SystemRoleResult(false, "UserUnavailable"));
 
-        var result = await Seats().AddAsync(userId, Guid.NewGuid());
+        var result = await Seats().AddAsync(userId);
 
         result.ErrorKey.Should().Be(GovernanceBoardSeats.InactiveAccount);
         _groupSync.ReceivedCalls().Should().BeEmpty();
@@ -126,9 +128,9 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     [HumansFact]
-    public async Task Add_refuses_an_unknown_account()
+    public async Task Add_UnknownAccount_IsRefused()
     {
-        (await Seats().AddAsync(Guid.NewGuid(), Guid.NewGuid())).ErrorKey.Should().Be(GovernanceBoardSeats.InactiveAccount);
+        (await Seats().AddAsync(Guid.NewGuid())).ErrorKey.Should().Be(GovernanceBoardSeats.InactiveAccount);
 
         _write.ReceivedCalls().Should().BeEmpty();
     }
@@ -137,7 +139,7 @@ public sealed class GovernanceBoardSeatsTests
         new(Guid.NewGuid(), userId, null, role, Now - Duration.FromDays(30), validTo, null, Guid.NewGuid());
 
     [HumansFact]
-    public async Task End_ends_only_the_active_Board_seat()
+    public async Task End_SeveralRoles_EndsOnlyTheBoardSeat()
     {
         var userId = Guid.NewGuid();
         var board = Row(userId, RoleNames.Board);
@@ -145,54 +147,57 @@ public sealed class GovernanceBoardSeatsTests
             [Row(userId, "TeamsAdmin"), Row(userId, RoleNames.Board, Now - Duration.FromDays(1)), board]);
         _write.RevokeRoleAsync(board.Id, Arg.Any<Guid>(), null, Arg.Any<CancellationToken>()).Returns(new SystemRoleResult(true));
 
-        (await Seats().EndAsync(userId, Guid.NewGuid())).Success.Should().BeTrue();
+        (await Seats().EndAsync(userId)).Success.Should().BeTrue();
 
         await _write.Received(1).RevokeRoleAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         await _write.Received(1).RevokeRoleAsync(board.Id, Arg.Any<Guid>(), null, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
-    public async Task End_refuses_someone_without_a_Board_seat()
+    public async Task End_NoBoardSeat_IsRefused()
     {
         var userId = Guid.NewGuid();
         _roles.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([Row(userId, "TeamsAdmin")]);
 
-        (await Seats().EndAsync(userId, Guid.NewGuid())).Success.Should().BeFalse();
+        (await Seats().EndAsync(userId)).Success.Should().BeFalse();
 
         await _write.DidNotReceive().RevokeRoleAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(true)]
-    [Xunit.InlineData(false)]
-    public async Task Add_and_end_are_forbidden_without_role_assignment_rights(bool add)
+    [HumansFact]
+    public async Task SeatWrites_CallerIsNotSeatManager_AreDenied()
     {
-        var actorId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
-            UserInfoFixtures.FromUser(new User { Id = actorId, DisplayName = "Board member", Email = "b@example.com" })));
-        var authorization = Substitute.For<IAuthorizationService>();
-        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), RoleNames.Board, PolicyNames.SystemRoleManage)
-            .Returns(AuthorizationResult.Failed());
-        var controller = new GovernanceController(users, Substitute.For<IGovernanceIndexService>(), Seats(),
-            new GovernanceBodyLinksService(_repo, Substitute.For<ITeamResourceService>(),
-                _audit, new GovernanceBodySync(_repo, _groupSync, Substitute.For<IGoogleSyncWrite>()), _groupSync, new FakeClock(Now)),
-            Substitute.For<IAssemblyVoteService>(),
-            authorization,
-            Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting())
+        var target = Guid.NewGuid();
+        Func<Task>[] writes =
+        [
+            () => Seats().AddAsync(target),
+            () => Seats().EndAsync(target),
+            () => Seats().SetPositionAsync(BoardPosition.Secretary, target),
+            () => Seats().ClearPositionAsync(target),
+        ];
+        Action[] callers =
+        [
+            () => _caller.AsMember(),
+            () => _caller.AsBoard(),
+            () => _caller.Context.AsSystem("job"),
+            () => _caller.Context.AsNobody(),
+        ];
+
+        foreach (var signIn in callers)
         {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "Test")),
-                },
-            },
-        };
+            signIn();
+            foreach (var write in writes) await write.Should().ThrowAsync<AccessDeniedException>();
+        }
 
-        var result = add ? await controller.AddBoardMember(Guid.NewGuid()) : await controller.EndBoardMember(Guid.NewGuid());
-
-        result.Should().BeOfType<ForbidResult>();
         _write.ReceivedCalls().Should().BeEmpty();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ClearPosition_CallerIsAdmin_IsAllowed()
+    {
+        _caller.AsAdmin();
+
+        (await Seats().ClearPositionAsync(Guid.NewGuid())).Success.Should().BeTrue();
     }
 }

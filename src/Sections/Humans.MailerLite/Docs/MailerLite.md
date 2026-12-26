@@ -26,7 +26,7 @@ MailerLite connects Humans to the newsletter service of the same name. It brings
 - **MailerLite-1.** The import reads only the MailerLite group named `Website`, and refuses to run if it is not there.
 - **MailerLite-2.** Each member gets one Marketing preference, even if they have several addresses. If any address opted out, use that result. If the choices agree, use the latest action.
 - **MailerLite-3.** An address that bounced or was reported as junk always turns Marketing off, even against the member's own choice.
-- **MailerLite-4.** If the member changed their preference in Humans or used an unsubscribe link after MailerLite's record, use the member's choice. A ticket checkout signup does not take priority.
+- **MailerLite-4.** Otherwise a choice the member made on a preferences page, through an unsubscribe link, at ticket checkout or by confirming a newsletter signup wins if it is later than what MailerLite recorded.
 - **MailerLite-5.** A subscriber who never confirmed their sign-up is skipped.
 - **MailerLite-6.** An address that could belong to more than one human is skipped and nothing about it changes.
 - **MailerLite-7.** An unknown address becomes a new contact; an address an account holds unconfirmed moves to the new contact, and if that fails it stays where it was.

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Humans.Tickets.Data.Configurations;
 using Humans.Tickets.Domain;
 using Humans.Tickets.Domain.Checkout;
+using Humans.Tickets.Domain.Forecast;
 
 namespace Humans.Tickets.Data;
 
@@ -21,6 +22,8 @@ internal sealed class TicketsDbContext(DbContextOptions<TicketsDbContext> option
     public DbSet<TicketCheckoutTicket> TicketCheckoutTickets => Set<TicketCheckoutTicket>();
     public DbSet<TicketResaleOffer> TicketResaleOffers => Set<TicketResaleOffer>();
     public DbSet<TicketCompanionRequest> TicketCompanionRequests => Set<TicketCompanionRequest>();
+    public DbSet<TicketForecast> TicketForecasts => Set<TicketForecast>();
+    public DbSet<TicketForecastSnapshot> TicketForecastSnapshots => Set<TicketForecastSnapshot>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -39,5 +42,7 @@ internal sealed class TicketsDbContext(DbContextOptions<TicketsDbContext> option
         builder.ApplyConfiguration(new TicketCheckoutTicketConfiguration());
         builder.ApplyConfiguration(new TicketResaleOfferConfiguration());
         builder.ApplyConfiguration(new TicketCompanionRequestConfiguration());
+        builder.ApplyConfiguration(new TicketForecastConfiguration());
+        builder.ApplyConfiguration(new TicketForecastSnapshotConfiguration());
     }
 }

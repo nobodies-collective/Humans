@@ -190,6 +190,31 @@ public class AgentServiceTests
         tokens.Last().Finalizer!.StopReason.Should().Be(AgentTurnOutcome.LimitReached);
     }
 
+    [HumansFact]
+    public async Task Ask_DistressOverLimit_GetsDistressReply()
+    {
+        var userId = Guid.NewGuid();
+        var store = new AgentRateLimitStore();
+        store.Record(userId, new LocalDate(2026, 4, 21), hour: 0, messagesDelta: 30, tokensDelta: 0);
+        var (svc, client) = await BuildServiceAsync(s =>
+        {
+            s.Enabled = true;
+            s.DailyMessageCap = 30;
+        }, rateLimitStore: store);
+
+        (await StopReasonAsync("hi")).Should().Be(AgentTurnOutcome.LimitReached);
+        (await StopReasonAsync("I want to hurt myself")).Should().Be(AgentTurnOutcome.DistressReply);
+        client.LastRequest.Should().BeNull();
+
+        async Task<string?> StopReasonAsync(string message)
+        {
+            string? stopReason = null;
+            await foreach (var token in svc.AskAsync(new AgentTurnRequest(Guid.Empty, userId, message, "en")))
+                stopReason = token.Finalizer?.StopReason ?? stopReason;
+            return stopReason;
+        }
+    }
+
     [HumansTheory]
     [Xunit.InlineData(0)]
     [Xunit.InlineData(1)]
@@ -1185,7 +1210,7 @@ public class AgentServiceTests
         var store = new AgentSettingsStore();
         var repo = new AgentRepository(db, clock);
         var settingsService = new AgentSettingsService(repo, store, clock, Substitute.For<Humans.Audit.Contracts.IAuditLogService>(),
-            new FakeCurrentUserContext(), Substitute.For<IUserService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
+            new FakeCurrentUserContext(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
         await settingsService.LoadAsync(CancellationToken.None);
         var ratelimit = rateLimitStore ?? new AgentRateLimitStore();
         var distressCheck = new AgentDistressCheck();

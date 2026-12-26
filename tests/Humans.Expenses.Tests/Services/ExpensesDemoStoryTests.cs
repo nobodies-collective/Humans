@@ -32,8 +32,8 @@ public class ExpensesDemoStoryTests
         await Story(repo, finance, holded).TellAsync(world, CancellationToken.None);
 
         await world.DidNotReceiveWithAnyArgs().EnsureAsync(default!, default!, default!, default);
-        await finance.DidNotReceiveWithAnyArgs().ListExpenseAccountsAsync(default, default);
-        await repo.DidNotReceiveWithAnyArgs().AddDraftAsync(default!, default);
+        await finance.DidNotReceiveWithAnyArgs().ListExpenseAccountsAsync(default);
+        await repo.DidNotReceiveWithAnyArgs().AddDraftAsync(default!);
     }
 
     private static ExpensesDemoStory Story(IExpenseRepository repo, IFinanceService finance, IHoldedService holded)
@@ -45,7 +45,7 @@ public class ExpensesDemoStoryTests
         var preapprovals = Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>();
         var preapprovalWrites = Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>();
         var clock = SystemClock.Instance;
-        var caller = new ExpenseCaller(new FakeCurrentUserContext(), users, roles, budget,
+        var caller = new ExpenseCaller(new FakeCurrentUserContext(), roles, budget,
             Substitute.For<IPermissionService>(), preapprovals);
         var reports = new ExpenseReportService(repo, caller, Substitute.For<IFileStorage>(), budget, users, roles, audit,
             Substitute.For<IAuditViewerService>(), holded, finance, Substitute.For<IFinanceWrite>(), preapprovals,

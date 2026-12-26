@@ -38,6 +38,7 @@ public sealed class MembershipTierServiceTests : IDisposable
         services.AddKeyedScoped<IGovernanceService>(CachingGovernanceService.InnerServiceKey, (_, _) => _sut!);
         _cache = new CachingGovernanceService(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            _clock,
             NullLogger<CachingGovernanceService>.Instance);
         _sut = new MembershipTierService(
             new ApplicationRepository(factory), new ApplicationRepository(factory), _users, _audit, _cache, _clock);
@@ -139,6 +140,27 @@ public sealed class MembershipTierServiceTests : IDisposable
         _users.GetUserInfoAsync(merged, Arg.Any<CancellationToken>()).Returns(survivorInfo);
 
         (await _cache.GetMembershipTierAsync(merged)).Should().Be(MembershipTier.Asociado);
+    }
+
+    [HumansFact]
+    public async Task Read_LapsedTerm_CountsUntilLastDay()
+    {
+        var lapses = SeedUser();
+        await SeedRowAsync(lapses, MembershipTier.Asociado,
+            await SeedApprovedAsync(lapses, MembershipTier.Asociado, Today));
+        var fallsBack = SeedUser();
+        await SeedRowAsync(fallsBack, MembershipTier.Asociado,
+            await SeedApprovedAsync(fallsBack, MembershipTier.Asociado, Today));
+        await SeedApprovedAsync(fallsBack, MembershipTier.Colaborador, Today.PlusDays(400));
+
+        (await _cache.GetMembershipTierAsync(lapses)).Should().Be(MembershipTier.Asociado);
+        (await _cache.GetMembershipTierAsync(fallsBack)).Should().Be(MembershipTier.Asociado);
+        _clock.AdvanceDays(1);
+
+        (await _cache.GetMembershipTierAsync(lapses)).Should().Be(MembershipTier.Volunteer);
+        (await _cache.GetMembershipTierAsync(fallsBack)).Should().Be(MembershipTier.Colaborador);
+        (await _cache.GetMembershipTiersAsync()).Should().BeEquivalentTo(
+            new Dictionary<Guid, MembershipTier> { [fallsBack] = MembershipTier.Colaborador });
     }
 
     [HumansFact]
@@ -276,7 +298,7 @@ public sealed class MembershipTierServiceTests : IDisposable
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task Merge_PreservesTheSourceTierAndGrant_WithoutRevivingExpiredTiers(
+    public async Task Reassign_EitherSideDowngraded_StaysVolunteer(
         bool sourceDowngraded, bool survivorDowngraded)
     {
         var source = SeedUser();

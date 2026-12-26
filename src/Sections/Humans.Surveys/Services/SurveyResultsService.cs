@@ -32,8 +32,7 @@ internal sealed class SurveyResultsService(
             s.Title.Resolve(s.DefaultCulture, s.DefaultCulture),
             StatusOf(s),
             invited.GetValueOrDefault(s.Id),
-            responses.GetValueOrDefault(s.Id),
-            s.CreatedByUserId))];
+            responses.GetValueOrDefault(s.Id)))];
     }
 
     /// <summary>
@@ -212,7 +211,7 @@ internal sealed class SurveyResultsService(
         if (!await caller.CanAsync(SurveyOperation.ExportResults, StatusOf(survey), survey.CreatedByUserId,
                 survey.OwnerId, survey.ShareResults == true, ct))
             throw new AccessDeniedException("Only a Surveys Admin, an Admin, or who reads a closed survey's results exports it.");
-        var actorUserId = await caller.RequireUserIdAsync(ct);
+        var actorUserId = caller.RequireUserId();
         if (survey.IsAsociadoVote == true && StatusOf(survey) != SurveyStatus.Closed) return null;
 
         var culture = survey.DefaultCulture;

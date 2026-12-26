@@ -1,5 +1,6 @@
 using System.Net;
 using AngleSharp.Html.Parser;
+using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using Humans.Didit.Contracts;
 using Humans.Events.Domain;
@@ -45,7 +46,7 @@ internal sealed record ScreenScenarios(
         var resources = Substitute.For<ITeamResourceGoogleClient>();
         resources.LookupGroupAsync(ScreenRecords.GroupAddress, Arg.Any<CancellationToken>()).Returns(
             new GroupLookupResult(new ResolvedGroup("screen-group", ScreenRecords.GroupAddress, "Screen helpers",
-                $"https://groups.google.com/a/{Humans.Base.Constants.DomainConstants.GoogleGroupDomain}/g/screen-helpers"), null));
+                $"https://groups.google.com/a/{DomainConstants.GoogleGroupDomain}/g/screen-helpers"), null));
         resources.GetServiceAccountEmailAsync(Arg.Any<CancellationToken>()).Returns("stub@example.invalid");
         services.RemoveAll<ITeamResourceGoogleClient>();
         services.AddSingleton(resources);
@@ -152,17 +153,17 @@ internal sealed record ScreenScenarios(
         var ticketing = (await sp.GetRequiredService<ITicketCheckoutService>().ListTicketingSettingsAsync())
             .Single(row => row.EventSettingsId == fixture.EventId);
         var purchase = await ScreenProviders.ImportAsync(sp, ticketing.Id, fixture);
-        var votes = sp.GetRequiredService<IAssemblyVoteService>();
+        var votes = sp.GetRequiredService<AssemblyVoteService>();
         var starts = now + Duration.FromDays(20);
         var notes = new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Synthetic meeting notes" };
         var assembly = await votes.CreateAssemblyAsync(
-            new GeneralAssemblyDraft(starts, "Test hall", notes), fixture.People["admin"])
+            new GeneralAssemblyDraft(starts, "Test hall", notes), fixture.People["admin"], null, CancellationToken.None)
             ?? throw new InvalidOperationException("The assembly draft was refused.");
         var title = new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Screen motion" };
         var motion = await votes.CreateDraftAsync(new AssemblyVoteDraft(
             title, notes, "en", null, AssemblyVoteKind.YesNo, RequiredMajority.Simple,
-            IndicativeAudience.None, BallotDisclosure.BoardOnly, null, starts + Duration.FromHours(3),
-            [], assembly, 1), fixture.People["admin"]);
+            IndicativeAudience.None, null, starts + Duration.FromHours(3),
+            [], assembly, 1), fixture.People["admin"], null, CancellationToken.None);
         var session = await sp.GetRequiredService<IDiditService>().StartAsync(
             new DiditSessionRequest(fixture.People["volunteer"], "Screen", "Visitor", new Uri("http://127.0.0.1/"), "en"));
         var records = await ScreenRecords.CreateAsync(factory, fixture, admin, day);

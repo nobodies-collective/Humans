@@ -278,6 +278,9 @@ internal sealed class TicketQueryService(
         {
             [TicketOrders] = SalesRecordRetention,
             [TicketAttendeeMatches] = SalesRecordRetention,
+            [TicketTransfers] =
+                "Partially retained: that a ticket changed hands, when and between which tombstoned ids stays with " +
+                "the sales record it corrects. The reason, the receiver's name and email and the admin's notes are cleared.",
         };
 
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
@@ -853,10 +856,6 @@ internal sealed class TicketQueryService(
             o.Attendees.Count,
             o.TotalAmount,
             o.Currency)).ToList();
-        var openTicketOrderIds = orders
-            .Where(o => o.PaymentStatus is TicketPaymentStatus.Paid or TicketPaymentStatus.Pending)
-            .Select(o => o.Id)
-            .ToList();
 
         var attendees = await ticketRepository.GetAttendeesVisibleToUserAsync(userId, ct);
         var tickets = attendees
@@ -878,7 +877,6 @@ internal sealed class TicketQueryService(
             postEventHoldDate)
         {
             OrderSummaries = orderSummaries,
-            OpenTicketOrderIds = openTicketOrderIds,
         };
     }
 
@@ -956,9 +954,24 @@ internal sealed class TicketQueryService(
             Status = a.Status.ToString(),
         }).ToList());
 
-        return [ordersSlice, attendeesSlice];
+        // Each side sees its own details only: not who the other was, and not the admin's notes on both.
+        var transfers = await ticketTransferRepository.GetForUserAsync(userId, ct);
+        var transfersSlice = new UserDataSlice(TicketTransfers, transfers.OrderBy(t => t.RequestedAt).Select(t => new
+        {
+            Sent = t.SenderUserId == userId,
+            Received = t.ReceiverUserId == userId,
+            Status = t.Status.ToString(),
+            RequestedAt = t.RequestedAt.ToIso8601(),
+            DecidedAt = t.DecidedAt.ToIso8601(),
+            Reason = t.SenderUserId == userId ? t.SenderReason : null,
+            LegalName = t.ReceiverUserId == userId ? t.ReceiverLegalName : null,
+            Email = t.ReceiverUserId == userId ? t.ReceiverEmail : null,
+        }).ToList());
+
+        return [ordersSlice, attendeesSlice, transfersSlice];
     }
 
     internal const string TicketOrders = "TicketOrders";
     internal const string TicketAttendeeMatches = "TicketAttendeeMatches";
+    internal const string TicketTransfers = "TicketTransfers";
 }

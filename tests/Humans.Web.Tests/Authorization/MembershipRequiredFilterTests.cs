@@ -224,7 +224,9 @@ public class MembershipRequiredFilterTests
             (typeof(UserEmailConfirmationController), nameof(UserEmailConfirmationController.Merge)),
         })
         {
-            foreach (var method in type.GetMethods().Where(m => string.Equals(m.Name, action, StringComparison.Ordinal)))
+            var methods = type.GetMethods().Where(m => string.Equals(m.Name, action, StringComparison.Ordinal)).ToList();
+            Assert.True(methods.Count > 0, $"{type.Name}.{action} is gone: rename or drop its row");
+            foreach (var method in methods)
             {
                 var (result, nextCalled) = await RunAsync(
                     type.Name[..^"Controller".Length], action, state, actionMethod: method);
@@ -253,7 +255,8 @@ public class MembershipRequiredFilterTests
         {
             var methods = type.GetMethods().Where(m => m.DeclaringType == type
                 && !m.IsDefined(typeof(AllowAnonymousAttribute), true)
-                && !(type == UserControllerType && string.Equals(m.Name, "Status", StringComparison.Ordinal)));
+                && !(type == UserControllerType && string.Equals(m.Name, "Status", StringComparison.Ordinal))).ToList();
+            Assert.True(methods.Count > 0, $"{type.Name} has no action left to check: drop its row");
             foreach (var method in methods)
             {
                 var (result, nextCalled) = await RunAsync(
@@ -311,16 +314,16 @@ public class MembershipRequiredFilterTests
         UserState state, string redirectAction, string redirectController) =>
         AssertBlocksAsync(ProfileViewActions(), state, redirectAction, redirectController);
 
-    private static List<System.Reflection.MethodInfo> AdminEmailActions() =>
+    private static List<MethodInfo> AdminEmailActions() =>
         [.. typeof(ProfileEmailsController).GetMethods().Where(m => m.Name.StartsWith("Admin", StringComparison.Ordinal))];
 
-    private static List<System.Reflection.MethodInfo> ProfileViewActions() =>
+    private static List<MethodInfo> ProfileViewActions() =>
         [.. typeof(ProfileViewController).GetMethods()
             .Where(m => m.DeclaringType == typeof(ProfileViewController)
                 && !m.IsDefined(typeof(AllowAnonymousAttribute), true))];
 
     private async Task AssertBlocksAsync(
-        List<System.Reflection.MethodInfo> actions, UserState state, string redirectAction, string redirectController)
+        List<MethodInfo> actions, UserState state, string redirectAction, string redirectController)
     {
         Assert.NotEmpty(actions);
 

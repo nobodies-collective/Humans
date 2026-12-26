@@ -62,7 +62,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             .Returns((string?)null);
         var story = new RideshareDemoStory(cached, BurnSettings, Users);
 
-        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        var interrupted = await Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
         interrupted.Should().BeOfType<IOException>();
         var pendingId = (await cached.GetSnapshotAsync(EventId)).Trips.Single(t =>
             t.UserId == crowd[DemoCast.HumanKey(11)] && t.Direction == RideshareDirection.Inbound).Id;
@@ -144,7 +144,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             NullLogger<CachingRideshareService>.Instance);
         var story = new RideshareDemoStory(cached, BurnSettings, Users);
 
-        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        var interrupted = await Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
         interrupted.Should().BeOfType<IOException>();
         await story.TellAsync(world, CancellationToken.None);
         await story.TellAsync(world, CancellationToken.None);
@@ -213,7 +213,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
         var world = Substitute.For<IDemoWorld>();
         world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
+            Task.FromResult(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
                 ? crowd : made.Where(pair => pair.Key.StartsWith(call.Arg<string>(), StringComparison.Ordinal))
                     .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal)));
         world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
@@ -1382,10 +1382,8 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var trip = await SeedTripAsync(driver);
         var actor = string.Equals(action, "express", StringComparison.Ordinal) ? rider : driver;
         var failure = new IOException("name lookup failed");
-        // The first lookup reads who the caller is; the name lookup after the write is the one that fails.
         Users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
-            .Returns(ValueTask.FromResult(await Users.GetUserInfoAsync(actor)),
-                ValueTask.FromException<Humans.Users.Contracts.UserInfo?>(failure));
+            .Returns(ValueTask.FromException<UserInfo?>(failure));
         var expectedStatus = InterestStatus.Pending;
         if (string.Equals(action, "express", StringComparison.Ordinal))
         {
@@ -1471,7 +1469,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
                 ? ValueTask.FromResult(actorInfo)
                 : LookupActorAsync(call.Arg<CancellationToken>()));
 
-        async ValueTask<Humans.Users.Contracts.UserInfo?> LookupActorAsync(CancellationToken token)
+        async ValueTask<UserInfo?> LookupActorAsync(CancellationToken token)
         {
             if (cancelDuringLookup) await cancellation.CancelAsync();
             token.ThrowIfCancellationRequested();

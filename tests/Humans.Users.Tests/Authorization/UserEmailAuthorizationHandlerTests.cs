@@ -13,39 +13,13 @@ namespace Humans.Users.Tests.Authorization;
 
 public sealed class UserEmailAuthorizationHandlerTests
 {
-    private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly FakeCurrentUserContext _caller = new();
     private readonly UserEmailAuthorizationHandler _handler;
 
     public UserEmailAuthorizationHandlerTests()
     {
-        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new UserEmailAuthorizationHandler(new UsersCaller(_caller, _users, _roles));
-    }
-
-    [HumansTheory]
-    [InlineData(true, true, true)]
-    [InlineData(true, true, false)]
-    [InlineData(true, false, true)]
-    [InlineData(true, false, false)]
-    [InlineData(false, false, true)]
-    [InlineData(false, false, false)]
-    public async Task SelfAccess_ResolvedActor_NeedsExactTarget(
-        bool accountExists, bool targetIsSurvivor, bool edit)
-    {
-        var cookieId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        var targetId = targetIsSurvivor ? survivorId : cookieId;
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(accountExists
-            ? UserInfo.Create(new User { Id = survivorId }, [], [], null)
-            : null);
-
-        var allowed = await EvaluateAsync(CreateUser(cookieId), targetId,
-            edit ? UserEmailOperations.Edit : UserEmailOperations.View);
-
-        allowed.Should().Be(accountExists && targetIsSurvivor);
+        _handler = new UserEmailAuthorizationHandler(new UsersCaller(_caller, _roles));
     }
 
     public static TheoryData<string?, bool> UserEmailAuthorizationCases => new()

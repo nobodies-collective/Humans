@@ -83,7 +83,6 @@
   <data name="Preapprovals_Notice_Issued" xml:space="preserve"><value>Hai una preapprovazione</value></data>
   <data name="Preapprovals_Notice_Released" xml:space="preserve"><value>La tua preapprovazione è di nuovo aperta</value></data>
   <data name="Preapprovals_Notice_DeadlineChanged" xml:space="preserve"><value>La scadenza della tua preapprovazione è cambiata</value></data>
-  <data name="Preapprovals_Notice_Reminder" xml:space="preserve"><value>Presenta presto la tua nota spese</value></data>
   <data name="Preapprovals_Notice_Declined" xml:space="preserve"><value>La tua richiesta è stata rifiutata</value></data>
   <data name="Preapprovals_Notice_Revoked" xml:space="preserve"><value>La tua preapprovazione è stata revocata</value></data>
   <data name="Preapprovals_Notice_AmountChanged" xml:space="preserve"><value>L'importo della tua preapprovazione è cambiato</value></data>
@@ -111,7 +110,7 @@
   <data name="Preapprovals_Email_DeadlineChanged_Body" xml:space="preserve"><value>&lt;p&gt;{0}&lt;/p&gt;&lt;p&gt;La scadenza della tua preapprovazione nel programma &lt;strong&gt;{1}&lt;/strong&gt; è stata spostata.&lt;/p&gt;{2}&lt;p&gt;&lt;strong&gt;Fino a:&lt;/strong&gt; {3}&lt;br&gt;&lt;strong&gt;Nuova scadenza:&lt;/strong&gt; {4}&lt;/p&gt;&lt;p&gt;&lt;a href="{5}"&gt;Vedi le tue preapprovazioni&lt;/a&gt;.&lt;/p&gt;</value></data>
   <data name="Preapprovals_Error_AmountPrecision" xml:space="preserve"><value>Gli importi possono avere al massimo due cifre decimali.</value></data>
   <data name="Preapprovals_Error_AmountTooLarge" xml:space="preserve"><value>L’importo è troppo elevato.</value></data>
-  <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Questo account membro non è più disponibile.</value></data>
+  <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>L'account di questo human non è più disponibile.</value></data>
   <data name="Preapprovals_Work_Applications" xml:space="preserve"><value>Esamina le richieste</value></data>
   <data name="Preapprovals_Work_Manager" xml:space="preserve"><value>Responsabile del programma: {0}</value></data>
 </root>

@@ -66,7 +66,7 @@ public sealed class TableViewTests
         Assert.Contains($"data-sort-dir=\"{direction}\"", rendered, StringComparison.Ordinal);
         Assert.Contains($"aria-sort=\"{aria}\"", rendered, StringComparison.Ordinal);
         Assert.Contains(HtmlEncoder.Default.Encode(arrow), rendered, StringComparison.Ordinal);
-        Assert.Equal(1, rendered.Split("aria-sort=", StringSplitOptions.None).Length - 1);
+        Assert.Equal(1, rendered.Split("aria-sort=").Length - 1);
         Assert.True(rendered.IndexOf("Beta", StringComparison.Ordinal) < rendered.IndexOf("Alpha", StringComparison.Ordinal));
     }
 

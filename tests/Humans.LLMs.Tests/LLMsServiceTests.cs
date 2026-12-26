@@ -1,4 +1,3 @@
-using Humans.Users.Contracts;
 using Humans.Base.Authorization;
 using Humans.Auth.Contracts;
 using System.Runtime.CompilerServices;
@@ -46,7 +45,7 @@ public sealed class LLMsServiceTests
     private LLMsService CreateService(Action<LLMRequest>? onRequest, params LLMStreamEvent[] events) => new(
         new ScriptedClient(events, onRequest), _repo, Options.Create(new AnthropicOptions { ApiKey = "key" }),
         new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, _audit,
-        _caller, Substitute.For<IUserService>(), _roles, NullLogger<LLMsService>.Instance);
+        _caller, _roles, NullLogger<LLMsService>.Instance);
 
     private void StoreDefault(string? model, string? effort)
     {
@@ -92,7 +91,7 @@ public sealed class LLMsServiceTests
         client.CountTokensAsync(OpusNow, "System", Arg.Any<CancellationToken>()).Returns(42);
         var service = new LLMsService(client, _repo, Options.Create(new AnthropicOptions()),
             new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, Substitute.For<IAuditLogService>(),
-            _caller, Substitute.For<IUserService>(), _roles, NullLogger<LLMsService>.Instance);
+            _caller, _roles, NullLogger<LLMsService>.Instance);
 
         (await service.CountTokensAsync(null, "System")).Should().Be(42);
     }
@@ -330,7 +329,7 @@ public sealed class LLMsServiceTests
 
         await FluentActions.Awaiting(() => CreateService().SetDefaultAsync("opus", "xhigh"))
             .Should().ThrowAsync<AccessDeniedException>();
-        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
     }
 
     private sealed class ScriptedClient(IReadOnlyList<LLMStreamEvent> events, Action<LLMRequest>? onRequest = null) : IAnthropicClient

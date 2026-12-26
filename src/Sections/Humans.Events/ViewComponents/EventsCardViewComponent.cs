@@ -1,6 +1,5 @@
 using Humans.Events.Services;
 using Humans.Base.Extensions;
-using Humans.Users.Contracts;
 using Humans.Events.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -17,7 +16,6 @@ namespace Humans.Events.ViewComponents;
 internal sealed class EventsCardViewComponent(
     IEventManagement events,
     IConfiguration configuration,
-    IUserService users,
     ILogger<EventsCardViewComponent> logger) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid? campId = null, Guid? userId = null)
@@ -37,10 +35,6 @@ internal sealed class EventsCardViewComponent(
             if (UserClaimsPrincipal.GetUserId() is not { } viewerId)
                 return Content(string.Empty);
 
-            var viewer = await users.GetUserInfoAsync(viewerId);
-            if (viewer is null)
-                return Content(string.Empty);
-
             var approved = await events.GetApprovedEventsAsync(campId, null, null, null, []);
             if (userId is not null)
                 approved = [.. approved.Where(e => e.SubmitterUserId == userId && e.CampId is null)];
@@ -52,7 +46,7 @@ internal sealed class EventsCardViewComponent(
                 ? DateTimeZoneProviders.Tzdb[timeZoneId]
                 : null;
 
-            var favouriteIds = await events.GetFavouriteEventIdsAsync(viewer.Id);
+            var favouriteIds = await events.GetFavouriteEventIdsAsync(viewerId);
 
             var rows = approved
                 .OrderBy(e => e.StartAt)

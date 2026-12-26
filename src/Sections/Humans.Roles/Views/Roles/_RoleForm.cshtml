@@ -48,12 +48,12 @@
         <div class="col-12">
             <span class="form-label d-block">@Localizer["Roles_Form_Priorities"]</span>
             <div class="d-flex flex-wrap gap-2">
-                @for (var i = 0; i < priorities.Count; i++)
+                @foreach (var (i, slotPriority) in priorities.Index())
                 {
                     <select class="form-select form-select-sm w-auto" name="Priorities" aria-label="@Localizer["Roles_Form_SlotN", i + 1]">
                         @foreach (var priority in Enum.GetValues<SlotPriority>())
                         {
-                            <option value="@priority" selected="@(priorities[i] == priority)">@(i + 1): @SharedLocalizer[$"Enum_SlotPriority_{priority}"]</option>
+                            <option value="@priority" selected="@(slotPriority == priority)">@(i + 1): @SharedLocalizer[$"Enum_SlotPriority_{priority}"]</option>
                         }
                     </select>
                 }

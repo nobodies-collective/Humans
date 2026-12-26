@@ -848,7 +848,7 @@ internal sealed class ExpensesController(
     private async Task PopulateEditModelAsync(ExpenseEditViewModel model, ExpenseReportDto report)
     {
         model.Report = report;
-        model.Accounts = await BuildAccountOptionsAsync();
+        model.Accounts = await BuildAccountOptionsAsync(report.SubmittedAt is null ? null : report.HoldedAccountNumber);
         // The submitter's grants, not the viewer's: an admin editing on their behalf swaps between the member's own.
         // The one the report holds stays listed in any state.
         model.Grants = await ListGrantOptionsAsync(report.SubmitterUserId, report.PreapprovalGrantId);
@@ -856,11 +856,13 @@ internal sealed class ExpensesController(
     }
 
     /// <summary>Budget-category accounts first. The service refuses a cross-year rebooking, so one list serves the new
-    /// form, the edit form and the approval override.</summary>
-    private async Task<IReadOnlyList<ExpenseAccountOption>> BuildAccountOptionsAsync()
+    /// form, the edit form and the approval override. <paramref name="keepAccount"/> stays listed once inactive: a
+    /// submitted report keeps its account after its year closes.</summary>
+    private async Task<IReadOnlyList<ExpenseAccountOption>> BuildAccountOptionsAsync(int? keepAccount = null)
     {
-        var accounts = await finance.ListExpenseAccountsAsync(activeOnly: true);
+        var accounts = await finance.ListExpenseAccountsAsync(activeOnly: keepAccount is null);
         return [.. accounts
+            .Where(a => a.IsActive || a.AccountNum == keepAccount)
             .OrderByDescending(a => a.IsBudgetCategory)
             .ThenBy(a => a.Label, StringComparer.OrdinalIgnoreCase)
             .ThenBy(a => a.AccountNum)];

@@ -109,10 +109,6 @@
   <data name="Enum_SurveyStatus_Open" xml:space="preserve"><value>Offen</value></data>
   <data name="Enum_SurveyStatus_Closed" xml:space="preserve"><value>Geschlossen</value></data>
   <data name="Enum_SurveyStatus_PendingApproval" xml:space="preserve"><value>Genehmigung ausstehend</value></data>
-  <data name="Surveys_Admin_Queue_Title" xml:space="preserve"><value>Umfragegenehmigungen</value></data>
-  <data name="Surveys_Admin_Queue_Empty" xml:space="preserve"><value>Nichts wartet auf Genehmigung.</value></data>
-  <data name="Surveys_Admin_Queue_Author" xml:space="preserve"><value>Autor</value></data>
-  <data name="Surveys_Admin_Queue_Submitted" xml:space="preserve"><value>Eingereicht</value></data>
   <data name="Surveys_Admin_Queue_ApproveAndSend" xml:space="preserve"><value>Genehmigen und senden</value></data>
   <data name="Surveys_Admin_Queue_Reject" xml:space="preserve"><value>Ablehnen</value></data>
   <data name="Surveys_Admin_Queue_RejectNoteLabel" xml:space="preserve"><value>Notiz an den Autor</value></data>
@@ -309,7 +305,7 @@
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>Für die Zielgruppe „Angemeldet seit“ ist ein Stichtag erforderlich.</value>
   </data>
-  <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Bitte ausfüllen: {0}</value></data>
+  <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Umfrage zum Ausfüllen: {0}</value></data>
   <data name="Surveys_Email_SurveyInvitation_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
 {3}
@@ -324,7 +320,7 @@
 &lt;p&gt;&lt;a href="{2}"&gt;Umfrage öffnen&lt;/a&gt;&lt;/p&gt;
 {3}
 &lt;p&gt;Vielen Dank,&lt;br/&gt;Das Nobodies Collective&lt;/p&gt;</value></data>
-  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Dieser Link ist persönlich – bitte leite ihn nicht weiter.</value></data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Dieser Link ist persönlich. Leite ihn nicht weiter.</value></data>
   <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Um die Umfrage mit anderen zu teilen, schick ihnen stattdessen diesen Link: &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Alle, an die diese Umfrage gesendet wird (beim Versand festgelegt)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Umfrage erstellt.</value></data>
@@ -343,7 +339,7 @@
   <data name="Surveys_PreviewPageNotice" xml:space="preserve"><value>Antworten und Aktivitäten werden nicht gespeichert. Bedingte Fragen werden zur Prüfung angezeigt.</value></data>
   <data name="Surveys_PreviewThankYouNotice" xml:space="preserve"><value>Es wurde keine Antwort eingereicht.</value></data>
   <data name="Surveys_EmailPreviewTitle" xml:space="preserve"><value>E-Mail-Vorschau der Umfrage</value></data>
-  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Dies ist die Einladung, die an die aktuell angemeldete Person gesendet würde.</value></data>
+  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Dies ist die Einladung, wie du sie erhalten würdest.</value></data>
   <data name="Surveys_EmailPreviewTo" xml:space="preserve"><value>An:</value></data>
   <data name="Surveys_EmailPreviewSubject" xml:space="preserve"><value>Betreff:</value></data>
   <data name="Surveys_EmailPreviewFrameTitle" xml:space="preserve"><value>Vorschau der Einladungs-E-Mail zur Umfrage</value></data>

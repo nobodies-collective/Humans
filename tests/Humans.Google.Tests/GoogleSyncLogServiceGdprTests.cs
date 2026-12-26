@@ -4,9 +4,11 @@ using AwesomeAssertions.Execution;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Humans.Base.Enums;
+using Humans.Google.Contracts;
 using Humans.Google.Domain;
 using Humans.Google.Data;
 using Humans.Google.Services;
+using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
@@ -23,7 +25,9 @@ namespace Humans.Google.Tests;
 public sealed class GoogleSyncLogServiceGdprTests
 {
     private readonly IGoogleSyncLogRepository _repo = Substitute.For<IGoogleSyncLogRepository>();
+    private readonly IGoogleSyncOutboxRepository _outbox = Substitute.For<IGoogleSyncOutboxRepository>();
     private readonly ITeamResourceManagement _teamResources = Substitute.For<ITeamResourceManagement>();
+    private readonly ITeamService _teams = Substitute.For<ITeamService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly IServiceProvider _serviceProvider = Substitute.For<IServiceProvider>();
     private readonly GoogleSyncLogService _service;
@@ -32,7 +36,9 @@ public sealed class GoogleSyncLogServiceGdprTests
     {
         _service = new GoogleSyncLogService(
             _repo,
+            _outbox,
             _teamResources,
+            _teams,
             _userService,
             _serviceProvider,
             new FakeClock(Instant.FromUtc(2026, 4, 21, 12, 0)),
@@ -88,6 +94,8 @@ public sealed class GoogleSyncLogServiceGdprTests
         await _repo.Received(1).DeleteByUserIdsAsync(
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(archived)),
             Arg.Any<CancellationToken>());
+        _outbox.ReceivedCalls().Should().ContainSingle();
+        await _outbox.Received(1).DeleteForUserAsync(archived, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -179,7 +187,7 @@ public sealed class GoogleSyncLogServiceGdprTests
             .Returns(new Dictionary<Guid, string> { [resourceId] = "Shared folder" });
 
         var slices = await _service.ContributeForUserAsync(survivor, CancellationToken.None);
-        using var json = JsonDocument.Parse(JsonSerializer.Serialize(slices.Single().Data,
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(slices.Single(s => string.Equals(s.SectionName, GoogleSyncLogService.GoogleSyncLog, StringComparison.Ordinal)).Data,
             new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } }));
         json.RootElement.GetArrayLength().Should().Be(1);
         var row = json.RootElement[0];
@@ -200,5 +208,35 @@ public sealed class GoogleSyncLogServiceGdprTests
             Arg.Is<IReadOnlyCollection<Guid>>(ids =>
                 ids.Count == 2 && ids.Contains(survivor) && ids.Contains(archived)),
             Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task ContributeForUserAsync_QueuedSync_IsExportedForMergedIds()
+    {
+        var survivor = Guid.NewGuid();
+        var archived = Guid.NewGuid();
+        StubResolvesTo(survivor, survivor, archived);
+        var team = new TeamInfo(Guid.NewGuid(), "Kitchen", null, "kitchen", true, false, SystemTeamType.None,
+            false, false, false, false, Instant.FromUtc(2026, 1, 1, 0, 0), []);
+        _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
+        _outbox.GetByUserIdsAsync(
+                Arg.Is<IReadOnlyCollection<Guid>>(ids =>
+                    ids.Count == 2 && ids.Contains(survivor) && ids.Contains(archived)),
+                Arg.Any<CancellationToken>())
+            .Returns([new GoogleSyncOutboxEvent
+            {
+                Id = Guid.NewGuid(), UserId = archived, TeamId = team.Id, DeduplicationKey = "key",
+                EventType = GoogleSyncOutboxEventTypes.AddUserToTeamResources,
+                OccurredAt = Instant.FromUtc(2026, 4, 21, 12, 0),
+                RetryCount = 3, LastError = "Permission denied",
+            }]);
+
+        var slices = await _service.ContributeForUserAsync(survivor, CancellationToken.None);
+
+        var queue = slices.Single(s => string.Equals(
+            s.SectionName, GoogleSyncLogService.GoogleSyncQueue, StringComparison.Ordinal));
+        JsonSerializer.Serialize(queue.Data).Should().Be(
+            """[{"Action":"AddUserToTeamResources","OccurredAt":"2026-04-21T12:00:00Z","TeamName":"Kitchen","ProcessedAt":null,"RetryCount":3,"FailedPermanently":false,"ErrorMessage":"Permission denied"}]""");
     }
 }

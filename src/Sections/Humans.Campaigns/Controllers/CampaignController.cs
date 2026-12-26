@@ -310,8 +310,10 @@ internal sealed class CampaignController(
         var campaignId = await campaignService.GetCampaignIdForGrantAsync(grantId);
         if (!campaignId.HasValue) return NotFound();
 
-        await campaignService.ResendToGrantAsync(grantId);
-        SetSuccess("Resend queued.");
+        if (await campaignService.ResendToGrantAsync(grantId))
+            SetSuccess("Resend queued.");
+        else
+            SetError("Codes can only be resent while the campaign is Active.");
         return RedirectToAction(nameof(Detail), new { id = campaignId.Value });
     }
 }

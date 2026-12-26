@@ -106,7 +106,7 @@ public sealed class TasksAccessTests
     [InlineData(Who.Manager, true, true)]
     [InlineData(Who.ManagerOfOtherTeam, true, false)]
     [InlineData(Who.SeesAll, true, true)]
-    public void CanSeeTeam_AHiddenTeamIsFoundOnlyByItsPeople(Who who, bool teamHidden, bool expected) =>
+    public void CanSeeTeam_HiddenTeam_OnlyForItsPeople(Who who, bool teamHidden, bool expected) =>
         Access(who).CanSeeTeam(Production, teamHidden, [Task(who)]).Should().Be(expected);
 
     [HumansTheory]

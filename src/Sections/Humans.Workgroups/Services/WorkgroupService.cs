@@ -261,7 +261,7 @@ internal sealed class WorkgroupService(
     private async Task<Guid> RequireMemberAsync(Workgroup workgroup, CancellationToken ct)
     {
         var userId = caller.RequireUserId();
-        if (!ToInfo(workgroup).IsMember(await SurvivorIdAsync(userId, ct)) && !await IsBoardOrAdminAsync(userId, ct))
+        if (!ToInfo(workgroup).IsMember(userId) && !await IsBoardOrAdminAsync(userId, ct))
             throw new AccessDeniedException("Only the group's members do this.");
         return userId;
     }
@@ -273,17 +273,13 @@ internal sealed class WorkgroupService(
         if (result.Refusal is { } refusal) return new(Refusal: refusal);
         var workgroup = result.Value!;
         var userId = caller.RequireUserId();
-        if (!ToInfo(workgroup).IsCoordinator(await SurvivorIdAsync(userId, ct)) && !await IsBoardOrAdminAsync(userId, ct))
+        if (!ToInfo(workgroup).IsCoordinator(userId) && !await IsBoardOrAdminAsync(userId, ct))
             throw new AccessDeniedException("Only the group's coordinators decide membership.");
         return new((workgroup, userId));
     }
 
     private async Task<bool> IsBoardOrAdminAsync(Guid userId, CancellationToken ct) =>
         await roles.IsUserAdminAsync(userId, ct) || await roles.IsUserBoardMemberAsync(userId, ct);
-
-    // A merged-away account acts as its survivor, whose id the membership rows carry.
-    private async Task<Guid> SurvivorIdAsync(Guid userId, CancellationToken ct) =>
-        (await users.GetUserInfoAsync(userId, ct))?.Id ?? userId;
 
     private async Task<WorkgroupMutationResult<Workgroup>> RequireActiveAsync(Guid workgroupId, CancellationToken ct)
     {
@@ -1046,7 +1042,7 @@ internal sealed class WorkgroupService(
 
     public async Task<WorkgroupMutationResult> SetRootDriveFolderIdAsync(string folderId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireBoardAsync(ct);
+        await RequireBoardAsync(ct);
         if (string.IsNullOrWhiteSpace(folderId))
             return new(Refusal: new(WorkgroupErrorKeys.RootFolderNotConfigured));
 
@@ -1058,7 +1054,7 @@ internal sealed class WorkgroupService(
         await repository.SetRootDriveFolderIdAsync(id, ct);
         await auditLog.LogAsync(WorkgroupsAuditActions.WorkgroupsRootFolderUpdated,
             WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty,
-            $"Root Drive folder set to {id}", actorUserId);
+            $"Root Drive folder set to {id}");
         return new();
     }
 

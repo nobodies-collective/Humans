@@ -109,7 +109,7 @@
     <value>We raden je sterk aan een website voor je barrio toe te voegen, zodat bezoekers meer over jullie te weten kunnen komen.</value>
   </data>
   <data name="Camps_Card_NeedsPhoto" xml:space="preserve">
-    <value>Deze barrio heeft een foto nodig!</value>
+    <value>Deze barrio heeft een foto nodig</value>
   </data>
   <data name="Camps_AboutHeading" xml:space="preserve"><value>Over je {0}</value></data>
   <data name="Camps_AcceptingMembersLabel" xml:space="preserve"><value>Nieuwe humans welkom?</value></data>
@@ -168,7 +168,6 @@
   <data name="Camps_KidsWelcomeLabel" xml:space="preserve"><value>Kinderen welkom?</value></data>
   <data name="Camps_LanguagesLabel" xml:space="preserve"><value>Gesproken talen</value></data>
   <data name="Camps_LanguagesPlaceholder" xml:space="preserve"><value>bijv. Engels, Spaans, Duits</value></data>
-  <data name="Camps_MarkdownSupported" xml:space="preserve"><value>Markdown-opmaak wordt ondersteund</value></data>
   <data name="Camps_MemberCountLabel" xml:space="preserve"><value>Verwacht aantal Humans</value></data>
   <data name="Camps_NoPreference" xml:space="preserve"><value>Geen voorkeur</value></data>
   <data name="Camps_NotSure" xml:space="preserve"><value>Weet ik nog niet</value></data>
@@ -380,7 +379,6 @@
   <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>Er is momenteel geen actief evenement.</value></data>
   <data name="Camps_Plans_Change" xml:space="preserve"><value>Mijn antwoord wijzigen</value></data>
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Je hebt ervoor gekozen niet te antwoorden.</value></data>
-  <data name="Camps_Plans_People" xml:space="preserve"><value>Kampeerders</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Kampen</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Log in om andere vrije kampeerders te ontmoeten</value></data>
   <data name="Camps_Gallery_PlansDescription" xml:space="preserve">

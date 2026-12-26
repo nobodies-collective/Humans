@@ -1,80 +1,38 @@
-@using System.Globalization
 @model AdminProgramViewModel
 @{
     var p = Model.Program;
     ViewData["Title"] = p.Name;
     var fixedKind = p.Kind == ProgramKind.FixedPerPerson;
     var canCommit = p.Status == ProgramStatus.Open && !p.DeadlinePassed(Model.Today);
+    var canIssue = canCommit && Model.CanManage;
 
-    Func<GrantInfo, IHtmlContent> applicantCell =
-        @<text><vc:human user-id="@item.BeneficiaryUserId" layout="AvatarName" size="28" /></text>;
-    Func<GrantInfo, IHtmlContent> applicationActionsCell = @<text>
-        @if (canCommit && Model.CanManage)
-        {
-            <form method="post" asp-action="Approve" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-inline-flex gap-1 align-items-center">
-                @if (!fixedKind)
-                {
-                    <input type="hidden" name="__Invariant" value="amount" />
-                    <input type="number" name="amount" step="0.01" min="0.01" class="form-control form-control-sm w-auto" value="@item.RequestedAmount?.ToString(CultureInfo.InvariantCulture)" />
-                }
-                <button type="submit" class="btn btn-sm btn-success">Approve</button>
-            </form>
-        }
-        @if (Model.CanManage)
-        {
-            <form method="post" asp-action="Decline" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-inline-flex gap-1 align-items-center ms-1">
-                <input type="text" name="note" class="form-control form-control-sm w-auto" size="20" placeholder="Reason (optional)" maxlength="2000" />
-                <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
-            </form>
-        }
-    </text>;
-    var applicationsTable = TableModel.For(Model.Applications.ToList())
-        .Template("Who", applicantCell)
-        .Column("Requested", g => g.MaxAmount, o => o.Currency())
-        .Column("Note", g => g.ApplicationNote, o => o.Css("small").NoSort())
-        .Column("Applied", g => g.CreatedAt, o => o.DateTime().Css("small text-muted"))
-        .Template("", applicationActionsCell, o => o.NoSort().Css("text-end"))
-        .Empty("No applications waiting. Members apply from the program page.")
-        .Css("align-middle")
-        .Build();
-
-    Func<GrantInfo, IHtmlContent> beneficiaryCell =
-        @<text><vc:human user-id="@item.BeneficiaryUserId" layout="AvatarName" size="28" /></text>;
+    @* Shrunk to the name, so a click beside it opens the grant like the rest of the row. *@
+    Func<GrantInfo, IHtmlContent> whoCell =
+        @<div class="d-inline-flex"><vc:human user-id="@item.BeneficiaryUserId" layout="AvatarName" size="28" /></div>;
+    Func<GrantInfo, IHtmlContent> forCell =
+        @<a href="#grant-@item.Id" class="d-inline-block align-middle text-truncate mw-540">@(item.Label ?? item.ApplicationNote ?? p.Name)<span class="visually-hidden">: <vc:human user-id="@item.BeneficiaryUserId" link="InsideControl" /></span></a>;
     Func<GrantInfo, IHtmlContent> statusCell = @<text>
         <status-badge value="@item.Status" />
         @if (item.DeadlinePassed(Model.Today))
         {
             <span class="badge bg-light text-dark border">deadline passed</span>
         }
-        @if (item.ExpenseReportId is { } reportId)
-        {
-            <a href="/Expenses/@reportId" class="small ms-1">report</a>
-        }
     </text>;
-    Func<GrantInfo, IHtmlContent> grantActionsCell = @<text>
-        @if (Model.CanManage && (item.Status is GrantStatus.Open or GrantStatus.Claimed))
-        {
-            <form method="post" asp-action="Amount" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-inline-flex gap-1 align-items-center">
-                <input type="hidden" name="__Invariant" value="amount" />
-                <input type="number" name="amount" step="0.01" min="0.01" class="form-control form-control-sm w-auto" value="@item.MaxAmount.ToString(CultureInfo.InvariantCulture)" required />
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Set amount</button>
-            </form>
-            <form method="post" asp-action="Revoke" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-inline-flex gap-1 align-items-center ms-1"
-                  data-confirm="Revoke this pre-approval? The amount stays on record as not claimed.">
-                <input type="text" name="reason" class="form-control form-control-sm w-auto" size="18" placeholder="Reason (optional)" maxlength="2000" />
-                <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
-            </form>
-        }
-    </text>;
+    var applicationsTable = TableModel.For(Model.Applications.ToList())
+        .Template("Who", whoCell)
+        .Template("For", forCell)
+        .Column("Requested (€)", g => g.MaxAmount, o => o.Currency().End().HeaderCss("text-nowrap"))
+        .Column("Applied", g => g.CreatedAt, o => o.Date())
+        .RowHref(g => $"#grant-{g.Id}")
+        .Empty("No applications waiting. Members apply from the program page.")
+        .Css("align-middle")
+        .Build();
     var grantsTable = TableModel.For(Model.Decided.ToList())
-        .Template("Who", beneficiaryCell)
-        .Column("Label", g => g.Label)
-        .Column("Amount", g => g.MaxAmount, o => o.Currency().End())
+        .Template("Who", whoCell)
+        .Template("For", forCell)
+        .Column("Amount (€)", g => g.MaxAmount, o => o.Currency().End())
         .Template("Status", statusCell)
-        .Column("Claim by", g => g.ClaimBy, o => o.Date())
-        .Column("Decided", g => g.DecidedAt, o => o.DateTime().Css("small text-muted"))
-        .Human("By", g => g.DecidedByUserId ?? Guid.Empty, configure: o => o.Css("small text-muted"))
-        .Template("", grantActionsCell, o => o.NoSort().Css("text-end text-nowrap"))
+        .RowHref(g => $"#grant-{g.Id}")
         .Empty("No grants yet. They appear once one is issued or an application is approved.")
         .RowData("status", g => g.Status.ToString())
         .Id("pre-grants")
@@ -84,19 +42,22 @@
 
 <page-header title="@p.Name">
     <page-header-badge><status-badge value="@p.Status" class="fs-6" /></page-header-badge>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1"></i>Pre-approval programs</a>
     @if (Model.CanAdminister)
     {
         <a asp-action="Edit" asp-route-programId="@p.Id" class="btn btn-outline-secondary"><i class="fa-solid fa-pen me-1"></i>Edit program</a>
     }
+    @if (canIssue)
+    {
+        <a href="#issue" class="btn btn-primary">Issue a pre-approval</a>
+    }
 </page-header>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">Committed</div><div class="h4 mb-0">@p.Granted.ToEuro()</div></div></div></div>
-    <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">Ceiling</div><div class="h4 mb-0">@(p.TotalCeiling?.ToEuro() ?? "none")</div></div></div></div>
-    <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">Remaining</div><div class="h4 mb-0">@(p.Remaining?.ToEuro() ?? "—")</div></div></div></div>
-    <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">Claim by</div><div class="h4 mb-0 @(p.DeadlinePassed(Model.Today) ? "text-muted" : "")">@p.ClaimBy.ToDate()</div>
-        @if (p.DeadlinePassed(Model.Today)) { <div class="small text-muted">deadline passed</div> }
-    </div></div></div>
+<div class="stats">
+    <partial name="_StatTile" model="@(new StatTileViewModel("Committed", p.Granted.ToEuro()))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Ceiling", p.TotalCeiling?.ToEuro() ?? "none"))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Remaining", p.Remaining?.ToEuro() ?? "—"))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Claim by", p.ClaimBy.ToDate(), Subline: p.DeadlinePassed(Model.Today) ? "deadline passed" : null))" />
 </div>
 
 <dl class="row small">
@@ -136,55 +97,7 @@
     <p>@p.Description</p>
 }
 
-@if (canCommit && Model.CanManage)
-{
-    <div class="row g-3 mb-4">
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h2 class="h5 card-title">Issue a pre-approval</h2>
-                    <form method="post" asp-action="Issue" asp-route-programId="@p.Id">
-                        <div class="mb-2">
-                            <vc:human-search field-name="userId" scope="Name" placeholder="Search for a person" instance-key="issue" />
-                        </div>
-                        @if (!fixedKind)
-                        {
-                            <div class="mb-2 input-group mw-240">
-                                <input type="hidden" name="__Invariant" value="amount" />
-                                <input type="number" name="amount" step="0.01" min="0.01" class="form-control" placeholder="Amount" required />
-                                <span class="input-group-text">€</span>
-                            </div>
-                        }
-                        <div class="mb-2">
-                            <input type="text" name="label" class="form-control" maxlength="200" placeholder="Label (optional, e.g. the project)" />
-                        </div>
-                        <button type="submit" class="btn btn-primary">Issue @(fixedKind ? p.PerPersonAmount!.Value.ToEuro() : "")</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-        @if (fixedKind)
-        {
-            <div class="col-lg-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h2 class="h5 card-title">Issue to many</h2>
-                        <p class="small text-muted">Add people one at a time, then issue @p.PerPersonAmount!.Value.ToEuro() to each. All or nothing.</p>
-                        <div class="d-flex gap-2 mb-2">
-                            <vc:human-search field-name="pendingUserId" scope="Name" placeholder="Search for a person" instance-key="many" />
-                            <button type="button" class="btn btn-outline-primary" id="pre-add-many">@SharedLocalizer["Common_Add"]</button>
-                        </div>
-                        <form method="post" asp-action="IssueMany" asp-route-programId="@p.Id" id="pre-many-form">
-                            <ul class="list-group mb-2" id="pre-many-list"></ul>
-                            <button type="submit" class="btn btn-primary" id="pre-many-submit" disabled>Issue to <span id="pre-many-count">0</span> people</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
-}
-else if (!canCommit)
+@if (!canCommit)
 {
     <div class="alert alert-secondary" role="status">Closed or past its claim deadline: nothing more can be issued or approved. Existing grants stay as they are.</div>
 }
@@ -207,13 +120,65 @@ else
         <label for="pre-status-filter" class="small text-muted me-2">Status</label>
         <select class="form-select form-select-sm d-inline-block w-auto" id="pre-status-filter">
             <option value="">All</option>
-            @foreach (var s in Enum.GetValues<GrantStatus>().Where(s => s != GrantStatus.Applied))
+            @foreach (var s in Model.Decided.Select(g => g.Status).Distinct().Order())
             {
                 <option value="@s">@s</option>
             }
         </select>
     </div>
     <partial name="_Table" model="grantsTable" />
+}
+
+@if (canIssue)
+{
+    <record-dialog id="issue" title="Issue a pre-approval">
+        @if (fixedKind)
+        {
+            <record-dialog-subtitle><span class="text-muted">@p.PerPersonAmount!.Value.ToEuro() each</span></record-dialog-subtitle>
+        }
+        <form method="post" asp-action="@(fixedKind ? "IssueMany" : "Issue")" asp-route-programId="@p.Id">
+            @if (fixedKind)
+            {
+                <label for="human-search-many" class="form-label">People</label>
+                <div class="d-flex gap-2 mb-2">
+                    <vc:human-search field-name="pendingUserId" scope="Name" placeholder="Search by name" instance-key="many" />
+                    <button type="button" class="btn btn-outline-primary" id="pre-add-many">@SharedLocalizer["Common_Add"]</button>
+                </div>
+                <ul class="list-group mb-3" id="pre-many-list"></ul>
+            }
+            else
+            {
+                <div class="mb-3">
+                    <label for="human-search-issue" class="form-label">Person</label>
+                    <vc:human-search field-name="userId" scope="Name" placeholder="Search by name" instance-key="issue" />
+                </div>
+                <div class="mb-3">
+                    <label for="issue-amount" class="form-label">Amount</label>
+                    <input type="hidden" name="__Invariant" value="amount" />
+                    <div class="input-group mw-240">
+                        <input type="number" id="issue-amount" name="amount" step="0.01" min="0.01" class="form-control" required />
+                        <span class="input-group-text">€</span>
+                    </div>
+                </div>
+            }
+            <label for="issue-label" class="form-label">Label (optional)</label>
+            <input type="text" id="issue-label" name="label" class="form-control" maxlength="200" placeholder="e.g. the project" />
+            <record-dialog-footer>
+                @if (fixedKind)
+                {
+                    <button type="submit" class="btn btn-primary" id="pre-many-submit" disabled><span>Issue <span id="pre-many-count">0</span> × @p.PerPersonAmount!.Value.ToEuro()</span></button>
+                }
+                else
+                {
+                    <button type="submit" class="btn btn-primary">Issue</button>
+                }
+            </record-dialog-footer>
+        </form>
+    </record-dialog>
+}
+@foreach (var grant in p.Grants)
+{
+    <partial name="_Grant" model="(Model, grant)" />
 }
 
 @section Scripts {
@@ -228,12 +193,13 @@ else
             });
         });
     }
-
-    Humans.initHumanSelectionList({
-        addId: 'pre-add-many', listId: 'pre-many-list',
-        instanceKey: 'many', fieldName: 'userIds',
-        submitId: 'pre-many-submit', countId: 'pre-many-count'
-    });
 })();
+</script>
+<script>
+Humans.initHumanSelectionList({
+    addId: 'pre-add-many', listId: 'pre-many-list',
+    instanceKey: 'many', fieldName: 'userIds',
+    submitId: 'pre-many-submit', countId: 'pre-many-count'
+});
 </script>
 }

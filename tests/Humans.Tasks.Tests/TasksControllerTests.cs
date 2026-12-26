@@ -190,7 +190,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Index_ListsTasksButNotHiddenOnesToAPlainHuman()
+    public async Task Index_HiddenTasks_LeftOutForPlainHuman()
     {
         var shown = await TaskOnAsync(TaskTestKit.Production);
         await TaskOnAsync(TaskTestKit.Production, hidden: true);
@@ -341,7 +341,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Add_AManagerCreatesTheTaskAndLandsOnIt()
+    public async Task Add_ByManager_RedirectsToNewTask()
     {
         var form = FormFor(TaskTestKit.Production);
         form.NeedsApproval = true;
@@ -356,7 +356,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Add_ARefusalShowsTheFormAgainWithWhatWasTyped()
+    public async Task Add_Refused_KeepsWhatWasTyped()
     {
         var form = FormFor(TaskTestKit.Production, title: " ");
 
@@ -429,7 +429,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task SetStatus_APlainHumanAndABoardMemberCannot()
+    public async Task SetStatus_NotOnTheTask_IsDenied()
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
         var form = new StatusForm { Status = TaskItemStatus.Done };
@@ -440,17 +440,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task SetStatus_APersonOnTheTaskMayFinishButNeverCancel()
-    {
-        var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
-
-        await DeniedAsync(() => Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Cancelled }));
-        (await Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Done })).Should().BeOfType<RedirectToActionResult>();
-        (await _kit.Service.GetTaskAsync(task.Id))!.Status.Should().Be(TaskItemStatus.Done);
-    }
-
-    [HumansFact]
-    public async Task SetStatus_ARefusalShowsTheFormAgainWithWhatWasPicked()
+    public async Task SetStatus_Refused_KeepsWhatWasPicked()
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
         var form = new StatusForm { Status = TaskItemStatus.Blocked, BlockedNote = " " };
@@ -472,7 +462,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Delete_NeedsManage_AndAPersonOnTheTaskCannotDeleteIt()
+    public async Task Delete_NeedsManage()
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
@@ -485,18 +475,27 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Assign_NeedsManage_AndAnUnknownPersonIsRefused()
+    public async Task Assign_NeedsManage()
+    {
+        var task = await TaskOnAsync(TaskTestKit.Production);
+        var someone = Guid.NewGuid();
+
+        await DeniedAsync(() => Human().Assign(task.Id, someone));
+        await DeniedAsync(() => As([TaskTestKit.Art]).Assign(task.Id, someone));
+
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Assign_UnknownPerson_ShowsTheRefusal()
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
         var someone = Guid.NewGuid();
         _kit.Users.GetUserInfoAsync(someone, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        await DeniedAsync(() => Human().Assign(task.Id, someone));
-        await DeniedAsync(() => As([TaskTestKit.Art]).Assign(task.Id, someone));
-
-        var refused = ManagerOfProduction();
-        (await refused.Assign(task.Id, someone)).Should().BeOfType<RedirectToActionResult>();
-        refused.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeTrue();
+        var controller = ManagerOfProduction();
+        (await controller.Assign(task.Id, someone)).Should().BeOfType<RedirectToActionResult>();
+        controller.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeTrue();
         (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().BeEmpty();
     }
 

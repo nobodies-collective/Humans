@@ -23,7 +23,7 @@
 # citing its id in the PR. Shape, `status:` values and `root:` linking:
 # memory/process/debt-ledger-additions.md.
 version: 1
-next_id: 128
+next_id: 129
 recent_sections: [Campaigns, Feedback, Governance]
 themes:
   - id: grandfathered-hum0028-invalidators
@@ -101,53 +101,9 @@ themes:
       IAccountProvisioningService rows (unscanned since G5 lane 3b dropped its
       IApplicationService marker; its results now carry the user id, not User)
       and ISignInLinkService.VerifyLoginTokenAsync (returns `bool` now). The
-      marker cannot return (Base -> Users.Contracts cycle), so that interface
-      stays review-guarded.
+      marker is back since 2026-12-25, so the ratchet scans that interface again.
       Convert to DTO/Info returns (read-model pattern, design-rules.md, *Section caching pattern*).
       Remove each fixed locator line from the baseline file — never add lines.
-  - id: baseline-display-sort
-    title: Display sorting below the presentation layer
-    detect: "grep -cv '^#\\|^$' tests/Humans.Web.Tests/Architecture/Baselines/DisplaySortInControllers.baseline.txt"
-    review: light
-    last_swept: 2026-10-21
-    remaining: 0
-    baseline_entries: 0
-    not_actionable: 0
-    notes: >-
-      Drained 2026-10-21: the last 18 rows (TicketRepository order/attendee
-      grid sort helpers) were sort-before-SQL-Skip/Take on the paged admin
-      grids, so each is now marked `// arch:db-sort-ok`; the baseline is empty.
-      Their old single marker sat above the first `if` and covered nothing.
-      Both grids gained a `ThenBy(Id)` pagination tie-breaker; the attendee/
-      order CSV export sorts (falsely marked "export stable order") moved to
-      TicketController.
-      Re-measured 2026-10-10: Teams roster ordering
-      now belongs to the controller, preserving the existing priority/name/slot
-      order; its redundant repository sort and three baseline entries are gone.
-      `remaining` is what rotation sizes the work by; `baseline_entries` is
-      what the detect command prints.
-      Rule: repos don't sort for display. Per Peter (2026-06-13) the fix for a
-      flagged repo sort is, in order: (1) if no consumer renders an
-      order-sensitive user-facing list -> DELETE it (the sort is wasted work);
-      (2) if it IS user-facing (list/dropdown/grid) -> sort in the rendering
-      control (view / view-model assembly), NOT the repo. Genuine non-display
-      sorts (selectors, top-N/Take, FIFO batches, identity/chronological
-      streams, Skip/Take pagination, reorder-neighbor lookups) stay, marked
-      `// arch:db-sort-ok`. Remove fixed lines from the baseline.
-      Burned 71 -> 29 on 2026-06-13: ~16 false-positive exceptions marked;
-      ~15 unused/redundant repo sorts DELETED (UserEmails/ContactFields/
-      Languages, GDPR-export paths, camp-image Includes that the service+view
-      already re-sort, AccountMerge); view-moves done for campaign admin list +
-      user/admin grant tables (client-sortable TableModel default set in the
-      view) and team role-definition lists + account-merge review queue
-      (@foreach / controller VM assembly).
-      REVERTED after Codex review (PR #1002): GoogleResourceRepository
-      GetActiveByTeamId(s) and CampRepository.Roles.ListDefinitions deletions
-      were premature — those reads have order-dependent rendering consumers that
-      do NOT re-sort (CampRoleService.BuildPanelAsync renders defs in repo order
-      for the roles panel/members/lead-pills; TeamResourceService maps straight
-      to UI/API snapshots). Repo sorts restored + re-baselined; they join the
-      deferred multi-consumer view-moves above.
   - id: chaff-slop0001
     title: "Chaff SLOP0001: Doc comment restates the declaration"
     detect: "build:SLOP0001"
@@ -224,26 +180,34 @@ themes:
     title: ReSharper code-quality warnings (peterdrier/Humans#2582)
     detect: "jb inspectcode Humans.slnx --severity=WARNING -f=Sarif -o=insp.sarif; jq -r '.runs[].results[] | select(.level==\"warning\") | .ruleId' insp.sarif | grep -vc '^SLOP'"
     review: light
-    last_swept: 2026-12-11
-    remaining: 560
+    last_swept: 2026-12-25
+    remaining: 156
     notes: >-
       Not in the build, so agents never see them. Tooling, traps and per-PR
-      counts on the issue. AccessToDisposedClosure is off under tests/ only
-      (Peter, 2026-12-11); every other rule stays on.
+      counts on the issue. AccessToDisposedClosure, AccessToModifiedClosure and
+      ExplicitCallerInfoArgument are off under tests/ only (Peter, 2026-12-11
+      and 2026-12-20); every other rule stays on. Count from an empty
+      --caches-home: a reused one reports stale hits. 156 holds once
+      nobodies-collective/Humans PRs 1545, 1547, 1548 and 1551 are merged; 67
+      of them are deliberate, signed off by Peter on 2026-12-20.
   - id: inbox
     title: One-off inbox items
     detect: "cat docs/architecture/debt-ledger.yml src/Sections/*/Docs/debt.yml 2>/dev/null | grep -c '^  - added:'"
     review: per-item
-    last_swept: 2026-12-12
+    last_swept: 2026-12-25
     remaining: 1
     notes: >-
       Each inbox entry carries its own review tier and a stable `id`; an item is
       closed by deleting its row and citing the id in the PR — ids are never
       recycled. Shape, id format and `status:` values:
-      memory/process/debt-ledger-additions.md. Count re-measured 2026-12-12
+      memory/process/debt-ledger-additions.md. Count re-measured 2026-12-25
       across the central ledger plus every src/Sections/*/Docs/debt.yml.
 inbox:
   - added: 2026-11-22
     id: CENTRAL-114
     what: "src/Sections/Humans.Tickets: the 2027 ticketing types keep the TicketCheckout prefix (TicketCheckoutOrder, TicketCheckoutTicket, TicketCheckoutRefund, TicketCheckoutOrderEvent, TicketCheckoutService, TicketCheckoutRepository, ITicketCheckoutService, ITicketCheckoutRepository, TicketCheckoutConfiguration and their siblings) because TicketTailor's TicketOrder holds the plain name; the glossary words are order, ticket, refund (CONTEXT.md, Ticketing). Peter chose (2026-11-22) to rename them when the TicketTailor code retires, about January 2027. Table names stay through EF mapping."
     review: standard
+  - added: 2026-12-24
+    id: CENTRAL-128
+    what: "Container rows in the cross-section docs are stale. docs/authorization-inventory.md describes RequireContainerPlacementAsync, GetAuthorizedContainerAsync and ContainerAuthorizationTarget.For, which no longer exist, and a Year on the target where there is now an event; Containers' own service checks its writes. docs/architecture/service-data-access-map.md says no service consumes ICityPlanningService, but ContainersCaller does. docs/README.md says containers belong to a barrio or the org level, when the owner is a camp or a department. Found by the Containers section-doctor run."
+    review: light

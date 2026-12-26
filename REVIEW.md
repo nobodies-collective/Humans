@@ -27,7 +27,7 @@ Use the highest applicable tier. A small diff can carry substantial risk. The PR
 
 ## 2. Verify before requesting review
 
-Run the applicable checks from `AGENTS.md` (build, the section's tests, `dotnet format whitespace --verify-no-changes`) and give the results in the PR. Exercise the changed behavior; for new or reshaped views, run the `screen-review` skill on local demo data (`docs/design/screen-rules.md`). Never attach screenshots from QA, a preview or production: they show real people (R91). Explain meaningful gaps.
+Run the applicable checks from `AGENTS.md` (build, the section's tests, `dotnet format whitespace --verify-no-changes`) and give the results in the PR. Exercise the changed behavior; for new or changed views, run the `screen-review` skill on local demo data. Its look verdict comes first: a screen judged ugly is redrawn, not patched, and only then checked against `docs/design/screen-rules.md`. At most six screenshots on a PR, each of something it changed; never from QA, a preview or production: they show real people (R91). Explain meaningful gaps.
 
 ## 3. Review with fresh context
 
@@ -62,8 +62,9 @@ A finding from Codex, Claude, Gemini or a person is a hypothesis, not a work ite
 
 - Fetch top-level comments, inline comments and formal reviews; they are separate calls.
 - Reply in each finding's thread with a one-line disposition and the fix sha, and resolve the thread in the same step, whatever the outcome. Leave open only what still waits on someone. A finding restated later gets a reply in both threads.
-- React on each Codex finding: 👍 if its claim is right, even when you change nothing; 👎 only if the claim about the code is false.
-- Request `@codex review` once, at ready. Never again after a fix push. Record the sha each review covered.
+- React on each hosted Codex finding: 👍 if its claim is right, even when you change nothing; 👎 only if the claim about the code is false.
+- Leave review requests to T3. It reviews Peter’s PRs when ready and reassesses substantial changes. Do not summon hosted Codex by comment.
+- Treat comments marked **T3 review** from `peterdrier` as automated findings. Record the SHA each review covered. Clean T3 reviews post nothing.
 - Findings in a top-level comment have no thread: answer with one follow-up comment saying what was fixed (sha), what was not and why.
 
 ## 7. Approve and release according to risk

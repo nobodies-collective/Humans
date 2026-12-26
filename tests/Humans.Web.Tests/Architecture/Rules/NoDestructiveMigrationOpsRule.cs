@@ -43,7 +43,11 @@ public class NoDestructiveMigrationOpsRule
     public void MigrationsUp_DestructiveOps_AddNoNew()
     {
         var repoRoot = RatchetTestRunner.LocateRepoRoot();
-        var violations = ScanMigrations(repoRoot, MigrationDirectories(repoRoot));
+        var directories = MigrationDirectories(repoRoot).ToList();
+        directories.Should().HaveCountGreaterThan(20,
+            "every section's migrations sit in src/Sections/*/Data/Migrations; this few means they moved, not that the drops were fixed");
+
+        var violations = ScanMigrations(repoRoot, directories);
         RatchetTestRunner.Run("NoDestructiveMigrationOps", BaselinePath, violations);
     }
 
@@ -56,7 +60,8 @@ public class NoDestructiveMigrationOpsRule
     public void Baseline_EachEntry_HasApprovalNote()
     {
         var path = Path.Combine(RatchetTestRunner.LocateRepoRoot(), BaselinePath);
-        if (!File.Exists(path)) return;
+        RatchetTestRunner.ReadBaseline(BaselinePath).Should().NotBeEmpty(
+            $"{BaselinePath} is the approval ledger; finding no entry means it moved or was emptied");
 
         var unapproved = new List<string>();
         var block = new List<string>();

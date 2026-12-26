@@ -59,7 +59,7 @@
   <data name="Camps_Edit_Links" xml:space="preserve"><value>Links</value></data>
   <data name="Camps_Edit_AddLink" xml:space="preserve"><value>Add link</value></data>
   <data name="Camps_Edit_WebsiteNudge" xml:space="preserve"><value>We strongly recommend adding a website for your barrio so visitors can learn more about you.</value></data>
-  <data name="Camps_Card_NeedsPhoto" xml:space="preserve"><value>This barrio needs a photo!</value></data>
+  <data name="Camps_Card_NeedsPhoto" xml:space="preserve"><value>This barrio needs a photo</value></data>
   <data name="Camps_AboutHeading" xml:space="preserve"><value>About Your {0}</value></data>
   <data name="Camps_AcceptingMembersLabel" xml:space="preserve"><value>Accepting New Humans?</value></data>
   <data name="Camps_AdultPlayspaceLabel" xml:space="preserve"><value>Adult Playspace</value></data>
@@ -117,7 +117,6 @@
   <data name="Camps_KidsWelcomeLabel" xml:space="preserve"><value>Kids Welcome?</value></data>
   <data name="Camps_LanguagesLabel" xml:space="preserve"><value>Languages Spoken</value></data>
   <data name="Camps_LanguagesPlaceholder" xml:space="preserve"><value>e.g. English, Spanish, German</value></data>
-  <data name="Camps_MarkdownSupported" xml:space="preserve"><value>Markdown formatting is supported</value></data>
   <data name="Camps_MemberCountLabel" xml:space="preserve"><value>Expected Humans</value></data>
   <data name="Camps_NoPreference" xml:space="preserve"><value>No Preference</value></data>
   <data name="Camps_NotSure" xml:space="preserve"><value>Not Sure</value></data>
@@ -329,7 +328,6 @@
   <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>There is no active event right now.</value></data>
   <data name="Camps_Plans_Change" xml:space="preserve"><value>Change my answer</value></data>
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>You chose not to answer.</value></data>
-  <data name="Camps_Plans_People" xml:space="preserve"><value>Campers</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Camps</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Sign in to meet other free campers</value></data>
   <data name="Camps_Gallery_PlansDescription" xml:space="preserve">

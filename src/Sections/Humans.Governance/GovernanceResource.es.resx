@@ -83,7 +83,7 @@
     <value>Es un/a Colaborador/a aprobado/a de Nobodies Collective.</value>
   </data>
   <data name="Governance_ApprovedMessageAsociado" xml:space="preserve">
-    <value>¡Bienvenido/a! Ahora es Asociado/a de Nobodies Collective.</value>
+    <value>Bienvenido/a. Ahora es Asociado/a de Nobodies Collective.</value>
   </data>
   <data name="Governance_Tier" xml:space="preserve">
     <value>Categoría</value>
@@ -125,7 +125,7 @@
     <value>Meta-voluntarios y líderes de equipo</value>
   </data>
   <data name="Governance_LongTermMembers" xml:space="preserve">
-    <value>Miembros comprometidos a largo plazo</value>
+    <value>Humans con un compromiso a largo plazo con la comunidad</value>
   </data>
   <data name="Governance_BoardReviews" xml:space="preserve">
     <value>La junta directiva revisa las solicitudes en función de la implicación comunitaria y la alineación con la misión del colectivo.</value>
@@ -362,12 +362,6 @@
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Cerrada {0}</value>
   </data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve">
-    <value>Estás en el censo oficial.</value>
-  </data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve">
-    <value>Estás en el censo indicativo.</value>
-  </data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve">
     <value>No estás en el censo</value>
   </data>
@@ -555,26 +549,11 @@
   <data name="Governance_Votes_ResultsHeading" xml:space="preserve">
     <value>Resultados</value>
   </data>
-  <data name="Governance_Votes_OfficialTextAdoptedHeading" xml:space="preserve">
-    <value>Texto oficial adoptado</value>
-  </data>
   <data name="Governance_Votes_OfficialTextVotedHeading" xml:space="preserve">
     <value>Texto oficial sometido a votación</value>
   </data>
-  <data name="Governance_Votes_OfficialResultHeading" xml:space="preserve">
-    <value>Resultado oficial</value>
-  </data>
   <data name="Governance_Votes_IndicativeResultHeading" xml:space="preserve">
     <value>Resultado indicativo (no cuenta en el resultado oficial)</value>
-  </data>
-  <data name="Governance_Votes_RequiredMajorityLabel" xml:space="preserve">
-    <value>Mayoría necesaria</value>
-  </data>
-  <data name="Governance_Votes_Majority_Simple" xml:space="preserve">
-    <value>Mayoría simple</value>
-  </data>
-  <data name="Governance_Votes_Majority_TwoThirds" xml:space="preserve">
-    <value>Mayoría de dos tercios</value>
   </data>
   <data name="Governance_Votes_VerdictLabel" xml:space="preserve">
     <value>Veredicto</value>
@@ -597,24 +576,11 @@
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve">
     <value>Voto por eliminación instantánea</value>
   </data>
-  <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
-    <value>Rondas</value>
-  </data>
-  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>No se contó ninguna ronda: nadie ordenó ninguna candidatura.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Ronda</value>
   </data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve">
     <value>Votos agotados</value>
-  </data>
-  <data name="Governance_Votes_EliminatedLabel" xml:space="preserve">
-    <value>Eliminada: {0}</value>
-  </data>
-  <data name="Governance_Votes_WinnerLabel" xml:space="preserve">
-    <value>Ganadora: {0}</value>
-  </data>
-  <data name="Governance_Votes_TieBreakExplanation" xml:space="preserve">
-    <value>Los empates para eliminar se deshacen por el menor número de votos en la ronda anterior y, después, por el orden en que se redactaron las opciones.</value>
   </data>
   <data name="Governance_Votes_Note_NoMajority" xml:space="preserve">
     <value>Ninguna opción obtuvo la mayoría de los votos que seguían en juego.</value>
@@ -628,26 +594,8 @@
   <data name="Governance_Votes_Note_TieBrokenByAuthoredOrder" xml:space="preserve">
     <value>Ronda {0}: {1} opciones empatadas para la eliminación; se deshizo por el orden en que se redactaron las opciones.</value>
   </data>
-  <data name="Governance_Votes_TieBreakNotesHeading" xml:space="preserve">
-    <value>Notas de desempate</value>
-  </data>
-  <data name="Governance_Votes_ActaHeading" xml:space="preserve">
-    <value>Texto para el acta</value>
-  </data>
   <data name="Governance_Votes_ActaHint" xml:space="preserve">
     <value>Selecciona y copia este texto para el acta.</value>
-  </data>
-  <data name="Governance_Votes_PeeksHeading" xml:space="preserve">
-    <value>Vistas anticipadas</value>
-  </data>
-  <data name="Governance_Votes_PeeksEmpty" xml:space="preserve">
-    <value>Nadie consultó el recuento antes del cierre.</value>
-  </data>
-  <data name="Governance_Votes_PeekedByHeader" xml:space="preserve">
-    <value>Consultado por</value>
-  </data>
-  <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
-    <value>Cuándo</value>
   </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Votación</value>
@@ -664,9 +612,6 @@
   <data name="Governance_Votes_WinnerHeader" xml:space="preserve">
     <value>Ganadora</value>
   </data>
-  <data name="Governance_Votes_DownloadCsv" xml:space="preserve">
-    <value>Descargar CSV</value>
-  </data>
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve">
     <value>Cada opción necesita un número distinto. Dos opciones tienen el mismo, así que el voto no se ha registrado.</value>
   </data>
@@ -677,12 +622,12 @@
     <value>Información adicional (opcional)</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve">
-    <value>¡Bienvenido/a a la asociación!</value>
+    <value>Te damos la bienvenida a la asociación</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve">
-    <value>&lt;h2&gt;¡Tu solicitud ha sido aprobada!&lt;/h2&gt;
+    <value>&lt;h2&gt;Tu solicitud ha sido aprobada&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;Nos complace informarte de que tu solicitud de {1} ha sido aprobada. ¡Bienvenido/a a la asociación!&lt;/p&gt;
+&lt;p&gt;Nos complace informarte de que tu solicitud de {1} ha sido aprobada. Te damos la bienvenida a la asociación.&lt;/p&gt;
 &lt;p&gt;Ahora puedes acceder a tu perfil y explorar equipos:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;Ver tu perfil&lt;/a&gt;&lt;/li&gt;
@@ -690,7 +635,7 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Revisar documentos legales&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Si tienes alguna pregunta, no dudes en contactarnos.&lt;/p&gt;
-&lt;p&gt;¡Bienvenido/a!&lt;br/&gt;El equipo de Humans&lt;/p&gt;</value>
+&lt;p&gt;Un saludo,&lt;br/&gt;El equipo de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier, {2} = base URL</comment>
   </data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve">
@@ -716,7 +661,7 @@
 &lt;p&gt;Si deseas continuar como {1}, envía una solicitud de renovación antes de que finalice tu mandato.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Enviar solicitud de renovación&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Si no renuevas, seguirás siendo un human activo pero ya no tendrás acceso de categoría {1}.&lt;/p&gt;
-&lt;p&gt;¡Gracias por tu participación!&lt;br/&gt;El equipo de Humans&lt;/p&gt;</value>
+&lt;p&gt;Gracias por tu participación,&lt;br/&gt;El equipo de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Votación cancelada: {0}</value><comment>{0} = vote title</comment></data>
@@ -731,7 +676,7 @@
     <comment>{0} = reason text (HTML-encoded by caller)</comment>
   </data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>Tu solicitud de {0} ha sido aprobada</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>¡Enhorabuena! Tu solicitud de {0} ha sido aprobada.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Enhorabuena, tu solicitud de {0} ha sido aprobada.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>Tu solicitud de {0} no ha sido aprobada</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>Tu solicitud de {0} no ha sido aprobada.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>Ver solicitud</value></data>
@@ -1115,7 +1060,7 @@
   <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Emite tu voto</value></data>
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>votantes con derecho a voto</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renovar la condición de {0}</value></data>
-  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>miembros próximos a la renovación</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>humans próximos a la renovación</value></data>
   <data name="Governance_Gallery_TierBadge" xml:space="preserve">
     <value>La insignia del nivel Colaborador/Asociado junto al nombre de la persona en el panel. Un cargo en la Junta Directiva tiene prioridad. Las personas Volunteer sin cargo en la Junta no tienen insignia, por lo que este ejemplo puede quedar vacío.</value>
   </data>

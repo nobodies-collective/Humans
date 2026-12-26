@@ -5,10 +5,6 @@ using Humans.Workgroups.Authorization;
 using Humans.Workgroups.Domain;
 using Humans.Workgroups.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Humans.Users.Contracts;
-using NSubstitute;
 using NodaTime;
 
 namespace Humans.Workgroups.Tests.Authorization;
@@ -20,47 +16,9 @@ namespace Humans.Workgroups.Tests.Authorization;
 /// </summary>
 public sealed class WorkgroupAuthorizationHandlerTests
 {
-    private readonly WorkgroupAuthorizationHandler _handler;
-
-    public WorkgroupAuthorizationHandlerTests()
-    {
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new WorkgroupAuthorizationHandler(users);
-    }
+    private readonly WorkgroupAuthorizationHandler _handler = new();
     private static readonly Guid MemberId = Guid.NewGuid();
     private static readonly Guid StrangerId = Guid.NewGuid();
-
-    public enum MemberAccount
-    {
-        Merged,
-        Missing,
-        Stranger,
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(MemberAccount.Merged)]
-    [Xunit.InlineData(MemberAccount.Missing)]
-    [Xunit.InlineData(MemberAccount.Stranger)]
-    public async Task Member_ResolvesTheAccountBeforeCheckingMembership(MemberAccount account)
-    {
-        var cookieId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(_ =>
-        {
-            var id = account == MemberAccount.Stranger ? StrangerId : MemberId;
-            return new ValueTask<UserInfo?>(account == MemberAccount.Missing
-                ? null : UserInfo.Create(new User { Id = id }, [], [], null));
-        });
-        using var services = new ServiceCollection().AddSingleton(users)
-            .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor
-            { HttpContext = new DefaultHttpContext() }).BuildServiceProvider();
-        var handler = ActivatorUtilities.CreateInstance<WorkgroupAuthorizationHandler>(services);
-        var context = new AuthorizationHandlerContext([WorkgroupOperationRequirement.Member], SignedInAs(cookieId), ActiveWorkgroup());
-        await handler.HandleAsync(context);
-        context.HasSucceeded.Should().Be(account == MemberAccount.Merged);
-    }
 
     [HumansTheory]
     [Xunit.InlineData(RoleNames.Board)]

@@ -106,7 +106,7 @@ public sealed class StoreCampsToolTests
         });
 
     private Task<StoreCampList> ListAsync(string? status = null) =>
-        _tool.ListAsync(2026, status, Xunit.TestContext.Current.CancellationToken);
+        _tool.ListAsync(2026, status, TestContext.Current.CancellationToken);
 
     private static StoreCampRow RowOf(StoreCampList list, Order order) => list.Camps.Single(r => r.Order == order.Id);
 

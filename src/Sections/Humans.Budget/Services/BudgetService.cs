@@ -11,7 +11,6 @@ using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Budget.Domain;
 using NodaTime;
-using Humans.Users.Contracts;
 
 namespace Humans.Budget.Services;
 
@@ -19,7 +18,6 @@ internal sealed class BudgetService(
     IBudgetRepository repository,
     IAuditLogService auditLogService,
     ITeamService teamService,
-    IUserService userService,
     ICurrentUserContext caller,
     ISystemRoleService systemRoles,
     IPermissionService permissions,
@@ -620,7 +618,10 @@ internal sealed class BudgetService(
                         : new BudgetCategoryYearSnapshot(
                             category.BudgetGroup.BudgetYear.Id,
                             (await LabelAsync(category.BudgetGroup.BudgetYear, ct)).Name,
-                            category.BudgetGroup.BudgetYear.IsArchived)),
+                            category.BudgetGroup.BudgetYear.IsArchived)
+                        {
+                            Status = category.BudgetGroup.BudgetYear.Status,
+                        }),
             [.. category.LineItems
                 .Select(item => new BudgetCategoryLineItemSnapshot(
                     item.Id,
@@ -781,12 +782,12 @@ internal sealed class BudgetService(
         CanAsync(category, editing: true, ct);
 
     /// <summary>
-    /// Finance Admin sees and edits everything. Otherwise restricted and ticketing groups are closed; holding
-    /// Budget.Manage anywhere opens the category pages, and editing needs it on the category's team in an open year.
+    /// Finance Admin can view every category and edit those in open years. Team editors can read unrestricted
+    /// non-ticketing categories and edit those linked to their team in an open year.
     /// </summary>
     private async Task<bool> CanAsync(BudgetCategorySnapshot category, bool editing, CancellationToken ct)
     {
-        if (caller.UserId is not { } userId)
+        if (caller.UserId is not { } userId || (editing && category.BudgetGroup?.BudgetYear?.IsReadOnly == true))
             return false;
         if (await IsFinanceAdminAsync(userId, ct))
             return true;
@@ -794,7 +795,7 @@ internal sealed class BudgetService(
             return false;
         if (!editing)
             return (await permissions.GetOwnersAsync(BudgetPermissions.Manage, ct)).Count > 0;
-        if (category.BudgetGroup?.BudgetYear?.IsArchived == true || category.TeamId is not { } teamId)
+        if (category.TeamId is not { } teamId)
             return false;
         return await permissions.HasAsync(BudgetPermissions.Manage, new Owner(TeamOwner.Kind, teamId), ct);
     }
@@ -824,12 +825,7 @@ internal sealed class BudgetService(
             ? await RequireCategoryEditAsync(categoryId, ct)
             : await RequireFinanceAdminAsync(ct);
 
-    /// <summary>A cookie can still carry a merged-away id; the roles live on the surviving account.</summary>
-    private async Task<bool> IsFinanceAdminAsync(Guid userId, CancellationToken ct)
-    {
-        if ((await userService.GetUserInfoAsync(userId, ct))?.Id is not { } survivorId)
-            return false;
-        return await systemRoles.IsUserAdminAsync(survivorId, ct)
-            || await systemRoles.HasActiveRoleAsync(survivorId, FinanceRoles.FinanceAdmin, ct);
-    }
+    private async Task<bool> IsFinanceAdminAsync(Guid userId, CancellationToken ct) =>
+        await systemRoles.IsUserAdminAsync(userId, ct)
+            || await systemRoles.HasActiveRoleAsync(userId, FinanceRoles.FinanceAdmin, ct);
 }

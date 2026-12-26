@@ -23,6 +23,7 @@ namespace Humans.Backdoor.Controllers;
 [ServiceFilter(typeof(BackdoorApiKeyAuthFilter))]
 [BackdoorScope(BackdoorScope.Tasks)]
 [AllowAnonymous]
+[IgnoreAntiforgeryToken] // The key in the header signs the caller in, never the cookie.
 internal sealed class BackdoorTasksController(
     ITaskWrite tasks,
     IPermissionService permissions,

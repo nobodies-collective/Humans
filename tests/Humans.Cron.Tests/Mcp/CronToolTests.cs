@@ -1,6 +1,7 @@
 using System.Reflection;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Cron.Data;
@@ -48,8 +49,8 @@ public sealed class CronToolTests
             new CronSettings(true), NullLogger<CronRunner>.Instance);
         var service = new CronService(_repo, new CronJobs([new Contributor()], services), runner,
             Substitute.For<IAuditLogService>(), new FakeClock(Now), FixedOrgTimeZone.Madrid,
-            new FakeCurrentUserContext(), Substitute.For<Humans.Users.Contracts.IUserService>(),
-            Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
+            new FakeCurrentUserContext(),
+            Substitute.For<ISystemRoleService>());
         return new CronTool(service, FixedOrgTimeZone.Madrid);
     }
 

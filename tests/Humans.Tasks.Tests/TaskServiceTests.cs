@@ -447,6 +447,31 @@ public sealed class TaskServiceTests
     }
 
     [HumansFact]
+    public async Task GetPeopleOnTasks_ConfirmedOnListedTasks_CountedOnce()
+    {
+        var spring = Guid.NewGuid();
+        var done = Guid.NewGuid();
+        await PlaceAsync(spring, Spring);
+        await PlaceAsync(spring, eventId: null);
+        await PlaceAsync(done, Spring, TaskItemStatus.Done);
+        await PlaceAsync(Guid.NewGuid(), Spring, TaskItemStatus.Cancelled);
+        await PlaceAsync(Guid.NewGuid(), Autumn);
+        var approval = await _kit.CreateAsync(Input(needsApproval: true));
+        _kit.SignIn(Guid.NewGuid(), []);
+        (await _kit.Service.ClaimAsync(approval.Id)).Succeeded.Should().BeTrue();
+
+        (await _kit.Service.GetPeopleOnTasksAsync()).Should().BeEquivalentTo([spring, done]);
+
+        async Task PlaceAsync(Guid person, Guid? eventId, TaskItemStatus status = TaskItemStatus.Todo)
+        {
+            var task = await _kit.CreateAsync(Input(eventId: eventId));
+            (await _kit.Service.AssignAsync(task.Id, person, _kit.Actor)).Succeeded.Should().BeTrue();
+            if (status != TaskItemStatus.Todo)
+                await _kit.SetStatusAsync(task.Id, status);
+        }
+    }
+
+    [HumansFact]
     public async Task AdminSummary_CountsTheListedSetPerTeam_AndListsEveryBlockedTask()
     {
         _kit.SignIn(Guid.NewGuid(), [], TasksSystemRoles.TasksAdmin);

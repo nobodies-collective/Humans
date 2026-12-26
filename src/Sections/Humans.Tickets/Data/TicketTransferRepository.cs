@@ -13,6 +13,13 @@ internal sealed class TicketTransferRepository(IDbContextFactory<TicketsDbContex
             .Where(r => r.Status == TicketTransferStatus.Approved)
             .ToListAsync(ct), ct);
 
+    public async Task<IReadOnlyList<TicketTransferRequest>> GetForUserAsync(
+        Guid userId, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.TicketTransferRequests
+            .AsNoTracking()
+            .Where(r => r.SenderUserId == userId || r.ReceiverUserId == userId)
+            .ToListAsync(ct), ct);
+
     public async Task<int> ErasePiiForUserAsync(Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
@@ -39,10 +46,9 @@ internal sealed class TicketTransferRepository(IDbContextFactory<TicketsDbContex
             {
                 entry.Property(nameof(TicketTransferRequest.SenderReason)).CurrentValue = string.Empty;
             }
-            if (transfer.DecidedByUserId == userId)
-            {
-                transfer.AdminNotes = null;
-            }
+
+            // Written by the decider, about the sender and the receiver.
+            transfer.AdminNotes = null;
         }
 
         return await ctx.SaveChangesAsync(ct);

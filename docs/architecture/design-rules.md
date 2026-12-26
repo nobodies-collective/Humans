@@ -247,7 +247,7 @@ A section that calls its vendor's HTTP API directly derives its typed client fro
 
 **A service is one class in one file.** No `Reader`/`Mutations`/`Notices` helper it constructs and forwards to, no pass-through, and no hand-written `partial` (HUM0046; only generated code needs one). A section with a lot going on may have several services, each registered in DI and split along a natural line, with every write to a cached graph going through the one service behind that decorator. If no natural line exists, the big service stays big. Caching decorators, pure static calculators and view-model builders in the controller layer are allowed beside it.
 
-**Display order belongs above the service.** Controllers and views sort; repositories and services do not, and take no `sortBy` parameter. A repository `OrderBy` is allowed only as a paging tie-breaker, a top-N selector or an identity-ordered chronological stream, marked `// arch:db-sort-ok <reason>`. *Enforced by:* `DisplaySortInControllersRule` for `Data/`; review for services.
+**Display order belongs above the service.** Controllers and views sort; repositories and services do not, and take no `sortBy` parameter. A repository `OrderBy` is allowed only as a paging tie-breaker, a top-N selector or an identity-ordered chronological stream, marked `// arch:db-sort-ok <reason>`. A flagged repository sort is deleted when nothing shows its order, and otherwise moves to the view or controller; read every consumer first. *Enforced by:* HUM0079 for repositories; review for services.
 
 **URLs live under the owning section.** `/<Section>/…`, with admin pages at `/<Section>/Admin/…`. Top-level `/Admin/*` is legacy and gains no routes. One canonical URL per page: no aliases and no redirects when something moves. The only alias is Barrios ↔ Camps.
 
@@ -295,6 +295,8 @@ A web request carries no cancel signal: controllers, view components, authorizat
 - **Internal** — what sections call on each other, what feeds caches and the permission engine (`IOwnerKind`, `IPermissionSource`), GDPR contributors, seeders. It trusts the calling section, which has already checked, and never looks at the caller. Edge code may not call it.
 
 **A person's identity comes only from ASP.NET authentication.** Cookie, API key and MCP token all end as the same principal. Nothing in code can install a person's identity; there is no `RunAs(userId)`. Jobs, start-up tasks and verified webhooks run as a named system caller, which may do everything and is named in the audit trail.
+
+**The signed-in id is the current user's; check roles against it as it is.** Roles only apply to current users, never to merged or deleted accounts ([Auth-19](../../src/Sections/Humans.Auth/Docs/Auth.md#invariants)). A caller check never looks the id up to follow a merge.
 
 **The permission rule lives once, in the service:** a throwing `Require…` for actions, a non-throwing `Can…` for views.
 
@@ -454,7 +456,7 @@ The `Info` projection is the boundary: no EF entity type leaves a section's read
 
 ### Decorator-integrity hazards
 
-Architecture tests verify structure (no `DbContext`, no `IMemoryCache`, required constructor dependencies). They do **not** verify that a decorator actually refreshes its entry after delegating a write; that bug is silent — stale data until restart, no error, no timeout — and unit tests of the inner won't catch it because the inner is correct in isolation. Three guards:
+Analyzers and architecture tests verify structure (no `DbContext`, no `IMemoryCache`, required constructor dependencies). They do **not** verify that a decorator actually refreshes its entry after delegating a write; that bug is silent — stale data until restart, no error, no timeout — and unit tests of the inner won't catch it because the inner is correct in isolation. Three guards:
 
 1. **Singleton identity.** Every interface the decorator serves, and any concrete injection of it for same-section eviction, resolves to the *same* instance; a second instance makes evictions land in the wrong dict.
 2. **Repository-bypass analyzer.** HUM0020 fails the build when a `Caching*Service` references an `I*Repository`.
@@ -464,4 +466,4 @@ Architecture tests verify structure (no `DbContext`, no `IMemoryCache`, required
 
 New features use this pattern from day one: where a cache is warranted, create the decorator (and, for a table-owning section, the repository) the day you create the service; where it isn't, a plain repository + Scoped service is the compliant shape. A tableless section may carry a decorator over a derived projection; it never acquires a repository just to comply. Schema changes still go through the EF migration reviewer — the repository layer changes nothing about migrations.
 
-Inline short-TTL `IMemoryCache` is not a pattern: counts and meters use the owning section's decorator like everything else. `ApplicationServicesTakeNoMemoryCacheRule` (`tests/Humans.Web.Tests/Architecture/Rules/`) allowlists the few that remain; they are debt being retired, and the list only shrinks.
+Inline short-TTL `IMemoryCache` is not a pattern: counts and meters use the owning section's decorator like everything else. *Enforced by:* HUM0077, whose rule file lists the few that remain; they are debt being retired, and the list only shrinks.
