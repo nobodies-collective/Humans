@@ -64,6 +64,7 @@ internal static class Story
             try
             {
                 await scene.PlayAsync(world);
+                world.RequireAnswered();
             }
             catch (Exception ex)
             {
