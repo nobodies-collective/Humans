@@ -87,7 +87,7 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 - **Accepting or declining** notifies the member who asked or offered.
 - **Cancelling a ride or request** notifies everyone who was accepted or is still waiting, without a reason.
 - **Withdrawing an accepted seat** notifies the other side without a reason, whether the rider or the driver withdraws.
-- **Withdrawing an unanswered question** notifies nobody.
+- **Withdrawing an unanswered question or offer** notifies nobody.
 - **Saving the settings** writes an audit entry; nothing else here does.
 - **A data export** contains the member's own rides, requests and interests. **Erasing a member** deletes them, with every interest in their rides.
 - **Merging accounts** moves everything to the surviving account and drops an interest that would now be in their own ride, or a duplicate open one.

@@ -36,8 +36,8 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 
 - **Preapprovals-7.** An application can be approved to Open or declined. An Open grant can be claimed or revoked. A Claimed grant can be used, revoked or returned to Open if the report is withdrawn or drops it. Consumed, Declined and Revoked are final.
 - **Preapprovals-8.** A grant is held by one expense report at a time, and used up by one.
-- **Preapprovals-9.** A grant can be claimed up to and including the claim deadline, in the association's time zone.
-- **Preapprovals-18.** A report that was sent in before the claim deadline can be sent in again after it.
+- **Preapprovals-9.** A grant can be claimed only up to and including the claim deadline, in the association's time zone.
+- **Preapprovals-18.** A report that claimed its grant in time can be sent in again after the claim deadline.
 - **Preapprovals-10.** Missing the claim deadline does not change the grant's status. An unused grant stays Open and still counts toward the amount promised.
 - **Preapprovals-11.** No grant is issued or approved in a closed program or after its deadline.
 - **Preapprovals-12.** Closing a program leaves the grants already given usable until the deadline.

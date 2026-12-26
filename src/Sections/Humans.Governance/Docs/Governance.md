@@ -98,7 +98,7 @@ Governance is where the association decides things about itself on the record: w
 | Any member | See their own tier, term and applications, and who is in each body. Apply for Colaborador or Asociado, and withdraw a pending application. See every vote that has opened, its text and turnout, the results of closed votes, and announced agendas |
 | Person on a voter list | Cast and change their ballot until the vote closes, and see it until the ballots are shredded |
 | Board | See all applications and vote on them. Prepare assemblies, agendas and draft votes. Shred ballots once the wait is over. Edit each body's Google group and files |
-| Admin | Everything the Board can, except vote on applications unless they are on the Board. Approve or reject applications. Announce an assembly. Open, stop and cancel votes, change the seats of an open election, and Peek |
+| Admin | Everything the Board can, except vote on applications unless they are on the Board. Approve or reject applications. Announce an assembly. Open, stop and cancel votes, and Peek |
 | Users Admin, Admin | Add and end Board seats, and set who holds each office |
 | A body's own members | See that body's Google group and files |
 

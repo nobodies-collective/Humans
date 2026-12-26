@@ -38,10 +38,11 @@ Teams is how the collective organises people around shared work. It holds who be
 
 **Who sees what**
 
-- **Teams-10.** Besides its own people, only Admin, Board and Teams Admin see a hidden team, with three exceptions (Teams-25).
+- **Teams-10.** Besides its own people, only Admin, Board and Teams Admin see a hidden team, with four exceptions (Teams-25 and Teams-36).
 - **Teams-23.** Members of a hidden team see their membership only on their own profile.
 - **Teams-24.** Coordinators of a hidden team can open its management pages.
-- **Teams-25.** Three others see a part of a hidden team: a Tasks Admin its tasks (Tasks-1), a Roles Admin its roles (Roles-9) and an Early Entry Admin its early entry (EarlyEntry-1).
+- **Teams-25.** Three admin roles see a part of a hidden team: a Tasks Admin its tasks (Tasks-1), a Roles Admin its roles (Roles-9) and an Early Entry Admin its early entry (EarlyEntry-1).
+- **Teams-36.** Somebody who is on a task of a hidden team, or asked to join it, sees that task (Tasks-1).
 - **Teams-11.** An anonymous visitor sees departments with a public page, their sub-teams' names in the tree, promoted sub-teams, and coordinators only where the team shows them. They never see members' email addresses.
 - **Teams-12.** Only a department can have a public page.
 - **Teams-22.** Only someone who manages the team sees, adds or deletes the images uploaded for its page. Anyone with an image's link can open the image itself, whoever may see the page.

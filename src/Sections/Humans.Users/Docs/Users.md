@@ -66,14 +66,15 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 ### What others can see
 
-- **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose ([levels](features/contact-fields.md#who-sees-what)).
+- **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose ([levels](features/contact-fields.md#who-sees-what)), with one exception (Users-38).
 - **Users-38.** The owner, the Board, Admins, Teams Admins and Consent Admins see all contact details on a profile except hidden addresses.
 - **Users-39.** The admin page shows every address, hidden ones included, to Users Admin, Board and Admin.
 - **Users-21.** Nobody's contact detail is shared by default: a contact field cannot be saved without choosing an audience, and an address with no valid audience stays hidden.
-- **Users-22.** Any active member can see another's burner name, photo, city and teams, also when the Consent Admin has not cleared that person yet.
+- **Users-22.** Any active member can see another active member's burner name, photo, city and teams, with one exception (Users-35).
+- **Users-57.** Active members see somebody the Consent Admin has not cleared yet in the same way as any other active member.
 - **Users-35.** A profile names a hidden team only to those who may see that team (Teams-10).
-- **Users-36.** Members see only a suspended person's burner name and photo, on the profile card and in search.
-- **Users-37.** Only admin roles see admin notes, suspension reasons and consent status.
+- **Users-36.** Of a suspended person, other members see only the burner name and photo, on the profile card and in search.
+- **Users-37.** Of other people, only admin roles see the admin notes, suspension reasons and consent status.
 - **Users-23.** Only the member, the Board and Admins can read a member's medical conditions, and every time someone else reads them the member can see who did.
 - **Users-24.** Pictures of people are served by Humans itself, never loaded from another company.
 - **Users-25.** Location and camera details are removed from every profile picture on upload.
@@ -97,7 +98,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone | Sign up or sign in with Google or an emailed link. See profile pictures by address, and the short card of a coordinator whose team publishes its coordinators |
-| Any signed-in person whose account is not erased or merged away | View and edit their own profile, addresses, contact fields, picture and medical conditions, merge two accounts they control, and see who read their medical conditions |
+| Any signed-in person with their names filled in, whose account is not erased or merged away | View and edit their own profile, addresses, contact fields, picture and medical conditions, merge two accounts they control, and see who read their medical conditions |
 | Active member | Search for people, see profiles, popovers, the birthday calendar and the map, and message someone |
 | Coordinator, or a role that approves shift signups | On someone else's profile, also see the messages sent to them through Humans |
 | Users Admin, Board, Admin | See the human list and each person's admin page, their addresses and preferred language included |

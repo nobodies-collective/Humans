@@ -13,7 +13,7 @@
 
 Gdpr lets people use their rights over their own data: get a copy of everything Humans holds about them, and have it erased. Both work the same way. Every section answers for the data it keeps, and Gdpr asks them all and joins the answers.
 
-**What good looks like.** A member downloads one file that holds everything, or is told plainly that it failed. A member who asks to be erased can change their mind for a while, and after that nothing personal is left except what the law makes the association keep, with the reason stated.
+**What good looks like.** A member downloads one file that holds everything or says what is missing, or is told plainly that it failed. A member who asks to be erased can change their mind for a while, and after that nothing personal is left except what the law makes the association keep, with the reason stated.
 
 **Deliberate choices.** There is no list of what an export contains: each section adds its own part, so the file grows with the app. A failed export is better than one with a silent gap. Nobody can export another person's data, Admin included.
 
@@ -24,7 +24,7 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 ### Export
 
 - **Gdpr-1.** A person exports only their own data.
-- **Gdpr-14.** Every signed-in person can export their data, ask for deletion and cancel it, also without their names filled in.
+- **Gdpr-14.** Everyone signed in to an account that is not erased or merged away can export their data, ask for deletion and cancel it, also without their names filled in.
 - **Gdpr-2.** If any section cannot answer, the export fails and no file is given.
 - **Gdpr-16.** When a section leaves out a kind of personal data on purpose, the file says so.
 - **Gdpr-3.** An export names all accounts it covers under the [shared personal data rules](../../../../docs/architecture/design-rules.md#personal-data), whichever of them asked.
@@ -40,8 +40,9 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 ### Deletion grace period
 
-- **Gdpr-10.** A deletion runs 21 days after it is asked for, which is within the month GDPR allows, unless a ticket delays it (Gdpr-11).
-- **Gdpr-15.** Until a deletion runs, the member can cancel it.
+- **Gdpr-10.** A deletion runs 21 days after the member, or an Admin for them, asks for it, unless a ticket delays it (Gdpr-11).
+- **Gdpr-21.** The 21 days keep a deletion within the month GDPR allows (Article 12(3)).
+- **Gdpr-15.** Until a deletion runs, the member can cancel it, also when an Admin asked for it.
 - **Gdpr-18.** A member stops their deletion only by cancelling it, never by saving their profile.
 - **Gdpr-11.** Holding a ticket delays erasure until that event's post-event hold ends (Tickets-35).
 - **Gdpr-17.** Holding a ticket never makes an erasure happen sooner.

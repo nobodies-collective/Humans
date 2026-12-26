@@ -49,10 +49,10 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 - **Auth-5.** A provider such as Google signs someone in to an existing account by address only when the provider says it has verified that address.
 - **Auth-6.** Once a person has proved who they are, no clean-up, merge or conflict stops them from signing in.
 - **Auth-7.** Signing in never moves an address from one account to another.
-- **Auth-8.** Someone who is suspended, rejected or waiting for deletion is locked out, and reaches only their own pages (Auth-20).
-- **Auth-20.** The pages a locked-out person still reaches are account status, profile, food answers, documents, alerts, mail settings, issues, tickets, data export and deletion.
+- **Auth-8.** Someone who is suspended, rejected or waiting for deletion is locked out, and reaches only the pages open to everyone and their own pages (Auth-20).
+- **Auth-20.** The own pages a locked-out person still reaches are account status, profile, food answers, documents, alerts, mail settings and history, issues, tickets, data export and deletion.
 - **Auth-23.** A locked-out person can look at their tickets, but not buy or sell any.
-- **Auth-21.** Someone without their names filled in reaches only three things: the name form, their data export and the deletion of their account.
+- **Auth-21.** Someone without their names filled in reaches only the pages open to everyone, the name form, their data export and the deletion of their account.
 
 **System roles**
 
@@ -79,7 +79,7 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 | Anyone | Sign in or sign up with a link or a provider |
 | Board | See who holds which system role |
 | Users Admin | The same; give and take away every system role except Admin and Board seats |
-| Admin | Everything above, for every role; tick permissions onto roles |
+| Admin | Everything above; give and take away the Admin role; tick permissions onto roles |
 
 Who may give or end a Board seat: Admin and Users Admin, on `/Governance/Board`.
 

@@ -36,7 +36,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Finance-1.** Only Finance Admin, Board and Admin can open a Finance page, and only Finance Admin and Admin can change anything there.
 - **Finance-2.** Only an Admin can reveal a member's saved IBAN from their admin page, and every reveal is audited against that member.
 - **Finance-3.** The creditor statement shows the full IBAN to Finance Admin and Admin, because they make the payments.
-- **Finance-41.** Besides the creditor statement, only an Admin's look at one member's IBAN (Finance-2) and the file for the bank show a full IBAN.
+- **Finance-41.** In Finance, only the creditor statement, an Admin's look at one member's IBAN (Finance-2) and the file for the bank show a full IBAN.
 - **Finance-42.** The Board sees every IBAN masked.
 
 ### Budget actuals

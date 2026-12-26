@@ -65,7 +65,7 @@ Pleo is the company behind the association's payment cards. This section keeps a
 ## Triggers
 
 - **Every night** the wallet is copied again and new categories are linked as Pleo has them. A failure makes the job fail; the next night tries again.
-- **A data export** says that it holds no card spending, and whom to ask.
+- **A data export** says that Humans keeps card spending that is not in the file, and whom to ask about it.
 - **Erasing a member** leaves card spending as it is, because the law requires accounting records.
 
 ## Architecture

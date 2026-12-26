@@ -75,7 +75,7 @@
 |-------|--------------|
 | Anyone with a valid unsubscribe link | Change that person's communication preferences |
 | Anyone with a newsletter confirmation link | Confirm that signup |
-| Any signed-in human, before active membership too | See their own mail history; change their own preferences |
+| Anyone signed in with their names filled in, also while suspended, rejected or waiting for deletion | See their own mail history; change their own preferences |
 | Any active member | Message another member; preview an email they are writing and send it to themselves (at most 5 a minute) |
 | Users Admin, Board, Admin | Read another member's mail history and preferences |
 | Admin | See the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |

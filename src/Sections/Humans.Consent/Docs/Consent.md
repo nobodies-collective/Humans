@@ -36,7 +36,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-8.** Sign the newest version that has taken effect. A future version starts counting on its effective date.
 - **Consent-9.** A new required version makes signatures on earlier versions insufficient.
 - **Consent-10.** The deadline for a version is the day it takes effect plus the document's grace period.
-- **Consent-11.** Only people with a system role, such as Board or Tickets Admin, have a deadline for signing the Volunteers documents.
+- **Consent-11.** Only the Volunteers documents have a deadline for signing, and only for people with a system role, such as Board or Tickets Admin.
 - **Consent-32.** Reminder emails about signing go only to people who have a deadline (Consent-11).
 - **Consent-30.** Somebody who misses their deadline for signing (Consent-11) is suspended until they sign.
 - **Consent-31.** Somebody without a system role is never suspended for not signing.
@@ -76,7 +76,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone, signed in or not | Read the statutes and the agent chat terms at `/Legal` |
-| Any signed-in person, before they are active too | See, read and sign their own documents at `/Consent`; see their signatures at `/Consent/MyData` |
+| Anyone signed in with their names filled in, also while suspended, rejected or waiting for deletion | See, read and sign their own documents at `/Consent`; see their signatures at `/Consent/MyData` |
 | Rejected member | Reads the reason on their account status page |
 | Consent Admin | Reads the review queue; clears, flags and rejects |
 | Users Admin | Sees a member's review on the member's admin page |

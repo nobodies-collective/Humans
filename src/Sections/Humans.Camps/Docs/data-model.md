@@ -43,7 +43,7 @@ One camp's registration for one event.
 | CampId | Guid | FK → Camp |
 | EventSettingsId | Guid | Settings' event (scalar only) |
 | Name | string (256) | The camp's name this season |
-| NameLockDate | LocalDate? | From this day (UTC) the name is fixed |
+| NameLockDate | LocalDate? | From this day, in the association's time zone, the name is fixed |
 | NameLockedAt | Instant? | |
 | Status | CampSeasonStatus | |
 | BlurbLong | string (4000) | |

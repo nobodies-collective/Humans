@@ -39,9 +39,8 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 
 ## Negative Access Rules
 
-- The Board **cannot** start a check.
 - Nobody but Board and Admin **can** read what a check found.
-- A member without an admin role **cannot** start a check.
+- Nobody but an Admin **can** start a check.
 
 ## Concepts
 

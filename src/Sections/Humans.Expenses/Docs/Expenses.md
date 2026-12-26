@@ -109,7 +109,7 @@ A budget coordinator reviews through the `Expenses.Manage` permission on the cat
 - A budget coordinator **cannot** review a pre-approved report, and a program manager **cannot** review a report from another program.
 - A submitter **cannot** set the cap or decline a line.
 - A finance admin **cannot** withdraw a member's report.
-- A member's data export **cannot** contain what they did on somebody else's report.
+- A member's data export **cannot** describe what they did on somebody else's report (Audit-16).
 
 ## Concepts
 

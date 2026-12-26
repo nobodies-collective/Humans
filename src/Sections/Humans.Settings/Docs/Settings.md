@@ -30,7 +30,7 @@ Settings keeps the values that belong to the whole app rather than to any one se
 - **Settings-5.** One timezone holds for every event and for every date the association works with.
 - **Settings-6.** Only an Admin changes an event, the timezone or the retention period.
 - **Settings-7.** Every such change is audited with the Admin's name.
-- **Settings-8.** Temporary audit entries, old camp placements, gate scans, the Google sync log and records of Holded calls are deleted once they are older than the retention period.
+- **Settings-8.** Temporary audit entries, old versions of camp placements, gate scans, the Google sync log and records of Holded calls are deleted once they are older than the retention period.
 - **Settings-9.** Each clean-up of old data is audited with the number of records deleted.
 
 ## Actors & Roles
