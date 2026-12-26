@@ -1,7 +1,9 @@
 using System.Net;
+using Humans.Agent.Services.Preload;
 using Humans.Base.Interfaces;
 using Humans.Consent.Services;
 using Humans.Email.Services;
+using Humans.LLMs.Services.Anthropic;
 using Humans.Tickets.Contracts;
 using Humans.Web.Services;
 using Microsoft.AspNetCore.Hosting;
@@ -17,6 +19,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using NodaTime;
+using OpenIddict.Core;
 
 namespace Humans.DemoData.Host;
 
@@ -48,6 +51,13 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
         builder.UseSetting("Serilog:MinimumLevel:Override:Microsoft", "Error");
         builder.UseSetting("Serilog:MinimumLevel:Override:Microsoft.Hosting.Lifetime", "Error");
         builder.UseSetting("Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore", "Error");
+        if (clock is not null)
+        {
+            // Refused mail and a newsletter service that doesn't answer are part of the story.
+            builder.UseSetting($"Serilog:MinimumLevel:Override:{typeof(EmailOutboxProcessor).FullName}", "Fatal");
+            builder.UseSetting("Serilog:MinimumLevel:Override:Humans.MailerLite.Services", "Fatal");
+        }
+
         builder.UseStaticWebAssets();
         builder.ConfigureAppConfiguration((context, config) =>
         {
@@ -65,6 +75,7 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
                 ["Email:OutboxBatchSize"] = clock is null ? "10" : "1000",
                 ["GitHub:Owner"] = "demo",
                 ["GitHub:Repository"] = "demo",
+                ["Anthropic:ApiKey"] = "demo",
             });
         });
         builder.ConfigureTestServices(Configure);
@@ -82,18 +93,28 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
                 mail.ThrottleDelayAsync = (_, _) => Task.CompletedTask;
                 return mail;
             }));
+            // The library behind "Sign in with Humans" has a clock of its own.
+            services.Configure<OpenIddictCoreOptions>(options => options.TimeProvider = new StoryTime(clock));
         }
 
         services.Replace(ServiceDescriptor.Singleton<IFileStorage>(sp =>
             new FileSystemFileStorage(files, sp.GetRequiredService<ILogger<FileSystemFileStorage>>())));
         services.Replace(ServiceDescriptor.Singleton<IGuideContentSource, CheckoutGuide>());
         services.Replace(ServiceDescriptor.Singleton<IGitHubLegalDocumentConnector>(legal));
-        services.Replace(ServiceDescriptor.Scoped<IEmailTransport, StubEmailTransport>());
+        services.Replace(ServiceDescriptor.Singleton<IAnthropicClient, PretendAssistant>());
+        services.Replace(ServiceDescriptor.Singleton(sp => ActivatorUtilities.CreateInstance<CommunityFaqReader>(sp, new PretendFaq())));
+        services.AddSingleton<PretendPostOffice>();
+        services.Replace(ServiceDescriptor.Singleton<IEmailTransport>(sp => sp.GetRequiredService<PretendPostOffice>()));
         services.AddSingleton(sp => new PretendTicketShop(files, sp.GetRequiredService<IClock>()));
         services.AddSingleton<ITicketingPlatform>(sp => sp.GetRequiredService<PretendTicketShop>());
 
         // A story signs in hundreds of times a minute, over plain http.
         services.PostConfigure<RateLimiterOptions>(options => options.GlobalLimiter = null);
         services.ConfigureApplicationCookie(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
+    }
+
+    private sealed class StoryTime(IClock clock) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => clock.GetCurrentInstant().ToDateTimeOffset();
     }
 }

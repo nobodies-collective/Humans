@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Humans.Base.Authorization;
 using Humans.Cron.Domain;
+using Humans.Cron.Models;
 using Humans.Cron.Services;
 using Humans.DemoData.Host;
 using Humans.Users.Contracts;
@@ -132,6 +133,13 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
     /// <summary>Runs the scheduled job <paramref name="id"/> now, as its clock would, so /Cron shows the run too.</summary>
     public async Task RunJobAsync(string id)
     {
+        var run = await TryJobAsync(id);
+        Require(run.Result == CronRunResult.Succeeded, $"The job {id} failed: {run.ErrorType}.");
+    }
+
+    /// <summary>For a job that may fail, because the service it asks isn't there.</summary>
+    public async Task<CronRunRow> TryJobAsync(string id)
+    {
         var job = app.Services.GetRequiredService<CronJobs>().FindRunnable(id)
             ?? throw new InvalidOperationException($"The app has no job {id}.");
         await FinishRunsAsync();
@@ -139,15 +147,15 @@ internal sealed class World(DemoApp app, FakeClock clock, LocalDate gate, Preten
         await FinishRunsAsync();
 
         await using var scope = app.Services.CreateAsyncScope();
-        var last = (await scope.ServiceProvider.GetRequiredService<ICronService>().GetJobRunsAsync(id))?.Job.LastRun;
-        Require(last is { Result: CronRunResult.Succeeded }, $"The job {id} failed: {last?.ErrorType}.");
+        return (await scope.ServiceProvider.GetRequiredService<ICronService>().GetJobRunsAsync(id))?.Job.LastRun
+            ?? throw new InvalidOperationException($"The job {id} left no run.");
     }
 
     /// <summary>
     /// Waits for what the app does after it answered, mostly mail, so it happens on the story's day and never meets the
     /// next scene halfway. Twice, because delivering a ticket starts the mail run.
     /// </summary>
-    private async Task FinishRunsAsync()
+    public async Task FinishRunsAsync()
     {
         var runner = app.Services.GetRequiredService<CronRunner>();
         await runner.WaitForRunsAsync(CancellationToken.None);

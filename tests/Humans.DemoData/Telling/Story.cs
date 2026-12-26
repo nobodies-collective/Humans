@@ -1,15 +1,24 @@
 using System.Diagnostics;
 using System.Globalization;
+using Humans.DemoData.Agent;
 using Humans.DemoData.Auth;
+using Humans.DemoData.Backdoor;
 using Humans.DemoData.Budget;
+using Humans.DemoData.Campaigns;
+using Humans.DemoData.Cron;
+using Humans.DemoData.Email;
 using Humans.DemoData.Events;
 using Humans.DemoData.Governance;
 using Humans.DemoData.Host;
+using Humans.DemoData.Issues;
 using Humans.DemoData.Legal;
+using Humans.DemoData.Notifications;
 using Humans.DemoData.People;
 using Humans.DemoData.Roles;
 using Humans.DemoData.Settings;
 using Humans.DemoData.Shifts;
+using Humans.DemoData.Surveys;
+using Humans.DemoData.Tasks;
 using Humans.DemoData.Teams;
 using Humans.DemoData.Tickets;
 using Humans.DemoData.Workgroups;
@@ -39,6 +48,15 @@ internal static class Story
         .. AuthScenes.All,
         .. SettingsScenes.All,
         .. WorkgroupScenes.All,
+        .. TaskScenes.All,
+        .. SurveyScenes.All,
+        .. CampaignScenes.All,
+        .. IssueScenes.All,
+        .. AgentScenes.All,
+        .. BackdoorScenes.All,
+        .. EmailScenes.All,
+        .. NotificationScenes.All,
+        .. CronScenes.All,
     ];
 
     public static async Task TellAsync(string connectionString, DemoFiles files, StartingCase start)
