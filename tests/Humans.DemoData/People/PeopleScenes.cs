@@ -139,7 +139,8 @@ internal static class PeopleScenes
             await SignAsync(world, person);
     }
 
-    private static async Task SeatAsync(World world, string role, string? position)
+    /// <summary>The founder gives somebody a seat on the board.</summary>
+    public static async Task SeatAsync(World world, string role, string? position)
     {
         var person = world.Cast[role];
         var browser = await world.BrowseAsync(world.Cast[NamedPeople.Founder]);
@@ -151,7 +152,7 @@ internal static class PeopleScenes
         }
     }
 
-    private static async Task GiveRoleAsync(World world, string role, string name, string? notes = null, string by = NamedPeople.Founder)
+    public static async Task GiveRoleAsync(World world, string role, string name, string? notes = null, string by = NamedPeople.Founder)
     {
         var browser = await world.BrowseAsync(world.Cast[by]);
         await browser.SubmitAsync($"/Auth/Admin/{world.Cast[role].Id}/Roles/Add", "form[action$='/Roles/Add']",

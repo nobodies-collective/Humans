@@ -82,6 +82,11 @@ internal sealed class Browser(HttpClient client, string who) : IDisposable
         var fields = form.Elements.Where(e => string.Equals(e.GetAttribute(AttributeNames.Name), name, StringComparison.Ordinal)).ToList();
         switch (fields.FirstOrDefault())
         {
+            // A list of boxes under one name: tick the one with this value.
+            case IHtmlInputElement { Type: "checkbox" } when fields.Count(f => f is IHtmlInputElement { Type: "checkbox" }) > 1:
+                var one = fields.OfType<IHtmlInputElement>().FirstOrDefault(b => string.Equals(b.Value, value, StringComparison.Ordinal));
+                (one ?? throw new InvalidOperationException($"The boxes {name} have no choice {value}.")).IsChecked = true;
+                break;
             case IHtmlInputElement { Type: "checkbox" } box:
                 box.IsChecked = string.Equals(value, "true", StringComparison.Ordinal);
                 break;
