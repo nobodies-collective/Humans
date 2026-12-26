@@ -1051,9 +1051,6 @@
   <data name="Privacy_Retention_Active" xml:space="preserve">
     <value>Datos conservados mientras tu cuenta esté activa</value>
   </data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve">
-    <value>Datos conservados hasta 7 años por cumplimiento legal</value>
-  </data>
   <data name="Privacy_Retention_Consent" xml:space="preserve">
     <value>Conservados indefinidamente según lo requiere el RGPD</value>
   </data>
@@ -1420,7 +1417,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Responsables de campamento</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Legal</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>¿Algo de tu salud que deban saber los coordinadores?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Opcional. Solo lo veis tú y los No-Info Admins.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Opcional. No se muestra públicamente.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Roles</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tareas</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Saltar al contenido principal</value></data>

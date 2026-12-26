@@ -40,49 +40,49 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Surveys_TransparencyNote" xml:space="preserve"><value>Vos réponses peuvent être examinées et analysées, y compris par des outils automatisés, afin d'améliorer le collectif.</value></data>
+  <data name="Surveys_TransparencyNote" xml:space="preserve"><value>Tes réponses peuvent être examinées et analysées, y compris par des outils automatisés, afin d'améliorer le collectif.</value></data>
   <data name="Surveys_AsociadoVote_Heading" xml:space="preserve"><value>Vote contraignant des Asociados</value></data>
-  <data name="Surveys_AsociadoVote_Body" xml:space="preserve"><value>Il s'agit d'un vote contraignant de l'association. Humans vérifie que vous êtes actuellement un Asociado actif et approuvé avant de vous autoriser à participer, puis à nouveau lors de l'envoi de votre bulletin. Votre participation est enregistrée afin d'empêcher un second vote, mais le bulletin envoyé n'est pas lié à votre identité. Les résultats restent scellés jusqu'à la clôture du vote. N'envoyez que votre propre bulletin mûrement réfléchi ; un bulletin envoyé ne peut pas être remplacé.</value></data>
-  <data name="Surveys_AsociadoVote_PageReminder" xml:space="preserve"><value>Votre bulletin fait partie d'une décision contraignante de l'association. Votre droit de vote sera vérifié à nouveau lors de l'envoi, et le bulletin envoyé ne sera pas lié à votre identité.</value></data>
-  <data name="Surveys_AsociadoIneligible_Heading" xml:space="preserve"><value>Vous n'avez pas le droit de voter</value></data>
-  <data name="Surveys_AsociadoIneligible_Body" xml:space="preserve"><value>Ce vote contraignant est réservé aux personnes qui sont actuellement des Asociados actifs et approuvés. Si vous pensez que votre statut de membre est incorrect, contactez le Conseil avant la clôture de la période de vote.</value></data>
+  <data name="Surveys_AsociadoVote_Body" xml:space="preserve"><value>Il s'agit d'un vote contraignant de l'association. Humans vérifie que tu es actuellement un Asociado actif et approuvé avant de t'autoriser à participer, puis à nouveau lors de l'envoi de ton bulletin. Ta participation est enregistrée afin d'empêcher un second vote, mais le bulletin envoyé n'est pas lié à ton identité. Les résultats restent scellés jusqu'à la clôture du vote. N'envoie que ton propre bulletin mûrement réfléchi ; un bulletin envoyé ne peut pas être remplacé.</value></data>
+  <data name="Surveys_AsociadoVote_PageReminder" xml:space="preserve"><value>Ton bulletin fait partie d'une décision contraignante de l'association. Ton droit de vote sera vérifié à nouveau lors de l'envoi, et le bulletin envoyé ne sera pas lié à ton identité.</value></data>
+  <data name="Surveys_AsociadoIneligible_Heading" xml:space="preserve"><value>Tu n'as pas le droit de voter</value></data>
+  <data name="Surveys_AsociadoIneligible_Body" xml:space="preserve"><value>Ce vote contraignant est réservé aux personnes qui sont actuellement des Asociados actifs et approuvés. Si tu penses que ton statut de membre est incorrect, contacte le Conseil avant la clôture de la période de vote.</value></data>
   <data name="Surveys_TitleFallback" xml:space="preserve"><value>Enquête</value></data>
   <data name="Surveys_Language" xml:space="preserve"><value>Langue</value></data>
-  <data name="Surveys_AnonymityLegend" xml:space="preserve"><value>Comment souhaitez-vous répondre ?</value></data>
+  <data name="Surveys_AnonymityLegend" xml:space="preserve"><value>Comment souhaites-tu répondre ?</value></data>
   <data name="Surveys_Anonymity_Identified" xml:space="preserve"><value>Identifié</value></data>
-  <data name="Surveys_Anonymity_IdentifiedHelp" xml:space="preserve"><value>lié à vous ; vous pouvez vous arrêter et reprendre plus tard.</value></data>
+  <data name="Surveys_Anonymity_IdentifiedHelp" xml:space="preserve"><value>lié à toi ; tu peux t'arrêter et reprendre plus tard.</value></data>
   <data name="Surveys_Anonymity_CompletionTracked" xml:space="preserve"><value>Participation enregistrée</value></data>
-  <data name="Surveys_Anonymity_CompletionTrackedHelp" xml:space="preserve"><value>vos réponses ne sont pas liées à vous, mais votre participation est comptée.</value></data>
+  <data name="Surveys_Anonymity_CompletionTrackedHelp" xml:space="preserve"><value>tes réponses ne sont pas liées à toi, mais ta participation est comptée.</value></data>
   <data name="Surveys_Anonymity_Anonymous" xml:space="preserve"><value>Anonyme</value></data>
-  <data name="Surveys_Anonymity_AnonymousHelp" xml:space="preserve"><value>aucun lien avec vous.</value></data>
-  <data name="Surveys_AnonymityFootnote" xml:space="preserve"><value>Les réponses anonymes et à participation enregistrée ne peuvent pas être reprises, et vous pourriez tout de même recevoir un rappel. Seule une réponse identifiée peut être mise en pause et reprise plus tard.</value></data>
+  <data name="Surveys_Anonymity_AnonymousHelp" xml:space="preserve"><value>aucun lien avec toi.</value></data>
+  <data name="Surveys_AnonymityFootnote" xml:space="preserve"><value>Les réponses anonymes et à participation enregistrée ne peuvent pas être reprises, et tu pourrais tout de même recevoir un rappel. Seule une réponse identifiée peut être mise en pause et reprise plus tard.</value></data>
   <data name="Surveys_Start" xml:space="preserve"><value>Commencer</value></data>
   <data name="Surveys_PageOf" xml:space="preserve"><value>Page {0} sur {1}</value></data>
   <data name="Surveys_QuestionRequired" xml:space="preserve"><value>Cette question est obligatoire.</value></data>
-  <data name="Surveys_ValidationAlert" xml:space="preserve"><value>Vérifiez les réponses signalées avant de continuer.</value></data>
-  <data name="Surveys_AnswerInvalid" xml:space="preserve"><value>Vérifiez cette réponse et réessayez.</value></data>
+  <data name="Surveys_ValidationAlert" xml:space="preserve"><value>Vérifie les réponses signalées avant de continuer.</value></data>
+  <data name="Surveys_AnswerInvalid" xml:space="preserve"><value>Vérifie cette réponse et réessaie.</value></data>
   <data name="Surveys_Back" xml:space="preserve"><value>Retour</value></data>
   <data name="Surveys_Next" xml:space="preserve"><value>Suivant</value></data>
   <data name="Surveys_Submit" xml:space="preserve"><value>Envoyer</value></data>
   <data name="Surveys_Closed_Title" xml:space="preserve"><value>Enquête indisponible</value></data>
   <data name="Surveys_Closed_Heading" xml:space="preserve"><value>Cette enquête est fermée</value></data>
-  <data name="Surveys_Closed_Body" xml:space="preserve"><value>Merci de votre intérêt — cette enquête n'accepte plus de réponses.</value></data>
-  <data name="Surveys_Ineligible_Heading" xml:space="preserve"><value>Cette enquête ne vous est pas accessible</value></data>
-  <data name="Surveys_Ineligible_Body" xml:space="preserve"><value>Vous ne faites actuellement pas partie du public visé par cette enquête.</value></data>
+  <data name="Surveys_Closed_Body" xml:space="preserve"><value>Merci de ton intérêt — cette enquête n'accepte plus de réponses.</value></data>
+  <data name="Surveys_Ineligible_Heading" xml:space="preserve"><value>Cette enquête ne t'est pas accessible</value></data>
+  <data name="Surveys_Ineligible_Body" xml:space="preserve"><value>Tu ne fais actuellement pas partie du public visé par cette enquête.</value></data>
   <data name="Surveys_NothingToAnswer_Heading" xml:space="preserve"><value>Il n'y a rien à répondre</value></data>
-  <data name="Surveys_NothingToAnswer_Body" xml:space="preserve"><value>Cette enquête n'a aucune question pour vous, donc rien n'a été envoyé. Si vous vous attendiez à des questions, dites-le-nous.</value></data>
+  <data name="Surveys_NothingToAnswer_Body" xml:space="preserve"><value>Cette enquête n'a aucune question pour toi, donc rien n'a été envoyé. Si tu t'attendais à des questions, dis-le-nous.</value></data>
   <data name="Surveys_InvalidLink_Heading" xml:space="preserve"><value>Ce lien ne fonctionne pas</value></data>
-  <data name="Surveys_InvalidLink_Body" xml:space="preserve"><value>Ce lien d'enquête n'a pas pu être lu. Ouvrez le lien complet depuis votre e-mail d'invitation.</value></data>
+  <data name="Surveys_InvalidLink_Body" xml:space="preserve"><value>Ce lien d'enquête n'a pas pu être lu. Ouvre le lien complet depuis ton e-mail d'invitation.</value></data>
   <data name="Surveys_ExpiredLink_Heading" xml:space="preserve"><value>Ce lien a expiré</value></data>
-  <data name="Surveys_ExpiredLink_Body" xml:space="preserve"><value>Les liens d'enquête expirent 60 jours après leur envoi. Demandez un nouveau lien.</value></data>
-  <data name="Surveys_AnsweredLink_Heading" xml:space="preserve"><value>Vous avez déjà répondu</value></data>
+  <data name="Surveys_ExpiredLink_Body" xml:space="preserve"><value>Les liens d'enquête expirent 60 jours après leur envoi. Demande un nouveau lien.</value></data>
+  <data name="Surveys_AnsweredLink_Heading" xml:space="preserve"><value>Tu as déjà répondu</value></data>
   <data name="Surveys_AnsweredLink_Body" xml:space="preserve"><value>Cette invitation a déjà servi à répondre à l'enquête.</value></data>
   <data name="Surveys_InvitationRemoved_Heading" xml:space="preserve"><value>Cette invitation n'existe plus</value></data>
-  <data name="Surveys_InvitationRemoved_Body" xml:space="preserve"><value>Votre invitation à cette enquête a été supprimée.</value></data>
+  <data name="Surveys_InvitationRemoved_Body" xml:space="preserve"><value>Ton invitation à cette enquête a été supprimée.</value></data>
   <data name="Surveys_SurveyRemoved_Heading" xml:space="preserve"><value>Cette enquête n'existe plus</value></data>
   <data name="Surveys_SurveyRemoved_Body" xml:space="preserve"><value>L'enquête a été supprimée.</value></data>
   <data name="Surveys_ThankYou_Heading" xml:space="preserve"><value>Merci</value></data>
-  <data name="Surveys_ThankYouFallback" xml:space="preserve"><value>Merci pour votre réponse.</value></data>
+  <data name="Surveys_ThankYouFallback" xml:space="preserve"><value>Merci pour ta réponse.</value></data>
   <data name="Surveys_Ranked_Option" xml:space="preserve"><value>Option</value></data>
   <data name="Surveys_Ranked_Rank" xml:space="preserve"><value>Rang</value></data>
   <data name="Surveys_Ranked_Reject" xml:space="preserve"><value>Rejeter</value></data>
@@ -131,7 +131,7 @@
   <data name="Surveys_Admin_Builder_ConfirmClose" xml:space="preserve"><value>Fermer ce sondage aux nouvelles réponses ?</value></data>
   <data name="Surveys_Admin_Builder_Close" xml:space="preserve"><value>Fermer</value></data>
   <data name="Surveys_Admin_Builder_LockedTitle" xml:space="preserve"><value>Ce vote contraignant des Asociados est verrouillé.</value></data>
-  <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Une fois ouvert, ses questions, son libellé, ses paramètres, ses dates, son audience et le texte d'invitation sont devenus en lecture seule. Vous pouvez toujours le prévisualiser, le fermer, consulter la participation et, après la fermeture, marquer des options classées comme indisponibles pour le recomptage.</value></data>
+  <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Une fois ouvert, ses questions, son libellé, ses paramètres, ses dates, son audience et le texte d'invitation sont devenus en lecture seule. Tu peux toujours le prévisualiser, le fermer, consulter la participation et, après la fermeture, marquer des options classées comme indisponibles pour le recomptage.</value></data>
   <data name="Surveys_Admin_Builder_SurveySectionHeader" xml:space="preserve"><value>Sondage</value></data>
   <data name="Surveys_Admin_Builder_Field_Title" xml:space="preserve"><value>Titre</value></data>
   <data name="Surveys_Admin_Builder_Field_Intro" xml:space="preserve"><value>Introduction</value></data>
@@ -141,20 +141,20 @@
   <data name="Surveys_Admin_Builder_ClosesAt" xml:space="preserve"><value>Ferme le</value></data>
   <data name="Surveys_Admin_Builder_AllowAnonymous" xml:space="preserve"><value>Autoriser les réponses anonymes</value></data>
   <data name="Surveys_Admin_Builder_AsociadoVoteHeading" xml:space="preserve"><value>Vote des Asociados</value></data>
-  <data name="Surveys_Admin_Builder_AsociadoVoteWarning" xml:space="preserve"><value>Utilisez ceci uniquement pour une décision associative contraignante. Vérifiez attentivement chaque question, option, date, traduction, paramètre d'audience et invitation avant l'ouverture. L'ouverture est irréversible : l'ensemble du sondage devient en lecture seule, et après sa fermeture il ne pourra pas être rouvert.</value></data>
+  <data name="Surveys_Admin_Builder_AsociadoVoteWarning" xml:space="preserve"><value>Utilise ceci uniquement pour une décision associative contraignante. Vérifie attentivement chaque question, option, date, traduction, paramètre d'audience et invitation avant l'ouverture. L'ouverture est irréversible : l'ensemble du sondage devient en lecture seule, et après sa fermeture il ne pourra pas être rouvert.</value></data>
   <data name="Surveys_Admin_Builder_IsAsociadoVoteLabel" xml:space="preserve"><value>Il s'agit d'un vote contraignant des Asociados</value></data>
   <data name="Surveys_Admin_Builder_IsAsociadoVoteHelp" xml:space="preserve"><value>Seuls les Asociados actifs et approuvés peuvent répondre. Humans enregistre qui a voté afin de garantir l'éligibilité et d'empêcher le double vote, mais stocke les bulletins soumis sans identité de l'électeur. Tant qu'il est ouvert, seules les statistiques de participation sont visibles ; tous les résultats issus des réponses restent scellés jusqu'à la fermeture. Une fois ouvert, le sondage ne peut plus être modifié. Une fois fermé, il ne peut pas être rouvert.</value></data>
   <data name="Surveys_Admin_Builder_AudienceLabel" xml:space="preserve"><value>Audience</value></data>
   <data name="Surveys_Admin_Builder_NoAudienceSelected" xml:space="preserve"><value>Aucune audience sélectionnée</value></data>
   <data name="Surveys_Admin_Builder_AudienceHelp" xml:space="preserve"><value>Les invitations sont examinées et envoyées séparément après l'enregistrement.</value></data>
   <data name="Surveys_Admin_Builder_TeamLabel" xml:space="preserve"><value>Équipe</value></data>
-  <data name="Surveys_Admin_Builder_ChooseTeam" xml:space="preserve"><value>Choisissez une équipe</value></data>
+  <data name="Surveys_Admin_Builder_ChooseTeam" xml:space="preserve"><value>Choisis une équipe</value></data>
   <data name="Surveys_Admin_Builder_LoggedInSinceLabel" xml:space="preserve"><value>Connecté depuis</value></data>
   <data name="Surveys_Admin_Builder_SlugLabel" xml:space="preserve"><value>Identifiant du lien partageable (facultatif)</value></data>
   <data name="Surveys_Admin_Builder_SlugPlaceholder" xml:space="preserve"><value>p. ex. feedback-2026</value></data>
   <data name="Surveys_Admin_Builder_SlugHelp" xml:space="preserve"><value>Les sondages anonymes autorisent toute personne disposant du lien. Les sondages identifiés nécessitent une connexion et, si configuré, l'éligibilité actuelle de l'audience.</value></data>
   <data name="Surveys_Admin_Builder_InvitationEmailHeader" xml:space="preserve"><value>E-mail d'invitation</value></data>
-  <data name="Surveys_Admin_Builder_InvitationEmailIntro" xml:space="preserve"><value>Personnalisez l'invitation initiale. Humans ajoute la formule d'accueil, le titre du sondage, le bouton de lien vers le sondage et la formule de politesse. Le message prend en charge le formatage Markdown, y compris les images https://. Laissez un champ vide pour utiliser le texte standard.</value></data>
+  <data name="Surveys_Admin_Builder_InvitationEmailIntro" xml:space="preserve"><value>Personnalise l'invitation initiale. Humans ajoute la formule d'accueil, le titre du sondage, le bouton de lien vers le sondage et la formule de politesse. Le message prend en charge le formatage Markdown, y compris les images https://. Laisse un champ vide pour utiliser le texte standard.</value></data>
   <data name="Surveys_Admin_Builder_Field_EmailSubject" xml:space="preserve"><value>Objet de l'e-mail</value></data>
   <data name="Surveys_Admin_Builder_Field_EmailMessage" xml:space="preserve"><value>Message de l'e-mail</value></data>
   <data name="Surveys_Admin_Builder_QuestionsHeader" xml:space="preserve"><value>Questions</value></data>
@@ -164,7 +164,7 @@
   <data name="Surveys_Admin_Builder_JS_Columns" xml:space="preserve"><value>Colonnes</value></data>
   <data name="Surveys_Admin_Builder_JS_Options" xml:space="preserve"><value>Options</value></data>
   <data name="Surveys_Admin_Builder_QuestionLabel" xml:space="preserve"><value>Question</value></data>
-  <data name="Surveys_Admin_Builder_JS_ChooseQuestion" xml:space="preserve"><value>— choisissez une question —</value></data>
+  <data name="Surveys_Admin_Builder_JS_ChooseQuestion" xml:space="preserve"><value>— choisis une question —</value></data>
   <data name="Surveys_Admin_Builder_JS_Untitled" xml:space="preserve"><value>(sans titre)</value></data>
   <data name="Surveys_Admin_Builder_MoveQuestionUp" xml:space="preserve"><value>Déplacer la question vers le haut</value></data>
   <data name="Surveys_Admin_Builder_MoveQuestionDown" xml:space="preserve"><value>Déplacer la question vers le bas</value></data>
@@ -217,7 +217,7 @@
   <data name="Surveys_Admin_Builder_MoveRowDown" xml:space="preserve"><value>Déplacer la ligne vers le bas</value></data>
   <data name="Surveys_Admin_Builder_RemoveRow" xml:space="preserve"><value>Supprimer la ligne</value></data>
   <data name="Surveys_Admin_Builder_ViewCurrentImage" xml:space="preserve"><value>Voir l'image actuelle</value></data>
-  <data name="Surveys_Admin_Builder_ReplaceImageHelp" xml:space="preserve"><value>Choisissez un nouveau fichier ci-dessous pour la remplacer.</value></data>
+  <data name="Surveys_Admin_Builder_ReplaceImageHelp" xml:space="preserve"><value>Choisis un nouveau fichier ci-dessous pour la remplacer.</value></data>
   <data name="Surveys_Admin_Builder_ImageOrderAriaLabel" xml:space="preserve"><value>Ordre et suppression de l'image</value></data>
   <data name="Surveys_Admin_Builder_MoveImageUp" xml:space="preserve"><value>Déplacer l'image vers le haut</value></data>
   <data name="Surveys_Admin_Builder_MoveImageDown" xml:space="preserve"><value>Déplacer l'image vers le bas</value></data>
@@ -284,7 +284,7 @@
   <data name="Surveys_Admin_Results_ColumnStatus" xml:space="preserve"><value>Statut</value></data>
   <data name="Surveys_Admin_Results_NoLongerAvailable" xml:space="preserve"><value>Plus disponible</value></data>
   <data name="Surveys_Admin_Results_UnavailableOptionsLegend" xml:space="preserve"><value>Options indisponibles</value></data>
-  <data name="Surveys_Admin_Results_UnavailableOptionsHelp" xml:space="preserve"><value>Excluez les dates ou choix qui ne sont plus disponibles, sans modifier les bulletins enregistrés.</value></data>
+  <data name="Surveys_Admin_Results_UnavailableOptionsHelp" xml:space="preserve"><value>Exclus les dates ou choix qui ne sont plus disponibles, sans modifier les bulletins enregistrés.</value></data>
   <data name="Surveys_Admin_Results_Recalculate" xml:space="preserve"><value>Recalculer</value></data>
   <data name="Surveys_Admin_Results_NoOptions" xml:space="preserve"><value>Aucune option.</value></data>
   <data name="Surveys_Admin_Results_AverageLabel" xml:space="preserve"><value>Moyenne :</value></data>
@@ -300,7 +300,7 @@
   <data name="Surveys_Admin_Results_BackToSurveys" xml:space="preserve"><value>Retour aux sondages</value></data>
   <data name="Surveys_Admin_Results_RespondentRejectedLabel" xml:space="preserve"><value>Rejeté :</value></data>
   <data name="Surveys_Admin_Builder_Error_TeamRequired" xml:space="preserve">
-    <value>Choisissez une équipe pour l’audience Équipe.</value>
+    <value>Choisis une équipe pour l’audience Équipe.</value>
   </data>
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>L’audience « Connecté depuis » exige une date limite.</value>
@@ -312,34 +312,34 @@
 &lt;p&gt;&lt;a href="{2}"&gt;Ouvrir le sondage&lt;/a&gt;&lt;/p&gt;
 {4}
 &lt;p&gt;Merci,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value></data>
-  <data name="Surveys_Email_SurveyInvitation_DefaultMessage" xml:space="preserve"><value>Vous êtes invité à compléter le sondage &lt;strong&gt;{0}&lt;/strong&gt;. Cela ne prend que quelques minutes.</value></data>
+  <data name="Surveys_Email_SurveyInvitation_DefaultMessage" xml:space="preserve"><value>Tu es invité à compléter le sondage &lt;strong&gt;{0}&lt;/strong&gt;. Cela ne prend que quelques minutes.</value></data>
   <data name="Surveys_Email_SurveyReminder_Subject" xml:space="preserve"><value>Rappel : {0}</value></data>
   <data name="Surveys_Email_SurveyReminder_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
-&lt;p&gt;Petit rappel : le sondage &lt;strong&gt;{1}&lt;/strong&gt; attend toujours votre réponse.&lt;/p&gt;
+&lt;p&gt;Petit rappel : le sondage &lt;strong&gt;{1}&lt;/strong&gt; attend toujours ta réponse.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}"&gt;Ouvrir le sondage&lt;/a&gt;&lt;/p&gt;
 {3}
 &lt;p&gt;Merci,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value></data>
-  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Ce lien vous est personnel. Ne le transférez pas.</value></data>
-  <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Pour partager ce sondage avec d'autres personnes, envoyez-leur plutôt ce lien : &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Ce lien t'est personnel. Ne le transfère pas.</value></data>
+  <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Pour partager ce sondage avec d'autres personnes, envoie-leur plutôt ce lien : &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Toutes les personnes à qui ce sondage est envoyé (choisies à l'envoi)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Sondage créé.</value></data>
   <data name="Surveys_Saved" xml:space="preserve"><value>Sondage enregistré.</value></data>
   <data name="Surveys_PreviewEmailQueued" xml:space="preserve"><value>L’e-mail d’aperçu du sondage a été mise en file d’attente pour {0}.</value></data>
   <data name="Surveys_PreviewNotFound" xml:space="preserve"><value>Sondage introuvable.</value></data>
-  <data name="Surveys_PreviewFailed" xml:space="preserve"><value>Impossible de charger l’aperçu de l’e-mail. Réessayez.</value></data>
+  <data name="Surveys_PreviewFailed" xml:space="preserve"><value>Impossible de charger l’aperçu de l’e-mail. Réessaie.</value></data>
   <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Seule la personne qui gère le sondage peut le soumettre pour approbation.</value></data>
   <data name="Surveys_SubmitNotDraft" xml:space="preserve"><value>Seul un brouillon de sondage peut être soumis pour approbation.</value></data>
-  <data name="Surveys_SubmitFailed" xml:space="preserve"><value>Impossible de soumettre le sondage pour approbation. Réessayez.</value></data>
-  <data name="Surveys_PreviewNoEmail" xml:space="preserve"><value>Aucune adresse e-mail de notification n’est associée à votre compte.</value></data>
+  <data name="Surveys_SubmitFailed" xml:space="preserve"><value>Impossible de soumettre le sondage pour approbation. Réessaie.</value></data>
+  <data name="Surveys_PreviewNoEmail" xml:space="preserve"><value>Aucune adresse e-mail de notification n’est associée à ton compte.</value></data>
   <data name="Surveys_PreviewQueueFailed" xml:space="preserve"><value>L’e-mail d’aperçu du sondage n’a pas pu être mise en file d’attente.</value></data>
   <data name="Surveys_PreviewOnly" xml:space="preserve"><value>Aperçu uniquement</value></data>
   <data name="Surveys_SendPreviewEmail" xml:space="preserve"><value>M’envoyer l’e-mail d’aperçu</value></data>
-  <data name="Surveys_PreviewIntroNotice" xml:space="preserve"><value>Vous pouvez consulter ce questionnaire, mais aucune réponse ni activité ne sera enregistrée.</value></data>
+  <data name="Surveys_PreviewIntroNotice" xml:space="preserve"><value>Tu peux consulter ce questionnaire, mais aucune réponse ni activité ne sera enregistrée.</value></data>
   <data name="Surveys_PreviewPageNotice" xml:space="preserve"><value>Les réponses et l’activité ne sont pas enregistrées. Les questions conditionnelles sont affichées pour pouvoir les examiner.</value></data>
   <data name="Surveys_PreviewThankYouNotice" xml:space="preserve"><value>Aucune réponse n’a été soumise.</value></data>
   <data name="Surveys_EmailPreviewTitle" xml:space="preserve"><value>Aperçu de l’e-mail du questionnaire</value></data>
-  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Voici l’invitation telle que vous la recevriez.</value></data>
+  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Voici l’invitation telle que tu la recevrais.</value></data>
   <data name="Surveys_EmailPreviewTo" xml:space="preserve"><value>À :</value></data>
   <data name="Surveys_EmailPreviewSubject" xml:space="preserve"><value>Objet :</value></data>
   <data name="Surveys_EmailPreviewFrameTitle" xml:space="preserve"><value>Aperçu de l’e-mail d’invitation au questionnaire</value></data>
@@ -373,7 +373,7 @@
   <data name="Surveys_Validation_VoteAnonymity" xml:space="preserve"><value>Les votes des Asociados utilisent une représentation fixe avec suivi de complétion.</value></data>
   <data name="Surveys_Validation_FrozenRankedCount" xml:space="preserve"><value>Les questions à classement ne peuvent pas être ajoutées ou supprimées après le début du vote.</value></data>
   <data name="Surveys_Validation_FrozenRankedSettings" xml:space="preserve"><value>Les candidats, l’ordre et les paramètres d’une question à classement ne peuvent pas changer après l’enregistrement de la première réponse.</value></data>
-  <data name="Surveys_Validation_ImageRequired" xml:space="preserve"><value>Sélectionnez un fichier image pour chaque ligne d’image. Si l’enregistrement précédent a échoué, sélectionnez à nouveau le fichier.</value></data>
+  <data name="Surveys_Validation_ImageRequired" xml:space="preserve"><value>Sélectionne un fichier image pour chaque ligne d’image. Si l’enregistrement précédent a échoué, sélectionne à nouveau le fichier.</value></data>
   <data name="Surveys_Validation_ImageEmpty" xml:space="preserve"><value>L’image sélectionnée est vide.</value></data>
   <data name="Surveys_Validation_ImageContentType" xml:space="preserve"><value>Seules les images JPEG, PNG et WebP sont autorisées.</value></data>
   <data name="Surveys_Validation_ImageSize" xml:space="preserve"><value>Chaque image d’information doit faire moins de 10 Mo.</value></data>
@@ -384,7 +384,7 @@
   <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Seule la personne qui gère le sondage peut le modifier.</value></data>
   <data name="Surveys_Validation_VoteReadOnly" xml:space="preserve"><value>Un vote des Asociados ne peut pas être modifié après son ouverture.</value></data>
   <data name="Surveys_Validation_VoteModeFrozen" xml:space="preserve"><value>Le mode de vote des Asociados ne peut pas être modifié après l’ouverture du questionnaire.</value></data>
-  <data name="Surveys_Validation_SaveFailed" xml:space="preserve"><value>Impossible d’enregistrer le questionnaire. Réessayez.</value></data>
+  <data name="Surveys_Validation_SaveFailed" xml:space="preserve"><value>Impossible d’enregistrer le questionnaire. Réessaie.</value></data>
   <data name="Surveys_Validation_OptionValueLength" xml:space="preserve"><value>Les valeurs des options doivent comporter au maximum {0} caractères.</value></data>
   <data name="Enum_SurveyQuestionType_SingleChoice" xml:space="preserve"><value>Choix unique</value></data>
   <data name="Enum_SurveyQuestionType_MultiChoice" xml:space="preserve"><value>Choix multiple</value></data>
@@ -407,7 +407,7 @@
   <data name="Surveys_Admin_Builder_AskForComment" xml:space="preserve"><value>Demander un commentaire</value></data>
   <data name="Surveys_Admin_Builder_Field_CommentPrompt" xml:space="preserve"><value>Invitation au commentaire</value></data>
   <data name="Surveys_Admin_Builder_CommentOptions" xml:space="preserve"><value>Demander quand ils choisissent</value></data>
-  <data name="Surveys_Admin_Builder_CommentOptionsHelp" xml:space="preserve"><value>N’en choisissez aucune pour demander après n’importe quel choix.</value></data>
+  <data name="Surveys_Admin_Builder_CommentOptionsHelp" xml:space="preserve"><value>N’en choisis aucune pour demander après n’importe quel choix.</value></data>
   <data name="Surveys_Answer_CommentDefault" xml:space="preserve"><value>Quelque chose à ajouter ?</value></data>
   <data name="Surveys_Validation_CommentOptionUnknown" xml:space="preserve"><value>Un commentaire ne peut être demandé que sur les options de la question elle-même.</value></data>
   <data name="Surveys_Admin_Results_Comments" xml:space="preserve"><value>Commentaires</value></data>
@@ -419,7 +419,7 @@
   <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Sondage sans titre</value></data>
   <data name="Surveys_Check_Notice" xml:space="preserve"><value>Cette vérification utilise un modèle d’IA (Anthropic) pour repérer les biais et les formulations que les gens peuvent lire différemment. Ce n’est qu’un conseil. Les questions ne doivent pas demander de données personnelles. Le modèle reçoit les effectifs et les catégories du public ainsi que ton brouillon, y compris tout ce que tu écris dans l’invitation et les questions.</value></data>
   <data name="Surveys_Check_Loading" xml:space="preserve"><value>Vérification de la formulation…</value></data>
-  <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>La vérification de la formulation n’a pas pu être chargée. Vous pouvez quand même continuer.</value></data>
+  <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>La vérification de la formulation n’a pas pu être chargée. Tu peux quand même continuer.</value></data>
   <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Retour à la modification</value></data>
   <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>Aucun problème trouvé dans la formulation.</value></data>
   <data name="Surveys_Check_Partial" xml:space="preserve"><value>Le contrôle a fourni un avis pour {0} questions sur {1}. Vérifie les autres questions. Tu peux continuer.</value></data>
@@ -428,7 +428,7 @@
   <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Hors de l’objectif du sondage</value></data>
   <data name="Surveys_Check_Rewrite" xml:space="preserve"><value>Réécriture suggérée</value></data>
   <data name="Surveys_Check_Accept" xml:space="preserve"><value>Utiliser cette réécriture</value></data>
-  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Réécriture enregistrée. Ses autres langues ont été effacées, traduisez donc à nouveau le sondage.</value></data>
+  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Réécriture enregistrée. Ses autres langues ont été effacées, traduis donc à nouveau le sondage.</value></data>
   <data name="Surveys_Check_RewriteInvalid" xml:space="preserve"><value>La réécriture ne convient plus à ce sondage.</value></data>
   <data name="Surveys_Check_Question" xml:space="preserve"><value>Question {0}</value></data>
   <data name="Surveys_Check_SurveyTitle" xml:space="preserve"><value>Titre du sondage</value></data>
@@ -436,11 +436,11 @@
   <data name="Surveys_Check_Required" xml:space="preserve"><value>Obligatoire</value></data>
   <data name="Surveys_Check_Optional" xml:space="preserve"><value>Facultative</value></data>
   <data name="Surveys_Check_Scale" xml:space="preserve"><value>Échelle de {0} à {1}</value></data>
-  <data name="Surveys_Check_Failure_OutOfCredit" xml:space="preserve"><value>La vérification n’a pas pu s’exécuter : le compte d’IA n’a plus de crédit. Vous pouvez quand même continuer.</value></data>
-  <data name="Surveys_Check_Failure_CallFailed" xml:space="preserve"><value>La vérification n’a pas pu s’exécuter ({0}). Vous pouvez quand même continuer.</value></data>
-  <data name="Surveys_Check_Failure_Declined" xml:space="preserve"><value>Le modèle d’IA a refusé de vérifier ce sondage. Vous pouvez quand même continuer.</value></data>
-  <data name="Surveys_Check_Failure_CutOff" xml:space="preserve"><value>La vérification a été interrompue avant la fin. Vous pouvez quand même continuer.</value></data>
-  <data name="Surveys_Check_Failure_Unreadable" xml:space="preserve"><value>La vérification a renvoyé une réponse illisible. Vous pouvez quand même continuer.</value></data>
+  <data name="Surveys_Check_Failure_OutOfCredit" xml:space="preserve"><value>La vérification n’a pas pu s’exécuter : le compte d’IA n’a plus de crédit. Tu peux quand même continuer.</value></data>
+  <data name="Surveys_Check_Failure_CallFailed" xml:space="preserve"><value>La vérification n’a pas pu s’exécuter ({0}). Tu peux quand même continuer.</value></data>
+  <data name="Surveys_Check_Failure_Declined" xml:space="preserve"><value>Le modèle d’IA a refusé de vérifier ce sondage. Tu peux quand même continuer.</value></data>
+  <data name="Surveys_Check_Failure_CutOff" xml:space="preserve"><value>La vérification a été interrompue avant la fin. Tu peux quand même continuer.</value></data>
+  <data name="Surveys_Check_Failure_Unreadable" xml:space="preserve"><value>La vérification a renvoyé une réponse illisible. Tu peux quand même continuer.</value></data>
   <data name="Surveys_Check_Finding_Leading" xml:space="preserve"><value>Formulation orientée</value></data>
   <data name="Surveys_Check_Finding_Assumption" xml:space="preserve"><value>Présupposé intégré</value></data>
   <data name="Surveys_Check_Finding_TwoInOne" xml:space="preserve"><value>Deux questions en une</value></data>
@@ -459,15 +459,15 @@
   <data name="Surveys_Translate_Languages" xml:space="preserve"><value>Langues</value></data>
   <data name="Surveys_Translate_Missing" xml:space="preserve"><value>manquantes</value></data>
   <data name="Surveys_Translate_Fill" xml:space="preserve"><value>Compléter par traduction automatique</value></data>
-  <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} traduction(s) ajoutée(s). Relisez-les avant l'envoi de l'enquête.</value></data>
+  <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} traduction(s) ajoutée(s). Relis-les avant l'envoi de l'enquête.</value></data>
   <data name="Surveys_Translate_NothingToFill" xml:space="preserve"><value>Toutes les langues sont déjà remplies.</value></data>
-  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>La traduction automatique a échoué. Réessayez.</value></data>
+  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>La traduction automatique a échoué. Réessaie.</value></data>
   <data name="Surveys_Translate_Saved" xml:space="preserve"><value>Traductions enregistrées.</value></data>
   <data name="Surveys_Translate_Save" xml:space="preserve"><value>Enregistrer {0}</value></data>
   <data name="Surveys_Translate_Question" xml:space="preserve"><value>Question {0}</value></data>
   <data name="Surveys_Translate_Option" xml:space="preserve"><value>Option</value></data>
-  <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Rien à traduire pour l'instant. Rédigez d'abord l'enquête.</value></data>
-  <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Rédigez l'enquête en {0} et vérifiez-la avant de la traduire. Modifier un texte en {0} efface ses traductions, pour qu'elles ne décrivent jamais des mots disparus. Une langue laissée vide affiche le texte en {0}.</value></data>
+  <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Rien à traduire pour l'instant. Rédige d'abord l'enquête.</value></data>
+  <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Rédige l'enquête en {0} et vérifie-la avant de la traduire. Modifier un texte en {0} efface ses traductions, pour qu'elles ne décrivent jamais des mots disparus. Une langue laissée vide affiche le texte en {0}.</value></data>
   <data name="Surveys_Permission_Manage_Title" xml:space="preserve"><value>Gérer les sondages du groupe de travail</value></data>
   <data name="Surveys_Permission_Manage_Blurb" xml:space="preserve"><value>Créer, modifier et soumettre les sondages faits pour ce groupe de travail, et exporter leurs résultats une fois clos.</value></data>
   <data name="Surveys_Permission_View_Title" xml:space="preserve"><value>Voir les sondages du groupe de travail</value></data>

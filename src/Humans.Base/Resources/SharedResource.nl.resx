@@ -1051,9 +1051,6 @@
   <data name="Privacy_Retention_Active" xml:space="preserve">
     <value>Gegevens worden bewaard zolang je account actief is</value>
   </data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve">
-    <value>Gegevens worden maximaal 7 jaar bewaard om aan wettelijke verplichtingen te voldoen</value>
-  </data>
   <data name="Privacy_Retention_Consent" xml:space="preserve">
     <value>Voor onbepaalde tijd bewaard zoals vereist voor naleving van de AVG</value>
   </data>
@@ -1420,7 +1417,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Kampleiders</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Juridisch</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Moeten coördinatoren iets weten over je gezondheid?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optioneel. Alleen jij en de No-Info-beheerders kunnen dit zien.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optioneel. Niet openbaar zichtbaar.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Taken</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Naar hoofdinhoud springen</value></data>
