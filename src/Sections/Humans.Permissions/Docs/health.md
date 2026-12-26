@@ -88,8 +88,6 @@ Section.cs                     DI and the admin nav link
   audited in Roles, Workgroups and Auth.
 - **No localization on `/Permissions/Admin`.** Admin-only page
   (`memory/code/localization-admin-exempt.md`).
-- **No demo story.** The section owns no data; the grants it shows come from other sections'
-  demo data.
 
 ## Load-bearing weirdness
 

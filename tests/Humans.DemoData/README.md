@@ -43,8 +43,3 @@ The event's day moves with today, so its texts name no weekday or month.
 Named people (`People/NamedPeople.cs`) are the ones a story needs, like the treasurer; the crowd is `person-001` and up.
 
 Not here: the old Ticket Tailor orders, because nothing in the app can make them any more.
-
-## Being moved in
-
-The app still has its own demo stories (`Services/Demo/` in the sections). They move here area by area and then go. Add
-nothing to a story whose area is already here.

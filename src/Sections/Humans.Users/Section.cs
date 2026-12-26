@@ -157,8 +157,7 @@ public sealed class Section :
         services.AddScoped<MergeAccountCardBuilder>();
         services.AddScoped<IProfilePictureService>(sp => sp.GetRequiredService<ProfileService>());
 
-        services.AddScoped<HumanLifecycleService>();
-        services.AddScoped<IHumanLifecycleService>(sp => sp.GetRequiredService<HumanLifecycleService>());
+        services.AddScoped<IHumanLifecycleService, HumanLifecycleService>();
         services.AddScoped<INonCompliantMemberSuspension, NonCompliantMemberSuspension>();
 
         services.AddScoped<AccountDeletionService>();

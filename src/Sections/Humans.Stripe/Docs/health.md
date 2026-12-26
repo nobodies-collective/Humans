@@ -134,7 +134,6 @@ Section.cs                         env-var binding, DI, admin nav, job, settings
   (`src/Sections/Humans.Stripe/Docs/Stripe.md`, *Invariants*).
 - **No bulk export of the mirror.** Buyer names and emails show on screen for a search only.
 - **No localization.** `/Stripe` is an English-only finance-admin screen.
-- **No demo story.** The mirror's data only arrives from Stripe.
 
 ## Load-bearing weirdness
 

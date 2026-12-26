@@ -39,8 +39,7 @@ public sealed class Section :
         services.AddScoped<INotificationMeterContributor>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IExpenseReportManagement>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IExpenseReportService>(sp => sp.GetRequiredService<ExpenseReportService>());
-        services.AddScoped<ExpenseReviewService>();
-        services.AddScoped<IExpenseReview>(sp => sp.GetRequiredService<ExpenseReviewService>());
+        services.AddScoped<IExpenseReview, ExpenseReviewService>();
         services.AddScoped<IExpenseReportBackgroundProcessor, ExpenseReportBackgroundProcessor>();
         // Takes nothing from Finance, so Finance can depend on it while ExpenseReportService depends on Finance.
         services.AddScoped<IExpenseHoldedBookingService, ExpenseHoldedBookingService>();

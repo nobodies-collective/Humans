@@ -126,7 +126,6 @@ What the code does on purpose, and a change could easily break:
 - **Two people can take the last place at the same moment.** Nothing locks; it shows as 5 of 4.
 - **An unknown status is refused with an invalid-status message**, leaving the task unchanged.
 - **A relative date posted back unchanged keeps its day number**, also when the task moves to another event.
-- **`ITaskSeeding` checks no permission.** Only the demo story uses it.
 - **The bulk load answers in English whatever the language**, because agents read it. Loading the same set twice creates the tasks twice.
 - **The team page is open to suspended accounts**, so the tasks card there checks for an active account before it offers a place.
 

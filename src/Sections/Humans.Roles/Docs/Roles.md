@@ -93,7 +93,7 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 | `IRoleWrite` | Teams, to take someone out of all roles when their membership ends |
 | `IRoleOwner` | A section whose things have roles implements it (Teams). It makes the person a member first, or refuses |
 | `RolesCard` | The roles card on the team page |
-| `IRoleSeeding` | Demo and test data |
+| `IRoleSeeding` | Dev personas and tests |
 | `RolesPolicies`, `RolesSystemRoles` | The policy of `/Roles/Admin` and the Roles Admin role |
 
 What the code does on purpose, and a change could easily break:

@@ -34,7 +34,6 @@ account cleans up the places that person held.
 | **What needs an answer** | `ISectionThingsToDo` on `Section`, `GetMetersAsync`, `GET /Tasks/Admin` | Waiting requests per managed team; counts and blocked work for overseers. |
 | **Load many** | `ITaskWrite.BulkLoadAsync` (Backdoor) | All-or-nothing planned create with payload-local links. |
 | **Tell other sections** | `IUserDataContributor`, `IUserMerge`, `IEmailPreviewContributor`, `IAuditActionContributor`, `ITeamTasksPart` | Fan-outs Tasks answers for GDPR, merges, the email gallery, audit and the team page. |
-| **Seed** | `ITaskSeeding` | The demo story's writes as named people, unchecked. |
 
 ## 3. Structure
 
