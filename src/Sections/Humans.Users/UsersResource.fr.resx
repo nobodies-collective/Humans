@@ -62,8 +62,8 @@
   <data name="Users_Profile_LegalName" xml:space="preserve">
     <value>Nom légal</value>
   </data>
-  <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve">
-    <value>visible uniquement par vous et le conseil</value>
+  <data name="Users_Profile_NotShownPublicly" xml:space="preserve">
+    <value>Non affiché publiquement.</value>
   </data>
   <data name="Users_Profile_Phone" xml:space="preserve">
     <value>Téléphone</value>
@@ -388,7 +388,7 @@
     <value>Coordinateurs + Bureau</value>
   </data>
   <data name="Users_Emails_Visibility_BoardOnly" xml:space="preserve">
-    <value>Bureau uniquement</value>
+    <value>Bureau + administrateurs</value>
   </data>
   <data name="Users_Emails_ConfirmRemove" xml:space="preserve">
     <value>Êtes-vous sûr de vouloir supprimer cet e-mail ?</value>
@@ -642,7 +642,7 @@
   <data name="Enum_ContactFieldType_Telegram" xml:space="preserve"><value>Telegram</value></data>
   <data name="Enum_ContactFieldType_WhatsApp" xml:space="preserve"><value>WhatsApp</value></data>
   <data name="Enum_ContactFieldVisibility_AllActiveProfiles" xml:space="preserve"><value>Tous les humans actifs</value></data>
-  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>Conseil uniquement</value></data>
+  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>Conseil et administrateurs</value></data>
   <data name="Enum_ContactFieldVisibility_CoordinatorsAndBoard" xml:space="preserve"><value>Coordinateurs + Conseil</value></data>
   <data name="Enum_ContactFieldVisibility_MyTeams" xml:space="preserve"><value>Mes équipes (+ coordinateurs &amp; Conseil)</value></data>
   <data name="Enum_LanguageProficiency_Basic" xml:space="preserve"><value>Notions</value></data>

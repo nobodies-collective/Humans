@@ -643,7 +643,6 @@
   <data name="Privacy_DataRetentionTitle" xml:space="preserve"><value>Data Retention</value></data>
   <data name="Privacy_DataRetentionIntro" xml:space="preserve"><value>We retain your data according to the following policies:</value></data>
   <data name="Privacy_Retention_Active" xml:space="preserve"><value>Data retained while your account is active</value></data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve"><value>Data retained for up to 7 years for legal compliance</value></data>
   <data name="Privacy_Retention_Consent" xml:space="preserve"><value>Retained indefinitely as required for GDPR compliance</value></data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve"><value>Account deletion can start {0} days after your request at the earliest. A ticket can delay this date, even one you get later.</value></data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve"><value>Your Rights</value></data>
@@ -915,7 +914,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Camp Leads</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Legal</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Anything coordinators should know about your health?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optional. Only you and the No-Info Admins can see it.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optional. Not shown publicly.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Roles</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tasks</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Skip to main content</value></data>
