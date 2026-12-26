@@ -65,7 +65,7 @@
                 </div>
             }
 
-            <div class="d-flex flex-column-reverse flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3 mt-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3 mt-4">
                 <a asp-action="Index" class="btn btn-outline-secondary">@Localizer["Consent_Review_BackToList"]</a>
                 <div class="text-sm-end text-muted">
                     @HtmlLocalizer["Consent_AgreedToBy", Model.ConsentedByFullName ?? string.Empty, Model.ConsentedAt.ToDate() ?? string.Empty, Model.ConsentedAt.ToTime() ?? string.Empty]

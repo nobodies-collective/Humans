@@ -16,6 +16,7 @@
         .Template(Localizer["Roles_Col_Period"].Value, periodCell, c => c.SelectFilter().Phone(PhonePriority.Key))
         .Empty(Localizer["Roles_Owner_Empty"].Value)
         .Css("table-cards-compact")
+        .RowHref(b => b.Row.Url)
         .Build();
 }
 

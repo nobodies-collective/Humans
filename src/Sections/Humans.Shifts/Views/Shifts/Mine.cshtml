@@ -128,7 +128,7 @@
                             .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap d-none d-md-table-cell").Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
-                            .Template(Localizer["Shifts_Phase"].Value, upcomingPhaseCell, c => c.NoSort().Css("d-none d-md-table-cell").Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Phase"].Value, upcomingPhaseCell, c => c.NoSort().Phone(PhonePriority.Detail))
                             .Template("", upcomingActionCell, c => c.NoSort().Phone(PhonePriority.Detail))
                             .Css("table-cards-compact")
                             .Build();
@@ -189,7 +189,7 @@
                             .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap d-none d-md-table-cell").Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
-                            .Template(Localizer["Shifts_Phase"].Value, pendingPhaseCell, c => c.NoSort().Css("d-none d-md-table-cell").Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Phase"].Value, pendingPhaseCell, c => c.NoSort().Phone(PhonePriority.Detail))
                             .Template("", pendingActionCell, c => c.NoSort().Phone(PhonePriority.Detail))
                             .Css("table-cards-compact")
                             .Build();
@@ -223,7 +223,7 @@
                             .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap d-none d-md-table-cell").Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
-                            .Template(Localizer["Shifts_Phase"].Value, pastPhaseCell, c => c.NoSort().Css("d-none d-md-table-cell").Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Phase"].Value, pastPhaseCell, c => c.NoSort().Phone(PhonePriority.Detail))
                             .Template(SharedLocalizer["Common_Status"].Value, pastStatusCell, c => c.NoSort().Phone(PhonePriority.Key))
                             .Css("table-cards-compact")
                             .Build();

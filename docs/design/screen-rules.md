@@ -215,7 +215,8 @@ up this table as checks get built.
   Sortable headers show their direction. A column sorts only when someone would want its other order: not a lone
   name column, whose other order is Z to A, nor a column of inputs, which the sorter cannot read (`.NoSort()`).
   `measured` `look`
-- R58. On a member page a table reads as cards on a phone (`.Phone(...)` on its columns). `look`
+- R58. On a member page a table reads as cards on a phone (`.Phone(...)` on its columns), or as short rows when people
+  scan it (`.Css("table-cards-compact")`). `look`
 - R93. A series over time shows every period, an empty one as a zero or a dash, or says which periods are left out
   and why. `look`
 - R94. A filter group works one way: every filter applies as it changes, or all wait for one button. One that
