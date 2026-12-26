@@ -46,9 +46,6 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
         new() { Name = "ICE", Id = Ice, KeyVariable = "STRIPE_ICE_READ_KEY", ApiKey = IceKey },
     ];
 
-    /// <summary>The ice stand's key ran out, until the story clears it.</summary>
-    public bool IsIceKeyExpired { get; set; }
-
     /// <summary>Everything on one account so far, as the bookkeeper downloads it.</summary>
     public async Task<(IReadOnlyList<Movement> Movements, IReadOnlyList<Payout> Payouts)> StatementAsync(string account) =>
         account is Tickets ? await TicketsAsync() : await ReadAsync(books => OwnBooks(books, account));
@@ -69,7 +66,7 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
         if (key is CheckoutKey)
             return await CheckOutAsync(books, call);
         var account = key is IceKey ? Ice : call.Request.Headers.GetValues("Stripe-Context").Single();
-        if (account is Ice && IsIceKeyExpired)
+        if (account is Ice && books.IsIceKeyExpired)
             return Refused(HttpStatusCode.Unauthorized, "Expired API key provided: rk_live_****************ICE1", "api_key_expired");
         if (call.Method is not "GET")
             return null;
