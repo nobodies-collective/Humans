@@ -19,6 +19,7 @@ namespace Humans.Agent.Controllers;
 internal sealed class AgentController(
     IAgentService agent,
     IAuthorizationService auth,
+    IAgentDistressCheck distressCheck,
     IAgentSettingsService settings,
     IUserService users) : HumansControllerBase(users)
 {
@@ -55,8 +56,9 @@ internal sealed class AgentController(
 
         // The requirement is passed directly, not through a named policy: it and its handler are internal to the
         // section, and this is the only caller.
-        var rate = await auth.AuthorizeAsync(User, user.Id, [new AgentRateLimitRequirement()]);
-        if (!rate.Succeeded)
+        // A distress message skips the limit: its fixed reply must always go out, and costs no model call.
+        if (!distressCheck.Matches(message)
+            && !(await auth.AuthorizeAsync(User, user.Id, [new AgentRateLimitRequirement()])).Succeeded)
         {
             Response.StatusCode = StatusCodes.Status429TooManyRequests;
             return;

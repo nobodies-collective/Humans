@@ -90,11 +90,10 @@ public class PaymentDetailsTests
 
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.IbanReveal, nameof(User), survivor,
-            Arg.Is<string>(m => m.Contains(survivor.ToString(), StringComparison.Ordinal)),
-            admin, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(m => m.Contains(survivor.ToString(), StringComparison.Ordinal)));
         await _audit.DidNotReceive().LogAsync(
             FinanceAuditActions.IbanReveal, nameof(User), source,
-            Arg.Any<string>(), admin, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -157,8 +156,7 @@ public class PaymentDetailsTests
 
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.IbanReveal, nameof(User), target,
-            Arg.Is<string>(m => m.Contains(target.ToString(), StringComparison.Ordinal)),
-            admin, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(m => m.Contains(target.ToString(), StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -169,8 +167,7 @@ public class PaymentDetailsTests
 
         (await _sut.As(Caller, Guid.NewGuid()).RevealIbanAsync(target)).Should().BeNull();
 
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

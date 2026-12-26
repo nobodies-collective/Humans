@@ -59,4 +59,4 @@ internal sealed class AccountMergeRowViewModel
 
 /// <summary>One merge from the audit log. <c>By</c> is null when the account holder merged their own two accounts.</summary>
 internal sealed record RecentMergeRow(
-    NodaTime.Instant When, Guid KeptUserId, Guid MergedAwayUserId, Guid? By, bool Failed, string Details);
+    Instant When, Guid KeptUserId, Guid MergedAwayUserId, Guid? By, bool Failed, string Details);

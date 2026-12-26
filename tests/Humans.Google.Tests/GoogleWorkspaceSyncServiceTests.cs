@@ -395,6 +395,18 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
+    public async Task GetAllDomainGroups_ClientThrows_ReportsTheReason()
+    {
+        _directory.ListDomainGroupsAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("credentials not configured"));
+
+        var result = await _syncService.GetAllDomainGroupsAsync();
+
+        result.Groups.Should().BeEmpty();
+        result.ErrorMessage.Should().Be("credentials not configured");
+    }
+
+    [HumansFact]
     public async Task CreateSubfolderAsync_Succeeds_ReturnsNewFolderId()
     {
         _syncSettingsService
@@ -1443,9 +1455,31 @@ public sealed class GoogleWorkspaceSyncServiceTests
         await _drivePermissions.Received(1).GetFileAsync("next", ct);
     }
 
+    [HumansTheory]
+    [Xunit.InlineData((int)SyncMode.None, false)]
+    [Xunit.InlineData((int)SyncMode.AddOnly, false)]
+    [Xunit.InlineData((int)SyncMode.AddAndRemove, true)]
+    public async Task EnforceInheritedAccessRestrictionsAsync_Drift_RepairedOnlyWhenModeRemoves(int mode, bool repaired)
+    {
+        _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, Arg.Any<CancellationToken>()).Returns((SyncMode)mode);
+        var folder = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, "folder");
+        folder.RestrictInheritedAccess = true;
+        _resourceRepository.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>()).Returns([folder]);
+        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(ExpectedMemberTeam());
+        _drivePermissions.GetFileAsync("folder", Arg.Any<CancellationToken>()).Returns(new DriveFileMetadataResult(
+            new DriveFileMetadata("Folder", [], null, false), null));
+
+        var corrected = await _syncService.EnforceInheritedAccessRestrictionsAsync();
+
+        corrected.Should().Be(repaired ? 1 : 0);
+        await _drivePermissions.Received(repaired ? 1 : 0).SetInheritedPermissionsDisabledAsync(
+            "folder", true, Arg.Any<CancellationToken>());
+    }
+
     [HumansFact]
     public async Task EnforceInheritedAccessRestrictionsAsync_CancelledMutation_FinishesAudit()
     {
+        _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, Arg.Any<CancellationToken>()).Returns(SyncMode.AddAndRemove);
         using var cancellation = new CancellationTokenSource();
         var ct = cancellation.Token;
         var nextId = Guid.NewGuid();

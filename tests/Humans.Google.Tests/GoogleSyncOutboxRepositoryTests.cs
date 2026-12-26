@@ -55,6 +55,21 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task DeleteForUserAsync_AnyState_LeavesOtherPeople()
+    {
+        var person = Guid.NewGuid();
+        var other = CreateEvent();
+        await _repository.AddRangeAsync([CreateEvent(person), CreateEvent(person), other]);
+        var done = await _seedContext.GoogleSyncOutboxEvents.FirstAsync(e => e.UserId == person);
+        await _repository.MarkProcessedAsync(done.Id, Instant.FromUtc(2026, 4, 23, 14, 0));
+
+        await _repository.DeleteForUserAsync(person);
+
+        (await _seedContext.GoogleSyncOutboxEvents.AsNoTracking().Select(e => e.Id).ToListAsync())
+            .Should().Equal(other.Id);
+    }
+
+    [HumansFact]
     public async Task CountPendingAsync_CountsOnlyUnprocessed()
     {
         Seed(processedAt: null); // pending
@@ -209,12 +224,26 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
         return id;
     }
 
-    private static GoogleSyncOutboxEvent CreateEvent() => new()
+    [HumansFact]
+    public async Task GetByUserIdsAsync_AnyState_LeavesOutOtherPeople()
+    {
+        var person = Guid.NewGuid();
+        var archived = Guid.NewGuid();
+        var done = CreateEvent(person);
+        var waiting = CreateEvent(archived);
+        await _repository.AddRangeAsync([done, waiting, CreateEvent()]);
+        await _repository.MarkProcessedAsync(done.Id, Instant.FromUtc(2026, 4, 23, 14, 0));
+
+        (await _repository.GetByUserIdsAsync([person, archived])).Select(e => e.Id)
+            .Should().BeEquivalentTo([done.Id, waiting.Id]);
+    }
+
+    private static GoogleSyncOutboxEvent CreateEvent(Guid? userId = null) => new()
     {
         Id = Guid.NewGuid(),
         EventType = "test",
         TeamId = Guid.NewGuid(),
-        UserId = Guid.NewGuid(),
+        UserId = userId ?? Guid.NewGuid(),
         OccurredAt = Instant.FromUtc(2026, 4, 22, 10, 0),
         DeduplicationKey = Guid.NewGuid().ToString(),
     };

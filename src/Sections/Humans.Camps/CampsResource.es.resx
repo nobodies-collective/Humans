@@ -109,7 +109,7 @@
     <value>Recomendamos encarecidamente añadir una web para tu barrio para que los visitantes puedan conocerte mejor.</value>
   </data>
   <data name="Camps_Card_NeedsPhoto" xml:space="preserve">
-    <value>¡Este barrio necesita una foto!</value>
+    <value>Este barrio necesita una foto</value>
   </data>
   <data name="Camps_AboutHeading" xml:space="preserve"><value>Sobre tu {0}</value></data>
   <data name="Camps_AcceptingMembersLabel" xml:space="preserve"><value>¿Aceptáis nuevos humans?</value></data>
@@ -168,7 +168,6 @@
   <data name="Camps_KidsWelcomeLabel" xml:space="preserve"><value>¿Niños bienvenidos?</value></data>
   <data name="Camps_LanguagesLabel" xml:space="preserve"><value>Idiomas hablados</value></data>
   <data name="Camps_LanguagesPlaceholder" xml:space="preserve"><value>p. ej. inglés, español, alemán</value></data>
-  <data name="Camps_MarkdownSupported" xml:space="preserve"><value>Se admite el formato Markdown</value></data>
   <data name="Camps_MemberCountLabel" xml:space="preserve"><value>Humans previstos</value></data>
   <data name="Camps_NoPreference" xml:space="preserve"><value>Sin preferencia</value></data>
   <data name="Camps_NotSure" xml:space="preserve"><value>No estoy seguro</value></data>
@@ -380,7 +379,6 @@
   <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>No hay ningún evento activo en este momento.</value></data>
   <data name="Camps_Plans_Change" xml:space="preserve"><value>Cambiar mi respuesta</value></data>
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Has elegido no responder.</value></data>
-  <data name="Camps_Plans_People" xml:space="preserve"><value>Personas que acampan</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Barrios</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Inicia sesión para conocer a otras personas de acampada libre</value></data>
   <data name="Camps_Gallery_PlansDescription" xml:space="preserve">

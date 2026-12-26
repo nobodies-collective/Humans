@@ -198,6 +198,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             Provider = "Google",
             ProviderKey = "sub-1",
         });
+        accountUser.ExternalSourceId = "list-4711";
         accountUser.State = hasDeletionHold ? UserState.DeletePending : UserState.Bare;
         var arrival = Clock.GetCurrentInstant();
         accountUser.DeletionRequestedAt = hasDeletionHold ? arrival : null;
@@ -231,6 +232,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         accountJson.Should().Contain("\"Email\":\"g@example.com\"");
         using var accountData = System.Text.Json.JsonDocument.Parse(accountJson);
         accountData.RootElement.GetProperty("State").GetString().Should().Be(accountUser.State.ToString());
+        accountData.RootElement.GetProperty("ExternalSourceId").GetString().Should().Be("list-4711");
         accountData.RootElement.GetProperty("DeletionEligibleAfter").GetString()
             .Should().Be(accountUser.DeletionEligibleAfter.ToIso8601());
         accountData.RootElement.GetProperty("DeletionScheduledFor").GetString()

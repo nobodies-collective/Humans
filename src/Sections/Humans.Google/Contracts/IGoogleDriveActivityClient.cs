@@ -3,8 +3,9 @@ namespace Humans.Google.Contracts;
 public interface IGoogleDriveActivityClient
 {
     /// <summary>
-    /// False for the dev stub. The monitor must not advance its last-run marker then: the stub returns no events,
-    /// so advancing would skip real history once credentials arrive.
+    /// False without a service-account key: the stub outside Production, a client that fails every call inside it.
+    /// Scheduled Google work must skip then, and the monitor must not advance its last-run marker, or it would skip
+    /// real history once credentials arrive.
     /// </summary>
     bool IsConfigured { get; }
 

@@ -150,7 +150,7 @@
 &lt;/ul&gt;
 &lt;p&gt;Als Human musst du diese aktualisierten Dokumente prüfen und akzeptieren, um deinen aktiven Status zu behalten.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}/Consent"&gt;Prüfen und akzeptieren&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Bei Fragen zu den Änderungen kontaktiere uns bitte.&lt;/p&gt;
+&lt;p&gt;Bei Fragen zu den Änderungen kontaktiere uns.&lt;/p&gt;
 &lt;p&gt;Danke,&lt;br/&gt;Das Humans-Team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = document list items HTML, {2} = base URL</comment>
   </data>
@@ -374,9 +374,7 @@
   <data name="Consent_Queue_ReviewLink" xml:space="preserve"><value>Prüfen</value></data>
   <data name="Consent_Queue_SelectRowLabel" xml:space="preserve"><value>{0} auswählen</value></data>
   <data name="Consent_Meter_ReviewsPending" xml:space="preserve"><value>Ausstehende Einwilligungsprüfungen</value></data>
-  <data name="Consent_Meter_OnboardingProfilesPending" xml:space="preserve"><value>Ausstehende Anmeldeprofile</value></data>
   <data name="Consent_Meter_AudienceConsentAdmin" xml:space="preserve"><value>Einwilligungs-Admins</value></data>
-  <data name="Consent_Meter_AudienceBoard" xml:space="preserve"><value>den Vorstand</value></data>
   <data name="Consent_Dashboard_AgreementSingular" xml:space="preserve">
     <value>Vereinbarung zu prüfen</value>
   </data>

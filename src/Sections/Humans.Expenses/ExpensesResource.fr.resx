@@ -74,7 +74,7 @@
   <data name="Expenses_EndorseConfirm" xml:space="preserve"><value>Valider cette note de frais ?</value></data>
   <data name="Expenses_FileFirst" xml:space="preserve"><value>Déposez votre première note</value></data>
   <data name="Expenses_FinanceAdminDecision" xml:space="preserve"><value>Décision de l'administrateur financier</value></data>
-  <data name="Expenses_ForMember" xml:space="preserve"><value>Pour le membre</value></data>
+  <data name="Expenses_ForMember" xml:space="preserve"><value>Au nom de</value></data>
   <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Laissez-vous vous-même pour déposer votre propre note de frais. Si vous choisissez quelqu'un d'autre, la note lui appartient : elle est payée sur son IBAN et apparaît sur sa page de frais.</value></data>
   <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Saisissez l'IBAN complet de {0} sans espaces. Laissez vide pour le supprimer.</value></data>
   <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Saisissez l'IBAN complet de {0} sans espaces.</value></data>
@@ -261,7 +261,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Envoyée et approuvée</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Enregistrée dans Holded</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} vous sont dus</value></data>
-  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} dus au membre</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} dus à la personne qui a soumis le rapport</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Comprend {0} d’autres montants (avances / ajustements dans Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} payés — solde 0 €</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} payés le {1} — solde 0 €</value></data>

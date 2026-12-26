@@ -92,7 +92,7 @@ public sealed class PermissionKeyHoldersTests
 
         var services = new ServiceCollection();
         services.AddLogging();
-        new Humans.Permissions.Section().Register(services, new ConfigurationBuilder().Build());
+        new Permissions.Section().Register(services, new ConfigurationBuilder().Build());
         foreach (var section in SectionDiscoveryExtensions.DiscoverImplementations<ISectionPermissions>())
             services.AddSingleton(section);
         services.AddSingleton<IOwnerKind>(new Owners(Team));

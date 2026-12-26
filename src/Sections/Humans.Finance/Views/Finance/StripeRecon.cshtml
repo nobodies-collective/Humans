@@ -4,22 +4,22 @@
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
     var accounts = Model.Accounts.OrderBy(a => a.AccountNum).ToList();
 
-    Func<decimal, IHtmlContent> Money = amount => new HtmlString(System.Net.WebUtility.HtmlEncode(amount.ToEuro()));
-    Func<decimal, IHtmlContent> Diff = amount => new HtmlString(
+    Func<decimal, IHtmlContent> money = amount => new HtmlString(System.Net.WebUtility.HtmlEncode(amount.ToEuro()));
+    Func<decimal, IHtmlContent> diff = amount => new HtmlString(
         $"<span class=\"{(amount == 0m ? "text-success" : "text-danger fw-bold")}\">{System.Net.WebUtility.HtmlEncode(amount.ToEuro())}</span>");
 
     ITableModel MonthsTable(StripeReconAccountVm account) => TableModel.For(account.Months.OrderBy(m => m.Month).ToList())
         .Column("Month", m => m.Month.ToString("yyyy-MM", invariant), o => o.Css("text-nowrap"))
-        .Template("Charges", m => Money(m.Stripe?.Charges ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Charges)
-        .Template("Fees", m => Money(-(m.Stripe?.Fees ?? 0m)), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Fees)
-        .Template("Refunds", m => Money(m.Stripe?.Refunds ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Refunds)
-        .Template("Reserves", m => Money(m.Stripe?.Reserves ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Reserves)
-        .Template("Payouts", m => Money(m.Stripe?.Payouts ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Payouts)
-        .Template("Other", m => Money(m.Stripe?.Other ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Other)
-        .Template("Stripe net", m => Money(m.StripeNet), o => o.End().Css("text-nowrap fw-semibold"), sortBy: m => m.StripeNet)
-        .Template("Holded net", m => Money(m.HoldedNet), o => o.End().Css("text-nowrap fw-semibold"), sortBy: m => m.HoldedNet)
-        .Template("Difference", m => Diff(m.Difference), o => o.End().Css("text-nowrap"), sortBy: m => m.Difference)
-        .Template("Running", m => Diff(m.RunningDifference), o => o.End().Css("text-nowrap"), sortBy: m => m.RunningDifference)
+        .Template("Charges", m => money(m.Stripe?.Charges ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Charges)
+        .Template("Fees", m => money(-(m.Stripe?.Fees ?? 0m)), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Fees)
+        .Template("Refunds", m => money(m.Stripe?.Refunds ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Refunds)
+        .Template("Reserves", m => money(m.Stripe?.Reserves ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Reserves)
+        .Template("Payouts", m => money(m.Stripe?.Payouts ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Payouts)
+        .Template("Other", m => money(m.Stripe?.Other ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Other)
+        .Template("Stripe net", m => money(m.StripeNet), o => o.End().Css("text-nowrap fw-semibold"), sortBy: m => m.StripeNet)
+        .Template("Holded net", m => money(m.HoldedNet), o => o.End().Css("text-nowrap fw-semibold"), sortBy: m => m.HoldedNet)
+        .Template("Difference", m => diff(m.Difference), o => o.End().Css("text-nowrap"), sortBy: m => m.Difference)
+        .Template("Running", m => diff(m.RunningDifference), o => o.End().Css("text-nowrap"), sortBy: m => m.RunningDifference)
         .Empty("Neither side has a line this year.")
         .Css("table-sm mb-0 align-middle")
         .Build();
@@ -27,7 +27,7 @@
     ITableModel PayoutsTable(StripeReconAccountVm account) => TableModel.For(account.Payouts.OrderByDescending(p => p.ArrivalDate).ToList())
         .Column("Arrival", p => p.ArrivalDate.ToInvariantDate(), o => o.Css("text-nowrap"))
         .Link("Payout", p => p.PayoutId, p => Url.Action("Transactions", "Stripe", new { payout = p.PayoutId }), o => o.Css("small"))
-        .Template("Amount", p => Money(p.Amount), o => o.End().Css("text-nowrap"), sortBy: p => p.Amount)
+        .Template("Amount", p => money(p.Amount), o => o.End().Css("text-nowrap"), sortBy: p => p.Amount)
         .Column("Stripe status", p => p.Status)
         .Template("441 credit", p => p.LedgerEntryNumber is { } entry
             ? new HtmlString($"entry {entry.ToString(invariant)} · {p.LedgerDate!.Value.ToInvariantDate()}")
@@ -109,13 +109,13 @@
                 <dt class="col-sm-4">At Stripe (available + pending)</dt>
                 <dd class="col-sm-8">@(account.StripeBalance?.ToEuro() ?? "unknown")</dd>
                 <dt class="col-sm-4">Difference</dt>
-                <dd class="col-sm-8">@(account.Difference is { } d ? Diff(d) : new HtmlString("unknown"))</dd>
+                <dd class="col-sm-8">@(account.Difference is { } d ? diff(d) : new HtmlString("unknown"))</dd>
                 <dt class="col-sm-4">Risk reserve held (out of Stripe's balance)</dt>
                 <dd class="col-sm-8">@account.ReserveHeld.ToEuro()</dd>
                 <dt class="col-sm-4">Not explained by the reserve</dt>
-                <dd class="col-sm-8">@(account.Unexplained is { } u ? Diff(u) : new HtmlString("unknown"))</dd>
+                <dd class="col-sm-8">@(account.Unexplained is { } u ? diff(u) : new HtmlString("unknown"))</dd>
                 <dt class="col-sm-4">Running difference before @Model.Year</dt>
-                <dd class="col-sm-8">@Diff(account.OpeningDifference)</dd>
+                <dd class="col-sm-8">@diff(account.OpeningDifference)</dd>
             </dl>
 
             <h3 class="h6">By month</h3>

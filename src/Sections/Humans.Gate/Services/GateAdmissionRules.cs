@@ -10,7 +10,6 @@ namespace Humans.Gate.Services;
 internal sealed record GateScanContext(
     bool IsVoid,
     bool AlreadyAdmittedLocally,
-    bool CheckedInAtVendor,
     Instant Now,
     Instant? GeneralEntryOpensAt,
     bool MatchedToHuman,
@@ -26,7 +25,7 @@ internal static class GateAdmissionRules
     /// First match wins:
     /// <list type="number">
     /// <item>void → <see cref="GatePreCheckOutcome.Invalid"/></item>
-    /// <item>admitted locally / checked in at vendor → <see cref="GatePreCheckOutcome.Duplicate"/></item>
+    /// <item>admitted locally → <see cref="GatePreCheckOutcome.Duplicate"/></item>
     /// <item>cutoff not configured → <see cref="GatePreCheckOutcome.CutoffNotConfigured"/></item>
     /// <item>now ≥ cutoff → <see cref="GatePreCheckOutcome.NeedsIdCheck"/></item>
     /// <item>before cutoff, unmatched → <see cref="GatePreCheckOutcome.EarlyEntryUnknown"/></item>
@@ -39,7 +38,7 @@ internal static class GateAdmissionRules
         if (ctx.IsVoid)
             return GatePreCheckOutcome.Invalid;
 
-        if (ctx.AlreadyAdmittedLocally || ctx.CheckedInAtVendor)
+        if (ctx.AlreadyAdmittedLocally)
             return GatePreCheckOutcome.Duplicate;
 
         // Cutoff unset: fail safe to AMBER, never treat it as "general entry already open".

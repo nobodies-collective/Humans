@@ -388,6 +388,9 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — bei mehreren Instanzen auf einer Seite erforderlich</value>
   </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — sichtbare Beschriftung über dem Feld, die auch Screenreader vorlesen</value>
+  </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Platzhalter im Feld (Standard „Nach Namen suchen…“)</value>
   </data>

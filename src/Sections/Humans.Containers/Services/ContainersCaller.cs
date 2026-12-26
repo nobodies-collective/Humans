@@ -37,7 +37,6 @@ internal sealed class ContainersCaller(
                 .Where(camp => LeadsFor(camp, userId, eventSettingsId)).Select(camp => camp.Id)]
             : new HashSet<Guid>();
 
-    /// <summary>Camps Admin, Admin or the city-planning team: every camp's containers.</summary>
     public async Task<bool> SeesEveryCampAsync(CancellationToken ct = default) =>
         caller.UserId is { } userId && await SeesEveryCampAsync(userId, ct);
 
@@ -47,7 +46,6 @@ internal sealed class ContainersCaller(
         if (await SeesEveryCampAsync(userId, ct)) return true;
         if (campId is null) return false;
 
-        // No event and no active event: nothing to authorize.
         if ((eventSettingsId ?? settings.GetActiveEventSettings()?.Id) is not { } eventId) return false;
 
         var camp = (await camps.GetCampsForEventAsync(eventId, ct)).FirstOrDefault(c => c.Id == campId);

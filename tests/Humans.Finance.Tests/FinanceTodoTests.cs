@@ -16,7 +16,7 @@ public class FinanceTodoTests
     private static readonly PleoWalletBalance Wallet = new(0m, Instant.FromUtc(2026, 12, 20, 3, 0));
 
     private static AccountingCampInvoicingDto Camp(string name, decimal total, decimal balance, string? refusal = null,
-        bool open = true) => new(2026, Guid.NewGuid(), name, open ? OrderState.Open : OrderState.InvoiceIssued, total,
+        bool open = true) => new(Guid.NewGuid(), name, open ? OrderState.Open : OrderState.InvoiceIssued, total,
         balance, refusal, Instant.FromUtc(2026, 6, 1, 0, 0));
 
     private static PleoSpendRow Spend(string id, decimal amount, PleoSpendState state) =>

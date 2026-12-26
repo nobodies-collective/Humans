@@ -1,5 +1,4 @@
 using Humans.Camps.Contracts;
-using Humans.CityPlanning.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Containers.Contracts;
 using Humans.Containers.Models;
@@ -17,7 +16,6 @@ namespace Humans.Containers.Controllers;
 internal sealed class ContainerController(
     ICampService campService,
     IContainerService containerService,
-    ICityPlanningService cityPlanningService,
     ISettingsService settingsService,
     IAuthorizationService authorizationService,
     IUserService userService,
@@ -36,16 +34,12 @@ internal sealed class ContainerController(
         var target = new ContainerAuthorizationTarget(camp.Id);
         if (!await AuthorizeAsync(target, ContainerOperationRequirement.Manage)) return Forbid();
 
-        // Place returns false for leads when phase is closed — drives the "phase closed" view message.
-        var canPlace = await AuthorizeAsync(target, ContainerOperationRequirement.Place);
-
         if (settingsService.GetActiveEventSettings() is not { } activeEvent) return NotFound();
         var containers = await containerService.GetByCampAsync(camp.Id);
         var sortedContainers = containers
             .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
         var placements = await containerService.GetPlacementsForEventAsync(activeEvent.Id);
-        var isPlacementOpen = await cityPlanningService.IsContainerPlacementOpenAsync(activeEvent.Id);
 
         var containerIds = sortedContainers.Select(c => c.Id).ToHashSet();
         var vm = new ContainerIndexViewModel
@@ -53,7 +47,7 @@ internal sealed class ContainerController(
             CampSlug = camp.Slug,
             CampName = camp.Active?.Name ?? camp.Slug,
             EventId = activeEvent.Id,
-            IsLeadButPhaseClosed = !canPlace && !isPlacementOpen,
+            CanPlace = await AuthorizeAsync(target, ContainerOperationRequirement.Place),
             Containers = sortedContainers,
             PlacementsByContainerId = placements
                 .Where(p => containerIds.Contains(p.ContainerId))

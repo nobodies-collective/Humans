@@ -99,7 +99,7 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     [HumansFact]
-    public async Task Merge_moves_the_office_unless_the_survivor_holds_one()
+    public async Task Reassign_SurvivorHasAnOffice_KeepsTheirs()
     {
         var (from, to, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         await _repo.SetBoardPositionAsync(BoardPosition.Secretary, from, Now);
@@ -128,7 +128,7 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     [HumansFact]
-    public async Task Add_refuses_an_unknown_account()
+    public async Task Add_UnknownAccount_IsRefused()
     {
         (await Seats().AddAsync(Guid.NewGuid())).ErrorKey.Should().Be(GovernanceBoardSeats.InactiveAccount);
 
@@ -139,7 +139,7 @@ public sealed class GovernanceBoardSeatsTests
         new(Guid.NewGuid(), userId, null, role, Now - Duration.FromDays(30), validTo, null, Guid.NewGuid());
 
     [HumansFact]
-    public async Task End_ends_only_the_active_Board_seat()
+    public async Task End_SeveralRoles_EndsOnlyTheBoardSeat()
     {
         var userId = Guid.NewGuid();
         var board = Row(userId, RoleNames.Board);
@@ -154,7 +154,7 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     [HumansFact]
-    public async Task End_refuses_someone_without_a_Board_seat()
+    public async Task End_NoBoardSeat_IsRefused()
     {
         var userId = Guid.NewGuid();
         _roles.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([Row(userId, "TeamsAdmin")]);

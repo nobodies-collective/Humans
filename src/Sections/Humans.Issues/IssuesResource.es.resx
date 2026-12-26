@@ -77,7 +77,7 @@
     <value>Todas las áreas</value>
   </data>
   <data name="Issue_AllReporters" xml:space="preserve">
-    <value>Todos los reporteros</value>
+    <value>Todos los informadores</value>
   </data>
   <data name="Issue_SearchPlaceholder" xml:space="preserve">
     <value>Buscar título o descripción…</value>
@@ -113,7 +113,7 @@
     <value>Aún no hay actividad.</value>
   </data>
   <data name="Issue_Reporter" xml:space="preserve">
-    <value>Reportero</value>
+    <value>Informador/a</value>
   </data>
   <data name="Issue_ComposerPlaceholder" xml:space="preserve">
     <value>Añadir un comentario…</value>
@@ -209,7 +209,7 @@
     <value>Cancelar</value>
   </data>
   <data name="Issue_Widget_ToastSuccess" xml:space="preserve">
-    <value>¡Gracias! Incidencia registrada. Verla aquí: {0}</value>
+    <value>Incidencia registrada, gracias. Verla aquí: {0}</value>
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
@@ -237,7 +237,7 @@
     <value>Esto no es correo — las respuestas suceden aquí, en la conversación de la incidencia.</value>
   </data>
   <data name="Issue_Submitted" xml:space="preserve">
-    <value>Incidencia enviada. ¡Gracias!</value>
+    <value>Incidencia enviada, gracias.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Algo salió mal. Inténtalo de nuevo.</value>
@@ -291,11 +291,6 @@
     <comment>{0} = display name, {1} = issue title, {2} = comment HTML, {3} = issue URL</comment>
   </data>
   <data name="Issue_ComposerRecipientsHandlers" xml:space="preserve"><value>Los responsables de esta incidencia (notificación en la app)</value></data>
-  <data name="Issue_Notice_CommentTitle" xml:space="preserve"><value>Nuevo comentario sobre el asunto: {0}</value></data>
-  <data name="Issue_Notice_StatusChangedTitle" xml:space="preserve"><value>El estado del asunto cambió: {0}</value></data>
-  <data name="Issue_Notice_StatusChangedBody" xml:space="preserve"><value>Estado: {0} → {1}</value></data>
-  <data name="Issue_Notice_SubmittedTitle" xml:space="preserve"><value>Se presentó un asunto nuevo: {0}</value></data>
-  <data name="Issue_Notice_AssignedTitle" xml:space="preserve"><value>Se te asignó un asunto: {0}</value></data>
   <data name="Issue_Notice_Open" xml:space="preserve"><value>Ver asunto</value></data>
   <data name="Issue_Section_TooLong" xml:space="preserve">
     <value>La sección debe tener {0} caracteres o menos.</value>

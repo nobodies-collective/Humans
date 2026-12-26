@@ -1,5 +1,5 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<DevelopmentResource> ReferenceLocalizer
-@inject Microsoft.Extensions.Localization.IStringLocalizer<Humans.Base.SharedResource> SharedLocalizer
+@inject IStringLocalizer<SharedResource> SharedLocalizer
 @model WidgetGalleryViewModel
 @using Humans.Base.Authorization
 @using Humans.Base.Enums
@@ -454,6 +454,7 @@
                     @ParamsBlock(
                         ("field-name", ReferenceLocalizer["Development_Reference_Param_HumanSearch_FieldName", "string", "userId"]),
                         ("instance-key", ReferenceLocalizer["Development_Reference_Param_HumanSearch_InstanceKey", "string?"]),
+                        ("label", ReferenceLocalizer["Development_Reference_Param_HumanSearch_Label", "string?"]),
                         ("placeholder", ReferenceLocalizer["Development_Reference_Param_HumanSearch_Placeholder", "string?"]),
                         ("exclude-user-ids", ReferenceLocalizer["Development_Reference_Param_HumanSearch_ExcludeUserIds", "IEnumerable<Guid>?"]),
                         ("scope", ReferenceLocalizer["Development_Reference_Param_HumanSearch_Scope", "HumanSearchScope", "Name", "All"]),

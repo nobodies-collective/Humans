@@ -18,7 +18,8 @@ What every screen passes before it ships. Each rule is yes or no; cite it by num
 - **See the parts:** `/Development/Components` (every shared component) and `/Development` (tokens and type).
 - **Look before you ship:** the `screen-review` skill.
 
-When a rule makes a screen worse for its user, break it, say so in the PR, and propose a change to the rule.
+Passing the rules is not the goal: a screen is judged on how it looks first (R89). When a rule makes a screen worse
+or uglier for its user, break it, say so in the PR, and propose a change to the rule.
 
 Numbers are never reused or moved: findings, review comments and old PRs cite them. A new rule takes the next
 number and sits with its topic.
@@ -34,10 +35,11 @@ When no rule covers a case, decide by these, in this order.
 4. **Show, do not make people remember.** Labels stay visible, state stays on screen.
 5. **Say what happened.** Every action gets visible feedback; every wait gets an indicator.
 6. **Prevent, then forgive.** Constrain input and offer undo before reaching for warnings and confirmations.
-7. **Interrupt only when a decision is needed.** Inline first, dialog last.
+7. **Never interrupt unasked.** A dialog the app throws up is for a decision that cannot wait. A dialog the person
+   opens to do one small thing is not an interruption.
 8. **Colour supports meaning, never carries it alone.**
 9. **Plain words, the reader's words.** No jargon, no blame, no system internals.
-10. **Less.** Fewer borders, fewer words, fewer options, fewer one-off styles.
+10. **Less.** Fewer borders, fewer words, fewer options, fewer controls on show, fewer one-off styles.
 
 ## How each rule is checked
 
@@ -203,6 +205,10 @@ up this table as checks get built.
 - R55. The first column names the thing and is the link that opens it. `look`
 - R56. Row actions sit in the last column as a button group or a menu, at most two visible. Never a run of text
   links. `look`
+- R101. A row is for reading. Changing its record happens in a dialog opened from the row or on the record's own
+  page, never in text fields standing in the row or in a form that opens under it. A row may carry one compact
+  control (a checkbox, a select, a button group, R56). A grid whose whole job is entering values (a budget sheet,
+  a permission matrix) is a form with one Save. `read`
 - R57. The default sort is the one the reader most likely wants: newest first for a log, by name for a directory.
   Sortable headers show their direction. A column sorts only when someone would want its other order: not a lone
   name column, whose other order is Z to A, nor a column of inputs, which the sorter cannot read (`.NoSort()`).
@@ -311,9 +317,12 @@ up this table as checks get built.
 
 - R88. Before markup, the plan says: who the page is for and the one or two things they come to do; the closest
   reference screen; the title; the one action; what the page shows when empty; the message after each action;
-  where the person lands. `read`
-- R89. The author looks at the rendered page at 1440px and 390px (admin-shell pages at 1440px only) before calling
-  the work done: first asking what the page is for and what looks unfinished, then against these rules.
+  where the person lands. For a new page or a reshaped part it also shows two or three different ways to lay it
+  out, and the best-looking one is built, not the one with the least code. `read`
+- R89. Someone who did not build the screen looks at it rendered, at 1440px and 390px (admin-shell pages at 1440px
+  only), before the work is called done. First the look: a score on the look rubric
+  (`tools/look-audit/rubric.md`) and an answer to "is this ugly, and how could it look better?". A screen scored 2
+  or less, or made worse by the change, is redrawn from its plan, not patched. Then these rules.
 - R90. A finding no rule covers, or a rule that misfired, ends as a proposed edit to this file.
 - R91. A screenshot that leaves the machine (a PR, an issue, a chat) comes from a local run with seeded demo data,
   never from QA, a preview or production: those show real people.
@@ -330,10 +339,9 @@ Start a screen from one that does the same job, not from a blank page.
 
 ## Screens that predate the rules
 
-- Older screens break R53, R59 and R76 in many places: about 400 inline styles, 400 raw badges and 80 hand-written
-  tables when this file was written. That is debt, never precedent.
-- A PR that changes an older screen's layout brings the whole screen to the rules. A PR that only fixes behaviour
-  leaves the look alone and adds no new break.
+- Older screens break R53, R59 and R76 in many places, and some break R101. That is debt, never precedent.
+- A PR brings the part it reshapes to the rules, adds no new break, and leaves the screen looking no worse than it
+  found it. Bringing the rest of an older screen to the rules is its own PR.
 
 ## Sources
 
@@ -361,7 +369,7 @@ Rules that are this app's own, with where each is written down:
 
 | Rules | From |
 |---|---|
-| R2, R5, R9, R15, R16, R41, R58, R74, R75, R84, R89 | [`DESIGN.md`](DESIGN.md) |
+| R2, R5, R9, R15, R16, R41, R58, R74, R75, R84, R89, R101 | [`DESIGN.md`](DESIGN.md) |
 | R66 | [`CONTEXT.md`, *Words people see*](../../CONTEXT.md#words-people-see) |
 | R70 | [`localization-admin-exempt`](../../memory/code/localization-admin-exempt.md) |
 | R71 | [`burnername-is-the-display-name`](../../memory/architecture/burnername-is-the-display-name.md) |

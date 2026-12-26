@@ -95,18 +95,6 @@
   <data name="CityPlanning_Admin_SettingsMoved" xml:space="preserve">
     <value>Las ventanas de colocación, los horarios programados y la información de inscripción se movieron a</value>
   </data>
-  <data name="CityPlanning_Admin_PlacementPhaseCard" xml:space="preserve">
-    <value>Fase de Colocación</value>
-  </data>
-  <data name="CityPlanning_Admin_Status" xml:space="preserve">
-    <value>Estado:</value>
-  </data>
-  <data name="CityPlanning_Admin_OpenedAt" xml:space="preserve">
-    <value>Abierta {0}</value>
-  </data>
-  <data name="CityPlanning_Admin_ClosedAt" xml:space="preserve">
-    <value>Cerrada {0}</value>
-  </data>
   <data name="CityPlanning_Admin_LimitZoneCard" xml:space="preserve">
     <value>Zona Límite de Barrios</value>
   </data>
@@ -160,9 +148,6 @@
   </data>
   <data name="CityPlanning_Admin_ContainersCard" xml:space="preserve">
     <value>Contenedores ({0})</value>
-  </data>
-  <data name="CityPlanning_Admin_ContainersDesc" xml:space="preserve">
-    <value>Gestionar todos los contenedores — de la organización y de los barrios.</value>
   </data>
   <data name="CityPlanning_Admin_ManageContainers" xml:space="preserve">
     <value>Gestionar Contenedores</value>
@@ -267,7 +252,7 @@
     <value>Los barrios ya colocados se pueden ajustar hasta:</value>
   </data>
   <data name="CityPlanning_Help_WhenPlaceholder" xml:space="preserve">
-    <value>La fase de colocación dura un tiempo limitado — pronto se mostrarán las fechas exactas aquí. ¡Coloca tu barrio antes de que cierre!</value>
+    <value>La fase de colocación dura un tiempo limitado — pronto se mostrarán las fechas exactas aquí. Coloca tu barrio antes de que cierre.</value>
   </data>
   <data name="CityPlanning_Help_PlacingTitle" xml:space="preserve">
     <value>Colocar tu barrio</value>
@@ -300,7 +285,7 @@
     <value>Guardar y editar después</value>
   </data>
   <data name="CityPlanning_Help_SavingBody" xml:space="preserve">
-    <value>¿Satisfecho? Dale a Save. Después, haz clic en tu barrio en el mapa para ver su tamaño, luego Edit para volver al modo edición. Cada guardado crea una entrada en el historial — usa el botón History para ver y restaurar versiones anteriores: haz clic en el botón de vista previa para mostrarla y guarda la que quieras restaurar. ¡Sin estrés, no puedes romper nada!</value>
+    <value>¿Te gusta cómo queda? Dale a «Guardar». Después, haz clic en tu barrio en el mapa para ver su tamaño, y luego en «Editar» para volver al modo edición. Cada guardado crea una entrada en el historial: usa el botón «Historial» para ver y restaurar versiones anteriores. Haz clic en «Vista previa» para mostrar una versión y guarda la que quieras restaurar. Sin estrés, no puedes romper nada.</value>
   </data>
   <data name="CityPlanning_Help_ZonesTitle" xml:space="preserve">
     <value>Quédate dentro de las zonas discontinuas</value>
@@ -309,7 +294,7 @@
     <value>Las áreas discontinuas marcan las zonas de acampada seguras, protegidas por pararrayos. El color de las líneas discontinuas indica el nivel sonoro de la zona — del azul (más tranquilo) al rojo (más ruidoso). Acampar fuera de ellas no está permitido, así que mantén tu barrio dentro de esos límites.</value>
   </data>
   <data name="CityPlanning_Help_OverlapsTitle" xml:space="preserve">
-    <value>¿Solapamientos? ¡Háblalo!</value>
+    <value>¿Solapamientos? Háblalo</value>
   </data>
   <data name="CityPlanning_Help_OverlapsBody" xml:space="preserve">
     <value>Si tu barrio se solapa con otro, escríbenos en {0} y resolvedlo juntos. Si hay conflictos sin resolver al final de la fase, el equipo de city planning los gestionará.</value>

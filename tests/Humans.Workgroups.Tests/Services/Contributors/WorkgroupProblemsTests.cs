@@ -16,12 +16,12 @@ public sealed class WorkgroupProblemsTests : WorkgroupsTestHarness
     {
         var viewer = SeedUser();
         Caller.AsUser(viewer);
-        Roles.IsUserAdminAsync(viewer, default).Returns(false);
-        Roles.IsUserBoardMemberAsync(viewer, default).Returns(true);
+        Roles.IsUserAdminAsync(viewer).Returns(false);
+        Roles.IsUserBoardMemberAsync(viewer).Returns(true);
         var read = Substitute.For<IWorkgroupService>();
-        read.GetRegisterAsync(default).ThrowsAsync(new IOException("Restricted"));
+        read.GetRegisterAsync().ThrowsAsync(new IOException("Restricted"));
         (await new WorkgroupProblems(Caller, Roles, read).GetProblemsAsync(default)).Should().BeEmpty();
-        await read.DidNotReceive().GetRegisterAsync(default);
+        await read.DidNotReceive().GetRegisterAsync();
     }
 
     [HumansFact]
@@ -29,10 +29,10 @@ public sealed class WorkgroupProblemsTests : WorkgroupsTestHarness
     {
         var viewer = SeedUser();
         Caller.AsUser(viewer);
-        Roles.IsUserAdminAsync(viewer, default).Returns(false);
+        Roles.IsUserAdminAsync(viewer).Returns(false);
         var read = Substitute.For<IWorkgroupService>();
         (await new WorkgroupProblems(Caller, Roles, read).GetProblemsAsync(default)).Should().BeEmpty();
-        await read.DidNotReceive().GetRegisterAsync(default);
+        await read.DidNotReceive().GetRegisterAsync();
     }
 
     [HumansFact]
@@ -61,7 +61,7 @@ public sealed class WorkgroupProblemsTests : WorkgroupsTestHarness
     {
         Caller.AsUser(SeedUser());
         var read = Substitute.For<IWorkgroupService>();
-        read.GetRegisterAsync(default).ThrowsAsync(new IOException("Unavailable"));
+        read.GetRegisterAsync().ThrowsAsync(new IOException("Unavailable"));
         var act = () => new WorkgroupProblems(Caller, Roles, read).GetProblemsAsync(default);
         await act.Should().ThrowAsync<IOException>().WithMessage("Unavailable");
     }

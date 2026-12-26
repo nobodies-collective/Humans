@@ -95,18 +95,6 @@
   <data name="CityPlanning_Admin_SettingsMoved" xml:space="preserve">
     <value>Les finestres de col·locació, els horaris programats i la informació d'inscripció s'han mogut a</value>
   </data>
-  <data name="CityPlanning_Admin_PlacementPhaseCard" xml:space="preserve">
-    <value>Fase de Col·locació</value>
-  </data>
-  <data name="CityPlanning_Admin_Status" xml:space="preserve">
-    <value>Estat:</value>
-  </data>
-  <data name="CityPlanning_Admin_OpenedAt" xml:space="preserve">
-    <value>Oberta {0}</value>
-  </data>
-  <data name="CityPlanning_Admin_ClosedAt" xml:space="preserve">
-    <value>Tancada {0}</value>
-  </data>
   <data name="CityPlanning_Admin_LimitZoneCard" xml:space="preserve">
     <value>Zona límit dels barrios</value>
   </data>
@@ -160,9 +148,6 @@
   </data>
   <data name="CityPlanning_Admin_ContainersCard" xml:space="preserve">
     <value>Contenidors ({0})</value>
-  </data>
-  <data name="CityPlanning_Admin_ContainersDesc" xml:space="preserve">
-    <value>Gestiona tots els contenidors — de l'organització i dels barris.</value>
   </data>
   <data name="CityPlanning_Admin_ManageContainers" xml:space="preserve">
     <value>Gestionar Contenidors</value>
@@ -267,7 +252,7 @@
     <value>Els barrios ja col·locats es poden ajustar fins al:</value>
   </data>
   <data name="CityPlanning_Help_WhenPlaceholder" xml:space="preserve">
-    <value>La fase de col·locació dura un temps limitat — aviat es mostraran les dates exactes aquí. Col·loca el teu barrio abans que tanqui!</value>
+    <value>La fase de col·locació dura un temps limitat — aviat es mostraran les dates exactes aquí. Col·loca el teu barrio abans que tanqui.</value>
   </data>
   <data name="CityPlanning_Help_PlacingTitle" xml:space="preserve">
     <value>Col·locar el teu barrio</value>
@@ -300,7 +285,7 @@
     <value>Desar &amp; editar més tard</value>
   </data>
   <data name="CityPlanning_Help_SavingBody" xml:space="preserve">
-    <value>Satisfet? Prem Save. Després, fes clic al teu barrio al mapa per veure la mida, i Edit per tornar al mode d'edició. Cada desat crea una entrada a l'historial — usa el botó History per navegar i restaurar versions anteriors. Sense estrès, no pots trencar res!</value>
+    <value>T'agrada com queda? Prem «Desar». Després, fes clic al teu barrio al mapa per veure'n la mida, i a «Edita» per tornar al mode d'edició. Cada desat crea una entrada a l'historial: fes servir el botó «Historial» per veure i restaurar versions anteriors. Prem «Vista prèvia» per mostrar una versió i desa la que vulguis restaurar. Sense estrès, no pots trencar res.</value>
   </data>
   <data name="CityPlanning_Help_ZonesTitle" xml:space="preserve">
     <value>Queda't dins les zones discontínues</value>
@@ -309,7 +294,7 @@
     <value>Les àrees discontínues marquen les zones d'acampada segures, protegides per parallamps. El color de les línies discontinues indica el nivell sonor de la zona — del blau (més tranquil) al vermell (més sorollós). Acampar fora no està permès, mantén el teu barrio dins d'aquests límits.</value>
   </data>
   <data name="CityPlanning_Help_OverlapsTitle" xml:space="preserve">
-    <value>Solapaments? Parla-ho!</value>
+    <value>Solapaments? Parla-ho</value>
   </data>
   <data name="CityPlanning_Help_OverlapsBody" xml:space="preserve">
     <value>Si el teu barrio se solapa amb un altre, contacta'ns a {0} i resoleu-ho junts. Si hi ha conflictes sense resoldre al final de la fase, l'equip de city planning s'encarregarà.</value>

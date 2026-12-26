@@ -209,7 +209,7 @@
     <value>Annuler</value>
   </data>
   <data name="Issue_Widget_ToastSuccess" xml:space="preserve">
-    <value>Merci ! Incident enregistré. Voir ici : {0}</value>
+    <value>Incident enregistré, merci. Voir ici : {0}</value>
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
@@ -237,7 +237,7 @@
     <value>Ce n'est pas un email — les réponses se font ici, dans la conversation de l'incident.</value>
   </data>
   <data name="Issue_Submitted" xml:space="preserve">
-    <value>Incident envoyé. Merci !</value>
+    <value>Incident envoyé, merci.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Une erreur est survenue. Réessayez.</value>
@@ -291,11 +291,6 @@
     <comment>{0} = display name, {1} = issue title, {2} = comment HTML, {3} = issue URL</comment>
   </data>
   <data name="Issue_ComposerRecipientsHandlers" xml:space="preserve"><value>Les responsables de ce ticket (notification dans l'app)</value></data>
-  <data name="Issue_Notice_CommentTitle" xml:space="preserve"><value>Nouveau commentaire sur le sujet : {0}</value></data>
-  <data name="Issue_Notice_StatusChangedTitle" xml:space="preserve"><value>Le statut du sujet a changé : {0}</value></data>
-  <data name="Issue_Notice_StatusChangedBody" xml:space="preserve"><value>Statut : {0} → {1}</value></data>
-  <data name="Issue_Notice_SubmittedTitle" xml:space="preserve"><value>Nouveau sujet signalé : {0}</value></data>
-  <data name="Issue_Notice_AssignedTitle" xml:space="preserve"><value>Un sujet vous a été attribué : {0}</value></data>
   <data name="Issue_Notice_Open" xml:space="preserve"><value>Voir le sujet</value></data>
   <data name="Issue_Section_TooLong" xml:space="preserve">
     <value>La section doit contenir au maximum {0} caractères.</value>

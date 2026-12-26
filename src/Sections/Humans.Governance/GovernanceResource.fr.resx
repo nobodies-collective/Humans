@@ -83,7 +83,7 @@
     <value>Vous êtes un/e Colaborador/a approuvé/e de Nobodies Collective.</value>
   </data>
   <data name="Governance_ApprovedMessageAsociado" xml:space="preserve">
-    <value>Bienvenue ! Vous êtes désormais Asociado/a de Nobodies Collective.</value>
+    <value>Bienvenue. Vous êtes désormais Asociado/a de Nobodies Collective.</value>
   </data>
   <data name="Governance_Tier" xml:space="preserve">
     <value>Catégorie</value>
@@ -125,7 +125,7 @@
     <value>Méta-bénévoles et responsables d'équipe</value>
   </data>
   <data name="Governance_LongTermMembers" xml:space="preserve">
-    <value>Membres engagés sur le long terme</value>
+    <value>Humans engagés sur le long terme dans la communauté</value>
   </data>
   <data name="Governance_BoardReviews" xml:space="preserve">
     <value>Le conseil d'administration examine les candidatures en fonction de l'implication communautaire et de l'adéquation avec la mission du collectif.</value>
@@ -362,12 +362,6 @@
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Clos le {0}</value>
   </data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve">
-    <value>Vous figurez sur la liste officielle des votants.</value>
-  </data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve">
-    <value>Vous figurez sur la liste indicative des votants.</value>
-  </data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve">
     <value>Absent de la liste des votants</value>
   </data>
@@ -555,26 +549,11 @@
   <data name="Governance_Votes_ResultsHeading" xml:space="preserve">
     <value>Résultats</value>
   </data>
-  <data name="Governance_Votes_OfficialTextAdoptedHeading" xml:space="preserve">
-    <value>Texte officiel adopté</value>
-  </data>
   <data name="Governance_Votes_OfficialTextVotedHeading" xml:space="preserve">
     <value>Texte officiel soumis au vote</value>
   </data>
-  <data name="Governance_Votes_OfficialResultHeading" xml:space="preserve">
-    <value>Résultat officiel</value>
-  </data>
   <data name="Governance_Votes_IndicativeResultHeading" xml:space="preserve">
     <value>Résultat indicatif (non comptabilisé dans le résultat officiel)</value>
-  </data>
-  <data name="Governance_Votes_RequiredMajorityLabel" xml:space="preserve">
-    <value>Majorité requise</value>
-  </data>
-  <data name="Governance_Votes_Majority_Simple" xml:space="preserve">
-    <value>Majorité simple</value>
-  </data>
-  <data name="Governance_Votes_Majority_TwoThirds" xml:space="preserve">
-    <value>Majorité des deux tiers</value>
   </data>
   <data name="Governance_Votes_VerdictLabel" xml:space="preserve">
     <value>Verdict</value>
@@ -597,24 +576,11 @@
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve">
     <value>Vote alternatif</value>
   </data>
-  <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
-    <value>Tours</value>
-  </data>
-  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>Aucun tour compté : personne n'a classé de candidature.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Tour</value>
   </data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve">
     <value>Bulletins épuisés</value>
-  </data>
-  <data name="Governance_Votes_EliminatedLabel" xml:space="preserve">
-    <value>Éliminée : {0}</value>
-  </data>
-  <data name="Governance_Votes_WinnerLabel" xml:space="preserve">
-    <value>Gagnante : {0}</value>
-  </data>
-  <data name="Governance_Votes_TieBreakExplanation" xml:space="preserve">
-    <value>Les égalités pour l'élimination sont départagées d'abord par le moins de voix au tour précédent, puis par l'ordre de rédaction des options.</value>
   </data>
   <data name="Governance_Votes_Note_NoMajority" xml:space="preserve">
     <value>Aucune option n'a obtenu la majorité des bulletins encore en lice.</value>
@@ -628,26 +594,8 @@
   <data name="Governance_Votes_Note_TieBrokenByAuthoredOrder" xml:space="preserve">
     <value>Tour {0} : {1} options à égalité pour l'élimination ; départagées par l'ordre de rédaction des options.</value>
   </data>
-  <data name="Governance_Votes_TieBreakNotesHeading" xml:space="preserve">
-    <value>Notes de départage</value>
-  </data>
-  <data name="Governance_Votes_ActaHeading" xml:space="preserve">
-    <value>Texte pour le procès-verbal</value>
-  </data>
   <data name="Governance_Votes_ActaHint" xml:space="preserve">
     <value>Sélectionnez et copiez ce texte pour le procès-verbal.</value>
-  </data>
-  <data name="Governance_Votes_PeeksHeading" xml:space="preserve">
-    <value>Consultations anticipées</value>
-  </data>
-  <data name="Governance_Votes_PeeksEmpty" xml:space="preserve">
-    <value>Personne n'a consulté le décompte avant la clôture.</value>
-  </data>
-  <data name="Governance_Votes_PeekedByHeader" xml:space="preserve">
-    <value>Consulté par</value>
-  </data>
-  <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
-    <value>Quand</value>
   </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Vote</value>
@@ -664,9 +612,6 @@
   <data name="Governance_Votes_WinnerHeader" xml:space="preserve">
     <value>Gagnante</value>
   </data>
-  <data name="Governance_Votes_DownloadCsv" xml:space="preserve">
-    <value>Télécharger le CSV</value>
-  </data>
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve">
     <value>Chaque option doit avoir un rang différent. Deux options ont le même, le vote n’a donc pas été enregistré.</value>
   </data>
@@ -677,12 +622,12 @@
     <value>Informations complémentaires (facultatif)</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve">
-    <value>Bienvenue dans l'association !</value>
+    <value>Bienvenue dans l'association</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve">
-    <value>&lt;h2&gt;Votre demande a été approuvée !&lt;/h2&gt;
+    <value>&lt;h2&gt;Votre demande a été approuvée&lt;/h2&gt;
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
-&lt;p&gt;Nous avons le plaisir de vous informer que votre demande de {1} a été approuvée. Bienvenue dans l'association !&lt;/p&gt;
+&lt;p&gt;Nous avons le plaisir de vous informer que votre demande de {1} a été approuvée. Bienvenue dans l'association.&lt;/p&gt;
 &lt;p&gt;Vous pouvez désormais accéder à votre profil et explorer les équipes :&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;Voir votre profil&lt;/a&gt;&lt;/li&gt;
@@ -690,7 +635,7 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Consulter les documents légaux&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Si vous avez des questions, n'hésitez pas à nous contacter.&lt;/p&gt;
-&lt;p&gt;Bienvenue !&lt;br/&gt;L'équipe Humans&lt;/p&gt;</value>
+&lt;p&gt;À bientôt,&lt;br/&gt;L'équipe Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier, {2} = base URL</comment>
   </data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve">
@@ -713,10 +658,10 @@
     <value>&lt;h2&gt;Renouvellement du mandat&lt;/h2&gt;
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
 &lt;p&gt;Votre mandat de &lt;strong&gt;{1}&lt;/strong&gt; expire le &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-&lt;p&gt;Si vous souhaitez continuer en tant que {1}, veuillez soumettre une demande de renouvellement avant la fin de votre mandat.&lt;/p&gt;
+&lt;p&gt;Si vous souhaitez continuer en tant que {1}, soumettez une demande de renouvellement avant la fin de votre mandat.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Soumettre une demande de renouvellement&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Sans renouvellement, vous resterez un human actif mais n'aurez plus l'accès de catégorie {1}.&lt;/p&gt;
-&lt;p&gt;Merci pour votre engagement !&lt;br/&gt;L'équipe Humans&lt;/p&gt;</value>
+&lt;p&gt;Merci pour votre engagement,&lt;br/&gt;L'équipe Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Vote annulé : {0}</value><comment>{0} = vote title</comment></data>
@@ -731,7 +676,7 @@
     <comment>{0} = reason text (HTML-encoded by caller)</comment>
   </data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>Votre demande pour {0} a été approuvée</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Félicitations ! Votre demande pour {0} a été approuvée.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Félicitations, votre demande pour {0} a été approuvée.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>Votre demande pour {0} n’a pas été approuvée</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>Votre demande pour {0} n’a pas été approuvée.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>Voir la demande</value></data>
@@ -1115,7 +1060,7 @@
   <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Exprime ton vote</value></data>
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>les personnes ayant le droit de vote</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renouveler le statut de {0}</value></data>
-  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>les membres en fin de mandat</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>les humans en fin de mandat</value></data>
   <data name="Governance_Gallery_TierBadge" xml:space="preserve">
     <value>L’insigne du niveau Colaborador/Asociado à côté du nom dans le tableau de bord. Un siège au Conseil d’administration est prioritaire. Les Volunteers sans siège au Conseil n’ont pas d’insigne ; cet exemple peut donc être vide.</value>
   </data>

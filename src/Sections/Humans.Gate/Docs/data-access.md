@@ -31,8 +31,8 @@ Repository: `IGateRepository`.
 
 Checkout-issued tickets come from `ITicketGateLookup` (Tickets, live, no cache): `GetIssuedTicketsForEventAsync` and `FindIssuedTicketAsync`. `GateAdmissionReads` serves
 `IGateAdmissions` (admitted codes) to Tickets from `gate_scan_events`.
-Cross-section calls via `ITicketService` (barcode → attendee resolved by
-filtering the cached orders projection in memory — no new interface method),
+Cross-section calls via `ITicketService` (old Ticket Tailor scans in the report and
+undo, from the cached orders projection; never admission or name search),
 `IEarlyEntryService` (cached per-user EE for the too-early rule),
 `ISettingsService` (event timezone / active event), `IUserService`
 (`SearchUsersAsync`, find by name), `ITicketWrite` (participation
