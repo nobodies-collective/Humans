@@ -64,7 +64,7 @@ Workgroups is the register of the association's working groups, which a Board re
 
 - **Workgroups-14.** Comments are taken only on a published document, under one of its categories, and only while its comment period runs.
 - **Workgroups-15.** Any active human may comment, in the group or not, except that a sensitive group takes comments from its members only.
-- **Workgroups-16.** A document cannot be delivered while its comment period still runs, and cannot be edited after delivery.
+- **Workgroups-16.** Wait until comments close before delivering a document. Once delivered, the document stays as it was.
 - **Workgroups-17.** One answer to a whole category reaches only the comments still waiting; a comment already answered keeps its own answer.
 - **Workgroups-18.** Hiding a comment needs a reason. Others then read "hidden by the group"; the group's members, the Board and Admins still see the text.
 - **Workgroups-19.** The Board's answer to a document always comes with a note, and only a delivered document gets one; after "Deferred", the document still waits for a final answer.

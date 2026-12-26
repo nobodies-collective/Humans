@@ -51,19 +51,19 @@ Surveys asks members and the public questions, and gives the association answers
 ### Ranked questions
 
 - **Surveys-17.** In any survey, ranked questions cannot be added or removed, and their options, option order and settings cannot change, once any answer has been saved, drafts included.
-- **Surveys-18.** After a survey closes, a Surveys Admin or Admin may mark ranked options unavailable and undo it; this changes the count, never a stored ballot, and the results show both the original and the available-only outcome.
+- **Surveys-18.** After a survey closes, a Surveys Admin or Admin can mark ranked options unavailable or restore them. Keep the saved ballots. Show the original result and the result using the available options.
 
 ### Answering
 
 - **Surveys-19.** A person can submit at most one Identified or CompletionTracked answer per survey, counting every account merged into theirs; Anonymous answers can be repeated.
 - **Surveys-20.** A survey can be answered only while it is Open and inside its opening and closing dates.
 - **Surveys-21.** An Open survey whose closing date has passed is Closed everywhere: lists, results, sending and answering.
-- **Surveys-22.** When a survey allows anonymous answers, anyone with its public link can answer; otherwise the link needs sign-in and a place in the survey's current audience, or only sign-in when it has no audience, checked again on every page.
+- **Surveys-22.** If anonymous answers are allowed, anyone with the public link can answer. Otherwise, sign in and belong to the current audience, if the survey has one. Check access on every page.
 - **Surveys-23.** A question hidden by its show-if condition is never required, and any answer to it is discarded at submission.
 - **Surveys-24.** A show-if condition can only depend on an earlier question and on options that question still has, and never on a Grid, Information or ranked question.
 - **Surveys-25.** A text answer over 4,000 characters, a rating outside the range, or more than one pick on a single-choice question goes back to the respondent to correct; it is never cut short or saved.
 - **Surveys-26.** A survey with no question to show the respondent says so; it never reports itself as completed.
-- **Surveys-27.** A survey cannot be saved with a question nobody could answer: every question except Information needs a prompt, a choice question at least one option, and a ranked question at least two.
+- **Surveys-27.** Require a prompt on every question except Information. A choice question needs at least one option. A ranked question needs at least two.
 - **Surveys-28.** Changing a text in the survey's default language removes its translations, so no translation describes old wording.
 
 ### Approval and sending
@@ -73,7 +73,7 @@ Surveys asks members and the public questions, and gives the association answers
 - **Surveys-31.** The wording check is advice: neither its findings nor its failure stops a survey from being submitted, opened or approved.
 - **Surveys-32.** Sending again invites only people who have not been invited and have not completed the survey, counting every account merged into theirs, and never withdraws an earlier invitation.
 - **Surveys-33.** Invitations and reminders are not marketing: a marketing opt-out does not stop them.
-- **Surveys-34.** Each invited person gets at most one reminder, at least 7 days after their invitation, and only while they have not completed the survey and it can still be answered; an invitation held by a merged-away account gets none.
+- **Surveys-34.** Send each invitee at most one reminder. Wait at least seven days after the invitation. Send it only while they can still answer and have not completed the survey. Skip invitations held by merged-away accounts.
 - **Surveys-35.** The All active members and Shift participants audiences include only active accounts, never suspended, rejected, incomplete, merged or deleted ones, or ones awaiting deletion; the Consent Admin's review does not affect this.
 - **Surveys-36.** Previewing a survey or its invitation email works in any status and creates no invitation, answer or participation count.
 - **Surveys-37.** The response rate is completed invitations divided by sent invitations; Anonymous answers and people who only used the public link do not count towards it.

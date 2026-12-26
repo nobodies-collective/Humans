@@ -39,20 +39,20 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 ### Budget actuals
 
-- **Finance-4.** A purchase document goes to one budget category, by its booked Holded account first and its tags second; with neither, it waits on the Unmatched list.
-- **Finance-5.** A document booked to a managed account counts as matched, but belongs to no category and no year's actuals.
+- **Finance-4.** Use the purchase's Holded account to pick its budget category. If that does not decide it, use the tags. If neither works, show the purchase as Unmatched.
+- **Finance-5.** A purchase booked to a managed account is matched. Leave it out of all budget categories and yearly actuals.
 - **Finance-6.** A document counts in full toward one category, chosen by its first line's account and all its tags; it is never split.
-- **Finance-7.** Only documents approved in Holded count toward actuals, at their total including VAT, and the documents listed behind a figure are exactly the ones it sums.
+- **Finance-7.** Add the full VAT-inclusive total of each approved purchase. The breakdown shows the same purchases as the total.
 - **Finance-8.** A document counts in the calendar year of its Madrid date.
 
 ### Expense accounts
 
 - **Finance-9.** Finance never deletes a Holded expense account, or a budget category's link to one.
-- **Finance-10.** Asking for a new expense account under a name an open Holded account already has links that account instead of creating a second one.
+- **Finance-10.** If an open Holded expense account already has the requested name, link to it.
 
 ### Creditor accounts
 
-- **Finance-11.** A creditor account, and the Holded contact behind it, belongs to at most one member, counting merged accounts as one; if Holded itself assigns a clash, nobody on that account can be paid until a finance admin settles it.
+- **Finance-11.** Each creditor account and its Holded contact belong to one member at most. Merged accounts count as one member. If Holded gives members the same account, pause payouts from it until a finance admin resolves it.
 - **Finance-12.** Only accounts 40000000 to 41999999 can be linked to a member or paid.
 - **Finance-13.** A member has a linked Holded account if they have an expense report or another reason to have one.
 - **Finance-14.** Only a finance admin can change which Holded account a member is linked to. If Holded reports a different account, flag it for Finance to review.
@@ -63,7 +63,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 - **Finance-17.** A payout pays what the association owes a member, in full or in part, and never marks an expense report as paid.
 - **Finance-18.** A creditor account can be paid only when it is linked to exactly one member, money is owed on it, its linked contact has an IBAN, Holded shows no duplicate documents for that member, and no payout file from the last 90 days holds an unbooked transfer to it.
-- **Finance-19.** One bad transfer refuses the whole file: an account that cannot be paid or is selected twice, an invalid IBAN, or an amount below €0.01, with more than two decimals, above what is owed, or above the per-transfer cap entered for that batch.
+- **Finance-19.** Reject the whole payout file if any transfer is invalid. Each account must be payable and appear once. Each IBAN must be valid. Each amount must be in whole cents, at least €0.01 and within both the amount owed and the batch cap.
 - **Finance-20.** A payout goes to the IBAN on the member's linked Holded contact, read from Holded when the file is made; if that read fails or duplicates cannot be ruled out, no file is made.
 - **Finance-21.** Every file is kept exactly as sent, with who made it, when, and each transfer in it.
 - **Finance-22.** The association's name, IBAN, bank presenter id and the accounts bookings are paid from are configured, never guessed; without them, payout or booking is unavailable.
@@ -72,9 +72,9 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 - **Finance-23.** A transfer is booked only against the outgoing bank line that paid it, and only once.
 - **Finance-24.** Booking runs unattended only when the bank line's text names the creditor account; a line matched on amount and date alone, or one that pays a whole file, needs a finance admin's approval.
-- **Finance-25.** When Humans cannot tell which transfer a bank line paid, it books nothing; the one exception is equal amounts in one file with exactly as many matching lines, which are interchangeable.
+- **Finance-25.** If a bank line could pay more than one transfer, leave it unbooked. Equal transfers in the same file may be paired when exactly the same number of matching bank lines exists.
 - **Finance-26.** A transfer can be booked only while its member is still linked to the account and Holded contact the file paid; older transfers with no contact recorded check the account only.
-- **Finance-27.** Booking records the full amount that left the bank, even if less is owed now: it pays the member's approved open documents, oldest first and never beyond what each still owes, and puts the rest in one journal entry.
+- **Finance-27.** Book the whole amount that left the bank. Pay the member's approved open documents from oldest to newest, up to what each document still owes. Put the remainder in one journal entry.
 - **Finance-28.** A failed booking stays unbooked, and a retry posts only what is missing; if Humans cannot tell what was already posted, it posts nothing and leaves it to a human.
 - **Finance-29.** A transfer can be withdrawn only while it has no booking, bank line or posted payment; it stays on record, is never booked, and no longer stops its account being paid.
 - **Finance-30.** Cancelling a file withdraws all its remaining transfers or none.
@@ -88,7 +88,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 - **Finance-33.** Nothing from Pleo is booked, corrected or attached in Holded until a finance admin starts it.
 - **Finance-34.** Only settled card spend and refunds with a euro amount and a category on an open 629 account are booked; wallet top-ups and out-of-pocket claims are not, and a missing receipt does not block booking.
-- **Finance-35.** A Pleo entry gets at most one purchase in Holded, and one Holded may already have taken is flagged for checking, never created again.
+- **Finance-35.** Book at most one Holded purchase for each Pleo entry. If an earlier booking may have gone through, flag it for review and leave it alone.
 - **Finance-36.** A booked Pleo purchase is never edited: a refund is its own purchase on its own category's account, and a later change in Pleo is corrected by a new journal entry.
 
 ## Actors & Roles

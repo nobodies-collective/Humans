@@ -32,11 +32,11 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ### What a person must sign
 
-- **Consent-7.** The documents of the Volunteers team apply to everyone; any other document applies to the members of its team, and the Coordinators team's documents to anyone who coordinates a team.
-- **Consent-8.** The version to sign is the latest one already in force; a future version counts from the day it takes effect.
+- **Consent-7.** Everyone must sign the Volunteers team's documents. Coordinators must also sign the Coordinators team's documents. Other teams' documents apply to their own members.
+- **Consent-8.** Sign the newest version that has taken effect. A future version starts counting on its effective date.
 - **Consent-9.** A new required version makes signatures on earlier versions insufficient.
 - **Consent-10.** The deadline for a version is the day it takes effect plus the document's grace period.
-- **Consent-11.** The consent deadline, with its reminders and suspension, applies to the Volunteers team's documents and to people with an active role assignment.
+- **Consent-11.** Consent deadlines, reminders and suspension apply to Volunteers documents and to people with an active role assignment.
 
 ### Documents
 
@@ -53,7 +53,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 ### The Consent Admin's review
 
 - **Consent-18.** The review queue holds every active member who is not cleared yet, whether or not they have signed everything, and everyone flagged; rejected, test and system accounts never appear.
-- **Consent-19.** Clearing or flagging changes neither app access nor team membership; rejecting is the only verdict that does.
+- **Consent-19.** Clearing or flagging a signup leaves app access and team membership as they were. Rejection changes them.
 - **Consent-20.** A rejected signup cannot be cleared or rejected again.
 - **Consent-21.** Every verdict is audited with the reviewer's name.
 - **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason. No mark clears, flags or rejects anyone, or contacts them.

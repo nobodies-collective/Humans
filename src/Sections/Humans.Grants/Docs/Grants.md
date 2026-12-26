@@ -26,14 +26,14 @@ Grants is the one record of who is entitled to what, for which event. A grant en
 
 - **Grants-1.** A person holds at most one unrevoked grant per program, and an expired grant counts until somebody revokes it.
 - **Grants-2.** A grant ends the day after its expiry date, which is its own date or else the program's; with neither, it never ends.
-- **Grants-3.** A revoked grant is revoked whatever its dates say, and can be neither revoked again nor brought back.
+- **Grants-3.** A revoked grant stays revoked. It cannot be restored or revoked again.
 - **Grants-4.** Revoking keeps the grant on record, with who did it, when, and the reason if one was given.
 - **Grants-5.** A person sees all their active grants on their own profile, and an ended one until the end of the year it ended in.
 
 ### Programs
 
 - **Grants-6.** Every program belongs to one event.
-- **Grants-7.** A program is filled either by hand by its managers or by the one section it names, never by both.
+- **Grants-7.** A program gets its grants from its managers or from the one section it names. Each program uses one method.
 - **Grants-8.** A section has at most one open program at a time.
 - **Grants-9.** A closed program takes no new grants; the grants it already gave stay.
 

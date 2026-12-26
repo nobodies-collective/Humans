@@ -44,7 +44,7 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 ### Posting
 
 - **Rideshare-7.** Everything belongs to one event, and the board shows only the active event; without one, nothing can be posted.
-- **Rideshare-8.** A ride cannot be offered until the destination and travel dates are set; a request can.
+- **Rideshare-8.** A driver can offer a ride after the destination and dates are set. A rider can ask for a ride before then.
 - **Rideshare-9.** Offering a ride also posts the ride back, and changing or cancelling one leaves the other alone.
 - **Rideshare-10.** A driver cannot offer fewer seats than they have already promised.
 
@@ -53,7 +53,7 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 - **Rideshare-11.** The board shows only rides that still have room, and all open requests, including those that already found a ride.
 - **Rideshare-12.** Nobody can ask for a seat in their own ride, or answer their own request.
 - **Rideshare-13.** A driver answers a request with a ride of their own, for the same event, in the same direction, that is travelling on the wanted day.
-- **Rideshare-14.** The member who posted decides: the driver on a request for a seat, the rider on a driver's answer.
+- **Rideshare-14.** The driver decides who gets a seat in a ride they posted. The rider decides whether to accept an offer on a request they posted.
 - **Rideshare-15.** Nobody can be accepted without enough free seats, or once the ride or request no longer fits.
 - **Rideshare-16.** Either side can withdraw, also after acceptance, and the seats become free again.
 - **Rideshare-17.** A member can have only one open question per ride and request.

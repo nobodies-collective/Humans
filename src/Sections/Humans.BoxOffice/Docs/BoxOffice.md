@@ -35,9 +35,9 @@ Stripe, which keeps it as the payment processor.
 - **BoxOffice-2.** Asking twice for the same order or the same refund never charges or refunds twice.
 - **BoxOffice-3.** A refund goes only against the order's own payment, and never above what that payment has left.
 - **BoxOffice-4.** A refund counts as failed only when Stripe clearly turned it down; anything unclear stays pending.
-- **BoxOffice-5.** Only money that really went back counts as refunded, also when somebody refunded it in Stripe's dashboard.
+- **BoxOffice-5.** Count a refund only after the money goes back, including refunds made in Stripe's dashboard.
 - **BoxOffice-6.** An order is cancelled only once Stripe confirms nobody can pay it anymore.
-- **BoxOffice-7.** An open dispute counts as charged back until it is won; an inquiry takes no money and does not count.
+- **BoxOffice-7.** While a dispute is open, count the money as charged back. Stop counting it if the dispute is won. An inquiry does not count.
 - **BoxOffice-8.** Humans keeps no card or bank details; Stripe holds them.
 
 ## Actors & Roles

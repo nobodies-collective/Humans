@@ -25,7 +25,7 @@ pretix is an open-source ticketing system, self-hosted (`deploy/pretix/` for Coo
 
 - **Pretix-1.** pretix charges exactly the lines, tax and currency Humans asked for; when it cannot, the order is refused and nobody can pay it.
 - **Pretix-2.** Creating the same order twice gives the same pretix order, never a second one.
-- **Pretix-3.** The money decides whether an order is paid: a payment that lands after the order expired or was cancelled still reaches Humans as paid.
+- **Pretix-3.** If payment arrives after the order expired or was cancelled, report it to Humans as paid.
 - **Pretix-4.** The same refund asked for twice sends the money once, and a refund never exceeds what the payment has left.
 - **Pretix-5.** A refund without a clear answer stays pending until pretix says how it ended.
 - **Pretix-6.** A buyer is never asked to pay again for money that was refunded.

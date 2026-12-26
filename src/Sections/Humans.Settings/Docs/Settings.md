@@ -23,7 +23,7 @@ Settings keeps the values that belong to the whole app rather than to any one se
 ## Invariants
 
 - **Settings-1.** At most one event is active. There may be none.
-- **Settings-2.** The dates of two events never overlap, counted from the start of the build to the end of strike.
+- **Settings-2.** Two events cannot overlap. Count each event from the start of build through the end of strike.
 - **Settings-3.** Gate opening belongs to the event, and strike never ends before the event does.
 - **Settings-4.** Early entry starts within the build, before the gate opens.
 - **Settings-5.** One timezone holds for every event and for every date the association works with.

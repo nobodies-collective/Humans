@@ -28,11 +28,11 @@ Expenses gets members their money back. A member who paid for something, or who 
 ### What gets paid
 
 - **Expenses-1.** A report pays the lower of its accepted total and its cap; without a cap, it pays the accepted total.
-- **Expenses-2.** The accepted total is the sum of the report's own lines that no reviewer has declined; proof rows never count toward it.
+- **Expenses-2.** Add up every expense line a reviewer has not declined. Keep proof rows out of the total.
 - **Expenses-3.** Only a reviewer's decision sets the cap: the figure on the endorse or approve form replaces the old one, and a blank clears it (for pre-approved reports see Expenses-33).
 - **Expenses-4.** Rejecting an expense report keeps its spending cap.
 - **Expenses-5.** Line amounts and caps are whole cents between €0.01 and €1,000,000; a fraction of a cent is refused, not rounded.
-- **Expenses-6.** Paid or unpaid is read from the member's creditor account in Holded and is never stamped on the report.
+- **Expenses-6.** Check the member's Holded creditor account to see whether they have been paid. Humans keeps no paid flag on the report.
 
 ### Payee and IBAN
 
@@ -52,11 +52,11 @@ Expenses gets members their money back. A member who paid for something, or who 
 
 ### Lifecycle
 
-- **Expenses-17.** A report goes from Draft to Submitted, optionally CoordinatorEndorsed, then Approved; a rejection before approval returns it to Draft, and the submitter may withdraw it before approval.
+- **Expenses-17.** A member submits a draft. A coordinator can endorse it before approval. Rejection sends it back to Draft. The submitter can withdraw it before approval.
 - **Expenses-18.** Approved and Withdrawn are final: nobody can edit, reject or withdraw such a report, and approval has already queued its booking in Holded.
 - **Expenses-19.** Submitting needs a subject, at least one line, the member's legal first and last name, and an IBAN on file.
 - **Expenses-20.** Every receipt, proof row and invoice line needs its file before the report can be submitted; no-receipt lines and old travel lines do not.
-- **Expenses-21.** Endorsement is the expected step but not a gate: a finance admin may approve straight from Submitted.
+- **Expenses-21.** A finance admin can approve a Submitted report before a coordinator endorses it.
 - **Expenses-22.** A report with neither a budget category nor a pre-approval has no first reviewer and goes straight to a finance admin.
 
 ### Lines
@@ -72,15 +72,15 @@ Expenses gets members their money back. A member who paid for something, or who 
 - **Expenses-28.** A member chooses an active Holded expense account; the budget category and year follow from that account and are never chosen separately.
 - **Expenses-29.** Once submitted, a report that belongs to a budget year can never move to a different one, neither by an edit nor by an account change at approval.
 - **Expenses-30.** Each accepted line is booked in Holded as one purchase document with its own file; declined lines, proof rows and lines wholly beyond the cap are not booked.
-- **Expenses-31.** The cap is spent in line order: each line books in full until the money runs out, and the line it runs out on is booked at its receipt amount with a negative adjustment line.
+- **Expenses-31.** Book the lines in order until the cap runs out. For the last line, book the receipt amount and add a negative line for the portion above the cap.
 - **Expenses-32.** Duplicate expense bookings in Holded are corrected when found.
 
 ### Pre-approvals
 
 - **Expenses-33.** The pre-approval's current amount becomes the cap at submission; a reviewer may lower it but not raise it, and a blank cap means that amount.
-- **Expenses-34.** A report files only against the submitter's own open pre-approval and must first be submitted by the claim deadline; a rejected report keeps its pre-approval and can be resubmitted after that date.
+- **Expenses-34.** Submit a report against your own open pre-approval by the claim deadline. If the report is rejected, it keeps the pre-approval and can be resubmitted after the deadline.
 - **Expenses-35.** A pre-approved report books to the program's account, outside the budget; after submission the account and the pre-approval are locked, and Finance must reject the report to change either.
-- **Expenses-36.** Submitting claims the pre-approval and approval uses it up; withdrawing the report, or dropping the pre-approval from a draft, frees it, and a rejection does not.
+- **Expenses-36.** Submitting a report claims its pre-approval. Approval uses it up. Withdrawing the report or removing the pre-approval from a draft frees it. Rejection keeps the claim.
 - **Expenses-37.** A report on a revoked pre-approval says so and can be neither submitted nor approved; it can still be withdrawn, or the pre-approval dropped once it is a draft.
 
 ## Actors & Roles

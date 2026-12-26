@@ -39,7 +39,7 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 ### Deletion grace period
 
 - **Gdpr-10.** A deletion runs 21 days after it is asked for, whether the member or an Admin for them asked, so the member can cancel; that keeps it within the month GDPR allows (Article 12(3)).
-- **Gdpr-11.** A ticket for an event that has not finished can move the date later, never earlier.
+- **Gdpr-11.** A ticket for an event that has not finished can delay erasure. It cannot bring erasure forward.
 - **Gdpr-12.** Asking for deletion ends the person's teams and roles at once, and cancelling does not bring them back.
 - **Gdpr-13.** After an erasure, imports and sign-ups never bring the person's addresses back.
 

@@ -33,7 +33,7 @@ Google keeps the association's Google Workspace in step with who is in which tea
 - **Google-5.** None leaves access alone. AddOnly can grant access. AddAndRemove can grant or revoke access. The same rules apply to scheduled and manual syncs.
 - **Google-6.** Previewing a sync never changes anything in Google.
 - **Google-7.** Someone whose signup was rejected, who is suspended, or whose account is pending deletion is owed no Google access, even while still on a roster; a join queued earlier does not restore it.
-- **Google-8.** When several teams or sections claim the same Drive item, everyone they claim has access, each at the highest level claimed for them.
+- **Google-8.** Give each person the highest access level that any team or section requests for them on that Drive item.
 - **Google-9.** If more than one section claims a Google Group, report an error and leave its membership unchanged.
 - **Google-10.** If a section cannot say who should have Drive access, sync may still add people but removes and lowers nobody.
 - **Google-11.** A Drive role raised by hand is extra access: AddAndRemove lowers it to the claimed level.
@@ -42,10 +42,10 @@ Google keeps the association's Google Workspace in step with who is in which tea
 
 **Google identity**
 
-- **Google-14.** A member's Google identity is always one of their own verified addresses: their @nobodies.team address if they have one (the chosen one if several), else the address chosen for them, else their primary address, else the first by alphabet.
+- **Google-14.** Use a verified address for Google. First use the member's chosen @nobodies.team address, or their only one. If they have none, use their selected address, then their primary address, then the first verified address alphabetically.
 - **Google-15.** Only the member, a Users Admin or an Admin chooses the identity; provisioning an @nobodies.team account also sets it, and sync never switches it to another address.
 - **Google-16.** When accounts merge, the surviving account keeps its own Google identity.
-- **Google-17.** When Drive refuses an address, sync stops adding that address to Drive until someone selects it again or another address becomes the identity.
+- **Google-17.** If Drive refuses an address, stop trying to grant access to it. Resume when someone selects the address again or the member's Google identity changes.
 - **Google-18.** A Drive refusal never removes access already held and never affects Google Groups.
 
 **@nobodies.team accounts**

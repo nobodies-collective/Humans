@@ -33,7 +33,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 - **Users-1.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
 - **Users-2.** Everyone can edit their own profile, email addresses and medical conditions whatever their account state, unless the account is erased or merged away.
-- **Users-3.** By hand, only the person, a Users Admin or an Admin can change someone's email addresses, and only an Admin can add or confirm one without the emailed link.
+- **Users-3.** Only the member, a Users Admin or an Admin can manually change that member's email addresses. Only an Admin can add or confirm an address without the emailed link.
 - **Users-4.** Someone still signed in to an erased or merged-away account reaches only the account-status page and pages open to the public.
 
 ### Signing in and email addresses
@@ -46,7 +46,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 ### Deleting and erasing
 
-- **Users-10.** An account is erased only after the grace period and any ticket hold have both passed, and the person is always shown the later of the two dates; the only shortcut is an Admin purge, which never runs in production.
+- **Users-10.** Erase the account after both the grace period and any ticket hold have passed. Show the member the later date. An Admin can purge earlier only outside Production.
 - **Users-11.** A deletion request and the loss of all teams and roles happen together or not at all.
 - **Users-12.** Account export and erasure follow the [shared personal data rules](../../../../docs/architecture/design-rules.md#personal-data).
 - **Users-13.** An erased person's confirmed addresses never come back through a sign-up, a Google sign-in, an import, an added address or an admin, until an Admin takes the address off the erased list.
@@ -73,7 +73,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 ### Finding people
 
 - **Users-27.** Finding a person works the same everywhere: one search, one picker, best match first and then by burner name.
-- **Users-28.** Only a Users Admin, the Board or an Admin can search legal names, private contact details and unshared addresses; at the gate, staff can also find a ticket by legal name, but are shown only the name on the ticket. Nobody can search emergency contacts, notes or medical conditions.
+- **Users-28.** Only Users Admin, Board and Admin can search people by legal name, private contact details or unshared addresses. Gate staff can search tickets by legal name and see the name on the ticket. Nobody can search emergency contacts, notes or medical conditions.
 - **Users-29.** A picker that accepts email finds a person by an unshared address only when the whole confirmed address is typed, and shows nothing about them the viewer could not already see.
 - **Users-30.** Rejected, erased and merged-away accounts, and accounts without a profile, never appear in people search; only the admin list can still show them.
 

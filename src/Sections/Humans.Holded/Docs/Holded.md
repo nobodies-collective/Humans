@@ -22,7 +22,7 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 - **Holded-2.** A line, document or contact that Holded no longer has disappears from our copy too.
 - **Holded-3.** After every ledger sync the total of each account that is not archived is compared with Holded's, and an account that still disagrees is shown as a mismatch.
 - **Holded-4.** A purchase document counts as approved only when Holded says it is not a draft.
-- **Holded-5.** On the Holded pages a plus means the association's money went up and a minus that it went down, whatever the bookkeeping side.
+- **Holded-5.** On the Holded pages, a plus means the association's money went up. A minus means it went down.
 - **Holded-6.** Nobody but this section calls Holded, and every call Holded answers is counted.
 
 ### Changing things in Holded

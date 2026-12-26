@@ -50,7 +50,7 @@ Budget is where the association plans its money for a year: what it expects to e
 - **Budget-14.** The ticket sales sync and the projection never change or remove a line item someone entered by hand.
 - **Budget-15.** A week whose orders were all refunded drops to zero but keeps its rows.
 - **Budget-16.** If the year's event has no orders at all, the sync changes nothing.
-- **Budget-17.** The projection never sells tickets before the sales start date or after the event date.
+- **Budget-17.** The ticket sales forecast covers dates from the start of sales through the event date.
 
 ## Actors & Roles
 

@@ -30,7 +30,7 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 - **Issues-1.** A member sees the issues they reported; a handler also sees every issue in their queues; an Admin sees all.
 - **Issues-2.** An issue whose area no section claims, or that has no area, is handled by Admin only.
-- **Issues-3.** An issue somebody may not see looks the same to them as one that does not exist.
+- **Issues-3.** Give the same answer when an issue is private and when it does not exist.
 - **Issues-4.** A screenshot is shown only to people who may see its issue, never through a direct file address.
 - **Issues-5.** An API key or agent tool sees and does exactly what its owner may.
 
@@ -38,7 +38,7 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 - **Issues-6.** Only a handler changes the status, area, assignee or GitHub link; the reporter may only comment.
 - **Issues-7.** A handler may move an issue out of their own queue, but the area of a closed issue cannot change.
-- **Issues-8.** Only an active member who can handle the issue's current queue can be its assignee, and moving the issue removes an assignee who cannot handle the new one.
+- **Issues-8.** Assign an issue only to an active member who can handle its queue. If the issue moves and the assignee cannot handle the new queue, clear the assignment.
 - **Issues-9.** Every issue belongs to a known human, also when somebody else files it for them.
 
 ### Lifecycle
@@ -54,7 +54,7 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ### Personal data
 
-- **Issues-15.** A data export holds the member's own issues with their whole thread and the browser details stored with them, and only the member's own comments from other people's issues.
+- **Issues-15.** Export a member's own issues with their full threads and saved browser details. For issues others reported, export only the member's own comments.
 - **Issues-16.** Erasing a member deletes the issues they reported, with comments and screenshots; their comments on other people's issues stay without their name.
 - **Issues-17.** A merge moves reports, assignments and comments to the surviving account.
 

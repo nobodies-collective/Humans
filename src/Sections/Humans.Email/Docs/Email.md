@@ -24,7 +24,7 @@
 - **Email-1.** Every email belongs to a category, and an email in a category the member turned off is never sent.
 - **Email-2.** System and Campaign Codes mail is always sent, has no unsubscribe link and cannot be turned off; mail with no category is treated the same way.
 - **Email-3.** A member who has not chosen gets every category except Marketing, which stays off until they opt in.
-- **Email-4.** Every email to an account in a category it can turn off has an unsubscribe link and works with the mail app's own unsubscribe button.
+- **Email-4.** Email in a category a member can turn off includes a link to unsubscribe. The mail app's unsubscribe button also works.
 - **Email-5.** Mail to an address with no account behind it, such as a sign-up link or a camp's contact address, has no preference to check and no unsubscribe link.
 - **Email-6.** A member with a matched ticket cannot turn Ticketing off on the preferences pages, but the unsubscribe button in their mail app still does.
 - **Email-7.** Turning off email from other members stops messages sent to them by members and by teams.
@@ -35,7 +35,7 @@
 - **Email-9.** Every change to a preference is audited with the channel it came through and, when the member made it signed in on a preferences page, their name.
 - **Email-10.** The date a member first opted in to a category is never overwritten.
 - **Email-11.** An unsubscribe link works without signing in, for 90 days, and opens nothing but that person's communication preferences.
-- **Email-12.** Someone signed in who follows an unsubscribe link to the preferences page changes their own preferences, not the link owner's.
+- **Email-12.** If you open the communication preferences page from an unsubscribe link while signed in, the page changes your own preferences.
 - **Email-13.** A link for an account that was merged acts on the surviving account; a link for an erased account is refused.
 - **Email-14.** An old campaign unsubscribe link still works, but only turns off Marketing.
 
@@ -49,7 +49,7 @@
 
 ### Messages between members
 
-- **Email-15.** The sender never sees the recipient's address, and the recipient sees the sender's address only when the sender chose to share it.
+- **Email-15.** Senders cannot see the recipient's address. Recipients see the sender's address only if the sender shares it.
 - **Email-16.** A member cannot message themselves, a deleted account, or someone who turned off email from other members; this is checked again when the message is sent.
 - **Email-17.** Every message between members is audited, naming both.
 
@@ -64,7 +64,7 @@
 
 ### Records and privacy
 
-- **Email-24.** A member can see all mail recorded for them, but its content is shown only for mail sent to an address the account has confirmed. The admin view and the data export follow the same rule, because a confirmation link must be readable only in the mailbox it proves.
+- **Email-24.** Members can see a list of their email. They can open the message only if it was sent to an address their account has confirmed. The same rule applies in the admin view and the data export.
 - **Email-25.** Sent mail is deleted after 120 days; unsent and failed mail is kept.
 
 ## Actors & Roles

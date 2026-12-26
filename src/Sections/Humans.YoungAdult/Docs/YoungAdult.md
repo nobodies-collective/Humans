@@ -24,7 +24,7 @@ YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and 
 - **YoungAdult-2.** The birth date and the name on the ID are never stored, logged or passed on.
 - **YoungAdult-3.** A member qualifies only when the name on the ID matches their legal name in Humans.
 - **YoungAdult-4.** A check counts only for the member who started it.
-- **YoungAdult-5.** The outcome comes from Didit itself, never from what the member's browser says.
+- **YoungAdult-5.** Humans accepts the check result from Didit itself. The browser does not decide it.
 - **YoungAdult-6.** The check is offered only while the young adult program is open for an event, and only to a member who does not have its grant yet.
 - **YoungAdult-7.** A fault in this section never stops anybody from buying a ticket.
 

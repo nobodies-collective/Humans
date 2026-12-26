@@ -26,8 +26,8 @@ Governance is where the association decides things about itself on the record: w
 
 ### Who votes in an assembly vote
 
-- **Governance-3.** The voter list is fixed the moment a vote opens and is never recomputed. Someone whose term ends during the vote keeps their ballot; someone approved after it opened gets none.
-- **Governance-4.** The official voters are the Asociados in term and the Board role holders, whatever tier a Board member holds. The indicative voters are nobody, the Colaboradores in term, or those plus everyone in the Volunteers team, as the vote's setting says. Only active accounts go on the list.
+- **Governance-3.** Freeze the voter list when voting opens. People whose term later ends can still vote. People approved after opening cannot join the list.
+- **Governance-4.** Only active accounts can vote. Asociados in term and Board members vote officially. The vote settings say who can vote in the indicative count: nobody, Colaboradores in term, or those Colaboradores plus the Volunteers team.
 - **Governance-5.** A person gets one place on a vote's list, official if anything makes them official.
 - **Governance-6.** Only official ballots decide the result. Indicative ballots are counted and shown apart, and never enter the official count, the verdict or the acta.
 - **Governance-7.** If two accounts on the same voter list are merged, the person votes with one ballot: the one already cast, if there is one. If both accounts had already voted, both ballots stand and the audit log says so.
@@ -40,14 +40,14 @@ Governance is where the association decides things about itself on the record: w
 - **Governance-11.** A Peek shows totals only, and is recorded and audited before the Admin sees them. Once the vote closes, its results page lists who peeked and when.
 - **Governance-12.** An audit entry about a ballot names the voter and the vote, never the choice or the ballot record. Audit entries outlive erasure, so either would link an erased person to their vote.
 - **Governance-13.** When a vote closes, the earlier versions of every ballot are deleted; only the standing ballot is kept. A cancelled vote keeps its earlier versions until the shred.
-- **Governance-14.** Board or Admin can shred an assembly's ballots from 41 days after its last item closed or was cancelled. That is the 40 days members have to challenge a decision in court (LO 1/2002, Art. 40.3), plus one. It never happens by itself, and is refused while an item is open or a closed item has no stored result.
+- **Governance-14.** Board or Admin can shred ballots 41 days after the last agenda item closed or was cancelled. Humans never does this automatically. An open item or a closed item without a stored result blocks shredding. The 41 days allow the 40-day challenge period under LO 1/2002, Art. 40.3, plus one day.
 - **Governance-15.** Shredding erases what each person chose on the assembly's closed and cancelled items. It keeps the fact that they voted, the turnout and the stored results.
 
 ### Casting and closing
 
 - **Governance-16.** A ballot can be cast or changed only while the vote is open and before its closing time, and only by the person on the voter list it belongs to. Each has one standing ballot, and the record that they voted is never deleted.
 - **Governance-17.** Once a vote opens, its wording, options, kind, majority, audience and closing time cannot change. One temporary exception: an Admin can change the number of seats in an open election, and the change is audited.
-- **Governance-18.** A vote whose closing time has passed is closed everywhere at once, whether or not the hourly job has run. Its recorded closing time is then that time; if an Admin stopped it, it is the moment they did.
+- **Governance-18.** The vote closes at its deadline, even if the hourly job has not run. Record the deadline as the closing time. If an Admin closes it early, record when they did.
 - **Governance-19.** Closed and Cancelled are final. A vote never reopens; to redo one, create a new vote.
 - **Governance-20.** The ballots are counted once, at close, and the count is stored. Everything published comes from that stored count, never from a recount.
 - **Governance-21.** A ballot the voter was told is recorded is always in the count.
@@ -58,7 +58,7 @@ Governance is where the association decides things about itself on the record: w
 - **Governance-23.** A simple-majority question passes with more Yes than No, fails with fewer, and is a tie when they are equal, including when nobody voted either way.
 - **Governance-24.** A two-thirds question passes when Yes reaches two thirds of Yes plus No, rounded up. If nobody voted Yes or No, it fails. Elections cannot use two thirds.
 - **Governance-25.** An abstention counts neither for nor against, in a question or an election.
-- **Governance-26.** Only a candidate with strictly more votes for than against can be elected (statutes Art. 11.2). A seat no such candidate is left to take is vacant, not tied.
+- **Governance-26.** A candidate needs more votes for than against to win a seat. If no eligible candidate remains, leave the seat vacant.
 - **Governance-27.** The system reports a tie and never resolves it. A tied question prints the President's casting-vote rule (statutes Art. 10.2) for the Secretary to record; an election never does.
 - **Governance-28.** Elections in one assembly are decided in agenda order: someone elected in an earlier item cannot take a seat in a later one.
 - **Governance-29.** Later changes to an agenda cannot alter a published election result. No ranked item can be created, moved or opened ahead of a ranked item of the same assembly that has opened or closed.

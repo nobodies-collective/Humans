@@ -33,7 +33,7 @@ What staff do here is in the [feature spec](features/scanner-barcode.md).
 - **Scanner-2.** What the barcode tool reads never leaves the browser.
 - **Scanner-3.** The ticket lookup finds only tickets of the current event.
 - **Scanner-4.** Early entry, check-in time, unsigned documents, shifts and offered events are shown only when the ticket is linked to a human.
-- **Scanner-5.** Starting a new lookup clears the previous person's card, and an earlier lookup that finishes late never replaces a newer one.
+- **Scanner-5.** Clear the old card when a new lookup starts. Show results only for the latest lookup.
 - **Scanner-6.** The camera is switched off when the user presses Stop or leaves the page.
 
 ## Actors & Roles
