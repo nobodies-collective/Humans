@@ -193,7 +193,7 @@ internal static class Bookkeeper
             var amount = payout.Amount / 100m;
             books.Move(day, PretendHolded.Bank.Account, till.Account, amount, $"{name}, transferencia {payout.Id}");
             // Entered from Stripe's own list, but the bank never showed this one.
-            if (payout.Id is not "po_tickets_65")
+            if (!string.Equals(payout.Id, PretendStripe.TicketPayout(week: 65), StringComparison.Ordinal))
                 books.Statement(PretendHolded.Bank, payout.ArrivesOn.InUtc().Date, amount, "STRIPE PAYMENTS EUROPE", isMatched: true);
         }
     }

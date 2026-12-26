@@ -18,10 +18,10 @@ namespace Humans.DemoData.Host;
 /// </summary>
 internal sealed class PretendStripe(IHostEnvironment files, IClock clock, PretendTicketShop tickets) : PretendVendor<StripeBooks>("stripe", files)
 {
-    public const string Tickets = "acct_1DemoTickets0000";
-    public const string Buses = "acct_1DemoBuses000000";
-    public const string Store = "acct_1DemoStore000000";
-    public const string Ice = "acct_1DemoIce00000000";
+    public const string Tickets = "acct_1Pb7KdHq2vTickets";
+    public const string Buses = "acct_1Pb7Lm94rwBuses";
+    public const string Store = "acct_1Pb7Mx0sZcStore";
+    public const string Ice = "acct_1Qe3Vt61nYIce";
 
     /// <summary>The Store's Pay button has a key of its own, which only opens checkouts.</summary>
     public const string CheckoutKey = "rk_demo_checkout";
@@ -190,7 +190,10 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
         };
     }
 
-    private static string PayoutId(PaymentPayout payout) => payout.Id.Replace("demo-payout-", "po_tickets_", StringComparison.Ordinal);
+    private static string PayoutId(PaymentPayout payout) => TicketPayout(int.Parse(payout.Id[(payout.Id.LastIndexOf('-') + 1)..], CultureInfo.InvariantCulture));
+
+    /// <summary>What Stripe calls the shop's payout of that week.</summary>
+    public static string TicketPayout(int week) => $"po_{VendorIds.Of("ticket payout", week)}";
 
     private static object Show(Movement m, Instant now, bool isExpanded) => new
     {
