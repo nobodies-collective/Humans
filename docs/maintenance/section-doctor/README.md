@@ -543,8 +543,8 @@ captures the section's pages, checks them against `docs/design/screen-rules.md`,
 
 **Where.** One of two captures; `tools/look-audit/README.md` describes both.
 
-- **Local demo data,** wherever `local.sh` can run (Docker, the .NET SDK, Node): it builds this
-  branch on a throwaway database seeded with invented people, and its pictures go on the PR. A
+- **Local demo data,** wherever `local.sh` can run (Docker, the .NET SDK, Node): it opens this
+  branch's demo of invented people, and its pictures go on the PR. A
   cloud container has Docker installed but not running: start the daemon
   (`sudo service docker start`, else `sudo dockerd >/tmp/dockerd.log 2>&1 &`) and wait for
   `docker info`. This is the one time a run boots the app, and it happens inside the run: nothing
@@ -553,8 +553,7 @@ captures the section's pages, checks them against `docs/design/screen-rules.md`,
   `https://<pr>.n.burn.camp`. It shows real members, so the run looks and only words leave the
   machine (R91).
 
-A section whose `Section.cs` carries `NoDemoStory` has no invented data of its own (Budget has its
-own seed), so its pages may be empty. The comment says so in its first line.
+A page the demo has nothing for is empty. The comment says so in its first line.
 
 The capture tooling is installed once, in `tools/look-audit`: `npm install`, then
 `npx playwright install chromium`. Nothing else is installed to get a capture.
@@ -581,16 +580,17 @@ builds none), the watcher gave up, or the tooling would not install.
 
 **Which screens.** The section's GET pages from the section review's public surface, kept only
 where `tools/look-audit/route-review.json` marks the route `safe`. A route it marks unsafe or
-does not list is never visited. A route with a parameter takes its value from a link on a page of
-this section already captured; with none, it is not visited. Machine routes are not screens. Each
-page is captured as the least-privileged dev-login persona that reaches it: `volunteer` for
-member pages, the role's persona behind a role, `admin` for the admin shell.
+does not list is never visited. A route with a parameter goes by its action (`<name>=Team/Details`)
+on local demo data; on the preview it takes its value from a link on a page of this section already
+captured, and with none it is not visited. Machine routes are not screens. Each page is captured as
+the least-privileged persona that reaches it: `volunteer` for member pages, the role's persona
+behind a role, `admin` for the admin shell.
 
 **Capture.** `doctor.py mark phase7c screens`, then one call, a group of pages per persona:
 
 ```bash
 # local demo data, from the repo root
-tools/look-audit/local.sh doctor-<Section> <persona> <name>=<path> ... [<persona> <name>=<path> ...]
+tools/look-audit/local.sh doctor-<Section> <persona> <name>=<page> ... [<persona> <name>=<page> ...]
 # the preview, from tools/look-audit
 MSYS_NO_PATHCONV=1 LOOK_AUDIT_BASE_URL=https://<pr>.n.burn.camp \
   node shoot.mjs doctor-<Section> <persona> <name>=<path> ... [<persona> <name>=<path> ...]
@@ -610,8 +610,8 @@ re-capture on local demo data to verify (at most one re-check round; never make 
 without a local capture), and re-run `tools/look-audit/publish.sh <pr> doctor-<Section> <picks>`,
 naming at most six images of the screens it fixed, so the PR shows the fixed images. Then post the `<!-- section-screens -->` comment, in order:
 
-1. one line: local demo data (pictures in the comment above; "no demo story, pages may be empty"
-   where that holds), or the preview (no pictures, and why the capture was not local);
+1. one line: local demo data (pictures in the comment above; which pages the demo
+   has nothing for), or the preview (no pictures, and why the capture was not local);
 2. the findings, numbered, most serious first — each with its screen, width, rule number, and status (`fixed`, `asked`, or `nit`);
 3. not covered by the rules: gaps seen on several screens that no screen rule covers, each one
    sentence Peter can accept or decline (R90);

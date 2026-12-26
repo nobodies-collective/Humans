@@ -325,7 +325,7 @@ up this table as checks get built.
   (`tools/look-audit/rubric.md`) and an answer to "is this ugly, and how could it look better?". A screen scored 2
   or less, or made worse by the change, is redrawn from its plan, not patched. Then these rules.
 - R90. A finding no rule covers, or a rule that misfired, ends as a proposed edit to this file.
-- R91. A screenshot that leaves the machine (a PR, an issue, a chat) comes from a local run with seeded demo data,
+- R91. A screenshot that leaves the machine (a PR, an issue, a chat) comes from a local run on demo data,
   never from QA, a preview or production: those show real people.
 
 ## References
