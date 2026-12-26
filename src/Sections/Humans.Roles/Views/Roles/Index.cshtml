@@ -4,16 +4,16 @@
 @{
     ViewData["Title"] = Localizer["Roles_Board_Title"].Value;
     @* Templates, not EnumBadge: status-badge localizes the shared Enum_* keys itself. *@
-    Func<BoardRow, IHtmlContent> holdersCell = @<div class="d-flex flex-wrap gap-2">@foreach (var holder in item.Row.Role.Holders.OrderBy(h => h.Slot)) { <vc:human user-id="@holder.UserId" /> }</div>;
+    Func<BoardRow, IHtmlContent> holdersCell = @<div class="d-flex flex-wrap gap-2 justify-content-end justify-content-md-start">@foreach (var holder in item.Row.Role.Holders.OrderBy(h => h.Slot)) { <vc:human user-id="@holder.UserId" /> }</div>;
     Func<BoardRow, IHtmlContent> periodCell = @<status-badge value="@item.Row.Role.Period" />;
     Func<BoardRow, IHtmlContent> priorityCell = @<text>@if (item.Row.TopOpenPriority is { } priority && priority != SlotPriority.None) { <status-badge value="@priority" /> }</text>;
     var table = TableModel.For(Model.Rows)
-        .Link(Localizer["Roles_Col_Role"].Value, b => b.Row.Role.Name, b => b.Row.Url)
-        .Link(Localizer["Roles_Col_Owner"].Value, b => b.Owner, b => b.OwnerUrl, c => c.SelectFilter())
-        .Template(Localizer["Roles_Col_HeldBy"].Value, holdersCell)
-        .Column(Localizer["Roles_Col_Filled"].Value, b => $"{b.Row.Role.Holders.Count} / {b.Row.Role.SlotCount}", c => c.End())
-        .Template(Localizer["Roles_Col_OpenPriority"].Value, priorityCell, c => c.SelectFilter(), b => b.Row.NeedRank)
-        .Template(Localizer["Roles_Col_Period"].Value, periodCell, c => c.SelectFilter())
+        .Link(Localizer["Roles_Col_Role"].Value, b => b.Row.Role.Name, b => b.Row.Url, c => c.Phone(PhonePriority.Primary))
+        .Link(Localizer["Roles_Col_Owner"].Value, b => b.Owner, b => b.OwnerUrl, c => c.SelectFilter().Phone(PhonePriority.Key))
+        .Template(Localizer["Roles_Col_HeldBy"].Value, holdersCell, c => c.NoSort().Phone(PhonePriority.Key))
+        .Column(Localizer["Roles_Col_Filled"].Value, b => $"{b.Row.Role.Holders.Count} / {b.Row.Role.SlotCount}", c => c.NoSort().End().Phone(PhonePriority.Key))
+        .Template(Localizer["Roles_Col_OpenPriority"].Value, priorityCell, c => c.SelectFilter().Phone(PhonePriority.Key), b => b.Row.NeedRank)
+        .Template(Localizer["Roles_Col_Period"].Value, periodCell, c => c.SelectFilter().Phone(PhonePriority.Key))
         .Empty(Localizer["Roles_Owner_Empty"].Value)
         .Build();
 }

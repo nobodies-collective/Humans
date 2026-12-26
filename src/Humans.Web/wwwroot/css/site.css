@@ -1315,6 +1315,11 @@ body.page-wide .main-content {
         display: none;
     }
 
+    /* In a card without its own padding, the sort buttons and row cards keep clear of the edge. */
+    :is(.card, .card-body.p-0) > .table-component:has(.table-cards) {
+        padding: 0.75rem;
+    }
+
     /* A row is a card. */
     .table-cards > tbody > tr {
         display: flex;
@@ -1369,6 +1374,10 @@ body.page-wide .main-content {
         padding-block: 0.5rem;
     }
 
+    .table-cards > tbody > tr > td[data-phone="action"] > .badge {
+        align-self: flex-start;
+    }
+
     .table-cards > tbody > tr > td[data-phone="action"]:not(:has(*)) {
         display: none;
     }
@@ -1377,6 +1386,12 @@ body.page-wide .main-content {
         display: flex;
         gap: 0.5rem;
         width: 100%;
+    }
+
+    /* Two actions side by side share the row. */
+    .table-cards > tbody > tr > td[data-phone="action"] .d-flex > :is(form, .btn) {
+        flex: 1 1 auto;
+        width: auto;
     }
 
     .table-cards > tbody > tr > td[data-phone="action"] .btn {
