@@ -179,7 +179,7 @@ public sealed class ConsentReviewQueueServiceTests
         var act = () => BuildSut().FlagAsync(Guid.NewGuid(), "notes");
 
         await act.Should().ThrowAsync<AccessDeniedException>();
-        await _reviewRepository.DidNotReceiveWithAnyArgs().UpsertAsync(default!, default);
+        await _reviewRepository.DidNotReceiveWithAnyArgs().UpsertAsync(default!);
     }
 
     [HumansFact]

@@ -388,6 +388,9 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obligatoire pour plusieurs instances sur une page</value>
   </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — libellé visible au-dessus du champ, également lu par les lecteurs d’écran</value>
+  </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — texte indicatif (par défaut « Rechercher par nom… »)</value>
   </data>

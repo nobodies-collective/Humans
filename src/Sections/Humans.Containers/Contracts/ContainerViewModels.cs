@@ -1,7 +1,9 @@
+using JetBrains.Annotations;
 using System.ComponentModel.DataAnnotations;
 
 namespace Humans.Containers.Contracts;
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 public class ContainerFormModel
 {
     [Required(ErrorMessage = "Validation_Required")]

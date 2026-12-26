@@ -26,7 +26,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
     public void Dispose() => _fx.Dispose();
 
     [HumansFact]
-    public async Task OpenAsync_Roster_IncludesActiveAsociadosAndBoardMembersAsOfficial()
+    public async Task Open_AsociadosPlusBoard_FormTheOfficialRoster()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var asociado = Guid.NewGuid();
@@ -53,7 +53,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
     }
 
     [HumansFact]
-    public async Task OpenAsync_PersonBothAsociadoAndBoardMember_GetsExactlyOneOfficialRow()
+    public async Task Open_AsociadoAlsoOnBoard_GetsOneOfficialRow()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var person = Guid.NewGuid();

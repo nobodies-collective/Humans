@@ -2929,8 +2929,12 @@ internal sealed partial class TicketCheckoutService(
                 refundByHand, order.Lines.Any(l => l.Kind == OrderLineKind.Donation), order.Culture);
             await email.SendAsync(notice with { DeliveryId = CancellationState.CancelNoticeId(ticketing.Id, order.Id) }, ct);
         }
-        order.CancellationEmailedAt = clock.GetCurrentInstant();
-        await repository.UpdateOrderAsync(order, ct);
+        // Loaded again: the refund stored its amounts on the order after this run read it.
+        if (await repository.GetOrderAsync(order.Id, ct) is { } current)
+        {
+            current.CancellationEmailedAt = clock.GetCurrentInstant();
+            await repository.UpdateOrderAsync(current, ct);
+        }
         return true;
     }
 

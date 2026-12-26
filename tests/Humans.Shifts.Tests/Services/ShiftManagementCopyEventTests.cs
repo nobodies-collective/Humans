@@ -38,7 +38,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
                 TeamsDb.Teams.AsEnumerable().ToDictionary(t => t.Id, ToTeamInfo)));
         _teamService.GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci => Task.FromResult(
-                TeamsDb.Teams.AsEnumerable().FirstOrDefault(t => t.Id == ci.Arg<Guid>()) is { } t ? ToTeamInfo(t) : null));
+                TeamsDb.Teams.AsEnumerable().FirstOrDefault(t => t.Id == ci.Arg<Guid>()) is { } team ? ToTeamInfo(team) : null));
 
         var serviceProvider = new ServiceLocatorBuilder()
             .With(_teamService)

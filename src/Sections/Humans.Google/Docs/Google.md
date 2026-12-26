@@ -59,7 +59,7 @@ Google keeps the association's Google Workspace in step with who is in which tea
 
 - **Google-23.** Erasing a person first suspends every verified @nobodies.team mailbox on their account, and stops if one cannot be suspended, so the erasure can be retried.
 - **Google-24.** Erasing an account that was merged away never touches the surviving account's mailboxes or sync history.
-- **Google-25.** A personal data export includes the member’s Google identity and sync-log entries about them, and erasure deletes both.
+- **Google-25.** A personal data export includes the member’s Google identity, the sync-log entries about them and their queued sync events, and erasure deletes all three.
 - **Google-26.** Without Google credentials, sync changes nothing and records nothing as synced; queued work waits. In Production everything else that needs Google fails and names the missing setting; only other hosts pretend.
 - **Google-27.** A translation request returns a text for every input or fails as a whole.
 

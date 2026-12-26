@@ -89,7 +89,7 @@ HUM0005 | IUserEmailService.ReconcileOAuthIdentityAsync called from outside Exte
 HUM0006 | IUserRepository.ApplyUserEmailReconcilePlanAsync called from outside approved user-email services | Error
 HUM0007 | Concurrency-token metadata forbidden in live source | Error
 HUM0008 | Controller constructor injects an application DbContext (any per-section context) | Error
-HUM0009 | Class uses an application DbContext but does not implement IRepository | Error
+HUM0009 | Class uses an application DbContext but does not implement IRepository. In a section, outside `Data/`, EF's own `DbContext` and a type parameter constrained to a context count too, alone or in an `IDbContextFactory<>` | Error
 HUM0010 | Reference to a symbol decorated with `[ExpiresOn(date)]` (escalates to Error on/after the date) | Warning
 HUM0011 | Declaration decorated with `[ExpiresOn(date)]` is past its date (escalates to Error after the graceDays window) | Warning
 HUM0014 | Controller injects a repository directly (must go through an application service) | Error
@@ -146,14 +146,17 @@ HUM0073 | A namespace has a segment named `System` below its root (`Humans.X.Con
 HUM0074 | In a `HumansControllerBase` controller, the nullable `GetCurrentUserId()` is read outside an `[AllowAnonymous]` action or controller. Behind `[Authorize]` the id is never missing: read `CurrentUserId`, which has no null case to guard. `ApiControllerBase` endpoints are out of scope | Error
 HUM0075 | A declared permission key (`new Permission(key, …)`) is not `<Noun>.<Verb>` with the verb `View`, `Manage` or `Admin`. Every key sits on the one verb ladder the permission engine applies (`Manage` includes `View` on the same noun); rename the key, or check the action under an existing one | Error
 HUM0076 | `Humans.DemoData` names a repository, a DbContext or an entity (reading a member of one included). Demo data is made through pages and services, which check it; see [`tests/Humans.DemoData/README.md`](../../tests/Humans.DemoData/README.md) | Error
+HUM0077 | An `IApplicationService`, an `IOrchestrator` or a class directly in a section's `.Services` namespace holds `IMemoryCache`. A service caches through its section's `TrackedCache` decorator or not at all (design-rules.md, *Section caching pattern*). The reviewed exceptions are listed in `ServiceMemoryCacheRule`; the list only shrinks | Error
+HUM0078 | An MCP tool's result holds a NodaTime or BCL date type, directly, in a collection, or as a property of one of our types. The MCP library's JSON options know no NodaTime and write an `Instant` as `{}`: give ISO text. A tool declared to return `object` is checked at its return statements | Error
+HUM0079 | A repository sorts (`OrderBy`, `ThenBy`, `Order` and their descending forms, or a query's `orderby`) with no `// arch:db-sort-ok <reason>` on the same line or the one above. Display order belongs to the controller; the comment is for a paging tie-breaker, a top-N selector or a chronological stream (design-rules.md, *Controllers, services and URLs*) | Error
 
-> The next free id is **HUM0077** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040 unused — all retired, not reassigned: 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `docs/architecture/design-rules.md`, *Layers and projects*), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
+> The next free id is **HUM0080** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040 unused — all retired, not reassigned: 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `docs/architecture/design-rules.md`, *Layers and projects*), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
 
 Authoritative declaration: `src/Humans.Analyzers/AnalyzerReleases.Unshipped.md`
 (plus `AnalyzerReleases.Shipped.md` once we cut a 1.0).
 
 **The section rules live in one analyzer.** HUM0034, HUM0035, HUM0008, HUM0009,
-HUM0025 and HUM0020 are all registered by
+HUM0025, HUM0020, HUM0037, HUM0077 and HUM0079 are all registered by
 `src/Humans.Analyzers/SectionRulesAnalyzer.cs`, with one file per rule under
 `Internal/Rules/`. Its class comment is the list — read that before grepping for
 a rule id. A section is any assembly declaring `<AssemblyName>.Section : ISection`,
@@ -229,16 +232,14 @@ A guardrail is an analyzer, architecture test, ratchet or baseline.
 | Pattern shape | Tool | Why |
 |---|---|---|
 | "X may not call Y" / "only X may call Y" / "must not write to property" | **Analyzer** | Fires in-editor + at build with a precise source location. The compiler's semantic model handles inheritance, generics, async lowering. |
-| "no new violations from here, baseline absorbs the existing N" | **Analyzer** with a per-project baseline file | The hard rules put baselines in analyzers, not tests. `NameLengthAnalyzer` is the file-baseline pattern: an `AdditionalFiles` list per project, and a stale line is itself an error so the list only shrinks. The ratchet tests that predate this are debt, not a pattern. |
+| "no new violations from here, baseline absorbs the existing N" | **Analyzer** with a per-project baseline file | The hard rules put baselines in analyzers, not tests. `NameLengthAnalyzer` is the file-baseline pattern: an `AdditionalFiles` list per project, and a stale line is itself an error so the list only shrinks. The ratchet test that predates this is debt, not a pattern. |
 | "this symbol must exist" / "this interface must implement that marker" | **Reflection test** | Analyzers fire on present code, not absent code. |
 | "in this folder, no calls of shape X" / "section ownership comes from directory layout" | **Filesystem-aware ratchet test** | Analyzers see compilations, not folders. |
 | EF migration-file checks (no `Drop*` in `Up()`) | **Ratchet test** | Migration files are EF-generated; an analyzer would fire on legitimate ops. |
 
-The ratchet rules under `tests/Humans.Web.Tests/Architecture/Rules/` (they moved
-there when `Humans.Application.Tests` was dissolved into per-section test projects)
-and the boundary scans in
-`ServiceBoundaryArchitectureTests.cs` all fall into
-"ratchet" / "marker" / "filesystem-aware" buckets — they stay as tests.
+`NoDestructiveMigrationOpsRule` (`tests/Humans.Web.Tests/Architecture/Rules/`) and the
+marker scans in `ServiceBoundaryArchitectureTests.cs` fall into the "migration-file" and
+"marker" buckets, so they stay as tests.
 
 ### Writing a new analyzer
 

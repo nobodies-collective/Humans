@@ -38,7 +38,7 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
         string? description = null,
         [Description("Add only: department slug or id.")] string? parent = null,
         [Description("Page only: Markdown.")] string? content = null,
-        [Description("Page only: [{text,url,style:Primary|Secondary}]; [] clears.")] List<TeamCallToAction>? links = null,
+        [Description("Page only: [{text,url,style:Primary|Secondary}]; [] clears.")] List<TeamCallToAction?>? links = null,
         CancellationToken ct = default)
     {
         var user = context.User ?? throw new McpException("Sign in first.");
@@ -79,18 +79,19 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
         }
     }
 
-    private async Task<TeamChanged> PageAsync(TeamInfo team, string? content, List<TeamCallToAction>? links, CancellationToken ct)
+    private async Task<TeamChanged> PageAsync(TeamInfo team, string? content, List<TeamCallToAction?>? links, CancellationToken ct)
     {
         if (content is null && links is null) throw new McpException("Give content or links.");
-        if (links?.Any(link => link == null) == true) throw new McpException("Each link needs text and a URL.");
+        var given = links?.OfType<TeamCallToAction>().ToList();
+        if (given?.Count != links?.Count) throw new McpException("Each link needs text and a URL.");
         var model = new EditTeamPageViewModel
         {
             PageContent = content ?? team.PageContent,
             IsPublicPage = team.IsPublicPage,
             ShowCoordinatorsOnPublicPage = team.ShowCoordinatorsOnPublicPage,
-            CallsToAction = links is null
+            CallsToAction = given is null
                 ? [.. (team.CallsToAction ?? []).Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style })]
-                : [.. links.Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style })],
+                : [.. given.Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style })],
         };
         Validate(model);
         foreach (var link in model.CallsToAction)

@@ -1,10 +1,12 @@
+using Humans.Base.Interfaces;
+
 namespace Humans.Users.Contracts;
 
 /// <summary>
 /// Resolved reads follow merges to the survivor. Raw reads preserve the requested account.
 /// Use <see cref="UserInfo.MergedUserIds"/> to include rows owned by earlier identities.
 /// </summary>
-public interface IUserService
+public interface IUserService : IApplicationService
 {
     /// <summary>
     /// Returns null for a missing or erased account. The batch lookup keeps erased rows for display.

@@ -10,7 +10,7 @@ public class SectionAccessMatrixTests
         ((ISectionAccessMatrix)new Section()).AccessMatrices.Single(m => string.Equals(m.Key, key, StringComparison.Ordinal));
 
     [HumansFact]
-    public void Contributes_only_its_own_page_matrix()
+    public void AccessMatrices_ListOnlyItsOwnPage()
     {
         ((ISectionAccessMatrix)new Section()).AccessMatrices
             .Select(m => (m.Key, m.SectionName, m.Order))
@@ -18,7 +18,7 @@ public class SectionAccessMatrixTests
     }
 
     [HumansFact]
-    public void Pins_the_governance_feature_rows()
+    public void AccessMatrix_MatchesFeatureRowPin()
     {
         var matrix = Matrix("Governance");
         matrix.Roles.Should().Equal("Volunteer", "Board");
