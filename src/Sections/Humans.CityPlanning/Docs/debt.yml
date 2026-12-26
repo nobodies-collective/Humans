@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 14
-inbox:
-  - added: 2026-12-24
-    id: CITY-13
-    what: "tests/Humans.CityPlanning.Tests/CityPlanningApiControllerTests.cs: the ContainerPlacementWrite enum is used by nothing; delete it. Found by the Containers section-doctor run."
-    review: light
+inbox: []
