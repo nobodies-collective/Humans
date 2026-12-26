@@ -405,7 +405,8 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         var grants = await _service.GetEarlyEntriesAsync(CancellationToken.None);
 
         grants.Should().ContainSingle()
-            .Which.Should().Be(new EarlyEntryGrant(granted.UserId, eeStartDate, $"Camp: {season.Name}"));
+            .Which.Should().Be(new EarlyEntryGrant(granted.UserId, eeStartDate, $"Camp: {season.Name}",
+                EarlyEntrySourceKind.Camp, season.Name));
     }
 
     [HumansFact]

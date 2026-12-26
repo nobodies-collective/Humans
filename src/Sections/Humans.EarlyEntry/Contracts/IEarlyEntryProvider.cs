@@ -9,5 +9,16 @@ public interface IEarlyEntryProvider : IFanout
     Task<IReadOnlyList<EarlyEntryGrant>> GetEarlyEntriesAsync(CancellationToken ct);
 }
 
-/// <summary><c>Source</c> is display copy, rendered verbatim (e.g. "Camp: Flaming Lotus").</summary>
-public sealed record EarlyEntryGrant(Guid UserId, LocalDate EntryDate, string Source);
+/// <summary>
+/// <c>Source</c> is display copy, rendered verbatim (e.g. "Camp: Flaming Lotus"). <c>GroupName</c> is the camp or
+/// team alone, so a team's shifts and its own grants share one name.
+/// </summary>
+public sealed record EarlyEntryGrant(
+    Guid UserId, LocalDate EntryDate, string Source, EarlyEntrySourceKind Kind, string GroupName);
+
+public enum EarlyEntrySourceKind
+{
+    Camp,
+    Shift,
+    Team,
+}

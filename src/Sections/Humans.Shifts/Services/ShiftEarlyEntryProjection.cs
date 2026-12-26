@@ -28,7 +28,7 @@ internal static class ShiftEarlyEntryProjection
 
         var grants = new List<EarlyEntryGrant>(earliest.Count);
         foreach (var (userId, (day, team)) in earliest)
-            grants.Add(new EarlyEntryGrant(userId, day.PlusDays(-1), $"Shift: {team}"));
+            grants.Add(new EarlyEntryGrant(userId, day.PlusDays(-1), $"Shift: {team}", EarlyEntrySourceKind.Shift, team));
         return grants;
     }
 
