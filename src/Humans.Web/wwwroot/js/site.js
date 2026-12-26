@@ -149,6 +149,9 @@
     }
 })();
 
+// Lets a phone install Humans as an app; the worker itself explains what it must never do.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js').catch(function () {});
+
 // Generic confirmation handler for [data-confirm] attributes on non-form elements (links, buttons)
 document.addEventListener('click', function (e) {
     var target = e.target.closest('[data-confirm]');

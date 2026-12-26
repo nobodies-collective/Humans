@@ -1,0 +1,10 @@
+@* Shown by paste-sign-in-link.js, in the installed iPhone app only. It is on the sign-in page too, because iOS may
+   restart the app while the person is reading their email. *@
+<form id="paste-sign-in-link" class="mx-auto mt-4 text-start mw-540" novalidate hidden>
+    <label class="form-label" for="pasted-link">@Localizer["SignInLinkPaste_Label"]</label>
+    <div id="pasted-link-help" class="form-text mt-0 mb-2">@Localizer["SignInLinkPaste_Help"]</div>
+    <input type="url" id="pasted-link" class="form-control" placeholder="https://…" autocomplete="off" aria-describedby="pasted-link-help" />
+    <div id="pasted-link-error" class="invalid-feedback">@Localizer["SignInLinkPaste_Error"]</div>
+    <button type="submit" class="btn btn-primary w-100 mt-3">@Localizer["SignInLinkConfirm_SignIn"]</button>
+</form>
+<script src="~/js/paste-sign-in-link.js" asp-append-version="true"></script>

@@ -166,7 +166,8 @@ up this table as checks get built.
 ## Messages
 
 - R42. Every save, send, delete and submit gives visible feedback where the change happened. It stays when the
-  controls that caused it close, and its arrival does not move the button just pressed. `use`
+  controls that caused it close, and its arrival does not move the button just pressed, except for an error at a field
+  above it (R36). `use`
 - R43. An error says what happened and what to do next, in plain words, without blame. Never exception text, an id
   or "An error occurred". A check's result, pass or fail, names what it compared. `look`
 - R44. An error, or anything the person must act on, is never in something that disappears by itself. A toast is
