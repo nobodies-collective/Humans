@@ -114,6 +114,8 @@ internal sealed record PageCatalog(IReadOnlyList<DemoPage> Pages, IReadOnlyList<
             "StoreAdmin" => NamedPeople.StoreAdmin,
             "TicketsSalesAdmin" or "TicketsSupportAdmin" => NamedPeople.TicketsAdmin,
             "BudgetAdmin" or "Holded" or "Pleo" or "Stripe" => NamedPeople.Treasurer,
+            // Sends whoever has no budget to edit on to the summary.
+            "Budget" when action.ActionName is "Index" => NamedPeople.Treasurer,
             "AdminLegalDocuments" or "GovernanceBoardVoting" => NamedPeople.Chair,
             _ => audience is Audience.Public ? NamedPeople.Volunteer : NamedPeople.Founder,
         };
