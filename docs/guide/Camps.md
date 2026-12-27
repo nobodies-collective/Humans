@@ -27,8 +27,6 @@ Camps (also called "[barrios](Glossary.md#barrio)") are self-organizing themed c
 
 Camps Admins control which events are open for new registrations or opt-ins; the directory follows the active event. The directory is public; registering or leading a camp requires an account.
 
-![TODO: screenshot — Camps directory page showing camp list and filters]
-
 ## Key pages at a glance
 
 - **Camps directory** (`/Camps`) — public listing of all camps for the active event.

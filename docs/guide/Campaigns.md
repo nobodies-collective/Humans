@@ -39,8 +39,6 @@ A campaign bundles three things: the **codes** (imported in bulk or generated th
 
 Open your profile at `/Profile/Me` and look for the My Codes section. It lists every campaign grant on your account, with the campaign and the code value. Codes stay visible here even after you have used the one in the email, so if you lose the message, this is where to look.
 
-![TODO: screenshot — My Codes section on `/Profile/Me` showing a campaign grant with its title and code value]
-
 ### Receive a campaign email
 
 When an Admin sends a wave that includes you, the code arrives by email to your notification address. The message is the campaign's own subject and body, with your code (and name, where the template asks for it) filled in; the campaign description is not sent. It has no unsubscribe footer link and no `List-Unsubscribe` header.

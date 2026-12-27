@@ -178,7 +178,8 @@ internal sealed class UserService(
         {
             [Account] =
                 "Partially retained: the User row survives as a tombstone (its id, the display " +
-                "name \"Deleted User\" and a deleted-<id>@deleted.local address) so every other " +
+                "name \"Deleted User\", a deleted-<id>@deleted.local address, the day it was created and any " +
+                "merge it was part of) so every other " +
                 "section's user-id reference stays resolvable and the erasure itself remains " +
                 "provable — GDPR Art. 5(2) accountability. Every identity field on it is " +
                 "overwritten and the account is locked out permanently.",
