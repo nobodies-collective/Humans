@@ -85,8 +85,7 @@ public class HoldedOutboxDuplicateGuardTests
     {
         var writes = Substitute.For<IFinanceWrite>();
         writes.EnsureCreditorContactAsync(
-                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns("contact-1");
         return new ExpenseReportBackgroundProcessor(
             _repo, Substitute.For<IFileStorage>(), Substitute.For<IUserService>(), _holdedService, _holded,
