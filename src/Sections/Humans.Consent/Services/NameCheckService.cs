@@ -36,10 +36,7 @@ internal sealed class NameCheckService(
 
     private const int MaxOutputTokens = 16000;
 
-    /// <summary>
-    /// False until an Admin's first run has saved an answer. Only a real run saves a name without a mark; the demo
-    /// story saves marks alone.
-    /// </summary>
+    /// <summary>False until an Admin's first run has saved an answer. Only a real run saves a name without a mark.</summary>
     public async Task<bool> HasStartedAsync(CancellationToken ct = default) =>
         (await repo.GetAllAsync(ct)).Any(c => c.Reason is null);
 
@@ -169,11 +166,6 @@ internal sealed class NameCheckService(
                 .Where(c => current.TryGetValue(c.UserId, out var person) && IsAbout(c, person)),
         ], ct);
     }
-
-    /// <summary>For the demo story, whose people are never sent to the model.</summary>
-    internal Task SaveMarkAsync(UserInfo person, string reason, CancellationToken ct) =>
-        repo.SaveAsync(
-            [new NameCheck { UserId = person.Id, Name = person.FullName, Reason = reason, CheckedAt = clock.GetCurrentInstant() }], ct);
 
     private static bool IsAbout(NameCheck check, UserInfo person) =>
         string.Equals(check.Name, person.FullName, StringComparison.Ordinal);

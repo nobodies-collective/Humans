@@ -22,13 +22,6 @@ internal sealed class HumanLifecycleService(
         Guid userId, string? notes, CancellationToken ct = default)
     {
         await usersCaller.RequireUsersAdminAsync(ct);
-        return await SuspendCoreAsync(userId, notes, ct);
-    }
-
-    // Unchecked, for the demo story, which runs as a job.
-    internal async Task<OnboardingResult> SuspendCoreAsync(
-        Guid userId, string? notes, CancellationToken ct)
-    {
         var result = await userService.SetSuspensionAsync(userId, suspended: true, adminSuspension: true, ct);
         if (!result.Success)
             return result;

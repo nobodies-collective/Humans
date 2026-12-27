@@ -58,7 +58,7 @@ internal sealed class UserService(
 
     /// <summary>
     /// Verified addresses and the legacy <c>users.Email</c>, which provisioning still matches on. Unverified rows
-    /// stay out (anyone can type someone else's address), and so do fake accounts, whose demo addresses come back.
+    /// stay out (anyone can type someone else's address), and so do fake accounts, whose test addresses come back.
     /// </summary>
     private async Task<IReadOnlyCollection<byte[]>> ErasedFingerprintsAsync(User user, CancellationToken ct)
     {
@@ -178,7 +178,8 @@ internal sealed class UserService(
         {
             [Account] =
                 "Partially retained: the User row survives as a tombstone (its id, the display " +
-                "name \"Deleted User\" and a deleted-<id>@deleted.local address) so every other " +
+                "name \"Deleted User\", a deleted-<id>@deleted.local address, the day it was created and any " +
+                "merge it was part of) so every other " +
                 "section's user-id reference stays resolvable and the erasure itself remains " +
                 "provable — GDPR Art. 5(2) accountability. Every identity field on it is " +
                 "overwritten and the account is locked out permanently.",

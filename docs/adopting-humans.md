@@ -131,9 +131,11 @@ Next year, "Create next event" copies the shape of the last one.
 
 Humans reads the documents your members must sign from a GitHub repository. Create your own legal repo, point `GitHub:Owner`, `GitHub:Repository` and `GitHub:Branch` at it, and then set the documents up at `/Legal/Admin/Documents`. More on this in the Consent module below.
 
-### Try the demo world first
+### Try it with demo data first
 
-When the app runs in Development mode (which is what `dotnet run` gives you), two extras appear. With `DevAuth:Enabled`, which is on by default there, the sign-in page at `/Account/Login` gets buttons to sign in as ready-made personas. One of them is an Admin, so you can skip the SQL step while you explore. And an Admin can build a "demo world" of fake departments, shifts and people from **Development → Seed data** at `/Development/Seed`. It is a great way to click around a populated system before you have any real data. Neither is reachable in Production, and dev login must never be turned on for an instance holding real people's data.
+`dotnet run --project tests/Humans.DemoData` starts Humans on a database of its own, filled with an invented association: people, teams, shifts, tickets, money and votes. It needs Docker, and it prints the address to open. It is a great way to click around a populated system before you have any real data. [Its README](../tests/Humans.DemoData/README.md) has the options.
+
+There, and whenever the app runs in Development mode (which is what `dotnet run` gives you), you can sign in as a ready-made persona from `/Account/Login`. One of them is an Admin, so you can skip the SQL step while you explore. This is `DevAuth:Enabled`. It never works in Production, and it must never be turned on for an instance holding real people's data.
 
 ## The core modules
 

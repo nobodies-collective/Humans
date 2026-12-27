@@ -61,7 +61,7 @@ On the edit page, add contact fields for Phone, Signal, Telegram, WhatsApp, Disc
 
 There is no preselected level — you choose one when you add the field.
 
-![TODO: screenshot — `/Profile/Me/Edit` contact fields section, showing the per-field visibility dropdown with all four levels]
+![Contact fields on the profile edit page, each with a different visibility level](img/profiles-contact-field-visibility.png)
 
 ### Upload a profile picture
 

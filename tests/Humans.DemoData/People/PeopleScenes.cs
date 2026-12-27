@@ -50,6 +50,14 @@ internal static class PeopleScenes
             await GiveRoleAsync(world, NamedPeople.FormerOrganiser, "TicketsAdmin", "Until we find somebody else");
         }),
         new(-755, "Somebody takes over shifts", world => GiveRoleAsync(world, NamedPeople.ShiftsAdmin, "ShiftsAdmin")),
+        new(-605, "Somebody looks after the barrios", world => GiveRoleAsync(world, NamedPeople.CampsAdmin, "CampsAdmin")),
+        new(-600, "Somebody looks after the kitchen", async world =>
+        {
+            await GiveRoleAsync(world, NamedPeople.CantinaAdmin, "CantinaAdmin");
+            await GiveRoleAsync(world, NamedPeople.CantinaAdmin, "RideshareAdmin");
+        }),
+        new(-600, "Somebody looks after the store", world => GiveRoleAsync(world, NamedPeople.StoreAdmin, "StoreAdmin")),
+        new(-460, "Somebody looks after the programme", world => GiveRoleAsync(world, NamedPeople.EventsAdmin, "EventsAdmin")),
         new(-415, "Somebody takes over tickets", world => GiveRoleAsync(world, NamedPeople.TicketsAdmin, "TicketsAdmin")),
 
         .. Enumerable.Range(0, 12).Select(i => new Scene(-740 + i * 60, "New people are looked at", ReviewAsync)),
@@ -73,7 +81,13 @@ internal static class PeopleScenes
             var browser = await world.BrowseAsync(world.Cast[NamedPeople.ConsentAdmin]);
             await browser.SubmitAsync($"/Consent/ReviewQueue/{world.Cast[NamedPeople.Flagged].Id}", "form[action$='/Flag']",
                 ("notes", "Asked for the name on their ID. Waiting for an answer."));
+            await browser.SubmitAsync($"/Consent/ReviewQueue/{world.Cast[NamedPeople.Flagged].Id}", "form[action*='/LegalNames/AskForFix/']");
         }),
+        new(-91, "Somebody got married and has a new name", world => AskForNameAsync(world, "person-133", Of("person-133").First, $"{Of("person-133").Last}-Okafor")),
+        new(-90, "The new name is approved", world => AnswerNameAsync(world, "Approve")),
+        new(-88, "Somebody wants their burner name on paper", world => AskForNameAsync(world, "power-lead", "Amp", "De Santis")),
+        new(-87, "A burner name is not a legal name", world => AnswerNameAsync(world, "Decline")),
+        new(-71, "Somebody asks for their full family name", world => AskForNameAsync(world, "ohana-lead", "Beatriz", "Lobo Antunes Pires")),
         new(-105, "Somebody is suspended", async world =>
         {
             var browser = await world.BrowseAsync(world.Cast[NamedPeople.ConsentAdmin]);
@@ -82,6 +96,8 @@ internal static class PeopleScenes
         }),
         new(-95, "People who didn't sign in time are suspended", world => world.RunJobAsync("users-suspend-non-compliant")),
 
+        new(-188, "Somebody asks to be forgotten", world => LeaveAsync(world, NamedPeople.Gone)),
+        new(-157, "The app forgets whoever asked for it a month ago", world => world.RunJobAsync("users-account-deletions")),
         new(-84, "Somebody asks to be forgotten", world => LeaveAsync(world, NamedPeople.Leaving)),
         new(-72, "Somebody else asks to be forgotten", world => LeaveAsync(world, NamedPeople.LeavingToo)),
     ];
@@ -139,7 +155,8 @@ internal static class PeopleScenes
             await SignAsync(world, person);
     }
 
-    private static async Task SeatAsync(World world, string role, string? position)
+    /// <summary>The founder gives somebody a seat on the board.</summary>
+    public static async Task SeatAsync(World world, string role, string? position)
     {
         var person = world.Cast[role];
         var browser = await world.BrowseAsync(world.Cast[NamedPeople.Founder]);
@@ -151,7 +168,7 @@ internal static class PeopleScenes
         }
     }
 
-    private static async Task GiveRoleAsync(World world, string role, string name, string? notes = null, string by = NamedPeople.Founder)
+    public static async Task GiveRoleAsync(World world, string role, string name, string? notes = null, string by = NamedPeople.Founder)
     {
         var browser = await world.BrowseAsync(world.Cast[by]);
         await browser.SubmitAsync($"/Auth/Admin/{world.Cast[role].Id}/Roles/Add", "form[action$='/Roles/Add']",
@@ -166,6 +183,19 @@ internal static class PeopleScenes
             .Where(p => p.Role is not NamedPeople.Flagged && p.Standing is Standing.Active or Standing.OldVersion)
             .Select(p => world.Cast.Find(p.Role)?.Id).OfType<Guid>()]);
     });
+
+    private static async Task AskForNameAsync(World world, string role, string first, string last)
+    {
+        var browser = await world.BrowseAsync(world.Cast[role]);
+        await browser.SubmitAsync("/Profile/Me/LegalName", "form[action$='/Me/LegalName']", ("FirstName", first), ("LastName", last));
+    }
+
+    /// <summary>For the only request that waits.</summary>
+    private static async Task AnswerNameAsync(World world, string answer)
+    {
+        var browser = await world.BrowseAsync(world.Cast[NamedPeople.ConsentAdmin]);
+        await browser.SubmitAsync("/Users/Admin/LegalNames", $"form[action$='/{answer}']");
+    }
 
     private static Task LeaveAsync(World world, string role) => world.AsAsync(world.Cast[role], async services =>
     {

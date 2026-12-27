@@ -28,7 +28,7 @@ Tick items as you go, or strike through (`~~item~~`) with a reason if a row genu
 
 ## UI changes
 
-<!-- What a user sees change, in words. Images: at most six, each showing something this PR changed, cropped to the changed part; all in the one "Screens" comment (tools/look-audit/publish.sh posts it), never here; from a local seeded demo run ONLY, never QA, a preview or production (R91: those show real people). For new or changed views, include the `## Screen review` block from `.claude/skills/screen-review/SKILL.md`, with its `Look:` line. Delete this section if there are none. -->
+<!-- What a user sees change, in words. Images: at most six, each showing something this PR changed, cropped to the changed part; all in the one "Screens" comment (tools/look-audit/publish.sh posts it), never here; from a local demo run ONLY, never QA, a preview or production (R91: those show real people). For new or changed views, include the `## Screen review` block from `.claude/skills/screen-review/SKILL.md`, with its `Look:` line. Delete this section if there are none. -->
 
 ## Checklist
 

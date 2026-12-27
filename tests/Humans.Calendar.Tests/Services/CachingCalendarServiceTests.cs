@@ -1,6 +1,4 @@
 using AwesomeAssertions;
-using Humans.Base.Demo;
-using Humans.Calendar.Services.Demo;
 using Humans.Audit.Contracts;
 using Humans.Calendar.Data;
 using Microsoft.EntityFrameworkCore;
@@ -24,82 +22,6 @@ namespace Humans.Calendar.Tests.Services;
 public sealed class CachingCalendarServiceTests
 {
     private static readonly FakeCurrentUserContext CalendarCaller = new FakeCurrentUserContext().AsUser(Guid.NewGuid());
-
-    [HumansFact]
-    public async Task DemoSeries_InterruptedLedger_ReusesCachedRows()
-    {
-        var now = Instant.FromUtc(2026, 5, 15, 12, 0);
-        var clock = new FakeClock(now);
-        var options = TestDbOptions.InMemory<CalendarDbContext>();
-        var repo = new CalendarRepository(new TestDbContextFactory<CalendarDbContext>(options));
-        var audit = Substitute.For<IAuditLogService>();
-        var inner = new CalendarService(repo, CalendarServiceValidationTests.ActiveTeams(), clock, audit,
-            new FakeCurrentUserContext().AsSystem("DemoWorldJob"), NullLogger<CalendarService>.Instance,
-            Substitute.For<IServiceScopeFactory>());
-        var services = new ServiceCollection();
-        services.AddKeyedScoped<ICalendarService>(CachingCalendarService.InnerServiceKey, (_, _) => inner);
-        await using var provider = services.BuildServiceProvider();
-        var calendar = new CachingCalendarService(provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<CachingCalendarService>.Instance);
-        var actor = Guid.NewGuid();
-        var teamId = Guid.NewGuid();
-        var unrelated = await calendar.CreateEventWithResultAsync(new CreateCalendarEventDto("Existing event",
-            null, null, null, teamId, now, now + Duration.FromHours(1), false, null, null), actor, null, CancellationToken.None);
-        unrelated.Succeeded.Should().BeTrue();
-        var teams = new Dictionary<string, Guid>(StringComparer.Ordinal) { [TeamsDemo.Teams[0].Key] = teamId };
-        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(actor);
-        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), TeamsDemo.TeamKeyPrefix, StringComparison.Ordinal)
-                ? teams : made));
-        var interrupt = true;
-        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
-            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            var key = call.Arg<string>();
-            var ct = call.Arg<CancellationToken>();
-            if (made.TryGetValue(key, out var existing)
-                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct))
-                return existing;
-            if (!planned.TryGetValue(key, out var id))
-                planned[key] = id = Guid.NewGuid();
-            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
-            if (interrupt)
-            {
-                interrupt = false;
-                throw new IOException("Ledger update interrupted");
-            }
-            made[key] = created;
-            return created;
-        });
-        var story = new CalendarDemoStory(calendar, clock);
-
-        var interrupted = await Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
-        interrupted.Should().BeOfType<IOException>();
-        await story.TellAsync(world, CancellationToken.None);
-        await story.TellAsync(world, CancellationToken.None);
-
-        var infos = await calendar.GetAllEventInfosAsync();
-        infos.Select(info => info.Id).Should().BeEquivalentTo([unrelated.Event!.Id, .. made.Values]);
-        made.Should().HaveCount(2);
-        var series = infos.Where(info => made.Values.Contains(info.Id)).ToList();
-        series.Count(info => info.IsAllDay).Should().Be(1);
-        CalendarOccurrenceExpander.Expand(series, now, now + Duration.FromDays(90), new Dictionary<Guid, string>())
-            .Should().HaveCount(16);
-        CalendarOccurrenceExpander.Expand(series, now + Duration.FromDays(365), now + Duration.FromDays(395),
-                new Dictionary<Guid, string>()).Select(occurrence => occurrence.EventId).Distinct()
-            .Should().BeEquivalentTo(made.Values, "both demo series must remain visible after their initial months");
-        (await repo.GetAllAsync()).Should().OnlyContain(ev => ev.CreatedByUserId == actor);
-        audit.ReceivedCalls().Should().HaveCount(3, "retrying a recorded creation must not duplicate its audit");
-
-        await story.RetireAsync(world, CancellationToken.None);
-
-        (await calendar.GetAllEventInfosAsync()).Should().ContainSingle().Which.Id.Should().Be(unrelated.Event.Id);
-        (await repo.GetAllAsync()).Should().ContainSingle().Which.Id.Should().Be(unrelated.Event.Id);
-        await world.Received(2).MarkRetiredAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
-    }
 
     [HumansFact]
     public Task UpdateEventWithResult_SaveAcknowledgementFails_ReloadsCalendar() =>

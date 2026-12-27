@@ -22,7 +22,7 @@ City Planning is an interactive aerial map where [camps](Glossary.md#barrio) sta
 
 These entities back this section: `CityPlanningSettings` (per-event singleton, controls the barrio placement schedule and override, whether container placement is open, and holds overlay GeoJSON), `CampPolygon` (one polygon per camp season), and `CampPolygonHistory` (a trail of every save and restore, kept for the app-wide retention period).
 
-![TODO: screenshot — barrio map full-screen view]
+![The barrio map: each barrio drawn on the satellite image, coloured by sound zone](img/cityplanning-barrio-map.png)
 
 ## Key pages at a glance
 

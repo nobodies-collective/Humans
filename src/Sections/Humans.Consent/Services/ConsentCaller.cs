@@ -10,21 +10,17 @@ namespace Humans.Consent.Services;
 /// </summary>
 internal sealed class ConsentCaller(ICurrentUserContext caller, ISystemRoleService roles)
 {
-    public Task<Guid> RequireBoardOrAdminAsync(CancellationToken ct = default) =>
-        RequireBoardOrAdminAsync(caller.RequireUserId(), ct);
-
-    internal async Task<Guid> RequireBoardOrAdminAsync(Guid userId, CancellationToken ct)
+    public async Task<Guid> RequireBoardOrAdminAsync(CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         if (!await IsBoardOrAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin or the Board does this.");
         return userId;
     }
 
-    public Task<Guid> RequireAdminAsync(CancellationToken ct = default) =>
-        RequireAdminAsync(caller.RequireUserId(), ct);
-
-    internal async Task<Guid> RequireAdminAsync(Guid userId, CancellationToken ct)
+    public async Task<Guid> RequireAdminAsync(CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         if (!await roles.IsUserAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin does this.");
         return userId;

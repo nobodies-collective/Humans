@@ -24,7 +24,7 @@ Scheduled work syncs documents and external resources, sends reminders, maintain
 
 An active section implements `ISectionJobs.Jobs(IServiceProvider)` and registers its own job dependencies. It contributes `RecurringJobDescriptor(Id, JobType, Cron, Description)`: a section-first ID, the resolvable job type, cron expression and Markdown description for `/Cron`. JobType may be an interface, as for Teams' system sync. A scheduled job's type is an `IRecurringJob`.
 
-An empty cron means no schedule. A configured-off schedule stays listed that way, and one-off background work (ticket delivery, one Google group's sync, the demo world) is contributed the same way and started by its section through `ICronRunNow`, which runs a lambda on the job type as a run of that job. Nothing is stored before a run starts, so a restart drops runs still waiting.
+An empty cron means no schedule. A configured-off schedule stays listed that way, and one-off background work (ticket delivery, one Google group's sync) is contributed the same way and started by its section through `ICronRunNow`, which runs a lambda on the job type as a run of that job. Nothing is stored before a run starts, so a restart drops runs still waiting.
 
 ## Functional owners
 

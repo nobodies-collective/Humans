@@ -182,7 +182,9 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
     [HumansFact]
     public async Task EraseProfileExtras_PendingRequest_DeletesIt()
     {
-        await Service().SaveRequestAsync(_member, "Anna", "Garcia", Ct);
+        _caller.AsUser(_member);
+        await Service().RequestChangeAsync("Anna", "Garcia", Ct);
+        Db.LegalNameRequests.Should().ContainSingle();
 
         await _repo.EraseProfileExtrasForUserAsync(_member, Ct);
 
@@ -192,7 +194,9 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
     [HumansFact]
     public async Task AnonymizeForMerge_PendingRequest_DeletesIt()
     {
-        await Service().SaveRequestAsync(_member, "Anna", "Garcia", Ct);
+        _caller.AsUser(_member);
+        await Service().RequestChangeAsync("Anna", "Garcia", Ct);
+        Db.LegalNameRequests.Should().ContainSingle();
 
         await _repo.AnonymizeForMergeAsync(_member, Guid.NewGuid(), Clock.GetCurrentInstant(), Ct);
 
