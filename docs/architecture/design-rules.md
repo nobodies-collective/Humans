@@ -203,13 +203,13 @@ Not every crosscut belongs in a decorator. The decorator pattern works only for 
 **Audit is in-service and called after the business save.** A decorator wrapping `SuspendAsync(userId)` knows neither the actor nor the old state nor whether this was a name edit or a suspension, so the service calls `IAuditLogService.LogAsync(...)` itself. Audit commits separately from the business change. Follow the [shared audit rules](#audit). Call audit *after* the save (a business rollback never leaves a ghost audit row), never expect audit to roll back with a later business step, and never call `SaveChangesAsync` to flush it. How the audit crosscut persists its rows is Audit's business ([`Audit.md`](../../src/Sections/Humans.Audit/Docs/Audit.md)); which actions a section writes is declared by that section.
 
 ```csharp
-public async Task SuspendAsync(Guid userId, Guid actorId, string reason, CancellationToken ct)
+public async Task SuspendAsync(Guid userId, string reason, CancellationToken ct)
 {
     var previousState = await _repo.SetSuspensionAsync(userId, suspended: true, ct);   // business save first
 
     await _auditLog.LogAsync(                                                           // then audit
         UsersAuditActions.MemberSuspended, nameof(User), userId,
-        $"Suspended (was={previousState}): {reason}", actorId);
+        $"Suspended (was={previousState}): {reason}");   // the entry reads the caller itself
 }
 ```
 
@@ -311,8 +311,6 @@ A web request carries no cancel signal: controllers, view components, authorizat
 - **Roles are section-owned.** A grantable role is declared by its section through `ISectionRoles`; the base holds only the cross-section names. Renaming one ships an Auth handover ([`Auth.md`](../../src/Sections/Humans.Auth/Docs/Auth.md)).
 
 **History.** Two earlier attempts at service-layer authorization crashed DI validation on `Service → SystemRoleService → IAuthorizationService → Handler → Service`; lazy `IServiceProvider` resolution hid the cycle rather than removing it. What is different now: the caller comes from a context that injects no service, and services never inject `IAuthorizationService`, so the graph has no loop to hide. Never break a cycle with lazy resolution. The old premise, "one UI, no public API", is gone: the Backdoor API and MCP tools call services directly, so a check that lives only in a controller is skipped.
-
-**Rollout.** This lands section by section (the caller-context plan, peterdrier/Humans#2978). Code not yet migrated — actor parameters, rules in handlers or controllers — is debt tracked by an analyzer baseline that only shrinks, never precedent.
 
 ## Append-only entities
 

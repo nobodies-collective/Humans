@@ -82,7 +82,7 @@ internal sealed class EventParticipationService(
     }
 
     public async Task<int> BackfillParticipationsAsync(
-        Guid eventSettingsId, IReadOnlyList<(Guid UserId, ParticipationStatus Status)> entries, Guid actorUserId,
+        Guid eventSettingsId, IReadOnlyList<(Guid UserId, ParticipationStatus Status)> entries,
         CancellationToken ct = default)
     {
         var evt = await FindEventAsync(eventSettingsId, ct);
@@ -90,7 +90,7 @@ internal sealed class EventParticipationService(
         foreach (var (userId, status) in changed)
         {
             await audit.LogAsync(TicketsAuditActions.ParticipationBackfilled, AuditSubjectTypes.User, userId,
-                $"Recorded {status} participation for {evt.EventName} from admin backfill.", actorUserId);
+                $"Recorded {status} participation for {evt.EventName} from admin backfill.");
         }
 
         logger.LogInformation(

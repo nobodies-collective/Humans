@@ -630,13 +630,13 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         await Db.SaveChangesAsync();
         var actorId = Guid.NewGuid();
 
-        await _service.MarkFakeAsync(userId, actorId, "gate");
-        await _service.MarkFakeAsync(userId, actorId, "gate");
+        await _service.MarkFakeAsync(userId, "gate");
+        await _service.MarkFakeAsync(userId, "gate");
 
         var user = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId);
         user.MarkedFakeAt.Should().Be(Clock.GetCurrentInstant());
         UserInfo.Create(user, [], [], profile: null).IsFake.Should().BeTrue();
-        await AuditLog.Received(1).LogAsync(UsersAuditActions.AccountMarkedFake, nameof(User), userId, "gate", actorId);
+        await AuditLog.Received(1).LogAsync(UsersAuditActions.AccountMarkedFake, nameof(User), userId, "gate");
         AuditLog.ReceivedCalls().Should().HaveCount(1);
     }
 
@@ -647,22 +647,13 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         SeedUser(userId);
         await Db.SaveChangesAsync();
 
-        var actorId = Guid.NewGuid();
-        AuditLog.LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), userId,
-            Arg.Any<string>(), actorId).Returns(async _ =>
-            {
-                (await Db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId)).Should().BeTrue();
-            });
-        await _service.EnsureStubProfileAsync(userId, actorUserId: actorId);
+        await _service.EnsureStubProfileAsync(userId);
 
         (await Db.Profiles.AnyAsync(p => p.UserId == userId)).Should().BeTrue();
         var user = await Db.Users.AsNoTracking().SingleAsync(u => u.Id == userId);
         user.State.Should().Be(UserState.Bare);
-        await AuditLog.Received(1).LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), userId,
-            Arg.Any<string>(), actorId);
-        (await _service.EnsureStubProfileAsync(userId, actorUserId: actorId))
+        (await _service.EnsureStubProfileAsync(userId))
             .Should().BeFalse();
-        AuditLog.ReceivedCalls().Should().HaveCount(1);
     }
 
     [HumansFact]
@@ -692,7 +683,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         user.State = UserState.Merged;
         await Db.SaveChangesAsync();
 
-        await _service.EnsureStubProfileAsync(userId, actorUserId: Guid.NewGuid());
+        await _service.EnsureStubProfileAsync(userId);
 
         (await Db.Profiles.AnyAsync(p => p.UserId == userId)).Should().BeFalse();
         AuditLog.ReceivedCalls().Should().BeEmpty();
@@ -710,7 +701,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         user.State = UserState.Deleted;
         await Db.SaveChangesAsync();
 
-        await _service.EnsureStubProfileAsync(userId, actorUserId: Guid.NewGuid());
+        await _service.EnsureStubProfileAsync(userId);
 
         (await Db.Profiles.AnyAsync(p => p.UserId == userId)).Should().BeFalse();
         AuditLog.ReceivedCalls().Should().BeEmpty();

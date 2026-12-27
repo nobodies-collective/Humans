@@ -133,13 +133,13 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         var marker = $"price-change-probe-{Guid.NewGuid():N}";
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
+            ActAs(scope.ServiceProvider, leadId);
             var auditLog = scope.ServiceProvider.GetRequiredService<IAuditLogService>();
             await auditLog.LogAsync(
                 new AuditActionDefinition("StoreProductPriceChanged", AuditKept.Forever),
                 subjectType: "StoreProduct",
                 subjectId: productId,
-                description: marker,
-                actorUserId: leadId);
+                description: marker);
         }
 
         var url = $"/Store/Order/{orderId}";

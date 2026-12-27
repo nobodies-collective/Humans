@@ -129,7 +129,7 @@ internal sealed class CalendarService(
 
             await LogCommittedMutationAsync(
                 CalendarAuditActions.CalendarEventCreated, ev.Id,
-                $"Created calendar event '{ev.Title}'", createdByUserId, ev.OwningTeamId);
+                $"Created calendar event '{ev.Title}'", ev.OwningTeamId);
 
             return CalendarEventMutationResult.Success(ev);
         }
@@ -218,7 +218,7 @@ internal sealed class CalendarService(
 
             await LogCommittedMutationAsync(
                 CalendarAuditActions.CalendarEventUpdated, mutated.Id,
-                $"Updated calendar event '{mutated.Title}'", updatedByUserId, mutated.OwningTeamId);
+                $"Updated calendar event '{mutated.Title}'", mutated.OwningTeamId);
 
             return CalendarEventMutationResult.Success(mutated);
         }
@@ -238,13 +238,13 @@ internal sealed class CalendarService(
 
         await LogCommittedMutationAsync(
             CalendarAuditActions.CalendarEventDeleted, id,
-            $"Deleted calendar event '{result.Value.Title}'", deletedByUserId, result.Value.OwningTeamId);
+            $"Deleted calendar event '{result.Value.Title}'", result.Value.OwningTeamId);
     }
 
     internal Task LogCommittedMutationAsync(
-        AuditActionDefinition action, Guid eventId, string description, Guid actorUserId, Guid? owningTeamId = null) =>
+        AuditActionDefinition action, Guid eventId, string description, Guid? owningTeamId = null) =>
         audit.LogAsync(
-            action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description, actorUserId,
+            action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description,
             targetId: owningTeamId,
             targetType: owningTeamId.HasValue ? CalendarAuditSubjectTypes.Team : null);
 
@@ -397,7 +397,7 @@ internal sealed class CalendarService(
             },
             ct: ct, originalDate: originalDate);
 
-        await LogCommittedMutationAsync(auditAction, eventId, auditDescription, userId);
+        await LogCommittedMutationAsync(auditAction, eventId, auditDescription);
         return true;
 
         bool Refuse(string reason)

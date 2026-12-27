@@ -87,7 +87,7 @@ public class CantinaRosterServiceTests
             HumansCsv.Utf8WithBom.GetString(file.FileContents).Should().Contain("Chef").And.Contain("Peanuts");
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaRosterExported, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.StartsWith(daily ? "Daily" : "Weekly", StringComparison.Ordinal)
-                && text.Contains($"{(populated ? 1 : 0)} people rows", StringComparison.Ordinal)), actorId);
+                && text.Contains($"{(populated ? 1 : 0)} people rows", StringComparison.Ordinal)));
         var page = daily ? await controller.Day(0) : await controller.Roster(0);
         page.Should().BeOfType<ViewResult>();
         _audit.ReceivedCalls().Should().ContainSingle("page reads do not disclose a file");
@@ -114,7 +114,7 @@ public class CantinaRosterServiceTests
         reveal.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(daily ? nameof(CantinaController.Day) : nameof(CantinaController.Roster));
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaHealthDetailsRevealed, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.Contains("allergy and intolerance details revealed", StringComparison.Ordinal)
-                && text.Contains("1 people rows", StringComparison.Ordinal)), actorId);
+                && text.Contains("1 people rows", StringComparison.Ordinal)));
         _audit.ReceivedCalls().Should().ContainSingle("a reveal is one row for the page, not one per member it shows");
         _audit.ClearReceivedCalls();
 
@@ -143,7 +143,7 @@ public class CantinaRosterServiceTests
         await _service.GetDailyRosterAsync(0, RosterDisclosure.HealthReveal(actorId));
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaHealthDetailsRevealed, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.Contains("200 people rows", StringComparison.Ordinal)
-                && !text.Contains("Peanuts", StringComparison.Ordinal)), actorId);
+                && !text.Contains("Peanuts", StringComparison.Ordinal)));
         _audit.ReceivedCalls().Should().ContainSingle();
         _audit.ClearReceivedCalls();
 

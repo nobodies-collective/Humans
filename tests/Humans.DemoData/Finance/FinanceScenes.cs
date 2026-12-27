@@ -124,7 +124,7 @@ internal static class FinanceScenes
         }
 
         foreach (var kind in new[] { PleoRunKind.Book, PleoRunKind.Receipts, PleoRunKind.Corrections })
-            await cards.RunAsync(kind, limit: null, world.Cast[NamedPeople.Treasurer].Id, CancellationToken.None);
+            await cards.RunAsync(kind, limit: null, CancellationToken.None);
     });
 
     /// <summary>One copies the books at a time, so the nightly one gives way.</summary>
@@ -139,7 +139,7 @@ internal static class FinanceScenes
     {
         var holded = world.Outside<PretendHolded>();
         holded.BillTrouble = (HttpStatusCode.ServiceUnavailable, "Service unavailable");
-        await AsTreasurerAsync<PleoBooking>(world, cards => cards.RunAsync(PleoRunKind.Book, limit: 1, world.Cast[NamedPeople.Treasurer].Id, CancellationToken.None));
+        await AsTreasurerAsync<PleoBooking>(world, cards => cards.RunAsync(PleoRunKind.Book, limit: 1, CancellationToken.None));
         holded.BillTrouble = null;
     }
 

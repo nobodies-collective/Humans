@@ -228,8 +228,7 @@ internal sealed class MailerLiteAudienceSyncService(
             await audit.LogAsync(
                 MailerLiteAuditActions.MailerLiteAudienceSyncCompleted,
                 subjectType: "MailerLiteAudience", subjectId: state.Id,
-                description: description,
-                actorUserId: actor);
+                description: description);
         }
         else
         {

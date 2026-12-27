@@ -823,13 +823,13 @@ public class VolunteerTrackingServiceTests
 
         await audit.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerCampSetupSet, nameof(VolunteerBuildStatus), userId,
-            $"BarrioSetupStartDate set to {NodaTime.Text.LocalDatePattern.Iso.Format(setupDate)}; notes=—", coordId);
+            $"BarrioSetupStartDate set to {NodaTime.Text.LocalDatePattern.Iso.Format(setupDate)}; notes=—");
         await audit.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerDayOffCleared, nameof(VolunteerBuildStatus), userId,
-            "DayOffset=-6; auto-cleared by camp-setup change", coordId);
+            "DayOffset=-6; auto-cleared by camp-setup change");
         await audit.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerDayOffCleared, nameof(VolunteerBuildStatus), userId,
-            "DayOffset=-4; auto-cleared by camp-setup change", coordId);
+            "DayOffset=-4; auto-cleared by camp-setup change");
     }
 
     [HumansFact]
@@ -859,7 +859,7 @@ public class VolunteerTrackingServiceTests
 
         await audit.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerCampSetupCleared, nameof(VolunteerBuildStatus), userId,
-            "BarrioSetupStartDate cleared", coordId);
+            "BarrioSetupStartDate cleared");
     }
 
     [HumansTheory]
@@ -877,7 +877,7 @@ public class VolunteerTrackingServiceTests
 
         await audit.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerDayOffMarked, nameof(VolunteerBuildStatus), userId,
-            $"DayOffset=-3; reason={auditedReason}", coordId);
+            $"DayOffset=-3; reason={auditedReason}");
     }
 
     [HumansFact]
@@ -916,7 +916,7 @@ public class VolunteerTrackingServiceTests
 
         await audit.Received(present ? 1 : 0).LogAsync(
             ShiftsAuditActions.VolunteerDayOffCleared, nameof(VolunteerBuildStatus), userId,
-            "DayOffset=-3; cleared by coordinator", coordId);
+            "DayOffset=-3; cleared by coordinator");
     }
 
     [HumansFact]

@@ -280,19 +280,18 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task EnsureStubProfile_AsAdmin_ForwardsAuditActor()
+    public async Task EnsureStubProfile_MissingProfile_RefreshesCache()
     {
         var userId = Guid.NewGuid();
-        var actorId = Guid.NewGuid();
         var sut = CreateSut();
         await PrimeAsync(sut, SampleUserInfo(userId) with { Profile = null });
-        _inner.EnsureStubProfileAsync(userId, null, null, null, actorUserId: actorId).Returns(true);
+        _inner.EnsureStubProfileAsync(userId, null, null, null).Returns(true);
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(SampleUserInfo(userId)));
 
-        (await sut.EnsureStubProfileAsync(userId, actorUserId: actorId)).Should().BeTrue();
+        (await sut.EnsureStubProfileAsync(userId)).Should().BeTrue();
 
-        await _inner.Received(1).EnsureStubProfileAsync(userId, null, null, null, actorUserId: actorId);
+        await _inner.Received(1).EnsureStubProfileAsync(userId, null, null, null);
         (await sut.GetUserInfoAsync(userId))!.Profile.Should().NotBeNull();
     }
 

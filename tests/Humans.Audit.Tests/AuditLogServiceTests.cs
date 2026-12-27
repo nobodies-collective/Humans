@@ -105,10 +105,11 @@ public class AuditLogServiceTests : IDisposable
     {
         var subjectId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
+        _caller.AsUser(actorId);
 
         await _service.LogAsync(
             TestActions.MemberSuspended, nameof(User), subjectId,
-            "Suspended for inactivity", actorId);
+            "Suspended for inactivity");
 
         var entry = await _dbContext.AuditLogEntries.AsNoTracking().SingleAsync();
         entry.ActorUserId.Should().Be(actorId);
@@ -139,12 +140,13 @@ public class AuditLogServiceTests : IDisposable
     {
         // A valid 4000-character Workgroup disposition note gains an action/title prefix.
         var description = $"Recorded Accepted on 'Proposal': {new string('x', 4000)}";
+        _caller.AsUser(Guid.NewGuid());
         if (systemAction)
             await _service.LogAsync(TestActions.WorkgroupDispositionRecorded, "WorkgroupDocument",
                 Guid.NewGuid(), description, "TestJob");
         else
             await _service.LogAsync(TestActions.WorkgroupDispositionRecorded, "WorkgroupDocument",
-                Guid.NewGuid(), description, Guid.NewGuid());
+                Guid.NewGuid(), description);
 
         var entry = await _dbContext.AuditLogEntries.AsNoTracking()
             .SingleAsync();
@@ -324,12 +326,13 @@ public class AuditLogServiceTests : IDisposable
         var actorId = Guid.NewGuid();
         var personId = Guid.NewGuid();
         var relatedId = Guid.NewGuid();
+        _caller.AsUser(actorId);
         if (backgroundJob)
             await svc.LogAsync(TestActions.MemberSuspended, nameof(User), personId,
                 "Suspended after review", "TestJob", relatedId, "Team");
         else
             await svc.LogAsync(TestActions.MemberSuspended, nameof(User), personId,
-                "Suspended after review", actorId, relatedId, "Team");
+                "Suspended after review", relatedId, "Team");
 
         attempted.Should().NotBeNull();
         var error = capturing.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error).Which;

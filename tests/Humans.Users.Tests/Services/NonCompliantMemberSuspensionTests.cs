@@ -183,9 +183,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
         Assert.Same(failure, thrown);
         await _userService.DidNotReceive().SuspendProfilesForMissingConsentAsync(
             Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-        await _auditLogService.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        Assert.Empty(_auditLogService.ReceivedCalls());
     }
 
     [HumansFact]

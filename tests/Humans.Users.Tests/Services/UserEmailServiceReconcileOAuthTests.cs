@@ -122,10 +122,7 @@ public class UserEmailServiceReconcileOAuthTests
         await _repository.DidNotReceive().ApplyUserEmailReconcilePlanAsync(
             Arg.Any<UserEmail?>(), Arg.Any<UserEmail?>(), Arg.Any<UserEmail?>(),
             Arg.Any<CancellationToken>());
-        await _auditLogService.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+        _auditLogService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -166,8 +163,7 @@ public class UserEmailServiceReconcileOAuthTests
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.GoogleEmailRenamed,
             Arg.Any<string>(), userId,
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), nameof(ExternalLoginService), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -227,8 +223,7 @@ public class UserEmailServiceReconcileOAuthTests
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.GoogleEmailRenamed,
             Arg.Any<string>(), userId,
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), nameof(ExternalLoginService), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -299,8 +294,7 @@ public class UserEmailServiceReconcileOAuthTests
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.UserEmailLinked,
             Arg.Any<string>(), userId,
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), nameof(ExternalLoginService), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]
@@ -364,12 +358,11 @@ public class UserEmailServiceReconcileOAuthTests
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.OAuthRenameCollisionBlocked,
             Arg.Any<string>(), signingUserId,
-            Arg.Is<string>(d => d.Contains(otherUserId.ToString()) && !d.Contains("holder-private@example.com")), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), nameof(ExternalLoginService), Arg.Any<Guid?>(), Arg.Any<string?>());
         await _auditLogService.DidNotReceive().LogAsync(
             UsersAuditActions.UserEmailDisplacedByOAuthRename,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 }

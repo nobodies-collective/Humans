@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.WebUtilities;
@@ -59,7 +60,11 @@ internal abstract class PretendVendor<TBooks> : IPretendVendor
     /// <summary>Null for a call it doesn't know.</summary>
     protected abstract Task<HttpResponseMessage?> AnswerAsync(TBooks books, VendorCall call);
 
-    protected static HttpResponseMessage Ok(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+    /// <summary>Written out at once: the books may change before the app reads it.</summary>
+    protected static HttpResponseMessage Ok(object body) => new(HttpStatusCode.OK)
+    {
+        Content = new StringContent(JsonSerializer.Serialize(body, JsonSerializerOptions.Web), Encoding.UTF8, "application/json"),
+    };
 
     protected static HttpResponseMessage Refuse(HttpStatusCode status, string message) =>
         new(status) { Content = JsonContent.Create(new { status = (int)status, message }) };

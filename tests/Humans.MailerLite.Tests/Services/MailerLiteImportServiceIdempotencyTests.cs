@@ -47,7 +47,7 @@ public class MailerLiteImportServiceIdempotencyTests
         harness.Audit.SummaryCount.Should().Be(2);
         await harness.Audit.Mock.Received(2).LogAsync(
             MailerLiteAuditActions.MailerLiteReconciliationCompleted, "MailerLite", Arg.Any<Guid>(),
-            Arg.Any<string>(), actorUserId: actorUserId);
+            Arg.Any<string>());
     }
 }
 

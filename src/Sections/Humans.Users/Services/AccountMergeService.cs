@@ -78,7 +78,6 @@ internal sealed class AccountMergeService(
                 UsersAuditActions.AccountMergeAccepted,
                 AuditSubjectTypes.User, archivedUserId,
                 $"Folded archived {archivedUserId} into survivor {survivorUserId}. Notes: {notes ?? "(none)"}",
-                actorUserId,
                 targetId: survivorUserId, targetType: AuditSubjectTypes.User);
 
             // 5. Best-effort: the tombstone already makes leftover requests self-reconcilable.
@@ -95,7 +94,6 @@ internal sealed class AccountMergeService(
                     AuditSubjectTypes.User, archivedUserId,
                     $"Merge of archived {archivedUserId} into survivor {survivorUserId} stopped part-way " +
                     $"({failure.GetType().Name}). Merge the same two accounts again to finish it.",
-                    actorUserId,
                     targetId: survivorUserId, targetType: AuditSubjectTypes.User);
             }
             catch (Exception ex)

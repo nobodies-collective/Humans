@@ -331,9 +331,8 @@ internal sealed class CachingTeamService(
         Guid teamId,
         Guid userId,
         TeamMemberRole role,
-        Guid actorUserId,
         CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => inner.SetMemberRoleAsync(teamId, userId, role, actorUserId, cancellationToken));
+        MutateAsync(inner => inner.SetMemberRoleAsync(teamId, userId, role, cancellationToken));
 
     public Task<TeamPageUpdateResult> UpdateTeamPageContentAsync(
         Guid teamId,

@@ -198,7 +198,7 @@ internal sealed class CommunicationPreferenceService(
     private Task LogPreferenceChangeAsync(Guid userId, string description, Guid? actorUserId) =>
         actorUserId is { } actor
             ? auditLog.LogAsync(EmailAuditActions.CommunicationPreferenceChanged, AuditSubjectTypes.User, userId,
-                description, actor)
+                description)
             : auditLog.LogAsync(EmailAuditActions.CommunicationPreferenceChanged, AuditSubjectTypes.User, userId,
                 description, nameof(CommunicationPreferenceService));
 

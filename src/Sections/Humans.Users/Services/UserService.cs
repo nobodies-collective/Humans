@@ -102,10 +102,10 @@ internal sealed class UserService(
         }
     }
 
-    public async Task MarkFakeAsync(Guid userId, Guid actorUserId, string reason, CancellationToken ct = default)
+    public async Task MarkFakeAsync(Guid userId, string reason, CancellationToken ct = default)
     {
         if (await repo.SetMarkedFakeAsync(userId, clock.GetCurrentInstant(), ct))
-            await audit.LogAsync(UsersAuditActions.AccountMarkedFake, AuditSubjectTypes.User, userId, reason, actorUserId);
+            await audit.LogAsync(UsersAuditActions.AccountMarkedFake, AuditSubjectTypes.User, userId, reason);
     }
 
     public Task<bool> SetDeletionPendingAsync(
@@ -754,8 +754,7 @@ internal sealed class UserService(
         string? burnerName = null,
         string? firstName = null,
         string? lastName = null,
-        CancellationToken ct = default,
-        Guid? actorUserId = null)
+        CancellationToken ct = default)
     {
         using var _ = await ProfileStubLockFor(userId).AcquireAsync(logger, ct);
 
@@ -794,9 +793,6 @@ internal sealed class UserService(
         // Seeded names (magic-link signup) promote straight to Active; import/OAuth stubs carry no
         // legal names and stay Bare. The repository derives User.State.
         await repo.AddAsync(profile, ct, names);
-        if (actorUserId.HasValue)
-            await audit.LogAsync(UsersAuditActions.StubProfileBackfilled, AuditSubjectTypes.User, userId,
-                "Created missing profile.", actorUserId.Value);
         return true;
     }
 
