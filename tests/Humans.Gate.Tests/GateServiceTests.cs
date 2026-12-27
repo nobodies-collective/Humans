@@ -797,7 +797,7 @@ public class GateServiceTests
         var scanId = (await _gateDb.GateScanEvents.AsNoTracking().SingleAsync()).Id;
 
         (await _svc.UndoAdmitAsync(scanId, "  ")).Outcome.Should().Be(GateUndoOutcome.ReasonRequired);
-        (await _svc.UndoAdmitAsync(scanId, new string('x', GateScanEvent.NoteMaxLength + 1)))
+        (await _svc.UndoAdmitAsync(scanId, new string('x', GateScanEvent.UndoReasonMaxLength + 1)))
             .Outcome.Should().Be(GateUndoOutcome.ReasonRequired);
         (await _svc.UndoAdmitAsync(scanId, "Scanned the wrong wristband")).Outcome.Should().Be(GateUndoOutcome.Undone);
         (await _svc.UndoAdmitAsync(scanId, "Again")).Outcome.Should().Be(GateUndoOutcome.NotAdmitted);

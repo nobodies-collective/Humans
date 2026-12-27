@@ -89,7 +89,7 @@ public class ErasureTests(HumansTestDatabase database) : IntegrationTestBase(dat
         ticket_transfer_requests.ReceiverUserId: NewVendorTicketId, SenderReason, VendorHoldId, VendorMessage
         ticket_transfer_requests.SenderUserId: NewVendorTicketId, ReceiverEmail, ReceiverLegalName, VendorHoldId, VendorMessage
         # The gate's record, without who it was (Gate: GateScans).
-        gate_scan_events.GuestUserId: AdmitDedupeKey, Barcode, LaneId, Note, UndoReason
+        gate_scan_events.GuestUserId: AdmitDedupeKey, Barcode, LaneId, UndoReason
         # The programme of what ran, and its moderation (Events).
         event_moderation_actions of events.SubmitterUserId: Reason
         event_moderation_actions.ActorUserId: Reason

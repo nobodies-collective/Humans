@@ -242,7 +242,7 @@ internal sealed class GateService(
     {
         var actorUserId = await caller.RequireTicketsAdminAsync(ct);
         var why = reason?.Trim() ?? string.Empty;
-        if (why.Length == 0 || !FitsStorage(why, GateScanEvent.NoteMaxLength))
+        if (why.Length == 0 || !FitsStorage(why, GateScanEvent.UndoReasonMaxLength))
             return new GateUndoResult(GateUndoOutcome.ReasonRequired);
 
         var admit = (await repository.GetScansSinceAsync(Instant.MinValue, ct)).FirstOrDefault(s => s.Id == scanId && s.IsLiveAdmit);
