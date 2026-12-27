@@ -35,7 +35,7 @@ internal sealed class DriveInventoryRun(ILogger<DriveInventoryRun> logger)
 {
     private readonly Lock _gate = new();
 
-    public DriveInventoryReport Current => TryGet(DriveInventoryService.JobId, out var report) ? report : new();
+    private DriveInventoryReport Current => TryGet(DriveInventoryService.JobId, out var report) ? report : new();
 
     public DriveInventoryReport Read(Instant now)
     {
@@ -46,12 +46,24 @@ internal sealed class DriveInventoryRun(ILogger<DriveInventoryRun> logger)
             : report;
     }
 
-    public bool TryStart(Instant now)
+    public DriveInventoryReport? TryQueue(Instant now)
     {
         lock (_gate)
         {
-            if (Read(now).Running) return false;
-            Publish(new(now));
+            if (Read(now).Running) return null;
+            var pending = new DriveInventoryReport(now);
+            Publish(pending);
+            return pending;
+        }
+    }
+
+    public bool TryClaim(DriveInventoryReport pending)
+    {
+        lock (_gate)
+        {
+            // A retry replaces the pending report. A delayed callback belongs only to its own request.
+            if (!ReferenceEquals(Current, pending)) return false;
+            Publish(pending with { Progress = "shared drives" });
             return true;
         }
     }
@@ -87,26 +99,25 @@ internal sealed class DriveInventoryService(
     public async Task StartAsync()
     {
         var admin = await caller.RequireAdminAsync();
-        if (!drive.IsConfigured || string.IsNullOrWhiteSpace(_domain) || !run.TryStart(clock.GetCurrentInstant()))
+        if (!drive.IsConfigured || string.IsNullOrWhiteSpace(_domain) || run.TryQueue(clock.GetCurrentInstant()) is not { } pending)
             return;
 
         try
         {
-            cron.Run<DriveInventoryService>(JobId, static (service, ct) => service.ScanAsync(ct));
+            cron.Run<DriveInventoryService>(JobId, (service, ct) => service.ScanAsync(pending, ct));
             logger.LogInformation("Admin {AdminId} requested the Drive sharing inventory", admin);
         }
         catch
         {
-            run.Publish(run.Current with { Finished = clock.GetCurrentInstant(), Error = "Could not start the scan. Check Cron." });
+            if (run.TryClaim(pending))
+                run.Publish(pending with { Finished = clock.GetCurrentInstant(), Error = "Could not start the scan. Check Cron." });
             throw;
         }
     }
 
-    internal async Task ScanAsync(CancellationToken ct)
+    private async Task ScanAsync(DriveInventoryReport scan, CancellationToken ct)
     {
-        var scan = run.Current;
-        if (!scan.Running) return;
-        run.Publish(scan with { Progress = "shared drives" });
+        if (!run.TryClaim(scan)) return;
         try
         {
             var result = await ReadDrivesAsync(scan, ct);
@@ -129,6 +140,7 @@ internal sealed class DriveInventoryService(
         var load = await DriveAccessClaims.LoadClaimsAsync(sources, null, logger, ct);
         var claims = load.Claims.ToDictionary(c => c.FolderId, c => c.Claim, StringComparer.Ordinal);
         var missing = claims.Keys.ToHashSet(StringComparer.Ordinal);
+        var listingFailed = false;
         var gaps = new List<string>();
         if (load.Partial)
             gaps.Add("Some team rosters were unavailable. Expected access could not be verified.");
@@ -152,6 +164,7 @@ internal sealed class DriveInventoryService(
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
+                listingFailed = true;
                 logger.LogError(ex, "Could not list files on shared drive {DriveId}", root.Id);
                 gaps.Add($"{root.Name} — file listing failed. Only drive membership was checked.");
             }
@@ -221,8 +234,17 @@ internal sealed class DriveInventoryService(
             }
         }
 
-        foreach (var id in missing)
-            gaps.Add($"{claims[id].ResourceName ?? "Linked item"} — missing from visible shared drives.");
+        // Claims carry no drive id, so an unlisted drive could account for any unseen item.
+        if (!listingFailed)
+        {
+            foreach (var id in missing)
+            {
+                var name = claims[id].ResourceName;
+                if (string.IsNullOrWhiteSpace(name))
+                    name = TeamNames(id) is { Length: > 0 } teams ? $"Item linked to {teams}" : "Linked item";
+                gaps.Add($"{name} — missing from visible shared drives.");
+            }
+        }
 
         await MatchMembersAsync(shared, load, ct);
         if (gaps.Count > 0)

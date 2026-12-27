@@ -24,12 +24,14 @@ public sealed class DriveInventoryServiceTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IWorkspaceIdentityManagement _identities = Substitute.For<IWorkspaceIdentityManagement>();
     private readonly ICronRunNow _cron = Substitute.For<ICronRunNow>();
+    private readonly Queue<Func<DriveInventoryService, CancellationToken, Task>> _callbacks = new();
     private readonly DriveInventoryRun _run = new(NullLogger<DriveInventoryRun>.Instance);
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 12, 1, 0, 0));
     private readonly FakeCurrentUserContext _caller = new FakeCurrentUserContext().AsUser(Guid.NewGuid());
 
     public DriveInventoryServiceTests()
     {
+        _cron.Run(DriveInventoryService.JobId, Arg.Do<Func<DriveInventoryService, CancellationToken, Task>>(_callbacks.Enqueue));
         _drive.IsConfigured.Returns(true);
         _account.GetServiceAccountEmailAsync().Returns("ours@project.iam.gserviceaccount.com");
         _drive.ListDrivesAsync(default).Returns([new("root", "Departments", false, false)]);
@@ -47,11 +49,13 @@ public sealed class DriveInventoryServiceTests
     private void Grant(string id, params DrivePermission[] permissions) =>
         _drive.ListPermissionsAsync(id, default).Returns(new DrivePermissionListResult(permissions, null));
 
+    private Task RunNextAsync() => _callbacks.Dequeue()(Service(), default);
+
     private async Task<DriveInventory> ScanAsync()
     {
         var service = Service();
         await service.StartAsync();
-        await service.ScanAsync(default);
+        await RunNextAsync();
         return (await service.GetReportAsync()).Inventory!;
     }
 
@@ -154,6 +158,37 @@ public sealed class DriveInventoryServiceTests
     }
 
     [HumansFact]
+    public async Task ScanAsync_ListingFailed_OmitsUnverifiedMissingItems()
+    {
+        _source.GetExpectedAccessAsync().Returns(new Dictionary<string, GoogleDriveAccessClaim>(StringComparer.Ordinal)
+        {
+            ["private"] = new([], ResourceName: "Team minutes"),
+            ["reports"] = new([], [new("Finance", "finance")]),
+        });
+        _drive.ListItemsAsync("root", default).ThrowsAsync(new IOException());
+
+        var inventory = await ScanAsync();
+
+        inventory.Gaps.Should().ContainSingle().Which.Should().Contain("Departments").And.Contain("listing failed");
+    }
+
+    [HumansFact]
+    public async Task ScanAsync_MissingTeamItems_NamesLinkedTeams()
+    {
+        _source.GetExpectedAccessAsync().Returns(new Dictionary<string, GoogleDriveAccessClaim>(StringComparer.Ordinal)
+        {
+            ["one"] = new([], [new("Comms", "comms"), new("Art", "art")]),
+            ["two"] = new([], [new("Finance", "finance")]),
+            ["three"] = new([], [new("Board", "board")], ResourceName: "Board minutes"),
+        });
+
+        var inventory = await ScanAsync();
+
+        inventory.Gaps.Should().HaveCount(3).And.Contain(g => g.Contains("Comms, Art"))
+            .And.Contain(g => g.Contains("Finance")).And.Contain(g => g.Contains("Board minutes"));
+    }
+
+    [HumansFact]
     public async Task StartAsync_ConcurrentRequests_SharesOneRun()
     {
         var service = Service();
@@ -161,7 +196,7 @@ public sealed class DriveInventoryServiceTests
         await Service().StartAsync();
         _cron.Received(1).Run(DriveInventoryService.JobId, Arg.Any<Func<DriveInventoryService, CancellationToken, Task>>());
         (await service.GetReportAsync()).Running.Should().BeTrue();
-        await service.ScanAsync(default);
+        await RunNextAsync();
         var cached = await Service().GetReportAsync();
         cached.Inventory!.Roots.Should().BeEmpty();
         cached.Running.Should().BeFalse();
@@ -170,14 +205,18 @@ public sealed class DriveInventoryServiceTests
     }
 
     [HumansFact]
-    public async Task StartAsync_CronNeverStarted_AllowsRetry()
+    public async Task StartAsync_DelayedCallback_CannotClaimRetry()
     {
         var service = Service();
         await service.StartAsync();
         _clock.Advance(Duration.FromMinutes(2));
         (await service.GetReportAsync()).Error.Should().Contain("did not start");
         await service.StartAsync();
-        await service.ScanAsync(default);
+        var retry = await service.GetReportAsync();
+        await RunNextAsync();
+        (await service.GetReportAsync()).Should().BeSameAs(retry);
+        await _drive.DidNotReceive().ListDrivesAsync(default);
+        await RunNextAsync();
         (await service.GetReportAsync()).Inventory.Should().NotBeNull();
     }
 
@@ -188,7 +227,7 @@ public sealed class DriveInventoryServiceTests
         _drive.ListDrivesAsync(default).ThrowsAsync(new IOException("Offline"));
         var service = Service();
         await service.StartAsync();
-        await Xunit.Assert.ThrowsAsync<IOException>(() => service.ScanAsync(default));
+        await Xunit.Assert.ThrowsAsync<IOException>(RunNextAsync);
         var failed = await service.GetReportAsync();
         failed.Error.Should().Contain("failed");
         failed.Inventory.Should().BeNull();
