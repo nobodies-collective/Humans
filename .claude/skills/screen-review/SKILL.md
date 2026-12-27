@@ -22,9 +22,9 @@ No visible change (a rename, a refactor that renders the same markup)? Skip the 
 
 List the pages the change touches. Given a PR number: its changed `.cshtml` files
 (`gh pr view <n> --json files`), then the route of each through its controller action. For each page name the
-persona that sees it (`volunteer`, `coordinator`, `board`, `admin`, ... or `anon`; one per way the page differs),
-the state that matters, and what changed on it in a few plain words. The demo seed is the only data; a state it
-does not reach is said, not faked.
+persona that sees it (`volunteer`, `coordinator`, `treasurer`, `admin`, ... or `anon`; one per way the page differs),
+the state that matters, and what changed on it in a few plain words. The demo (`tests/Humans.DemoData`) is the only
+data; a state it does not reach gets a scene there, or is said, not faked.
 
 Phone (390px) and desktop (1440px). Admin-shell pages (`/Admin/*`, `/TeamAdmin/*`, ...) are desktop only; the
 capture knows which. There is no dark theme.
@@ -35,13 +35,14 @@ Once per machine, in `tools/look-audit`: `npm install`, then `npx playwright ins
 root:
 
 ```bash
-tools/look-audit/local.sh <outName> <persona> <name=/path[::css selector]>... [<persona> <name=/path>...]
+tools/look-audit/local.sh <outName> <persona> <name=page[::css selector]>... [<persona> <name=page>...]
 ```
 
 `outName` is `pr-<n>` or the branch name, with `-r2`, `-r3` on later rounds. Names are unique across personas
-(`teams-vol=/Teams`). Where the change is one part of a page, add `::` and a selector for that part
-(`"program=/Preapprovals/Admin/3::#grants"`): the part is also saved alone, as `-crop.png`. Three to six minutes; it
-builds this checkout, seeds demo data, and removes its container and app at the end. Output:
+(`teams-vol=/Teams`). A page about one record goes by its action: `team=Team/Details`. Where the change is one part of
+a page, add `::` and a selector for that part (`"program=/Preapprovals/Admin/3::#grants"`): the part is also saved
+alone, as `-crop.png`. The first run in a checkout takes minutes, later ones about half a minute; put `--fresh` first
+when the change is to what the demo's data holds. Output:
 `tools/look-audit/out/<outName>/`, starting at `index.md`.
 
 Open `index.md` first. A page that landed somewhere else, or did not return 200, is not the page: fix the scope or

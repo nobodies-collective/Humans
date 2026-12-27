@@ -1101,7 +1101,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedSignup(shift, user, SignupStatus.Confirmed);
         await SaveAllAsync();
 
-        var result = await _service.DeleteRotaAsync(rota.Id, Guid.NewGuid());
+        var result = await _service.DeleteRotaAsync(rota.Id);
         result.ErrorKey.Should().Be("Shifts_Delete_ConfirmedSignups");
         result.ConfirmedSignups.Should().Be(1);
         (await ShiftsDb.Rotas.FindAsync(rota.Id)).Should().NotBeNull();
@@ -1136,7 +1136,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var actorUserId = Guid.NewGuid();
-        await _service.DeleteRotaAsync(rota.Id, actorUserId);
+        await _service.As(Caller, actorUserId).DeleteRotaAsync(rota.Id);
 
         // AsNoTracking: the test's context still tracks the seeded rota and signups.
         (await ShiftsDb.Rotas.AsNoTracking()

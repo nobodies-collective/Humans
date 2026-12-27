@@ -1,8 +1,6 @@
-using Humans.Base.Demo;
 using Humans.Base.Interfaces;
 using Humans.Tickets.Contracts;
 using Humans.YoungAdult.Services;
-using Humans.YoungAdult.Services.Demo;
 using Humans.YoungAdult.ViewComponents;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +20,5 @@ public sealed class Section : SectionBase, ITicketsBuyBanner
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<YoungAdultService>();
-        services.AddDemoStory<YoungAdultDemoStory>(configuration);
     }
 }

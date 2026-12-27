@@ -23,8 +23,6 @@ using Humans.Shifts.Helpers;
 using Humans.Shifts.Mcp;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services;
-using Humans.Shifts.Services.Demo;
-using Humans.Base.Demo;
 using Humans.Shifts.ViewComponents;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
@@ -103,9 +101,7 @@ public sealed class Section :
         services.AddSingleton<IShiftSeeding>(sp => sp.GetRequiredService<CachingShiftService>());
         services.AddSingleton<IShiftSignupService>(sp => sp.GetRequiredService<CachingShiftService>());
         services.AddSingleton<IShiftSignups>(sp => sp.GetRequiredService<CachingShiftService>());
-        services.AddSingleton<IShiftSignupSeeding>(sp => sp.GetRequiredService<CachingShiftService>());
 
-        services.AddDemoStory<ShiftsDemoStory>(configuration);
         services.AddSingleton<IShiftRowView>(sp => sp.GetRequiredService<CachingShiftService>());
         services.AddSingleton<IShiftView>(sp => sp.GetRequiredService<CachingShiftService>());
         services.AddSingleton<IUserMerge>(sp => sp.GetRequiredService<CachingShiftService>());

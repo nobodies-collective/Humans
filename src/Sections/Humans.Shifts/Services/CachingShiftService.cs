@@ -139,9 +139,6 @@ internal sealed class CachingShiftService(
     public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId) =>
         WriteAsync(() => MgmtAsync(m => m.DeleteRotaAsync(rotaId)), () => [rotaId]);
 
-    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId) =>
-        WriteAsync(() => MgmtAsync(m => m.DeleteRotaAsync(rotaId, actorUserId)), () => [rotaId]);
-
     public Task<ShiftGenerationResult> CreateBuildStrikeShiftsAsync(ConfigureBuildStrikeStaffingInput input) =>
         WriteAsync(() => MgmtAsync(m => m.CreateBuildStrikeShiftsAsync(input)), () => [input.RotaId]);
 
@@ -166,23 +163,8 @@ internal sealed class CachingShiftService(
     public Task<SignupResult> SignUpRangeAsync(Guid rotaId, int startDayOffset, int endDayOffset) =>
         WriteAsync(() => SignupsAsync(s => s.SignUpRangeAsync(rotaId, startDayOffset, endDayOffset)), () => [rotaId]);
 
-    public Task<SignupResult> SignUpAsync(
-        Guid userId, Guid shiftId, Guid? actorUserId = null,
-        ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None) =>
-        WriteAsync(() => SignupsAsync(s => s.SignUpAsync(userId, shiftId, actorUserId, flags)), () => RotaOfShift(shiftId));
-
-    public Task<SignupResult> SignUpRangeAsync(
-        Guid userId, Guid rotaId, int startDayOffset, int endDayOffset, Guid? actorUserId = null,
-        ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None) =>
-        WriteAsync(
-            () => SignupsAsync(s => s.SignUpRangeAsync(userId, rotaId, startDayOffset, endDayOffset, actorUserId, flags)),
-            () => [rotaId]);
-
     public Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId) =>
         WriteAsync(() => SignupsAsync(s => s.VoluntellAsync(userId, shiftId)), () => RotaOfShift(shiftId));
-
-    Task<SignupResult> IShiftSignupSeeding.VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId) =>
-        WriteAsync(() => SignupsAsync(s => s.VoluntellAsync(userId, shiftId, enrollerUserId)), () => RotaOfShift(shiftId));
 
     public Task<SignupResult> VoluntellRangeAsync(
         Guid userId, Guid rotaId, int startDayOffset, int endDayOffset) =>
@@ -202,14 +184,8 @@ internal sealed class CachingShiftService(
     public Task<SignupResult> RefuseAsync(Guid signupId, string? reason) =>
         WriteAsync(() => SignupsAsync(s => s.RefuseAsync(signupId, reason)), () => RotaOfSignup(signupId));
 
-    Task<SignupResult> IShiftSignupSeeding.RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason) =>
-        WriteAsync(() => SignupsAsync(s => s.RefuseAsync(signupId, reviewerUserId, reason)), () => RotaOfSignup(signupId));
-
     public Task<SignupResult> BailAsync(Guid signupId, string? reason) =>
         WriteAsync(() => SignupsAsync(s => s.BailAsync(signupId, reason)), () => RotaOfSignup(signupId));
-
-    public Task<SignupResult> BailAsync(Guid signupId, Guid actorUserId, string? reason) =>
-        WriteAsync(() => SignupsAsync(s => s.BailAsync(signupId, actorUserId, reason)), () => RotaOfSignup(signupId));
 
     public Task<SignupResult> MarkNoShowAsync(Guid signupId) =>
         WriteAsync(() => SignupsAsync(s => s.MarkNoShowAsync(signupId)), () => RotaOfSignup(signupId));

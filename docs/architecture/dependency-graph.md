@@ -156,7 +156,6 @@ graph LR
     Debug -.-> Teams
     Debug -.-> Tickets
     Development --> Auth
-    Development --> Budget
     Development --> Consent
     Development --> Email
     Development --> Roles
