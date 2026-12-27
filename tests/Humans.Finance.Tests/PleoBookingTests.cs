@@ -34,6 +34,7 @@ public class PleoBookingTests
 {
     private const int Food = 62900001;
     private const int Geeks = 62900002;
+    private const int Supplier = 41000077;
     private const string Contact = "contact-pleo";
     private const string Treasury = "treasury-pleo";
     private static readonly DateTimeZone Madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
@@ -72,7 +73,7 @@ public class PleoBookingTests
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => new HoldedPurchaseDocMirror(null, "Idle", null, 0, null, [.. _docs]));
         _holded.GetContactsAsync(Arg.Any<CancellationToken>())
-            .Returns(new HoldedContactMirror(null, [new HoldedContactDto { Id = Contact, Name = "Pleo card purchases" }]));
+            .Returns(new HoldedContactMirror(null, [new HoldedContactDto { Id = Contact, Name = "Pleo card purchases", SupplierAccountNum = Supplier }]));
 
         _repo.GetSettingsAsync().ReturnsForAnyArgs(new FinanceSettings
         {
@@ -195,6 +196,14 @@ public class PleoBookingTests
         await _write.Received(1).UploadPurchaseAttachmentAsync("doc-1",
             Arg.Is<HoldedAttachmentInput>(a => a.FileName == "pleo-r2.pdf"), CancellationToken.None);
         _claims.Should().Contain("old");
+    }
+
+    [HumansFact]
+    public async Task Book_NothingNew_StillRereadsSupplierAccount()
+    {
+        await Booking().RunAsync(PleoRunKind.Book, null, CancellationToken.None);
+
+        await _holded.Received(1).SyncAccountLedgerAsync(Supplier, CancellationToken.None);
     }
 
     [HumansFact]

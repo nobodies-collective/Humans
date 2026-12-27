@@ -5,8 +5,8 @@ namespace Humans.Finance.Models;
 /// <list type="bullet">
 /// <item><paramref name="Balance"/> is inverted for display (credit − debit, positive = owed to the member). Everything
 /// else keeps Holded's Σdebit − Σcredit; the flip happens here and nowhere else.</item>
-/// <item><paramref name="OpenDocs"/> is null (shown as "—") on unbound and colliding rows, or when Holded's document
-/// list could not be read.</item>
+/// <item><paramref name="OpenDocs"/> is null (shown as "—") on unbound and colliding rows, when Holded's document
+/// list could not be read, or when it left out the pending amount of one of the contact's documents.</item>
 /// <item><paramref name="PendingPayoutFileName"/>: an unbooked, unwithdrawn transfer to this account; the row is not
 /// payable again until it is booked or withdrawn.</item>
 /// <item><paramref name="HasDuplicateDocuments"/> is null when the check could not run.</item>
