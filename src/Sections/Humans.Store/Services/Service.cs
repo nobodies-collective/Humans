@@ -417,8 +417,8 @@ internal sealed class Service(
     }
 
     /// <summary>
-    /// A refund entered under a Stripe id must be that refund: recorded nowhere yet, of this order's payments, for its
-    /// amount. Its status is Stripe's. Any other reference is a bank movement, which passes.
+    /// A refund entered under a Stripe id must be that refund or chargeback: recorded nowhere yet, of this order's
+    /// payments, for its amount. Its status is Stripe's. Any other reference is a bank movement, which passes.
     /// </summary>
     private async Task<(PaymentStatus Status, string? Refusal)> CheckRefundReferenceAsync(
         Order order, string reference, decimal amountEur, CancellationToken ct)
@@ -429,6 +429,22 @@ internal sealed class Service(
             .FirstOrDefault(r => string.Equals(r.Reference, reference, StringComparison.Ordinal));
         if (recorded is not null)
             return Refuse($"Refund {reference} is already recorded on {(recorded.OrderId == order.Id ? "this" : "another")} order.");
+        if (Payment.IsStripeDisputeId(reference))
+        {
+            if (await stripeService.ListStoreTransactionsAsync(ct) is not { } transactions)
+                return Refuse(RefundsUnreadable);
+            var intents = PaidIntentsOf(order).ToHashSet(StringComparer.Ordinal);
+            var moves = transactions.Where(t => string.Equals(t.SourceId, reference, StringComparison.Ordinal)
+                && t.PaymentIntentId is { } pi && intents.Contains(pi)).ToList();
+            if (moves.Count == 0)
+                return Refuse($"Stripe has no chargeback {reference} on this order's payments.");
+            var taken = -moves.Sum(t => t.Amount);
+            if (taken <= 0)
+                return Refuse($"Stripe gave chargeback {reference} back, so no money was lost.");
+            return taken == amountEur
+                ? (PaymentStatus.Paid, null)
+                : Refuse(string.Create(CultureInfo.InvariantCulture, $"Chargeback {reference} is EUR {taken:0.00} in Stripe, not EUR {amountEur:0.00}."));
+        }
         if (!Payment.IsStripeRefundId(reference))
             return (PaymentStatus.Paid, null);
 
@@ -1038,7 +1054,7 @@ internal sealed class Service(
             if (await GetOrderAsync(id, ct) is { } order) orders[id] = order;
         }
 
-        var paymentRows = PlacePayments(transactions, sessions ?? [], payments, orders);
+        var paymentRows = PlacePayments(transactions, sessions, payments, orders);
         var listedPayments = paymentRows.Select(r => r.Reference).ToHashSet(StringComparer.Ordinal);
         List<StripeReconciliationRow> rows =
         [
@@ -1087,11 +1103,11 @@ internal sealed class Service(
         string.Equals(session.PaymentStatus, "paid", StringComparison.Ordinal);
 
     private static List<StripeReconciliationRow> PlacePayments(
-        IReadOnlyList<StoreTransactionData>? transactions, IReadOnlyList<StoreCheckoutSessionData> sessions,
+        IReadOnlyList<StoreTransactionData>? transactions, IReadOnlyList<StoreCheckoutSessionData>? sessions,
         IReadOnlyList<RecordedStripePayment> recorded, Dictionary<Guid, OrderDto> orders)
     {
         var recordedByPi = recorded.ToDictionary(p => p.PaymentIntentId, StringComparer.Ordinal);
-        var sessionByPi = sessions.Where(s => s.PaymentIntentId is not null)
+        var sessionByPi = (sessions ?? []).Where(s => s.PaymentIntentId is not null)
             .GroupBy(s => s.PaymentIntentId!, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
@@ -1105,8 +1121,8 @@ internal sealed class Service(
                 var charged = g.Where(t => t.Amount > 0).Sum(t => t.Amount);
                 var net = g.Sum(t => t.Amount);
                 // A bank debit is on Stripe's list from the day it is asked for; only the checkout says it was paid.
-                var inStripe = net <= 0 ? PaymentStatus.Failed
-                    : session is null || IsPaid(session) ? PaymentStatus.Paid : PaymentStatus.Pending;
+                var isSettled = session is not null ? IsPaid(session) : sessions is not null || here?.Status != PaymentStatus.Pending;
+                var inStripe = net <= 0 ? PaymentStatus.Failed : isSettled ? PaymentStatus.Paid : PaymentStatus.Pending;
                 var status = here is null && inStripe == PaymentStatus.Pending
                     ? StripeReconciliationStatus.Pending
                     : Classify(here?.Status, inStripe, IsBillable(orderId), isSameOrder: true, here?.AmountEur == charged);
@@ -1120,13 +1136,10 @@ internal sealed class Service(
         var inLedger = rows.Select(r => r.Reference).ToHashSet(StringComparer.Ordinal);
         rows.AddRange(recorded.Where(p => !inLedger.Contains(p.PaymentIntentId)).Select(p => new StripeReconciliationRow(
             StripeRowKind.Payment, p.PaymentIntentId, p.AmountEur, 0m, p.ReceivedAt, p.OrderId,
-            transactions is null ? Unchecked(p.Status) : p.Status switch
-            {
-                PaymentStatus.Paid => StripeReconciliationStatus.NotInStripe,
-                PaymentStatus.Pending when sessionByPi.TryGetValue(p.PaymentIntentId, out var s) && IsPaid(s) =>
-                    StripeReconciliationStatus.SettledInStripe,
-                _ => Unchecked(p.Status),
-            })));
+            transactions is not null && p.Status == PaymentStatus.Paid ? StripeReconciliationStatus.NotInStripe
+                : sessionByPi.TryGetValue(p.PaymentIntentId, out var s) && IsPaid(s)
+                    ? Classify(p.Status, PaymentStatus.Paid, isOrderKnown: true, isSameOrder: true, p.AmountEur == s.AmountEur)
+                    : Unchecked(p.Status))));
 
         // A paid checkout still tells of a missing payment when the transactions can't be read or don't show it yet.
         var listed = rows.Select(r => r.Reference).ToHashSet(StringComparer.Ordinal);

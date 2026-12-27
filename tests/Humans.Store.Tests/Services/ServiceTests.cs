@@ -2345,6 +2345,9 @@ public class ServiceTests
     [InlineData("re_here", 40, "already recorded on this order")]
     [InlineData("du_there", 40, "already recorded on another order")]
     [InlineData("pi_1", 40, "id of the payment")]
+    [InlineData("du_other", 40, "no chargeback du_other on this order")]
+    [InlineData("du_won", 40, "gave chargeback du_won back")]
+    [InlineData("du_1", 4, "is EUR 40.00 in Stripe")]
     public async Task RecordAdminPaymentAsync_StripeRefund_MustBeThatRefund(string reference, int amount, string? refusal)
     {
         var orderId = Guid.NewGuid();
@@ -2361,6 +2364,9 @@ public class ServiceTests
             new StoreRefundData("re_1", "pi_1", 40m, "pending", default),
             new StoreRefundData("re_failed", "pi_1", 40m, "failed", default),
         ]);
+        StoreTransactionData Dispute(string id, decimal moved, string pi) => new($"txn_{id}{(moved < 0 ? "out" : "in")}", default, "dispute", moved, "EUR", null, id, null, pi);
+        _stripeService.ListStoreTransactionsAsync(Arg.Any<CancellationToken>()).Returns(
+            [Dispute("du_1", -40m, "pi_1"), Dispute("du_other", -40m, "pi_elsewhere"), Dispute("du_won", -40m, "pi_1"), Dispute("du_won", 40m, "pi_1")]);
 
         var result = await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(orderId, PaymentMethod.Refund, amount, reference, null, null);
 

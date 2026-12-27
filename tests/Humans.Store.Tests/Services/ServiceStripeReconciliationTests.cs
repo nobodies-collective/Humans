@@ -234,6 +234,31 @@ public class ServiceStripeReconciliationTests
         (await _service.GetStripeReconciliationAsync()).MissingTotalEur.Should().Be(80m);
     }
 
+    [HumansTheory]
+    [Xunit.InlineData((int)PaymentStatus.Pending, (int)StripeReconciliationStatus.SettledInStripe)]
+    [Xunit.InlineData((int)PaymentStatus.Failed, (int)StripeReconciliationStatus.RecordedFailed)]
+    public async Task GetStripeReconciliationAsync_TransactionsUnreadable_CheckoutStillCompared(int here, int expected)
+    {
+        var order = OrderWithRefunds([], inStripe: null);
+        _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(
+            [new RecordedStripePayment(Charge, order, 500m, Instant.FromUtc(2026, 5, 1, 0, 0), (PaymentStatus)here)]);
+
+        (await _service.GetStripeReconciliationAsync()).Rows.Should().ContainSingle()
+            .Which.Status.Should().Be((StripeReconciliationStatus)expected);
+    }
+
+    [HumansFact]
+    public async Task GetStripeReconciliationAsync_CheckoutsUnreadable_DebitStaysPending()
+    {
+        var order = OrderWithRefunds([], []);
+        _stripe.ListStoreCheckoutSessionsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<StoreCheckoutSessionData>?)null);
+        _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(
+            [new RecordedStripePayment(Charge, order, 500m, Instant.FromUtc(2026, 5, 1, 0, 0), PaymentStatus.Pending)]);
+
+        (await _service.GetStripeReconciliationAsync()).Rows.Should().ContainSingle()
+            .Which.Status.Should().Be(StripeReconciliationStatus.Pending, "nothing says the bank has paid");
+    }
+
     private const string Charge = "pi_paid";
 
     /// <summary>A camp order with one recorded payment, and the refunds each side has for it.</summary>
