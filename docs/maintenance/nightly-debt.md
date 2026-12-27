@@ -25,7 +25,14 @@ If final validation fails, diagnose the failure and retry a transient failure on
 
 ## Work and publish
 
-1. Work actionable ledger rows first. Follow the ladder for Reforge and further discovery, using its limits and acceptance criteria. Baseline the base commit and measure the final head with Reforge. Use the defaults and reporting commands in [score-target.py](../../.codex/cron/score-target.py) and the [score configuration](../../.codex/cron/README.md#surface-score-target). Apply the ladder's per-batch measurements before committing score-motivated changes.
+1. Before editing, capture the base commit's Reforge JSON in run scratch. Include `--all` so the queue sees every entry in `groups[].topEntries[]`. Use this same file as `START_JSON` for `score-target.py candidates`, `brief`, and `report`.
+
+   ```bash
+   reforge stop
+   timeout 30m reforge surface-score --solution Humans.slnx --config reforge.surface-score.json --format Json --all > "$scratch/score-start.json"
+   ```
+
+   Work actionable ledger rows first, then follow the ladder for Reforge and further discovery. Apply the ladder's per-batch measurements before committing score-motivated changes and measure the final head against the start baseline. Use the defaults and reporting commands in [score-target.py](../../.codex/cron/score-target.py) and the [score configuration](../../.codex/cron/README.md#surface-score-target).
 2. Validate and commit each coherent batch. For Reforge, check the queue's `remaining` output before ending the score pass. If the target is still unmet and candidates remain, continue until a ladder work limit, quota, deadline, or persistent scoring failure applies. A rejected candidate advances the queue. Report a miss with the measured delta, candidate counts, and the specific stop condition. Use `Stop: ledger drained` only if the ledger and configured discovery are drained.
 3. When there is substantive work to publish, post that final validation has started. Run the quiet solution build and standard suite per AGENTS.md. Once they pass, recheck for an open sweep PR. If one appeared during the run, report it and leave this run's commits on its local branch. Otherwise, post that publication is starting, then push and open one PR to `main` from this run's branch. Use the repository PR template and the cumulative report from the sweep policy. Include the ledger counts, Reforge delta and target, validation, and stop reason. Use the normal T3 PR tooling and link the PR to this thread.
 4. After opening the PR, run the Codex `$spend` skill and post its output unchanged under a `## Nightly cleanup spend` heading. Keep its table as printed, with one row per agent.
