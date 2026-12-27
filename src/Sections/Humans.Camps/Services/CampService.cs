@@ -206,12 +206,10 @@ internal sealed class CampService(
     internal const string CampMemberships = "CampMemberships";
     internal const string CampingPlans = "CampingPlans";
 
-    public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
-        CancellationToken ct)
-    {
+    public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
+        CancellationToken ct) =>
         // Called from AccountMergeService.MergeAsync's ordered fan-out; must stay idempotent.
-        await _repo.ReassignMembershipsToUserAsync(sourceUserId, targetUserId, ct);
-    }
+        _repo.ReassignMembershipsToUserAsync(sourceUserId, targetUserId, ct);
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {

@@ -519,7 +519,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
 
         (await _service.BuildPanelAsync(season.Id)).Rows.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(CampsAuditActions.CampRoleUnassigned, nameof(Camp),
-            camp.Id, Arg.Any<string>(), _actorUserId, member.UserId, AuditSubjectTypes.User);
+            camp.Id, Arg.Any<string>(), member.UserId, AuditSubjectTypes.User);
     }
 
     private async Task<CampRoleDefinition> SeedLeadDefinitionAsync(int slotCount)
