@@ -43,6 +43,8 @@ Check the Ticket Status card on your home dashboard (`/`). When sales are open, 
 
 Imported tickets were matched by the **attendee email** against verified profile addresses. Buying tickets for other people does not make you a named holder.
 
+![The ticket card on the Home dashboard when you have a ticket](img/tickets-dashboard-card.png)
+
 ### Get your ticket matched
 
 For a ticket bought in Humans, check the named holder and the payment status on your order. For a past imported ticket, check the event and the attendee email on the order. You can verify that address at `/Profile/Me/Emails`. If the order is still missing, contact the ticket team.
@@ -82,6 +84,8 @@ Tickets Admin, Admin and Board can see the Tickets dashboard, the attendee-conta
 The dashboard at `/Tickets` combines sales across events, including imported orders. It shows tickets sold, gross and net revenue and average gross price. Use the event selection in Finance to reconcile a particular event.
 
 `/Tickets/Orders` lists every order with search, sort, filter (payment status, ticket type, matched/unmatched), and per-order donation, VAT, discount, payment-method, and Stripe-fee columns. `/Tickets/Attendees` lists every issued ticket with a VIP badge above the VIP threshold (315 EUR) and the split between taxable portion and VIP donation premium; its search box matches attendee name, email, or the ticket's barcode.
+
+![The ticket orders list, with donation, VAT and fee columns](img/tickets-orders.png)
 
 ### Look up a ticket at the gate
 

@@ -36,6 +36,8 @@ Shifts are team-owned. Every shift belongs to a **rota** (a named container), an
 
 The section also captures the data that makes scheduling work: your shift preferences (skills, work style, languages) and per-event profile info.
 
+![The shift browser, with its filters, department charts and rotas](img/shifts-browse.png)
+
 ## Key pages at a glance
 
 | Page | Path | What it's for |
@@ -61,6 +63,8 @@ Your dashboard also surfaces shift info — upcoming signups, or a guided discov
 **Shift block patterns (2026).** Set-up and Strike use half-day or full-day blocks; sign up for the weeks you're on site within your department. Event-week 24-hour services use two blocks: Monday–Thursday and Friday–Sunday — you're on one block for the full run. Other Event-week roles vary by department; your coordinator confirms.
 
 > **Don't sign up across multiple departments on the same day** — it creates double-booking and someone gets shorted. **Commit to your block.** Cherry-picking single shifts and disappearing makes coordination significantly harder.
+
+![My Shifts, showing upcoming, pending and past shifts](img/shifts-mine.png)
 
 ## As a Coordinator
 
@@ -107,6 +111,8 @@ Admin-only controls:
 **Copy last event's shifts** — when the active event has no rotas yet, the shift dashboard offers a button to `/Shifts/Admin/Copy`. Pick a past event and its rotas and shifts are copied into the active one, department by department (departments that already have rotas, or are inactive, are skipped); each team's coordinators are notified that their copied shifts are ready.
 
 Only one active Event Settings exists at a time. Changes ripple through every shift date on the site.
+
+![Event settings: gate opening date, build, event and strike offsets, and early-entry capacity](img/shifts-event-settings.png)
 
 ## Related sections
 

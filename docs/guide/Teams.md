@@ -39,6 +39,8 @@ Go to `/Teams/My`. Each card shows your role (Member or Coordinator) and a Leave
 
 Open `/Teams`. "My Teams" sits at the top, departments and system teams below; a **Tree** button opens the team tree. Each card shows name, short description, member count, and whether it requires approval. Click through to the team detail page for the full description, coordinators, and (for departments) the public page content.
 
+![The team directory, with your own teams first and the departments below](img/teams-directory.png)
+
 ### Join a team
 
 On the team detail page, click **Join**. Open teams add you immediately and grant Google Group / Drive access on the next sync. Teams that require approval create a pending join request (with an optional message); you can withdraw it any time. You cannot have two pending requests to the same team.

@@ -34,6 +34,8 @@ Onboarding is about Volunteer access only. Applying for **Colaborador** or **Aso
 
 If you are brand new, start with [GettingStarted.md](GettingStarted.md).
 
+![The "Things to do" list on the Home dashboard for a new human](img/onboarding-things-to-do.png)
+
 ## Key pages at a glance
 
 - `/OnboardingWidget` — the guided flow. It never has a page of its own: it works out which

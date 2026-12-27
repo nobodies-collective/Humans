@@ -29,6 +29,8 @@ Legal & Consent is how the collective keeps its paperwork honest. Every [human](
 
 This section also surfaces your two core GDPR rights: a copy of everything the org holds about you (Article 15), and account deletion (Article 17).
 
+![The Agreements page: two documents to review, one already consented to, and your consent history](img/legalandconsent-consents.png)
+
 ## Key pages at a glance
 
 - **Your consents** (`/Consent`) — any signed-in human reviews documents they've signed and re-signs when versions change.

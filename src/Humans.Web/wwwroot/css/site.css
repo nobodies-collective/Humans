@@ -3846,3 +3846,11 @@ summary:focus-visible,
 #main-content:focus {
     outline: none;
 }
+
+/* Guide pictures are wider than the text column. */
+.guide-content img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--h-border);
+    border-radius: var(--h-radius);
+}
