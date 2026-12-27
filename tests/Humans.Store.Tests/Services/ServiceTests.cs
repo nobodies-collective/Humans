@@ -2806,7 +2806,7 @@ public class ServiceTests
         };
     }
 
-    private static CampInfo MakeCampInfo(Guid campId, Guid seasonId, string seasonName, Guid leadUserId) =>
+    internal static CampInfo MakeCampInfo(Guid campId, Guid seasonId, string seasonName, Guid leadUserId) =>
         new(
             campId,
             Slug: "camp-alpha",
