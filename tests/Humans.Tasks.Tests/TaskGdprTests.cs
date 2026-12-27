@@ -15,7 +15,7 @@ public sealed class TaskGdprTests
     private readonly Guid _person = Guid.NewGuid();
 
     [HumansFact]
-    public async Task Export_ListsThePersonsAssignmentsAndRequestsOnly()
+    public async Task ContributeForUser_SeveralPeoplesTasks_ExportsOnlyTheirs()
     {
         var mine = await _kit.CreateAsync(Input(title: "Mine"));
         var asked = await _kit.CreateAsync(Input(title: "Asked"));
@@ -106,7 +106,7 @@ public sealed class TaskGdprTests
     }
 
     [HumansFact]
-    public async Task Erasure_RemovesTheirPlacesAndLeavesTheFreeTextOnTheTask()
+    public async Task EraseForUser_TaskFreeText_IsKept()
     {
         var task = await _kit.CreateAsync(Input(title: "Chainsaw work", description: "Needs a licence", needsApproval: true, reason: "chainsaw licence"));
         await _kit.Service.AssignAsync(task.Id, _person, _kit.Actor);
@@ -176,7 +176,7 @@ public sealed class TaskGdprTests
         await service.ReassignAsync(Guid.NewGuid(), to, kit.Actor, Instant.FromUtc(2027, 1, 1, 0, 0), CancellationToken.None);
 
         await kit.Audit.Received(1).LogAsync(
-            TasksAuditActions.TaskAssigned, Arg.Any<string>(), to, Arg.Any<string>(), kit.Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            TasksAuditActions.TaskAssigned, Arg.Any<string>(), to, Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     private static TaskAssignmentState State(List<TaskAssignment> rows, Guid taskId) =>

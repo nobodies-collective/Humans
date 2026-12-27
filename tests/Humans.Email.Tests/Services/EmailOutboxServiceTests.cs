@@ -76,7 +76,7 @@ public sealed class EmailOutboxServiceTests
                 return "recipient@example.org";
             });
         var action = discard ? EmailAuditActions.EmailOutboxDiscarded : EmailAuditActions.EmailOutboxRetried;
-        _audit.LogAsync(action, nameof(EmailOutboxMessage), id, Arg.Any<string>(), _actorId)
+        _audit.LogAsync(action, nameof(EmailOutboxMessage), id, Arg.Any<string>())
             .Returns(_ => { committed.Should().BeTrue(); return Task.CompletedTask; });
 
         if (discard)
@@ -85,8 +85,7 @@ public sealed class EmailOutboxServiceTests
             await _service.RetryMessageAsync(id);
 
         await _audit.Received(1).LogAsync(action, nameof(EmailOutboxMessage), id,
-            Arg.Is<string>(description => !description.Contains("recipient@example.org", StringComparison.Ordinal)),
-            _actorId);
+            Arg.Is<string>(description => !description.Contains("recipient@example.org", StringComparison.Ordinal)));
     }
 
     [HumansTheory]
@@ -98,13 +97,13 @@ public sealed class EmailOutboxServiceTests
         _settingsStore.SetValueAsync(SettingKeys.IsEmailSendingPaused, paused ? "true" : "false",
             Arg.Any<CancellationToken>()).Returns(_ => { committed = true; return Task.CompletedTask; });
         var action = paused ? EmailAuditActions.EmailSendingPaused : EmailAuditActions.EmailSendingResumed;
-        _audit.LogAsync(action, "EmailSending", Guid.Empty, Arg.Any<string>(), _actorId)
+        _audit.LogAsync(action, "EmailSending", Guid.Empty, Arg.Any<string>())
             .Returns(_ => { committed.Should().BeTrue(); return Task.CompletedTask; });
 
         await _service.SetEmailPausedAsync(paused);
 
         await _audit.Received(1).LogAsync(action, "EmailSending", Guid.Empty,
-            Arg.Any<string>(), _actorId);
+            Arg.Any<string>());
     }
 
     [HumansTheory]
@@ -478,7 +477,7 @@ public sealed class EmailOutboxServiceTests
                 rows.Count == 1 && rows[0].Date == day && rows[0].TemplateName == "welcome" && rows[0].SentCount == 1),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(EmailAuditActions.EmailDailySendCountsBackfilled, nameof(EmailDailySendCount),
-            Guid.Empty, Arg.Any<string>(), _actorId);
+            Guid.Empty, Arg.Any<string>());
     }
 
     private static EmailOutboxMessage BuildOutboxMessage(Instant createdAt, EmailOutboxStatus status, string templateName) => new()

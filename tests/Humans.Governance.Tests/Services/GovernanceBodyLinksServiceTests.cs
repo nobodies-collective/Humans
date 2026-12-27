@@ -59,7 +59,7 @@ public sealed class GovernanceBodyLinksServiceTests
         (await _sut.GetAllAsync()).Single(b => b.Body == GovernanceBody.Colaboradores).GoogleGroupPrefix.Should().Be("colaboradores");
         await _groupSync.Received(1).RequestSyncAsync("colaboradores@nobodies.team", Arg.Any<CancellationToken>(), GoogleSyncSource.SystemTeamSync);
         await _audit.Received(1).LogAsync(GovernanceAuditActions.GovernanceBodyLinksChanged, Arg.Any<string>(), GovernanceBodyLinksService.AuditIds[GovernanceBody.Colaboradores],
-            "Colaboradores group set to colaboradores@nobodies.team", Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            "Colaboradores group set to colaboradores@nobodies.team");
     }
 
     [HumansFact]
@@ -83,11 +83,11 @@ public sealed class GovernanceBodyLinksServiceTests
         (await _sut.RemoveFileAsync(GovernanceBody.Board, file.Id)).Success.Should().BeTrue();
         (await _sut.GetAllAsync()).Single(b => b.Body == GovernanceBody.Board).Files.Should().BeEmpty();
         await _audit.Received(2).LogAsync(GovernanceAuditActions.GovernanceBodyLinksChanged, Arg.Any<string>(), GovernanceBodyLinksService.AuditIds[GovernanceBody.Board],
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
-    public async Task Edits_keep_the_files_a_body_already_has()
+    public async Task AddFile_ExistingFiles_AreKept()
     {
         _resources.LookUpDriveLinkAsync("https://drive/kept", Arg.Any<CancellationToken>()).Returns(new DriveLinkLookup(
             new DriveLinkItem("kept", GoogleResourceType.DriveFolder, "Kept", null)));

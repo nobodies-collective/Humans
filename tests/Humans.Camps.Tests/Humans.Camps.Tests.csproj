@@ -46,4 +46,10 @@
     <PackageReference Include="NodaTime.Testing" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Humans.Settings.Tests\BurnFixtures.cs" Link="BurnFixtures.cs" />
+    <Compile Include="..\Humans.Shifts.Tests\Infrastructure\ShiftFixtures.cs" Link="ShiftFixtures.cs" />
+    <Compile Include="..\Humans.Users.Tests\Infrastructure\UserInfoStubHelpers.cs" Link="UserInfoStubHelpers.cs" />
+  </ItemGroup>
+
 </Project>

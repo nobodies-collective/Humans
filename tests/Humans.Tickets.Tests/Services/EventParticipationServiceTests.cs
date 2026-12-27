@@ -199,15 +199,14 @@ public sealed class EventParticipationServiceTests : IDisposable
             (attended.Id, ParticipationStatus.NotAttending),
         ];
 
-        (await _sut.BackfillParticipationsAsync(EventOf(2025), entries, actorId)).Should().Be(1);
+        (await _sut.BackfillParticipationsAsync(EventOf(2025), entries)).Should().Be(1);
 
         await _audit.Received(1).LogAsync(TicketsAuditActions.ParticipationBackfilled, nameof(User), user.Id,
-            Arg.Is<string>(d => d.Contains("NoShow", StringComparison.Ordinal) && d.Contains("2025", StringComparison.Ordinal)),
-            actorId);
+            Arg.Is<string>(d => d.Contains("NoShow", StringComparison.Ordinal) && d.Contains("2025", StringComparison.Ordinal)));
         _audit.ReceivedCalls().Should().HaveCount(1);
         (await _queries.GetParticipationsAsync(attended.Id)).Single().Status.Should().Be(ParticipationStatus.Attended);
 
-        (await _sut.BackfillParticipationsAsync(EventOf(2025), entries, actorId)).Should().Be(0);
+        (await _sut.BackfillParticipationsAsync(EventOf(2025), entries)).Should().Be(0);
         _audit.ReceivedCalls().Should().HaveCount(1);
     }
 

@@ -170,7 +170,7 @@ internal sealed class CampAdminController(
     [Authorize(Policy = CampsPolicies.Manage)]
     public async Task<IActionResult> ExportCamps()
     {
-        var export = await campCsvExportBuilder.BuildAsync(CurrentUserId);
+        var export = await campCsvExportBuilder.BuildAsync();
         return File(export.Content, export.ContentType, export.FileName);
     }
 

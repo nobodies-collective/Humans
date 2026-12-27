@@ -64,9 +64,12 @@ internal interface IApplicationRepository : IRepository
         Guid applicationId,
         Guid boardMemberUserId,
         VoteChoice vote,
-        string? note,
         Instant now,
         CancellationToken ct = default);
+
+    /// <summary>Every vote these ids cast. Votes on a decided application are already gone.</summary>
+    Task<IReadOnlyList<BoardVote>> GetBoardVotesCastAsync(
+        IReadOnlyCollection<Guid> boardMemberUserIds, CancellationToken ct = default);
 
     Task<int> GetUnvotedCountForBoardMemberAsync(
         Guid boardMemberUserId, CancellationToken ct = default);

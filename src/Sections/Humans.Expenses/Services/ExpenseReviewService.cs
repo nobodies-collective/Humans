@@ -92,7 +92,7 @@ internal sealed class ExpenseReviewService(
 
     public async Task<ExpenseMutationResult> RequeueHoldedPushAsync(Guid reportId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.RequeueHoldedPush, ct);
+        await RequireAsync(reportId, ExpenseReportOperation.RequeueHoldedPush, ct);
         return await ExpenseReportService.RunMutationAsync(logger, ct, async () =>
         {
             var requeued = await repo.RequeueOutboxForReportAsync(reportId, ct);
@@ -102,8 +102,7 @@ internal sealed class ExpenseReviewService(
             await auditLogService.LogAsync(
                 ExpensesAuditActions.ExpenseHoldedRequeued,
                 ExpensesAuditSubjectTypes.Report, reportId,
-                "Finance re-queued the Holded push.",
-                actorUserId);
+                "Finance re-queued the Holded push.");
 
             return ExpenseMutationResult.Success;
         }, "Error re-queuing Holded push for expense report {ReportId}", reportId);
@@ -200,7 +199,7 @@ internal sealed class ExpenseReviewService(
     private async Task<string> ReviewerLabelAsync(Guid actorUserId, ExpenseReportDto report, CancellationToken ct) =>
         await ExpenseReportService.IsFinanceAdminAsync(roles, actorUserId, ct) ? "Finance admin" : ReviewerLabel(report);
 
-    internal async Task<ExpenseMutationResult> CoordinatorEndorseCoreAsync(
+    private async Task<ExpenseMutationResult> CoordinatorEndorseCoreAsync(
         Guid reportId, Guid coordinatorUserId, decimal? maxAmount,
         CancellationToken ct = default)
     {
@@ -219,13 +218,12 @@ internal sealed class ExpenseReviewService(
             ExpensesAuditActions.ExpenseEndorse,
             ExpensesAuditSubjectTypes.Report, reportId,
             await ReviewerLabelAsync(coordinatorUserId, report, ct)
-                + " endorsed expense report." + ExpenseReportService.MaxAmountDetail(maxAmount),
-            coordinatorUserId);
+                + " endorsed expense report." + ExpenseReportService.MaxAmountDetail(maxAmount));
 
         return ExpenseMutationResult.Success;
     }
 
-    internal async Task<ExpenseMutationResult> CoordinatorRejectCoreAsync(
+    private async Task<ExpenseMutationResult> CoordinatorRejectCoreAsync(
         Guid reportId, Guid coordinatorUserId, string reason,
         CancellationToken ct = default)
     {
@@ -239,8 +237,7 @@ internal sealed class ExpenseReviewService(
         await auditLogService.LogAsync(
             ExpensesAuditActions.ExpenseCoordinatorReject,
             ExpensesAuditSubjectTypes.Report, reportId,
-            $"{await ReviewerLabelAsync(coordinatorUserId, report, ct)} rejected expense report: {reason}",
-            coordinatorUserId);
+            $"{await ReviewerLabelAsync(coordinatorUserId, report, ct)} rejected expense report: {reason}");
 
         return ExpenseMutationResult.Success;
     }
@@ -249,8 +246,8 @@ internal sealed class ExpenseReviewService(
         Guid reportId, Guid actorUserId, Guid lineId, string reason, CancellationToken ct)
     {
         var allowedStatuses = await GetDeclineStatusesAsync(actorUserId, ct);
-        var trimmed = reason?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
+        var trimmed = reason.Trim();
+        if (trimmed.Length == 0)
             return ExpenseMutationResult.OperatorFailure("A reason is required to decline a line.");
         if (trimmed.Length > DeclineReasonMaxLength)
             return ExpenseMutationResult.OperatorFailure(
@@ -270,8 +267,7 @@ internal sealed class ExpenseReviewService(
             ExpensesAuditActions.ExpenseLineDeclined,
             ExpensesAuditSubjectTypes.Report, reportId,
             $"{await ReviewerLabelAsync(actorUserId, report!, ct)} declined line "
-                + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR): {trimmed}",
-            actorUserId);
+                + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR): {trimmed}");
 
         return ExpenseMutationResult.Success;
     }
@@ -295,8 +291,7 @@ internal sealed class ExpenseReviewService(
             ExpensesAuditSubjectTypes.Report, reportId,
             $"{await ReviewerLabelAsync(actorUserId, report!, ct)} undid the decline of line "
                 + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR); "
-                + $"it had been declined: {line.DeclinedReason}",
-            actorUserId);
+                + $"it had been declined: {line.DeclinedReason}");
 
         return ExpenseMutationResult.Success;
     }
@@ -315,8 +310,7 @@ internal sealed class ExpenseReviewService(
         await auditLogService.LogAsync(
             ExpensesAuditActions.ExpenseReject,
             ExpensesAuditSubjectTypes.Report, reportId,
-            $"Finance rejected expense report: {reason}",
-            actorUserId);
+            $"Finance rejected expense report: {reason}");
 
         return ExpenseMutationResult.Success;
     }
@@ -371,7 +365,7 @@ internal sealed class ExpenseReviewService(
                     new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
                     TransactionScopeAsyncFlowOption.Enabled))
                 {
-                    var consumption = await preapprovalWrites.ConsumeAsync(consumedGrantId, reportId, actorUserId, ct, afterCommit.Add);
+                    var consumption = await preapprovalWrites.ConsumeAsync(consumedGrantId, reportId, ct, afterCommit.Add);
                     if (consumption.Refusal is { } refusal)
                     {
                         logger.LogWarning("Pre-approval {GrantId} refused consumption by report {ReportId}: {Reason}", consumedGrantId, reportId, refusal);
@@ -394,8 +388,7 @@ internal sealed class ExpenseReviewService(
                 ExpensesAuditActions.ExpenseApprove,
                 ExpensesAuditSubjectTypes.Report, reportId,
                 "Finance approved expense report." + ExpenseReportService.MaxAmountDetail(maxAmount)
-                + (report.PreapprovalGrantId is { } g ? $" Consumed pre-approval {g}." : ""),
-                actorUserId);
+                + (report.PreapprovalGrantId is { } g ? $" Consumed pre-approval {g}." : ""));
 
             if (overrideBooking is not null)
             {
@@ -405,8 +398,7 @@ internal sealed class ExpenseReviewService(
                     $"Account overridden during approval from {report.HoldedAccountNumber} to {overrideBooking.HoldedAccountNumber}"
                     + (overrideBooking.BudgetCategoryId is { } overrideCategory
                         ? $" (budget category {overrideCategory})."
-                        : " (no budget category)."),
-                    actorUserId);
+                        : " (no budget category)."));
             }
             return ExpenseMutationResult.Success;
         }

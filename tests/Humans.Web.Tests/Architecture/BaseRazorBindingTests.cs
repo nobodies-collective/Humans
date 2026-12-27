@@ -28,6 +28,7 @@ public class BaseRazorBindingTests
         "<markdown-editor",
         "<page-header",
         "authorize-policy=",
+        "<i class=\"fa",
     ];
 
     [HumansFact]
@@ -56,7 +57,7 @@ public class BaseRazorBindingTests
     /// Razor silently ignores a directive naming a missing assembly, so its tag helpers ship as inert markup.
     /// </summary>
     [HumansFact]
-    public void EveryAddTagHelperDirectiveNamesAnAssemblyThatExists()
+    public void AddTagHelperDirectives_Each_NamesRealAssembly()
     {
         var src = SrcRoot();
 

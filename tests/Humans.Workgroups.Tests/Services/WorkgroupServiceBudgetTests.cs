@@ -146,7 +146,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         reloaded.HoldedAccountId.Should().Be("acc-62900150");
         reloaded.LogEntries.Should().ContainSingle(e => e.Kind == WorkgroupLogKind.BudgetSet);
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupBudgetSet, Arg.Any<string>(), workgroup.Id,
-            Arg.Is<string>(d => d.Contains("1500") && d.Contains("62900150")), secretary,
+            Arg.Is<string>(d => d.Contains("1500") && d.Contains("62900150")),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 

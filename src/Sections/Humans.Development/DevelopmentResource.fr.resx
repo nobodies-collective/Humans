@@ -69,7 +69,7 @@
   <data name="Development_Contrast" xml:space="preserve"><value>Aperçu du contraste</value></data>
   <data name="Development_Normal" xml:space="preserve"><value>Normal</value></data>
   <data name="Development_HighContrast" xml:space="preserve"><value>Contraste élevé</value></data>
-  <data name="Development_ComponentsIntro" xml:space="preserve"><value>Les exemples utilisent votre compte, des informations publiques ou des données fictives.</value></data>
+  <data name="Development_ComponentsIntro" xml:space="preserve"><value>Les exemples utilisent ton compte, des informations publiques ou des données fictives.</value></data>
   <data name="Development_Withdraw" xml:space="preserve"><value>Retirer</value></data>
   <data name="Development_Approve" xml:space="preserve"><value>Approuver</value></data>
   <data name="Development_Rule" xml:space="preserve"><value>Règle</value></data>
@@ -101,7 +101,7 @@
   <data name="Development_OnlyMissing" xml:space="preserve"><value>Manquantes uniquement</value></data>
   <data name="Development_Search" xml:space="preserve"><value>Rechercher</value></data>
   <data name="Development_Clear" xml:space="preserve"><value>Effacer la recherche</value></data>
-  <data name="Development_SearchHint" xml:space="preserve"><value>Recherchez dans tous les jeux ou sélectionnez-en un.</value></data>
+  <data name="Development_SearchHint" xml:space="preserve"><value>Recherche dans tous les jeux ou sélectionnes-en un.</value></data>
   <data name="Development_Orphans" xml:space="preserve"><value>Ces clés sont absentes du fichier de ressources anglais.</value></data>
   <data name="Development_Key" xml:space="preserve"><value>Clé</value></data>
   <data name="Development_Fallback" xml:space="preserve"><value>Traduction manquante. Le texte anglais est affiché.</value></data>
@@ -148,7 +148,7 @@
     <value>Sécurité incendie</value>
   </data>
   <data name="Development_Demo_SearchName" xml:space="preserve">
-    <value>Saisissez un nom à rechercher…</value>
+    <value>Saisis un nom à rechercher…</value>
   </data>
   <data name="Development_Demo_Markdown" xml:space="preserve">
     <value>**Bonjour**, _éditeur_.</value>
@@ -289,6 +289,36 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; ou &lt;code&gt;{3}&lt;/code&gt; : colore l'icône ou le code, sinon le titre</value>
   </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Modifie un élément d’une liste ou en ajoute un. La page écrit les champs ; la fenêtre apporte le cadre : une action destructive discrète à gauche, Annuler et un bouton principal à droite. Son adresse (&lt;code&gt;{0}&lt;/code&gt;) l’ouvre, une ligne de tableau utilise donc &lt;code&gt;{1}&lt;/code&gt;. Pour les pages réservées à l’ordinateur (administration) : son fonctionnement sur téléphone n’est pas encore décidé.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>l’adresse de la fenêtre, et l’élément ou la tâche en texte brut</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>ce qui se trouve sous le titre, en général la personne, et l’état sous forme de &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>une étape, écrite par la page ; un second formulaire est une seconde étape. Sans formulaire, le contenu est en lecture seule</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>les boutons du formulaire : la page écrit le bouton principal, et &lt;code&gt;{0}&lt;/code&gt; est le texte discret qui ouvre le second formulaire</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Ouverte par un lien, avec une seconde étape destructive</value>
+  </data>
+  <data name="Development_Reference_Note_OpenWindow" xml:space="preserve">
+    <value>Modifie quand quelque chose est ouvert : son état, les champs de date de la page, puis l’exception manuelle. Le formulaire et son bouton d’enregistrement restent à la page.</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Label" xml:space="preserve">
+    <value>ce qui s’ouvre, son état actuel et le texte du badge pour un enum sans nom partagé</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Name" xml:space="preserve">
+    <value>le champ envoyé et sa valeur ; vide signifie que les dates décident</value>
+  </data>
+  <data name="Development_Reference_Variant_OpenWindow" xml:space="preserve">
+    <value>Ouvert, selon ses dates</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Page de message avec un code, un ton, du texte et un bouton</value>
   </data>
@@ -387,6 +417,9 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obligatoire pour plusieurs instances sur une page</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — libellé visible au-dessus du champ, également lu par les lecteurs d’écran</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — texte indicatif (par défaut « Rechercher par nom… »)</value>
@@ -838,7 +871,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>{0} créneaux disponibles</value>
   </data>
   <data name="Development_ScreenExample_EmptyShifts" xml:space="preserve">
-    <value>Aucun créneau pour le moment. Ajoutez le premier avec Ajouter un créneau.</value>
+    <value>Aucun créneau pour le moment. Ajoute le premier avec Ajouter un créneau.</value>
   </data>
   <data name="Development_ScreenExample_Tape" xml:space="preserve">
     <value>Ruban adhésif toilé</value>
@@ -904,7 +937,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Ouvrir les ventes</value>
   </data>
   <data name="Development_ScreenExample_YourShifts" xml:space="preserve">
-    <value>Vos créneaux</value>
+    <value>Tes créneaux</value>
   </data>
   <data name="Development_ScreenExample_FridayShift" xml:space="preserve">
     <value>Vendredi, de 10:00 à 14:00</value>
@@ -925,7 +958,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Cuisine, vendredi, de 10:00 à 14:00.</value>
   </data>
   <data name="Development_ScreenExample_BringShoes" xml:space="preserve">
-    <value>Apportez des chaussures fermées et un chapeau.</value>
+    <value>Apporte des chaussures fermées et un chapeau.</value>
   </data>
   <data name="Development_ScreenExample_TeamCounts" xml:space="preserve">
     <value>24 humans, 3 créneaux disponibles</value>
@@ -982,7 +1015,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>E-mail de l’équipe</value>
   </data>
   <data name="Development_ScreenExample_You" xml:space="preserve">
-    <value>Vous</value>
+    <value>Toi</value>
   </data>
   <data name="Development_ScreenExample_Phone" xml:space="preserve">
     <value>Téléphone</value>
@@ -1015,13 +1048,13 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Autres actions</value>
   </data>
   <data name="Development_ScreenExample_TicketLink" xml:space="preserve">
-    <value>Le lien de votre billet</value>
+    <value>Le lien de ton billet</value>
   </data>
   <data name="Development_ScreenExample_StepThree" xml:space="preserve">
     <value>Étape 3 sur 3</value>
   </data>
   <data name="Development_ScreenExample_JoinReason" xml:space="preserve">
-    <value>Pourquoi souhaitez-vous nous rejoindre ?</value>
+    <value>Pourquoi souhaites-tu nous rejoindre ?</value>
   </data>
   <data name="Development_ScreenExample_BarExperience" xml:space="preserve">
     <value>J’ai tenu le bar lors de deux burns.</value>
@@ -1036,7 +1069,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Ajouter un contact d’urgence</value>
   </data>
   <data name="Development_ScreenExample_FillProfile" xml:space="preserve">
-    <value>Compléter votre profil</value>
+    <value>Compléter ton profil</value>
   </data>
   <data name="Development_ScreenExample_AddPhoto" xml:space="preserve">
     <value>Ajouter une photo</value>
@@ -1063,7 +1096,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Envoyer les invitations</value>
   </data>
   <data name="Development_ScreenExample_NeedEmail" xml:space="preserve">
-    <value>Ajoutez d’abord au moins une adresse e-mail.</value>
+    <value>Ajoute d’abord au moins une adresse e-mail.</value>
   </data>
   <data name="Development_ScreenExample_More" xml:space="preserve">
     <value>Plus</value>
@@ -1093,13 +1126,13 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Payer {0}</value>
   </data>
   <data name="Development_ScreenExample_TeamNotSaved" xml:space="preserve">
-    <value>L’équipe n’a pas été enregistrée : une autre s’appelle déjà Sécurité incendie. Choisissez un autre nom.</value>
+    <value>L’équipe n’a pas été enregistrée : une autre s’appelle déjà Sécurité incendie. Choisis un autre nom.</value>
   </data>
   <data name="Development_ScreenExample_TechnicalError" xml:space="preserve">
     <value>Une erreur s’est produite : {0}</value>
   </data>
   <data name="Development_ScreenExample_UnreadableFile" xml:space="preserve">
-    <value>Le fichier n’a pas pu être lu. Importez un CSV avec une adresse e-mail par ligne.</value>
+    <value>Le fichier n’a pas pu être lu. Importe un CSV avec une adresse e-mail par ligne.</value>
   </data>
   <data name="Development_ScreenExample_ShiftNotSaved" xml:space="preserve">
     <value>Le créneau n’a pas été enregistré :</value>
@@ -1108,7 +1141,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>L’heure de fin précède l’heure de début.</value>
   </data>
   <data name="Development_ScreenExample_NeedTeam" xml:space="preserve">
-    <value>Choisissez au moins une équipe.</value>
+    <value>Choisis au moins une équipe.</value>
   </data>
   <data name="Development_ScreenExample_NoExpenses" xml:space="preserve">
     <value>Aucune dépense</value>
@@ -1129,7 +1162,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>La liste n’a pas pu être chargée</value>
   </data>
   <data name="Development_ScreenExample_ExpensesFailed" xml:space="preserve">
-    <value>Les dépenses n’ont pas pu être chargées. Réessayez dans une minute.</value>
+    <value>Les dépenses n’ont pas pu être chargées. Réessaie dans une minute.</value>
   </data>
   <data name="Development_ScreenExample_WelcomeEmail" xml:space="preserve">
     <value>E-mail de bienvenue</value>
@@ -1159,7 +1192,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Ce lien a expiré</value>
   </data>
   <data name="Development_ScreenExample_ReminderExpiry" xml:space="preserve">
-    <value>Les liens des rappels sont valables 7 jours. Connectez-vous pour voir vos créneaux.</value>
+    <value>Les liens des rappels sont valables 7 jours. Connecte-toi pour voir tes créneaux.</value>
   </data>
   <data name="Development_ScreenExample_BadLinkExpired" xml:space="preserve">
     <value>Lien expiré.</value>
@@ -1573,7 +1606,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Liste de sélection</value>
   </data>
   <data name="Development_Palette_ChooseAnOption" xml:space="preserve">
-    <value>Choisissez une option...</value>
+    <value>Choisis une option...</value>
   </data>
   <data name="Development_Palette_Papyrus" xml:space="preserve">
     <value>Papyrus</value>
@@ -1753,7 +1786,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Confirmer l’action</value>
   </data>
   <data name="Development_Palette_AreYouSureYouWantToContinue" xml:space="preserve">
-    <value>Voulez-vous vraiment continuer ?</value>
+    <value>Veux-tu vraiment continuer ?</value>
   </data>
   <data name="Development_Palette_Confirm" xml:space="preserve">
     <value>Confirmer</value>
@@ -1777,7 +1810,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Je suis une infobulle !</value>
   </data>
   <data name="Development_Palette_HoverMe" xml:space="preserve">
-    <value>Survolez-moi</value>
+    <value>Survole-moi</value>
   </data>
   <data name="Development_Palette_Popover" xml:space="preserve">
     <value>Bulle d’aide</value>
@@ -1786,7 +1819,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Titre de l’aide</value>
   </data>
   <data name="Development_Palette_ClickMe" xml:space="preserve">
-    <value>Cliquez ici</value>
+    <value>Clique ici</value>
   </data>
   <data name="Development_Palette_RicherContentWithATitleAndBody" xml:space="preserve">
     <value>Contenu enrichi avec titre et corps.</value>
@@ -1852,7 +1885,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Petit ({0}) :</value>
   </data>
   <data name="Development_DevLogin_NoUsers" xml:space="preserve">
-    <value>Aucun compte pour l’instant. Utilisez un bouton de profil test sur la page de connexion pour en créer un.</value>
+    <value>Aucun compte pour l’instant. Utilise un bouton de profil test sur la page de connexion pour en créer un.</value>
   </data>
   <data name="Development_Palette_Bold" xml:space="preserve">
     <value>Gras</value>
@@ -1957,7 +1990,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Une bulle avec titre et corps s’ouvre au clic. Pour une aide plus détaillée qu’une infobulle.</value>
   </data>
   <data name="Development_Palette_GuideSpinner" xml:space="preserve">
-    <value>Indique un chargement ou un traitement. Placez-en un petit dans un bouton pendant l’enregistrement.</value>
+    <value>Indique un chargement ou un traitement. Places-en un petit dans un bouton pendant l’enregistrement.</value>
   </data>
   <data name="Development_Palette_GuidePlaceholder" xml:space="preserve">
     <value>Des blocs gris évitent les sauts de mise en page pendant le chargement.</value>
@@ -1981,7 +2014,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Connexion de développement — {0}</value>
   </data>
   <data name="Development_DevLogin_PanelHelp" xml:space="preserve">
-    <value>Ignorez Google OAuth et connectez-vous directement.</value>
+    <value>Ignore Google OAuth et connecte-toi directement.</value>
   </data>
   <data name="Development_DevLogin_ChooseHuman" xml:space="preserve">
     <value>Choisir un human...</value>
@@ -1993,7 +2026,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>Connexion de développement — Se connecter en tant que human</value>
   </data>
   <data name="Development_DevLogin_ChooserHelp" xml:space="preserve">
-    <value>Sélectionnez un human pour vous connecter. Disponible uniquement en développement ou en prévisualisation.</value>
+    <value>Sélectionne un human pour te connecter. Disponible uniquement en développement ou en prévisualisation.</value>
   </data>
   <data name="Development_DevLogin_PersonaFailed" xml:space="preserve">
     <value>Impossible de créer l’identité de développement</value>
@@ -2005,7 +2038,7 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
     <value>la largeur de lecture ne se voit qu’à l’échelle de la page, pas dans un exemple sur une demi-page.</value>
   </data>
   <data name="Development_NotShown_PhoneCards" xml:space="preserve">
-    <value>les cartes n’apparaissent qu’en dessous de 768px de largeur ; réduisez la fenêtre dans la démonstration des cartes pour téléphone sur /Development/Components.</value>
+    <value>les cartes n’apparaissent qu’en dessous de 768px de largeur ; réduis la fenêtre dans la démonstration des cartes pour téléphone sur /Development/Components.</value>
   </data>
   <data name="Development_ScreenExample_WhyR99" xml:space="preserve">
     <value>Les chiffres elzéviriens du serif de titrage : 110 se lit « IIo ».</value>

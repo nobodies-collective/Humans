@@ -209,7 +209,7 @@
     <value>Abbrechen</value>
   </data>
   <data name="Issue_Widget_ToastSuccess" xml:space="preserve">
-    <value>Danke! Ticket erfasst. Hier ansehen: {0}</value>
+    <value>Ticket erfasst, danke. Hier ansehen: {0}</value>
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
@@ -237,7 +237,7 @@
     <value>Das ist keine E-Mail — Antworten erscheinen hier in der Konversation.</value>
   </data>
   <data name="Issue_Submitted" xml:space="preserve">
-    <value>Ticket gesendet. Danke!</value>
+    <value>Ticket gesendet, danke.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Etwas ist schiefgelaufen. Versuche es erneut.</value>

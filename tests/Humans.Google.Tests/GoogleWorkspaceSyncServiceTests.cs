@@ -395,6 +395,18 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
+    public async Task GetAllDomainGroups_ClientThrows_ReportsTheReason()
+    {
+        _directory.ListDomainGroupsAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("credentials not configured"));
+
+        var result = await _syncService.GetAllDomainGroupsAsync();
+
+        result.Groups.Should().BeEmpty();
+        result.ErrorMessage.Should().Be("credentials not configured");
+    }
+
+    [HumansFact]
     public async Task CreateSubfolderAsync_Succeeds_ReturnsNewFolderId()
     {
         _syncSettingsService
@@ -1608,7 +1620,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
 
         await _auditLogService.Received(requeue == OutboxRequeue.Requeued ? 1 : 0).LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled, "GoogleSyncOutboxEvent", id,
-            $"Admin manually requeued Google sync outbox event {id}", actor);
+            $"Admin manually requeued Google sync outbox event {id}");
     }
 
     [HumansFact]
@@ -1622,7 +1634,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
 
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled, "GoogleSyncOutbox", Guid.Empty,
-            "Admin requeued all 3 permanently-failed Google sync outbox event(s)", actor);
+            "Admin requeued all 3 permanently-failed Google sync outbox event(s)");
     }
 
     [HumansFact]
@@ -1638,6 +1650,6 @@ public sealed class GoogleWorkspaceSyncServiceTests
 
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled, "User", userId,
-            $"Admin enqueued Google sync re-run for user {userId} (0 team event(s))", actor);
+            $"Admin enqueued Google sync re-run for user {userId} (0 team event(s))");
     }
 }

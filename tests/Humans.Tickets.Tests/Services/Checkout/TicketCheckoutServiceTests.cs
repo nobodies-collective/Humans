@@ -277,7 +277,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
 
         result.Succeeded.Should().BeTrue();
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutRefunded, "TicketCheckoutOrder", adult.OrderId,
-            Arg.Any<string>(), _adminId, null, null);
+            Arg.Any<string>());
         await _audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutRefunded, Arg.Any<string>(), adult.OrderId,
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -292,9 +292,9 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await _service.ReconcileOpenOrdersAsync();
 
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutRefunded, "TicketCheckoutOrder", adult.OrderId,
-            Arg.Any<string>(), "TicketCheckout", null, null);
+            Arg.Any<string>(), "TicketCheckout");
         await _audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutRefunded, Arg.Any<string>(), adult.OrderId,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -314,6 +314,24 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         page.OpenOrder.Should().BeNull();
         page.AlreadyHoldsTicket.Should().BeFalse();
         (await _service.StartCheckoutAsync(Buy(), _buyerId)).Refusal.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task CancelledOrder_PlatformSaysExpired_StaysCancelled()
+    {
+        var started = await _service.StartCheckoutAsync(Buy(), _buyerId);
+        _platform.GetStatusAsync("cs_1", Arg.Any<CancellationToken>())
+            .Returns(new PlatformOrderStatus(PlatformOrderState.Pending, null, null, null));
+        await _service.CancelAsync(started.OrderId!.Value, _buyerId);
+        _platform.GetStatusAsync("cs_1", Arg.Any<CancellationToken>())
+            .Returns(new PlatformOrderStatus(PlatformOrderState.Expired, null, null, null));
+
+        await _service.PlatformOrderChangedAsync("test", "cs_1");
+
+        _repo.Orders.Single().State.Should().Be(TicketCheckoutOrderState.Cancelled);
+
+        await PayAsync("cs_1");
+        _repo.Orders.Single().State.Should().Be(TicketCheckoutOrderState.Paid);
     }
 
     [HumansFact]
@@ -683,6 +701,21 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
     }
 
     [HumansFact]
+    public async Task SalesClose_OneOfferFails_TellsNextHolder()
+    {
+        await BuyPaidOrderAsync(Buy(), _otherBuyerId);
+        var other = _repo.Tickets.Single();
+        await OfferedTicketAsync();
+        (await _service.OfferForResaleAsync(other.Id, _otherBuyerId)).Refusal.Should().BeNull();
+        _repo.BrokenOffer = _repo.Offers[0].Id;
+        _ticketing.Mode = TicketSalesMode.Closed;
+
+        await _service.ReconcileOpenOrdersAsync();
+
+        _repo.Offers[1].UnsoldNotifiedAt.Should().Be(Now);
+    }
+
+    [HumansFact]
     public async Task Order_FailsOrLapses_TellsBuyerOnce()
     {
         await _service.StartCheckoutAsync(Buy(), _buyerId);
@@ -963,7 +996,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         ticket.State.Should().Be(TicketCheckoutTicketState.Valid);
         _repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.ResaleWithdrawn && e.Detail.Contains("resale switched off"));
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketResaleWithdrawn, Arg.Any<string>(), ticket.OrderId,
-            Arg.Is<string>(d => d.Contains("resale switched off")), _buyerId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("resale switched off")));
     }
 
     [HumansFact]
@@ -1316,7 +1349,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         (await _service.As(Caller, _otherBuyerId).SetResaleOpenAsync(_ticketing.Id, false)).Refusal.Should().BeNull();
         _ticketing.ResaleOpenedAt.Should().BeNull();
         await _audit.Received(2).LogAsync(TicketsAuditActions.TicketResaleOpenSet, Arg.Any<string>(), _ticketing.Id,
-            Arg.Any<string>(), _otherBuyerId);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1349,7 +1382,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
             .Should().Be("Resale only mode always sells resale; close sales to stop it.");
         _ticketing.ResaleOpenedAt.Should().NotBeNull();
         await _audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketResaleOpenSet, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1480,9 +1513,9 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         _repo.Orders.Single(o => o.Id == ticket.OrderId).Lines.Single(l => l.Kind == OrderLineKind.Ticket)
             .HolderUserId.Should().Be(newHolder);
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketRenamed, Arg.Any<string>(), ticket.OrderId,
-            Arg.Any<string>(), _adminId, newHolder, AuditSubjectTypes.User);
+            Arg.Any<string>(), newHolder, AuditSubjectTypes.User);
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketRenamed, Arg.Any<string>(), ticket.OrderId,
-            Arg.Any<string>(), _adminId, _buyerId, AuditSubjectTypes.User);
+            Arg.Any<string>(), _buyerId, AuditSubjectTypes.User);
         await _delivery.Received(1).TicketRenamedAsync(ticket.Id, Arg.Any<CancellationToken>());
     }
 
@@ -1548,7 +1581,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         _repo.Orders.Single(o => o.Id == ticket.OrderId).Lines.Single(l => l.Kind == OrderLineKind.Ticket)
             .HolderName.Should().Be("Ana María García");
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketRenamed, Arg.Any<string>(), ticket.OrderId,
-            Arg.Any<string>(), _adminId, _buyerId, AuditSubjectTypes.User);
+            Arg.Any<string>(), _buyerId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -1565,7 +1598,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         child.State.Should().Be(TicketCheckoutTicketState.Void);
         _repo.Offers.Single().State.Should().Be(TicketResaleOfferState.Withdrawn);
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), adult.OrderId,
-            Arg.Is<string>(d => d.Contains("withdrawing its resale offer", StringComparison.Ordinal)), _adminId,
+            Arg.Is<string>(d => d.Contains("withdrawing its resale offer", StringComparison.Ordinal)),
             _buyerId, AuditSubjectTypes.User);
         (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Again", 0, Guid.NewGuid())).Succeeded.Should().BeFalse();
     }
@@ -1598,7 +1631,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await _delivery.Received(1).TicketsIssuedAsync(order.Id, Arg.Any<CancellationToken>());
         order.BuyerUserId.Should().Be(_buyerId);
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCompanionIssued, Arg.Any<string>(), order.Id,
-            Arg.Any<string>(), _adminId, _buyerId, AuditSubjectTypes.User);
+            Arg.Any<string>(), _buyerId, AuditSubjectTypes.User);
 
         (await _service.As(Caller, _adminId).IssueCompanionAsync(adult.Id, "Second Helper", null, "Again", false)).Succeeded.Should().BeFalse();
     }
@@ -1709,7 +1742,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default, default);
         await _delivery.Received(1).TicketsIssuedAsync(companion.OrderId, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketCompanionRequestDecided, Arg.Any<string>(), request.Id,
-            Arg.Any<string>(), _adminId, _buyerId, AuditSubjectTypes.User);
+            Arg.Any<string>(), _buyerId, AuditSubjectTypes.User);
         (await _service.RequestCompanionAsync(adult.Id, _buyerId, "helper@example.com", "A second one"))
             .Refusal.Should().Be("Tickets_Companion_NotAllowed");
         (await _service.StartCheckoutAsync(Buy(forSelf: false, others: ["helper@example.com"]), _otherBuyerId))
@@ -1774,6 +1807,24 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         (await _service.WithdrawCompanionRequestAsync(adult.Id, _buyerId)).Refusal.Should().Be("Tickets_Companion_NothingPending");
         (await _service.As(Caller, _adminId).DecideCompanionRequestAsync(request.Id, approve: false, "Late")).Succeeded.Should().BeFalse();
         request.State.Should().Be(TicketCompanionRequestState.Withdrawn);
+    }
+
+    [HumansFact]
+    public async Task CompanionRequest_TicketMoves_StaysWithPreviousHolder()
+    {
+        var adult = await PaidAdultAsync();
+        Human("helper@example.com", "Helper", "Ruiz");
+        await _service.RequestCompanionAsync(adult.Id, _buyerId, "helper@example.com", "Help");
+        var newHolder = Guid.NewGuid();
+        _provisioning.FindOrCreateUserByEmailAsync("cy@example.com", null, ContactSource.Manual, Arg.Any<CancellationToken>())
+            .Returns(new AccountProvisioningResult(newHolder, Created: true));
+
+        (await _service.As(Caller, _adminId).RenameTicketAsync(adult.Id, "Cy", "cy@example.com", "Agreed", false)).Refusal.Should().BeNull();
+
+        _repo.CompanionRequests.Single().State.Should().Be(TicketCompanionRequestState.Withdrawn);
+        var held = (await _service.GetHeldTicketsAsync(newHolder)).Single();
+        held.CompanionRequest.Should().BeNull();
+        held.CanAskCompanion.Should().BeTrue();
     }
 
     [HumansFact]
@@ -1917,6 +1968,50 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
 
         _repo.Refunds.Select(r => r.Refund.State).Should().Equal(RefundState.Succeeded, RefundState.Failed);
         (await _service.GetOrderDetailAsync(order.Id))!.RefundableMinor.Should().Be(12500);
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutRefunded, order.Id, "Succeeded per test");
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutRefunded, order.Id, "Failed per test");
+    }
+
+    [HumansFact]
+    public async Task DashboardRefund_FoundByReconcile_IsAudited()
+    {
+        var order = await BuyPaidOrderAsync(Buy(), _buyerId);
+        _platform.GetStatusAsync("cs_1", Arg.Any<CancellationToken>())
+            .Returns(new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", Now, RefundedMinor: 5000));
+
+        await _service.RefreshOrderAsync(order.Id);
+        await _service.RefreshOrderAsync(order.Id);
+
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutRefunded, order.Id, "refunded in total");
+    }
+
+    [HumansTheory]
+    [InlineData(false, "Succeeded")]
+    [InlineData(false, "Pending")]
+    [InlineData(false, "ManualRequired")]
+    [InlineData(true, "Succeeded")]
+    public async Task OwnRefund_PlatformReportsTotal_IsNotTakenForDashboards(bool afterDashboardRefund, string answer)
+    {
+        var order = await BuyPaidOrderAsync(Buy(), _buyerId);
+        var total = 0;
+        _platform.GetStatusAsync("cs_1", Arg.Any<CancellationToken>())
+            .Returns(_ => new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", Now, RefundedMinor: total));
+        if (afterDashboardRefund)
+        {
+            total = 1000;
+            _clock.Advance(Duration.FromHours(1));
+            await _service.RefreshOrderAsync(order.Id);
+        }
+        _audit.ClearReceivedCalls();
+        _clock.Advance(Duration.FromHours(1));
+        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new RefundResult(Enum.Parse<RefundState>(answer), "re_1", null));
+        total += 5000;
+
+        await _service.As(Caller, Guid.NewGuid()).RefundAsync(order.Id, 5000, "can't come", Guid.NewGuid());
+
+        await _audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutRefunded, Arg.Any<string>(), order.Id,
+            Arg.Is<string>(d => d.Contains("refunded in total", StringComparison.Ordinal)), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -2114,7 +2209,40 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await _service.ReconcileOpenOrdersAsync();
 
         _repo.Tickets.Should().ContainSingle(t => t.OrderId == order.Id && t.HolderUserId == _buyerId);
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutPaid, order.Id, "stopped halfway");
     }
+
+    [HumansFact]
+    public async Task PaidOrder_IssuingFails_KeepsPaymentAudited()
+    {
+        var orderId = (await _service.StartCheckoutAsync(Buy(), _buyerId)).OrderId!.Value;
+        _repo.AddTicketsThrows = true;
+
+        var pay = () => PayAsync("cs_1");
+
+        await pay.Should().ThrowAsync<InvalidOperationException>();
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutPaid, orderId, "reports the order Paid");
+    }
+
+    [HumansFact]
+    public async Task ReconcileOpenOrdersAsync_NeverReachedPlatform_AuditsExpiry()
+    {
+        _platform.CreateOrderAsync(Arg.Any<PlatformOrderRequest>(), Arg.Any<CancellationToken>())
+            .Returns<PlatformOrderSession>(_ => throw new TicketingPlatformException("down"));
+        await _service.StartCheckoutAsync(Buy(), _buyerId);
+        var order = _repo.Orders.Single();
+        order.State = TicketCheckoutOrderState.Created;
+        _clock.Advance(Duration.FromHours(2));
+
+        await _service.ReconcileOpenOrdersAsync();
+
+        order.State.Should().Be(TicketCheckoutOrderState.Expired);
+        await AssertJobAuditedAsync(TicketsAuditActions.TicketCheckoutClosed, order.Id, "never reached the platform");
+    }
+
+    private Task AssertJobAuditedAsync(AuditActionDefinition action, Guid orderId, string detail) =>
+        _audit.Received(1).LogAsync(action, "TicketCheckoutOrder", orderId,
+            Arg.Is<string>(d => d.Contains(detail, StringComparison.Ordinal)), "TicketCheckout");
 
     [HumansFact]
     public async Task PlatformOrderChangedAsync_DonationPaid_QueuesReceiptOnce()

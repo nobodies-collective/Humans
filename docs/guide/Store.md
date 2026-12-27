@@ -47,7 +47,7 @@ While your order is open, you can fill in the billing details (name, VAT ID, add
 
 From your order's detail page, use **Pay** to pay by card — the payment is recorded automatically once it goes through. If a payment is already awaiting clearance (e.g. a bank debit mandate that hasn't settled yet), the Pay button is hidden until that payment either confirms or fails; this prevents a double charge. Pressing Pay again for the same amount takes you back to the same Stripe page; paying a different amount closes the earlier page and opens a new one. If you pay by bank transfer instead, a Finance Admin records it against your order by hand; there is no automatic matching from the org's accounts yet.
 
-![TODO: screenshot — order detail page showing items, balance, and the Pay button]
+![A barrio order with its lines, balance and the Pay with Stripe button](img/store-order.png)
 
 ## As a Board member / Admin (Store Admin)
 

@@ -1,0 +1,97 @@
+@using System.Globalization
+@model (AdminProgramViewModel Page, GrantInfo Grant)
+@{
+    var (page, g) = Model;
+    var p = page.Program;
+    var applied = g.Status == GrantStatus.Applied;
+    var fixedKind = p.Kind == ProgramKind.FixedPerPerson;
+    var canAct = page.CanManage && !g.IsTerminal;
+    var canSave = canAct && (!applied || (p.Status == ProgramStatus.Open && !p.DeadlinePassed(page.Today)));
+    var end = applied ? "Decline" : "Revoke";
+
+    IHtmlContent Facts() => ((Func<object?, IHtmlContent>)(@<text>
+        <div class="small text-muted">
+            @if (applied)
+            {
+                <div>Applied @g.CreatedAt.ToDate()@(g.RequestedAmount is { } asked ? $", asking for {asked.ToEuro()}" : "").</div>
+            }
+            else if (g.DecidedAt is { } decidedAt)
+            {
+                <div>@(g.Status == GrantStatus.Declined ? "Declined" : "Granted") @decidedAt.ToDate() by <vc:human user-id="@(g.DecidedByUserId ?? Guid.Empty)" />.</div>
+            }
+            @if (g.Status == GrantStatus.Open)
+            {
+                <div>Claim by @g.ClaimBy.ToDate().</div>
+            }
+            @if (g.ExpenseReportId is { } reportId)
+            {
+                <a href="/Expenses/@reportId">See the expense report</a>
+            }
+        </div>
+    </text>))(null);
+}
+
+<record-dialog id="grant-@g.Id" title="@(applied ? "Application" : g.Label ?? p.Name)">
+    <record-dialog-subtitle><vc:human user-id="@g.BeneficiaryUserId" layout="AvatarName" size="28" /></record-dialog-subtitle>
+    <record-dialog-badge><status-badge value="@g.Status" /></record-dialog-badge>
+    @if (!canAct)
+    {
+        <div class="h3">@g.MaxAmount.ToEuro()</div>
+        @if (g.ApplicationNote is { } note)
+        {
+            <p class="pre-line">@note</p>
+        }
+        @Facts()
+    }
+    @if (canSave)
+    {
+        <form method="post" asp-action="@(applied ? "Approve" : "Amount")" asp-route-programId="@p.Id" asp-route-grantId="@g.Id">
+            @if (g.ApplicationNote is { } note)
+            {
+                <p class="pre-line">@note</p>
+            }
+            @if (!applied || !fixedKind)
+            {
+                <div class="mb-3">
+                    <label for="grant-amount-@g.Id" class="form-label">Amount</label>
+                    <input type="hidden" name="__Invariant" value="amount" />
+                    <div class="input-group mw-240">
+                        <input type="number" id="grant-amount-@g.Id" name="amount" step="0.01" min="0.01" class="form-control" value="@((applied ? g.RequestedAmount : g.MaxAmount)?.ToString(CultureInfo.InvariantCulture))" required />
+                        <span class="input-group-text">€</span>
+                    </div>
+                </div>
+            }
+            @Facts()
+            <record-dialog-footer danger="@($"{end}…")">
+                <button type="submit" class="btn btn-primary">@(!applied ? "Save amount" : fixedKind ? $"Approve {g.MaxAmount.ToEuro()}" : "Approve")</button>
+            </record-dialog-footer>
+        </form>
+    }
+    @if (canAct)
+    {
+        <form method="post" asp-action="@end" asp-route-programId="@p.Id" asp-route-grantId="@g.Id">
+            @if (!canSave)
+            {
+                @if (g.ApplicationNote is { } note)
+                {
+                    <p class="pre-line">@note</p>
+                }
+                <p>The program is closed or past its claim deadline, so this can only be declined.</p>
+            }
+            <label for="grant-reason-@g.Id" class="form-label">Reason (optional)</label>
+            <textarea id="grant-reason-@g.Id" name="@(applied ? "note" : "reason")" class="form-control mb-3" rows="3" maxlength="2000"></textarea>
+            <div class="small text-muted">
+                <div>They get an email with your reason.</div>
+                @if (!applied)
+                {
+                    <div>The @g.MaxAmount.ToEuro() stays on record as not claimed.</div>
+                }
+                @if (g.Status == GrantStatus.Claimed)
+                {
+                    <div>Their expense report uses this pre-approval, so they are asked to correct it.</div>
+                }
+            </div>
+            <record-dialog-footer><button type="submit" class="btn btn-danger">@end</button></record-dialog-footer>
+        </form>
+    }
+</record-dialog>

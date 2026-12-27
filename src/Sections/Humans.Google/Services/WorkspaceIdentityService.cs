@@ -42,10 +42,13 @@ internal sealed class WorkspaceIdentityService(
         return result;
     }
 
-    public async Task<WorkspaceIdentityRefusal?> SetAsync(Guid userId, string email, CancellationToken ct = default) =>
-        await SetAsync(userId, email, await caller.RequireSelfOrUsersAdminAsync(userId, ct), ct);
+    public async Task<WorkspaceIdentityRefusal?> SetAsync(Guid userId, string email, CancellationToken ct = default)
+    {
+        await caller.RequireSelfOrUsersAdminAsync(userId, ct);
+        return await SetCheckedAsync(userId, email, ct);
+    }
 
-    public async Task<WorkspaceIdentityRefusal?> SetAsync(Guid userId, string email, Guid actorUserId, CancellationToken ct = default)
+    public async Task<WorkspaceIdentityRefusal?> SetCheckedAsync(Guid userId, string email, CancellationToken ct = default)
     {
         var info = await users.GetUserInfoAsync(userId, ct);
         if (info is null || info.Id != userId) return WorkspaceIdentityRefusal.AccountNotFound;
@@ -72,7 +75,6 @@ internal sealed class WorkspaceIdentityService(
             previous is null
                 ? $"Set Google identity to {target.Email}"
                 : $"Set Google identity to {target.Email} (was {previous})",
-            actorUserId,
             targetId: target.Id, targetType: AuditSubjectTypes.UserEmail);
         return null;
     }

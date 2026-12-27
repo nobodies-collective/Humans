@@ -18,7 +18,7 @@
         SignupColumns(rows, "fw-bold")
             .Column(Localizer["Shifts_Time"].Value, r => r.Signup.IsAllDay
                 ? Localizer["Shifts_AllDay"].Value
-                : $"{r.Signup.AbsoluteStart.ToTime(tz!)}–{r.Signup.AbsoluteEnd.ToTime(tz!)}")
+                : $"{r.Signup.AbsoluteStart.ToTime(tz)}–{r.Signup.AbsoluteEnd.ToTime(tz)}")
             .Build();
 
     Func<ShiftSignupsRow, IHtmlContent> statusCell =

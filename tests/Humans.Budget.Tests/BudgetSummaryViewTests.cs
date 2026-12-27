@@ -77,6 +77,91 @@ public class BudgetSummaryViewTests
     }
 
     [HumansTheory]
+    [Xunit.InlineData(1000, 1030, "bg-success")]
+    [Xunit.InlineData(1000, 500, "bg-secondary")]
+    [Xunit.InlineData(1000, -1000, "bg-secondary")]
+    [Xunit.InlineData(-1000, -1030, "bg-danger")]
+    [Xunit.InlineData(-1000, -500, "bg-success")]
+    public async Task CategoryUtilization_AmountSign_PicksBarColour(int allocated, int planned, string expected)
+    {
+        var html = await RenderAsync("CategoryDetail", new CategoryDetailViewModel
+        {
+            Category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", allocated,
+                ExpenditureType.OpEx, null, 0, null,
+                [new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", planned, null, null, null, null, 0, false, false, 0)]),
+            Teams = [],
+        });
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+
+        document.QuerySelector(".progress-bar")!.ClassList.Should().Contain(expected);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(true)]
+    [Xunit.InlineData(false)]
+    public async Task CategoryDetail_EntryGuidance_FollowsEditRight(bool canEdit)
+    {
+        var html = await RenderAsync("CategoryDetail", new CategoryDetailViewModel
+        {
+            Category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", -100m,
+                ExpenditureType.OpEx, null, 0, null, []),
+            CanEdit = canEdit,
+            Teams = [],
+        });
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+
+        (document.QuerySelector(".alert-warning") is not null).Should().Be(canEdit);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(100, "Income")]
+    [Xunit.InlineData(-100, "Operating expenditure")]
+    public async Task Index_CategoryType_NamesIncome(int allocated, string expected)
+    {
+        using var culture = new CultureScope("en");
+        var document = await RenderIndexAsync(allocated, financeAdmin: false);
+
+        document.QuerySelector("td[data-phone=key] .badge")!.TextContent.Trim().Should().Be(expected);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Index_YourDepartment_HiddenFromFinanceAdmin(bool financeAdmin)
+    {
+        using var culture = new CultureScope("en");
+        var document = await RenderIndexAsync(-100, financeAdmin);
+
+        document.QuerySelector("td[data-phone=primary]")!.TextContent
+            .Contains("Your department", StringComparison.Ordinal).Should().Be(!financeAdmin);
+    }
+
+    [HumansFact]
+    public async Task Index_RestrictedGroup_HidesIncomeFromEditor()
+    {
+        using var culture = new CultureScope("en");
+        var document = await RenderIndexAsync(100, financeAdmin: false, restricted: true);
+
+        document.Body!.TextContent.Should().NotContain("Income");
+    }
+
+    private static async Task<AngleSharp.Html.Dom.IHtmlDocument> RenderIndexAsync(
+        decimal allocated, bool financeAdmin, bool restricted = false)
+    {
+        var yearId = Guid.NewGuid();
+        var teamId = Guid.NewGuid();
+        var category = new BudgetCategoryDetail(Guid.NewGuid(), "Category", allocated, ExpenditureType.OpEx, teamId, 0, []);
+        var html = await RenderAsync("Index", new DepartmentBudgetViewModel
+        {
+            Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false,
+                [new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, restricted, true, false, null, [category])]),
+            EditableTeamIds = [teamId],
+            IsFinanceAdmin = financeAdmin,
+        });
+        return await new HtmlParser().ParseDocumentAsync(html);
+    }
+
+    [HumansTheory]
     [Xunit.MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
     public async Task DecimalForms_PostedValues_PreserveAmounts(string language)
     {
@@ -275,7 +360,7 @@ public class BudgetSummaryViewTests
         using var culture = new CultureScope("en");
         var yearId = Guid.NewGuid();
         var teamId = Guid.NewGuid();
-        var category = new BudgetCategoryDetail(Guid.NewGuid(), "Infrastructure", 123456.78m,
+        var category = new BudgetCategoryDetail(Guid.NewGuid(), "Infrastructure", -123456.78m,
             ExpenditureType.CapEx, teamId, 0, []);
         var group = new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, false, true, false, null, [category]);
         var html = await RenderAsync("Index", new DepartmentBudgetViewModel
@@ -414,6 +499,26 @@ public class BudgetSummaryViewTests
             Guid.NewGuid(), Guid.NewGuid(), "Category", 100m, ExpenditureType.OpEx, null, 0, null, []), "BudgetAdmin");
 
         AssertToggle(html, "editCategory", false);
+    }
+
+    [HumansFact]
+    public async Task AdminCategory_ClosedYear_ShowsReadOnlyDetails()
+    {
+        var year = new BudgetCategoryYearSnapshot(Guid.NewGuid(), "Closed budget", false)
+        {
+            Status = BudgetYearStatus.Closed,
+        };
+        var group = new BudgetCategoryGroupSnapshot(year.Id, "Group", false, false, year);
+        var item = new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Power", 25m,
+            null, null, null, null, 0, false, false, 0);
+        var category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 100m,
+            ExpenditureType.OpEx, null, 0, group, [item]);
+
+        var html = await RenderAsync("CategoryDetail", category, "BudgetAdmin");
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+
+        document.QuerySelector("tbody")!.TextContent.Should().Contain(item.Description);
+        document.QuerySelectorAll("form[method=post], button[data-bs-toggle=collapse]").Should().BeEmpty();
     }
 
     [HumansFact]

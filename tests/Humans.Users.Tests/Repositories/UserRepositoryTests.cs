@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using AwesomeAssertions;
 using Xunit;
 using Microsoft.AspNetCore.Identity;
@@ -150,11 +151,10 @@ public sealed class UserRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ApplyExpiredDeletionAnonymizationAsync_OutsideIdentifiers_AreCleared()
+    public async Task ApplyExpiredDeletionAnonymizationAsync_ExternalSourceId_IsCleared()
     {
         var user = await SeedUserAsync();
         user.ExternalSourceId = "subscriber-1";
-        _dbContext.Entry(user).Property("GoogleEmail").CurrentValue = "nova@example.org";
         await _dbContext.SaveChangesAsync();
 
         await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
@@ -162,7 +162,24 @@ public sealed class UserRepositoryTests : IDisposable
         _dbContext.ChangeTracker.Clear();
         var reloaded = await _dbContext.Users.FirstAsync(u => u.Id == user.Id);
         reloaded.ExternalSourceId.Should().BeNull();
-        _dbContext.Entry(reloaded).Property("GoogleEmail").CurrentValue.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task ApplyExpiredDeletionAnonymizationAsync_AccountTraces_AreCleared()
+    {
+        var user = await SeedUserAsync();
+        user.ContactSource = ContactSource.MailerLite;
+        user.LastSignInAt = _clock.GetCurrentInstant();
+        user.PreferredLanguage = "es";
+        await _dbContext.SaveChangesAsync();
+
+        await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
+
+        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
+        reloaded.ContactSource.Should().BeNull();
+        reloaded.LastSignInAt.Should().BeNull();
+        reloaded.PreferredLanguage.Should().Be(CultureCatalog.DefaultCultureCode);
+        reloaded.CreatedAt.Should().Be(user.CreatedAt);
     }
 
     [HumansFact]

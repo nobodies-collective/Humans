@@ -12,7 +12,7 @@ The rules are in [Development.md](Development.md).
 
 ## DemoLedgerEntry
 
-One row the demo made in another section. It holds ids of invented people only, so it is not personal data. The table does not exist in Production.
+What the removed in-app demo recorded about each row it made. Nothing reads or writes it any more, and a migration will drop it. It holds ids of invented people only, so it is not personal data. The table does not exist in Production.
 
 **Table:** `demo_ledger`
 

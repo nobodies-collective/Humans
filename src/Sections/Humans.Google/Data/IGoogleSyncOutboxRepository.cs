@@ -24,6 +24,10 @@ internal interface IGoogleSyncOutboxRepository : IRepository
     Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetProcessingBatchAsync(
         int batchSize, int maxRetryCount, CancellationToken ct = default);
 
+    /// <summary>GDPR Art. 15: every event about these ids, processed or not, newest first.</summary>
+    Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetByUserIdsAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
+
     /// <summary>GDPR Art. 17: every event about this person, processed or not.</summary>
     Task DeleteForUserAsync(Guid userId, CancellationToken ct = default);
 

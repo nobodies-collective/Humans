@@ -167,13 +167,13 @@ public sealed class WorkspaceIdentityServiceTests
         var actor = Guid.NewGuid();
         var targetRowId = info.UserEmails.Single(e => string.Equals(e.Email, "alice@gmail.com", StringComparison.Ordinal)).Id;
 
-        (await _sut.SetAsync(info.Id, "alice@gmail.com", actor)).Should().BeNull();
+        (await _sut.SetCheckedAsync(info.Id, "alice@gmail.com")).Should().BeNull();
 
         (await _sut.GetWorkspaceIdentityAsync(info.Id)).Should()
             .Be(new WorkspaceIdentity("alice@gmail.com", GoogleEmailStatus.Unknown));
         await _audit.Received(1).LogAsync(
             GoogleAuditActions.UserEmailGoogleSet, nameof(User), info.Id,
-            "Set Google identity to alice@gmail.com (was alice@example.org)", actor,
+            "Set Google identity to alice@gmail.com (was alice@example.org)",
             targetId: targetRowId, targetType: nameof(UserEmail));
     }
 
@@ -185,13 +185,13 @@ public sealed class WorkspaceIdentityServiceTests
             new Addr("pending@example.org", Verified: false),
             new Addr("alice@nobodies.team"));
 
-        (await _sut.SetAsync(info.Id, "pending@example.org", info.Id)).Should().Be(WorkspaceIdentityRefusal.Unverified);
-        (await _sut.SetAsync(info.Id, "stranger@example.org", info.Id)).Should().Be(WorkspaceIdentityRefusal.NotTheirEmail);
+        (await _sut.SetCheckedAsync(info.Id, "pending@example.org")).Should().Be(WorkspaceIdentityRefusal.Unverified);
+        (await _sut.SetCheckedAsync(info.Id, "stranger@example.org")).Should().Be(WorkspaceIdentityRefusal.NotTheirEmail);
         // A verified @nobodies.team address locks the identity to the Workspace account.
-        (await _sut.SetAsync(info.Id, "alice@example.org", info.Id)).Should().Be(WorkspaceIdentityRefusal.NobodiesAddressWins);
+        (await _sut.SetCheckedAsync(info.Id, "alice@example.org")).Should().Be(WorkspaceIdentityRefusal.NobodiesAddressWins);
 
         _repo.Rows.Should().BeEmpty();
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -201,7 +201,7 @@ public sealed class WorkspaceIdentityServiceTests
         var archivedId = Guid.NewGuid();
         _infos[archivedId] = info;
 
-        (await _sut.SetAsync(archivedId, "alice@example.org", info.Id)).Should().Be(WorkspaceIdentityRefusal.AccountNotFound);
+        (await _sut.SetCheckedAsync(archivedId, "alice@example.org")).Should().Be(WorkspaceIdentityRefusal.AccountNotFound);
         _repo.Rows.Should().BeEmpty();
     }
 
@@ -214,7 +214,7 @@ public sealed class WorkspaceIdentityServiceTests
         var info = Seed(new Addr("alice@example.org", Primary: true));
         await _repo.UpsertAsync(info.Id, "alice@example.org", before, Instant.MinValue);
 
-        (await _sut.SetAsync(info.Id, "alice@example.org", info.Id)).Should().BeNull();
+        (await _sut.SetCheckedAsync(info.Id, "alice@example.org")).Should().BeNull();
 
         _repo.Rows[info.Id].Status.Should().Be(after);
     }
@@ -283,7 +283,7 @@ public sealed class WorkspaceIdentityServiceTests
         await _sut.SetStatusFromSyncAsync(info.Id, "alice+burn@example.org", GoogleEmailStatus.Valid);
         _repo.Rows[info.Id].DriveEmail.Should().Be("alice@example.org");
 
-        (await _sut.SetAsync(info.Id, "alice@gmail.com", info.Id)).Should().BeNull();
+        (await _sut.SetCheckedAsync(info.Id, "alice@gmail.com")).Should().BeNull();
         _repo.Rows[info.Id].DriveEmail.Should().BeNull();
         (await _sut.GetDriveEmailsAsync()).Should().BeEmpty();
     }
@@ -375,7 +375,7 @@ public sealed class WorkspaceIdentityServiceTests
         (await controller.AdminSet(archivedId, target.UserEmails[0].Id)).Should().BeOfType<NotFoundResult>();
         // An email id that is not the target's own row never reaches the service.
         (await controller.AdminSet(target.Id, admin.UserEmails[0].Id)).Should().BeOfType<RedirectToActionResult>();
-        await identities.DidNotReceiveWithAnyArgs().SetAsync(default, default!, default);
+        await identities.DidNotReceiveWithAnyArgs().SetAsync(default, default!);
     }
 
     [HumansTheory]

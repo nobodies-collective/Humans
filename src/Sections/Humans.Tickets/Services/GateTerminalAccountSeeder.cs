@@ -45,7 +45,7 @@ internal sealed class GateTerminalAccountSeeder(
             return IdentityResult.Failed(new IdentityError { Description = "Gate account provisioning failed." });
 
         // Every set, not just provisioning: an account provisioned before the marker existed gets it on rotation.
-        await userWrite.MarkFakeAsync(SystemUserIds.GateTerminal, actorUserId, "System gate-terminal account, not a person");
+        await userWrite.MarkFakeAsync(SystemUserIds.GateTerminal, "System gate-terminal account, not a person");
 
         var reset = await signIn.SetPasswordAsync(SystemUserIds.GateTerminal, password);
         if (!reset.Succeeded)
@@ -55,8 +55,7 @@ internal sealed class GateTerminalAccountSeeder(
             TicketsAuditActions.GateTerminalPasswordSet,
             AuditSubjectTypes.User,
             SystemUserIds.GateTerminal,
-            "Gate terminal password set",
-            actorUserId);
+            "Gate terminal password set");
 
         logger.LogWarning("Gate terminal password set by {ActorUserId}", actorUserId);
         return reset;

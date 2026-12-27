@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using AwesomeAssertions;
+using Humans.Audit.Contracts;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
 using Humans.Users.Data.Repositories;
@@ -58,6 +59,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
             _userService,
             _userEmailService,
             new ErasedAddressService(new UserRepository(DbFactory, Clock), AuditLog),
+            AuditLog,
             Clock,
             NullLogger<ExternalLoginService>.Instance);
     }
@@ -141,6 +143,30 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
+    public async Task CompleteExternalLogin_MissingProfile_AuditsRepairUnderService()
+    {
+        var user = await CreateUserAsync();
+        const string providerKey = "sub-repair";
+        (await _userManager.AddLoginAsync(user, new UserLoginInfo(Provider, providerKey, Provider)))
+            .Succeeded.Should().BeTrue();
+        _userService.EnsureStubProfileAsync(user.Id, ct: Arg.Any<CancellationToken>()).Returns(true);
+
+        await _service.CompleteExternalLoginAsync(
+            new ExternalLoginAttempt(
+                MakeLoginInfo(providerKey, "a@example.com"),
+                "a@example.com",
+                "User A",
+                EmailVerified: true,
+                ProviderSignInSucceeded: true,
+                ProviderSignInLockedOut: false,
+                CurrentUserId: null, Language: "en"));
+
+        // Nobody is signed in yet, so the entry names the service.
+        await AuditLog.Received(1).LogAsync(UsersAuditActions.StubProfileBackfilled, AuditSubjectTypes.User, user.Id,
+            Arg.Any<string>(), nameof(ExternalLoginService));
+    }
+
+    [HumansFact]
     public async Task CompleteExternalLogin_OwnExistingLogin_Succeeds()
     {
         var userA = await CreateUserAsync();
@@ -165,7 +191,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
             .Should().ContainSingle(l => l.LoginProvider == Provider && l.ProviderKey == providerKey);
         await _userService.Received(1).RecordSignInAsync(userA.Id, Arg.Any<CancellationToken>());
         await _userService.Received(1).EnsureStubProfileAsync(
-            userA.Id, null, null, null, Arg.Any<CancellationToken>(), userA.Id);
+            userA.Id, null, null, null, Arg.Any<CancellationToken>());
         await _userEmailService.Received(1).ReconcileOAuthIdentityAsync(
             userA.Id, Provider, providerKey, "a@example.com", true, Arg.Any<CancellationToken>());
     }
@@ -192,7 +218,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
         (await _userManager.FindByLoginAsync(Provider, providerKey))!.Id.Should().Be(userA.Id);
         await _userService.Received(1).RecordSignInAsync(userA.Id, Arg.Any<CancellationToken>());
         await _userService.Received(1).EnsureStubProfileAsync(
-            userA.Id, null, null, null, Arg.Any<CancellationToken>(), userA.Id);
+            userA.Id, null, null, null, Arg.Any<CancellationToken>());
         await _userEmailService.Received(1).ReconcileOAuthIdentityAsync(
             userA.Id, Provider, providerKey, "fresh@example.com", true, Arg.Any<CancellationToken>());
     }
@@ -279,7 +305,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
     [HumansFact]
     public async Task CompleteExternalLogin_LockedOutRelink_MovesLogin()
     {
-        var activeTarget = await CreateUserAsync(UserState.Active);
+        var activeTarget = await CreateUserAsync();
         var lockedSource = await CreateUserAsync(UserState.Merged, mergedToUserId: activeTarget.Id);
         const string providerKey = "sub-locked";
         (await _userManager.AddLoginAsync(lockedSource, new UserLoginInfo(Provider, providerKey, Provider)))
@@ -308,7 +334,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
     [HumansFact]
     public async Task CompleteExternalLogin_VerifiedEmailMatch_LinksLogin()
     {
-        var existingUser = await CreateUserAsync(UserState.Active);
+        var existingUser = await CreateUserAsync();
         const string providerKey = "sub-match";
         StubVerifiedEmailOwner("match@example.com", existingUser);
 

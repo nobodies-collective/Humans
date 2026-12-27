@@ -63,7 +63,7 @@ public sealed class AssemblyVoteAccessTests : IDisposable
         var writes = BoardWrites();
         await AssertDeniedAsync(() => _fx.Caller.AsMember(), [.. writes, .. AdminScreens]);
         await AssertDeniedAsync(() => _fx.Caller.Context.AsNobody(), [.. writes, .. AdminScreens]);
-        await AssertDeniedAsync(() => _fx.Caller.Context.AsSystem("job"), writes);
+        await AssertDeniedAsync(() => _fx.Caller.Context.AsSystem("job"), [.. writes, .. AdminScreens]);
     }
 
     [HumansFact]

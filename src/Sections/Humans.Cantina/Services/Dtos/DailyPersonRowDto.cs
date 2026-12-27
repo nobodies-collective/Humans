@@ -7,6 +7,7 @@ internal sealed record DailyPersonRowDto(
     Guid UserId,
     string BurnerName,
     string? DietaryPreference,
+    string? DietaryPreferenceOtherText,
     IReadOnlySet<string> Allergies,
     string? AllergyOtherText,
     IReadOnlySet<string> Intolerances,

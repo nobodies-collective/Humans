@@ -33,34 +33,6 @@ public sealed class McpToolBudgetTests
             .Where(t => t.Tokens > DescribeBudget)
             .Should().BeEmpty();
 
-    /// <summary>
-    /// The MCP library serializes results with its own options, which know no NodaTime or <see cref="DateTime"/> and
-    /// write an <c>Instant</c> as <c>{}</c>, before the gateway turns them into Markdown. Tools give dates as ISO text.
-    /// </summary>
-    [HumansFact]
-    public void ToolResults_AnyTool_HoldNoDateTypes()
-    {
-        var dateTypes = ToolTypes()
-            .SelectMany(t => t.GetMethods())
-            .Where(m => m.GetCustomAttribute<McpServerToolAttribute>() is not null)
-            .SelectMany(m => Reachable(m.ReturnType, []))
-            .Where(t => string.Equals(t.Namespace, "NodaTime", StringComparison.Ordinal) || t == typeof(DateTime) || t == typeof(DateTimeOffset))
-            .Distinct();
-
-        dateTypes.Should().BeEmpty();
-    }
-
-    private static IEnumerable<Type> Reachable(Type type, HashSet<Type> seen)
-    {
-        if (!seen.Add(type)) yield break;
-        yield return type;
-        var next = type.IsGenericType ? type.GetGenericArguments()
-            : type.Assembly == typeof(string).Assembly ? []
-            : [.. type.GetProperties().Select(p => p.PropertyType)];
-        foreach (var t in next.SelectMany(n => Reachable(n, seen)))
-            yield return t;
-    }
-
     private static IEnumerable<Type> ToolTypes() =>
         SectionDiscoveryExtensions.SectionAssemblies()
             .SelectMany(a => a.GetTypes())
@@ -69,6 +41,8 @@ public sealed class McpToolBudgetTests
     private static List<McpServerTool> Tools(IEnumerable<Type> types)
     {
         using var provider = new ServiceCollection().AddMcpServer().WithTools(types).Services.BuildServiceProvider();
-        return [.. provider.GetServices<McpServerTool>()];
+        List<McpServerTool> tools = [.. provider.GetServices<McpServerTool>()];
+        tools.Should().NotBeEmpty("a budget over no tools is always met");
+        return tools;
     }
 }

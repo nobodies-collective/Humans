@@ -223,7 +223,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             .AddInterceptors(new FailSignupAcknowledgement(failure)).Options;
         await using var db = new ShiftsDbContext(options);
         var repo = new ShiftRepository(ShiftsDbFactory, db, Clock);
-        var management = Substitute.For<IShiftManagement>();
         var service = new ShiftSignupService(repo, Substitute.For<IVolunteerTrackingRepository>(),
             NewCalendarResolver(), AuditLog, Notifier, new ServiceLocatorBuilder().With(_teamService).With(_systemRoleService).Build(),
             Clock, NullLogger<ShiftSignupService>.Instance, _users, TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll), _permissions, _localizer);
@@ -1399,7 +1398,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     [InlineData(false)]
     public async Task Voluntell_NoManageOnTeam_IsDenied(bool signedIn)
     {
-        var (_, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         await SaveAllAsync();
         CallerHoldsAll = false;
         var actor = Guid.NewGuid();
@@ -1452,25 +1451,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         result.Success.Should().BeTrue();
         Saved(result).EnrolledByUserId.Should().Be(actor);
         Saved(result).ReviewedByUserId.Should().Be(actor);
-    }
-
-    [HumansFact]
-    public async Task SignupSeeding_NoCaller_RecordsSuppliedActor()
-    {
-        var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
-        var actor = Guid.NewGuid();
-        var pending = SeedSignup(Guid.NewGuid(), shift.Id, SignupStatus.Pending);
-        await SaveAllAsync();
-        Caller.AsNobody();
-        var seeding = (IShiftSignupSeeding)_service;
-
-        var result = await seeding.VoluntellAsync(Guid.NewGuid(), shift.Id, actor);
-        await seeding.RefuseAsync(pending.Id, actor, "Demo");
-
-        result.Success.Should().BeTrue();
-        Saved(result).EnrolledByUserId.Should().Be(actor);
-        (await ShiftsDb.ShiftSignups.AsNoTracking().SingleAsync(signup => signup.Id == pending.Id))
-            .ReviewedByUserId.Should().Be(actor);
     }
 
     [HumansFact]
@@ -1635,7 +1615,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         // ...but the audit entry is still written.
         await AuditLog.Received().LogAsync(
             ShiftsAuditActions.ShiftSignupVoluntold, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), enrollerId,
+            Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
@@ -2536,7 +2516,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftSignupCreated, nameof(ShiftSignup), Saved(result).Id,
             Arg.Is<string>(s => s.Contains("(confirmed)")),
-            actorId ?? userId,
             userId, nameof(User));
     }
 
@@ -2557,7 +2536,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftSignupCreated, nameof(ShiftSignup), Saved(result).Id,
             Arg.Is<string>(s => s.Contains("(pending)")),
-            actorId ?? userId,
             userId, nameof(User));
     }
 
@@ -2576,7 +2554,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftSignupCreated, nameof(ShiftSignup), Saved(result).Id,
             Arg.Is<string>(s => s.Contains("on Thu Jul 2 (confirmed)")),
-            userId,
             userId, nameof(User));
     }
 
@@ -2599,7 +2576,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await AuditLog.Received(3).LogAsync(
             ShiftsAuditActions.ShiftSignupCreated, nameof(ShiftSignup), Arg.Any<Guid>(),
             Arg.Is<string>(s => s.Contains("(range, pending)")),
-            actorId ?? userId,
             userId, nameof(User));
     }
 
@@ -2895,7 +2871,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftSignupReassigned, nameof(User), targetUserId,
             Arg.Is<string>(s => s.Contains("Reassigned 1")),
-            actorUserId,
             targetUserId, nameof(User));
     }
 
@@ -2966,7 +2941,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         survivor.EnrolledByUserId = otherActor;
         var duplicate = ownsDuplicateSignup ? SeedSignup(source, shift.Id, SignupStatus.Pending) : null;
         await SaveAllAsync();
-        var management = Substitute.For<IShiftManagement>();
         var service = new ShiftSignupService(_repo, Substitute.For<IVolunteerTrackingRepository>(),
             NewCalendarResolver(), AuditLog, Notifier, new ServiceLocatorBuilder().Build(), Clock, NullLogger<ShiftSignupService>.Instance, _users, TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll), _permissions, _localizer);
         var mergedAt = TestNow + Duration.FromHours(1);
@@ -2988,8 +2962,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         rows[survivor.Id].EnrolledByUserId.Should().Be(otherActor);
         if (duplicate is not null) rows.Should().NotContainKey(duplicate.Id);
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftSignupReassigned, nameof(User), target,
-            Arg.Is<string>(text => text.Contains(ownsDuplicateSignup ? "Reassigned 3" : "Reassigned 2")),
-            actor, target, nameof(User));
+            Arg.Is<string>(text => text.Contains(ownsDuplicateSignup ? "Reassigned 3" : "Reassigned 2")), target, nameof(User));
     }
 
     [HumansFact]
@@ -3005,7 +2978,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
 
         await AuditLog.DidNotReceive().LogAsync(
             ShiftsAuditActions.ShiftSignupReassigned, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 

@@ -904,6 +904,9 @@
   <data name="SignInLinkSent_Expiry" xml:space="preserve">
     <value>El teu enllaç expira a les {0}.</value>
   </data>
+  <data name="SignInLinkPaste_Label" xml:space="preserve"><value>Enllaç d'inici de sessió</value></data>
+  <data name="SignInLinkPaste_Help" xml:space="preserve"><value>No toquis l'enllaç del correu: s'obre al navegador, no en aquesta aplicació. Mantén-lo premut, copia'l i enganxa'l aquí.</value></data>
+  <data name="SignInLinkPaste_Error" xml:space="preserve"><value>Aquest no és l'enllaç del teu correu. Copia l'enllaç complet i torna'l a enganxar.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve">
     <value>Inicia la sessió</value>
   </data>
@@ -1050,9 +1053,6 @@
   </data>
   <data name="Privacy_Retention_Active" xml:space="preserve">
     <value>Dades conservades mentre el teu compte estigui actiu</value>
-  </data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve">
-    <value>Dades conservades fins a 7 anys per compliment legal</value>
   </data>
   <data name="Privacy_Retention_Consent" xml:space="preserve">
     <value>Conservats indefinidament segons el RGPD</value>
@@ -1279,6 +1279,8 @@
   <data name="Enum_KidsVisitingPolicy_DaytimeOnly" xml:space="preserve"><value>Només de dia</value></data>
   <data name="Enum_KidsVisitingPolicy_No" xml:space="preserve"><value>No</value></data>
   <data name="Enum_KidsVisitingPolicy_Yes" xml:space="preserve"><value>Sí</value></data>
+  <data name="Enum_OpenState_Closed" xml:space="preserve"><value>Tancada</value></data>
+  <data name="Enum_OpenState_Open" xml:space="preserve"><value>Oberta</value></data>
   <data name="Enum_PerformanceSpaceStatus_No" xml:space="preserve"><value>No</value></data>
   <data name="Enum_PerformanceSpaceStatus_WorkingOnIt" xml:space="preserve"><value>Hi estem treballant</value></data>
   <data name="Enum_PerformanceSpaceStatus_Yes" xml:space="preserve"><value>Sí</value></data>
@@ -1420,7 +1422,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Responsables de campament</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Legal</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Hi ha alguna cosa de la teva salut que els coordinadors hagin de saber?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Opcional. Només ho veieu tu i els No-Info Admins.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Opcional. No es mostra públicament.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rols</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tasques</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Salta al contingut principal</value></data>

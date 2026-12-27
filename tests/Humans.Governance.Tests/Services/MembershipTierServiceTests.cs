@@ -298,7 +298,7 @@ public sealed class MembershipTierServiceTests : IDisposable
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task Merge_PreservesTheSourceTierAndGrant_WithoutRevivingExpiredTiers(
+    public async Task Reassign_EitherSideDowngraded_StaysVolunteer(
         bool sourceDowngraded, bool survivorDowngraded)
     {
         var source = SeedUser();

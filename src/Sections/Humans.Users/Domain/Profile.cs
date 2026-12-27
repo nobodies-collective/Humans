@@ -7,8 +7,6 @@ namespace Humans.Users.Domain;
 
 internal sealed class Profile
 {
-    public Guid Id { get; init; }
-
     public Guid UserId { get; init; }
 
     [PersonalData]

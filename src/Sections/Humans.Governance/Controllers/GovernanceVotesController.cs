@@ -208,25 +208,19 @@ internal sealed class GovernanceVotesController(
         return RedirectToAction(nameof(GovernanceController.Assembly), "Governance", new { assemblyId = voting.Agenda.Id });
     }
 
-    /// <summary>
-    /// A closed vote's result, on its assembly's results page. Only an older vote shows it here: one outside any
-    /// assembly, or an election counted in rounds, whose rounds the assembly's page leaves out.
-    /// </summary>
+    /// <summary>A closed vote's result: its item on the assembly's results page.</summary>
     [HttpGet("{voteId:guid}/Results")]
     public async Task<IActionResult> Results(Guid voteId)
     {
         var results = await voteService.GetResultsAsync(voteId);
-        if (results is null) return NotFound();
-
-        if (results.Result.Method != AssemblyVoteMethod.InstantRunoff
-            && results.Vote.GeneralAssemblyId is { } assemblyId
-            && await voteService.GetAgendaAsync(assemblyId) is { } agenda)
+        if (results?.Vote.GeneralAssemblyId is not { } assemblyId
+            || await voteService.GetAgendaAsync(assemblyId) is not { } agenda)
         {
-            var number = agenda.Items.Index().First(i => i.Item.VoteId == voteId).Index + 1;
-            return RedirectToAction(nameof(GovernanceController.Results), "Governance", new { assemblyId }, $"item-{number}");
+            return NotFound();
         }
 
-        return View("~/Views/Governance/Votes/Results.cshtml", results);
+        var number = agenda.Items.Index().First(i => i.Item.VoteId == voteId).Index + 1;
+        return RedirectToAction(nameof(GovernanceController.Results), "Governance", new { assemblyId }, $"item-{number}");
     }
 
     /// <summary>The same stored tally as <see cref="Results"/>, as a CSV of the YesNo counts, pair counts or IRV rounds.</summary>

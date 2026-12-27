@@ -1,23 +1,26 @@
-# Debt sweep — 2026-12-24 11:35 UTC
+# Debt sweep — 2026-12-27 00:00 UTC
 
 ## Ledger
 
-Open rows: 1 → 2. Closed none. CENTRAL-114 remains deferred because both order models are still present and TicketTailor retirement is the prerequisite. Added BUDGET-16 for edit controls shown on closed budget years. The working snapshot and mapping overlap nobodies-collective/Humans#1498, so the fix is deferred until that PR lands.
+Open rows **2 → 2** across 47 valid files. No rows closed or added.
 
-## Fixes
+- CENTRAL-114 remains open. TicketTailor still builds, and the rename is scheduled for its retirement.
+- CONTAINERS-4 remains open. Both the camp and City Planning create/edit forms discard validation state on failure. The shared fields render stored values. Keeping selected photos requires retaining the form in the browser, and returning a full page on a failed write would require rebuilding and authorizing each page separately.
 
-- `18c8b62e0` shares the meaning of working hours on the Shifts read model. Volunteer summaries, department coverage, urgency and workload use the same all-day rule. The stored duration and timing displays retain their existing semantics. All 1,166 Shifts tests passed.
-- `18e51eb7e` removes duplicate service-account email parsing and fallback in the Google Workspace clients. The credential loader owns the lookup, and the two clients keep their cache and logging behavior. All 802 Google tests and 28 Monitor tests passed.
+## Completed work
 
-Discovery section: Budget (closed-year edit controls recorded as BUDGET-16).
-Removal section: Google (credential parsing duplication); the whole-source identifier and duplicate-window searches also covered later sections.
+- `2b029c448` records GitHub document sync failures once and preserves warning and error severity. All 355 Consent tests passed.
+- `686a6a029` shares the localized error response for event CSV parse failures. All 559 Events tests passed.
+- `ab081eafa` shares public wizard lookup and eligibility checks before both rendering and submitting a survey page. All 706 Surveys tests passed.
 
-## Reforge and discovery
+Discovery section: Camps.
 
-The restored and built base scored 81,372 points. The nightly target was 203 points. A separate coverage aggregation experiment lowered its parent score by 9 points, one short of the 10-point acceptance floor, and was reverted.
+Removal section: CityPlanning, after wrapping through the section inventory.
 
-The other score candidates retained were Finance transfer preparation and sweep orchestration (prior regressions), the Shifts management endpoint (one action-specific tool contract), Tickets checkout (payment and allocation lifecycle), Finance's statement and tax builders (ordered accounting state), Teams updates (authorization precedes mutations), MailerLite imports (deduplication and outcome state), and ProfileEmails (its builder still needs the internal external-login read).
+## Rejected candidates
 
-The display-sort and TODO/HACK checks had no actionable entries. Existing operator feedback is exempt. Cancellation candidates protect timeouts, shared work or committed writes. The issue triage matched the open demo-data inventory; it needs separate feature scope. Standalone test-name work was not included. Other duplicate-window hits crossed distinct route handling, framework bindings, pagination contracts, or notification stages. Camp report event selection was checked and left as written because the extraction did not reduce code.
+Checkout platform-state extraction reduced `ApplyStatusAsync` from CC 43 to CC 37, but raised Reforge's total by 2 points. The change was reverted. Other reviewed hotspots involved accounting sequences, the published shift tool shape, team mutation rules, MailerLite consent reconciliation, or analyzer diagnostic order. The candidates offered no safe reduction.
 
-Pre-approved contract changes: none. Needs Peter: none new.
+Existing PRs cover the Guide placeholders, name-card hover, Google group links, erased-account work, and related Budget changes. The remaining demo review states span work already in progress. Test name baselines were left to their own cleanup.
+
+No contract changes. The remaining ledger work needs TicketTailor retirement or a reviewed form design.

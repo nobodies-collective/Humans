@@ -100,7 +100,7 @@ internal static class RenderedTextScanner
         return false;
     }
 
-    private static string CollapseWhitespace(string value)
+    public static string CollapseWhitespace(string value)
     {
         var sb = new StringBuilder(value.Length);
         var pendingSpace = false;

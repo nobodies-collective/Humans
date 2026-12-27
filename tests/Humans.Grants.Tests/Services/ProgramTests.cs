@@ -79,7 +79,7 @@ public sealed class ProgramTests : GrantsTestHarness
         var stored = await db.Programs.Include(p => p.Managers).SingleAsync();
         stored.Managers.Select(m => m.UserId).Should().Equal(survivor);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramManagerAdded,
-            GrantsAuditSubjectTypes.Program, stored.Id, Arg.Any<string>(), actor, survivor, AuditSubjectTypes.User);
+            GrantsAuditSubjectTypes.Program, stored.Id, Arg.Any<string>(), survivor, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -113,9 +113,9 @@ public sealed class ProgramTests : GrantsTestHarness
         program.Id.Should().Be(result.Value);
         program.Managers.Select(m => m.UserId).Should().Equal(manager);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramCreated, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramManagerAdded, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, manager, AuditSubjectTypes.User);
+            Arg.Any<string>(), manager, AuditSubjectTypes.User);
     }
 
     [HumansTheory]
@@ -180,11 +180,11 @@ public sealed class ProgramTests : GrantsTestHarness
         saved.Name.Should().Be("Renamed");
         saved.Managers.Select(m => m.UserId).Should().Equal(newManager);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramEdited, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Is<string>(s => s.Contains("Renamed")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(s => s.Contains("Renamed")), Arg.Any<Guid?>(), Arg.Any<string?>());
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramManagerAdded, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, newManager, AuditSubjectTypes.User);
+            Arg.Any<string>(), newManager, AuditSubjectTypes.User);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramManagerRemoved, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, oldManager, AuditSubjectTypes.User);
+            Arg.Any<string>(), oldManager, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -298,7 +298,7 @@ public sealed class ProgramTests : GrantsTestHarness
         await using var db = OpenContext();
         (await db.Programs.SingleAsync()).EventSettingsId.Should().Be(autumn.Id);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramEdited, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Is<string>(d => d.Contains("event Nowhere 2027 → Autumn 2027")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("event Nowhere 2027 → Autumn 2027")), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -313,7 +313,7 @@ public sealed class ProgramTests : GrantsTestHarness
         await NewService().UpdateProgramAsync(program.Id, Save() with { EventSettingsId = twin.Id });
 
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramEdited, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]

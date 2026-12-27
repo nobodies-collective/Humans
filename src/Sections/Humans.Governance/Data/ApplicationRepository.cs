@@ -118,7 +118,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         Guid applicationId,
         Guid boardMemberUserId,
         VoteChoice vote,
-        string? note,
         Instant now,
         CancellationToken ct = default)
     {
@@ -131,7 +130,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         if (existing is not null)
         {
             existing.Vote = vote;
-            existing.Note = note;
             existing.UpdatedAt = now;
         }
         else
@@ -142,7 +140,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
                 ApplicationId = applicationId,
                 BoardMemberUserId = boardMemberUserId,
                 Vote = vote,
-                Note = note,
                 VotedAt = now,
             });
         }
@@ -240,6 +237,13 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         ctx.Applications.AsNoTracking()
             .Where(a => a.Status == ApplicationStatus.Approved
                 && (a.TermExpiresAt == null || a.TermExpiresAt >= today));
+
+    public async Task<IReadOnlyList<BoardVote>> GetBoardVotesCastAsync(
+        IReadOnlyCollection<Guid> boardMemberUserIds, CancellationToken ct = default) =>
+        await WithContextAsync(async ctx => await ctx.BoardVotes
+            .AsNoTracking()
+            .Where(v => boardMemberUserIds.Contains(v.BoardMemberUserId))
+            .ToListAsync(ct), ct);
 
     public async Task<int> ScrubFreeTextForUserAsync(
         Guid userId, Instant updatedAt, CancellationToken ct = default)

@@ -127,7 +127,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
         (await _service.GetPostEventHoldDaysAsync()).Should().Be(45);
         await _auditLog.Received(1).LogAsync(TicketsAuditActions.TicketPostEventHoldSet, "TicketSettings", Guid.Empty,
-            "Set the post-event hold to 45 day(s).", actor);
+            "Set the post-event hold to 45 day(s).");
     }
 
     [HumansFact]
@@ -321,7 +321,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
 
         slices.Select(slice => slice.SectionName).Should().BeEquivalentTo(
-            TicketQueryService.TicketOrders, TicketQueryService.TicketAttendeeMatches);
+            TicketQueryService.TicketOrders, TicketQueryService.TicketAttendeeMatches, TicketQueryService.TicketTransfers);
         var json = System.Text.Json.JsonSerializer.Serialize(slices);
         json.Should().Contain("buyer@example.org").And.Contain("holder@example.org").And.NotContain("other@example.org");
         var exported = System.Text.Json.JsonSerializer.SerializeToElement(
@@ -331,6 +331,43 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         order.GetProperty("PurchasedAt").GetString().Should().Be("2026-03-01T10:00:00Z");
         exported.GetProperty(TicketQueryService.TicketAttendeeMatches)[0]
             .GetProperty("Status").GetString().Should().Be("Valid");
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ContributeForUserAsync_Transfer_HidesTheOtherSide(bool sender)
+    {
+        var userId = Guid.NewGuid();
+        var otherId = Guid.NewGuid();
+        await TicketsDb.TicketTransferRequests.AddRangeAsync(
+            Transfer(sender ? userId : otherId, sender ? otherId : userId), Transfer(otherId, Guid.NewGuid()));
+        await SaveAllAsync();
+        var service = new TicketQueryService(FixedOrgTimeZone.Madrid, _repo, new TicketTransferRepository(TicketsDbFactory),
+            _campaignService, _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(),
+            _shiftManagementService, _auditLog, Clock, _participations, _checkout, TestTicketsCaller.Create(Caller));
+
+        var slices = await service.ContributeForUserAsync(userId, CancellationToken.None);
+
+        var side = sender
+            ? """{"Sent":true,"Received":false,"Status":"Approved","RequestedAt":"2026-03-01T10:00:00Z","DecidedAt":"2026-03-02T10:00:00Z","Reason":"I broke my leg","LegalName":null,"Email":null}"""
+            : """{"Sent":false,"Received":true,"Status":"Approved","RequestedAt":"2026-03-01T10:00:00Z","DecidedAt":"2026-03-02T10:00:00Z","Reason":null,"LegalName":"Nova Receiver","Email":"nova@example.org"}""";
+        System.Text.Json.JsonSerializer.Serialize(slices.Single(slice => string.Equals(
+            slice.SectionName, TicketQueryService.TicketTransfers, StringComparison.Ordinal)).Data).Should().Be($"[{side}]");
+
+        static TicketTransferRequest Transfer(Guid senderId, Guid receiverId) => new()
+        {
+            Id = Guid.NewGuid(),
+            OriginalTicketAttendeeId = Guid.NewGuid(),
+            SenderUserId = senderId,
+            ReceiverUserId = receiverId,
+            ReceiverLegalName = "Nova Receiver",
+            ReceiverEmail = "nova@example.org",
+            SenderReason = "I broke my leg",
+            Status = TicketTransferStatus.Approved,
+            RequestedAt = Instant.FromUtc(2026, 3, 1, 10, 0),
+            DecidedAt = Instant.FromUtc(2026, 3, 2, 10, 0),
+        };
     }
 
     [HumansFact]
@@ -1224,7 +1261,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         rows.Select(r => r.AttendeeName).Should().BeEquivalentTo("Alice", "Zara");
         rows.Should().OnlyContain(r => string.Equals(r.VendorOrderId, "ord_export", StringComparison.Ordinal));
         await _auditLog.Received(1).LogAsync(TicketsAuditActions.TicketAttendeesExported, "Tickets", Guid.Empty,
-            "Attendee list exported: 2 rows", actor);
+            "Attendee list exported: 2 rows");
     }
 
     [HumansFact]
@@ -1243,7 +1280,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         rows.Single(r => string.Equals(r.Date, "2026-03-01", StringComparison.Ordinal)).AttendeeCount.Should().Be(2);
         rows.Single(r => string.Equals(r.Date, "2026-01-01", StringComparison.Ordinal)).AttendeeCount.Should().Be(1);
         await _auditLog.Received(1).LogAsync(TicketsAuditActions.TicketOrdersExported, "Tickets", Guid.Empty,
-            "Order list exported: 2 rows", actor);
+            "Order list exported: 2 rows");
     }
 
     [HumansFact]
@@ -1308,8 +1345,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         rows.Should().AllSatisfy(r => r.BuyerEmail.Should().Be("buyer@example.com"));
         await _auditLog.Received(1).LogAsync(
             TicketsAuditActions.TicketDonationsExported, "Tickets", Guid.Empty,
-            Arg.Is<string>(d => d.Contains("4 donation rows", StringComparison.Ordinal) && d.Contains("270.00", StringComparison.Ordinal)),
-            actor);
+            Arg.Is<string>(d => d.Contains("4 donation rows", StringComparison.Ordinal) && d.Contains("270.00", StringComparison.Ordinal)));
     }
 
     [HumansFact]

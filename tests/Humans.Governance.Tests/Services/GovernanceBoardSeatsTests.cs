@@ -61,9 +61,9 @@ public sealed class GovernanceBoardSeatsTests
         (await Seats().GetPositionsAsync()).Should().BeEquivalentTo(
             new Dictionary<Guid, BoardPosition> { [ben] = BoardPosition.President });
         await _audit.Received(1).LogAsync(GovernanceAuditActions.BoardPositionSet, Arg.Any<string>(), ana,
-            "Board office President removed", Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            "Board office President removed");
         await _audit.Received(1).LogAsync(GovernanceAuditActions.BoardPositionSet, Arg.Any<string>(), ben,
-            "Board office President given (gave up Treasurer)", Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            "Board office President given (gave up Treasurer)");
     }
 
     [HumansFact]
@@ -78,7 +78,7 @@ public sealed class GovernanceBoardSeatsTests
 
         (await _repo.GetBoardPositionsAsync()).Should().BeEmpty();
         await _audit.Received(1).LogAsync(GovernanceAuditActions.BoardPositionSet, Arg.Any<string>(), ana,
-            "Board office Secretary removed", Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            "Board office Secretary removed");
     }
 
     [HumansFact]
@@ -91,7 +91,7 @@ public sealed class GovernanceBoardSeatsTests
         await Seats().SetPositionAsync(BoardPosition.Secretary, ana);
         var seat = Row(ana, RoleNames.Board);
         _roles.GetByUserIdAsync(ana, Arg.Any<CancellationToken>()).Returns([seat]);
-        _write.RevokeRoleAsync(seat.Id, Arg.Any<Guid>(), null, Arg.Any<CancellationToken>()).Returns(new SystemRoleResult(true));
+        _write.RevokeRoleAsync(seat.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new SystemRoleResult(true));
 
         await Seats().EndAsync(ana);
 
@@ -99,7 +99,7 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     [HumansFact]
-    public async Task Merge_moves_the_office_unless_the_survivor_holds_one()
+    public async Task Reassign_SurvivorHasAnOffice_KeepsTheirs()
     {
         var (from, to, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         await _repo.SetBoardPositionAsync(BoardPosition.Secretary, from, Now);
@@ -117,7 +117,7 @@ public sealed class GovernanceBoardSeatsTests
         var userId = Guid.NewGuid();
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = userId }, [], [], null) with { State = UserState.Active });
-        _write.AssignRoleAsync(userId, RoleNames.Board, Arg.Any<Guid>(), null, Arg.Any<CancellationToken>())
+        _write.AssignRoleAsync(userId, RoleNames.Board, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new SystemRoleResult(false, "UserUnavailable"));
 
         var result = await Seats().AddAsync(userId);
@@ -128,7 +128,7 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     [HumansFact]
-    public async Task Add_refuses_an_unknown_account()
+    public async Task Add_UnknownAccount_IsRefused()
     {
         (await Seats().AddAsync(Guid.NewGuid())).ErrorKey.Should().Be(GovernanceBoardSeats.InactiveAccount);
 
@@ -136,32 +136,32 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     private static SystemRoleSummarySnapshot Row(Guid userId, string role, Instant? validTo = null) =>
-        new(Guid.NewGuid(), userId, null, role, Now - Duration.FromDays(30), validTo, null, Guid.NewGuid());
+        new(Guid.NewGuid(), userId, null, role, Now - Duration.FromDays(30), validTo, Guid.NewGuid());
 
     [HumansFact]
-    public async Task End_ends_only_the_active_Board_seat()
+    public async Task End_SeveralRoles_EndsOnlyTheBoardSeat()
     {
         var userId = Guid.NewGuid();
         var board = Row(userId, RoleNames.Board);
         _roles.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(
             [Row(userId, "TeamsAdmin"), Row(userId, RoleNames.Board, Now - Duration.FromDays(1)), board]);
-        _write.RevokeRoleAsync(board.Id, Arg.Any<Guid>(), null, Arg.Any<CancellationToken>()).Returns(new SystemRoleResult(true));
+        _write.RevokeRoleAsync(board.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new SystemRoleResult(true));
 
         (await Seats().EndAsync(userId)).Success.Should().BeTrue();
 
-        await _write.Received(1).RevokeRoleAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
-        await _write.Received(1).RevokeRoleAsync(board.Id, Arg.Any<Guid>(), null, Arg.Any<CancellationToken>());
+        await _write.Received(1).RevokeRoleAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _write.Received(1).RevokeRoleAsync(board.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
-    public async Task End_refuses_someone_without_a_Board_seat()
+    public async Task End_NoBoardSeat_IsRefused()
     {
         var userId = Guid.NewGuid();
         _roles.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([Row(userId, "TeamsAdmin")]);
 
         (await Seats().EndAsync(userId)).Success.Should().BeFalse();
 
-        await _write.DidNotReceive().RevokeRoleAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await _write.DidNotReceive().RevokeRoleAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

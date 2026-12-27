@@ -11,4 +11,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Humans.Shifts.Tests\Infrastructure\ShiftFixtures.cs" Link="ShiftFixtures.cs" />
+  </ItemGroup>
+
 </Project>

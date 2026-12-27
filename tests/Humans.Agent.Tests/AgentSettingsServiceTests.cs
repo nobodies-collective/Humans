@@ -95,7 +95,6 @@ public class AgentSettingsServiceTests
         var entry = audit.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         entry[0].Should().Be(AgentAuditActions.AgentSettingsUpdated);
         entry[1].Should().Be("AgentSettings");
-        entry[4].Should().Be(actorId);
         entry[2].Should().Be(Guid.Empty);
         entry[3]!.ToString().Should().Contain("DailyMessageCap=60").And.Contain("SettingsId=1");
     }

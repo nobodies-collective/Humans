@@ -30,7 +30,7 @@ namespace Humans.Integration.Tests.Infrastructure;
 /// The app with its money paths live: Stripe answered at the HTTP edge, mail kept in the outbox, a clock the test moves
 /// and one-off Cron work that waits until the test runs it.
 /// </summary>
-internal sealed class MoneyWebApplicationFactory(string connectionString) : HumansWebApplicationFactory(connectionString)
+internal class MoneyWebApplicationFactory(string connectionString) : HumansWebApplicationFactory(connectionString)
 {
     public MovableClock Clock { get; } = new();
 
@@ -107,7 +107,7 @@ internal sealed class MoneyWebApplicationFactory(string connectionString) : Huma
             await sp.GetRequiredService<DevPersonaSeeder>().EnsureActiveAsync(id);
             await sp.GetRequiredService<ISystemTeamSync>().SyncMembershipForUserAsync(id, SystemTeamType.Volunteers);
             foreach (var role in roles)
-                Require((await sp.GetRequiredService<ISystemRoleWrite>().AssignRoleAsync(id, role, id, "Test member")).Success, role);
+                Require((await sp.GetRequiredService<ISystemRoleWrite>().AssignRoleAsync(id, role, id)).Success, role);
         });
 
         // https, so the browser-side cookie rules of production hold here too.

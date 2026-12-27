@@ -41,7 +41,7 @@ Every externally reachable thing, grouped by the question it answers.
 |---|---|---|
 | *What is scheduled between these two instants (optionally for one team)?* | `/Calendar`, `/Calendar/List`, `/Calendar/Agenda`, `/Calendar/Team/{teamId}`; `ICalendarQueries.GetOccurrencesInWindowAsync` | They differ in how the window is derived and how it is rendered. Nothing else. |
 | *What is this one entry?* | `/Calendar/Event/{id}`; `ICalendarQueries.GetEventInfoAsync` | The page, the forms and the window read share one cached snapshot. |
-| *Change a whole entry* | `Event/Create`, `Event/{id}/Edit`, `Event/{id}/Delete`; `CreateEventWithResultAsync`, `UpdateEventWithResultAsync`, `DeleteEventAsync` on `ICalendarService` | Create and update share one input record. The overloads that take an actor serve the demo story only. |
+| *Change a whole entry* | `Event/Create`, `Event/{id}/Edit`, `Event/{id}/Delete`; `CreateEventWithResultAsync`, `UpdateEventWithResultAsync`, `DeleteEventAsync` on `ICalendarService` | Create and update share one input record. |
 | *Change one occurrence of a series* | `Event/{id}/Occurrence/{originalStartUtc}/Edit`, `.../Cancel`; `OverrideOccurrenceAsync`, `CancelOccurrenceAsync` | One upsert against the occurrence's identity with a different field-setter. |
 | *What has this person committed to?* | `GET /api/ical/{userId}/{token}.ics`; `IICalFeedService.GetFeedItemsAsync` (Scanner's ticket card); `UserCalendarViewComponent`; the `my_calendar` MCP tool | Reads no Calendar table except the token check. |
 | *What is my feed address, and replace it* | the card on `/Calendar`; `POST /Calendar/Ical/Create`; `POST /Calendar/Ical/Regenerate`; `ICalendarFeedTokenService` | Minted by the create button, never by a GET. |

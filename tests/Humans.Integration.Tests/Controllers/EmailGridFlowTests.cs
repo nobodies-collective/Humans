@@ -352,7 +352,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
         });
         // Filled in: a profile with names.
         if (filledIn)
-            db.Set<Profile>().Add(new Profile { Id = Guid.NewGuid(), UserId = user.Id, CreatedAt = now, UpdatedAt = now });
+            db.Set<Profile>().Add(new Profile { UserId = user.Id, CreatedAt = now, UpdatedAt = now });
         await db.SaveChangesAsync();
         return user.Id;
     }

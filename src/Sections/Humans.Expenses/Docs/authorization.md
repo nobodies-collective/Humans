@@ -8,7 +8,7 @@
 | `ExpensesController.Reject` | Action | `FinanceAdmin, Admin` | `FinancePolicies.Manage` |
 | `ExpensesController.HoldedRetry` | Action | `FinanceAdmin, Admin` | `FinancePolicies.Manage` (re-queues a stuck Holded push for an approved report; `ExpenseReportOperation.RequeueHoldedPush`) |
 | `ExpensesController` runtime guards | In-method | `authService.AuthorizeAsync(User, report, new ExpenseReportOperationRequirement(ExpenseReportOperation.X))` — `View` (Detail + Attachment), `Edit` (`Edit` GET/POST, `NewLine`, `AddLine`, `UpdateLine`, `RemoveLine`, `AttachFile`, `RemoveAttachment`, and the render flag on `LineEdit`/`LineProofs`), `ViewLines` (`LineEdit`/`LineProofs`), `SetIban` (`Iban` GET/POST), `Submit`, `Withdraw`, `Endorse`, `CoordinatorReject`, `DeclineLine` (`DeclineLine`/`UndoDeclineLine` POSTs), `AddNoReceiptLine` (`NewLine?type=NoReceipt`, `AddNoReceiptLine`, and the no-receipt card on the type choice), `Approve`, `FinanceReject`, `RequeueHoldedPush`. `View` on Detail and Attachment is also enforced by the reads themselves (see "Reads" below) | Resource-based (see handler below) |
-| `ExpensesController.New` | In-method | The **For member** picker renders, and a non-self `SubmitterUserId` is accepted, only for `FinancePolicies.Manage`; anything else posting one gets `Forbid()` | Policy check (`IsFinanceAdminAsync`) |
+| `ExpensesController.New` | In-method | The **On behalf of** picker renders, and a non-self `SubmitterUserId` is accepted, only for `FinancePolicies.Manage`; anything else posting one gets `Forbid()` | Policy check (`IsFinanceAdminAsync`) |
 
 ## Resource-Based Authorization Handlers
 

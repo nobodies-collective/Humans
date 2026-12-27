@@ -18,8 +18,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Budget.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Budget;
 
 public sealed class Section :
@@ -53,10 +51,6 @@ public sealed class Section :
         services.AddScoped<TicketingBudgetService>();
         services.AddScoped<ITicketingBudgetService>(sp => sp.GetRequiredService<TicketingBudgetService>());
         services.AddScoped<TicketingBudgetSyncJob>();
-
-        // Development drives this through the Contracts/ interface, which keeps Budget's write methods off the
-        // public surface.
-        services.AddScoped<IBudgetDemoSeeder, DevelopmentBudgetSeeder>();
 
         services.AddScoped<IAuthorizationHandler, BudgetAuthorizationHandler>();
     }

@@ -75,7 +75,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
 
         // Anti-forgery / forbid produce non-2xx outcomes; assert it isn't a happy redirect to /Store/Order/{id}.
         ((int)resp.StatusCode).Should().BeGreaterThanOrEqualTo(300);
-        if (resp.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Found)
+        if (resp.StatusCode is HttpStatusCode.Redirect)
         {
             (resp.Headers.Location?.PathAndQuery ?? string.Empty)
                 .Should().NotContain("/Store/Order/");
@@ -133,13 +133,13 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         var marker = $"price-change-probe-{Guid.NewGuid():N}";
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
+            ActAs(scope.ServiceProvider, leadId);
             var auditLog = scope.ServiceProvider.GetRequiredService<IAuditLogService>();
             await auditLog.LogAsync(
                 new AuditActionDefinition("StoreProductPriceChanged", AuditKept.Forever),
                 subjectType: "StoreProduct",
                 subjectId: productId,
-                description: marker,
-                actorUserId: leadId);
+                description: marker);
         }
 
         var url = $"/Store/Order/{orderId}";
@@ -155,7 +155,6 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
     {
         var eventId = await Factory.SeedActiveEventAsync();
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<CampsDbContext>();
         var storeDb = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
 
         if (await storeDb.Products.AnyAsync(p => p.EventSettingsId == eventId && p.Name == name))

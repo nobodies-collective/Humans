@@ -648,7 +648,18 @@ internal sealed class GoogleWorkspaceSyncService(
 
     public async Task<AllGroupsResult> GetAllDomainGroupsAsync(CancellationToken cancellationToken = default)
     {
-        var listResult = await directory.ListDomainGroupsAsync(cancellationToken);
+        DirectoryGroupListResult listResult;
+        try
+        {
+            listResult = await directory.ListDomainGroupsAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            // An unusable key throws instead of returning an error, and the page can say so.
+            logger.LogError(ex, "Failed to enumerate domain groups");
+            return new AllGroupsResult { ErrorMessage = ex.Message };
+        }
+
         if (listResult.Groups is null)
         {
             logger.LogError(
@@ -755,53 +766,50 @@ internal sealed class GoogleWorkspaceSyncService(
 
     public async Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
+        await caller.RequireAdminAsync(cancellationToken);
         var requeue = await googleSyncOutboxRepository.RequeueAsync(id, cancellationToken);
         if (requeue == OutboxRequeue.Requeued)
-            await AuditOutboxRequeueAsync(auditLogService, id, actorUserId);
+            await AuditOutboxRequeueAsync(auditLogService, id);
         return requeue;
     }
 
     public async Task<int> RequeueAllFailedOutboxEventsAsync(CancellationToken cancellationToken = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
+        await caller.RequireAdminAsync(cancellationToken);
         var count = await googleSyncOutboxRepository.RequeueAllFailedAsync(cancellationToken);
-        await AuditRequeueAllAsync(auditLogService, count, actorUserId);
+        await AuditRequeueAllAsync(auditLogService, count);
         return count;
     }
 
     public async Task<int> EnqueueUserSyncAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
+        await caller.RequireAdminAsync(cancellationToken);
         var count = await EnqueueUserSyncEventsAsync(userId, cancellationToken);
-        await AuditUserSyncRerunAsync(auditLogService, userId, count, actorUserId);
+        await AuditUserSyncRerunAsync(auditLogService, userId, count);
         return count;
     }
 
     // Admin retry audits, shared with StubGoogleSyncService so both modes leave the same trail.
-    private static Task AuditOutboxRequeueAsync(IAuditLogService auditLog, Guid id, Guid actorUserId) =>
+    private static Task AuditOutboxRequeueAsync(IAuditLogService auditLog, Guid id) =>
         auditLog.LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled,
             "GoogleSyncOutboxEvent",
             id,
-            $"Admin manually requeued Google sync outbox event {id}",
-            actorUserId);
+            $"Admin manually requeued Google sync outbox event {id}");
 
-    internal static Task AuditRequeueAllAsync(IAuditLogService auditLog, int count, Guid actorUserId) =>
+    internal static Task AuditRequeueAllAsync(IAuditLogService auditLog, int count) =>
         auditLog.LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled,
             "GoogleSyncOutbox",
             Guid.Empty,
-            $"Admin requeued all {count} permanently-failed Google sync outbox event(s)",
-            actorUserId);
+            $"Admin requeued all {count} permanently-failed Google sync outbox event(s)");
 
-    internal static Task AuditUserSyncRerunAsync(IAuditLogService auditLog, Guid userId, int count, Guid actorUserId) =>
+    internal static Task AuditUserSyncRerunAsync(IAuditLogService auditLog, Guid userId, int count) =>
         auditLog.LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled,
             AuditSubjectTypes.User,
             userId,
-            $"Admin enqueued Google sync re-run for user {userId} ({count} team event(s))",
-            actorUserId);
+            $"Admin enqueued Google sync re-run for user {userId} ({count} team event(s))");
 
     private async Task<int> EnqueueUserSyncEventsAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -846,7 +854,7 @@ internal sealed class GoogleWorkspaceSyncService(
         {
             if (existingGroup is not null)
             {
-                await resourceRepository.DeactivateAsync(existingGroup.Id, cancellationToken);
+                await resourceRepository.SetActiveAsync(existingGroup.Id, false, cancellationToken);
                 logger.LogInformation("Deactivated Group resource {ResourceId} for team {TeamId} (prefix cleared)",
                     existingGroup.Id, teamId);
 
@@ -930,9 +938,10 @@ internal sealed class GoogleWorkspaceSyncService(
             return GroupLinkResult.Ok();
         }
 
+        // Off before the sync: while it is active, the group sync takes it for the new address and answers with its id.
         if (existingGroup is not null)
         {
-            await resourceRepository.DeactivateAsync(existingGroup.Id, cancellationToken);
+            await resourceRepository.SetActiveAsync(existingGroup.Id, false, cancellationToken);
 
             await auditLogService.LogAsync(
                 GoogleAuditActions.GoogleResourceDeactivated, TeamGoogleResource.AuditSubjectType, existingGroup.Id,
@@ -941,20 +950,37 @@ internal sealed class GoogleWorkspaceSyncService(
                 targetId: teamId, targetType: "Team");
         }
 
+        var linked = false;
+        try
+        {
+            var result = await LinkNewGroupAsync(team, email, expectedUrl, now, cancellationToken);
+            linked = result.Success;
+            return result;
+        }
+        finally
+        {
+            if (!linked && existingGroup is not null)
+                await RestoreGroupLinkAsync(existingGroup.Id, teamId, email);
+        }
+    }
+
+    private async Task<GroupLinkResult> LinkNewGroupAsync(
+        TeamInfo team, string email, string expectedUrl, Instant now, CancellationToken cancellationToken)
+    {
         // ReconcileOneAsync auto-provisions a missing group and syncs membership; its diff carries the numeric id.
         var diff = await googleGroupSync.ReconcileOneAsync(email, SyncAction.Execute, cancellationToken, scheduleRetries: false, syncSource: GoogleSyncSource.ManualSync);
         if (string.IsNullOrEmpty(diff.GoogleId))
         {
             logger.LogWarning(
                 "Failed to ensure Google Group '{Email}' for team {TeamId} via recon: {Error}",
-                email, teamId, diff.ErrorMessage);
+                email, team.Id, diff.ErrorMessage);
             return GroupLinkResult.Error(diff.ErrorMessage ?? $"Failed to ensure Google Group {email}");
         }
 
         var resource = new TeamGoogleResource
         {
             Id = Guid.NewGuid(),
-            TeamId = teamId,
+            TeamId = team.Id,
             ResourceType = GoogleResourceType.Group,
             GoogleId = diff.GoogleId,
             Name = team.Name,
@@ -970,9 +996,21 @@ internal sealed class GoogleWorkspaceSyncService(
             GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditSubjectType, resource.Id,
             $"Linked Google Group '{team.Name}' ({email}) for team",
             nameof(GoogleWorkspaceSyncService),
-            targetId: teamId, targetType: "Team");
+            targetId: team.Id, targetType: "Team");
 
         return GroupLinkResult.Ok();
+    }
+
+    /// <summary>Not cancellable: a team never loses its group because the new one failed.</summary>
+    private async Task RestoreGroupLinkAsync(Guid resourceId, Guid teamId, string failedEmail)
+    {
+        await resourceRepository.SetActiveAsync(resourceId, true, CancellationToken.None);
+
+        await auditLogService.LogAsync(
+            GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditSubjectType, resourceId,
+            $"Restored Google Group resource (linking {failedEmail} failed)",
+            nameof(GoogleWorkspaceSyncService),
+            targetId: teamId, targetType: "Team");
     }
 
     /// <summary>Any team's, for the cross-team conflict check.</summary>

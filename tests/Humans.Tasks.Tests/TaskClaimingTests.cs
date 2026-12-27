@@ -33,11 +33,10 @@ public sealed class TaskClaimingTests
     private Task<TaskResult> ClaimAsync(Guid taskId, Guid? who = null) =>
         _kit.Service.ClaimAsync(taskId, who ?? _sam);
 
-    private Task AuditedAsync(AuditActionDefinition action, Guid taskId, Guid actor, Guid subject, string contains) =>
+    private Task AuditedAsync(AuditActionDefinition action, Guid taskId, Guid subject, string contains) =>
         _kit.Audit.Received(1).LogAsync(
             action, "TaskItem", taskId,
-            Arg.Is<string>(d => d.Contains(contains, StringComparison.Ordinal)),
-            actor, subject, AuditSubjectTypes.User);
+            Arg.Is<string>(d => d.Contains(contains, StringComparison.Ordinal)), subject, AuditSubjectTypes.User);
 
     [HumansFact]
     public async Task Claim_WithoutApproval_TakesSlotAtOnce()
@@ -49,7 +48,7 @@ public sealed class TaskClaimingTests
         var after = result.Task!;
         after.Assignments.Should().ContainSingle().Which.Should().Match<TaskAssignmentInfo>(a => a.UserId == _sam && a.IsConfirmed);
         after.OpenSlots.Should().Be(1);
-        await AuditedAsync(TasksAuditActions.TaskClaimed, task.Id, _sam, _sam, "Took a place on task 'Build the bar'");
+        await AuditedAsync(TasksAuditActions.TaskClaimed, task.Id, _sam, "Took a place on task 'Build the bar'");
         _kit.SentEmails.Should().BeEmpty("only an answer to a request sends email");
     }
 
@@ -63,7 +62,7 @@ public sealed class TaskClaimingTests
         after.Assignments.Should().ContainSingle().Which.Should().Match<TaskAssignmentInfo>(a => a.UserId == _sam && !a.IsConfirmed);
         after.OpenSlots.Should().Be(1);
         after.ConfirmedCount.Should().Be(0);
-        await AuditedAsync(TasksAuditActions.TaskRequested, task.Id, _sam, _sam, "Asked to join task 'Build the bar'");
+        await AuditedAsync(TasksAuditActions.TaskRequested, task.Id, _sam, "Asked to join task 'Build the bar'");
         _kit.SentEmails.Should().BeEmpty();
     }
 
@@ -182,7 +181,7 @@ public sealed class TaskClaimingTests
 
         result.Task!.Assignments.Should().BeEmpty();
         result.Task.OpenSlots.Should().Be(1);
-        await AuditedAsync(TasksAuditActions.TaskReleased, task.Id, _sam, _sam, "Gave back their place on task 'Build the bar'");
+        await AuditedAsync(TasksAuditActions.TaskReleased, task.Id, _sam, "Gave back their place on task 'Build the bar'");
         _kit.SentEmails.Should().BeEmpty();
     }
 
@@ -219,7 +218,7 @@ public sealed class TaskClaimingTests
         var result = await _kit.Service.WithdrawRequestAsync(task.Id, _sam);
 
         result.Task!.Assignments.Should().BeEmpty();
-        await AuditedAsync(TasksAuditActions.TaskRequestWithdrawn, task.Id, _sam, _sam, "Took back their request");
+        await AuditedAsync(TasksAuditActions.TaskRequestWithdrawn, task.Id, _sam, "Took back their request");
         _kit.SentEmails.Should().BeEmpty();
         (await ClaimAsync(task.Id)).Succeeded.Should().BeTrue("they may ask again");
     }
@@ -246,7 +245,7 @@ public sealed class TaskClaimingTests
 
         result.Task!.Assignments.Should().ContainSingle().Which.IsConfirmed.Should().BeTrue();
         result.Task.OpenSlots.Should().Be(1);
-        await AuditedAsync(TasksAuditActions.TaskRequestApproved, task.Id, _kit.Actor, _sam, "(1 of 2)");
+        await AuditedAsync(TasksAuditActions.TaskRequestApproved, task.Id, _sam, "(1 of 2)");
         var mail = _kit.SentEmails.Should().ContainSingle().Subject;
         mail.RecipientEmail.Should().Be("sam@example.com");
         mail.UserId.Should().Be(_sam);
@@ -308,7 +307,7 @@ public sealed class TaskClaimingTests
 
         result.Task!.Assignments.Should().BeEmpty();
         result.Task.ApprovalReason.Should().Be("first aid", "the decline reason is not stored on the task");
-        await AuditedAsync(TasksAuditActions.TaskRequestDeclined, task.Id, _kit.Actor, _sam, ": Needs a <b>first-aid</b> certificate");
+        await AuditedAsync(TasksAuditActions.TaskRequestDeclined, task.Id, _sam, ": Needs a <b>first-aid</b> certificate");
         var mail = _kit.SentEmails.Should().ContainSingle().Subject;
         mail.TemplateName.Should().Be("task_request_declined");
         mail.Category.Should().Be(MessageCategory.VolunteerUpdates);
@@ -328,8 +327,7 @@ public sealed class TaskClaimingTests
         _kit.SentEmails.Should().ContainSingle().Which.HtmlBody.Should().NotContain("Reason:");
         await _kit.Audit.Received(1).LogAsync(
             TasksAuditActions.TaskRequestDeclined, "TaskItem", task.Id,
-            Arg.Is<string>(d => d.EndsWith("on Production", StringComparison.Ordinal)),
-            _kit.Actor, _sam, AuditSubjectTypes.User);
+            Arg.Is<string>(d => d.EndsWith("on Production", StringComparison.Ordinal)), _sam, AuditSubjectTypes.User);
     }
 
     [HumansFact]

@@ -52,7 +52,7 @@ public sealed class BudgetServiceTests
         new(TestDbOptions.InMemory<BudgetDbContext>());
 
     private readonly BudgetRepository _repository;
-    private readonly RecordingAuditLogService _audit = new();
+    private readonly RecordingAuditLogService _audit;
     private readonly ITeamService _teamService;
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly ISystemRoleService _systemRoles = Substitute.For<ISystemRoleService>();
@@ -67,6 +67,7 @@ public sealed class BudgetServiceTests
     public BudgetServiceTests()
     {
         _repository = new BudgetRepository(_budgetDbFactory, NullLogger<BudgetRepository>.Instance);
+        _audit = new RecordingAuditLogService(Caller);
         _teamService = Substitute.For<ITeamService>();
         _systemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _settings.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((EventSettingsInfo?)null);
@@ -448,28 +449,24 @@ public sealed class BudgetServiceTests
         Guid EntityId, string Description, Guid? ActorUserId, Guid? BudgetYearId);
 
     /// <summary>Keeps every Budget audit call, so tests read what the service audited after each save.</summary>
-    private sealed class RecordingAuditLogService : IAuditLogService
+    private sealed class RecordingAuditLogService(ICurrentUserContext caller) : IAuditLogService
     {
         public List<LoggedBudgetChange> Entries { get; } = [];
 
         public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId, string description) =>
-            throw new NotSupportedException("Budget still passes its actor.");
+            LogAsync(action, entityType, entityId, description, relatedEntityId: null, relatedEntityType: null);
 
         public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId, string description,
-            Guid? relatedEntityId, string? relatedEntityType) =>
-            throw new NotSupportedException("Budget still passes its actor.");
+            Guid? relatedEntityId, string? relatedEntityType)
+        {
+            Entries.Add(new(entityId, description, caller.UserId, relatedEntityId));
+            return Task.CompletedTask;
+        }
 
         public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId,
             string description, string jobName, Guid? relatedEntityId = null, string? relatedEntityType = null)
         {
             Entries.Add(new(entityId, $"{jobName}: {description}", null, relatedEntityId));
-            return Task.CompletedTask;
-        }
-
-        public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId,
-            string description, Guid actorUserId, Guid? relatedEntityId = null, string? relatedEntityType = null)
-        {
-            Entries.Add(new(entityId, description, actorUserId, relatedEntityId));
             return Task.CompletedTask;
         }
     }

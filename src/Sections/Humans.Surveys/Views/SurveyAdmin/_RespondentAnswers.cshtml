@@ -5,7 +5,7 @@
     string Number(RespondentAnswer a) => Model.Questions.TryGetValue(a.QuestionId, out var q) ? $"Q{q.Number}" : "";
     string PromptOf(RespondentAnswer a) => string.IsNullOrWhiteSpace(a.Prompt) ? untitledQuestion : a.Prompt;
 
-    void RenderValue(RespondentAnswer answer)
+    async Task RenderValue(RespondentAnswer answer)
     {
         if (answer.GridSelections?.Count > 0)
         {
@@ -59,11 +59,11 @@
     {
         <dt class="col-sm-4"><span class="text-muted small me-2">@Number(answer)</span>@PromptOf(answer)</dt>
         <dd class="col-sm-8">
-            @{ RenderValue(answer); }
+            @{ await RenderValue(answer); }
             @foreach (var followUp in Model.Answers.Where(a => Model.NestedUnder(a) == answer.QuestionId))
             {
                 <div class="text-muted mt-1">
-                    <i class="fa-solid fa-turn-up fa-rotate-90 me-2" aria-hidden="true"></i><span class="small me-1">@Number(followUp)</span>@{ RenderValue(followUp); }
+                    <i class="fa-solid fa-turn-up fa-rotate-90 me-2" aria-hidden="true"></i><span class="small me-1">@Number(followUp)</span>@{ await RenderValue(followUp); }
                 </div>
             }
         </dd>

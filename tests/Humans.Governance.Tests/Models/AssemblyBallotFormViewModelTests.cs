@@ -47,7 +47,7 @@ public class AssemblyBallotFormViewModelTests
     }
 
     [HumansFact]
-    public void ChoiceToShow_PrefersTheRejectedSubmissionOverTheStoredBallot()
+    public void ChoiceToShow_RejectedSubmission_WinsOverStoredBallot()
     {
         var vm = new AssemblyVoteDetailViewModel
         {
@@ -61,7 +61,7 @@ public class AssemblyBallotFormViewModelTests
     }
 
     [HumansFact]
-    public void ChoiceToShow_OnAPlainPageLoad_IsTheStoredBallot()
+    public void ChoiceToShow_PlainPageLoad_IsTheStoredBallot()
     {
         var vm = new AssemblyVoteDetailViewModel { Vote = Detail(stored: AssemblyBallotChoice.Abstain) };
 
@@ -69,7 +69,7 @@ public class AssemblyBallotFormViewModelTests
     }
 
     [HumansFact]
-    public void HasDuplicateRanks_OnAnAbstentionCarryingTheSameRanks_IsFalse()
+    public void HasDuplicateRanks_Abstention_IsFalse()
     {
         Form(AssemblyBallotChoice.Abstain).HasDuplicateRanks().Should().BeFalse(
             "the ranks belong to a ranking the voter has just said they are not casting, and "

@@ -9,7 +9,7 @@ Project: `src/Sections/Humans.Search`. No owned DB tables.
 No repository. Pure read-aggregation over `IEnumerable<ISearchContributor>`:
 each section contributes its own category and calls its own read interface
 (Users `IUserService`, Teams `ITeamService`, Camps `ICampService`, Shifts
-`IShiftService`, Events `IEventService` behind `Features:Events`, Tasks `ITaskService`,
+`IShiftService`, Events `IEventService` while Events is open, Tasks `ITaskService`,
 Workgroups `IWorkgroupService`, Surveys `SurveySearch`, Rideshare `IRideshareService`). No DB access
 of its own, no cache. Humans, Teams, Camps, Events, Workgroups and Rideshare are
 served from their owners' cached projections; Shifts is answered by the Shifts repository

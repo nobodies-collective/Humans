@@ -110,8 +110,7 @@ internal sealed class GateService(
     {
         var scannedByUserId = await caller.RequireAdmitterAsync(ct);
         if (!FitsStorage(GateBarcode.Normalize(input.Barcode), GateScanEvent.BarcodeMaxLength)
-            || !FitsStorage(input.LaneId, GateScanEvent.LaneIdMaxLength)
-            || !FitsStorage(input.Note, GateScanEvent.NoteMaxLength))
+            || !FitsStorage(input.LaneId, GateScanEvent.LaneIdMaxLength))
         {
             logger.LogWarning("Rejected gate decision exceeding storage limits from scanner {ScannerId}", scannedByUserId);
             return new GateDecisionResult(GateVerdict.Unresolved, null, false, InputTooLong: true);
@@ -267,7 +266,7 @@ internal sealed class GateService(
             return new GateUndoResult(GateUndoOutcome.NotAdmitted);
 
         await auditLog.LogAsync(GateAuditActions.GateAdmitUndone, nameof(GateScanEvent), undone.Id,
-            $"Undid a gate admit ({undone.Verdict}, {undone.OccurredAt.ToIso8601()}): {reason}", actorUserId,
+            $"Undid a gate admit ({undone.Verdict}, {undone.OccurredAt.ToIso8601()}): {reason}",
             targetId: undone.GuestUserId, targetType: undone.GuestUserId is null ? null : AuditSubjectTypes.User);
 
         // The undo is committed: finish the rollback even if the kiosk disconnects, since a retry finds nothing to undo.
@@ -463,7 +462,6 @@ internal sealed class GateService(
             Verdict = verdict,
             LaneId = input.LaneId,
             ClientScanAt = input.ClientScanAt,
-            Note = input.Note,
             OverrideByUserId = admit && overrideAuthorized ? scannedByUserId : null,
             AdmitDedupeKey = admit ? eval.Barcode : null,
         };

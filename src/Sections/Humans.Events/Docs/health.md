@@ -69,7 +69,7 @@ Behavioural facts stated so a violation is recognisable, each with the line that
    `Controllers/EventsApiController.cs:166`; favourite writes also require the antiforgery token —
    `Controllers/EventsApiController.cs:240`.
 5. A new submission — individual, barrio, or bulk upload — is accepted only inside
-   `[SubmissionOpenAt, SubmissionCloseAt]` — `Controllers/EventsController.cs:145`,
+   the submission window — `Controllers/EventsController.cs:145`,
    `Controllers/EventsController.cs:546`, `Controllers/EventsController.cs:720`. Editing or
    withdrawing an existing submission is not window-gated, by design: late corrections still reach a
    moderator.
@@ -102,7 +102,7 @@ Behavioural facts stated so a violation is recognisable, each with the line that
 
 ## Load-bearing weirdness
 
-- **`SearchAsync` throws on the inner service.** Deliberate: search is cache-only, so reaching the
+- **`SearchAsync` throws on the inner service.** Deliberate: approved events are searched in the cache, so reaching the
   inner `EventService` proves a DI mistake. Mirrors Teams and Camps.
 - **`CachingEventService` is its own `IHostedService`.** Warm-up must run on the same Singleton
   that serves reads.

@@ -58,7 +58,7 @@ internal sealed class UserService(
 
     /// <summary>
     /// Verified addresses and the legacy <c>users.Email</c>, which provisioning still matches on. Unverified rows
-    /// stay out (anyone can type someone else's address), and so do fake accounts, whose demo addresses come back.
+    /// stay out (anyone can type someone else's address), and so do fake accounts, whose test addresses come back.
     /// </summary>
     private async Task<IReadOnlyCollection<byte[]>> ErasedFingerprintsAsync(User user, CancellationToken ct)
     {
@@ -102,10 +102,10 @@ internal sealed class UserService(
         }
     }
 
-    public async Task MarkFakeAsync(Guid userId, Guid actorUserId, string reason, CancellationToken ct = default)
+    public async Task MarkFakeAsync(Guid userId, string reason, CancellationToken ct = default)
     {
         if (await repo.SetMarkedFakeAsync(userId, clock.GetCurrentInstant(), ct))
-            await audit.LogAsync(UsersAuditActions.AccountMarkedFake, AuditSubjectTypes.User, userId, reason, actorUserId);
+            await audit.LogAsync(UsersAuditActions.AccountMarkedFake, AuditSubjectTypes.User, userId, reason);
     }
 
     public Task<bool> SetDeletionPendingAsync(
@@ -178,7 +178,8 @@ internal sealed class UserService(
         {
             [Account] =
                 "Partially retained: the User row survives as a tombstone (its id, the display " +
-                "name \"Deleted User\" and a deleted-<id>@deleted.local address) so every other " +
+                "name \"Deleted User\", a deleted-<id>@deleted.local address, the day it was created and any " +
+                "merge it was part of) so every other " +
                 "section's user-id reference stays resolvable and the erasure itself remains " +
                 "provable — GDPR Art. 5(2) accountability. Every identity field on it is " +
                 "overwritten and the account is locked out permanently.",
@@ -191,6 +192,7 @@ internal sealed class UserService(
                 "(legitimate interest, Art. 6(1)(f)). An Admin removes one on request.",
             [VolunteerHistory] = null,
             [Languages] = null,
+            [LegalNameRequests] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -261,7 +263,6 @@ internal sealed class UserService(
         kept.ContributionInterests = Blank(kept.ContributionInterests) ? archived.ContributionInterests : kept.ContributionInterests;
         kept.MedicalConditions = Blank(kept.MedicalConditions) ? archived.MedicalConditions : kept.MedicalConditions;
         kept.DateOfBirth ??= archived.DateOfBirth;
-        kept.AdminNotes = BothNotes(kept.AdminNotes, archived.AdminNotes);
         kept.BoardNotes = BothNotes(kept.BoardNotes, archived.BoardNotes);
 
         // A place is one unit: never a city from one account on the other's coordinates.
@@ -329,6 +330,7 @@ internal sealed class UserService(
     internal const string UserEmails = "UserEmails";
     internal const string VolunteerHistory = "VolunteerHistory";
     internal const string Languages = "Languages";
+    internal const string LegalNameRequests = "LegalNameRequests";
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
@@ -363,6 +365,7 @@ internal sealed class UserService(
             user.PreferredLanguage,
             user.HighContrast,
             ContactSource = user.ContactSource?.ToString(),
+            user.ExternalSourceId,
             State = user.State.ToString(),
             DeletionRequestedAt = user.DeletionRequestedAt.ToIso8601(),
             DeletionScheduledFor = user.DeletionScheduledFor.ToIso8601(),
@@ -381,6 +384,7 @@ internal sealed class UserService(
             .ToList() ?? (IReadOnlyList<VolunteerHistoryEntry>)[];
 
         var profileLanguages = await repo.GetLanguagesAsync(userId, ct);
+        var nameRequest = await repo.GetLegalNameRequestAsync(userId, ct);
 
         var profileSlice = profile is null
             ? new UserDataSlice(Profile, null)
@@ -455,6 +459,12 @@ internal sealed class UserService(
             userEmailsSlice,
             volunteerHistorySlice,
             languagesSlice,
+            new UserDataSlice(LegalNameRequests, nameRequest is null ? null : new
+            {
+                nameRequest.FirstName,
+                nameRequest.LastName,
+                CreatedAt = nameRequest.CreatedAt.ToIso8601(),
+            }),
         ];
     }
 
@@ -535,7 +545,6 @@ internal sealed class UserService(
         var now = clock.GetCurrentInstant();
         var row = new UserEmail
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             Email = email,
             IsVerified = command.IsVerified,
@@ -744,8 +753,7 @@ internal sealed class UserService(
         string? burnerName = null,
         string? firstName = null,
         string? lastName = null,
-        CancellationToken ct = default,
-        Guid? actorUserId = null)
+        CancellationToken ct = default)
     {
         using var _ = await ProfileStubLockFor(userId).AcquireAsync(logger, ct);
 
@@ -772,7 +780,6 @@ internal sealed class UserService(
         var now = clock.GetCurrentInstant();
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = now,
             UpdatedAt = now,
@@ -785,9 +792,6 @@ internal sealed class UserService(
         // Seeded names (magic-link signup) promote straight to Active; import/OAuth stubs carry no
         // legal names and stay Bare. The repository derives User.State.
         await repo.AddAsync(profile, ct, names);
-        if (actorUserId.HasValue)
-            await audit.LogAsync(UsersAuditActions.StubProfileBackfilled, AuditSubjectTypes.User, userId,
-                "Created missing profile.", actorUserId.Value);
         return true;
     }
 
@@ -801,19 +805,7 @@ internal sealed class UserService(
         using var _ = await ProfileStubLockFor(userId).AcquireAsync(logger, ct);
 
         var now = clock.GetCurrentInstant();
-        var profile = await repo.GetByUserIdAsync(userId, ct);
-
-        if (profile is null)
-        {
-            profile = new Profile
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                CreatedAt = now,
-                UpdatedAt = now,
-            };
-            await repo.AddAsync(profile, ct);
-        }
+        var profile = await LoadOrCreateProfileAsync(userId, now, ct);
 
         var previousPictureKey = ProfilePictureKeys.Resolve(
             profile.ProfilePictureContentType, profile.ProfilePictureStorageKey);
@@ -934,23 +926,27 @@ internal sealed class UserService(
         using var _ = await ProfileStubLockFor(userId).AcquireAsync(logger, ct);
 
         var now = clock.GetCurrentInstant();
-        var profile = await repo.GetByUserIdAsync(userId, ct);
-        if (profile is null)
-        {
-            profile = new Profile
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                CreatedAt = now,
-                UpdatedAt = now,
-            };
-            await repo.AddAsync(profile, ct);
-        }
+        var profile = await LoadOrCreateProfileAsync(userId, now, ct);
 
         profile.MedicalConditions = medicalConditions;
         profile.UpdatedAt = now;
 
         await repo.UpdateAsync(profile, ct);
+    }
+
+    private async Task<Profile> LoadOrCreateProfileAsync(Guid userId, Instant now, CancellationToken ct)
+    {
+        if (await repo.GetByUserIdAsync(userId, ct) is { } profile)
+            return profile;
+
+        var stub = new Profile
+        {
+            UserId = userId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        await repo.AddAsync(stub, ct);
+        return stub;
     }
 
     public async Task<UserProfileLanguagesSaveResult> SaveProfileLanguagesAsync(

@@ -178,9 +178,10 @@ These come straight from this repo's own rules
   migrations end up interleaved with what's already on `main` mid-chain, stop
   — `memory/architecture/no-hand-edited-migrations.md` — do not attempt
   surgery.
-- **Update `Docs/<Section>.md`** for any section whose behavior you changed,
-  in the same commit — a behavior change without an invariant-doc update is
-  documentation drift.
+- **Edit `Docs/<Section>.md`** only when your change made a statement in it false,
+  or added a rule a member would notice; then in the same commit. Correct the
+  statement, never append to it: no helpers, error messages or "remains unchanged"
+  ([the bar](../../docs/sections/SECTION-TEMPLATE.md#the-invariant-bar)).
 - **No data backfills, no manual DB writes** — bulk data fixes belong behind
   an admin review/confirm UX, not a migration or a script.
 - **New public surface needs a reason you can defend**, not just an "in case

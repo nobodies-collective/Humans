@@ -15,6 +15,7 @@ class Element {
         this.className = '';
     }
     addEventListener(event, handler) { this.handlers[event] = handler; }
+    click() { this.handlers.click(); }
     appendChild(child) { this.children.push(child); child.parentNode = this; }
     remove() { this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1); }
     closest(selector) {
@@ -57,6 +58,11 @@ function page([section, view, addId, listId, key, fieldName, controls], { readOn
             elements[addId].handlers.click();
         },
         remove(item) { list.handlers.click({ target: item.children.at(-1) }); },
+        enter(event = {}) {
+            const pressed = { key: 'Enter', preventDefault() { this.defaultPrevented = true; }, ...event };
+            elements[`human-search-${key}`].handlers.keydown(pressed);
+            return pressed.defaultPrevented === true;
+        },
         fieldName,
     };
 }
@@ -94,6 +100,19 @@ for (const scenario of cases) {
             assert.equal(p.elements[`${p.controls}-submit`].disabled, true);
         }
         p.add('person-1', 'Can be selected again');
+        assert.equal(p.list.children.length, 1);
+    });
+
+    test(`${section} ${view}: Enter adds the picked person instead of submitting the form`, () => {
+        const p = page(scenario);
+        p.run();
+        assert.equal(p.enter(), true);
+        assert.equal(p.list.children.length, 0);
+        p.elements[`human-search-hidden-${scenario[4]}`].value = 'person-1';
+        assert.equal(p.enter({ defaultPrevented: true }), true);
+        assert.equal(p.enter({ isComposing: true }), false);
+        assert.equal(p.list.children.length, 0);
+        p.enter();
         assert.equal(p.list.children.length, 1);
     });
 

@@ -37,9 +37,9 @@
   <data name="Cantina_Dietary_DietaryPreference_Vegan" xml:space="preserve"><value>Végan·e</value></data>
   <data name="Cantina_Dietary_DietaryPreference_Pescatarian" xml:space="preserve"><value>Pescétarien·ne</value></data>
   <data name="Cantina_Dietary_Allergies_Label" xml:space="preserve"><value>Allergies</value></data>
-  <data name="Cantina_Dietary_AllergyOther_Label" xml:space="preserve"><value>Autre allergie — précisez laquelle</value></data>
+  <data name="Cantina_Dietary_AllergyOther_Label" xml:space="preserve"><value>Autre allergie — précise laquelle</value></data>
   <data name="Cantina_Dietary_Intolerances_Label" xml:space="preserve"><value>Intolerances</value></data>
-  <data name="Cantina_Dietary_IntoleranceOther_Label" xml:space="preserve"><value>Autre intolérance — précisez laquelle</value></data>
+  <data name="Cantina_Dietary_IntoleranceOther_Label" xml:space="preserve"><value>Autre intolérance — précise laquelle</value></data>
   <data name="Cantina_Dietary_Allergy_Dairy" xml:space="preserve"><value>Produits laitiers</value></data>
   <data name="Cantina_Dietary_Allergy_Egg" xml:space="preserve"><value>Œuf</value></data>
   <data name="Cantina_Dietary_Allergy_Peanut" xml:space="preserve"><value>Arachide</value></data>
@@ -51,18 +51,19 @@
   <data name="Cantina_Dietary_Intolerance_Gluten" xml:space="preserve"><value>Gluten</value></data>
   <data name="Cantina_Dietary_Intolerance_Histamine" xml:space="preserve"><value>Histamine</value></data>
   <data name="Cantina_Dietary_Intolerance_Lactose" xml:space="preserve"><value>Lactose</value></data>
-  <data name="Cantina_Dietary_AllergyOther_Required" xml:space="preserve"><value>Décrivez votre autre allergie.</value></data>
-  <data name="Cantina_Dietary_IntoleranceOther_Required" xml:space="preserve"><value>Décrivez votre autre intolérance.</value></data>
+  <data name="Cantina_Dietary_AllergyOther_Required" xml:space="preserve"><value>Décris ton autre allergie.</value></data>
+  <data name="Cantina_Dietary_IntoleranceOther_Required" xml:space="preserve"><value>Décris ton autre intolérance.</value></data>
   <data name="Cantina_Dietary_PageTitle" xml:space="preserve"><value>Informations alimentaires</value></data>
-  <data name="Cantina_Dietary_Saved" xml:space="preserve"><value>Vos informations alimentaires ont été enregistrées.</value></data>
+  <data name="Cantina_Dietary_Saved" xml:space="preserve"><value>Tes informations alimentaires ont été enregistrées.</value></data>
   <data name="Cantina_Dietary_SaveFailed" xml:space="preserve"><value>Impossible d’enregistrer les informations alimentaires.</value></data>
-  <data name="Cantina_Dietary_PreferenceTooLong" xml:space="preserve"><value>La préférence alimentaire doit comporter au maximum 200 caractères.</value></data>
+  <data name="Cantina_Dietary_PreferenceOther_Label" xml:space="preserve"><value>Autre régime — précise lequel</value></data>
+  <data name="Cantina_Dietary_PreferenceOther_Required" xml:space="preserve"><value>Décris ton autre régime.</value></data>
   <data name="Cantina_Dietary_OtherTextTooLong" xml:space="preserve"><value>Les précisions sur les autres allergies ou intolérances doivent comporter au maximum 500 caractères.</value></data>
   <data name="Cantina_Dietary_LoadFailed" xml:space="preserve"><value>Impossible de charger les informations alimentaires.</value></data>
-  <data name="Cantina_Dietary_OptionalHint" xml:space="preserve"><value>Facultatif. Cela aide la cantine à prévoir les repas des longs créneaux et n'a jamais d'effet sur vos inscriptions aux créneaux.</value></data>
+  <data name="Cantina_Dietary_OptionalHint" xml:space="preserve"><value>Facultatif. Cela aide la cantine à prévoir les repas des longs créneaux et n'a jamais d'effet sur tes inscriptions aux créneaux.</value></data>
   <data name="Cantina_Dietary_DeclineButton" xml:space="preserve"><value>Je préfère ne pas répondre</value></data>
-  <data name="Cantina_Dietary_Declined" xml:space="preserve"><value>C'est noté : nous ne vous redemanderons plus vos informations alimentaires. Vous pouvez les ajouter ici à tout moment.</value></data>
-  <data name="Cantina_Dietary_DeclinedNotice" xml:space="preserve"><value>Vous avez choisi de ne pas partager vos informations alimentaires, nous ne vous les demanderons donc pas. Vous pouvez toujours les remplir à tout moment.</value></data>
+  <data name="Cantina_Dietary_Declined" xml:space="preserve"><value>C'est noté : nous ne te redemanderons plus tes informations alimentaires. Tu peux les ajouter ici à tout moment.</value></data>
+  <data name="Cantina_Dietary_DeclinedNotice" xml:space="preserve"><value>Tu as choisi de ne pas partager tes informations alimentaires, nous ne te les demanderons donc pas. Tu peux toujours les remplir à tout moment.</value></data>
   <data name="Cantina_DietaryMissingBanner_Title" xml:space="preserve"><value>Tu nous indiques tes préférences alimentaires ?</value></data>
   <data name="Cantina_DietaryMissingBanner_Body" xml:space="preserve"><value>Tu es inscrit·e à un long créneau. Si tu nous indiques tes préférences alimentaires, la cantine peut prévoir tes repas. C'est facultatif.</value></data>
   <data name="Cantina_DietaryMissingBanner_Cta" xml:space="preserve"><value>Dis-le-nous maintenant</value></data>

@@ -19,9 +19,9 @@ A year holds groups, a group holds categories, a category holds lines. Deleting 
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| EventSettingsId | Guid? | The Settings event the year is for: the year shows the event's name and year, and its ticket orders count. Required when saving a year; null only on a year made before the link existed |
-| Year, Name | string(50)?, string(256)? | Never written; set only on a year made before the link existed, and shown until it is linked |
-| PlatformEventId | string(256)? | Replaced by EventSettingsId; read only by the `budget.year-event` handover |
+| EventSettingsId | Guid? | The Settings event the year is for, which gives it its name and year. Null only on old rows |
+| Year, Name | string(50)?, string(256)? | Old rows only; shown until the year is linked to an event |
+| PlatformEventId | string(256)? | Old rows only; read by the `budget.year-event` handover |
 | Status | BudgetYearStatus (string) | |
 | IsArchived | bool | |
 | ArchivedAt | Instant? | |

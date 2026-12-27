@@ -46,6 +46,8 @@
             manualForm: document.getElementById('scanner-manual'),
             manualInput: document.getElementById('scanner-manual-input'),
             cardUrl: '@Url.Action("Card", "Scanner")',
+            // Not left to the import map: iOS Safari before 16.4 has none, and it needs this fallback.
+            zxingUrl: '@Url.Content(FrontEndLibraries.Url("~/lib/zxing-browser/zxing-browser.js"))',
             labels: {
                 starting: "Starting camera…",
                 running: "Scanning",

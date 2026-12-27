@@ -247,6 +247,8 @@
   <data name="Enum_AuditAction_IssueCreated" xml:space="preserve"><value>Melding aangemaakt</value></data>
   <data name="Enum_AuditAction_SepaPayoutTransfer" xml:space="preserve"><value>SEPA-uitbetalingsoverboeking</value></data>
   <data name="Enum_AuditAction_SepaPayoutTransferBooked" xml:space="preserve"><value>SEPA-uitbetalingsoverboeking geboekt</value></data>
+  <data name="Enum_AuditAction_SepaBookingStarted" xml:space="preserve"><value>SEPA-boeking gestart</value></data>
+  <data name="Enum_AuditAction_PleoRunStarted" xml:space="preserve"><value>Pleo-verwerking gestart</value></data>
   <data name="Enum_AuditAction_SepaBankLineSkipped" xml:space="preserve"><value>SEPA-bankregel overgeslagen</value></data>
   <data name="Enum_AuditAction_CityPlanningPlacementOpened" xml:space="preserve"><value>Plaatsingsperiode voor stadsplanning geopend</value></data>
   <data name="Enum_AuditAction_CityPlanningPlacementClosed" xml:space="preserve"><value>Plaatsingsperiode voor stadsplanning gesloten</value></data>

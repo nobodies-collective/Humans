@@ -1,6 +1,4 @@
 using Humans.Events.Domain;
-using Humans.Base.Demo;
-using Humans.Events.Services.Demo;
 using Humans.Base.Models.Tables;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
@@ -93,8 +91,9 @@ public sealed class Section :
         services.AddScoped<ICalendarFeedContributor>(sp => sp.GetRequiredService<EventService>());
 
         services.AddSingleton<CachingEventService>();
-        services.AddDemoStory<EventsDemoStory>(configuration);
         services.AddSingleton<IEventManagement>(sp => sp.GetRequiredService<CachingEventService>());
+
+        services.AddSingleton<IEventsSwitch>(sp => sp.GetRequiredService<CachingEventService>());
 
         services.AddSingleton<IEventService>(sp => sp.GetRequiredService<CachingEventService>());
 
@@ -117,7 +116,7 @@ public sealed class Section :
     }
 
     private static bool GuideEnabled(IServiceProvider services) =>
-        services.GetRequiredService<IConfiguration>().GetValue<bool>("Features:Events");
+        services.GetRequiredService<IEventsSwitch>().IsOpen();
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
