@@ -1131,3 +1131,12 @@ src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventD
 # Approval: Peter, 2026-12-25, T3 thread, asked "May I drop the BallotDisclosure column once #1586 is
 # merged?": "Yeah, there shouldn't be anything disclosing ballots that can go."
 src/Sections/Humans.Governance/Data/Migrations/20261225165436_DropAssemblyVoteBallotDisclosure.cs:DropColumn(name=BallotDisclosure,table=governance_assembly_votes)#1
+
+# Development: the table demo_ledger.
+# What the removed in-app demo wrote down about each row it made: the row's id, a key from the story, a state.
+# Evidence: pickaxe over full history (git log -G 'DemoLedger|demo_ledger'): the demo runner was its only
+# reader and writer, from 2cd209b1d (2026-11-21) until nobodies-collective/Humans#1642 (fed064143, 2026-12-27).
+# Its ids are of invented people. Production never had it: the context is only registered outside Production.
+# Approval: Peter, 2026-12-27, T3 thread, asked "Old demo's leftover database table (demo_ledger): may I delete
+# it in its own PR? Nothing uses it any more.": "yes fix those two as well".
+src/Sections/Humans.Development/Data/Migrations/20261227120526_DropDemoLedger.cs:DropTable(name=demo_ledger)#1
