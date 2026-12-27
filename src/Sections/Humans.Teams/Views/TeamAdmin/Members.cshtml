@@ -117,26 +117,25 @@
             }
         </text>;
         Func<TeamJoinRequestSnapshot, IHtmlContent> pendingActionsCell = @<text>
-            @if (Model.CanManage)
-            {
-                <div class="d-flex gap-1">
-                    <form asp-action="ApproveRequest" asp-route-slug="@Model.TeamSlug" asp-route-requestId="@item.Id" method="post">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm btn-success" data-confirm="@Localizer["Teams_TeamAdmin_ApproveConfirm"].Value">@Localizer["Teams_TeamAdmin_Approve"]</button>
-                    </form>
-                    <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal-@item.Id">
-                        @Localizer["Teams_TeamAdmin_Reject"]
-                    </button>
-                </div>
-            }
+            <div class="d-flex gap-1">
+                <form asp-action="ApproveRequest" asp-route-slug="@Model.TeamSlug" asp-route-requestId="@item.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-success" data-confirm="@Localizer["Teams_TeamAdmin_ApproveConfirm"].Value">@Localizer["Teams_TeamAdmin_Approve"]</button>
+                </form>
+                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal-@item.Id">
+                    @Localizer["Teams_TeamAdmin_Reject"]
+                </button>
+            </div>
         </text>;
-            var pendingTable = TableModel.For(Model.PendingRequests)
+            var pendingBuilder = TableModel.For(Model.PendingRequests)
                 .Template(SharedLocalizer["AdminApp_Applicant"].Value, pendingApplicantCell, c => c.Phone(PhonePriority.Primary))
                 .Template(Localizer["Teams_TeamAdmin_Message"].Value, pendingMessageCell, c => c.NoSort().Phone(PhonePriority.Key))
-                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTime(), c => c.Phone(PhonePriority.Key))
-                .Template(Localizer["Teams_MyTeams_Actions"].Value, pendingActionsCell, c => c.NoSort().Phone(PhonePriority.Detail))
-                .Css("table-cards-compact")
-                .Build();
+                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTime(), c => c.Phone(PhonePriority.Key));
+            if (Model.CanManage)
+            {
+                pendingBuilder.Template(Localizer["Teams_MyTeams_Actions"].Value, pendingActionsCell, c => c.NoSort().Phone(PhonePriority.Detail));
+            }
+            var pendingTable = pendingBuilder.Css("table-cards-compact").Build();
         }
         <partial name="_Table" model="pendingTable" />
     </div>
