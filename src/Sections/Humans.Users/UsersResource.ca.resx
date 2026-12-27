@@ -902,11 +902,10 @@
     <value>Equip d’exemple</value>
   </data>
   <data name="Users_LegalName_Title" xml:space="preserve"><value>Canvia el nom</value></data>
-  <data name="Users_LegalName_Current" xml:space="preserve"><value>El teu nom legal és</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>Actualment tenim el teu nom legal com a</value></data>
   <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Els canvis necessiten aprovació.</value></data>
   <data name="Users_LegalName_Pending" xml:space="preserve"><value>Pendent d'aprovació: {0}</value></data>
   <data name="Users_LegalName_Send" xml:space="preserve"><value>Envia la sol·licitud</value></data>
-  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Canvia'l a:</value></data>
   <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Canviar el teu nom legal necessita aprovació.</value></data>
   <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>El teu nom legal ha canviat</value></data>
   <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Hem aprovat el canvi que vas demanar.</value></data>

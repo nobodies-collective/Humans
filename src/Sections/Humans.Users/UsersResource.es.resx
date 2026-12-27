@@ -902,11 +902,10 @@
     <value>Equipo de ejemplo</value>
   </data>
   <data name="Users_LegalName_Title" xml:space="preserve"><value>Cambiar nombre</value></data>
-  <data name="Users_LegalName_Current" xml:space="preserve"><value>Tu nombre legal es</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>Actualmente tenemos tu nombre legal como</value></data>
   <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Los cambios necesitan aprobación.</value></data>
   <data name="Users_LegalName_Pending" xml:space="preserve"><value>Pendiente de aprobación: {0}</value></data>
   <data name="Users_LegalName_Send" xml:space="preserve"><value>Enviar solicitud</value></data>
-  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Cambiarlo a:</value></data>
   <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Cambiar tu nombre legal necesita aprobación.</value></data>
   <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Tu nombre legal ha cambiado</value></data>
   <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Hemos aprobado el cambio que pediste.</value></data>

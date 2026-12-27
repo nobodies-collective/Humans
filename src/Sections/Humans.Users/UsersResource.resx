@@ -528,11 +528,10 @@
     <value>Sample team</value>
   </data>
   <data name="Users_LegalName_Title" xml:space="preserve"><value>Change name</value></data>
-  <data name="Users_LegalName_Current" xml:space="preserve"><value>Your legal name is</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>We currently have your legal name as</value></data>
   <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Changes need approval.</value></data>
   <data name="Users_LegalName_Pending" xml:space="preserve"><value>Waiting for approval: {0}</value></data>
   <data name="Users_LegalName_Send" xml:space="preserve"><value>Send request</value></data>
-  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Change it to:</value></data>
   <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Changing your legal name needs approval.</value></data>
   <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Your legal name was changed</value></data>
   <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>We approved the change you asked for.</value></data>

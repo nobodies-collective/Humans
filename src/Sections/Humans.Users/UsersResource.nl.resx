@@ -902,11 +902,10 @@
     <value>Voorbeeldteam</value>
   </data>
   <data name="Users_LegalName_Title" xml:space="preserve"><value>Naam wijzigen</value></data>
-  <data name="Users_LegalName_Current" xml:space="preserve"><value>Je officiële naam is</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>Je officiële naam staat nu bij ons als</value></data>
   <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Wijzigingen moeten worden goedgekeurd.</value></data>
   <data name="Users_LegalName_Pending" xml:space="preserve"><value>Wacht op goedkeuring: {0}</value></data>
   <data name="Users_LegalName_Send" xml:space="preserve"><value>Verzoek versturen</value></data>
-  <data name="Users_LegalName_ChangeTo" xml:space="preserve"><value>Wijzigen in:</value></data>
   <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Een wijziging van je officiële naam moet worden goedgekeurd.</value></data>
   <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Je officiële naam is gewijzigd</value></data>
   <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>We hebben de gevraagde wijziging goedgekeurd.</value></data>
