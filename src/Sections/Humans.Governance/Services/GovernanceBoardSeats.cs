@@ -36,7 +36,7 @@ internal sealed class GovernanceBoardSeats(
         if (await users.GetUserInfoAsync(userId, ct) is not { IsActive: true } member)
             return new SystemRoleResult(false, InactiveAccount);
 
-        var result = await roleWrite.AssignRoleAsync(member.Id, RoleNames.Board, actorUserId, notes: null, ct);
+        var result = await roleWrite.AssignRoleAsync(member.Id, RoleNames.Board, actorUserId, ct);
         if (string.Equals(result.ErrorKey, "UserUnavailable", StringComparison.Ordinal))
             return new SystemRoleResult(false, InactiveAccount);
         if (result.Success)
@@ -54,7 +54,7 @@ internal sealed class GovernanceBoardSeats(
         if (seat is null)
             return new SystemRoleResult(false, "RoleNotActive");
 
-        var result = await roleWrite.RevokeRoleAsync(seat.Id, actorUserId, notes: null, ct);
+        var result = await roleWrite.RevokeRoleAsync(seat.Id, actorUserId, ct);
         if (result.Success
             && (await repository.GetBoardPositionsAsync(ct)).FirstOrDefault(p => p.UserId == userId) is { } held)
         {

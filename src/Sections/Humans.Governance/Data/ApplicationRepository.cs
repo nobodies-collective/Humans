@@ -118,7 +118,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         Guid applicationId,
         Guid boardMemberUserId,
         VoteChoice vote,
-        string? note,
         Instant now,
         CancellationToken ct = default)
     {
@@ -131,7 +130,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         if (existing is not null)
         {
             existing.Vote = vote;
-            existing.Note = note;
             existing.UpdatedAt = now;
         }
         else
@@ -142,7 +140,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
                 ApplicationId = applicationId,
                 BoardMemberUserId = boardMemberUserId,
                 Vote = vote,
-                Note = note,
                 VotedAt = now,
             });
         }

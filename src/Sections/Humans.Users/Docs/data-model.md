@@ -44,8 +44,6 @@ One account. Extends ASP.NET's `IdentityUser<Guid>`.
 | State | UserState | Stored as string (50), default `Bare` |
 | MarkedFakeAt | Instant? | Set when the account is not a real person |
 
-`GoogleEmail` is mapped as a shadow property that nothing uses, so EF keeps its column.
-
 **Indexes:** `Email`; `(ContactSource, ExternalSourceId)` where the id is set; `MergedToUserId` where set.
 
 ## Identity tables
@@ -97,7 +95,7 @@ What a human tells us about themselves. The names are on `User`.
 | ProfilePictureStorageKey | string? (300) | The file under `uploads/profile-pictures/` |
 | ContributionInterests | string? | Shown on the profile |
 | BoardNotes | string? | Written by the member for the Board |
-| AdminNotes | string? (4000) | Never shown to the member on their profile |
+| AdminNotes | string? (4000) | Not used |
 | NoPriorBurnExperience | bool | Makes an empty volunteer history acceptable |
 | CreatedAt, UpdatedAt | Instant | |
 
@@ -183,7 +181,7 @@ Old rows only; nothing creates new ones.
 | Status | AccountMergeRequestStatus | Stored as string (50): `Pending`, `Accepted`, `Rejected` |
 | CreatedAt, ResolvedAt | Instant, Instant? | |
 | ResolvedByUserId | Guid? | FK → User (SetNull) |
-| AdminNotes | string? (4000) | |
+| AdminNotes | string? (4000) | Not used |
 
 **Indexes:** `Status`, `TargetUserId`, `SourceUserId`.
 

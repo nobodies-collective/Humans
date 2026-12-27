@@ -35,7 +35,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 - **Users-16.** After a merge the surviving account has everything that matters, and changing the old one is an error.
 - **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose.
 - **Users-22.** Active members can see each other's burner name, photo, city and teams.
-- **Users-37.** Only admin roles see admin notes, suspension reasons and consent status.
+- **Users-37.** Only admin roles see suspension reasons and consent status.
 - **Users-23.** Only the member, the Board and Admins can read a member's medical conditions, and the member sees who did.
 - **Users-24.** Pictures of people are served by Humans itself, never loaded from another company.
 - **Users-25.** Location and camera details are removed from every profile picture on upload.

@@ -63,5 +63,5 @@ The account row stays, empty and locked, under the name "Deleted User". The pers
 - Every section moves its own rows to the survivor.
 - What the kept profile already has wins. It takes over what it has blank: bio, pronouns, interests, medical conditions, birthday, place, emergency contact and picture.
 - Place and emergency contact each move as a whole, never half.
-- Notes to the Board and admin notes of both accounts are kept.
+- Notes to the Board of both accounts are kept.
 - An account without a legal name takes all names from the other one.

@@ -76,11 +76,6 @@ namespace Humans.Users.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
-                    b.Property<string>("GoogleEmail")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
-                        .HasColumnName("GoogleEmail");
-
                     b.Property<bool?>("HighContrast")
                         .HasColumnType("boolean");
 

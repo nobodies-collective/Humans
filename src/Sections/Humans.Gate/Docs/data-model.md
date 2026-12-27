@@ -28,7 +28,7 @@ Ids of members and tickets are scalar: neither table has a navigation property.
 | Verdict | GateVerdict | string(40) |
 | LaneId | string? | Max 64 |
 | ClientScanAt | Instant? | Tablet's clock, for information only |
-| Note | string? | Max 1000 |
+| Note | string? | Max 1000; not used |
 | OverrideByUserId | Guid? | Account the PIN was entered on; cleared on erasure |
 | AdmitDedupeKey | string? | Max 128; the barcode on a standing admit, null otherwise; unique |
 | UndoneAt | Instant? | |

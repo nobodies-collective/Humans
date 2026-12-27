@@ -103,12 +103,6 @@
   <data name="Auth_AddRole_SelectRole" xml:space="preserve">
     <value>Seleziona un ruolo...</value>
   </data>
-  <data name="Auth_AddRole_NotesLabel" xml:space="preserve">
-    <value>Note (facoltative)</value>
-  </data>
-  <data name="Auth_AddRole_NotesPlaceholder" xml:space="preserve">
-    <value>Motivo dell'assegnazione</value>
-  </data>
   <data name="Auth_Notification_RoleAssigned" xml:space="preserve"><value>Ti è stato assegnato il ruolo di sistema {0}</value><comment>{0}=role name</comment></data>
   <data name="Auth_Notification_RoleRevoked" xml:space="preserve"><value>Ti è stato revocato il ruolo di sistema {0}</value><comment>{0}=role name</comment></data>
 </root>
