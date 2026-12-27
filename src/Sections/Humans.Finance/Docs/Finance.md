@@ -30,7 +30,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 ## Invariants
 
 - **Finance-2.** An IBAN is masked except where a payment needs it, and every reveal is audited.
-- **Finance-4.** A purchase counts in full toward one budget category, chosen by its Holded account or else its tags.
+- **Finance-4.** A purchase counts in full toward at most one budget category, chosen by its Holded account or else its tags.
 - **Finance-70.** An amount with a fraction of a cent is refused, never rounded.
 - **Finance-11.** A creditor account belongs to at most one member.
 - **Finance-17.** A payout never pays a member more than the association owes them.
