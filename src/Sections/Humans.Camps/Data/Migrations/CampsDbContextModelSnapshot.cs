@@ -171,35 +171,6 @@ namespace Humans.Camps.Data.Migrations
                     b.ToTable("camp_images", (string)null);
                 });
 
-            modelBuilder.Entity("Humans.Camps.Domain.CampLead", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Instant>("AssignedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("AssignedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("CampId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("CampId", "UserId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_camp_leads_unique");
-
-                    b.ToTable("camp_leads", (string)null);
-                });
-
             modelBuilder.Entity("Humans.Camps.Domain.CampMember", b =>
                 {
                     b.Property<Guid>("Id")
@@ -528,17 +499,6 @@ namespace Humans.Camps.Data.Migrations
                 {
                     b.HasOne("Humans.Camps.Domain.Camp", "Camp")
                         .WithMany("Images")
-                        .HasForeignKey("CampId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Camp");
-                });
-
-            modelBuilder.Entity("Humans.Camps.Domain.CampLead", b =>
-                {
-                    b.HasOne("Humans.Camps.Domain.Camp", "Camp")
-                        .WithMany()
                         .HasForeignKey("CampId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

@@ -264,14 +264,30 @@ internal sealed class RoleService(
         if (!await CanTouchAsync(owner, role.IsCoordinator, actorUserId, ct))
             return Refuse(localizer["Roles_Refusal_NotAllowed"]);
 
-        if (!await repository.DeleteAsync(roleId, ct))
-            return Refuse(localizer["Roles_Refusal_NoRole"]);
+        return await DeleteAsync(role, await OwnerNameAsync(owner, ct), actorUserId, ct)
+            ? new(ToInfo(role))
+            : Refuse(localizer["Roles_Refusal_NoRole"]);
+    }
+
+    private async Task<bool> DeleteAsync(Role role, string ownerName, Guid actorUserId, CancellationToken ct)
+    {
+        if (!await repository.DeleteAsync(role.Id, ct))
+            return false;
 
         await audit.LogAsync(RolesAuditActions.RoleDeleted, AuditSubjectType, role.Id,
-            $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} deleted with {role.Assignments.Count} holder(s)",
-            actorUserId, targetId: owner.Id, targetType: owner.Kind);
+            $"Role '{role.Name}' on {ownerName} deleted with {role.Assignments.Count} holder(s)",
+            actorUserId, targetId: role.OwnerId, targetType: role.OwnerKind);
+        return true;
+    }
 
-        return new(ToInfo(role));
+    public async Task DeleteAllAsync(Owner owner, Guid actorUserId, CancellationToken ct = default)
+    {
+        var roles = (await repository.GetAllAsync(ct)).Where(r => OwnedBy(r, owner)).ToList();
+        if (roles.Count == 0)
+            return;
+        var ownerName = await OwnerNameAsync(owner, ct);
+        foreach (var role in roles)
+            await DeleteAsync(role, ownerName, actorUserId, ct);
     }
 
     public async Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default)
@@ -358,13 +374,40 @@ internal sealed class RoleService(
         foreach (var roleId in removed)
         {
             await audit.LogAsync(RolesAuditActions.HolderRemoved, AuditSubjectType, roleId,
-                $"Unassigned from role '{roles[roleId].Name}' on {ownerName} on leaving",
+                $"Unassigned from role '{roles[roleId].Name}' on {ownerName}",
                 actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
             await RequestGroupSyncAsync(roles[roleId]);
         }
     }
 
-    public async Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default)
+    public async Task<bool> AddCoordinatorAsync(
+        Owner owner, string roleName, Guid userId, Guid actorUserId, CancellationToken ct = default)
+    {
+        var (role, isNew, seated) = await SeatCoordinatorsAsync(owner, roleName, isPublic: false, [userId], ct);
+        if (!seated)
+            return false;
+        ct = CancellationToken.None; // stored: its audit and sync request must follow
+
+        var ownerName = await OwnerNameAsync(owner, ct);
+        if (isNew)
+        {
+            await audit.LogAsync(RolesAuditActions.RoleCreated, AuditSubjectType, role.Id,
+                $"Role '{role.Name}' created on {ownerName}", actorUserId, targetId: owner.Id, targetType: owner.Kind);
+        }
+
+        await audit.LogAsync(RolesAuditActions.HolderAdded, AuditSubjectType, role.Id,
+            $"Assigned to role '{role.Name}' on {ownerName}",
+            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+        await RequestGroupSyncAsync(role);
+        return true;
+    }
+
+    public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) =>
+        SeatCoordinatorsAsync(owner, "Coordinator", isPublic: true, userIds, ct);
+
+    /// <summary>Seats those not already in the owner's coordinator role, making it and adding places as needed.</summary>
+    private async Task<(Role Role, bool IsNew, bool Seated)> SeatCoordinatorsAsync(
+        Owner owner, string roleName, bool isPublic, IReadOnlyList<Guid> userIds, CancellationToken ct)
     {
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.IsCoordinator && OwnedBy(r, owner));
         var isNew = role is null;
@@ -374,16 +417,17 @@ internal sealed class RoleService(
             Id = Guid.NewGuid(),
             OwnerKind = owner.Kind,
             OwnerId = owner.Id,
-            Name = "Coordinator",
-            Slug = SlugHelper.GenerateSlug("Coordinator"),
+            Name = roleName,
+            Slug = SlugHelper.GenerateSlug(roleName),
             SlotCount = 0,
+            IsPublic = isPublic,
             IsCoordinator = true,
             CreatedAt = now,
         };
 
         var missing = userIds.Distinct().Where(id => role.Assignments.All(a => a.UserId != id)).ToList();
         if (!isNew && missing.Count == 0)
-            return;
+            return (role, IsNew: false, Seated: false);
 
         var taken = role.Assignments.Select(a => a.Slot).ToHashSet();
         var free = Enumerable.Range(0, role.SlotCount + missing.Count).Where(slot => !taken.Contains(slot)).Take(missing.Count).ToList();
@@ -392,8 +436,9 @@ internal sealed class RoleService(
             .Select(i => i < role.Priorities.Count ? role.Priorities[i] : SlotPriority.None)];
         role.UpdatedAt = now;
 
-        await repository.SaveWithAssignmentsAsync(role, isNew,
+        var saved = await repository.SaveWithAssignmentsAsync(role, isNew,
             [.. missing.Select((id, i) => NewAssignment(role.Id, id, free[i], now))], ct);
+        return (role, isNew, saved);
     }
 
     private static RoleAssignment NewAssignment(Guid roleId, Guid userId, int slot, Instant assignedAt) => new()
@@ -638,6 +683,10 @@ internal sealed class RoleService(
         role.IsPublic,
         role.IsCoordinator,
         [.. role.PermissionKeys],
-        [.. role.Assignments.OrderBy(a => a.Slot).Select(a => new RoleHolder(a.UserId, a.Slot))],
+        [.. role.Assignments.OrderBy(a => a.Slot).Select(a => new RoleHolder(a.UserId, a.Slot)
+        {
+            AssignmentId = a.Id,
+            AssignedAt = a.AssignedAt,
+        })],
         role.GoogleGroupEmail);
 }

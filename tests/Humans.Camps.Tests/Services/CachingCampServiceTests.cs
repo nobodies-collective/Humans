@@ -53,7 +53,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         var inner = new CampService(
             repo, AuditLog, Substitute.For<Humans.Teams.Contracts.ISystemTeamSync>(),
             new InMemoryFileStorage(), Notifier,
-            new Lazy<ICampRoleAssignment>(() => Substitute.For<ICampRoleAssignment>()),
+            new Lazy<ICampRoleAssignment>(() => Substitute.For<ICampRoleAssignment>()), LeadsOver(repo),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => []),
             Substitute.For<IUserService>(),
             Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService,

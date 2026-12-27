@@ -40,7 +40,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
             Substitute.For<ISystemTeamSync>(),
             fileStorage,
             Notifier,
-            new Lazy<ICampRoleAssignment>(() => campRoleService),
+            new Lazy<ICampRoleAssignment>(() => campRoleService), LeadsOver(repo),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => []),
             userService,
             _tickets,

@@ -510,6 +510,38 @@ public sealed class RoleServiceTests
     }
 
     [HumansFact]
+    public async Task AddCoordinatorAsync_NoOpenPlace_AddsOne()
+    {
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+
+        (await _service.AddCoordinatorAsync(Owner(Cantina), "Camp Lead", first, _actor)).Should().BeTrue();
+        (await _service.AddCoordinatorAsync(Owner(Cantina), "Camp Lead", second, _actor)).Should().BeTrue();
+        (await _service.AddCoordinatorAsync(Owner(Cantina), "Camp Lead", first, _actor)).Should().BeFalse();
+
+        var role = _repository.Roles.Single();
+        (role.Name, role.IsCoordinator, role.IsPublic, role.SlotCount).Should().Be(("Camp Lead", true, false, 2));
+        role.Assignments.Select(a => a.UserId).Should().BeEquivalentTo([first, second]);
+        foreach (var person in new[] { first, second })
+        {
+            await _audit.Received(1).LogAsync(RolesAuditActions.HolderAdded, Arg.Any<string>(), role.Id,
+                Arg.Any<string>(), _actor, person, AuditSubjectTypes.User);
+        }
+    }
+
+    [HumansFact]
+    public async Task DeleteAllAsync_OtherOwners_KeepTheirRoles()
+    {
+        _repository.Seed(Role(Cantina, "Shift planner"));
+        _repository.Seed(Role(Cantina, "Coordinator", coordinator: true));
+        var art = Role(Art, "Painter");
+        _repository.Seed(art);
+
+        await _service.DeleteAllAsync(Owner(Cantina), _actor);
+
+        _repository.Roles.Should().Equal(art);
+    }
+
+    [HumansFact]
     public async Task UpdateAsync_GroupAddress_StoresLocalPart()
     {
         Arrange("system:RolesAdmin");

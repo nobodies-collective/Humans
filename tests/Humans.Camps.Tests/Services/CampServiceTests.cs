@@ -47,7 +47,7 @@ public sealed class CampServiceTests : CampsTestHarness
             _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(
                 UserInfo.Create(new User { Id = id == source ? live : id, PreferredLanguage = "es" }, [], [], null));
         var notices = new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
-            new Lazy<ICampRoleAssignment>(() => _campRoleService), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
+            new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repo), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
 
@@ -99,7 +99,7 @@ public sealed class CampServiceTests : CampsTestHarness
             _systemTeamSync,
             _fileStorage,
             Notifier,
-            new Lazy<ICampRoleAssignment>(() => _campRoleService),
+            new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repo),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService,
             _tickets,
@@ -355,7 +355,7 @@ public sealed class CampServiceTests : CampsTestHarness
         member.Should().NotBeNull();
         member.Status.Should().Be(CampMemberStatus.Active);
 
-        (await CampsDb.CampLeads.AsNoTracking().SingleAsync(l => l.CampId == camp.Id)).UserId.Should().Be(userId);
+        (await LeadIdsAsync(camp.Id)).Should().Equal(userId);
     }
 
     [HumansTheory]
@@ -2073,10 +2073,10 @@ public sealed class CampServiceTests : CampsTestHarness
             var lookup = await repo.GetMemberLookupAsync(call.Arg<Guid>(), call.Arg<CancellationToken>());
             return lookup is { } row ? new CampMemberLookup(row.CampSeasonId, row.UserId, row.Status) : null;
         });
-        var roles = new CampRoleService(repo, access, CampCaller, _userService,
+        var roles = new CampRoleService(repo, LeadsOver(repo), access, CampCaller, _userService,
             AuditLog, Notifier, Options.Create(new GoogleWorkspaceOptions()), Clock, NullLogger<CampRoleService>.Instance);
         return new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
-            new Lazy<ICampRoleAssignment>(() => roles), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
+            new Lazy<ICampRoleAssignment>(() => roles), LeadsOver(repo), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
     }
@@ -2235,7 +2235,7 @@ public sealed class CampServiceTests : CampsTestHarness
         }
         var repo = new CampRepository(factory);
         var service = new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
-            new Lazy<ICampRoleAssignment>(() => _campRoleService), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
+            new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repo), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
 
@@ -2687,7 +2687,7 @@ public sealed class CampServiceTests : CampsTestHarness
         repo.ReorderImagesAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("Save failed")));
         var gallery = new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
-            new Lazy<ICampRoleAssignment>(() => _campRoleService), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
+            new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repo), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
 
@@ -2752,7 +2752,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
         interceptor.Armed = failureStage is "before" or "after" or "verification";
         var service = new CampService(repository, AuditLog, Substitute.For<ISystemTeamSync>(), storage, Notifier,
-            new Lazy<ICampRoleAssignment>(() => _campRoleService), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
+            new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repository), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService,
             CampCaller, Clock, NullLogger<CampService>.Instance);
 
@@ -2823,7 +2823,7 @@ public sealed class CampServiceTests : CampsTestHarness
         });
         var service = new CampService(
             new CampRepository(CampsDbFactory), AuditLog, Substitute.For<ISystemTeamSync>(), storage, Notifier,
-            new Lazy<ICampRoleAssignment>(() => _campRoleService),
+            new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(new CampRepository(CampsDbFactory)),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService,
             CampCaller, Clock, NullLogger<CampService>.Instance);
@@ -2894,7 +2894,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 : Task.FromResult(committed));
         var service = new CampService(
             repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
-            new Lazy<ICampRoleAssignment>(() => _campRoleService),
+            new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repo),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService,
             CampCaller, Clock, NullLogger<CampService>.Instance);
@@ -3245,7 +3245,6 @@ public sealed class CampServiceTests : CampsTestHarness
             RequestedAt = now,
         };
         CampsDb.CampMembers.Add(otherMember);
-        CampsDb.CampLeads.Add(new CampLead { Id = Guid.NewGuid(), CampId = camp.Id, UserId = userId });
         await SaveAllAsync();
 
         var slices = await _service.ContributeForUserAsync(requestedId, CancellationToken.None);
@@ -3268,8 +3267,6 @@ public sealed class CampServiceTests : CampsTestHarness
         removed.GetProperty("ConfirmedAt").GetString().Should().Be("2026-03-13T12:00:00Z");
         removed.GetProperty("RemovedAt").GetString().Should().Be("2026-03-13T12:00:00Z");
         CampService.Erasure.Should().ContainKey(CampService.CampMemberships).WhoseValue.Should().BeNull();
-        JsonSerializer.SerializeToElement(slices.Single(x => string.Equals(x.SectionName, CampService.CampLeads, StringComparison.Ordinal)).Data)
-            .EnumerateArray().Single().GetProperty("CampSlug").GetString().Should().Be(camp.Slug);
 
         await _service.EraseForUserAsync(userId, CancellationToken.None);
 

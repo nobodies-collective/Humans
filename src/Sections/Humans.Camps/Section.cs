@@ -13,6 +13,7 @@ using Humans.Gdpr.Contracts;
 using Humans.Google.Contracts;
 using Humans.Issues.Contracts;
 using Humans.Permissions.Contracts;
+using Humans.Roles.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -115,6 +116,7 @@ public sealed class Section :
         services.AddSingleton<ICampSeeding>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddSingleton<ICampRoleCampAccess>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddSingleton<IEarlyEntryProvider>(sp => sp.GetRequiredService<CachingCampService>());
+        services.AddSingleton<IRoleChangeListener>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddSingleton<IEventSettingsChangeListener>(sp => sp.GetRequiredService<CachingCampService>());
 
         // Merge, GDPR erasure and role writes change rows the projection serves, so the
@@ -142,6 +144,7 @@ public sealed class Section :
         // Lazy resolves a circular dep: CampService -> CampRoleService -> ICampRoleCampAccess.
         services.AddTransient(sp => new Lazy<ICampRoleAssignment>(sp.GetRequiredService<ICampRoleAssignment>));
         services.AddScoped<CampCaller>();
+        services.AddScoped<CampLeads>();
         // Lazy: a deletion listener (City Planning) injects ICampService, so resolving them eagerly would be circular.
         services.AddTransient(sp => new Lazy<IEnumerable<ICampDeletionListener>>(sp.GetServices<ICampDeletionListener>));
 
@@ -200,7 +203,7 @@ public sealed class Section :
     ];
 
     IEnumerable<Handover> ISectionHandovers.Handovers() =>
-        [RegistrationInfoHandover.Handover, EventIdsHandover.Handover, CampLeadsHandover.Handover];
+        [RegistrationInfoHandover.Handover, EventIdsHandover.Handover];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 

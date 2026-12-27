@@ -62,7 +62,6 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         Camp camp,
         CampSeason initialSeason,
         CampMember creatorMember,
-        CampLead creatorLead,
         IReadOnlyList<CampHistoricalName>? historicalNames,
         CancellationToken ct = default)
     {
@@ -70,7 +69,6 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         ctx.Camps.Add(camp);
         ctx.CampSeasons.Add(initialSeason);
         ctx.CampMembers.Add(creatorMember);
-        ctx.CampLeads.Add(creatorLead);
         if (historicalNames is { Count: > 0 })
         {
             foreach (var name in historicalNames)
@@ -240,74 +238,24 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Include(s => s.Camp)
             .FirstOrDefaultAsync(s => s.Id == campSeasonId, ct), ct);
 
-    public Task<IReadOnlyList<CampLead>> GetLeadsAsync(CancellationToken ct = default) =>
-        RunAsync(ctx => ReadLeadsAsync(ctx, ct), ct);
-
-    // Leads the camps.leads handover has not moved yet still sit on a season. Its retirement PR deletes this half.
-    // Read the season rows first, here and before any delete: a handover landing in between then shows a lead twice,
-    // never not at all.
-    private static async Task<IReadOnlyList<CampLead>> ReadLeadsAsync(CampsDbContext ctx, CancellationToken ct)
-    {
-        var unmoved = await SeasonLeads(ctx).AsNoTracking()
+    public Task<IReadOnlyList<CampLead>> GetSeasonLeadsAsync(CancellationToken ct = default) =>
+        RunAsync<IReadOnlyList<CampLead>>(async ctx => await SeasonLeads(ctx).AsNoTracking()
             .Where(a => a.CampMember.Status == CampMemberStatus.Active)
-            .Include(a => a.CampMember)
-            .Include(a => a.CampSeason).ThenInclude(s => s.Camp)
-            .ToListAsync(ct);
-        var leads = await ctx.CampLeads.AsNoTracking().Include(l => l.Camp).ToListAsync(ct);
-        return
-        [
-            .. leads.Concat(unmoved.Select(a => new CampLead
-            {
-                Id = a.Id,
-                CampId = a.CampSeason.CampId,
-                Camp = a.CampSeason.Camp,
-                UserId = a.CampMember.UserId,
-                AssignedAt = a.AssignedAt,
-                AssignedByUserId = a.AssignedByUserId,
-            })).GroupBy(l => (l.CampId, l.UserId)).Select(held => held.MinBy(l => l.AssignedAt)!),
-        ];
-    }
+            .Select(a => new CampLead(a.Id, a.CampSeason.CampId, a.CampMember.UserId, a.AssignedAt))
+            .ToListAsync(ct), ct);
 
     private static IQueryable<CampRoleAssignment> SeasonLeads(CampsDbContext ctx) =>
         ctx.CampRoleAssignments.Where(a => a.Definition.SpecialRole == CampSpecialRole.Lead);
 
-    /// <summary>Marks the lead for deletion, with any season assignment it has not been moved from.</summary>
-    private static async Task<bool> RemoveLeadAsync(CampsDbContext ctx, Guid campId, Guid userId, CancellationToken ct)
-    {
-        var unmoved = await SeasonLeads(ctx)
-            .Where(a => a.CampSeason.CampId == campId && a.CampMember.UserId == userId).ToListAsync(ct);
-        var leads = await ctx.CampLeads.Where(l => l.CampId == campId && l.UserId == userId).ToListAsync(ct);
-        ctx.CampLeads.RemoveRange(leads);
-        ctx.CampRoleAssignments.RemoveRange(unmoved);
-        return leads.Count + unmoved.Count > 0;
-    }
-
-    public async Task<bool> DeleteLeadAsync(Guid campId, Guid userId, CancellationToken ct = default)
+    public async Task<bool> DeleteSeasonLeadAsync(Guid campId, Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        if (!await RemoveLeadAsync(ctx, campId, userId, ct)) return false;
+        var held = await SeasonLeads(ctx)
+            .Where(a => a.CampSeason.CampId == campId && a.CampMember.UserId == userId).ToListAsync(ct);
+        if (held.Count == 0) return false;
+        ctx.CampRoleAssignments.RemoveRange(held);
         await ctx.SaveChangesAsync(ct);
         return true;
-    }
-
-    public async Task<(bool Assigned, CampMemberInsertResult? Membership)> AddLeadAsync(
-        CampLead lead, Guid? joinCampSeasonId, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var membership = joinCampSeasonId is { } seasonId
-            ? await PrepareActiveMembershipAsync(ctx, seasonId, lead.UserId, lead.AssignedAt, lead.AssignedByUserId, ct)
-            : null;
-        ctx.CampLeads.Add(lead);
-        try
-        {
-            await ctx.SaveChangesAsync(ct);
-            return (true, membership);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_camp_leads_unique", })
-        {
-            return (false, null);
-        }
     }
 
     public async Task<IReadOnlyList<Camp>> GetAllAsync(CancellationToken ct = default)
@@ -646,7 +594,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Where(m => m.UserId == userId)
             .ToListAsync(ct), ct);
 
-    public async Task<int> SaveMemberAsync(CampMember member, CancellationToken ct = default, bool endLead = false)
+    public async Task<int> SaveMemberAsync(CampMember member, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         ctx.CampMembers.Attach(member);
@@ -665,11 +613,6 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             removed = assignments.Count;
             var plans = await ctx.CampingPlans.Where(p => p.CampMemberId == member.Id).ToListAsync(ct);
             ctx.CampingPlans.RemoveRange(plans);
-        }
-        if (endLead)
-        {
-            var campId = await ctx.CampSeasons.Where(s => s.Id == member.CampSeasonId).Select(s => s.CampId).SingleAsync(ct);
-            if (await RemoveLeadAsync(ctx, campId, member.UserId, ct)) removed++;
         }
 
         await ctx.SaveChangesAsync(ct);
@@ -868,23 +811,22 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Where(m => m.UserId == userId)
             .ToListAsync(ct);
         var plans = await ctx.CampingPlans.Where(p => p.UserId == userId).ToListAsync(ct);
+        if (members.Count == 0 && plans.Count == 0) return 0;
+
         var memberIds = members.Select(m => m.Id).ToList();
         var assignments = await ctx.CampRoleAssignments
             .Where(a => memberIds.Contains(a.CampMemberId))
             .ToListAsync(ct);
-        var leads = await ctx.CampLeads.Where(l => l.UserId == userId).ToListAsync(ct);
-        if (members.Count == 0 && plans.Count == 0 && leads.Count == 0) return 0;
 
         ctx.CampRoleAssignments.RemoveRange(assignments);
-        ctx.CampLeads.RemoveRange(leads);
         ctx.CampingPlans.RemoveRange(plans);
         ctx.CampMembers.RemoveRange(members);
         await ctx.SaveChangesAsync(ct);
-        return assignments.Count + members.Count + plans.Count + leads.Count;
+        return assignments.Count + members.Count + plans.Count;
     }
 
     public async Task<IReadOnlyList<CampRoleHolder>> GetRoleHoldersAsync(
-        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default)
+        IReadOnlyCollection<Guid> eventSettingsIds, IReadOnlyList<CampLead> leads, CancellationToken ct = default)
     {
         if (eventSettingsIds.Count == 0) return [];
         await using var ctx = await CreateDbContextAsync(ct);
@@ -904,11 +846,11 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Where(s => eventSettingsIds.Contains(s.EventSettingsId))
             .Select(s => new { s.Id, s.CampId, s.EventSettingsId })
             .ToListAsync(ct);
-        var leads = (await ReadLeadsAsync(ctx, ct)).ToLookup(l => l.CampId);
+        var byCamp = leads.ToLookup(l => l.CampId);
         return
         [
             .. holders,
-            .. seasons.SelectMany(s => leads[s.CampId].Select(l =>
+            .. seasons.SelectMany(s => byCamp[s.CampId].Select(l =>
                 new CampRoleHolder(l.Id, leadRole, s.Id, s.EventSettingsId, l.UserId, l.AssignedAt))),
         ];
     }
@@ -969,17 +911,6 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
                 // unchanged CampMemberId. UserId is init-only -> mutate via change-tracker.
                 ctx.Entry(sm).Property(nameof(CampMember.UserId)).CurrentValue = targetUserId;
             }
-        }
-
-        var leads = await ctx.CampLeads
-            .Where(l => l.UserId == sourceUserId || l.UserId == targetUserId).ToListAsync(ct);
-        var ledByTarget = leads.Where(l => l.UserId == targetUserId).Select(l => l.CampId).ToHashSet();
-        foreach (var lead in leads.Where(l => l.UserId == sourceUserId))
-        {
-            if (ledByTarget.Contains(lead.CampId))
-                ctx.CampLeads.Remove(lead);
-            else
-                ctx.Entry(lead).Property(l => l.UserId).CurrentValue = targetUserId;
         }
 
         // Never replace a survivor's answer or publish a choice under a new identity.

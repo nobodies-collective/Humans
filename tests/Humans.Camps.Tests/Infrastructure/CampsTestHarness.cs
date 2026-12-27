@@ -36,6 +36,7 @@ public abstract class CampsTestHarness : IDisposable
 
     private protected IAuditLogService AuditLog { get; } = Substitute.For<IAuditLogService>();
     private protected INotificationEmitter Notifier { get; } = Substitute.For<INotificationEmitter>();
+    private protected FakeRoles Roles => field ??= new(Clock);
     private protected FakeCurrentUserContext Caller { get; } = new();
     private protected ISystemRoleService SystemRoles { get; } = Substitute.For<ISystemRoleService>();
     private protected ICampService CampReads { get; } = Substitute.For<ICampService>();
@@ -44,6 +45,14 @@ public abstract class CampsTestHarness : IDisposable
         Substitute.For<Humans.Permissions.Contracts.IPermissionService>();
     /// <summary>Callers are Camps admins unless a test says otherwise. Free Camping is separately granted.</summary>
     private protected CampCaller CampCaller => new(Caller, SystemRoles, CampReads, Permissions);
+
+    private protected CampLeads LeadsOver(ICampRepository repo) => new(repo, Roles, Roles, AuditLog);
+
+    private protected Task LeadAsync(Guid campId, Guid userId) =>
+        Roles.AddCoordinatorAsync(CampOwner.Of(campId), CampSystemRoles.CampLeadName, userId, userId);
+
+    private protected async Task<IReadOnlyList<Guid>> LeadIdsAsync(Guid campId) =>
+        [.. (await LeadsOver(new CampRepository(CampsDbFactory)).ListAsync()).Where(l => l.CampId == campId).Select(l => l.UserId)];
 
     protected CampsTestHarness(Instant? now = null)
     {

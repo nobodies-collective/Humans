@@ -1,5 +1,6 @@
 using Humans.Camps.Authorization;
 using Humans.Permissions.Contracts;
+using Humans.Roles.Contracts;
 using Humans.Settings.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -17,7 +18,7 @@ internal sealed class CachingCampService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingCampService> logger) : TrackedCache<Guid, CampInfo>("Camp.CampInfo", warmOnStartup: true, logger),
     ICampManagement, ICampLeadDirectory, ICampSeeding, ICampRoleCampAccess, IUserMerge, ICampRoleService, IUserDataContributor,
-    IEventSettingsChangeListener, IOwnerKind, IPermissionSource, IEntityNameContributor
+    IEventSettingsChangeListener, IRoleChangeListener, IOwnerKind, IPermissionSource, IEntityNameContributor
 {
     /// <summary>DI key for the undecorated inner <see cref="ICampManagement"/>.</summary>
     public const string InnerServiceKey = "camp-inner";
@@ -32,7 +33,10 @@ internal sealed class CachingCampService(
     public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
         [.. (await GetAllCampsAsync(ct)).Select(camp => new OwnerNode(camp.Id, ParentId: null, IsActive: true, IsSystem: false))];
 
-    /// <summary>A camp's leads manage it. Camps Admin and Admin hold it on every camp through the permission's admin roles.</summary>
+    /// <summary>
+    /// Camp leads hold <c>Camp.Manage</c> through the camp's role in Roles. This covers those still held on a season, and
+    /// goes when the <c>camps.move-leads</c> handover is retired.
+    /// </summary>
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
         [.. (await GetAllCampsAsync(ct)).SelectMany(camp => camp.LeadUserIds
             .Select(userId => new Holding(userId, CampOwner.Of(camp.Id), IsCoordinator: false, [CampsPermissions.Manage], "Camp lead")))];
@@ -389,6 +393,9 @@ internal sealed class CachingCampService(
         _settings = null;
         RefreshAll();
     }
+
+    /// <summary>A camp's leads are a role in Roles, which account merges and erasure also change.</summary>
+    public void RolesChanged() => RefreshAll();
 
     public Task SetNameLockDateAsync(
         Guid eventSettingsId, LocalDate lockDate, CancellationToken cancellationToken = default) =>

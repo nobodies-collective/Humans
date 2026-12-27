@@ -15,6 +15,7 @@ namespace Humans.Roles.Services;
 /// </summary>
 internal sealed class CachingRoleService(
     IServiceScopeFactory scopeFactory,
+    IEnumerable<IRoleChangeListener> listeners,
     ILogger<CachingRoleService> logger)
     : TrackedCache<Guid, RoleInfo>("Roles.Role", warmOnStartup: true, logger),
       IRoleManagementService, IPermissionSource, IUserDataContributor, IUserMerge
@@ -73,6 +74,13 @@ internal sealed class CachingRoleService(
     public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.RemoveAsync(owner, userId, actorUserId, ct));
 
+    public Task<bool> AddCoordinatorAsync(
+        Owner owner, string roleName, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.AddCoordinatorAsync(owner, roleName, userId, actorUserId, ct));
+
+    public Task DeleteAllAsync(Owner owner, Guid actorUserId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.DeleteAllAsync(owner, actorUserId, ct));
+
     public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) =>
         MutateAsync(inner => inner.SeedCoordinatorsAsync(owner, userIds, ct));
 
@@ -113,8 +121,16 @@ internal sealed class CachingRoleService(
         }
         finally
         {
-            Clear();
+            Flush();
         }
+    }
+
+    /// <summary>Drops every role here and whatever other sections cache off them.</summary>
+    internal void Flush()
+    {
+        Clear();
+        foreach (var listener in listeners)
+            listener.RolesChanged();
     }
 
     private async Task<T> WithInnerAsync<T>(Func<IRoleManagementService, Task<T>> work)
