@@ -102,7 +102,7 @@ Behavioural facts stated so a violation is recognisable, each with the line that
 
 ## Load-bearing weirdness
 
-- **`SearchAsync` throws on the inner service.** Deliberate: search is cache-only, so reaching the
+- **`SearchAsync` throws on the inner service.** Deliberate: approved events are searched in the cache, so reaching the
   inner `EventService` proves a DI mistake. Mirrors Teams and Camps.
 - **`CachingEventService` is its own `IHostedService`.** Warm-up must run on the same Singleton
   that serves reads.
