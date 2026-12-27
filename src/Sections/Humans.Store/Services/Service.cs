@@ -1180,20 +1180,13 @@ internal sealed class Service(
             .GroupBy(p => p.ExternalRef!, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
-        // Entered by hand under another reference, a refund can't be told from a new one: booking it would count it twice.
         var listedIds = refunds.Select(r => r.RefundId).ToHashSet(StringComparer.Ordinal);
         var unknown = order.Payments
             .Where(p => p.MethodName == PaymentMethod.Refund && p.Status != PaymentStatus.Failed
                 && (p.ExternalRef is null || !listedIds.Contains(p.ExternalRef)))
             .ToList();
-        var twin = refunds
-            .Where(r => !booked.ContainsKey(r.RefundId) && RefundStatusOf(r.Status) != PaymentStatus.Failed)
-            .Select(r => (Refund: r, Payment: unknown.FirstOrDefault(p => p.CitesStripe || p.AmountEur == -r.AmountEur)))
-            .FirstOrDefault(t => t.Payment is not null);
-        if (twin.Payment is not null)
-            return RefuseRefundCheck(orderId, string.Create(CultureInfo.InvariantCulture,
-                $"Stripe refund {twin.Refund.RefundId} of EUR {twin.Refund.AmountEur:0.00} may already be on the order as the refund with reference {twin.Payment.ExternalRef ?? "(none)"}. ")
-                + "If it is, have an Admin delete that entry and check again; if not, record Stripe's by hand under its id. Nothing was changed.");
+        var onOtherOrders = (await repo.GetRecordedStripeRefundsAsync(ct))
+            .Where(r => r.OrderId != orderId).Select(r => r.Reference).ToHashSet(StringComparer.Ordinal);
 
         var recorded = 0;
         var total = 0m;
@@ -1201,6 +1194,7 @@ internal sealed class Service(
         var settled = 0;
         var failed = 0;
         var canceled = 0;
+        var doubts = new List<string>();
         foreach (var refund in refunds.OrderBy(r => r.CreatedAt))
         {
             var status = RefundStatusOf(refund.Status);
@@ -1225,6 +1219,20 @@ internal sealed class Service(
             // A refund that never went through moves no money; nothing to book.
             if (status == PaymentStatus.Failed) continue;
 
+            // Entered by hand on the wrong order or under another reference: booking it here would count it twice.
+            if (onOtherOrders.Contains(refund.RefundId))
+            {
+                doubts.Add($"Stripe refund {refund.RefundId} is already recorded on another order, so it was not recorded here.");
+                continue;
+            }
+            if (unknown.Find(p => p.CitesStripe || p.AmountEur == -refund.AmountEur) is { } twin)
+            {
+                doubts.Add(string.Create(CultureInfo.InvariantCulture,
+                    $"Stripe refund {refund.RefundId} of EUR {refund.AmountEur:0.00} was not recorded: it may already be on the order as the refund with reference {twin.ExternalRef ?? "(none)"}. ")
+                    + "If it is, have an Admin delete that entry and check again; if not, record Stripe's by hand under its id.");
+                continue;
+            }
+
             var payment = new Payment
             {
                 Id = Guid.NewGuid(),
@@ -1246,7 +1254,10 @@ internal sealed class Service(
             if (status == PaymentStatus.Pending) pending++;
         }
 
-        return new StripeRefundCheckResult(recorded, total, pending, settled, failed, canceled);
+        if (doubts.Count > 0)
+            logger.LogWarning("Stripe refund check left refunds of order {OrderId} unrecorded: {Doubts}", orderId, doubts);
+        return new StripeRefundCheckResult(recorded, total, pending, settled, failed, canceled,
+            doubts.Count == 0 ? null : string.Join(' ', doubts));
     }
 
     private const string RefundsUnreadable =

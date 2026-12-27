@@ -92,7 +92,7 @@ internal sealed record StripeReconciliationReport(
 internal sealed record StripeReconciliationResult(int RecordedCount, decimal TotalEur);
 
 /// <summary>
-/// <paramref name="Refusal"/> is set when an order could not be checked. <paramref name="PendingCount"/> is how many of the
+/// <paramref name="Refusal"/> is set when an order could not be checked, or a refund was left for a person to sort out. <paramref name="PendingCount"/> is how many of the
 /// newly recorded refunds Stripe is still sending; <paramref name="SettledCount"/>, <paramref name="FailedCount"/> and
 /// <paramref name="CanceledCount"/> count earlier-booked refunds that Stripe has since completed, failed or canceled.
 /// </summary>
