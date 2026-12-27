@@ -22,7 +22,7 @@ internal sealed class EventsCardViewComponent(
         try
         {
             // The Events routes 404 while the section is closed, so the card and its favourite API target must vanish too.
-            if (!eventsSwitch.IsOpen())
+            if (!await eventsSwitch.IsOpenAsync())
                 return Content(string.Empty);
 
             if (campId is null == userId is null)

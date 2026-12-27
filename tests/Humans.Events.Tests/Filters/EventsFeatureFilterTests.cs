@@ -18,10 +18,10 @@ public sealed class EventsFeatureFilterTests
     [InlineData(nameof(EventsAdminController.SaveSection), false)]
     [InlineData(nameof(EventsAdminController.SaveSettings), false)]
     [InlineData(nameof(EventsAdminController.Categories), true)]
-    public void OnActionExecuting_EventsClosed_BlocksAllButSettings(string action, bool blocked)
+    public async Task OnActionExecution_EventsClosed_BlocksAllButSettings(string action, bool blocked)
     {
         var eventsSwitch = Substitute.For<IEventsSwitch>();
-        eventsSwitch.IsOpen().Returns(false);
+        eventsSwitch.IsOpenAsync(Arg.Any<CancellationToken>()).Returns(false);
         var filters = typeof(EventsAdminController).GetMethods()
             .First(m => string.Equals(m.Name, action, StringComparison.Ordinal))
             .GetCustomAttributes(true).OfType<IFilterMetadata>().ToList();
@@ -29,8 +29,15 @@ public sealed class EventsFeatureFilterTests
             new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()),
             filters, new Dictionary<string, object?>(StringComparer.Ordinal), new object());
 
-        new EventsFeatureFilter(eventsSwitch).OnActionExecuting(context);
+        var ran = false;
 
+        await new EventsFeatureFilter(eventsSwitch).OnActionExecutionAsync(context, () =>
+        {
+            ran = true;
+            return Task.FromResult(new ActionExecutedContext(context, filters, new object()));
+        });
+
+        ran.Should().Be(!blocked);
         (context.Result is NotFoundResult).Should().Be(blocked);
     }
 }

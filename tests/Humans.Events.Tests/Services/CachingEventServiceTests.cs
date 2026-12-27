@@ -76,19 +76,33 @@ public sealed class CachingEventServiceTests
         (await _service.GetApprovedEventsAsync(null, null, null, null, [])).Should().BeEmpty();
     }
 
+    private bool MenusShowEvents => _service.IsOpen();
+
+    [HumansFact]
+    public async Task IsOpen_WarmupFailed_IsClosedUntilLoaded()
+    {
+        _inner.GetAllVenuesAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<EventVenueView>>(
+            _ => throw new InvalidOperationException("database down"), _ => []);
+        await ((Microsoft.Extensions.Hosting.IHostedService)_service).StartAsync(CancellationToken.None);
+        MenusShowEvents.Should().BeFalse();
+
+        (await _service.IsOpenAsync()).Should().BeTrue();
+        MenusShowEvents.Should().BeTrue();
+    }
+
     [HumansFact]
     public async Task IsOpen_AfterSave_FollowsNewWindow()
     {
         await _service.WarmAllAsync();
-        _service.IsOpen().Should().BeTrue();
+        MenusShowEvents.Should().BeTrue();
 
         _inner.GetSectionWindowAsync(Arg.Any<CancellationToken>())
             .Returns(new OpenWindow(OpensAt: _clock.GetCurrentInstant() + Duration.FromHours(1)));
         await _service.SaveSectionWindowAsync(default, null, null);
-        _service.IsOpen().Should().BeFalse();
+        MenusShowEvents.Should().BeFalse();
 
         _clock.AdvanceHours(1);
-        _service.IsOpen().Should().BeTrue();
+        MenusShowEvents.Should().BeTrue();
     }
 
     [HumansFact]

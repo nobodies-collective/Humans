@@ -284,6 +284,26 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
             : CityPlanningAuditActions.CityPlanningPlacementClosed);
     }
 
+    [HumansTheory]
+    [InlineData(false, null)]
+    [InlineData(null, false)]
+    public async Task UpdatePlacementScheduleAsync_ClosedThroughout_NeverOpens(bool? before, bool? after)
+    {
+        // One schedule is open today, the other is not; the override covers whichever is.
+        Clock.Reset(Instant.FromUtc(2026, 6, 12, 12, 0));
+        (int, int) open = (-60, 60), future = (60, 90);
+        var (from, to) = before is null ? (future, open) : (open, future);
+        await _sut.UpdatePlacementScheduleAsync(from.Item1, from.Item2, null, before, Guid.NewGuid());
+        var seen = new List<BarrioPlacementState>();
+        _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+            .Returns(async _ => seen.Add((await _sut.GetSettingsAsync())!.PlacementState));
+
+        await _sut.UpdatePlacementScheduleAsync(to.Item1, to.Item2, null, after, Guid.NewGuid());
+
+        seen.Should().HaveCount(2).And.OnlyContain(state => state == BarrioPlacementState.Closed);
+    }
+
     [HumansFact]
     public async Task UpdatePlacementScheduleAsync_NullsClearTheDays()
     {

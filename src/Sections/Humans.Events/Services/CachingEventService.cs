@@ -37,8 +37,8 @@ internal sealed class CachingEventService(
     private volatile IReadOnlyList<EventVenueView> _venues = [];
     private volatile EventGuideSettingsView? _settings;
 
-    // Read without awaiting, so it starts as "always open" should the warm-up fail.
-    private volatile OpenWindow _sectionWindow = new();
+    // Null until loaded, which counts as closed: a failed warm-up must not open a section that an admin closed.
+    private volatile OpenWindow? _sectionWindow;
 
     // A flag rather than nulling _settings, because null is also the legitimate "no guide settings row" answer.
     private volatile bool _settingsStale;
@@ -75,12 +75,15 @@ internal sealed class CachingEventService(
             return saved;
         }, ct);
 
-    public bool IsOpen() => _sectionWindow.IsOpenAt(clock.GetCurrentInstant());
+    public bool IsOpen() => _sectionWindow?.IsOpenAt(clock.GetCurrentInstant()) ?? false;
+
+    public async Task<bool> IsOpenAsync(CancellationToken ct = default) =>
+        (await GetSectionWindowAsync(ct)).IsOpenAt(clock.GetCurrentInstant());
 
     public async Task<OpenWindow> GetSectionWindowAsync(CancellationToken ct = default)
     {
         using var gate = await AcquireLoadedAsync(ct);
-        return _sectionWindow;
+        return _sectionWindow!;
     }
 
     public Task SaveSectionWindowAsync(

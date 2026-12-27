@@ -258,32 +258,30 @@ internal sealed class CityPlanningService(
         }
 
         var current = await GetSettingsAsync(cancellationToken: cancellationToken);
-        if (current?.PlacementOverride != placementOverride)
+        var overrideChanged = current?.PlacementOverride != placementOverride;
+        var datesChanged = (current?.PlacementOpensOffset, current?.PlacementClosesOffset, current?.PlacementChangeableUntilOffset)
+            != (opensOffset, closesOffset, changeableUntilOffset);
+
+        // An override is set before the dates change and cleared after, so half-saved settings never open placement.
+        if (overrideChanged && placementOverride is { } forced)
+            await (forced ? OpenPlacementAsync(userId, cancellationToken) : ClosePlacementAsync(userId, cancellationToken));
+        if (datesChanged)
         {
-            await (placementOverride switch
-            {
-                true => OpenPlacementAsync(userId, cancellationToken),
-                false => ClosePlacementAsync(userId, cancellationToken),
-                null => ClearPlacementOverrideAsync(userId, cancellationToken),
-            });
+            await ChangeSettingsAsync(
+                (s, _) =>
+                {
+                    s.PlacementOpensOffset = opensOffset;
+                    s.PlacementClosesOffset = closesOffset;
+                    s.PlacementChangeableUntilOffset = changeableUntilOffset;
+                },
+                CityPlanningAuditActions.CityPlanningPlacementDatesUpdated,
+                $"Set the barrio placement schedule (days from gate opening): opens {FormatOffset(opensOffset)}, " +
+                $"closes {FormatOffset(closesOffset)}, changeable until {FormatOffset(changeableUntilOffset)}",
+                userId,
+                cancellationToken);
         }
-
-        if ((current?.PlacementOpensOffset, current?.PlacementClosesOffset, current?.PlacementChangeableUntilOffset)
-            == (opensOffset, closesOffset, changeableUntilOffset))
-            return new CityPlanningUpdateResult(true);
-
-        await ChangeSettingsAsync(
-            (s, _) =>
-            {
-                s.PlacementOpensOffset = opensOffset;
-                s.PlacementClosesOffset = closesOffset;
-                s.PlacementChangeableUntilOffset = changeableUntilOffset;
-            },
-            CityPlanningAuditActions.CityPlanningPlacementDatesUpdated,
-            $"Set the barrio placement schedule (days from gate opening): opens {FormatOffset(opensOffset)}, " +
-            $"closes {FormatOffset(closesOffset)}, changeable until {FormatOffset(changeableUntilOffset)}",
-            userId,
-            cancellationToken);
+        if (overrideChanged && placementOverride is null)
+            await ClearPlacementOverrideAsync(userId, cancellationToken);
         return new CityPlanningUpdateResult(true);
     }
 

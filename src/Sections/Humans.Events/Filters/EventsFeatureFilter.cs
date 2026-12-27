@@ -5,15 +5,16 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace Humans.Events.Filters;
 
 /// <summary>404 while the section is closed.</summary>
-internal sealed class EventsFeatureFilter(IEventsSwitch events) : IActionFilter
+internal sealed class EventsFeatureFilter(IEventsSwitch events) : IAsyncActionFilter
 {
-    public void OnActionExecuting(ActionExecutingContext context)
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        if (!events.IsOpen() && !context.Filters.OfType<AllowedWhileEventsClosedAttribute>().Any())
+        if (context.Filters.OfType<AllowedWhileEventsClosedAttribute>().Any()
+            || await events.IsOpenAsync(context.HttpContext.RequestAborted))
+            await next();
+        else
             context.Result = new NotFoundResult();
     }
-
-    public void OnActionExecuted(ActionExecutedContext context) { }
 }
 
 /// <summary>For the settings saves: an admin must be able to open Events again.</summary>

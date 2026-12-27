@@ -33,7 +33,7 @@ public class EventsCardViewComponentTests
             : new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, viewerId.Value.ToString())], "Test");
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
         var eventsSwitch = Substitute.For<IEventsSwitch>();
-        eventsSwitch.IsOpen().Returns(eventsEnabled);
+        eventsSwitch.IsOpenAsync(Arg.Any<CancellationToken>()).Returns(eventsEnabled);
         return new EventsCardViewComponent(_events, eventsSwitch, NullLogger<EventsCardViewComponent>.Instance)
         {
             ViewComponentContext = new ViewComponentContext
