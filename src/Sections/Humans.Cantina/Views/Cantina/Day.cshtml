@@ -91,7 +91,7 @@
 
         var people = TableModel.For(Model.People)
             .Human("Burner name", p => p.UserId)
-            .Column("Diet", p => !DietaryOptions.DietaryPreferences.Contains(p.DietaryPreference) ? null : OrText(p.DietaryPreference!, healthRevealed ? p.DietaryPreferenceOtherText : null));
+            .Column("Diet", p => p.DietaryPreference is null ? null : OrText(p.DietaryPreference, healthRevealed ? p.DietaryPreferenceOtherText : null));
         if (healthRevealed)
         {
             people.Column("Allergies", p => Answers(DietaryOptions.AllergyOptions, p.Allergies, p.AllergyOtherText))

@@ -97,7 +97,7 @@
                         </span>
                     </text>;
                     Func<BudgetCategoryDetail, IHtmlContent> expenditureTypeCell = @<text>
-                        @{ var isIncome = item.AllocatedAmount > 0 || (item.AllocatedAmount == 0 && item.LineItemTotal > 0); }
+                        @{ var isIncome = canSeeAmounts && (item.AllocatedAmount > 0 || (item.AllocatedAmount == 0 && item.LineItemTotal > 0)); }
                         <span class="badge bg-secondary">
                             @Localizer[isIncome ? "Budget_Income" : $"Budget_ExpenditureType_{item.ExpenditureType}"]
                         </span>

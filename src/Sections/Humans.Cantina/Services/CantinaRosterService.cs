@@ -247,7 +247,7 @@ internal sealed class CantinaRosterService(
             people.Add(new DailyPersonRowDto(
                 UserId: id,
                 BurnerName: ResolveBurnerName(info),
-                DietaryPreference: profile?.DietaryPreference,
+                DietaryPreference: profile is { HasPreference: true } ? profile.DietaryPreference : null,
                 DietaryPreferenceOtherText: profile?.DietaryPreferenceOtherText,
                 Allergies: new HashSet<string>(profile?.Allergies ?? [], StringComparer.Ordinal),
                 AllergyOtherText: profile?.AllergyOtherText,

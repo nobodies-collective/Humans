@@ -42,7 +42,7 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 - **Cantina-10.** A human is on site on every day they hold a confirmed shift, and on the day before their first confirmed shift of the event, because they arrive the day before.
 - **Cantina-11.** Only confirmed signups count; pending, refused, cancelled, bailed and no-show signups do not.
 - **Cantina-12.** A week counts each human once, however many days they are there.
-- **Cantina-13.** Humans who declined or have not answered are still counted as people to feed, and shown as unanswered. So is anyone whose stored preference is not one of the options offered.
+- **Cantina-13.** Humans who declined or have not answered are still counted as people to feed, and shown as unanswered. So is anyone whose stored preference is not one of the options offered, or is "Other" without its text.
 
 ## Actors & Roles
 

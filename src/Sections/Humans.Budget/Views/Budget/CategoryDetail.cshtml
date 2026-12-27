@@ -50,9 +50,10 @@
 
 @if (category.AllocatedAmount != 0)
 {
-    var pct = Math.Abs(lineItemTotal / category.AllocatedAmount * 100);
+    var isIncome = category.AllocatedAmount > 0;
+    var pct = isIncome ? Math.Max(lineItemTotal / category.AllocatedAmount * 100, 0) : Math.Abs(lineItemTotal / category.AllocatedAmount * 100);
     // Income above its target is good news; spending above its budget is not.
-    var barClass = category.AllocatedAmount > 0
+    var barClass = isIncome
         ? pct >= 100 ? "bg-success" : "bg-secondary"
         : pct > 100 ? "bg-danger" : pct > 80 ? "bg-warning" : "bg-success";
     <div class="mb-4">

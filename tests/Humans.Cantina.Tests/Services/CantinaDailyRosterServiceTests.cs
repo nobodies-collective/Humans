@@ -161,7 +161,7 @@ public class CantinaDailyRosterServiceTests
     }
 
     [HumansFact]
-    public async Task GetDailyRoster_UnknownPreference_CountsUnanswered()
+    public async Task GetDailyRoster_IncompletePreference_CountsUnanswered()
     {
         _burnSettings.GetActiveEventSettings().Returns(ActiveEvent());
         var unknown = Guid.NewGuid();
@@ -171,7 +171,8 @@ public class CantinaDailyRosterServiceTests
 
         var result = await _service.GetDailyRosterAsync(dayOffset: 0);
 
-        result.UnansweredCount.Should().Be(1);
+        result.UnansweredCount.Should().Be(2);
+        result.People.Should().OnlyContain(p => p.DietaryPreference == null);
     }
 
     [HumansFact]

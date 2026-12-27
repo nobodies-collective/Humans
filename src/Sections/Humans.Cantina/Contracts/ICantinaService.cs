@@ -26,7 +26,8 @@ public sealed record DietaryProfileInfo(
     bool DeclinedToAnswer = false,
     string? DietaryPreferenceOtherText = null)
 {
-    /// <summary>A stored value outside the offered options is unanswered.</summary>
+    /// <summary>A stored value outside the offered options is unanswered, and so is "Other" without its text.</summary>
     public bool HasPreference =>
-        DietaryPreference is { } preference && DietaryOptions.DietaryPreferences.Contains(preference, StringComparer.Ordinal);
+        DietaryPreference is { } preference && DietaryOptions.DietaryPreferences.Contains(preference, StringComparer.Ordinal)
+        && (!string.Equals(preference, DietaryOptions.OtherOption, StringComparison.Ordinal) || !string.IsNullOrWhiteSpace(DietaryPreferenceOtherText));
 }

@@ -78,6 +78,7 @@ public class BudgetSummaryViewTests
     [HumansTheory]
     [Xunit.InlineData(1000, 1030, "bg-success")]
     [Xunit.InlineData(1000, 500, "bg-secondary")]
+    [Xunit.InlineData(1000, -1000, "bg-secondary")]
     [Xunit.InlineData(-1000, -1030, "bg-danger")]
     [Xunit.InlineData(-1000, -500, "bg-success")]
     public async Task CategoryUtilization_AmountSign_PicksBarColour(int allocated, int planned, string expected)
@@ -134,7 +135,17 @@ public class BudgetSummaryViewTests
             .Contains("Your department", StringComparison.Ordinal).Should().Be(!financeAdmin);
     }
 
-    private static async Task<AngleSharp.Html.Dom.IHtmlDocument> RenderIndexAsync(decimal allocated, bool financeAdmin)
+    [HumansFact]
+    public async Task Index_RestrictedGroup_HidesIncomeFromEditor()
+    {
+        using var culture = new CultureScope("en");
+        var document = await RenderIndexAsync(100, financeAdmin: false, restricted: true);
+
+        document.Body!.TextContent.Should().NotContain("Income");
+    }
+
+    private static async Task<AngleSharp.Html.Dom.IHtmlDocument> RenderIndexAsync(
+        decimal allocated, bool financeAdmin, bool restricted = false)
     {
         var yearId = Guid.NewGuid();
         var teamId = Guid.NewGuid();
@@ -142,7 +153,7 @@ public class BudgetSummaryViewTests
         var html = await RenderAsync("Index", new DepartmentBudgetViewModel
         {
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false,
-                [new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, false, true, false, null, [category])]),
+                [new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, restricted, true, false, null, [category])]),
             EditableTeamIds = [teamId],
             IsFinanceAdmin = financeAdmin,
         });

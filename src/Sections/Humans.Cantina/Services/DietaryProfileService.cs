@@ -48,13 +48,12 @@ internal sealed class DietaryProfileService(
             return "Cantina_Dietary_SaveFailed";
 
         var preference = string.IsNullOrWhiteSpace(answers.DietaryPreference) ? null : answers.DietaryPreference;
-        if (preference is not null && !answers.HasPreference)
-            return "Cantina_Dietary_SaveFailed";
-
         // The controller checks first, field-targeted; this is the backstop for other callers.
         var preferenceIsOther = string.Equals(preference, DietaryOptions.OtherOption, StringComparison.Ordinal);
         if (preferenceIsOther && string.IsNullOrWhiteSpace(answers.DietaryPreferenceOtherText))
             return "Cantina_Dietary_PreferenceOther_Required";
+        if (preference is not null && !answers.HasPreference)
+            return "Cantina_Dietary_SaveFailed";
         if (answers.Allergies.Contains(DietaryOptions.OtherOption, StringComparer.Ordinal)
             && string.IsNullOrWhiteSpace(answers.AllergyOtherText))
             return "Cantina_Dietary_AllergyOther_Required";
