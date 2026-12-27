@@ -115,11 +115,6 @@ internal interface IExpenseRepository : IRepository
     Task<bool> SetLineHoldedDocIdAsync(
         Guid lineId, string holdedDocId, NodaTime.Instant updatedAt,
         CancellationToken ct = default);
-    /// <summary>A null <paramref name="supplierAccountNum"/> keeps any existing number: it is resolved after doc
-    /// creation.</summary>
-    Task SetHoldedContactLinkAsync(
-        Guid reportId, string holdedContactId, int? supplierAccountNum,
-        NodaTime.Instant updatedAt, CancellationToken ct = default);
     /// <summary>Holds the event until <paramref name="nextRetryAt"/>.</summary>
     Task IncrementOutboxRetryAsync(
         Guid outboxEventId, string error, NodaTime.Instant nextRetryAt,

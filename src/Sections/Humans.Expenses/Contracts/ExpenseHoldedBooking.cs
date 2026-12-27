@@ -9,7 +9,6 @@ public sealed record ExpenseHoldedBooking(
     Guid ExpenseReportId,
     Guid LineId,
     Guid CreditorUserId,
-    string? HoldedContactId,
     string HoldedDocId,
     string Description,
     string Notes,
