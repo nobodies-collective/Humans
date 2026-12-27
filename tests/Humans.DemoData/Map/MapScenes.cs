@@ -23,21 +23,21 @@ internal static class MapScenes
         .. MapPlans.Containers.Where(box => box is { IsBarrio: true, Number: not null })
             .Select(box => new Scene(box.Bought + 3, "Barrio containers get a number", world => NumberAsync(world, box))),
 
-        new(-104, "The site gets its boundary", world => AsMapMakerAsync(world, async (map, me) =>
+        new(-104, "The site gets its boundary", world => AsMapMakerAsync(world, async map =>
         {
-            Accepted(await map.UpdateLimitZoneFromUploadAsync(File("boundary-v1.geojson", Site.Boundary(withSound: false)), me), "take the boundary");
-            Accepted(await map.UpdateOfficialZonesFromUploadAsync(File("places-v1.geojson", Site.SharedPlaces(4)), me), "take the shared places");
+            Accepted(await map.UpdateLimitZoneFromUploadAsync(File("boundary-v1.geojson", Site.Boundary(withSound: false))), "take the boundary");
+            Accepted(await map.UpdateOfficialZonesFromUploadAsync(File("places-v1.geojson", Site.SharedPlaces(4))), "take the shared places");
         })),
-        new(-93, "The map gets sound zones", world => AsMapMakerAsync(world, async (map, me) =>
+        new(-93, "The map gets sound zones", world => AsMapMakerAsync(world, async map =>
         {
-            Accepted(await map.UpdateLimitZoneFromUploadAsync(File("boundary-with-sound.geojson", Site.Boundary(withSound: true)), me), "take the sound zones");
-            Accepted(await map.UpdateOfficialZonesFromUploadAsync(File("places-v2.geojson", Site.SharedPlaces()), me), "take the shared places");
-            Accepted(await map.UpdatePlacementScheduleAsync(-84, -45, -30, placementOverride: null, me), "take the dates");
+            Accepted(await map.UpdateLimitZoneFromUploadAsync(File("boundary-with-sound.geojson", Site.Boundary(withSound: true))), "take the sound zones");
+            Accepted(await map.UpdateOfficialZonesFromUploadAsync(File("places-v2.geojson", Site.SharedPlaces())), "take the shared places");
+            Accepted(await map.UpdatePlacementScheduleAsync(-84, -45, -30, placementOverride: null), "take the dates");
         })),
         .. MapPlans.Plots.Select(plot => new Scene(plot.Day, "Barrios draw themselves on the map", world => DrawAsync(world, plot)) { Time = new LocalTime(19, 0) }),
         new(-72, "The map admin puts a barrio back", PutBackAsync),
 
-        new(-79, "Containers can be placed", world => AsMapMakerAsync(world, (map, me) => map.OpenContainerPlacementAsync(me))),
+        new(-79, "Containers can be placed", world => AsMapMakerAsync(world, map => map.OpenContainerPlacementAsync())),
         .. MapPlans.Containers.Where(box => box.Place is not null)
             .Select((box, i) => new Scene(-78 + i % 6, "Containers get a place", world => PlaceAsync(world, box, i)) { Time = new LocalTime(17, 0) }),
     ];
@@ -58,7 +58,7 @@ internal static class MapScenes
     private static async Task PutBackAsync(World world)
     {
         var season = await BarrioScenes.SeasonAsync(world, BarrioPlans.Of(MapPlans.PutBack), EventScenes.ThisYear);
-        await AsMapMakerAsync(world, async (map, _) =>
+        await AsMapMakerAsync(world, async map =>
         {
             var before = (await map.GetCampPolygonHistoryAsync(season.Id))[1];
             var saved = await map.RestoreCampPolygonVersionAsync(season.Id, before.Id);
@@ -108,11 +108,8 @@ internal static class MapScenes
         return [.. edge.Select(spot => spot.Turn(doors, middle))];
     }
 
-    private static Task AsMapMakerAsync(World world, Func<CityPlanningService, Guid, Task> act)
-    {
-        var me = world.Cast[NamedPeople.MapMaker];
-        return world.AsAsync(me, services => act(services.GetRequiredService<CityPlanningService>(), me.Id));
-    }
+    private static Task AsMapMakerAsync(World world, Func<CityPlanningService, Task> act) =>
+        world.AsAsync(world.Cast[NamedPeople.MapMaker], services => act(services.GetRequiredService<CityPlanningService>()));
 
     private static string KeyOf(ContainerPlan box) => $"container:{box.Name}";
 

@@ -74,7 +74,8 @@ public class TombstoneStateHandoverTests(HumansTestDatabase database) : Integrat
     {
         var admin = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         using var scope = Factory.Services.CreateScope();
-        await Migration(scope.ServiceProvider).Apply(scope.ServiceProvider, admin, TestContext.Current.CancellationToken);
+        ActAs(scope.ServiceProvider, admin);
+        await Migration(scope.ServiceProvider).Apply(scope.ServiceProvider, TestContext.Current.CancellationToken);
     }
 
     private Task<string?> StateAsync(Guid id) =>

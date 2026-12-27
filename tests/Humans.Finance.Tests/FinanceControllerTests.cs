@@ -50,7 +50,8 @@ public class FinanceControllerTests
 
     /// <summary>Resolves <see cref="_connector"/> in its run scope, as the app resolves the real service.</summary>
     private SepaBookingRunner SepaRunner => _sepaRunner ??= new(
-        new ServiceCollection().AddSingleton(_connector).BuildServiceProvider()
+        new ServiceCollection().AddSingleton(_connector).AddSingleton(Substitute.For<Humans.Audit.Contracts.IAuditLogService>())
+            .BuildServiceProvider()
             .GetRequiredService<IServiceScopeFactory>(),
         new TestCallerContext(new HttpContextAccessor()), SystemClock.Instance, NullLogger<SepaBookingRunner>.Instance);
     private readonly IUserService _users = Substitute.For<IUserService>();

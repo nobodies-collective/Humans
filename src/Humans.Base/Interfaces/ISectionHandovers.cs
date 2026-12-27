@@ -72,7 +72,7 @@ public sealed record Handover(
     public Backfill AsBackfill() => new(
         Key, Section, Title, Retires,
         (services, ct) => HandoverRunner.ReadPendingAsync(services, this, ct),
-        (services, actorUserId, ct) => HandoverRunner.ApplyAsync(services, this, actorUserId, ct));
+        (services, ct) => HandoverRunner.ApplyAsync(services, this, ct));
 }
 
 /// <summary>One migration in one section's chain.</summary>

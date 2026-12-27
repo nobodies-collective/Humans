@@ -270,7 +270,7 @@ public sealed class TeamMessageControllerTests
 
         result.Should().BeOfType<ForbidResult>();
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -283,7 +283,7 @@ public sealed class TeamMessageControllerTests
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -331,8 +331,7 @@ public sealed class TeamMessageControllerTests
         await _audit.Received(1).LogAsync(
             EmailAuditActions.FacilitatedMessageSent, "User", _targetId,
             Arg.Is<string>(d => d.Contains("from team Infrastructure", StringComparison.Ordinal)
-                && !d.Contains("infra@nobodies.team", StringComparison.Ordinal)),
-            _viewerId, _teamId, "Team");
+                && !d.Contains("infra@nobodies.team", StringComparison.Ordinal)), _teamId, "Team");
     }
 
     [HumansFact]
@@ -340,7 +339,7 @@ public sealed class TeamMessageControllerTests
     {
         var failure = new InvalidOperationException("Audit unavailable");
         _audit.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).ThrowsAsync(failure);
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>()).ThrowsAsync(failure);
 
         var result = await _controller.SendMessage(
             _teamId, _targetId, new TeamSendMessageViewModel { Message = "Hello" });

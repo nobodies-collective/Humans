@@ -24,8 +24,4 @@ public interface IAuditLogService : IApplicationService
     Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
         string description, string jobName,
         Guid? targetId = null, string? targetType = null);
-
-    Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
-        string description, Guid actorUserId,
-        Guid? targetId = null, string? targetType = null);
 }

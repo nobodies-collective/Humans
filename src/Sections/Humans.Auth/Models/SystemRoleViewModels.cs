@@ -17,7 +17,6 @@ internal sealed class CreateSystemRoleViewModel
 {
     public Guid UserId { get; set; }
     public string RoleName { get; set; } = string.Empty;
-    public string? Notes { get; set; }
     public IReadOnlyList<RoleDefinition> AvailableRoles { get; set; } = [];
 }
 

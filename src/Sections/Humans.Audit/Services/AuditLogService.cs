@@ -34,40 +34,29 @@ internal sealed class AuditLogService(
         Guid? targetId, string? targetType)
     {
         if (caller.UserId is { } userId)
-            return LogAsync(action, subjectType, subjectId, description, userId, targetId, targetType);
+            return LogAsync(action, subjectType, subjectId, description, userId, jobName: null, targetId, targetType);
         if (caller.SystemName is { } systemName)
             return LogAsync(action, subjectType, subjectId, description, systemName, targetId, targetType);
         throw new InvalidOperationException($"{action.Name} was audited with no caller: neither a signed-in person nor a system scope.");
     }
 
     /// <inheritdoc />
-    public async Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
+    public Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
         string description, string jobName,
-        Guid? targetId = null, string? targetType = null)
+        Guid? targetId = null, string? targetType = null) =>
+        LogAsync(action, subjectType, subjectId, description, actorUserId: null, jobName, targetId, targetType);
+
+    private async Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
+        string description, Guid? actorUserId, string? jobName, Guid? targetId, string? targetType)
     {
         var entry = new AuditLogEntrySnapshot(Guid.NewGuid(), action.Name, subjectType, subjectId,
-            description, clock.GetCurrentInstant(), ActorUserId: null,
+            description, clock.GetCurrentInstant(), actorUserId,
             targetId, targetType, action.Kept, jobName);
 
         if (!await PersistAsync(entry)) return;
 
         logger.LogInformation("Audit: {Action} on {SubjectType} {SubjectId} by {Actor} — {Description}",
-            action.Name, subjectType, subjectId, jobName, description);
-    }
-
-    /// <inheritdoc />
-    public async Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
-        string description, Guid actorUserId,
-        Guid? targetId = null, string? targetType = null)
-    {
-        var entry = new AuditLogEntrySnapshot(Guid.NewGuid(), action.Name, subjectType, subjectId,
-            description, clock.GetCurrentInstant(), actorUserId,
-            targetId, targetType, action.Kept);
-
-        if (!await PersistAsync(entry)) return;
-
-        logger.LogInformation("Audit: {Action} on {SubjectType} {SubjectId} by user {ActorUserId} — {Description}",
-            action.Name, subjectType, subjectId, actorUserId, description);
+            action.Name, subjectType, subjectId, jobName ?? $"user {actorUserId}", description);
     }
 
     private async Task<bool> PersistAsync(AuditLogEntrySnapshot entry)

@@ -158,7 +158,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
             Notes = "Looks good",
         }, o => o.ExcludingMissingMembers());
         await _audit.Received(1).LogAsync(
-            ConsentAuditActions.ConsentCheckCleared, "Profile", user.Id, "Consent check cleared", reviewer);
+            ConsentAuditActions.ConsentCheckCleared, "Profile", user.Id, "Consent check cleared");
     }
 
     [HumansTheory]
@@ -245,7 +245,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
         row!.Status.Should().Be(ConsentCheckStatus.Flagged);
         row.IsApproved.Should().BeFalse();
         await _audit.Received(1).LogAsync(
-            ConsentAuditActions.ConsentCheckFlagged, "Profile", user.Id, "Consent check flagged: Concern", reviewer);
+            ConsentAuditActions.ConsentCheckFlagged, "Profile", user.Id, "Consent check flagged: Concern");
     }
 
     [HumansFact]
@@ -261,7 +261,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
         (await _sut.RecordConsentCheckAsync(user.Id, ConsentCheckStatus.Cleared, Guid.NewGuid(), null))
             .Success.Should().BeFalse();
 
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

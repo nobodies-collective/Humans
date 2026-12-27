@@ -43,12 +43,12 @@ internal sealed class NameCheckService(
     /// <summary>Starts the first run, over every active member. False when it has already run.</summary>
     public async Task<bool> StartFirstRunAsync(CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         if (await HasStartedAsync(ct))
             return false;
         cron.Run<NameCheckService>(JobId, (names, token) => names.RunAsync(token));
         await auditLog.LogAsync(ConsentAuditActions.NameCheckStarted, NameCheckSlice, Guid.Empty,
-            "Started the first name check by Claude Haiku", actorUserId);
+            "Started the first name check by Claude Haiku");
         return true;
     }
 

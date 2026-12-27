@@ -84,7 +84,7 @@ public sealed class SystemRolesControllerTests
     {
         var summary = new SystemRoleSummarySnapshot(
             Guid.NewGuid(), TargetId, "m@example.org", RoleNames.Board,
-            Now - Duration.FromDays(1), null, "n", ActorId);
+            Now - Duration.FromDays(1), null, ActorId);
         _roles.GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, Arg.Any<CancellationToken>())
             .Returns(([summary], 51));
 
@@ -125,7 +125,7 @@ public sealed class SystemRolesControllerTests
     {
         GivenKnownUsers();
         GivenAuthorization(TeamsRoles.TeamsAdmin, succeeds: true);
-        _write.AssignRoleAsync(TargetId, TeamsRoles.TeamsAdmin, ActorId, null, Arg.Any<CancellationToken>())
+        _write.AssignRoleAsync(TargetId, TeamsRoles.TeamsAdmin, ActorId, Arg.Any<CancellationToken>())
             .Returns(new SystemRoleResult(false, "UserUnavailable"));
         var controller = BuildController();
 
@@ -140,17 +140,17 @@ public sealed class SystemRolesControllerTests
     {
         GivenKnownUsers();
         GivenAuthorization(TeamsRoles.TeamsAdmin, succeeds: true);
-        _write.AssignRoleAsync(TargetId, TeamsRoles.TeamsAdmin, ActorId, "why", Arg.Any<CancellationToken>())
+        _write.AssignRoleAsync(TargetId, TeamsRoles.TeamsAdmin, ActorId, Arg.Any<CancellationToken>())
             .Returns(new SystemRoleResult(true));
 
         var result = await BuildController().AddRole(
-            TargetId, new CreateSystemRoleViewModel { RoleName = TeamsRoles.TeamsAdmin, Notes = "why" });
+            TargetId, new CreateSystemRoleViewModel { RoleName = TeamsRoles.TeamsAdmin });
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be("AdminDetail");
         redirect.ControllerName.Should().Be("UsersAdmin");
         redirect.RouteValues!["id"].Should().Be(TargetId);
-        await _write.Received(1).AssignRoleAsync(TargetId, TeamsRoles.TeamsAdmin, ActorId, "why", Arg.Any<CancellationToken>());
+        await _write.Received(1).AssignRoleAsync(TargetId, TeamsRoles.TeamsAdmin, ActorId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -165,10 +165,10 @@ public sealed class SystemRolesControllerTests
             .Should().NotContain(RoleNames.Board);
         (await BuildController().AddRole(TargetId, new CreateSystemRoleViewModel { RoleName = RoleNames.Board }))
             .Should().BeOfType<RedirectToActionResult>();
-        (await BuildController().RevokeRole(seatId, null)).Should().BeOfType<RedirectToActionResult>();
+        (await BuildController().RevokeRole(seatId)).Should().BeOfType<RedirectToActionResult>();
 
-        await _write.DidNotReceiveWithAnyArgs().AssignRoleAsync(default, default!, default, default);
-        await _write.DidNotReceiveWithAnyArgs().RevokeRoleAsync(default, default, default);
+        await _write.DidNotReceiveWithAnyArgs().AssignRoleAsync(default, default!, default);
+        await _write.DidNotReceiveWithAnyArgs().RevokeRoleAsync(default, default);
     }
 
     [HumansFact]
@@ -182,7 +182,7 @@ public sealed class SystemRolesControllerTests
 
         result.Should().BeOfType<ForbidResult>();
         await _write.DidNotReceive().AssignRoleAsync(
-            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -196,7 +196,7 @@ public sealed class SystemRolesControllerTests
         result.Should().BeOfType<ViewResult>();
         controller.ModelState.IsValid.Should().BeFalse();
         await _write.DidNotReceive().AssignRoleAsync(
-            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -207,15 +207,15 @@ public sealed class SystemRolesControllerTests
         _write.GetByIdAsync(roleId, Arg.Any<CancellationToken>())
             .Returns(new SystemRoleDetailSnapshot(TargetId, TeamsRoles.TeamsAdmin, "Member"));
         GivenAuthorization(TeamsRoles.TeamsAdmin, succeeds: true);
-        _write.RevokeRoleAsync(roleId, ActorId, "done", Arg.Any<CancellationToken>()).Returns(new SystemRoleResult(true));
+        _write.RevokeRoleAsync(roleId, ActorId, Arg.Any<CancellationToken>()).Returns(new SystemRoleResult(true));
 
-        var result = await BuildController().RevokeRole(roleId, "done");
+        var result = await BuildController().RevokeRole(roleId);
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be("AdminDetail");
         redirect.ControllerName.Should().Be("UsersAdmin");
         redirect.RouteValues!["id"].Should().Be(TargetId);
-        await _write.Received(1).RevokeRoleAsync(roleId, ActorId, "done", Arg.Any<CancellationToken>());
+        await _write.Received(1).RevokeRoleAsync(roleId, ActorId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -223,7 +223,7 @@ public sealed class SystemRolesControllerTests
     {
         GivenKnownUsers();
 
-        (await BuildController().RevokeRole(Guid.NewGuid(), null)).Should().BeOfType<NotFoundResult>();
+        (await BuildController().RevokeRole(Guid.NewGuid())).Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]
@@ -235,11 +235,11 @@ public sealed class SystemRolesControllerTests
             .Returns(new SystemRoleDetailSnapshot(TargetId, RoleNames.Admin, "Member"));
         GivenAuthorization(RoleNames.Admin, succeeds: false);
 
-        var result = await BuildController().RevokeRole(roleId, null);
+        var result = await BuildController().RevokeRole(roleId);
 
         result.Should().BeOfType<NotFoundResult>();
         await _write.DidNotReceive().RevokeRoleAsync(
-            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
 }

@@ -377,7 +377,7 @@ public sealed class PleoSyncTests
         var actor = Guid.NewGuid();
         (await _service.LinkCategoryAsync(LaCantinaCategory, LaCantinaRow, actor)).Should().BeNull();
         await _audit.Received(1).LogAsync(PleoAuditActions.PleoCategoryLinked, "PleoCategory", LaCantinaRow,
-            Arg.Is<string>(d => d.Contains(LaCantinaCategory, StringComparison.Ordinal)), actor);
+            Arg.Is<string>(d => d.Contains(LaCantinaCategory, StringComparison.Ordinal)));
 
         _entries = [Entry("a"), Entry("b")];
         await SyncAsync();
@@ -622,9 +622,9 @@ public sealed class PleoSyncTests
         (await _service.AddCategoryAsync("dept - kitchen", "62900114", actor)).Should().Contain("already a category");
 
         await _audit.Received(1).LogAsync(PleoAuditActions.PleoCategoryUnlinked, "PleoCategory", LaCantinaRow,
-            Arg.Any<string>(), actor);
+            Arg.Any<string>());
         await _audit.Received(1).LogAsync(PleoAuditActions.PleoCategoryAdded, "PleoCategory", Arg.Any<Guid>(),
-            Arg.Any<string>(), actor);
+            Arg.Any<string>());
     }
 
     [HumansFact]

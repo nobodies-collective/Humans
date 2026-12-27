@@ -75,13 +75,10 @@
         {
             Func<BoardVoteRow, IHtmlContent> votedAtCell =
                 @<text><small>@item.VotedAt.ToDate()</small></text>;
-            Func<BoardVoteRow, IHtmlContent> noteCell =
-                @<text><small class="text-muted">@item.Note</small></text>;
             var votesTable = TableModel.For(Model.Votes)
                 .Human(Localizer["Governance_BoardVoting_BoardMember"].Value, r => r.BoardMemberUserId)
                 .Column(Localizer["Governance_BoardVoting_Vote"].Value, r => r.Vote, c => c.EnumBadge())
                 .Template(Localizer["Governance_BoardVoting_Date"].Value, votedAtCell, c => c.Css("text-nowrap"))
-                .Template(Localizer["Governance_BoardVoting_Note"].Value, noteCell)
                 .Build();
             <div class="card mb-4">
                 <div class="card-header">@Localizer["Governance_BoardVoting_VotesSoFar"]</div>
@@ -102,7 +99,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="applicationId" value="@Model.ApplicationId" />
 
-                    <div class="mb-3">
+                    <div>
                         <div class="form-label" id="your-vote-label">@Localizer["Governance_BoardVoting_YourVote"]</div>
                         <div role="group" aria-labelledby="your-vote-label" class="d-grid gap-2">
                             @foreach (var choice in Enum.GetValues<VoteChoice>())
@@ -121,12 +118,6 @@
                                 </button>
                             }
                         </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="voteNote" class="form-label">@Localizer["Governance_BoardVoting_Note"]</label>
-                        <textarea id="voteNote" name="note" class="form-control" rows="2" maxlength="4000"
-                                  placeholder="@Localizer["Governance_BoardVoting_NotePlaceholder"].Value">@Model.CurrentUserNote</textarea>
                     </div>
                 </form>
             </div>

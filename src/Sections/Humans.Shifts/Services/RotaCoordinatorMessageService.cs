@@ -148,7 +148,7 @@ internal sealed class RotaCoordinatorMessageService(
     {
         try
         {
-            await auditLogService.LogAsync(action, subjectType, subjectId, description, actorUserId);
+            await auditLogService.LogAsync(action, subjectType, subjectId, description);
         }
         catch (Exception ex) when (requested > 0)
         {

@@ -129,6 +129,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
                 .AsNoTracking().Where(r => r.Id == requestId).Select(r => r.PendingEmailId)
                 .SingleAsync();
             var mergeService = actScope.ServiceProvider.GetRequiredService<IAccountMergeService>();
+            ActAs(actScope.ServiceProvider, adminId);
             await mergeService.MergeAsync(targetId, sourceId, adminId,
                 pendingEmailIdToVerify: pendingEmailId);
         }

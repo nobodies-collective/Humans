@@ -78,17 +78,6 @@
             </div>
         </div>
 
-        @if (!string.IsNullOrEmpty(Model.AdminNotes))
-        {
-            <div class="card mb-4">
-                <div class="card-header">@Localizer["Users_AdminHuman_AdminNotes"]</div>
-                <div class="card-body">
-                    <p class="mb-0 pre-wrap">@Model.AdminNotes</p>
-                    <small class="text-muted mt-2 d-block">@Localizer["Users_AdminHuman_AdminNotesGdprHint"]</small>
-                </div>
-            </div>
-        }
-
         <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.AdminDetail" user-id="@Model.UserId" view-mode="@ProfileCardViewMode.Admin" />
 
         <vc:audit-log user-id="@Model.UserId" limit="50" title="@Localizer["Users_AdminHuman_AuditHistory"].Value" />

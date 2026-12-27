@@ -27,7 +27,7 @@ internal sealed class ErasedAddressService(IUserRepository repo, IAuditLogServic
         repo.GetErasedAddressesAsync(ct);
 
     /// <summary>For a person the Board agreed may come back. False when the address wasn't on the list.</summary>
-    public async Task<bool> RemoveAsync(string email, Guid actorId, CancellationToken ct = default)
+    public async Task<bool> RemoveAsync(string email, CancellationToken ct = default)
     {
         var fingerprint = ErasedAddressFingerprint.Compute(email);
         var erasedOn = await repo.GetErasedOnAsync(fingerprint, ct);
@@ -35,8 +35,7 @@ internal sealed class ErasedAddressService(IUserRepository repo, IAuditLogServic
             return false;
 
         await audit.LogAsync(UsersAuditActions.ErasedAddressRemoved, AuditSubjectType, new Guid(fingerprint.AsSpan(0, 16)),
-            $"Removed erased address {ShortFingerprint(fingerprint)} (erased on {erasedOn.Value.ToInvariantDate()}) from the list",
-            actorId);
+            $"Removed erased address {ShortFingerprint(fingerprint)} (erased on {erasedOn.Value.ToInvariantDate()}) from the list");
         return true;
     }
 

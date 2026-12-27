@@ -284,14 +284,14 @@
                     @if (isActive)
                     {
                         <a href="@Url.Action("Index", routeValues)" class="btn btn-sm btn-primary">
-                            @if (isPreferred) { <i class="fa-solid fa-star me-1"></i> }
+                            @if (isPreferred) { <i class="fa-solid fa-star me-1" role="img" aria-label="@Localizer["Shifts_MatchesPrefs"].Value"></i> }
                             @tag.Name <i class="fa-solid fa-xmark ms-1"></i>
                         </a>
                     }
                     else
                     {
                         <a href="@Url.Action("Index", routeValues)" class="btn btn-sm btn-outline-primary @(isPreferred ? "shift-tag-preferred" : "")">
-                            @if (isPreferred) { <i class="fa-solid fa-star me-1 text-warning"></i> }
+                            @if (isPreferred) { <i class="fa-solid fa-star me-1 text-warning" role="img" aria-label="@Localizer["Shifts_MatchesPrefs"].Value"></i> }
                             @tag.Name
                         </a>
                     }

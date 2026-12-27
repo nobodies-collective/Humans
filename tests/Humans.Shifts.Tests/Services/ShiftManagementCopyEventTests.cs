@@ -302,7 +302,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftsCopiedFromEvent, "Team", team.Id,
-            Arg.Is<string>(d => d.Contains("2 rotas") && d.Contains("2 shifts")), _actorId);
+            Arg.Is<string>(d => d.Contains("2 rotas") && d.Contains("2 shifts")));
     }
 
     [HumansFact]

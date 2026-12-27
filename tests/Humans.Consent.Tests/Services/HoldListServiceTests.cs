@@ -34,7 +34,7 @@ public sealed class HoldListServiceTests
 
         await _repo.Received(1).AddAsync(Arg.Is<HoldName>(h => h.Name == "Zelda Quux"), Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(ConsentAuditActions.HoldNameAdded, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(d => !d.Contains("Quux") && !d.Contains("private")), _callerId);
+            Arg.Is<string>(d => !d.Contains("Quux") && !d.Contains("private")));
     }
 
     [HumansFact]

@@ -160,9 +160,7 @@ public class AccountDeletionServiceTests
 
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.MembershipsRevokedOnDeletionRequest, nameof(User), userId,
-            Arg.Is<string>(s => s.Contains("3") && s.Contains("1")),
-            userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(s => s.Contains("3") && s.Contains("1")));
 
         // The builder is sealed with no interface, so the sent message is the assertion surface.
         await _emailService.Received(1).SendAsync(
@@ -240,7 +238,7 @@ public class AccountDeletionServiceTests
 
         var auditAfterCommit = false;
         _auditLogService.LogAsync(UsersAuditActions.MembershipsRevokedOnDeletionRequest, nameof(User), userId,
-            Arg.Any<string>(), userId).Returns(_ =>
+            Arg.Any<string>()).Returns(_ =>
         {
             auditAfterCommit = Transaction.Current is null
                 && transaction?.TransactionInformation.Status == TransactionStatus.Committed;
@@ -295,7 +293,7 @@ public class AccountDeletionServiceTests
         await _teamService.Received(1).RevokeAllMembershipsAsync(userId, Arg.Any<CancellationToken>());
         await _systemRoleService.Received(1).RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(UsersAuditActions.MembershipsRevokedOnDeletionRequest,
-            nameof(User), userId, Arg.Any<string>(), userId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            nameof(User), userId, Arg.Any<string>());
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
     }
 
@@ -314,7 +312,7 @@ public class AccountDeletionServiceTests
         result.Success.Should().BeTrue();
         result.EffectiveDeletionDate.Should().Be(_clock.GetCurrentInstant().Plus(Duration.FromDays(DeletionGracePeriod.Days)));
         await _auditLogService.Received(1).LogAsync(UsersAuditActions.MembershipsRevokedOnDeletionRequest,
-            nameof(User), userId, Arg.Any<string>(), adminId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            nameof(User), userId, Arg.Any<string>());
     }
 
     [HumansTheory]
@@ -354,7 +352,7 @@ public class AccountDeletionServiceTests
         await _systemRoleService.Received(1).RevokeAllActiveAsync(userId, Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.MembershipsRevokedOnDeletionRequest, nameof(User), userId,
-            Arg.Any<string>(), userId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
         await _userEmailService.Received(1).GetNotificationTargetEmailsAsync(
             Arg.Any<IReadOnlyCollection<Guid>>(), CancellationToken.None);
         if (!lookupFails)
@@ -602,9 +600,7 @@ public class AccountDeletionServiceTests
         // id is the subject; the name would outlive the erasure in a retained table.
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.AccountPurged, nameof(User), userId,
-            Arg.Is<string>(s => !s.Contains("Test Human")),
-            actorId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(s => !s.Contains("Test Human")));
     }
 
     [HumansFact]

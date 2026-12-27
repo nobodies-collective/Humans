@@ -1,3 +1,4 @@
+using Humans.Audit.Contracts;
 using Humans.Users.Services;
 using Humans.Auth.Contracts;
 using Humans.Base.Constants;
@@ -68,6 +69,7 @@ public class AccountControllerOAuthReconcileTests
             _userService,
             _userEmailService,
             NoErasedAddresses(),
+            Substitute.For<IAuditLogService>(),
             _clock,
             NullLogger<ExternalLoginService>.Instance);
 
@@ -163,7 +165,7 @@ public class AccountControllerOAuthReconcileTests
             userId, Provider, ProviderKey, "user@example.com",
             claimEmailVerified: true, Arg.Any<CancellationToken>());
         await _userService.Received(1).EnsureStubProfileAsync(userId, null, null, null,
-            Arg.Any<CancellationToken>(), userId);
+            Arg.Any<CancellationToken>());
 
         _signInMethods.Providers.Should().ContainKey("Google").WhoseValue.Should().Be(1);
         _signInMethods.SignInLink.Should().Be(0);
@@ -182,7 +184,7 @@ public class AccountControllerOAuthReconcileTests
         _userManager.AddLoginAsync(Arg.Any<User>(), Arg.Any<UserLoginInfo>()).Returns(IdentityResult.Success);
         var profileAttempts = 0;
         _userService.EnsureStubProfileAsync(Arg.Any<Guid>(), null, null, null,
-                Arg.Any<CancellationToken>(), Arg.Any<Guid?>())
+                Arg.Any<CancellationToken>())
             .Returns(_ => ++profileAttempts == 1 ? throw new IOException("profile store unavailable") : true);
 
         var first = await _controller.ExternalLoginCallback(returnUrl: null, remoteError: null);
@@ -198,10 +200,8 @@ public class AccountControllerOAuthReconcileTests
 
         retry.Should().BeOfType<RedirectResult>();
         profileAttempts.Should().Be(2);
-        await _userService.Received(1).EnsureStubProfileAsync(created!.Id, null, null, null,
+        await _userService.Received(2).EnsureStubProfileAsync(created!.Id, null, null, null,
             Arg.Any<CancellationToken>());
-        await _userService.Received(1).EnsureStubProfileAsync(created.Id, null, null, null,
-            Arg.Any<CancellationToken>(), created.Id);
     }
 
     [HumansTheory]
@@ -222,7 +222,7 @@ public class AccountControllerOAuthReconcileTests
 
         if (profileFailure)
             _userService.EnsureStubProfileAsync(userId, null, null, null,
-                    Arg.Any<CancellationToken>(), userId)
+                    Arg.Any<CancellationToken>())
                 .Returns<bool>(_ => throw new IOException("profile store unavailable"));
         else
             _userEmailService.ReconcileOAuthIdentityAsync(
@@ -249,14 +249,14 @@ public class AccountControllerOAuthReconcileTests
         _userManager.RemoveLoginAsync(Arg.Any<User>(), Provider, ProviderKey).Returns(IdentityResult.Success);
         _userManager.AddLoginAsync(target, Arg.Any<UserLoginInfo>()).Returns(IdentityResult.Success);
         using var cancelled = new CancellationTokenSource();
-        _userService.EnsureStubProfileAsync(target.Id, null, null, null, cancelled.Token, target.Id)
+        _userService.EnsureStubProfileAsync(target.Id, null, null, null, cancelled.Token)
             .Returns<bool>(_ =>
             {
                 cancelled.Cancel();
                 throw new OperationCanceledException(cancelled.Token);
             });
-        var service = new ExternalLoginService(_userManager, _userService, _userEmailService, NoErasedAddresses(), _clock,
-            NullLogger<ExternalLoginService>.Instance);
+        var service = new ExternalLoginService(_userManager, _userService, _userEmailService, NoErasedAddresses(),
+            Substitute.For<IAuditLogService>(), _clock, NullLogger<ExternalLoginService>.Instance);
 
         var act = () => service.CompleteExternalLoginAsync(
             new ExternalLoginAttempt(info, "linked@example.com", "Linked human", true,
@@ -300,7 +300,7 @@ public class AccountControllerOAuthReconcileTests
             currentUserId, Provider, ProviderKey, newEmail,
             claimEmailVerified: true, Arg.Any<CancellationToken>());
         await _userService.Received(1).EnsureStubProfileAsync(currentUserId, null, null, null,
-            Arg.Any<CancellationToken>(), currentUserId);
+            Arg.Any<CancellationToken>());
 
         // Already-authenticated link keeps the existing session — no re-issue.
         await _signInManager.DidNotReceive().SignInAsync(
@@ -446,7 +446,7 @@ public class AccountControllerOAuthReconcileTests
             activeTargetId, Provider, ProviderKey, email,
             claimEmailVerified: true, Arg.Any<CancellationToken>());
         await _userService.Received(1).EnsureStubProfileAsync(activeTargetId, null, null, null,
-            Arg.Any<CancellationToken>(), activeTargetId);
+            Arg.Any<CancellationToken>());
 
         // The relink resolves to a different account than Identity matched; the cookie goes to the active target.
         await _signInManager.Received(1).SignInAsync(activeTarget, true);
@@ -502,7 +502,7 @@ public class AccountControllerOAuthReconcileTests
             existingUserId, Provider, ProviderKey, email,
             claimEmailVerified: true, Arg.Any<CancellationToken>());
         await _userService.Received(1).EnsureStubProfileAsync(existingUserId, null, null, null,
-            Arg.Any<CancellationToken>(), existingUserId);
+            Arg.Any<CancellationToken>());
 
         // No login row yet, so Identity's sign-in failed and the callback issues the cookie itself.
         await _signInManager.Received(1).SignInAsync(existingUser, true);
