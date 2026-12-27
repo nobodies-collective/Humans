@@ -6,7 +6,7 @@
         <label class="form-label" asp-for="StripeGatewayTreasuryId">Stripe gateway treasury</label>
         @if (Model.Gateways is { } gateways)
         {
-            <select asp-for="StripeGatewayTreasuryId" class="form-select @(Model.IsGatewayMissing ? "is-invalid" : null)" aria-describedby="gatewayHelp">
+            <select asp-for="StripeGatewayTreasuryId" class="form-select @(Model.IsGatewayMissing ? "is-invalid" : null)" aria-describedby="@(Model.IsGatewayMissing ? "gatewayNote gatewayHelp" : "gatewayHelp")">
                 <option value="">Not set</option>
                 @if (Model.IsGatewayMissing)
                 {
@@ -19,17 +19,17 @@
             </select>
             @if (Model.IsGatewayMissing)
             {
-                <div class="invalid-feedback">Holded no longer lists the saved account as an active payment gateway. Pick another before saving.</div>
+                <div class="invalid-feedback" id="gatewayNote">Holded no longer lists the saved account, so payments may not be booked. Pick another to save this page.</div>
             }
         }
         else
         {
             @* A disabled select posts nothing, so the hidden field carries the saved value through a save. *@
             <input type="hidden" name="StripeGatewayTreasuryId" value="@Model.StripeGatewayTreasuryId" />
-            <select id="StripeGatewayTreasuryId" class="form-select" disabled aria-describedby="gatewayHelp">
+            <select id="StripeGatewayTreasuryId" class="form-select" disabled aria-describedby="gatewayNote gatewayHelp">
                 <option>@(Model.StripeGatewayTreasuryId is null ? "Not set" : "Saved, name not available")</option>
             </select>
-            <div class="form-text text-warning-emphasis">Holded can't be read right now, so this can't be changed. Saving keeps it as it is.</div>
+            <div class="form-text text-warning-emphasis" id="gatewayNote">Holded can't be read right now, so this can't be changed. Saving keeps it as it is.</div>
         }
         <div class="form-text" id="gatewayHelp">The Holded account that carries the Store's Stripe charges and refunds. While it is not set, invoices are issued but their payments are not booked.</div>
     </div>
