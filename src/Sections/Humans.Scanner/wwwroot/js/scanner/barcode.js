@@ -1,8 +1,7 @@
 // Camera barcode decode: the native BarcodeDetector API where shipped (Chrome/Edge/most
 // Android), else @zxing/browser (iOS Safari). Nothing leaves the browser.
 
-// 0.2.1 needs @zxing/library 0.23.0, which logs a warning on every frame without a code (zxing-js/library#648).
-const ZXING_URL = '/lib/zxing-browser/0.2.0/zxing-browser@0.2.0.js';
+const ZXING_URL = '/lib/zxing-browser/zxing-browser.js';
 const DEDUPE_WINDOW_MS = 1500;
 
 export function initBarcodeScanner(refs) {

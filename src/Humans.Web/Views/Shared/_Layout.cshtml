@@ -32,10 +32,11 @@
     <meta property="og:image:height" content="512" />
     <meta name="twitter:card" content="summary" />
     <title>@ViewData["Title"] - @Localizer["Nav_Brand"]</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/5.3.9/css/bootstrap.min.css">
-    <link rel="stylesheet" href="~/lib/font-awesome/7.3.1/css/all.min.css">
-    <link rel="stylesheet" href="~/lib/flag-icons/7.9.0/css/flag-icons.min.css">
-    <link rel="stylesheet" href="~/lib/google-fonts/2026-12-11/humans.css">
+    <script type="importmap" asp-importmap="Humans.Base.Helpers.FrontEndLibraries.ImportMap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/lib/font-awesome/css/all.min.css">
+    <link rel="stylesheet" href="~/lib/flag-icons/css/flag-icons.min.css">
+    <link rel="stylesheet" href="~/lib/google-fonts/humans.css">
     <link rel="icon" href="~/favicon.ico" sizes="any">
     <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="~/apple-touch-icon.png">
@@ -170,7 +171,7 @@
     <!-- Toast container for AJAX notifications -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" data-close-label="@Localizer["Common_Close"]" data-copy-error="@Localizer["Common_Error"]"></div>
 
-    <script src="~/lib/bootstrap/5.3.9/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/client-metrics.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)

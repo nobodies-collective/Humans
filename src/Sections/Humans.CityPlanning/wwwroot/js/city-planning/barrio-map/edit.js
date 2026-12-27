@@ -1,5 +1,5 @@
 // Editing mode: toolbar state, draw label updates, popup, button handlers.
-import * as maplibregl from '/lib/maplibre-gl/6.23.1/maplibre-gl.mjs';
+import * as maplibregl from '/lib/maplibre-gl/maplibre-gl.mjs';
 import { appState } from './state.js';
 import { CONFIG } from './config.js';
 import { parseCampFeature } from '../shared/camp-geometry.js';
