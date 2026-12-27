@@ -27,7 +27,7 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
         var repo = new CityPlanningRepository(CityPlanningDbFactory);
         var options = new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" };
         _sut = new CityPlanningService(
-            repo, Clock, campService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), ActiveEvent(2026), NewCaller(Substitute.For<ITeamService>(), Options.Create(options)));
+            repo, Clock, campService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), ActiveEvent(), NewCaller(Substitute.For<ITeamService>(), Options.Create(options)));
     }
 
     [HumansFact]

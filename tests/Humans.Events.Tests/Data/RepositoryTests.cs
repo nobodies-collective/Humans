@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Base.Models;
 using Humans.Events.Data;
 using Humans.Events.Domain;
 using Humans.Events.Services;
@@ -57,6 +58,17 @@ public sealed class EventRepositoryTests : IDisposable
 
         result.Select(c => c.Id).Should().BeEquivalentTo([first.Id, second.Id]);
         result.Should().NotContain(c => c.Id == inactive.Id);
+    }
+
+    [HumansFact]
+    public async Task UpsertSectionWindowAsync_SavedTwice_KeepsOneRow()
+    {
+        (await _repo.GetSectionWindowAsync()).Should().BeNull();
+        await _repo.UpsertSectionWindowAsync(new OpenWindow(Override: false), _clock.GetCurrentInstant());
+        await _repo.UpsertSectionWindowAsync(new OpenWindow(), _clock.GetCurrentInstant());
+
+        (await _repo.GetSectionWindowAsync()).Should().Be(new OpenWindow());
+        (await _db.EventSectionSettings.CountAsync()).Should().Be(1);
     }
 
     [HumansFact]

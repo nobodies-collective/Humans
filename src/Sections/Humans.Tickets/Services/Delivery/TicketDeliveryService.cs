@@ -25,25 +25,25 @@ internal sealed class TicketDeliveryHandOff(ICronRunNow cron) : ITicketDelivery
 
     public Task TicketsIssuedAsync(Guid orderId, CancellationToken ct = default)
     {
-        cron.Run<TicketDeliveryService>(JobId, (d, ct) => d.DeliverAsync(orderId, ct));
+        cron.Run<TicketDeliveryService>(JobId, (d, runCt) => d.DeliverAsync(orderId, runCt));
         return Task.CompletedTask;
     }
 
     public Task PaymentEndedAsync(Guid orderId, CancellationToken ct = default)
     {
-        cron.Run<TicketDeliveryService>(JobId, (d, ct) => d.SendPaymentEndedAsync(orderId, ct));
+        cron.Run<TicketDeliveryService>(JobId, (d, runCt) => d.SendPaymentEndedAsync(orderId, runCt));
         return Task.CompletedTask;
     }
 
     public Task ResaleSoldAsync(Guid ticketId, long refundMinor, CancellationToken ct = default)
     {
-        cron.Run<TicketDeliveryService>(JobId, (d, ct) => d.SendResaleSoldAsync(ticketId, refundMinor, ct));
+        cron.Run<TicketDeliveryService>(JobId, (d, runCt) => d.SendResaleSoldAsync(ticketId, refundMinor, runCt));
         return Task.CompletedTask;
     }
 
     public Task ResaleUnsoldAsync(Guid ticketId, CancellationToken ct = default)
     {
-        cron.Run<TicketDeliveryService>(JobId, (d, ct) => d.SendResaleUnsoldAsync(ticketId, ct));
+        cron.Run<TicketDeliveryService>(JobId, (d, runCt) => d.SendResaleUnsoldAsync(ticketId, runCt));
         return Task.CompletedTask;
     }
 
@@ -51,7 +51,7 @@ internal sealed class TicketDeliveryHandOff(ICronRunNow cron) : ITicketDelivery
     public Task TicketRenamedAsync(Guid ticketId, CancellationToken ct = default)
     {
         var deliveryId = Guid.NewGuid();
-        cron.Run<TicketDeliveryService>(JobId, (d, ct) => d.SendRenamedTicketAsync(ticketId, deliveryId, ct));
+        cron.Run<TicketDeliveryService>(JobId, (d, runCt) => d.SendRenamedTicketAsync(ticketId, deliveryId, runCt));
         return Task.CompletedTask;
     }
 }

@@ -290,6 +290,7 @@ internal sealed class SurveyService(
         if (rows.Count == 0) return [];
 
         var invited = await repo.GetInvitedCountsBySurveyAsync(ct);
+        var completed = await repo.GetCompletedInvitationCountsAsync(ct);
         var responses = await repo.GetResponseCountsBySurveyAsync(ct);
         var groupNames = await caller.GetNamesAsync(
             [.. rows.Select(row => row.Survey.OwnerId).OfType<Guid>().Distinct()], ct);
@@ -307,7 +308,8 @@ internal sealed class SurveyService(
             row.Survey.OwnerId is { } groupId ? groupNames.GetValueOrDefault(groupId) ?? groupId.ToString() : null,
             row.Runs,
             row.Views,
-            row.Survey.ShareResults == true))];
+            row.Survey.ShareResults == true,
+            completed.GetValueOrDefault(row.Survey.Id)))];
     }
 
     public async Task<IReadOnlyList<SurveyMadeForChoice>> GetMadeForChoicesAsync(

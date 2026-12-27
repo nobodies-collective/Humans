@@ -317,6 +317,26 @@ public class BudgetSummaryViewTests
     }
 
     [HumansFact]
+    public async Task AdminCategory_ClosedYear_ShowsReadOnlyDetails()
+    {
+        var year = new BudgetCategoryYearSnapshot(Guid.NewGuid(), "Closed budget", false)
+        {
+            Status = BudgetYearStatus.Closed,
+        };
+        var group = new BudgetCategoryGroupSnapshot(year.Id, "Group", false, false, year);
+        var item = new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Power", 25m,
+            null, null, null, null, 0, false, false, 0);
+        var category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 100m,
+            ExpenditureType.OpEx, null, 0, group, [item]);
+
+        var html = await RenderAsync("CategoryDetail", category, "BudgetAdmin");
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+
+        document.QuerySelector("tbody")!.TextContent.Should().Contain(item.Description);
+        document.QuerySelectorAll("form[method=post], button[data-bs-toggle=collapse]").Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task AdminYear_ChartProjectionToggles_UseNativeButtons()
     {
         var yearId = Guid.NewGuid();

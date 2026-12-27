@@ -208,13 +208,19 @@ internal sealed class GovernanceVotesController(
         return RedirectToAction(nameof(GovernanceController.Assembly), "Governance", new { assemblyId = voting.Agenda.Id });
     }
 
+    /// <summary>A closed vote's result: its item on the assembly's results page.</summary>
     [HttpGet("{voteId:guid}/Results")]
     public async Task<IActionResult> Results(Guid voteId)
     {
         var results = await voteService.GetResultsAsync(voteId);
-        if (results is null) return NotFound();
+        if (results?.Vote.GeneralAssemblyId is not { } assemblyId
+            || await voteService.GetAgendaAsync(assemblyId) is not { } agenda)
+        {
+            return NotFound();
+        }
 
-        return View("~/Views/Governance/Votes/Results.cshtml", results);
+        var number = agenda.Items.Index().First(i => i.Item.VoteId == voteId).Index + 1;
+        return RedirectToAction(nameof(GovernanceController.Results), "Governance", new { assemblyId }, $"item-{number}");
     }
 
     /// <summary>The same stored tally as <see cref="Results"/>, as a CSV of the YesNo counts, pair counts or IRV rounds.</summary>

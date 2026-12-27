@@ -159,7 +159,6 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
         AssemblyVoteKind kind = AssemblyVoteKind.YesNo,
         RequiredMajority requiredMajority = RequiredMajority.Simple,
         IndicativeAudience indicativeAudience = IndicativeAudience.None,
-        BallotDisclosure ballotDisclosure = BallotDisclosure.BoardOnly,
         Instant? closesAt = null,
         IReadOnlyList<(string Key, int Order)>? options = null)
     {
@@ -173,7 +172,6 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Kind = kind,
             RequiredMajority = requiredMajority,
             IndicativeAudience = indicativeAudience,
-            BallotDisclosure = ballotDisclosure,
             Status = status,
             ClosesAt = closesAt ?? now + Duration.FromDays(1),
             OpenedAt = status == AssemblyVoteStatus.Draft ? null : now - Duration.FromHours(1),
@@ -247,7 +245,6 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             kind,
             RequiredMajority.Simple,
             IndicativeAudience.None,
-            BallotDisclosure.BoardOnly,
             null,
             vote.ClosesAt,
             [.. optionKeys.Select((key, order) => new AssemblyVoteDraftOption(key, order, Text(key)))],

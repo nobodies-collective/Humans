@@ -24,8 +24,7 @@ Admin actions, all under `/CityPlanning/BarrioMap/Admin`:
 
 | Action | Does |
 |---|---|
-| `POST /OpenPlacement`, `/ClosePlacement`, `/FollowPlacementSchedule` | Force placement open or closed, or follow the schedule again |
-| `POST /UpdatePlacementSchedule` | Set the schedule |
+| `POST /UpdatePlacementSchedule` | Set the schedule, and force placement open or closed or follow the schedule again |
 | `POST /OpenContainerPlacement`, `/CloseContainerPlacement` | The container switch |
 | `/UploadLimitZone`, `/DownloadLimitZone`, `/DeleteLimitZone` | Site boundary |
 | `/UploadOfficialZones`, `/DownloadOfficialZones`, `/DeleteOfficialZones` | Official zones |

@@ -22,7 +22,7 @@ Budget is where the association plans its money for a year: what it expects to e
 
 ### Access
 
-- **Budget-1.** People with Edit budget can edit line items in categories linked to their team. Archived years, restricted groups and ticketing groups are off limits to team editors.
+- **Budget-1.** People with Edit budget can edit line items in categories linked to their team. Closed years are read-only for everyone. Team editors cannot edit restricted or ticketing groups.
 - **Budget-2.** Holding Edit budget on any team lets a person read every category that is not in a restricted or ticketing group, including other departments' and archived years'.
 - **Budget-3.** A group is saved as restricted or open only when the form says which; leaving the choice out never opens a restricted group.
 

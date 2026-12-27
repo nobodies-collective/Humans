@@ -1,4 +1,4 @@
-@inject Microsoft.Extensions.Localization.IStringLocalizer<Humans.Base.SharedResource> SharedLocalizer
+@inject IStringLocalizer<SharedResource> SharedLocalizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<DevelopmentResource> HtmlLocalizer
 @{
     ViewData["Title"] = Localizer["Development_ColorPalette"].Value;

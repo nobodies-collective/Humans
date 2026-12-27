@@ -1,13 +1,19 @@
 using Humans.Base.Authorization;
 using Humans.Base.Demo;
 using Humans.Teams.Contracts;
+using Humans.Users.Contracts;
 
 namespace Humans.Consent.Services.Demo;
 
-internal sealed class ConsentDemoStory(IAdminLegalDocumentService documents, HoldListService holdList) : IDemoStory
+internal sealed class ConsentDemoStory(IAdminLegalDocumentService documents, HoldListService holdList,
+    NameCheckService nameCheck, IUserService users) : IDemoStory
 {
     private const string DocumentKey = "consent:document:optional";
     private const string HoldNameKey = "consent:hold-name";
+    private const string NameMarkKey = "consent:name-mark";
+
+    /// <summary>Another demo human who stays in the review queue.</summary>
+    private const int MarkedHuman = 20;
 
     /// <summary>The invented legal name of demo human 10, who stays in the review queue.</summary>
     private const string HeldName = "Marco Bernard";
@@ -43,6 +49,19 @@ internal sealed class ConsentDemoStory(IAdminLegalDocumentService documents, Hol
                 return id;
             }, ct);
         world.Report("consent: one hold-list name, matching a demo human in the review queue.");
+
+        var humans = await world.MadeAsync(DemoCast.HumanKeyPrefix, ct);
+        if (!humans.TryGetValue(DemoCast.HumanKey(MarkedHuman), out var humanId)
+            || await users.GetUserInfoAsync(humanId, ct) is not { } human)
+            return;
+        await world.EnsureAsync(NameMarkKey,
+            async (_, token) => (await nameCheck.GetReasonsAsync([human], token)).Count > 0,
+            async (_, token) =>
+            {
+                await nameCheck.SaveMarkAsync(human, "Demo mark: reads like a character in a story", token);
+                return human.Id;
+            }, ct);
+        world.Report("consent: one AI hint on a demo human in the review queue. The model was not asked.");
     }
 
     public async Task RetireAsync(IDemoWorld world, CancellationToken ct)
@@ -72,6 +91,12 @@ internal sealed class ConsentDemoStory(IAdminLegalDocumentService documents, Hol
             {
                 await world.MarkLeftBehindAsync(key, "The initiating actor can no longer change the hold list.", ct);
             }
+        }
+
+        foreach (var (key, id) in await world.MadeAsync(NameMarkKey, ct))
+        {
+            await nameCheck.EraseForUserAsync(id, ct);
+            await world.MarkRetiredAsync(key, ct);
         }
     }
 }

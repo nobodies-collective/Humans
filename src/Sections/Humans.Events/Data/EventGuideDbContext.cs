@@ -8,6 +8,7 @@ internal sealed class EventGuideDbContext(DbContextOptions<EventGuideDbContext> 
     : DbContext(options)
 {
     public DbSet<EventGuideSettings> EventGuideSettings => Set<EventGuideSettings>();
+    public DbSet<EventSectionSettings> EventSectionSettings => Set<EventSectionSettings>();
     public DbSet<EventCategory> EventCategories => Set<EventCategory>();
     public DbSet<EventVenue> EventVenues => Set<EventVenue>();
     public DbSet<Event> Events => Set<Event>();
@@ -20,6 +21,7 @@ internal sealed class EventGuideDbContext(DbContextOptions<EventGuideDbContext> 
         base.OnModelCreating(builder);
 
         builder.ApplyConfiguration(new EventGuideSettingsConfiguration());
+        builder.ApplyConfiguration(new EventSectionSettingsConfiguration());
         builder.ApplyConfiguration(new EventCategoryConfiguration());
         builder.ApplyConfiguration(new EventVenueConfiguration());
         builder.ApplyConfiguration(new EventConfiguration());

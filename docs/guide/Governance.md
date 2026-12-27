@@ -44,7 +44,7 @@ Both tiers run on synchronized 2-year terms that expire on December 31 of the cu
 - `/Governance/Assembly/{id}/Results` — the results of the whole assembly on one page, once its items have closed.
 - `/Governance/Votes` — every assembly vote that has been opened, grouped by General Assembly.
 - `/Governance/Votes/{id}` — the motion, the live participation numbers, and your ballot if you are on the roster.
-- `/Governance/Votes/{id}/Results` — one item's result, once it has closed. `Results.csv` is the same numbers as a download.
+- `/Governance/Votes/{id}/Results` — one item's result, once it has closed: it opens the assembly's results page at that item. `Results.csv` is the same numbers as a download.
 - `/Governance/Assembly/Admin` — General Assemblies and their agendas, including every agenda item and its drafting, ballot counts and Peek, Stop and Cancel buttons (Board and Admin).
 - `/Auth/Admin/Roles` — paginated list of all role assignments, filterable by role (Users Admin, Board or Admin).
 - `/Auth/Admin/{id}/Roles/Add` and `/Auth/Admin/{id}/Roles/{roleId}/Revoke` — assign and end role assignments on a specific human (Users Admin and Admin).
@@ -96,7 +96,7 @@ An Admin stops voting during the assembly. If you were told voting is open and h
 
 ### See a result
 
-Once voting has closed, a **Results are in** card appears on Governance and the home page for two weeks, then the assembly sits in **Past General Assemblies**. Its results page, `/Governance/Assembly/{id}/Results`, covers the whole assembly; `/Governance/Votes/{id}/Results` shows one item's outcome: the tally, or for an election who is elected to each seat with a step-by-step explanation of the count, whether the motion passed under its required majority (simple, or two thirds), and an **acta block** the Secretary can paste straight into the minutes. `Results.csv` is the same figures as a download. The result is computed once when the vote closes and stored — the page shows you that stored result, it does not recount each time you open it.
+Once voting has closed, a **Results are in** card appears on Governance and the home page for two weeks, then the assembly sits in **Past General Assemblies**. Its results page, `/Governance/Assembly/{id}/Results`, covers the whole assembly and shows each item's outcome: the tally, or for an election who is elected to each seat with a step-by-step explanation of the count, whether the motion passed under its required majority (simple, or two thirds), and an **acta block** the Secretary can paste straight into the minutes. `Results.csv` is the same figures as a download. The result is computed once when the vote closes and stored — the page shows you that stored result, it does not recount each time you open it.
 
 If a yes/no vote comes out level, the system says so and stops there: under the statutes the President's casting vote decides and the Secretary records it in the acta. Nothing in Humans breaks that tie for you.
 

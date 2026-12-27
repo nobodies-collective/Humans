@@ -121,7 +121,7 @@ public sealed class DemoStoryTests : GrantsTestHarness
         var world = Substitute.For<IDemoWorld>();
         world.ActorUserId.Returns(actor);
         world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
+            Task.FromResult(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
                 ? crowd : made.Where(pair => pair.Key.StartsWith(call.Arg<string>(), StringComparison.Ordinal))
                     .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal)));
         world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Events.ViewComponents;
 
-/// <summary>No <c>Features:Events</c> check of its own: callers gate on the flag.</summary>
+/// <summary>No open check of its own: callers make it.</summary>
 internal sealed class EventsSearchResultViewComponent(IEventManagement events) : ViewComponent
 {
     /// <summary>

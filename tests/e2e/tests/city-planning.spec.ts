@@ -108,23 +108,16 @@ test.describe('City Planning (38-city-planning)', () => {
   });
 
   test.describe('admin POST actions — boundary', () => {
-    test('volunteer cannot POST OpenPlacement', async ({ page }) => {
+    test('volunteer cannot POST UpdatePlacementSchedule', async ({ page }) => {
       await loginAs(page, 'volunteer');
       await page.goto('/CityPlanning');
-      const response = await postWithCsrf(page, '/CityPlanning/BarrioMap/Admin/OpenPlacement', '');
+      const response = await postWithCsrf(page, '/CityPlanning/BarrioMap/Admin/UpdatePlacementSchedule', '');
       expect([302, 403]).toContain(response.status());
       // If 302, it should NOT redirect to the admin page (should be access denied or home)
       if (response.status() === 302) {
         const location = response.headers()['location'] ?? '';
         expect(location).not.toContain('/CityPlanning/BarrioMap/Admin');
       }
-    });
-
-    test('volunteer cannot POST ClosePlacement', async ({ page }) => {
-      await loginAs(page, 'volunteer');
-      await page.goto('/CityPlanning');
-      const response = await postWithCsrf(page, '/CityPlanning/BarrioMap/Admin/ClosePlacement', '');
-      expect([302, 403]).toContain(response.status());
     });
 
     test('volunteer cannot POST UploadLimitZone', async ({ page }) => {
@@ -141,10 +134,10 @@ test.describe('City Planning (38-city-planning)', () => {
       expect([302, 403]).toContain(response.status());
     });
 
-    test('board member cannot POST OpenPlacement', async ({ page }) => {
+    test('board member cannot POST UpdatePlacementSchedule', async ({ page }) => {
       await loginAs(page, 'board');
       await page.goto('/CityPlanning');
-      const response = await postWithCsrf(page, '/CityPlanning/BarrioMap/Admin/OpenPlacement', '');
+      const response = await postWithCsrf(page, '/CityPlanning/BarrioMap/Admin/UpdatePlacementSchedule', '');
       expect([302, 403]).toContain(response.status());
     });
   });

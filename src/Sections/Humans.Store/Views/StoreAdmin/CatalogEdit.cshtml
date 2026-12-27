@@ -75,18 +75,15 @@
             <h2 class="h5 mt-4">Accounting</h2>
             <div class="row g-3">
                 <div class="col-auto">
-                    <label for="HoldedRevenueAccountNum" class="form-label">Income account</label>
-                    <partial name="_AccountPicker" model="@(new AccountPickerModel("HoldedRevenueAccountNum", "HoldedRevenueAccountNum", "Income account", Model.HoldedRevenueAccountNum, Model.AccountChoices.Income))" />
+                    <partial name="_AccountPicker" model="@(new AccountPickerModel("HoldedRevenueAccountNum", "HoldedRevenueAccountNum", "Income account", Model.HoldedRevenueAccountNum, Model.AccountChoices.Income, ShowLabel: true))" />
                     <div class="form-text">Where camp sales of this item are booked.</div>
                 </div>
                 <div class="col-auto">
-                    <label for="HoldedExpenseAccountNum" class="form-label">Cost account</label>
-                    <partial name="_AccountPicker" model="@(new AccountPickerModel("HoldedExpenseAccountNum", "HoldedExpenseAccountNum", "Cost account", Model.HoldedExpenseAccountNum, Model.AccountChoices.Cost))" />
+                    <partial name="_AccountPicker" model="@(new AccountPickerModel("HoldedExpenseAccountNum", "HoldedExpenseAccountNum", "Cost account", Model.HoldedExpenseAccountNum, Model.AccountChoices.Cost, ShowLabel: true))" />
                     <div class="form-text">Where what NCA spends on this item is booked.</div>
                 </div>
                 <div class="col-auto">
-                    <label for="HoldedTransferAccountNum" class="form-label">Dept transfers</label>
-                    <partial name="_AccountPicker" model="@(new AccountPickerModel("HoldedTransferAccountNum", "HoldedTransferAccountNum", "Dept transfers", Model.HoldedTransferAccountNum, Model.AccountChoices.TeamUsage))" />
+                    <partial name="_AccountPicker" model="@(new AccountPickerModel("HoldedTransferAccountNum", "HoldedTransferAccountNum", "Dept transfers", Model.HoldedTransferAccountNum, Model.AccountChoices.TeamUsage, ShowLabel: true))" />
                     <div class="form-text">Credited when a department's team order uses this item.</div>
                 </div>
             </div>

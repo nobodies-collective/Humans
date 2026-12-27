@@ -105,15 +105,17 @@ internal sealed class BackdoorOAuthConnectionStore(IBackdoorOAuthRepository repo
             yield return result;
     }
 
-    /// <summary>Drops connections that no longer work and were made before <paramref name="threshold"/>.</summary>
+    /// <summary>
+    /// Drops connections that no longer work and were made before <paramref name="threshold"/>. Nothing can renew a
+    /// connection whose last token is gone, so prune the tokens first.
+    /// </summary>
     public async ValueTask<long> PruneAsync(DateTimeOffset threshold, CancellationToken cancellationToken)
     {
         var before = Instant.FromDateTimeOffset(threshold);
         var tokens = await repository.GetTokensAsync(cancellationToken);
         var stale = (await repository.GetConnectionsAsync(cancellationToken))
             .Where(c => c.CreatedAt < before
-                && (!Same(c.Status, Statuses.Valid)
-                    || (Same(c.Type, AuthorizationTypes.AdHoc) && !tokens.Any(t => t.ConnectionId == c.Id))))
+                && (!Same(c.Status, Statuses.Valid) || !tokens.Any(t => t.ConnectionId == c.Id)))
             .Select(c => c.Id)
             .ToList();
         return stale.Count == 0 ? 0 : await repository.DeleteConnectionsAsync(stale, cancellationToken);

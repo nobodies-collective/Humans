@@ -204,4 +204,9 @@
   <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>valor predeterminat: &lt;code&gt;{0}&lt;/code&gt;; &lt;code&gt;{1}&lt;/code&gt; amaga els formularis i afegeix columnes amb informació d’actualització</value></data>
   <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>controls desactivats en aquest exemple</value></data>
   <data name="Email_Gallery_AdminView" xml:space="preserve"><value>vista d’administració</value></data>
+  <data name="Email_NewsletterConfirm_Subject" xml:space="preserve"><value>Confirma la teva subscripció al butlletí</value></data>
+  <data name="Email_NewsletterConfirm_Body" xml:space="preserve"><value>&lt;p&gt;Hola {0},&lt;/p&gt;&lt;p&gt;&lt;a href="{1}"&gt;Confirma la subscripció&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Confirma la subscripció</value></data>
+  <data name="Email_NewsletterConfirm_Done" xml:space="preserve"><value>Gràcies, la subscripció està confirmada.</value></data>
+  <data name="Email_NewsletterConfirm_Expired" xml:space="preserve"><value>Aquest enllaç de subscripció ha caducat</value></data>
 </root>

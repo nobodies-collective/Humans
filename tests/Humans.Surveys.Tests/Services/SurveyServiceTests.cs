@@ -200,7 +200,7 @@ public class SurveyServiceTests
         });
         var story = new SurveysDemoStory(service, NewCaller());
 
-        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        var interrupted = await Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
         interrupted.Should().BeOfType<IOException>();
         await story.TellAsync(world, CancellationToken.None);
         await story.TellAsync(world, CancellationToken.None);
@@ -218,7 +218,7 @@ public class SurveyServiceTests
         var responses = CreateResponses(repository: repository);
         var context = await responses.ResolvePublicContextAsync(open.Editable.PublicSlug!, null);
         context.Should().NotBeNull();
-        context!.IsAnswerable.Should().BeTrue();
+        context.IsAnswerable.Should().BeTrue();
         context.Access.Should().Be(SurveyPublicAccess.Allowed);
         await responses.StartPublicAsync(open.Id, null, ResponseAnonymity.Anonymous, "es");
         var state = new SurveyWizardState
@@ -1369,7 +1369,7 @@ public class SurveyServiceTests
         await _repo.DidNotReceive().UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
     }
 
-    public static Xunit.TheoryData<string> FreeSlugs => new()
+    public static TheoryData<string> FreeSlugs => new()
     {
         "Summer-Feedback",
         new string('A', 80),
@@ -6740,7 +6740,7 @@ public class SurveyServiceTests
             .Should().ThrowAsync<AccessDeniedException>();
         await FluentActions.Awaiting(() => CreateInvitations().SendInvitesAsync(survey.Id))
             .Should().ThrowAsync<AccessDeniedException>();
-        await _repo.DidNotReceiveWithAnyArgs().SetStatusAsync(default, default, default, default, default);
+        await _repo.DidNotReceiveWithAnyArgs().SetStatusAsync(default, default, default, default);
     }
 
     [HumansFact]
@@ -6764,7 +6764,7 @@ public class SurveyServiceTests
         var result = await CreateService().UpdateAsync(survey.Id, Input());
 
         result.Error!.Key.Should().Be("Surveys_Validation_SaveNotAuthor");
-        await _repo.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default);
+        await _repo.DidNotReceiveWithAnyArgs().UpdateAsync(default!);
     }
 
     [HumansFact]
@@ -6870,6 +6870,21 @@ public class SurveyServiceTests
 
         result.Should().Contain(s => s.Id == mine.Id);
         result.Should().Contain(s => s.Id == someoneElses.Id);
+    }
+
+    [HumansFact]
+    public async Task GetAdminSummaries_OutsideAnswers_DoNotRaiseRate()
+    {
+        var survey = SurveyWith(SurveyStatus.Open, null, null);
+        _repo.GetAllSummariesAsync(Arg.Any<CancellationToken>()).Returns(new List<Survey> { survey });
+        _repo.GetInvitedCountsBySurveyAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int> { [survey.Id] = 4 });
+        _repo.GetCompletedInvitationCountsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int> { [survey.Id] = 2 });
+        _repo.GetResponseCountsBySurveyAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int> { [survey.Id] = 9 });
+
+        var row = (await CreateService().GetAdminSummariesAsync()).Single();
+
+        row.ResponseCount.Should().Be(9);
+        row.ResponseRatePercent.Should().Be(50);
     }
 
     [HumansFact]

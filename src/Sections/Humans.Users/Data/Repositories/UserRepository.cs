@@ -297,6 +297,10 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         user.PhoneNumber = null;
         user.PhoneNumberConfirmed = false;
 
+        // Nothing reads the GoogleEmail shadow column any more, but old rows still hold an address.
+        ctx.Entry(user).Property("GoogleEmail").CurrentValue = null;
+        user.ExternalSourceId = null;
+
         // External logins go too, or the erased account could still sign in.
         var logins = await ctx.Set<IdentityUserLogin<Guid>>()
             .Where(l => l.UserId == userId)

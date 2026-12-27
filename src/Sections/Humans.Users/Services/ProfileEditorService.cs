@@ -69,6 +69,12 @@ internal sealed class ProfileEditorService(
         }
         userId = person.Id;
 
+        // Only a new name is judged: someone who already has an initial can still save the rest of the profile.
+        if (IsNewNameTooShort(request.FirstName, person.FirstName))
+            return Refuse(new(false, LegalNameRule.TooShortErrorKey, nameof(request.FirstName), "Users_Profile_LegalFirstNames"));
+        if (IsNewNameTooShort(request.LastName, person.LastName))
+            return Refuse(new(false, LegalNameRule.TooShortErrorKey, nameof(request.LastName), "Users_Profile_LegalLastNames"));
+
         var picture = PreparePicture(request);
         if (picture.ErrorKey is { } pictureError)
             return Refuse(new(false, ErrorKey: pictureError, ErrorField: nameof(request.ProfilePictureData)));
@@ -103,6 +109,9 @@ internal sealed class ProfileEditorService(
             return result;
         }
     }
+
+    private static bool IsNewNameTooShort(string? name, string? stored) =>
+        !string.Equals(name?.Trim(), stored?.Trim(), StringComparison.Ordinal) && LegalNameRule.IsTooShort(name);
 
     // Enforced server-side regardless of caller.
     private static string? ValidateSaveRequest(ProfileSaveRequest request)

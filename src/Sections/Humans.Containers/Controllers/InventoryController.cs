@@ -3,6 +3,7 @@ using Humans.Base.Controllers;
 using Humans.Containers.Contracts;
 using Humans.Containers.Services;
 using Humans.Users.Contracts;
+using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -78,6 +79,7 @@ internal sealed class InventoryController(
 
 internal sealed record InventoryEditor(ContainerDto? Container, string? Owner, IReadOnlyList<InventoryOwner> Options);
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class InventoryForm : ContainerFormModel
 {
     public string? Owner { get; set; }

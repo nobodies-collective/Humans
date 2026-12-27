@@ -2139,12 +2139,12 @@ hr {
 }
 
 .card {
-    animation: fadeInUp 0.3s ease-out both;
+    /* `backwards`, not `both`: a transform kept after the animation clips fixed dropdown menus inside the card. */
+    animation: fadeInUp 0.3s ease-out backwards;
 }
 
-/* fadeInUp uses `transform` with `animation-fill-mode: both`, which leaves a
-   non-default transform on every .card permanently — that creates a stacking
-   context and traps any modal nested inside a card *under* .modal-backdrop,
+/* A transform on a .card (entry animation, hover lift) creates a stacking
+   context and traps any modal nested inside it *under* .modal-backdrop,
    visibly dimming the dialog. Collapse the context while a modal is open. */
 body.modal-open .card {
     transform: none !important;

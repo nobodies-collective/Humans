@@ -186,7 +186,7 @@ internal sealed class CampController(
 
         var senderEmail = currentUser.Email!;
 
-        var leadUserIds = season.LeadUserIds;
+        var leadUserIds = camp.LeadsToAlert(season);
 
         try
         {
@@ -479,7 +479,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OptIn(string slug, Guid eventSettingsId)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
@@ -507,7 +507,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(string slug, Guid seasonId)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
@@ -532,7 +532,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkFull(string slug, Guid seasonId)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
@@ -557,7 +557,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddHistoricalName(string slug, string name)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
             return errorResult;
 
@@ -580,7 +580,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveHistoricalName(string slug, Guid nameId)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
             return errorResult;
 
@@ -604,7 +604,7 @@ internal sealed class CampController(
     [RequestSizeLimit(11 * 1024 * 1024)] // One 10 MB image plus multipart overhead; service enforces the image cap.
     public async Task<IActionResult> UploadImage(string slug, IFormFile? file)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
@@ -640,7 +640,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteImage(string slug, Guid imageId)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
@@ -665,7 +665,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ReorderImages(string slug, List<Guid> imageIds)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null)
         {
             return errorResult;
@@ -750,7 +750,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApproveMembership(string slug, Guid campMemberId)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
         // Cross-camp guard: ApproveCampMemberAsync rejects member ids outside camp.Id.
@@ -773,7 +773,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RejectMembership(string slug, Guid campMemberId)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
         var result = await _campService.RejectCampMemberAsync(camp.Id, campMemberId);
@@ -795,7 +795,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveMembership(string slug, Guid campMemberId)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
         var result = await _campService.RemoveCampMemberAsync(camp.Id, campMemberId);
@@ -892,7 +892,7 @@ internal sealed class CampController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignRole(string slug, Guid roleDefinitionId, Guid campMemberId)
     {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
+        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
         var openSeason = camp.Seasons.FirstOrDefault(s => s.Members.Any(member => member.Id == campMemberId)

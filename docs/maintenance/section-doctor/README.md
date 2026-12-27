@@ -607,8 +607,8 @@ opens the image behind each `blocker` and drops what it cannot see there.
 **Fix, then post.** For clear `blocker` and `fix` rule breaks that do not change business
 functionality or require a product call, fix them on the branch (`doctor.py commit`, `doctor.py push`),
 re-capture on local demo data to verify (at most one re-check round; never make layout-changing fixes
-without a local capture), and re-run `tools/look-audit/publish.sh <pr> doctor-<Section>` so the PR
-shows the fixed images. Then post the `<!-- section-screens -->` comment, in order:
+without a local capture), and re-run `tools/look-audit/publish.sh <pr> doctor-<Section> <picks>`,
+naming at most six images of the screens it fixed, so the PR shows the fixed images. Then post the `<!-- section-screens -->` comment, in order:
 
 1. one line: local demo data (pictures in the comment above; "no demo story, pages may be empty"
    where that holds), or the preview (no pictures, and why the capture was not local);
@@ -640,12 +640,11 @@ Phase 7c runs here: at once on local demo data, or when its preview watcher repo
 
 An unattended run adds these limits, lower than the round budget:
 
-- Once the PR is up, subscribe to its activity, post `@codex review` once and note the creation
-  time.
+- Once the PR is up, subscribe to its activity and note the creation time.
 - On each wake read the real `date`. Stop at whichever comes first: three hours after PR creation,
   three Codex review rounds handled, or the PR merged or closed. A round is one Codex review and
-  the fix push answering it. Never re-request `@codex review` after a fix push
-  (`REVIEW.md`, *Answering findings*). To stop: unsubscribe, post one PR comment listing what is still open (also added to the
+  the fix push answering it. Leave review requests to T3 (`REVIEW.md`, *Answering findings*).
+  To stop, unsubscribe, post one PR comment listing what is still open (also added to the
   run file's `## Needs Peter`), and end. A quiet PR simply ends at the deadline; nothing is
   scheduled to reach it.
 - Fix only what this run's own diff caused: a finding on a line the run changed, or a CI failure

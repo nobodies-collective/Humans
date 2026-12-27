@@ -117,6 +117,7 @@ Agents use the same rights through the `tasks`, `task_mine` and `task_manage` to
 
 | Public interface | For |
 |---|---|
+| `ITaskRead` | Debug's community figures: who is on a task |
 | `ITaskWrite` | Backdoor's bulk load |
 | `TasksPolicies`, `TasksPermissions`, `TasksSystemRoles` | The names of the read policy, the `Tasks.Manage` permission and the Tasks Admin role |
 

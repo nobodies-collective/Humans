@@ -481,7 +481,7 @@ public class ServiceTests
 
         result.Succeeded.Should().BeFalse();
         result.ErrorField.Should().Be(nameof(ProductSaveRequest.EventSettingsId));
-        await _repo.DidNotReceiveWithAnyArgs().AddProductAsync(default!, default);
+        await _repo.DidNotReceiveWithAnyArgs().AddProductAsync(default!);
     }
 
     [HumansFact]

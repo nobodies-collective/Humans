@@ -57,7 +57,7 @@ The Shell stamps the stored state from the raw Users snapshot, so a merged accou
 - `MemoryCacheExtensions.TryReserveAsync` gives one caller an exclusive reservation for a token or cooldown until expiry.
 - `AddSectionDbContext` registers a scoped context and singleton factory sharing singleton options. One configuration callback supplies query monitoring, registered interceptors exactly once, and development diagnostics for both resolution paths. Design-time and runtime configuration derive the migrations history table from the context name. The migration runner records a baseline without running it only when the history is empty and the section's sentinel table exists. The Shell wires startup migration and database diagnostics.
 
-`ApiClientBase` supplies shared vendor HTTP send and cursor paging. The client owns its error types and the page-fetch delegate owns request cancellation. The Guide and community FAQ content sources share a GitHub Markdown reader for file, folder and tree reads. Each source owns its repository settings and access constraints.
+`ApiClientBase` supplies shared vendor HTTP send and cursor paging. A failure is an `HttpRequestException` with the vendor's status, unless the client brings its own error types; the caller's own cancellation stays a cancellation. The page-fetch delegate owns request cancellation. The Guide and community FAQ content sources share a GitHub Markdown reader for file, folder and tree reads. Each source owns its repository settings and access constraints.
 
 ## Shared Razor behavior
 

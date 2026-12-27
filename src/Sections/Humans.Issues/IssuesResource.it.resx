@@ -209,7 +209,7 @@
     <value>Annulla</value>
   </data>
   <data name="Issue_Widget_ToastSuccess" xml:space="preserve">
-    <value>Grazie! Segnalazione registrata. Vedila qui: {0}</value>
+    <value>Segnalazione registrata, grazie. Vedila qui: {0}</value>
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
@@ -237,7 +237,7 @@
     <value>Questa non è un'email — le risposte avvengono qui, nella conversazione della segnalazione.</value>
   </data>
   <data name="Issue_Submitted" xml:space="preserve">
-    <value>Segnalazione inviata. Grazie!</value>
+    <value>Segnalazione inviata, grazie.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Qualcosa è andato storto. Riprova.</value>

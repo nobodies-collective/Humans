@@ -210,7 +210,7 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore Humans.slnx
       - name: Build with analyzers
-        run: dotnet build Humans.slnx --no-restore --configuration Release -p:UseSharedCompilation=false
+        run: dotnet build Humans.slnx --no-restore --configuration Release
       - name: Check formatting
         run: dotnet format whitespace Humans.slnx --verify-no-changes --no-restore
       - name: Forbid RS0030 suppressions in test code
@@ -246,7 +246,7 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore src/Humans.Web
       - name: Build (Release)
-        run: dotnet build src/Humans.Web --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false -p:UseSharedCompilation=false
+        run: dotnet build src/Humans.Web --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false
       - name: Apply per-section baselines from scratch
         env:
           CONTEXTS: ${{ needs.plan.outputs.contexts }}

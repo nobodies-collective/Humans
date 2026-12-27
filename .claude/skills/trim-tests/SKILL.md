@@ -218,7 +218,7 @@ After a successful run, append the trimmed file's path + date + score delta to `
 
 ## Prerequisites
 
-- `dotnet stryker --version` must work. If missing: `dotnet tool restore` (the repo has `.config/dotnet-tools.json` pinning Stryker 4.14.1).
+- `dotnet stryker --version` must work. If missing: `dotnet tool restore` (`.config/dotnet-tools.json` pins the version).
 - `pwsh` or PowerShell available for the utility script.
 - `coverage-analysis: off` and `concurrency: 16` in every Stryker config used. Verify before running.
 - Working tree clean (skill manages its own commits).

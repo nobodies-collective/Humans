@@ -1,3 +1,4 @@
+using Humans.Google.Contracts;
 using Humans.Monitor.Services;
 using Microsoft.Extensions.Logging;
 using AwesomeAssertions;
@@ -17,12 +18,15 @@ namespace Humans.Monitor.Tests;
 public class DriveActivityMonitorJobTests
 {
     private readonly IDriveActivityMonitorService _monitorService = Substitute.For<IDriveActivityMonitorService>();
+    private readonly IGoogleDriveActivityClient _googleClient = Substitute.For<IGoogleDriveActivityClient>();
     private readonly DriveActivityMonitorJob _job;
 
     public DriveActivityMonitorJobTests()
     {
+        _googleClient.IsConfigured.Returns(true);
         _job = new DriveActivityMonitorJob(
             _monitorService,
+            _googleClient,
             NullLogger<DriveActivityMonitorJob>.Instance,
             new FakeClock(Instant.FromUtc(2026, 4, 22, 10, 0)));
     }
@@ -40,7 +44,7 @@ public class DriveActivityMonitorJobTests
             throw failure;
         });
         var logger = new CapturingLogger<DriveActivityMonitorJob>();
-        var job = new DriveActivityMonitorJob(_monitorService, logger,
+        var job = new DriveActivityMonitorJob(_monitorService, _googleClient, logger,
             new FakeClock(Instant.FromUtc(2026, 4, 22, 10, 0)));
 
         var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
@@ -69,5 +73,15 @@ public class DriveActivityMonitorJobTests
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("connector unavailable");
+    }
+
+    [HumansFact]
+    public async Task ExecuteAsync_WithoutCredentials_SkipsTheCheck()
+    {
+        _googleClient.IsConfigured.Returns(false);
+
+        await _job.ExecuteAsync();
+
+        _monitorService.ReceivedCalls().Should().BeEmpty();
     }
 }

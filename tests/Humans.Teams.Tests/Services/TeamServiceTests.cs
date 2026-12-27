@@ -1334,6 +1334,39 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), team.Id, "IsSensitive=True", adminId);
     }
 
+    [HumansTheory]
+    [InlineData(true, false, "IsActive=False")]
+    [InlineData(false, true, "IsActive=True")]
+    [InlineData(true, true, null)]
+    public async Task UpdateTeamAsync_IsActiveChanged_IsAudited(bool wasActive, bool isActive, string? expected)
+    {
+        var team = SeedTeam("Alpha");
+        team.IsActive = wasActive;
+        await SaveAllAsync();
+        var adminId = SeedAdminId();
+
+        await _service.As(_caller, adminId).UpdateTeamAsync(
+            team.Id, "Alpha", null, requiresApproval: false, isActive: isActive);
+
+        await AuditLog.Received(expected is null ? 0 : 1).LogAsync(
+            TeamsAuditActions.TeamUpdated, nameof(Team), team.Id, expected ?? Arg.Any<string>(), adminId);
+    }
+
+    [HumansFact]
+    public async Task AddMemberToTeamAsync_InactiveTeam_Refuses()
+    {
+        var team = SeedTeam("Alpha");
+        team.IsActive = false;
+        var user = SeedUser();
+        await SaveAllAsync();
+
+        var result = await _service.As(_caller, SeedAdminId()).AddMemberToTeamAsync(team.Id, user.Id);
+
+        result.Refusal.Should().Be("This team isn't active.");
+        ClearAllTrackers();
+        (await TeamsDb.TeamMembers.AnyAsync(m => m.TeamId == team.Id)).Should().BeFalse();
+    }
+
     [HumansFact]
     public async Task UpdateTeamAsync_IsSensitiveUnchanged_DoesNotRequireAdmin()
     {

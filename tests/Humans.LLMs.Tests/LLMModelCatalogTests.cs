@@ -63,7 +63,7 @@ public sealed class LLMModelCatalogTests
     [Xunit.InlineData("claude-opus-5-5", "extreme", false)]
     [Xunit.InlineData("claude-opus-5-5", "", false)]
     [Xunit.InlineData("claude-haiku-4-5", "high", false)]
-    [Xunit.InlineData("claude-opus-5-6", "high", false)]
+    [Xunit.InlineData("claude-opus-5-7", "high", false)]
     [Xunit.InlineData("claude-opus-5-5-20260101", "high", false)]
     public void IsValidPair_Pair_FollowsTheCatalog(string model, string effort, bool expected) =>
         LLMModelCatalog.IsValidPair(model, effort).Should().Be(expected);
@@ -77,8 +77,10 @@ public sealed class LLMModelCatalogTests
     [Xunit.InlineData("claude-opus-4-20250514", 15, 75, "1.50")]
     [Xunit.InlineData("claude-opus-5", 5, 25, "0.50")]
     [Xunit.InlineData("claude-opus-5-5", 4, 20, "0.20")]
+    [Xunit.InlineData("claude-opus-5-6", 4, 20, "0.20")]
     [Xunit.InlineData("claude-sonnet-5", 2, 10, "0.20")]
     [Xunit.InlineData("claude-sonnet-5-5", 2, 10, "0.10")]
+    [Xunit.InlineData("claude-sonnet-5-6", 2, 10, "0.10")]
     [Xunit.InlineData("claude-mythos-5-1", 10, 50, "0.25")]
     [Xunit.InlineData("claude-haiku-5-5", "0.10", "0.50", "0.01")]
     [Xunit.InlineData("claude-fable-5", 10, 50, "1.00")]
@@ -89,7 +91,7 @@ public sealed class LLMModelCatalogTests
 
     [HumansTheory]
     [Xunit.InlineData("some-future-model")]
-    [Xunit.InlineData("claude-opus-5-6")]
+    [Xunit.InlineData("claude-opus-5-7")]
     [Xunit.InlineData("")]
     public void GetPrice_UnknownModel_IsPricedAsSonnet46(string model) =>
         LLMModelCatalog.GetPrice(model).Should().Be(LLMModelCatalog.GetPrice("claude-sonnet-4-6"));

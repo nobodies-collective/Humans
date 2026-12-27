@@ -204,4 +204,9 @@
   <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>valor predeterminado: &lt;code&gt;{0}&lt;/code&gt;; &lt;code&gt;{1}&lt;/code&gt; oculta los formularios y añade columnas con información de actualización</value></data>
   <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>controles desactivados en este ejemplo</value></data>
   <data name="Email_Gallery_AdminView" xml:space="preserve"><value>vista de administración</value></data>
+  <data name="Email_NewsletterConfirm_Subject" xml:space="preserve"><value>Confirma tu suscripción al boletín</value></data>
+  <data name="Email_NewsletterConfirm_Body" xml:space="preserve"><value>&lt;p&gt;Hola {0},&lt;/p&gt;&lt;p&gt;&lt;a href="{1}"&gt;Confirmar suscripción&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Confirmar suscripción</value></data>
+  <data name="Email_NewsletterConfirm_Done" xml:space="preserve"><value>Gracias, ya estás en la lista.</value></data>
+  <data name="Email_NewsletterConfirm_Expired" xml:space="preserve"><value>Este enlace de suscripción ha caducado</value></data>
 </root>

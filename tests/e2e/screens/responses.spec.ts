@@ -63,6 +63,10 @@ const checks: Check[] = [
     path: '/Survey/Admin/Official/' + surveyId, target: pathFor('Survey/Public') },
   { slug: 'board', action: 'GovernanceVotes/Start', kind: 'redirect',
     path: assembly + '/Vote', target: assembly },
+  // The second motion of the assembly whose voting has opened.
+  { slug: 'volunteer', action: 'GovernanceVotes/Results', kind: 'redirect',
+    path: pathFor('GovernanceVotes/ResultsCsv').replace(/\.csv$/, ''),
+    target: pathFor('GovernanceVotes/Summary').replace(/Vote\/Summary$/, 'Results#item-2') },
   // A draft is never published. Check that the voting flow cannot expose it as a live ballot.
   { slug: 'board', action: 'GovernanceVotes/Item', kind: 'draft', path: assembly + '/Vote/' + motion, target: assembly },
   { slug: 'board', action: 'GovernanceVotes/Summary', kind: 'draft', path: assembly + '/Vote/Summary', target: assembly },

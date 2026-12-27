@@ -109,7 +109,7 @@
     <value>We raden je sterk aan een website voor je barrio toe te voegen, zodat bezoekers meer over jullie te weten kunnen komen.</value>
   </data>
   <data name="Camps_Card_NeedsPhoto" xml:space="preserve">
-    <value>Deze barrio heeft een foto nodig!</value>
+    <value>Deze barrio heeft een foto nodig</value>
   </data>
   <data name="Camps_AboutHeading" xml:space="preserve"><value>Over je {0}</value></data>
   <data name="Camps_AcceptingMembersLabel" xml:space="preserve"><value>Nieuwe humans welkom?</value></data>

@@ -86,7 +86,7 @@ public sealed class ExpenseReportServiceTests
         { CorrectionPrompt = (reportId, "PreapprovalGrantDecided", "correction-key"), };
         await SeedGrantReportAsync(reportId, submitter, grant.Id, ExpenseReportStatus.Draft);
         PutGrant(grant);
-        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(reportId, CategoryAccountNumber, null, null);
+        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(reportId, CategoryAccountNumber, null);
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
         completed.Should().Equal(true);
         (await _sut.GetAsync(reportId))!.PreapprovalGrantId.Should().BeNull();
@@ -2271,9 +2271,43 @@ public sealed class ExpenseReportServiceTests
     }
 
     [HumansFact]
+    public async Task UpdateHeader_ReturnedDraft_RefusesOtherYear()
+    {
+        SetupActiveYear();
+        var submitter = Guid.NewGuid();
+        var reportId = Guid.NewGuid();
+        var oldYearId = Guid.NewGuid();
+        await SeedReportWithStatusAsync(reportId, submitter, Guid.NewGuid(), oldYearId,
+            ExpenseReportStatus.Draft, submittedAt: Instant.FromUtc(2025, 12, 20, 0, 0));
+
+        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(reportId, CategoryAccountNumber, "note");
+
+        result.Error!.ResourceKey.Should().Be("Expenses_Validation_CategoryDifferentBudgetYear");
+        (await _sut.GetAsync(reportId))!.BudgetYearId.Should().Be(oldYearId);
+    }
+
+    [HumansFact]
+    public async Task UpdateHeader_ReturnedDraft_KeepsClosedAccount()
+    {
+        SetupActiveYear();
+        var submitter = Guid.NewGuid();
+        var reportId = Guid.NewGuid();
+        var oldYearId = Guid.NewGuid();
+        const int oldAccountNumber = 62900102;
+        await SeedReportWithStatusAsync(reportId, submitter, Guid.NewGuid(), oldYearId,
+            ExpenseReportStatus.Draft, submittedAt: Instant.FromUtc(2025, 12, 20, 0, 0), accountNumber: oldAccountNumber);
+
+        (await _sut.As(Caller, submitter).UpdateHeaderAsync(reportId, oldAccountNumber, "corrected")).Succeeded.Should().BeTrue();
+
+        var loaded = await _sut.GetAsync(reportId);
+        loaded!.Note.Should().Be("corrected");
+        loaded.BudgetYearId.Should().Be(oldYearId);
+    }
+
+    [HumansFact]
     public async Task UpdateDraftAsync_OnADraft_StillStampsTheActiveYear()
     {
-        // Pre-existing behaviour, deliberately unchanged: a draft is not booked anywhere yet.
+        // Never submitted, so it belongs to no year yet.
         var (year, category) = SetupActiveYear();
         var submitter = Guid.NewGuid();
         var reportId = Guid.NewGuid();
@@ -3219,7 +3253,7 @@ public sealed class ExpenseReportServiceTests
         timeline.Should().NotBeNull();
         timeline.RegisteredInHolded.Should().BeTrue();
         timeline.OwedToMember.Should().Be(200m);
-        timeline.OtherAmount.Should().Be(200m - report!.Total);
+        timeline.OtherAmount.Should().Be(200m - report.Total);
     }
 
     [HumansTheory]
@@ -3247,7 +3281,7 @@ public sealed class ExpenseReportServiceTests
         var report = await _sut.GetAsync(reportId);
         var timeline = await _sut.GetHoldedTimelineAsync(report!.Id);
 
-        report!.Total.Should().Be(50m);
+        report.Total.Should().Be(50m);
         timeline!.MemberRegisteredTotal.Should().Be(30m);
         timeline.OtherAmount.Should().Be(0m);
     }
@@ -3990,7 +4024,8 @@ public sealed class ExpenseReportServiceTests
 
     private async Task SeedReportWithStatusAsync(
         Guid reportId, Guid submitter, Guid categoryId, Guid yearId,
-        ExpenseReportStatus status, string payeeIban = "", decimal total = 0m)
+        ExpenseReportStatus status, string payeeIban = "", decimal total = 0m,
+        Instant? submittedAt = null, int accountNumber = 0)
     {
         var now = Instant.FromUtc(2026, 5, 1, 0, 0);
         var report = new ExpenseReport
@@ -3999,7 +4034,9 @@ public sealed class ExpenseReportServiceTests
             SubmitterUserId = submitter,
             BudgetCategoryId = categoryId,
             BudgetYearId = yearId,
+            HoldedAccountNumber = accountNumber,
             Status = status,
+            SubmittedAt = submittedAt,
             PayeeIban = payeeIban,
             Total = total,
             CreatedAt = now,
@@ -4226,8 +4263,8 @@ public sealed class ExpenseReportServiceTests
         var completed = new List<bool>();
         void Collect(NSubstitute.Core.CallInfo call)
         {
-            if (System.Transactions.Transaction.Current is not { } current) return;
-            var transaction = current.Clone();
+            var transaction = System.Transactions.Transaction.Current?.Clone();
+            if (transaction is null) return;
             call.ArgAt<Action<Func<CancellationToken, Task>>>(4)(token =>
             {
                 using (transaction)
@@ -4366,7 +4403,7 @@ public sealed class ExpenseReportServiceTests
         var submitter = Guid.NewGuid();
         var id = await CreateGrantDraftAsync(submitter, MakeGrant());
 
-        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(id, CategoryAccountNumber, null, null);
+        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(id, CategoryAccountNumber, null);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
         var loaded = await _sut.GetAsync(id);
@@ -4839,7 +4876,7 @@ public sealed class ExpenseReportServiceTests
         PutGrant(grant);
         StubNothingClaimable(submitter);
 
-        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(id, CategoryAccountNumber, null, null);
+        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(id, CategoryAccountNumber, null);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
         (await _sut.GetAsync(id))!.PreapprovalGrantId.Should().BeNull();
@@ -4895,7 +4932,7 @@ public sealed class ExpenseReportServiceTests
         PutGrant(grant);
         StubNothingClaimable(submitter);
 
-        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(id, CategoryAccountNumber, null, null);
+        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(id, CategoryAccountNumber, null);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
         (await _sut.GetAsync(id))!.PreapprovalGrantId.Should().BeNull();
@@ -4915,7 +4952,7 @@ public sealed class ExpenseReportServiceTests
         _preapprovalWrites.ReleaseAsync(grant.Id, id, submitter, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>())
             .Returns(new PreapprovalWriteResult(Refusal: "Grant is not held by this report."));
 
-        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(id, CategoryAccountNumber, null, null);
+        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(id, CategoryAccountNumber, null);
 
         result.Succeeded.Should().BeFalse();
         (await _sut.GetAsync(id))!.PreapprovalGrantId.Should().Be(grant.Id);

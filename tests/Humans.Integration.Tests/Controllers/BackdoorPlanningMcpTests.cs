@@ -9,7 +9,6 @@ using Humans.Backdoor.OAuth;
 using Humans.Integration.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
-using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using BackdoorSection = Humans.Backdoor.Section;
@@ -57,13 +56,12 @@ public sealed class BackdoorPlanningMcpTests(HumansTestDatabase database) : Inte
             found.Should().NotContain($"| {tool} |");
             foreach (var gateway in new[] { "describe_tool", "write" })
             {
-                var forbiddenCall = () => CallAsync(client, gateway, tool);
-                var missingCall = () => CallAsync(client, gateway, "missing_planning_tool");
-                var forbidden = (await forbiddenCall.Should().ThrowAsync<McpProtocolException>()).Which;
-                var missing = (await missingCall.Should().ThrowAsync<McpProtocolException>()).Which;
-                forbidden.ErrorCode.Should().Be(missing.ErrorCode);
-                forbidden.Message.Replace(tool, "missing_planning_tool", StringComparison.Ordinal)
-                    .Should().Be(missing.Message);
+                var forbidden = await CallAsync(client, gateway, tool);
+                var missing = await CallAsync(client, gateway, "missing_planning_tool");
+                forbidden.IsError.Should().BeTrue();
+                missing.IsError.Should().BeTrue();
+                Text(forbidden).Replace(tool, "missing_planning_tool", StringComparison.Ordinal)
+                    .Should().Be(Text(missing));
             }
         }
     }

@@ -67,7 +67,7 @@ public sealed class ServiceTests
 
         await FluentActions.Awaiting(() => BuildSut().SaveRetentionDaysAsync(90))
             .Should().ThrowAsync<AccessDeniedException>();
-        await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+        await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
     }
 
     [HumansFact]

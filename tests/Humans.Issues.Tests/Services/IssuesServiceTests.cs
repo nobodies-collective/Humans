@@ -243,7 +243,7 @@ public sealed class IssuesServiceTests
         _caller.AsSystem("DemoWorldJob");
         var story = new IssuesDemoStory(_service, _roleService);
 
-        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        var interrupted = await Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
         interrupted.Should().BeOfType<IOException>();
         await story.TellAsync(world, CancellationToken.None);
         await story.TellAsync(world, CancellationToken.None);
@@ -266,7 +266,7 @@ public sealed class IssuesServiceTests
         {
             var detail = await _service.GetIssueByIdAsync(id);
             detail.Should().NotBeNull();
-            crowd.Values.Should().Contain(detail!.ReporterUserId);
+            crowd.Values.Should().Contain(detail.ReporterUserId);
             detail.Status.Should().Be(IssueStatus.Triage);
         }
 

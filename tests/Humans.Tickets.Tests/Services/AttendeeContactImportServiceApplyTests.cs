@@ -91,7 +91,7 @@ public class AttendeeContactImportServiceApplyTests
         harness.WithUnmatched(attendee);
         harness.WithActiveYear(2026);
         harness.Provisioning.FindOrCreateUserByEmailAsync(
-                "fresh@x.com", "Fresh Face", ContactSource.TicketTailor, Arg.Any<CancellationToken>())
+                "fresh@x.com", null, ContactSource.TicketTailor, Arg.Any<CancellationToken>())
             .Returns(async call =>
             {
                 call.Arg<CancellationToken>().ThrowIfCancellationRequested();
@@ -135,7 +135,7 @@ public class AttendeeContactImportServiceApplyTests
         attendee.MatchedUserId.Should().Be(newUserId);
 
         await harness.Provisioning.Received(1).FindOrCreateUserByEmailAsync(
-            "fresh@x.com", "Fresh Face", ContactSource.TicketTailor, CancellationToken.None);
+            "fresh@x.com", null, ContactSource.TicketTailor, CancellationToken.None);
 
         harness.UsersWrite.ReceivedCalls().Should().BeEmpty();
     }
@@ -159,7 +159,7 @@ public class AttendeeContactImportServiceApplyTests
         harness.WithUnmatched(attendee);
         harness.WithActiveYear(2026);
         harness.Provisioning.ReplaceUnverifiedEmailAsync(
-                squatterId, squatterEmailId, "victim@x.com", "Victim", ContactSource.TicketTailor, Arg.Any<CancellationToken>())
+                squatterId, squatterEmailId, "victim@x.com", null, ContactSource.TicketTailor, Arg.Any<CancellationToken>())
             .Returns(new AccountProvisioningResult(newUserId, true));
 
         var plan = new AttendeeImportPlan([
@@ -180,7 +180,7 @@ public class AttendeeContactImportServiceApplyTests
         attendee.MatchedUserId.Should().Be(newUserId);
 
         await harness.Provisioning.Received(1).ReplaceUnverifiedEmailAsync(
-            squatterId, squatterEmailId, "victim@x.com", "Victim", ContactSource.TicketTailor, Arg.Any<CancellationToken>());
+            squatterId, squatterEmailId, "victim@x.com", null, ContactSource.TicketTailor, Arg.Any<CancellationToken>());
         await harness.UserEmails.DidNotReceiveWithAnyArgs().DeletePlainEmailAsync(default, default);
     }
 
@@ -258,7 +258,7 @@ public class AttendeeContactImportServiceApplyTests
         harness.WithUnmatched(extra);
         harness.WithActiveYear(2026);
         harness.Provisioning.FindOrCreateUserByEmailAsync(
-                email, "Sara Smith", ContactSource.TicketTailor, Arg.Any<CancellationToken>())
+                email, null, ContactSource.TicketTailor, Arg.Any<CancellationToken>())
             .Returns(new AccountProvisioningResult(newUserId, true));
 
         var plan = new AttendeeImportPlan([
@@ -282,7 +282,7 @@ public class AttendeeContactImportServiceApplyTests
 
         // Provisioning runs once even though two attendees share the email.
         await harness.Provisioning.Received(1).FindOrCreateUserByEmailAsync(
-            email, "Sara Smith", ContactSource.TicketTailor, Arg.Any<CancellationToken>());
+            email, null, ContactSource.TicketTailor, Arg.Any<CancellationToken>());
 
         // Upsert receives both rows so DB is updated for every grouped attendee.
         await harness.TicketRepo.Received(1)

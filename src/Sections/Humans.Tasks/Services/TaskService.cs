@@ -39,7 +39,7 @@ internal sealed class TaskService(
     TasksEmails emails,
     IClock clock,
     IStringLocalizer<TasksResource> localizer,
-    ILogger<TaskService> logger) : ITaskService, ITaskSeeding, ITaskWrite, IUserDataContributor, IUserMerge, INotificationMeterContributor
+    ILogger<TaskService> logger) : ITaskService, ITaskSeeding, ITaskRead, ITaskWrite, IUserDataContributor, IUserMerge, INotificationMeterContributor
 {
     internal const string ExportSection = "Tasks";
     internal const string AuditSubjectType = "TaskItem";
@@ -123,6 +123,11 @@ internal sealed class TaskService(
                 && (scope.AnyEvent
                     || (scope.EventId is { } eventId ? t.EventId == eventId : t.EventId is null || t.EventId == activeEventId)))];
     }
+
+    public async Task<IReadOnlySet<Guid>> GetPeopleOnTasksAsync(CancellationToken ct = default) =>
+        Listed(await GetTasksAsync(ct), new TaskListScope(IncludeFinished: true))
+            .Where(t => t.Status != TaskItemStatus.Cancelled)
+            .SelectMany(t => t.Assignments).Where(a => a.IsConfirmed).Select(a => a.UserId).ToHashSet();
 
     public async Task<TaskInfo?> GetTaskAsync(Guid taskId, CancellationToken ct = default) =>
         await FindInfoAsync(taskId, ct) is { } task && (await VisibleAsync(ct))(task) ? task : null;

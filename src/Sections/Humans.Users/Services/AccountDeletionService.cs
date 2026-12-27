@@ -10,7 +10,6 @@ using Humans.Users.Data;
 using Humans.Users.Jobs;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
-using Humans.Base.Interfaces;
 using Microsoft.Extensions.Hosting;
 using NodaTime;
 
@@ -31,7 +30,7 @@ internal sealed class AccountDeletionService(
     IClock clock,
     IHostEnvironment environment,
     UsersCaller usersCaller,
-    ILogger<AccountDeletionService> logger) : IAccountDeletionService, IOrchestrator
+    ILogger<AccountDeletionService> logger) : IAccountDeletionService
 {
     /// <summary>Purge is a dev/QA tool, never run in production.</summary>
     internal const string PurgeRefusedInProduction = "Production";

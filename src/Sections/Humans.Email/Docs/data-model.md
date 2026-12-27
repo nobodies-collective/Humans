@@ -3,6 +3,7 @@
   src/Sections/Humans.Email/Data/EmailOutboxMessageConfiguration.cs
   src/Sections/Humans.Email/Data/EmailDailySendCountConfiguration.cs
   src/Sections/Humans.Email/Data/CommunicationPreferenceConfiguration.cs
+  src/Sections/Humans.Email/Data/NewsletterSignupConfiguration.cs
   src/Sections/Humans.Email/Contracts/MessageCategory.cs
 -->
 <!-- freshness:flag-on-change
@@ -71,10 +72,26 @@ Ids of members are scalar: no table has a foreign key or navigation property to 
 | OptedOut | bool? | true = no email for this category; null (old rows) = the category's default |
 | InboxEnabled | bool | true = informational in-app notifications in this category show |
 | UpdatedAt | Instant | Last change |
-| UpdateSource | string (100) | Which channel changed it: `Profile` (own page), `Guest` (signed in on the guest page), `MagicLink` (unsubscribe link, no session), `OneClick` (mail client button), `MailerLiteSync` (import), `TicketCheckout` (opting in while buying a ticket), and `Default` or `DataMigration` on old rows |
+| UpdateSource | string (100) | Which channel changed it: `Profile` (own page), `Guest` (signed in on the guest page), `MagicLink` (unsubscribe link, no session), `OneClick` (mail client button), `MailerLiteSync` (import), `TicketCheckout` (opting in while buying a ticket), `NewsletterSignup` (confirmed newsletter signup), and `Default` or `DataMigration` on old rows |
 | SubscribedAt | Instant? | First opt-in; never overwritten while non-null |
 
 **Unique index:** `(UserId, Category)`.
+
+## NewsletterSignup
+
+**Table:** `email_newsletter_signups`. One row per confirmed signup: what was asked for, and the evidence of consent. Until then the request exists only inside the emailed link.
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| Id | Guid | PK; set in the confirmation link, so a link counts once |
+| UserId | Guid | The contact or member the address belongs to |
+| Categories | MessageCategory[] | The boxes ticked, stored as names |
+| RequestedAt | Instant | When the form was sent in; the link counts its 7 days from here |
+| RequestIpAddress, RequestUserAgent | string (45, 500) | Where the form was sent from |
+| ConfirmedAt | Instant | When Confirm was pressed |
+| ConfirmIpAddress, ConfirmUserAgent | string (45, 500) | Where it was confirmed from |
+
+**Index:** `UserId`.
 
 ## MessageCategory
 

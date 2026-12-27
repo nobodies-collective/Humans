@@ -23,7 +23,7 @@ The goal is to identify cross-section table overlap, duplicated caching, and cac
 > | `UsersDbContext` | `Profiles`, `ContactFields`, `UserEmails`, `VolunteerHistoryEntries`, `AccountMergeRequests`, `ProfileLanguages`, `ErasedAddresses`, plus the Identity base (`IdentityDbContext<User, IdentityRole<Guid>, Guid>`: `users`/`roles`/`user_roles`/`user_claims`/`user_logins`/`role_claims`/`user_tokens`). Own project, `src/Sections/Humans.Users/` (Profiles folded in — no separate Profiles project). |
 > | `TeamsDbContext` | `Teams`, `TeamMembers`, `TeamJoinRequests`, `TeamJoinRequestStateHistories`, `TeamRoleDefinitions` and `TeamRoleAssignments` (old roles, kept until the drop), `TeamEarlyEntryGrants` — owned by `src/Sections/Humans.Teams`; `TeamRepository` injects `IDbContextFactory<TeamsDbContext>` |
 > | `AuditLogDbContext` | `AuditLogEntries`, `TemporaryAuditLogEntries` (`audit_log_temporary_entries`) — owned by `src/Sections/Humans.Audit` (a *horizontal* section — see [AuditLog](../../src/Sections/Humans.Audit/Docs/data-access.md)) |
-> | `LegalDbContext` | `LegalDocuments`, `DocumentVersions`, `ConsentRecords`, `consent_reviews`, `consent_reminders`, `consent_hold_names` — own project, `src/Sections/Humans.Consent/Data/`. `ConsentRecords` lives here (not a separate Consent context) — Consent has never owned its own DbContext. |
+> | `LegalDbContext` | `LegalDocuments`, `DocumentVersions`, `ConsentRecords`, `consent_reviews`, `consent_reminders`, `consent_hold_names`, `consent_name_checks` — own project, `src/Sections/Humans.Consent/Data/`. `ConsentRecords` lives here (not a separate Consent context) — Consent has never owned its own DbContext. |
 > | `ShiftsDbContext` | `EventSettings`, `Rotas`, `Shifts`, `ShiftSignups`, `ShiftTags`, `RotaShiftTags` (`shift_rota_tags` — the implicit many-to-many mapped by `ShiftTagConfiguration` via `UsingEntity`), `VolunteerEventProfiles`, `GeneralAvailability`, `VolunteerBuildStatuses`, `VolunteerTagPreferences` (own project, `src/Sections/Humans.Shifts/`) |
 > | `TicketsDbContext` | `TicketOrders`, `TicketAttendees`, `TicketSyncStates`, `TicketSettings`, `TicketTransferRequests`, `EventParticipations` (`ticket_event_participations`), `TicketingSettings` (`ticket_sales_events`), `TicketCheckoutOrders`, `TicketCheckoutRefunds`, `TicketCheckoutOrderEvents`, `TicketCheckoutTickets`, `TicketResaleOffers`, `TicketCompanionRequests` — owned by `src/Sections/Humans.Tickets`, alongside a `src/Sections/Humans.Tickets.Contracts` leaf and the `src/Sections/Humans.TicketTailor` vendor adapter (see [Tickets](../../src/Sections/Humans.Tickets/Docs/data-access.md)) |
 > | `AuthDbContext` | `SystemRoles` (`auth_role_assignments`), `SystemRolePermissions` (`auth_role_permissions`) (own project, `src/Sections/Humans.Auth/`) |
@@ -175,9 +175,7 @@ Every table is owned by exactly one repository; there are no HUM0025
    `IEventService` (consumed by `EventsCardViewComponent`
    for the camp detail page's events card),
    `ICityPlanningService` (exposes `IsContainerPlacementOpenAsync` /
-   `IsCityPlanningTeamMemberAsync` — current
-   consumers are Web-layer controllers/handlers, no Application-layer
-   service consumer yet), and
+   `IsCityPlanningTeamMemberAsync` — used by `ContainersCaller` for the placement phase and organiser access), and
    Governance's `IGovernanceService`
    (no foreign writes).
    Several of these are the Singleton caching decorators re-cast

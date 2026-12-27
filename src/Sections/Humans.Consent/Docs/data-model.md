@@ -106,6 +106,19 @@ One signature. Database triggers `prevent_consent_record_update` and `prevent_co
 | Note | string (1000)? | Shown to Admins only |
 | AddedAt | Instant | |
 
+## NameCheck
+
+The model's last answer about one person's legal name.
+
+**Table:** `consent_name_checks`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| UserId | Guid | PK; Users.User (scalar only) |
+| Name | string (600) | The name as it was sent; the answer counts only while it is still the person's name |
+| Reason | string (200)? | Why the name looks made up; null means nothing odd |
+| CheckedAt | Instant | |
+
 ## Enums
 
 Stored as strings.

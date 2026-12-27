@@ -10,7 +10,13 @@ internal enum NameConcern
     Fictional,
     NotAName,
     Unlikely,
+
+    /// <summary>The weekly model check, not a fixed rule: the weakest hint.</summary>
+    AiHint,
 }
+
+/// <summary><c>Reason</c> is the model's own words, set only for <see cref="NameConcern.AiHint"/>.</summary>
+internal sealed record NameMark(NameConcern Concern, string? Reason = null);
 
 internal static class NameConcernExtensions
 {
@@ -19,6 +25,7 @@ internal static class NameConcernExtensions
         NameConcern.HoldList => "Hold list",
         NameConcern.Fictional => "Fictional name",
         NameConcern.NotAName => "Not a name",
+        NameConcern.AiHint => "AI hint",
         _ => "Unlikely name",
     };
 }

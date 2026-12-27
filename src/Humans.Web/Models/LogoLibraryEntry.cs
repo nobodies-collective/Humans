@@ -1,3 +1,4 @@
+using JetBrains.Annotations;
 using NodaTime;
 using NodaTime.Text;
 
@@ -30,6 +31,7 @@ public sealed record LogoLibraryEntry
 /// What the drawing run cost, from stats.json beside entry.json (written by the /redraw-logo skill's stats.py).
 /// Any part can be null: older runs have no record, and unpriced models have no cost.
 /// </summary>
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 public sealed record LogoRunStats
 {
     public double? Minutes { get; init; }

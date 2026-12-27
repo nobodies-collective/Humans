@@ -1,6 +1,6 @@
 # Look-and-feel rubric
 
-Each page is scored 1 to 5 per width (5 is best) from its screenshots only, never from the computed metrics. Admin-layout pages get no mobile score.
+How a screen's look is scored: by the look pass of every screen review (`.claude/skills/screen-review/`), and by the whole-app audit. Each page is scored 1 to 5 per width (5 is best) from its screenshots only, never from the computed metrics. Admin-layout pages get no mobile score.
 
 | Metric | 1 | 3 | 5 |
 | --- | --- | --- | --- |
@@ -13,6 +13,22 @@ Each page is scored 1 to 5 per width (5 is best) from its screenshots only, neve
 | overall | Ugly or broken | Plain but fine | Pleasant; you would show it off |
 
 Scores 2 and 4 sit between the anchors.
+
+## Ugly, here
+
+What Peter sends back, however well it works and lines up.
+
+**Always ugly, `overall` 2 at most: controls on show before anyone asked.** Text fields and buttons standing open in every row of a list, or a form that opens under a row. A list is for reading; changing one record happens in a dialog or on its own page.
+
+**These pull the score down**, the more so the more of the first screen they take:
+
+- **Bigger instead of better.** Tiles, labels, avatars or headings scaled up to fill space or to look designed: a large box around one small fact.
+- **A pile before the point.** Tiles, notices, filters and forms above the thing the person came for.
+- **Everything the same weight.** A long run of boxes, none of them first.
+- **Bolted on.** A form or block attached where there was room (under a table, beside a card), not where it is used.
+- **Width left to chance.** Two words stretched across the screen, a control far from its label, a narrow column beside an empty half.
+
+**Not ugly:** the house's own pieces used as meant (a few stat tiles above a table, a card with a header band), a plain quiet list with one clear action, and a page left thin by demo data. Those are a 3 or better.
 
 ## Problems
 

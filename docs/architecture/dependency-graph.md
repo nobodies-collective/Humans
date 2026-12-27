@@ -136,6 +136,7 @@ graph LR
     CityPlanning -.-> Teams
     Consent --> Auth
     Consent --> Email
+    Consent --> LLMs
     Consent --> Notifications
     Consent -.-> Onboarding
     Consent -.-> Teams
@@ -148,9 +149,9 @@ graph LR
     Cron --> Auth
     Debug --> Consent
     Debug --> Email
-    Debug --> Governance
     Debug --> Settings
     Debug --> Shifts
+    Debug --> Tasks
     Debug -.-> Camps
     Debug -.-> Teams
     Debug -.-> Tickets

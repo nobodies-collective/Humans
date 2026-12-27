@@ -59,7 +59,7 @@ Where it points them depends on what the association needs right now. The shifts
 
 ### Joining the Volunteers team
 
-- **Onboarding-13.** A person joins the Volunteers team once their names are filled in and every document it requires is signed, unless they are suspended or rejected.
+- **Onboarding-13.** A person joins the Volunteers team once their names are filled in and every document it requires is signed, unless they are suspended, rejected or waiting for deletion.
 - **Onboarding-14.** Neither the Consent Admin's review nor a Colaborador or Asociado application holds this back.
 
 ### Rejecting a signup

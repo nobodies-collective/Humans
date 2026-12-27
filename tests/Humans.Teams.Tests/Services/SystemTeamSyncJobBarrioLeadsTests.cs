@@ -164,6 +164,33 @@ public class SystemTeamSyncJobBarrioLeadsTests
     }
 
     [HumansFact]
+    public async Task SyncBarrioLeadsTeam_WithoutCredentials_StillWelcomes()
+    {
+        var userId = Guid.NewGuid();
+        var lead = UserInfo.Create(new User { Id = userId, BurnerName = "Lead" },
+            [new UserEmail { UserId = userId, Email = "lead@example.org", IsVerified = true, IsPrimary = true }], [], null);
+        var team = new TeamInfo(Guid.NewGuid(), "Barrio Leads", null, "barrio-leads",
+            true, true, SystemTeamType.BarrioLeads, false, false, false, false, default, []);
+        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
+        _campRepository.GetActiveLeadUserIdsAsync(Arg.Any<CancellationToken>()).Returns([userId]);
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo> { [userId] = lead });
+        _googleSyncService.AddUserToTeamResourcesAsync(
+                Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>())
+            .Returns<GoogleResourceGrantResult>(_ => throw new InvalidOperationException("credentials not configured"));
+        var resources = Substitute.For<ITeamResourceService>();
+        resources.GetTeamResourcesAsync(team.Id, Arg.Any<CancellationToken>()).Returns([]);
+        var job = CreateJob(resources: resources);
+        _googleClient.IsConfigured.Returns(false);
+
+        await job.SyncBarrioLeadsTeamAsync();
+
+        _emailService.ReceivedCalls().Should().ContainSingle();
+        _googleSyncService.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task SyncBarrioLeadsTeam_MemberAdded_AuditTextOmitsName()
     {
         var userId = Guid.NewGuid();
@@ -205,6 +232,28 @@ public class SystemTeamSyncJobBarrioLeadsTests
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo> { [teamId] = teamInfo });
         return team;
+    }
+
+    [HumansFact]
+    public async Task SyncBarrioLeadsTeam_DeletionPending_RemovesMember()
+    {
+        var pendingId = Guid.NewGuid();
+        var pending = UserInfo.Create(
+            new User { Id = pendingId, State = UserState.DeletePending, DeletionRequestedAt = _clock.GetCurrentInstant() },
+            [], [], null);
+        var team = StubBarrioLeadsTeam(
+            [new TeamMember { Id = Guid.NewGuid(), UserId = pendingId, JoinedAt = _clock.GetCurrentInstant() }]);
+        _campRepository.GetActiveLeadUserIdsAsync(Arg.Any<CancellationToken>()).Returns([pendingId]);
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo> { [pendingId] = pending });
+
+        await CreateJob().SyncBarrioLeadsTeamAsync();
+
+        await _teamService.Received(1).ApplySystemTeamMembershipDeltaAsync(team.Id,
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 0),
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == pendingId),
+            Arg.Any<Instant>(), Arg.Any<CancellationToken>());
+        _emailService.ReceivedCalls().Should().BeEmpty("they already asked to leave");
     }
 
     [HumansFact]

@@ -40,7 +40,7 @@
   <data name="Users_Profile_ReviewNow" xml:space="preserve"><value>Review now</value></data>
   <data name="Users_Profile_Information" xml:space="preserve"><value>Profile Information</value></data>
   <data name="Users_Profile_LegalName" xml:space="preserve"><value>Legal Name</value></data>
-  <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve"><value>only visible to you and board</value></data>
+  <data name="Users_Profile_NotShownPublicly" xml:space="preserve"><value>Not shown publicly.</value></data>
   <data name="Users_Profile_Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="Users_Profile_Bio" xml:space="preserve"><value>Bio</value></data>
   <data name="Users_Profile_ChooseVisibility" xml:space="preserve"><value>-- Choose visibility --</value></data>
@@ -177,7 +177,7 @@
   <data name="Users_Emails_Visibility_AllHumans" xml:space="preserve"><value>All humans</value></data>
   <data name="Users_Emails_Visibility_MyTeams" xml:space="preserve"><value>My teams</value></data>
   <data name="Users_Emails_Visibility_CoordinatorsBoard" xml:space="preserve"><value>Coordinators + Board</value></data>
-  <data name="Users_Emails_Visibility_BoardOnly" xml:space="preserve"><value>Board only</value></data>
+  <data name="Users_Emails_Visibility_BoardOnly" xml:space="preserve"><value>Board + admins</value></data>
   <data name="Users_Emails_ConfirmRemove" xml:space="preserve"><value>Are you sure you want to remove this email?</value></data>
 
   <!-- ======================== -->
@@ -312,7 +312,7 @@
   <data name="Enum_ContactFieldType_Telegram" xml:space="preserve"><value>Telegram</value></data>
   <data name="Enum_ContactFieldType_WhatsApp" xml:space="preserve"><value>WhatsApp</value></data>
   <data name="Enum_ContactFieldVisibility_AllActiveProfiles" xml:space="preserve"><value>All active humans</value></data>
-  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>Board only</value></data>
+  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>Board and admins</value></data>
   <data name="Enum_ContactFieldVisibility_CoordinatorsAndBoard" xml:space="preserve"><value>Coordinators + Board</value></data>
   <data name="Enum_ContactFieldVisibility_MyTeams" xml:space="preserve"><value>My teams (+ coordinators &amp; board)</value></data>
   <data name="Enum_LanguageProficiency_Basic" xml:space="preserve"><value>Basic</value></data>

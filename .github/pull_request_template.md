@@ -28,7 +28,7 @@ Tick items as you go, or strike through (`~~item~~`) with a reason if a row genu
 
 ## UI changes
 
-<!-- What a user sees change, in words. Images go only in the "Screens" comment that the screen-review skill posts (tools/look-audit/publish.sh), from a local seeded demo run ONLY (`tools/look-audit/local.sh`), never QA, a preview or production (R91: those show real people); never here. For new or reshaped views, include the `## Screen review` block from `.claude/skills/screen-review/SKILL.md`. Delete this section if there are none. -->
+<!-- What a user sees change, in words. Images: at most six, each showing something this PR changed, cropped to the changed part; all in the one "Screens" comment (tools/look-audit/publish.sh posts it), never here; from a local seeded demo run ONLY, never QA, a preview or production (R91: those show real people). For new or changed views, include the `## Screen review` block from `.claude/skills/screen-review/SKILL.md`, with its `Look:` line. Delete this section if there are none. -->
 
 ## Checklist
 
@@ -44,7 +44,7 @@ Tick items as you go, or strike through (`~~item~~`) with a reason if a row genu
 - [ ] **Reuse-first checked** — no unnecessary new files, public types, interface methods, service/repository methods, DTOs/view models, helpers, endpoints, dependencies, or DI registrations. See `memory/process/reuse-first-change-discipline.md`.
 - [ ] **Build + test pass locally**: `dotnet build Humans.slnx -v quiet` and `dotnet test Humans.slnx -v quiet`.
 - [ ] **Nav coverage** — any new page is reachable from navigation (no orphan pages).
-- [ ] **UI / screen rules** — any new or reshaped `.cshtml` follows `docs/design/DESIGN.md` and `docs/design/screen-rules.md` (shared components from `/Development/Components`, local-demo `screen-review` run; no QA/preview screenshots per R91).
+- [ ] **UI / the look** — any new or changed screen was looked at by a reviewer who did not build it (`screen-review`: look verdict `fine` or `good`, then `docs/design/screen-rules.md`), on local demo data; at most six screenshots, only of what changed (no QA/preview screenshots per R91).
 - [ ] **No magic strings** — `nameof()` / constants used where applicable.
 - [ ] **Dates/times via NodaTime**, icons via Font Awesome 7.
 

@@ -119,4 +119,9 @@
   <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>default &lt;code&gt;{0}&lt;/code&gt;; &lt;code&gt;{1}&lt;/code&gt; hides forms and adds attribution columns</value></data>
   <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>controls disabled in this example</value></data>
   <data name="Email_Gallery_AdminView" xml:space="preserve"><value>admin view</value></data>
+  <data name="Email_NewsletterConfirm_Subject" xml:space="preserve"><value>Confirm your newsletter signup</value></data>
+  <data name="Email_NewsletterConfirm_Body" xml:space="preserve"><value>&lt;p&gt;Hi {0},&lt;/p&gt;&lt;p&gt;&lt;a href="{1}"&gt;Confirm signup&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Confirm signup</value></data>
+  <data name="Email_NewsletterConfirm_Done" xml:space="preserve"><value>Thanks, you're signed up.</value></data>
+  <data name="Email_NewsletterConfirm_Expired" xml:space="preserve"><value>This signup link has expired</value></data>
 </root>

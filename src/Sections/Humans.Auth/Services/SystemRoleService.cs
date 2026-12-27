@@ -379,6 +379,14 @@ internal sealed class SystemRoleService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        RevokeAllActiveAsync(userId, ct);
+    public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
+    {
+        await RevokeAllActiveAsync(userId, ct);
+
+        // Free text about the person, on ended rows too; the role and its dates are the record that stays.
+        var annotated = (await repository.GetByUserIdAsync(userId, ct)).Where(role => role.Notes is not null).ToList();
+        foreach (var role in annotated)
+            role.Notes = null;
+        await repository.UpdateManyAsync(annotated, ct);
+    }
 }

@@ -18,7 +18,7 @@ internal sealed class TasksManagerHandler(IPermissionService permissions) : Auth
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, TasksManagerRequirement requirement)
     {
-        if (context.User.GetUserId() is not { } userId)
+        if (context.User.GetUserId() is null)
             return;
 
         var managed = await permissions.GetOwnersAsync(TasksPermissions.Manage);

@@ -31,13 +31,13 @@ internal sealed class CronService(
 
     public async Task<RunNowResult> RunNowAsync(string jobId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireAdminAsync(ct);
+        await RequireAdminAsync(ct);
         if (jobs.FindRunnable(jobId) is not { IsRecurring: true } job)
             return RunNowResult.NotFound;
         if (runner.TryStart(job, CronRunTrigger.RunNow) is not { } runId)
             return RunNowResult.AlreadyRunning;
 
-        await audit.LogAsync(CronAuditActions.CronJobRunByHand, "CronRun", runId, $"Ran {job.Id} by hand", actorUserId);
+        await audit.LogAsync(CronAuditActions.CronJobRunByHand, "CronRun", runId, $"Ran {job.Id} by hand");
         return RunNowResult.Started;
     }
 

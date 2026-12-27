@@ -444,7 +444,6 @@ public class TicketingBudgetServiceTests
     {
         var groupId = Guid.NewGuid();
         var yearId = Guid.NewGuid();
-        var actorUserId = Guid.NewGuid();
         var command = new TicketingProjectionUpdateCommand(
             groupId,
             yearId,

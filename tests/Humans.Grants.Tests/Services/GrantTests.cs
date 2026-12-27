@@ -10,7 +10,6 @@ using Humans.Grants.Domain;
 using Humans.Grants.Services;
 using Humans.Grants.Tests.Infrastructure;
 using Humans.Notifications.Contracts;
-using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;

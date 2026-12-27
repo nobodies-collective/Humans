@@ -39,6 +39,7 @@ Ids of members are scalar: no table has a foreign key or navigation property to 
 | Code | string | The code value (unique per campaign) |
 | ImportOrder | int | Import sequence within the campaign; codes are handed out in this order |
 | ImportedAt | Instant | When imported |
+| SpentAt | Instant? | When the code's grant was deleted by an erasure or a merge; such a code is never handed out again |
 
 **Index:** unique `(CampaignId, Code)`.
 

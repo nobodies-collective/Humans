@@ -81,6 +81,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 - **Users-31.** A profile edit that is refused changes nothing, not even the valid parts.
 - **Users-32.** Humans keeps a birthday (day and month), never a year or a date of birth, and calls it a birthday.
+- **Users-33.** A new or changed legal first or last name has at least two letters. One character is enough in a script without capitals, such as Chinese.
 
 ## Actors & Roles
 

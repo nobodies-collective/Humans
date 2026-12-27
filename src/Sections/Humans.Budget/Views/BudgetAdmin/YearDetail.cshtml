@@ -8,6 +8,7 @@
     string Amount(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture);
     ViewData["Title"] = $"Budget - {Model.Year.Name}";
     var year = Model.Year;
+    var canEdit = !year.IsArchived && year.Status != BudgetYearStatus.Closed;
     var allYears = Model.AllYears;
     var incomeLabels = Model.IncomeSlices.Select(s => s.Name).ToList();
     var incomeData = Model.IncomeSlices.Select(s => s.Amount).ToList();
@@ -36,20 +37,23 @@
             </ul>
         </div>
     }
-    <form authorize-policy="@FinancePolicies.Manage" asp-action="SyncDepartments" asp-route-id="@year.Id" method="post" class="d-inline">
-        @Html.AntiForgeryToken()
-        <button type="submit" class="btn btn-outline-secondary">
-            <i class="fa-solid fa-arrows-rotate me-1"></i>Sync Departments
-        </button>
-    </form>
-    @if (!year.Groups.Any(g => g.IsTicketingGroup))
+    @if (canEdit)
     {
-        <form authorize-policy="@FinancePolicies.Manage" asp-action="EnsureTicketingGroup" asp-route-id="@year.Id" method="post" class="d-inline">
+        <form authorize-policy="@FinancePolicies.Manage" asp-action="SyncDepartments" asp-route-id="@year.Id" method="post" class="d-inline">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-outline-warning">
-                <i class="fa-solid fa-ticket me-1"></i>Add Ticketing Group
+            <button type="submit" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-arrows-rotate me-1"></i>Sync Departments
             </button>
         </form>
+        @if (!year.Groups.Any(g => g.IsTicketingGroup))
+        {
+            <form authorize-policy="@FinancePolicies.Manage" asp-action="EnsureTicketingGroup" asp-route-id="@year.Id" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-warning">
+                    <i class="fa-solid fa-ticket me-1"></i>Add Ticketing Group
+                </button>
+            </form>
+        }
     }
     <a asp-action="Changes" asp-route-yearId="@year.Id" class="btn btn-outline-secondary">
         <i class="fa-solid fa-clock-rotate-left me-1"></i>Budget changes
@@ -186,78 +190,83 @@
                             <form asp-action="UpdateTicketingProjection" asp-route-groupId="@group.Id" method="post">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="budgetYearId" value="@year.Id" />
-                                <div class="row g-2 mb-2">
-                                    <div class="col-md-3">
-                                        <label for="proj-startDate" class="form-label form-label-sm">Start Date</label>
-                                        <input type="date" name="startDate" id="proj-startDate" class="form-control form-control-sm"
-                                               value="@(proj.StartDate.ToInvariantDate())" />
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label for="proj-eventDate" class="form-label form-label-sm">Event Date</label>
-                                        <input type="date" name="eventDate" id="proj-eventDate" class="form-control form-control-sm"
-                                               value="@(proj.EventDate.ToInvariantDate())" />
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label for="budgetyear-initial-sales-count-projection-@group.Id.ToString("N")" class="form-label form-label-sm">Initial Sales Count</label>
-                                        <input id="budgetyear-initial-sales-count-projection-@group.Id.ToString("N")" type="number" name="initialSalesCount" class="form-control form-control-sm"
-                                               value="@proj.InitialSalesCount" />
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label for="proj-dailySalesRate" class="form-label form-label-sm">Daily Sales Rate</label>
-                                        <input type="hidden" name="__Invariant" value="dailySalesRate" />
-                                        <input type="number" name="dailySalesRate" id="proj-dailySalesRate" class="form-control form-control-sm"
-                                               step="0.1" value="@proj.DailySalesRate.ToString(CultureInfo.InvariantCulture)" />
-                                    </div>
-                                </div>
-                                <div class="row g-2 mb-2">
-                                    <div class="col-md-3">
-                                        <label for="proj-totalTickets" class="form-label form-label-sm">Total Ticket Count (target)</label>
-                                        <input type="number" id="proj-totalTickets" class="form-control form-control-sm"
-                                               value="@totalTickets" />
-                                        <div class="small text-muted mt-1" id="proj-ticketBreakdown">
-                                            @if (hasDates)
-                                            {
-                                                <text>Sold so far: <strong>@actualTicketsSold</strong> &middot; Projected remaining: <strong>@projectedRemaining</strong></text>
-                                            }
-                                            else
-                                            {
-                                                <text>Set Start Date and Event Date to enable projection</text>
-                                            }
+                                <fieldset disabled="@(!canEdit)">
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-md-3">
+                                            <label for="proj-startDate" class="form-label form-label-sm">Start Date</label>
+                                            <input type="date" name="startDate" id="proj-startDate" class="form-control form-control-sm"
+                                                   value="@(proj.StartDate.ToInvariantDate())" />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label for="proj-eventDate" class="form-label form-label-sm">Event Date</label>
+                                            <input type="date" name="eventDate" id="proj-eventDate" class="form-control form-control-sm"
+                                                   value="@(proj.EventDate.ToInvariantDate())" />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label for="budgetyear-initial-sales-count-projection-@group.Id.ToString("N")" class="form-label form-label-sm">Initial Sales Count</label>
+                                            <input id="budgetyear-initial-sales-count-projection-@group.Id.ToString("N")" type="number" name="initialSalesCount" class="form-control form-control-sm"
+                                                   value="@proj.InitialSalesCount" />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label for="proj-dailySalesRate" class="form-label form-label-sm">Daily Sales Rate</label>
+                                            <input type="hidden" name="__Invariant" value="dailySalesRate" />
+                                            <input type="number" name="dailySalesRate" id="proj-dailySalesRate" class="form-control form-control-sm"
+                                                   step="0.1" value="@proj.DailySalesRate.ToString(CultureInfo.InvariantCulture)" />
                                         </div>
                                     </div>
-                                    <div class="col-md-2">
-                                        <label for="budgetyear-average-ticket-price-projection-@group.Id.ToString("N")" class="form-label form-label-sm">Avg Ticket Price (&euro;)</label>
-                                        <input type="hidden" name="__Invariant" value="averageTicketPrice" />
-                                        <input id="budgetyear-average-ticket-price-projection-@group.Id.ToString("N")" type="number" name="averageTicketPrice" class="form-control form-control-sm"
-                                               step="0.01" value="@proj.AverageTicketPrice.ToString(CultureInfo.InvariantCulture)" />
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-md-3">
+                                            <label for="proj-totalTickets" class="form-label form-label-sm">Total Ticket Count (target)</label>
+                                            <input type="number" id="proj-totalTickets" class="form-control form-control-sm"
+                                                   value="@totalTickets" />
+                                            <div class="small text-muted mt-1" id="proj-ticketBreakdown">
+                                                @if (hasDates)
+                                                {
+                                                    <text>Sold so far: <strong>@actualTicketsSold</strong> &middot; Projected remaining: <strong>@projectedRemaining</strong></text>
+                                                }
+                                                else
+                                                {
+                                                    <text>Set Start Date and Event Date to enable projection</text>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label for="budgetyear-average-ticket-price-projection-@group.Id.ToString("N")" class="form-label form-label-sm">Avg Ticket Price (&euro;)</label>
+                                            <input type="hidden" name="__Invariant" value="averageTicketPrice" />
+                                            <input id="budgetyear-average-ticket-price-projection-@group.Id.ToString("N")" type="number" name="averageTicketPrice" class="form-control form-control-sm"
+                                                   step="0.01" value="@proj.AverageTicketPrice.ToString(CultureInfo.InvariantCulture)" />
+                                        </div>
+                                        <div class="col-md-1">
+                                            <label for="budgetyear-vat-rate-projection-@group.Id.ToString("N")" class="form-label form-label-sm">VAT (%)</label>
+                                            <input id="budgetyear-vat-rate-projection-@group.Id.ToString("N")" type="number" name="vatRate" class="form-control form-control-sm"
+                                                   min="0" max="21" value="@proj.VatRate" />
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label for="budgetyear-stripe-fee-percent-projection-@group.Id.ToString("N")" class="form-label form-label-sm">Stripe Fee (%)</label>
+                                            <input type="hidden" name="__Invariant" value="stripeFeePercent" />
+                                            <input id="budgetyear-stripe-fee-percent-projection-@group.Id.ToString("N")" type="number" name="stripeFeePercent" class="form-control form-control-sm"
+                                                   step="0.01" value="@proj.StripeFeePercent.ToString(CultureInfo.InvariantCulture)" />
+                                        </div>
+                                        <div class="col-md-1">
+                                            <label for="budgetyear-stripe-fee-fixed-projection-@group.Id.ToString("N")" class="form-label form-label-sm">Stripe Fixed</label>
+                                            <input type="hidden" name="__Invariant" value="stripeFeeFixed" />
+                                            <input id="budgetyear-stripe-fee-fixed-projection-@group.Id.ToString("N")" type="number" name="stripeFeeFixed" class="form-control form-control-sm"
+                                                   step="0.01" value="@proj.StripeFeeFixed.ToString(CultureInfo.InvariantCulture)" />
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label for="budgetyear-platform-fee-percent-projection-@group.Id.ToString("N")" class="form-label form-label-sm">TT Fee (%)</label>
+                                            <input type="hidden" name="__Invariant" value="platformFeePercent" />
+                                            <input id="budgetyear-platform-fee-percent-projection-@group.Id.ToString("N")" type="number" name="platformFeePercent" class="form-control form-control-sm"
+                                                   step="0.01" value="@proj.PlatformFeePercent.ToString(CultureInfo.InvariantCulture)" />
+                                        </div>
+                                        @if (canEdit)
+                                        {
+                                            <div class="col-md-1 d-flex align-items-end" authorize-policy="@FinancePolicies.Manage">
+                                                <button type="submit" class="btn btn-primary btn-sm w-100">Save</button>
+                                            </div>
+                                        }
                                     </div>
-                                    <div class="col-md-1">
-                                        <label for="budgetyear-vat-rate-projection-@group.Id.ToString("N")" class="form-label form-label-sm">VAT (%)</label>
-                                        <input id="budgetyear-vat-rate-projection-@group.Id.ToString("N")" type="number" name="vatRate" class="form-control form-control-sm"
-                                               min="0" max="21" value="@proj.VatRate" />
-                                    </div>
-                                    <div class="col-md-2">
-                                        <label for="budgetyear-stripe-fee-percent-projection-@group.Id.ToString("N")" class="form-label form-label-sm">Stripe Fee (%)</label>
-                                        <input type="hidden" name="__Invariant" value="stripeFeePercent" />
-                                        <input id="budgetyear-stripe-fee-percent-projection-@group.Id.ToString("N")" type="number" name="stripeFeePercent" class="form-control form-control-sm"
-                                               step="0.01" value="@proj.StripeFeePercent.ToString(CultureInfo.InvariantCulture)" />
-                                    </div>
-                                    <div class="col-md-1">
-                                        <label for="budgetyear-stripe-fee-fixed-projection-@group.Id.ToString("N")" class="form-label form-label-sm">Stripe Fixed</label>
-                                        <input type="hidden" name="__Invariant" value="stripeFeeFixed" />
-                                        <input id="budgetyear-stripe-fee-fixed-projection-@group.Id.ToString("N")" type="number" name="stripeFeeFixed" class="form-control form-control-sm"
-                                               step="0.01" value="@proj.StripeFeeFixed.ToString(CultureInfo.InvariantCulture)" />
-                                    </div>
-                                    <div class="col-md-2">
-                                        <label for="budgetyear-platform-fee-percent-projection-@group.Id.ToString("N")" class="form-label form-label-sm">TT Fee (%)</label>
-                                        <input type="hidden" name="__Invariant" value="platformFeePercent" />
-                                        <input id="budgetyear-platform-fee-percent-projection-@group.Id.ToString("N")" type="number" name="platformFeePercent" class="form-control form-control-sm"
-                                               step="0.01" value="@proj.PlatformFeePercent.ToString(CultureInfo.InvariantCulture)" />
-                                    </div>
-                                    <div class="col-md-1 d-flex align-items-end" authorize-policy="@FinancePolicies.Manage">
-                                        <button type="submit" class="btn btn-primary btn-sm w-100">Save</button>
-                                    </div>
-                                </div>
+                                </fieldset>
                             </form>
                             <script>
                             (function() {
@@ -454,7 +463,7 @@
                     }
                     </div>
                 }
-                @if (!group.IsTicketingGroup)
+                @if (canEdit && !group.IsTicketingGroup)
                 {
                     <div class="p-3 border-top">
                         <form authorize-policy="@FinancePolicies.Manage" asp-action="CreateCategory" method="post" class="row g-2 align-items-end">

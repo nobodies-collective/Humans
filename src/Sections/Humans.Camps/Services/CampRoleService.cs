@@ -84,7 +84,7 @@ internal sealed class CampRoleService(
 
     public async Task<UpdateCampRoleDefinitionResult> UpdateDefinitionAsync(Guid id, CampRoleDefinitionInput input, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireCampsAdminAsync(ct);
+        await caller.RequireCampsAdminAsync(ct);
         if (ValidateDefinitionInput(input.SlotCount, input.MinimumRequired, input.Slug) is { } error)
             return UpdateCampRoleDefinitionResult.Rejected(error);
         var slug = input.Slug.Trim().ToLowerInvariant();
@@ -125,15 +125,14 @@ internal sealed class CampRoleService(
             CampsAuditActions.CampRoleDefinitionUpdated,
             nameof(CampRoleDefinition),
             id,
-            $"Updated camp role definition '{input.Name}'.",
-            actorUserId);
+            $"Updated camp role definition '{input.Name}'.");
 
         return UpdateCampRoleDefinitionResult.Updated(input.Name);
     }
 
     public async Task<bool> DeactivateDefinitionAsync(Guid id, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireCampsAdminAsync(ct);
+        await caller.RequireCampsAdminAsync(ct);
         var existing = await repo.GetDefinitionByIdAsync(id, ct);
         if (existing is null) return false;
         if (existing.SpecialRole != CampSpecialRole.None)
@@ -154,13 +153,13 @@ internal sealed class CampRoleService(
         await auditLog.LogAsync(
             CampsAuditActions.CampRoleDefinitionDeactivated,
             nameof(CampRoleDefinition), id,
-            "Deactivated camp role definition.", actorUserId);
+            "Deactivated camp role definition.");
         return true;
     }
 
     public async Task<bool> ReactivateDefinitionAsync(Guid id, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireCampsAdminAsync(ct);
+        await caller.RequireCampsAdminAsync(ct);
         var now = clock.GetCurrentInstant();
         var updated = await repo.UpdateDefinitionAsync(id, def =>
         {
@@ -172,7 +171,7 @@ internal sealed class CampRoleService(
         await auditLog.LogAsync(
             CampsAuditActions.CampRoleDefinitionReactivated,
             nameof(CampRoleDefinition), id,
-            "Reactivated camp role definition.", actorUserId);
+            "Reactivated camp role definition.");
         return true;
     }
 
@@ -292,7 +291,7 @@ internal sealed class CampRoleService(
     {
         var assignment = await repo.GetAssignmentByIdAsync(assignmentId, ct);
         if (assignment is null) return false;
-        var actorUserId = await caller.RequireSeasonManagerAsync(assignment.CampSeasonId, ct);
+        await caller.RequireSeasonManagerAsync(assignment.CampSeasonId, ct);
 
         var deleted = await repo.DeleteAssignmentAsync(assignmentId, ct);
         if (!deleted) return false;
@@ -302,7 +301,6 @@ internal sealed class CampRoleService(
             nameof(CampRoleAssignment),
             assignmentId,
             "Unassigned camp role.",
-            actorUserId,
             targetId: assignment.CampMemberId,
             targetType: nameof(CampMember));
 

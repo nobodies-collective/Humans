@@ -48,7 +48,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetVoteForMemberAsync_WhileOpen_NeverExposesAnotherMembersBallot()
+    public async Task GetVoteForMember_WhileOpen_HidesOthersBallots()
     {
         var vote = await _fx.AddVoteAsync();
         var alice = Guid.NewGuid();
@@ -64,7 +64,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
     }
 
     [HumansFact]
-    public async Task PeekAsync_ReturnsTheLiveTally_WritesAuditAndPeekRow()
+    public async Task Peek_LiveTally_IsAudited()
     {
         var vote = await _fx.AddVoteAsync();
         var r1 = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: true);
@@ -124,7 +124,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Results_OfficialAndIndicative_AreTalliedAndReportedSeparately()
+    public async Task GetResults_IndicativeBallots_LeaveOfficialVerdictAlone()
     {
         var vote = await _fx.AddVoteAsync(indicativeAudience: IndicativeAudience.AllMembers);
         var official1 = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: true);
@@ -236,7 +236,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CancelAsync_AuditsAndEmails_EvenWhenNotificationResolutionThrows()
+    public async Task Cancel_NotificationsDown_StillAudits()
     {
         var vote = await _fx.AddVoteAsync();
         _fx.NotificationResolve

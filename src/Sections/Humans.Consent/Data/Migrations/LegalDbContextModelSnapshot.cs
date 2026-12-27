@@ -248,6 +248,28 @@ namespace Humans.Consent.Data.Migrations
                     b.ToTable("consent_legal_documents", (string)null);
                 });
 
+            modelBuilder.Entity("Humans.Consent.Domain.NameCheck", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant>("CheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("consent_name_checks", (string)null);
+                });
+
             modelBuilder.Entity("Humans.Consent.Domain.ConsentRecord", b =>
                 {
                     b.HasOne("Humans.Consent.Domain.DocumentVersion", "DocumentVersion")

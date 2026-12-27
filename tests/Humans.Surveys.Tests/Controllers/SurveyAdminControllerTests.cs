@@ -103,8 +103,8 @@ public sealed class SurveyAdminControllerTests
         {
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
             sut.ModelState[missingField]!.Errors.Should().NotBeEmpty();
-            await surveys.DidNotReceiveWithAnyArgs().CreateAsync(default!, default);
-            await surveys.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!, default!);
+            await surveys.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+            await surveys.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!);
         }
         else
         {
@@ -199,8 +199,8 @@ public sealed class SurveyAdminControllerTests
         {
             result.Should().BeOfType<ViewResult>();
             sut.ModelState[missingKey]!.Errors.Should().NotBeEmpty();
-            await surveys.DidNotReceiveWithAnyArgs().CreateAsync(default!, default);
-            await surveys.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!, default!);
+            await surveys.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+            await surveys.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!);
         }
         else
         {
@@ -381,7 +381,7 @@ public sealed class SurveyAdminControllerTests
 
         (await sut.Translate(id, "es")).Should().BeOfType<ForbidResult>();
         (await sut.SaveTranslations(id, "es", [])).Should().BeOfType<ForbidResult>();
-        await surveys.DidNotReceiveWithAnyArgs().SaveTranslationsAsync(default, default!, default!, default!);
+        await surveys.DidNotReceiveWithAnyArgs().SaveTranslationsAsync(default, default!, default!);
     }
 
     [HumansFact]

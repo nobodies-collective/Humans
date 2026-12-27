@@ -61,7 +61,7 @@ Go to `/Events/Moderate` to see everything waiting for review. You can **approve
 
 ### Manage the programme
 
-On the Event guide tab of `/Settings` (`/Settings#event-guide`), set the submission window (open and close dates) and the guide publish date. Manage event categories from `/Events/Admin/Categories` and the list of venues people can pick when submitting from `/Events/Admin/Venues`.
+On the Event guide tab of `/Settings` (`/Settings#event-guide`), set the submission window (open and close dates) and the guide publish date. **Force open** or **Force closed** beats the dates until you choose **Follow dates**. The same tab opens and closes the whole Events section. Manage event categories from `/Events/Admin/Categories` and the list of venues people can pick when submitting from `/Events/Admin/Venues`.
 
 ### Dashboard and export
 

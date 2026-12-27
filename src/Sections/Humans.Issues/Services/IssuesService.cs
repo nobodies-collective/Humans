@@ -941,7 +941,7 @@ internal sealed class IssuesService(
         if (issues.Count == 0) return [];
 
         var userIds = issues
-            .SelectMany(issue => new[] { (Guid?)issue.ReporterUserId, issue.AssigneeUserId })
+            .SelectMany(issue => new[] { issue.ReporterUserId, issue.AssigneeUserId })
             .OfType<Guid>()
             .ToHashSet();
 

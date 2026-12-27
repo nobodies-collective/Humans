@@ -52,10 +52,10 @@
     <div class="mb-4">
         <div class="d-flex justify-content-between mb-1">
             <small class="text-muted">@Localizer["Budget_Utilization"]</small>
-            <small class="text-muted">@pct.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)%</small>
+            <small class="text-muted">@pct.ToString("N0", CultureInfo.CurrentUICulture)%</small>
         </div>
         <div class="progress">
-            <div class="progress-bar @barClass" style="width: @Math.Min(pct, 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+            <div class="progress-bar @barClass" style="width: @Math.Min(pct, 100).ToString("0", CultureInfo.InvariantCulture)%"></div>
         </div>
     </div>
 }

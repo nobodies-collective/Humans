@@ -160,9 +160,9 @@ public sealed class Section :
         services.AddScoped<ITeamResourceService>(sp => sp.GetRequiredService<ITeamResourceManagement>());
         services.AddScoped<IAuthorizationHandler, TeamResourceAuthorizationHandler>();
 
-        // Real Google clients when a service-account key is configured, stubs otherwise.
-        // The health check reports the missing configuration as Degraded in every environment.
-        if (hasGoogleCredentials)
+        // Production always gets the real clients: a missing key must never make Google work look done. Without one they
+        // start, and each call fails naming the missing setting. The health check reports it as Degraded everywhere.
+        if (hasGoogleCredentials || !DemoRegistration.IsDemoEnvironment(configuration))
         {
             services.AddScoped<IGoogleSyncManagement, GoogleWorkspaceSyncService>();
             services.AddScoped<IGoogleDriveSync, GoogleDriveAccessSyncService>();

@@ -143,6 +143,7 @@ internal sealed class PostIssueCommentModel
     public bool ResolveOnPost { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class UpdateIssueStatusModel
 {
     [Required]

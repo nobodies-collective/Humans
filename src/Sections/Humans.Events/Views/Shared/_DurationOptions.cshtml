@@ -1,5 +1,5 @@
 @model (int Minutes, int Maximum)
-@for (var minutes = 15; minutes <= 480; minutes += 15)
+@foreach (var minutes in Enumerable.Range(1, 32).Select(quarters => quarters * 15))
 {
     var label = EventDurationFormatter.Format(minutes, Localizer);
     <option value="@minutes" selected="@(minutes == Model.Minutes ? "selected" : null)">@label</option>

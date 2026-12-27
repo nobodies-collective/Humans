@@ -18,4 +18,9 @@
     <AdditionalFiles Include="**/*.resx" Exclude="**/*.??.resx;**/*.??-??.resx;bin/**;obj/**" />
   </ItemGroup>
 
+  <!-- The demo data project lives outside src/ and drives the sections' own services, so nothing goes public for it. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Humans.Analyzers'">
+    <InternalsVisibleTo Include="Humans.DemoData" />
+  </ItemGroup>
+
 </Project>

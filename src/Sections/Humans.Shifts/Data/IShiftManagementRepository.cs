@@ -148,13 +148,17 @@ internal interface IShiftManagementRepository : IRepository
 
     Task SaveChangesAsync(CancellationToken ct = default);
 
-    /// <summary>Returns each cancelled signup so the caller can audit them one by one.</summary>
+    /// <summary>
+    /// Leaves <paramref name="workedSignupIds"/> alone. Returns each cancelled signup so the caller can audit them
+    /// one by one.
+    /// </summary>
     Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
-        Guid userId, string reason, CancellationToken ct = default);
+        Guid userId, string reason, IReadOnlyCollection<Guid> workedSignupIds, CancellationToken ct = default);
 
     /// <summary>
-    /// Account-merge fold of volunteer, enrolled-by and reviewed-by references in one save. A source-owned row for a
-    /// shift the target already holds is dropped. Returns the touched row count and event ids for audit/cache refresh.
+    /// Account-merge fold of volunteer, enrolled-by and reviewed-by references in one save. When both hold a
+    /// shift the stronger signup stays: confirmed over pending over ended, and the target's on a tie. Returns the
+    /// touched row count and event ids for audit/cache refresh.
     /// </summary>
     Task<(int Count, IReadOnlyList<Guid> EventIds)> ReassignToUserAsync(
         Guid sourceUserId,

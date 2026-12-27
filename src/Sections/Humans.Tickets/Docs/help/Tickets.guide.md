@@ -9,6 +9,7 @@ The Tickets section sells event tickets through each event's ticketing platform 
 - **My tickets** — see your tickets with their codes, put one up for resale, or ask for a companion ticket
 - **Ticketing settings** — set each event's ticketing platform, sales mode, waves, prices and switches
 - **Orders** — find any order, see its timeline, refund it, rename or void a ticket
+- **Attendance forecast** — see how many people an event is expected to end up with, and share it by link
 - **Historical orders** — browse tickets and orders imported from Ticket Tailor
 - **Discount codes** — manage promotional codes for ticket sales
 

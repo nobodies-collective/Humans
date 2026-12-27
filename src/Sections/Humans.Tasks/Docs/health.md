@@ -39,7 +39,7 @@ account cleans up the places that person held.
 ## 3. Structure
 
 ```
-Contracts/                 the public face: ITaskWrite and its bulk DTOs, policy, permission and system-role names
+Contracts/                 the public face: ITaskRead, ITaskWrite and its bulk DTOs, policy, permission and system-role names
 Services/TaskService.cs    every rule: visibility, permission checks, validation, writes, audit, emails, GDPR, merge, bulk load, meters
 Services/TasksEmails.cs    the two answer emails; TasksEmailPreviews the gallery samples
 Authorization/             TasksAccess (one request's answers) and the policy that gates task_manage discovery
@@ -73,7 +73,7 @@ Section.cs                 DI, the TasksAdmin role, the Tasks.Manage permission,
 - Blocked needs a note and leaving blocked clears it — `TaskService.SetStatusAsync`,
   `TaskServiceTests.SetStatus_BlockedNeedsANoteAndLeavingBlockedClearsIt`.
 - No task waits on itself and no circle of waits is stored — `TaskService.Reaches`,
-  `TaskBulkLoadTests.Dependencies_ACircleIsRefusedOnceAndNamesItsTasks`,
+  `TaskBulkLoadTests.Load_DependencyCircle_IsOneProblemNamingItsTasks`,
   `TaskServiceTests.Dependencies_RefuseSelfDuplicateAndCircles`.
 - A person is on a task at most once; only confirmed people fill slots; a claim on a full, done or
   cancelled task is refused, while approving and assigning may overfill — `TaskService.ClaimAsync`,

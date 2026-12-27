@@ -1,9 +1,10 @@
 using NodaTime;
 using Humans.Base.Attributes;
+using Humans.Base.Interfaces;
 
 namespace Humans.Users.Contracts;
 
-public interface IUserEmailService
+public interface IUserEmailService : IApplicationService
 {
     /// <summary>In display order.</summary>
     Task<IReadOnlyList<UserEmailEditDto>> GetUserEmailsAsync(

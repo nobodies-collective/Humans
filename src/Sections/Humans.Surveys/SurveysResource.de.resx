@@ -131,7 +131,7 @@
   <data name="Surveys_Admin_Builder_ConfirmClose" xml:space="preserve"><value>Diese Umfrage für neue Antworten schließen?</value></data>
   <data name="Surveys_Admin_Builder_Close" xml:space="preserve"><value>Schließen</value></data>
   <data name="Surveys_Admin_Builder_LockedTitle" xml:space="preserve"><value>Diese bindende Asociado-Abstimmung ist gesperrt.</value></data>
-  <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Nach dem Öffnen wurden Fragen, Formulierungen, Einstellungen, Termine, Zielgruppe und Einladungstext schreibgeschützt. Sie können sie weiterhin in der Vorschau ansehen, schließen, die Teilnahme einsehen und nach dem Schließen Rang-Optionen für die Neuauszählung als nicht verfügbar markieren.</value></data>
+  <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Nach dem Öffnen wurden Fragen, Formulierungen, Einstellungen, Termine, Zielgruppe und Einladungstext schreibgeschützt. Du kannst sie weiterhin in der Vorschau ansehen, schließen, die Teilnahme einsehen und nach dem Schließen Rang-Optionen für die Neuauszählung als nicht verfügbar markieren.</value></data>
   <data name="Surveys_Admin_Builder_SurveySectionHeader" xml:space="preserve"><value>Umfrage</value></data>
   <data name="Surveys_Admin_Builder_Field_Title" xml:space="preserve"><value>Titel</value></data>
   <data name="Surveys_Admin_Builder_Field_Intro" xml:space="preserve"><value>Einleitung</value></data>
@@ -141,7 +141,7 @@
   <data name="Surveys_Admin_Builder_ClosesAt" xml:space="preserve"><value>Schließt am</value></data>
   <data name="Surveys_Admin_Builder_AllowAnonymous" xml:space="preserve"><value>Anonyme Antworten zulassen</value></data>
   <data name="Surveys_Admin_Builder_AsociadoVoteHeading" xml:space="preserve"><value>Asociado-Abstimmung</value></data>
-  <data name="Surveys_Admin_Builder_AsociadoVoteWarning" xml:space="preserve"><value>Verwenden Sie dies nur für eine bindende Vereinsentscheidung. Prüfen Sie vor dem Öffnen sorgfältig jede Frage, Option, jedes Datum, jede Übersetzung, Zielgruppeneinstellung und Einladung. Das Öffnen ist unwiderruflich: Die gesamte Umfrage wird schreibgeschützt, und nach dem Schließen kann sie nicht wieder geöffnet werden.</value></data>
+  <data name="Surveys_Admin_Builder_AsociadoVoteWarning" xml:space="preserve"><value>Verwende dies nur für eine bindende Vereinsentscheidung. Prüfe vor dem Öffnen sorgfältig jede Frage, Option, jedes Datum, jede Übersetzung, Zielgruppeneinstellung und Einladung. Das Öffnen ist unwiderruflich: Die gesamte Umfrage wird schreibgeschützt, und nach dem Schließen kann sie nicht wieder geöffnet werden.</value></data>
   <data name="Surveys_Admin_Builder_IsAsociadoVoteLabel" xml:space="preserve"><value>Dies ist eine bindende Asociado-Abstimmung</value></data>
   <data name="Surveys_Admin_Builder_IsAsociadoVoteHelp" xml:space="preserve"><value>Nur aktive, genehmigte Asociados dürfen antworten. Humans erfasst, wer abgestimmt hat, um die Berechtigung zu prüfen und Doppelabstimmungen zu verhindern, speichert die abgegebenen Stimmzettel jedoch ohne Wähleridentität. Solange die Umfrage geöffnet ist, sind nur Teilnahmestatistiken sichtbar; alle aus Antworten abgeleiteten Ergebnisse bleiben bis zum Schließen versiegelt. Nach dem Öffnen kann die Umfrage nicht mehr bearbeitet werden. Nach dem Schließen kann sie nicht wieder geöffnet werden.</value></data>
   <data name="Surveys_Admin_Builder_AudienceLabel" xml:space="preserve"><value>Zielgruppe</value></data>
@@ -154,7 +154,7 @@
   <data name="Surveys_Admin_Builder_SlugPlaceholder" xml:space="preserve"><value>z. B. feedback-2026</value></data>
   <data name="Surveys_Admin_Builder_SlugHelp" xml:space="preserve"><value>Anonyme Umfragen erlauben jedem mit dem Link die Teilnahme. Identifizierte Umfragen erfordern eine Anmeldung und, sofern konfiguriert, die aktuelle Zielgruppenberechtigung.</value></data>
   <data name="Surveys_Admin_Builder_InvitationEmailHeader" xml:space="preserve"><value>Einladungs-E-Mail</value></data>
-  <data name="Surveys_Admin_Builder_InvitationEmailIntro" xml:space="preserve"><value>Passen Sie die anfängliche Einladung an. Humans fügt die Begrüßung, den Umfragetitel, die Schaltfläche mit dem Umfragelink und die Grußformel hinzu. Die Nachricht unterstützt Markdown-Formatierung, einschließlich https://-Bildern. Lassen Sie ein Feld leer, um den Standardtext zu verwenden.</value></data>
+  <data name="Surveys_Admin_Builder_InvitationEmailIntro" xml:space="preserve"><value>Passe die anfängliche Einladung an. Humans fügt die Begrüßung, den Umfragetitel, die Schaltfläche mit dem Umfragelink und die Grußformel hinzu. Die Nachricht unterstützt Markdown-Formatierung, einschließlich https://-Bildern. Lass ein Feld leer, um den Standardtext zu verwenden.</value></data>
   <data name="Surveys_Admin_Builder_Field_EmailSubject" xml:space="preserve"><value>E-Mail-Betreff</value></data>
   <data name="Surveys_Admin_Builder_Field_EmailMessage" xml:space="preserve"><value>E-Mail-Nachricht</value></data>
   <data name="Surveys_Admin_Builder_QuestionsHeader" xml:space="preserve"><value>Fragen</value></data>
@@ -217,7 +217,7 @@
   <data name="Surveys_Admin_Builder_MoveRowDown" xml:space="preserve"><value>Zeile nach unten verschieben</value></data>
   <data name="Surveys_Admin_Builder_RemoveRow" xml:space="preserve"><value>Zeile entfernen</value></data>
   <data name="Surveys_Admin_Builder_ViewCurrentImage" xml:space="preserve"><value>Aktuelles Bild ansehen</value></data>
-  <data name="Surveys_Admin_Builder_ReplaceImageHelp" xml:space="preserve"><value>Wählen Sie unten eine neue Datei aus, um es zu ersetzen.</value></data>
+  <data name="Surveys_Admin_Builder_ReplaceImageHelp" xml:space="preserve"><value>Wähle unten eine neue Datei aus, um es zu ersetzen.</value></data>
   <data name="Surveys_Admin_Builder_ImageOrderAriaLabel" xml:space="preserve"><value>Bildreihenfolge und Entfernen</value></data>
   <data name="Surveys_Admin_Builder_MoveImageUp" xml:space="preserve"><value>Bild nach oben verschieben</value></data>
   <data name="Surveys_Admin_Builder_MoveImageDown" xml:space="preserve"><value>Bild nach unten verschieben</value></data>
@@ -284,7 +284,7 @@
   <data name="Surveys_Admin_Results_ColumnStatus" xml:space="preserve"><value>Status</value></data>
   <data name="Surveys_Admin_Results_NoLongerAvailable" xml:space="preserve"><value>Nicht mehr verfügbar</value></data>
   <data name="Surveys_Admin_Results_UnavailableOptionsLegend" xml:space="preserve"><value>Nicht verfügbare Optionen</value></data>
-  <data name="Surveys_Admin_Results_UnavailableOptionsHelp" xml:space="preserve"><value>Schließen Sie nicht mehr verfügbare Termine oder Optionen aus, ohne gespeicherte Stimmzettel zu ändern.</value></data>
+  <data name="Surveys_Admin_Results_UnavailableOptionsHelp" xml:space="preserve"><value>Schließe nicht mehr verfügbare Termine oder Optionen aus, ohne gespeicherte Stimmzettel zu ändern.</value></data>
   <data name="Surveys_Admin_Results_Recalculate" xml:space="preserve"><value>Neu berechnen</value></data>
   <data name="Surveys_Admin_Results_NoOptions" xml:space="preserve"><value>Keine Optionen.</value></data>
   <data name="Surveys_Admin_Results_AverageLabel" xml:space="preserve"><value>Durchschnitt:</value></data>
@@ -305,7 +305,7 @@
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>Für die Zielgruppe „Angemeldet seit“ ist ein Stichtag erforderlich.</value>
   </data>
-  <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Bitte ausfüllen: {0}</value></data>
+  <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Umfrage zum Ausfüllen: {0}</value></data>
   <data name="Surveys_Email_SurveyInvitation_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
 {3}
@@ -320,7 +320,7 @@
 &lt;p&gt;&lt;a href="{2}"&gt;Umfrage öffnen&lt;/a&gt;&lt;/p&gt;
 {3}
 &lt;p&gt;Vielen Dank,&lt;br/&gt;Das Nobodies Collective&lt;/p&gt;</value></data>
-  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Dieser Link ist persönlich – bitte leite ihn nicht weiter.</value></data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Dieser Link ist persönlich. Leite ihn nicht weiter.</value></data>
   <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Um die Umfrage mit anderen zu teilen, schick ihnen stattdessen diesen Link: &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Alle, an die diese Umfrage gesendet wird (beim Versand festgelegt)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Umfrage erstellt.</value></data>
@@ -339,7 +339,7 @@
   <data name="Surveys_PreviewPageNotice" xml:space="preserve"><value>Antworten und Aktivitäten werden nicht gespeichert. Bedingte Fragen werden zur Prüfung angezeigt.</value></data>
   <data name="Surveys_PreviewThankYouNotice" xml:space="preserve"><value>Es wurde keine Antwort eingereicht.</value></data>
   <data name="Surveys_EmailPreviewTitle" xml:space="preserve"><value>E-Mail-Vorschau der Umfrage</value></data>
-  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Dies ist die Einladung, die an die aktuell angemeldete Person gesendet würde.</value></data>
+  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Dies ist die Einladung, wie du sie erhalten würdest.</value></data>
   <data name="Surveys_EmailPreviewTo" xml:space="preserve"><value>An:</value></data>
   <data name="Surveys_EmailPreviewSubject" xml:space="preserve"><value>Betreff:</value></data>
   <data name="Surveys_EmailPreviewFrameTitle" xml:space="preserve"><value>Vorschau der Einladungs-E-Mail zur Umfrage</value></data>
@@ -428,7 +428,7 @@
   <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Außerhalb des Umfragezwecks</value></data>
   <data name="Surveys_Check_Rewrite" xml:space="preserve"><value>Vorgeschlagene Umformulierung</value></data>
   <data name="Surveys_Check_Accept" xml:space="preserve"><value>Diese Umformulierung übernehmen</value></data>
-  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Umformulierung gespeichert. Ihre anderen Sprachen wurden entfernt, übersetze die Umfrage also erneut.</value></data>
+  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Umformulierung gespeichert. Die anderen Sprachen wurden entfernt, übersetze die Umfrage also erneut.</value></data>
   <data name="Surveys_Check_RewriteInvalid" xml:space="preserve"><value>Die Umformulierung passt nicht mehr zu dieser Umfrage.</value></data>
   <data name="Surveys_Check_Question" xml:space="preserve"><value>Frage {0}</value></data>
   <data name="Surveys_Check_SurveyTitle" xml:space="preserve"><value>Titel der Umfrage</value></data>

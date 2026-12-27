@@ -887,7 +887,7 @@
     <value>Cognoms legals</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>Et demanem el teu nom legal per saber qui és qui darrere dels noms burner, i perquè puguis signar l'acord de voluntariat més endavant. Només és visible per als administradors dins de Humans, mai es comparteix fora de l'aplicació, i a la resta de llocs sempre se't mostrarà amb el teu nom burner.</value>
+    <value>Nom legal — Per a registres oficials i emergències. No es mostra públicament.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Llegeix la nostra política de privacitat</value>
@@ -1050,9 +1050,6 @@
   </data>
   <data name="Privacy_Retention_Active" xml:space="preserve">
     <value>Dades conservades mentre el teu compte estigui actiu</value>
-  </data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve">
-    <value>Dades conservades fins a 7 anys per compliment legal</value>
   </data>
   <data name="Privacy_Retention_Consent" xml:space="preserve">
     <value>Conservats indefinidament segons el RGPD</value>
@@ -1279,6 +1276,8 @@
   <data name="Enum_KidsVisitingPolicy_DaytimeOnly" xml:space="preserve"><value>Només de dia</value></data>
   <data name="Enum_KidsVisitingPolicy_No" xml:space="preserve"><value>No</value></data>
   <data name="Enum_KidsVisitingPolicy_Yes" xml:space="preserve"><value>Sí</value></data>
+  <data name="Enum_OpenState_Closed" xml:space="preserve"><value>Tancada</value></data>
+  <data name="Enum_OpenState_Open" xml:space="preserve"><value>Oberta</value></data>
   <data name="Enum_PerformanceSpaceStatus_No" xml:space="preserve"><value>No</value></data>
   <data name="Enum_PerformanceSpaceStatus_WorkingOnIt" xml:space="preserve"><value>Hi estem treballant</value></data>
   <data name="Enum_PerformanceSpaceStatus_Yes" xml:space="preserve"><value>Sí</value></data>
@@ -1342,7 +1341,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Per a la comptabilitat de l'associació (en reemborsaments de despeses: nom legal, nom burner, IBAN, detalls de la despesa i justificants; en factures de la Botiga: nom, NIF, adreça i correu del comprador)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Per a la venda i emissió d'entrades (nom del titular, adreça de correu i registres d'entrada)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Per a les llistes de correu (adreça de correu i pertinença a llistes, com ara titular d'entrada o voluntari de torns; no es comparteix si has rebutjat els correus de màrqueting)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Per a l'assistent d'ajuda de l'aplicació, només quan el fas servir (els teus missatges, a més del teu nom burner, idioma, nivell de membre, rols, equips i propers torns)</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Per a l'ajuda amb IA i comprovacions automàtiques</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Política de privacitat</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Nom burner</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Nom legal</value></data>
@@ -1406,6 +1405,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>El teu compte no té cap adreça de correu on enviar.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Aquest camp és obligatori.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Introdueix com a màxim {1} caràcters.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Escriu almenys 2 lletres.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Introdueix un valor entre {1} i {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Aquest camp conté caràcters no vàlids.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Introdueix una adreça de correu electrònic vàlida.</value></data>
@@ -1419,7 +1419,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Responsables de campament</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Legal</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Hi ha alguna cosa de la teva salut que els coordinadors hagin de saber?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Opcional. Només ho veieu tu i els No-Info Admins.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Opcional. No es mostra públicament.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rols</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tasques</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Salta al contingut principal</value></data>

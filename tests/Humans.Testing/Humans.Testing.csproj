@@ -2,7 +2,7 @@
 
   <!--
     Shared test-support library: HumansFact/HumansTheory/BrokenFact/DebuggerOnlyFact,
-    ServiceLocatorBuilder, CapturingLogger, TestDbContextFactory and the Shifts DTO
+    ServiceLocatorBuilder, CapturingLogger, TestDbContextFactory and the UserInfo
     fixtures. Referenced by every test project via tests/Directory.Build.props.
     Not a test project itself, and never referenced from src/.
   -->
@@ -33,12 +33,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- ShiftUserSummary / UrgentShiftInfo fixtures. -->
-    <ProjectReference Include="..\..\src\Sections\Humans.Shifts\Humans.Shifts.csproj" />
-    <!-- EventSettingsInfo (BurnFixtures) fixture. -->
-    <ProjectReference Include="..\..\src\Sections\Humans.Settings\Humans.Settings.csproj" />
-    <ProjectReference Include="..\..\src\Sections\Humans.Users\Humans.Users.csproj" />
-    <!-- ProfileInfo / UserInfo fixtures (nobodies-collective/Humans#1051). -->
+    <!-- Base only: every test project compiles whatever is referenced here. A fixture that needs a section
+         lives in that section's test project, and its other consumers link the file. -->
+    <ProjectReference Include="..\..\src\Humans.Base\Humans.Base.csproj" />
   </ItemGroup>
 
   <ItemGroup>

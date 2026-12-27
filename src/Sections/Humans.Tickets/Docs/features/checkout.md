@@ -150,7 +150,8 @@ sold under is read (`EventRefOf`), beside the events their ticketing settings se
    have gone, with no platform id; that is how reconcile knows to resend it, so an adapter must always name a refund it
    accepted. A refund never voids a ticket; voiding is the admin's separate step. Refunds outside resale are kept for
   rare cases such as a death or serious illness just before the event; there is no self-service refund request, and
-  resale is the answer for everyone else.
+  resale is the answer for everyone else. The refund and void forms carry the refund's id, so a form submitted again
+  never sends the money again.
 
 Each order carries a short `Reference` (the first 8 hex digits of its id) shown to the buyer and the team.
 

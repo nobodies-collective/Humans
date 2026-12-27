@@ -29,7 +29,8 @@ internal sealed record DriveItem(
     string Name,
     string? WebViewLink,
     bool IsFolder,
-    string FullPath);
+    string FullPath,
+    bool IsOnSharedDrive);
 
 /// <summary><c>DisplayUrl</c> is built by the connector, so the service needn't know the Workspace domain.</summary>
 internal sealed record ResolvedGroup(string NumericId, string NormalizedEmail, string DisplayName, string DisplayUrl);

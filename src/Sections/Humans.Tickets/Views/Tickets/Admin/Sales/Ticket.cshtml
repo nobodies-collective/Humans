@@ -142,6 +142,7 @@
                             <form asp-action="Void" asp-route-orderId="@Model.Order.Id" asp-route-ticketId="@t.Id" method="post"
                                   data-confirm="Void ticket @t.Barcode@(Model.Dependents.Any(d => d.State == TicketCheckoutTicketState.Valid) ? " and its dependent tickets" : "")? This cannot be undone.">
                                 @Html.AntiForgeryToken()
+                                <input type="hidden" name="refundId" value="@Guid.NewGuid()" autocomplete="off" />
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" name="noRefund" id="void-refund" value="false" checked="@(Model.SuggestedRefundMinor > 0)" />
                                     <label class="form-check-label" for="void-refund">Refund</label>
