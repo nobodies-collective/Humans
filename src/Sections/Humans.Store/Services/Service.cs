@@ -1025,7 +1025,7 @@ internal sealed class Service(
         {
             var inStripe = stripeRefundsById.GetValueOrDefault(r.Reference);
             var status = ClassifyRecordedRefund(r.Status, inStripe, stripeRefunds is not null);
-            if (inStripe is not null && status != StripeReconciliationStatus.Failed
+            if (inStripe is not null && status is not (StripeReconciliationStatus.Failed or StripeReconciliationStatus.FailedInStripe)
                 && (r.AmountEur != -inStripe.AmountEur
                     || (recordedByPi.TryGetValue(inStripe.PaymentIntentId, out var payment) && payment.OrderId != r.OrderId)))
                 status = StripeReconciliationStatus.Mismatch;
@@ -1076,7 +1076,8 @@ internal sealed class Service(
             (_, PaymentStatus.Failed) => StripeReconciliationStatus.FailedInStripe,
             (PaymentStatus.Failed, _) => StripeReconciliationStatus.RecordedFailed,
             (PaymentStatus.Pending, PaymentStatus.Paid) => StripeReconciliationStatus.SettledInStripe,
-            (PaymentStatus.Pending, _) => StripeReconciliationStatus.RecordedPending,
+            // Whatever Humans holds: one entered by hand is Paid from the start.
+            (_, PaymentStatus.Pending) => StripeReconciliationStatus.RecordedPending,
             _ => StripeReconciliationStatus.Recorded,
         };
     }
@@ -1192,7 +1193,7 @@ internal sealed class Service(
         if (twin.Payment is not null)
             return RefuseRefundCheck(orderId, string.Create(CultureInfo.InvariantCulture,
                 $"Stripe refund {twin.Refund.RefundId} of EUR {twin.Refund.AmountEur:0.00} may already be on the order as the refund with reference {twin.Payment.ExternalRef ?? "(none)"}. ")
-                + "If it is, enter that one again under Stripe's refund id; if not, record Stripe's by hand under its id. Nothing was changed.");
+                + "If it is, have an Admin delete that entry and check again; if not, record Stripe's by hand under its id. Nothing was changed.");
 
         var recorded = 0;
         var total = 0m;

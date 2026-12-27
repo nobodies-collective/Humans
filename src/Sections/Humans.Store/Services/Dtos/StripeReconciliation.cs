@@ -10,7 +10,8 @@ internal enum StripeReconciliationStatus
     Recorded,
     /// <summary>
     /// Recorded but still Pending locally. For a payment Stripe confirmed the money and the settlement webhook hasn't
-    /// landed: not counted toward the balance, so don't read it as accounted for. For a refund Stripe is still sending it.
+    /// landed: not counted toward the balance, so don't read it as accounted for. For a refund Stripe is still sending it,
+    /// also when it was entered by hand as Paid.
     /// </summary>
     RecordedPending,
     /// <summary>Stripe has it on a known order, but it is not recorded here.</summary>

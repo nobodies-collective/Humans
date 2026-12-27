@@ -146,7 +146,10 @@ public class ServiceStripeRefundCheckTests
     {
         var order = OrderWith(StripePaid("pi_a", 500m), new Payment
         {
-            Id = Guid.NewGuid(), AmountEur = amount, MethodName = PaymentMethod.Refund, ExternalRef = reference,
+            Id = Guid.NewGuid(),
+            AmountEur = amount,
+            MethodName = PaymentMethod.Refund,
+            ExternalRef = reference,
         });
         _stripe.ListStoreRefundsAsync("pi_a", Arg.Any<CancellationToken>()).Returns([Refund("re_a", "pi_a", 50m)]);
 

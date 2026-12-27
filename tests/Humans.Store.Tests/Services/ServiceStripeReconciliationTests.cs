@@ -243,6 +243,7 @@ public class ServiceStripeReconciliationTests
     [HumansTheory]
     [Xunit.InlineData((int)PaymentStatus.Paid, "succeeded", (int)StripeReconciliationStatus.Recorded, false)]
     [Xunit.InlineData((int)PaymentStatus.Pending, "pending", (int)StripeReconciliationStatus.RecordedPending, false)]
+    [Xunit.InlineData((int)PaymentStatus.Paid, "pending", (int)StripeReconciliationStatus.RecordedPending, false)]
     [Xunit.InlineData((int)PaymentStatus.Pending, "succeeded", (int)StripeReconciliationStatus.SettledInStripe, true)]
     [Xunit.InlineData((int)PaymentStatus.Paid, "failed", (int)StripeReconciliationStatus.FailedInStripe, true)]
     [Xunit.InlineData((int)PaymentStatus.Failed, "canceled", (int)StripeReconciliationStatus.Failed, false)]
@@ -297,6 +298,17 @@ public class ServiceStripeReconciliationTests
 
         report.Rows.Should().ContainSingle(r => r.IsRefund).Which.Status.Should().Be(StripeReconciliationStatus.Mismatch);
         report.IsReconciled.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task GetStripeReconciliationAsync_FailedRefundRecordedWrong_IsFailed()
+    {
+        OrderWithRefunds([("re_1", -4m, PaymentStatus.Paid)], [StripeRefund("re_1", 40m, "failed")]);
+
+        var row = (await _service.GetStripeReconciliationAsync()).Rows.Single(r => r.IsRefund);
+
+        row.Status.Should().Be(StripeReconciliationStatus.FailedInStripe);
+        row.MovedInStripe.Should().BeFalse();
     }
 
     [HumansFact]
