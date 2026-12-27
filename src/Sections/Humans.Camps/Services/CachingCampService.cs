@@ -34,8 +34,7 @@ internal sealed class CachingCampService(
 
     /// <summary>A camp's leads manage it. Camps Admin and Admin hold it on every camp through the permission's admin roles.</summary>
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
-        [.. (await GetAllCampsAsync(ct)).SelectMany(camp => camp.Seasons.SelectMany(season => season.LeadUserIds)
-            .Distinct()
+        [.. (await GetAllCampsAsync(ct)).SelectMany(camp => camp.LeadUserIds
             .Select(userId => new Holding(userId, CampOwner.Of(camp.Id), IsCoordinator: false, [CampsPermissions.Manage], "Camp lead")))];
 
     public async Task<IReadOnlyDictionary<Guid, EntityName>> ResolveNamesAsync(

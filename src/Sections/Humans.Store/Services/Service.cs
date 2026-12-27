@@ -496,8 +496,8 @@ internal sealed class Service(
         var counterparties = new List<CounterpartyOrders>();
 
         var campSeasons = (await GetCampsForEventAsync(key, ct))
+            .Where(camp => allCounterparties || camp.IsLead(userId))
             .SelectMany(camp => camp.Seasons)
-            .Where(season => allCounterparties || season.IsLead(userId))
             .ToList();
 
         HashSet<Guid> orderingFor = allCounterparties

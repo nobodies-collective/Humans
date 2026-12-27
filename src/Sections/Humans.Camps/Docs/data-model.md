@@ -115,7 +115,7 @@ Slug has no unique index because it may be empty; the service checks it.
 
 ## CampRoleAssignment
 
-A member holding a role for one season.
+A member holding a role for one season. Camp leads are in CampLead.
 
 **Table:** `camp_role_assignments`
 
@@ -129,6 +129,22 @@ A member holding a role for one season.
 | AssignedByUserId | Guid | Scalar only |
 
 **Indexes:** unique `(CampSeasonId, CampRoleDefinitionId, CampMemberId)`
+
+## CampLead
+
+A human leading a camp, in every season.
+
+**Table:** `camp_leads`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | PK |
+| CampId | Guid | FK → Camp (cascade) |
+| UserId | Guid | Users.User (scalar only) |
+| AssignedAt | Instant | |
+| AssignedByUserId | Guid | Scalar only |
+
+**Indexes:** unique `(CampId, UserId)`
 
 ## CampingPlan
 

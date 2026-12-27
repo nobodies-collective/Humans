@@ -444,16 +444,13 @@ internal sealed class CityPlanningService(
         Guid userId, CancellationToken cancellationToken = default) =>
         caller.IsTeamMemberAsync(userId, cancellationToken);
 
-    /// <summary>The camps whose season for the event <paramref name="userId"/> leads.</summary>
+    /// <summary>The camps with a season for the event that <paramref name="userId"/> leads.</summary>
     public async Task<IReadOnlyList<CampInfo>> GetLeadCampsAsync(
         Guid userId, Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
         var camps = await campService.GetCampsForEventAsync(eventSettingsId, cancellationToken);
-        return [.. camps.Where(camp => LeadSeasonOf(camp, userId, eventSettingsId) is not null)];
+        return [.. camps.Where(camp => camp.IsLead(userId))];
     }
-
-    internal static CampSeasonInfo? LeadSeasonOf(CampInfo camp, Guid userId, Guid eventSettingsId) =>
-        camp.Seasons.FirstOrDefault(s => s.EventSettingsId == eventSettingsId && s.IsLead(userId));
 
     public async Task<bool> CanUserEditAsync(
         Guid userId, Guid campSeasonId, CancellationToken cancellationToken = default)
@@ -468,7 +465,7 @@ internal sealed class CityPlanningService(
         if (season is null) return false;
         if (season.EventSettingsId != settings.EventSettingsId) return false;
 
-        if (!season.IsLead(userId)) return false;
+        if ((await campService.GetCampByIdAsync(season.CampId, cancellationToken))?.IsLead(userId) != true) return false;
 
         // After the open window a lead may still adjust the polygon they placed, never create one.
         return settings.PlacementState == BarrioPlacementState.Open

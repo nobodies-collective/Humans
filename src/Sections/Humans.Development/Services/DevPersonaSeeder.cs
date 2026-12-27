@@ -419,9 +419,6 @@ internal sealed class DevPersonaSeeder(
 
     private async Task<bool> EnsureCampLeadAsync(CampInfo camp, Guid leadUserId)
     {
-        if (camp.IsLead(leadUserId))
-            return false;
-
         var leadDefId = await campRoleSeeding.GetDefinitionIdBySlugAsync(CampSeedRoles.CampLeadSlug);
         if (leadDefId is null)
         {
@@ -437,6 +434,9 @@ internal sealed class DevPersonaSeeder(
             logger.LogError("DEV: Camp Lead role definition still missing after seed — skipping lead seed for {CampId}.", camp.Id);
             return false;
         }
+
+        if (camp.IsLead(leadUserId))
+            return false;
 
         await campSeeding.AddMemberWithRoleAsync(
             camp.Id, leadDefId.Value, leadUserId, leadUserId);

@@ -79,7 +79,7 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 
 | Actor | Capabilities |
 |-------|--------------|
-| Camp Lead | For the camp seasons they lead: create and see the order, change lines, edit billing details, pay online, download the invoice |
+| Camp Lead | For the camps they lead: create and see the order, change lines, edit billing details, pay online, download the invoice |
 | Holder of the **Store.Manage** permission on a department | For that department: create and see its order, change lines |
 | TeamsAdmin | See any order; create, change and delete department orders |
 | Board | Read the store admin pages, every order, and camp invoicing in Finance and through the assistant |
@@ -89,7 +89,7 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 
 ## Negative Access Rules
 
-- A camp lead **cannot** see or edit an order of a camp season they do not lead, even another season of the same camp.
+- A camp lead **cannot** see or edit an order of a camp they do not lead.
 - A camp lead, department holder or TeamsAdmin **cannot** change a line after the product's order deadline.
 - A **Store.Manage** holding on a sub-team **cannot** be used to order.
 - Camp leads and department holders **cannot** delete an order.

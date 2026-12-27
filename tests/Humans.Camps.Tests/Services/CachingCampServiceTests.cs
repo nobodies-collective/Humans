@@ -279,9 +279,8 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                         JoinedMemberCount: 1)
                     {
                         EventSettingsId = EventIdFor(2026),
-                        LeadUserIds = [leadUserId],
                     },
-                ]),
+                ]) { LeadUserIds = [leadUserId] },
         };
         _innerSubstitute.GetAllCampsAsync(Arg.Any<CancellationToken>()).Returns(cachedCamps);
 
@@ -324,7 +323,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             JoinedMemberCount: 1)
         {
             EventSettingsId = EventIdFor(2026),
-            LeadUserIds = [leadUserId],
         };
         var cachedCamps = new List<CampInfo>
         {

@@ -26,7 +26,7 @@ City Planning shows everyone where things sit on the festival site, and lets the
 
 ### Who may change the map
 
-- **CityPlanning-1.** A camp lead can change only the placement of the camp they lead in the active event; leading it in another season gives no right.
+- **CityPlanning-1.** A camp lead can change only their camp's placement in the active event.
 - **CityPlanning-2.** Camp leads can draw or edit placements while placement is Open. In Changeable they can only edit existing placements. In Closed they can do neither.
 - **CityPlanning-3.** A lead can place, annotate or clear their camp's containers only while container placement is open for that event.
 - **CityPlanning-4.** Map admins can do all of this for any camp at any time.

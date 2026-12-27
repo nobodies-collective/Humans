@@ -210,7 +210,7 @@ public sealed class CampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task CachedCamp_PriorSeasonLead_HoldsManage()
+    public async Task CachedCamp_RenewedSeason_KeepsItsLead()
     {
         await SeedSettingsAsync();
         await SeedSpecialDefinitionAsync(CampSpecialRole.Lead);
@@ -226,13 +226,12 @@ public sealed class CampServiceTests : CampsTestHarness
         var cached = new CachingCampService(provider.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<CachingCampService>.Instance);
 
-        // Its lead belongs only to the 2025 season.
         var directory = await cached.GetCampsForEventAsync(EventId(2026));
         directory.Single().Seasons.Should().ContainSingle(s => s.EventSettingsId == EventId(2026));
+        directory.Single().LeadUserIds.Should().Equal(leadId);
         var camp = await cached.GetCampBySlugAsync(created.Slug);
         camp.Should().NotBeNull();
         camp.Seasons.Should().Contain(s => s.EventSettingsId == EventId(2025));
-        camp.Seasons.Single(s => s.EventSettingsId == EventId(2026)).LeadUserIds.Should().BeEmpty();
         (await cached.GetCampByIdAsync(created.Id)).Should().BeSameAs(camp);
 
         (await cached.GetOwnersAsync()).Select(o => o.Id).Should().Equal(created.Id);
@@ -334,7 +333,6 @@ public sealed class CampServiceTests : CampsTestHarness
     public async Task CreateCampAsync_NewCamp_CreatesCampWithPendingSeason()
     {
         await SeedSettingsAsync();
-        var leadDef = await SeedSpecialDefinitionAsync(CampSpecialRole.Lead);
         var userId = Guid.NewGuid();
 
         var camp = (await _service.As(Caller, userId).CreateCampAsync("Camp Funhouse", "camp@fun.com", "+34612345678",
@@ -357,26 +355,7 @@ public sealed class CampServiceTests : CampsTestHarness
         member.Should().NotBeNull();
         member.Status.Should().Be(CampMemberStatus.Active);
 
-        var assignment = await CampsDb.CampRoleAssignments.AsNoTracking()
-            .FirstOrDefaultAsync(a => a.CampMemberId == member.Id);
-        assignment.Should().NotBeNull();
-        assignment.CampRoleDefinitionId.Should().Be(leadDef.Id);
-    }
-
-    [HumansFact]
-    public async Task CreateCampAsync_NoLeadDefinition_CreatesWithoutAssignment()
-    {
-        await SeedSettingsAsync();
-        var userId = Guid.NewGuid();
-
-        var camp = (await _service.As(Caller, userId).CreateCampAsync("Camp Seedless", "c@s.com", "+34600000001", null, null,
-            false, 0, MakeSeasonData(), null, Event2026.Id)).Value!;
-
-        var season = await CampsDb.CampSeasons.AsNoTracking().FirstAsync(s => s.CampId == camp.Id);
-        (await CampsDb.CampMembers.AsNoTracking().AnyAsync(m => m.CampSeasonId == season.Id && m.UserId == userId))
-            .Should().BeTrue();
-        (await CampsDb.CampRoleAssignments.AsNoTracking().AnyAsync(a => a.CampSeasonId == season.Id))
-            .Should().BeFalse();
+        (await CampsDb.CampLeads.AsNoTracking().SingleAsync(l => l.CampId == camp.Id)).UserId.Should().Be(userId);
     }
 
     [HumansTheory]
@@ -440,7 +419,6 @@ public sealed class CampServiceTests : CampsTestHarness
             .Single(c => c.Id == camp.Id);
 
         info.IsLead(camp.CreatedByUserId).Should().BeTrue();
-        info.Active!.LeadUserIds.Should().Contain(camp.CreatedByUserId);
     }
 
     [HumansTheory]
@@ -2297,6 +2275,30 @@ public sealed class CampServiceTests : CampsTestHarness
         CampMemberStatus.Active, TestActorId,
         (camp, member, actor) => _service.As(Caller, actor).RemoveCampMemberAsync(camp.Id, member.Id));
 
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EndMembership_Lead_StaysOnlyWhenARequestIsWithdrawn(bool confirmed)
+    {
+        await SeedSettingsAsync();
+        var camp = await CreateTestCampAsync();
+        var leadId = camp.CreatedByUserId;
+        await ApproveLatestSeasonAsync(camp.Id);
+        var member = await CampsDb.CampMembers.SingleAsync(m => m.UserId == leadId);
+        if (!confirmed)
+        {
+            member.Status = CampMemberStatus.Pending;
+            await SaveAllAsync();
+        }
+
+        var result = confirmed
+            ? await _service.As(Caller, leadId).LeaveCampAsync(member.Id)
+            : await _service.As(Caller, leadId).WithdrawCampMembershipRequestAsync(member.Id);
+
+        result.Succeeded.Should().BeTrue();
+        (await _service.IsLeadAnywhereAsync(leadId)).Should().Be(!confirmed);
+    }
+
     private async Task AssertRemovalKeepsOtherRolesAsync(
         CampMemberStatus initialStatus, Guid? actorOverride,
         Func<Camp, CampMember, Guid, Task<CampMembershipMutationResult>> remove)
@@ -3215,6 +3217,7 @@ public sealed class CampServiceTests : CampsTestHarness
             RequestedAt = now,
         };
         CampsDb.CampMembers.Add(otherMember);
+        CampsDb.CampLeads.Add(new CampLead { Id = Guid.NewGuid(), CampId = camp.Id, UserId = userId });
         await SaveAllAsync();
 
         var slices = await _service.ContributeForUserAsync(requestedId, CancellationToken.None);
@@ -3237,6 +3240,8 @@ public sealed class CampServiceTests : CampsTestHarness
         removed.GetProperty("ConfirmedAt").GetString().Should().Be("2026-03-13T12:00:00Z");
         removed.GetProperty("RemovedAt").GetString().Should().Be("2026-03-13T12:00:00Z");
         CampService.Erasure.Should().ContainKey(CampService.CampMemberships).WhoseValue.Should().BeNull();
+        JsonSerializer.SerializeToElement(slices.Single(x => string.Equals(x.SectionName, CampService.CampLeads, StringComparison.Ordinal)).Data)
+            .EnumerateArray().Single().GetProperty("CampSlug").GetString().Should().Be(camp.Slug);
 
         await _service.EraseForUserAsync(userId, CancellationToken.None);
 
@@ -3515,7 +3520,8 @@ public sealed class CampServiceTests : CampsTestHarness
     {
         var viewer = Guid.NewGuid();
         var camper = Guid.NewGuid();
-        var season = MakeCampWithMember(2026, camper, CampMemberStatus.Active, []).Seasons.Single();
+        var camp = MakeCampWithMember(2026, camper, CampMemberStatus.Active, []);
+        var season = camp.Seasons.Single();
         var member = season.Members.Single();
         var plan = new CampingPlan
         {
@@ -3527,12 +3533,12 @@ public sealed class CampServiceTests : CampsTestHarness
         };
         var pending = new CampSeasonMemberInfo(Guid.NewGuid(), viewer, CampMemberStatus.Pending, default, false);
         var active = pending with { Status = CampMemberStatus.Active };
-        var other = MakeCampWithMember(2026, viewer, CampMemberStatus.Active, []).Seasons.Single();
+        var other = MakeCampWithMember(2026, viewer, CampMemberStatus.Active, []);
 
         CampService.FilterPlans(EventId(2026), viewer, false, false, [plan],
-            [season with { Members = [member, pending] }, other], [MakeTicket(camper)]).Should().BeEmpty();
+            [camp with { Seasons = [season with { Members = [member, pending] }] }, other], [MakeTicket(camper)]).Should().BeEmpty();
         CampService.FilterPlans(EventId(2026), viewer, false, false, [plan],
-            [season with { Members = [member, active] }], [MakeTicket(camper)]).Should().ContainSingle();
+            [camp with { Seasons = [season with { Members = [member, active] }] }], [MakeTicket(camper)]).Should().ContainSingle();
     }
 
     [HumansFact]
@@ -3540,21 +3546,19 @@ public sealed class CampServiceTests : CampsTestHarness
     {
         var lead = Guid.NewGuid();
         var camper = Guid.NewGuid();
-        var season = MakeCampWithMember(2026, camper, CampMemberStatus.Active, []).Seasons.Single()
-            with
-        { LeadUserIds = [lead], };
+        var camp = MakeCampWithMember(2026, camper, CampMemberStatus.Active, []) with { LeadUserIds = [lead] };
         var plan = new CampingPlan
         {
             EventSettingsId = EventId(2026),
             UserId = camper,
             Choice = CampingChoice.Named,
-            CampMemberId = season.Members.Single().Id,
+            CampMemberId = camp.Seasons.Single().Members.Single().Id,
         };
-        CampService.FilterPlans(EventId(2026), lead, false, false, [plan], [season], [MakeTicket(camper)])
+        CampService.FilterPlans(EventId(2026), lead, false, false, [plan], [camp], [MakeTicket(camper)])
             .Should().ContainSingle();
-        CampService.FilterPlans(EventId(2026), Guid.NewGuid(), false, true, [plan], [season], [MakeTicket(camper)])
+        CampService.FilterPlans(EventId(2026), Guid.NewGuid(), false, true, [plan], [camp], [MakeTicket(camper)])
             .Should().BeEmpty();
-        CampService.FilterPlans(EventId(2026), Guid.NewGuid(), true, false, [plan], [season], [MakeTicket(camper)])
+        CampService.FilterPlans(EventId(2026), Guid.NewGuid(), true, false, [plan], [camp], [MakeTicket(camper)])
             .Should().ContainSingle();
     }
 
@@ -3563,7 +3567,8 @@ public sealed class CampServiceTests : CampsTestHarness
     {
         var viewer = Guid.NewGuid();
         var camper = Guid.NewGuid();
-        var season = MakeCampWithMember(2026, camper, CampMemberStatus.Pending, []).Seasons.Single();
+        var camp = MakeCampWithMember(2026, camper, CampMemberStatus.Pending, []);
+        var season = camp.Seasons.Single();
         var plan = new CampingPlan
         {
             EventSettingsId = EventId(2026),
@@ -3572,11 +3577,11 @@ public sealed class CampServiceTests : CampsTestHarness
             CampMemberId = season.Members.Single().Id,
             Visibility = CampingVisibility.Everyone,
         };
-        CampService.FilterPlans(EventId(2026), viewer, false, false, [plan], [season], [MakeTicket(camper)])
+        CampService.FilterPlans(EventId(2026), viewer, false, false, [plan], [camp], [MakeTicket(camper)])
             .Should().BeEmpty();
         var rejoined = season.Members.Single() with { Id = Guid.NewGuid(), Status = CampMemberStatus.Active };
         CampService.FilterPlans(EventId(2026), viewer, false, false, [plan],
-            [season with { Members = [rejoined] }], [MakeTicket(camper)]).Should().BeEmpty();
+            [camp with { Seasons = [season with { Members = [rejoined] }] }], [MakeTicket(camper)]).Should().BeEmpty();
     }
 
     private static EventParticipationInfo MakeTicket(Guid userId) =>

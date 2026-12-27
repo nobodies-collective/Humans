@@ -98,7 +98,6 @@ public sealed class CampRepositoryTests : IDisposable
     {
         var camp = BuildCamp("new-camp");
         var season = BuildSeason(camp.Id, CampSeasonStatus.Pending, 2026);
-        var leadDef = await SeedSpecialRoleDefinitionAsync(CampSpecialRole.Lead);
         var member = new CampMember
         {
             Id = Guid.NewGuid(),
@@ -108,12 +107,11 @@ public sealed class CampRepositoryTests : IDisposable
             RequestedAt = _clock.GetCurrentInstant(),
             ConfirmedAt = _clock.GetCurrentInstant(),
         };
-        var assignment = new CampRoleAssignment
+        var lead = new CampLead
         {
             Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            CampRoleDefinitionId = leadDef.Id,
-            CampMemberId = member.Id,
+            CampId = camp.Id,
+            UserId = member.UserId,
             AssignedAt = _clock.GetCurrentInstant(),
             AssignedByUserId = member.UserId,
         };
@@ -129,20 +127,19 @@ public sealed class CampRepositoryTests : IDisposable
             },
         };
 
-        await _repo.CreateCampAsync(camp, season, member, assignment, history);
+        await _repo.CreateCampAsync(camp, season, member, lead, history);
 
         var persistedCamp = await _dbContext.Camps.AsNoTracking().FirstAsync(c => c.Id == camp.Id);
         persistedCamp.Slug.Should().Be("new-camp");
         (await _dbContext.CampSeasons.AsNoTracking().CountAsync(s => s.CampId == camp.Id)).Should().Be(1);
         (await _dbContext.CampMembers.AsNoTracking().CountAsync(m => m.CampSeasonId == season.Id)).Should().Be(1);
-        (await _dbContext.CampRoleAssignments.AsNoTracking().CountAsync(a => a.CampSeasonId == season.Id)).Should().Be(1);
+        (await _dbContext.CampLeads.AsNoTracking().CountAsync(l => l.CampId == camp.Id)).Should().Be(1);
         (await _dbContext.CampHistoricalNames.AsNoTracking().CountAsync(h => h.CampId == camp.Id)).Should().Be(1);
     }
 
     [HumansFact]
-    public async Task GetActiveLeadUserIdsAsync_ReturnsDistinctActiveLeadUsers()
+    public async Task GetLeadsAsync_UnmovedSeasonLeads_CountOncePerCamp()
     {
-        // GetActiveLeadUserIdsAsync reads CampRoleAssignment where SpecialRole == Lead.
         var userA = Guid.NewGuid();
         var userB = Guid.NewGuid();
         var camp1 = await SeedCampAsync("camp-1");
@@ -154,13 +151,16 @@ public sealed class CampRepositoryTests : IDisposable
         await SeedLeadAssignmentAsync(camp1.Id, leadDef.Id, userA);
         await SeedLeadAssignmentAsync(camp2.Id, leadDef.Id, userA); // same user, different camp
         await SeedLeadAssignmentAsync(camp2.Id, leadDef.Id, userB);
-        // Negative — Workshop and regular role holders are NOT returned.
+        _dbContext.CampLeads.Add(new CampLead { Id = Guid.NewGuid(), CampId = camp1.Id, UserId = userA });
+        await _dbContext.SaveChangesAsync();
+        // Workshop and regular role holders are not leads.
         await SeedLeadAssignmentAsync(camp1.Id, workshopDef.Id, Guid.NewGuid());
         await SeedLeadAssignmentAsync(camp1.Id, regularDef.Id, Guid.NewGuid());
 
-        var result = await _repo.GetActiveLeadUserIdsAsync();
+        var result = await _repo.GetLeadsAsync();
 
-        result.Should().BeEquivalentTo([userA, userB]);
+        result.Select(l => (l.CampId, l.UserId)).Should()
+            .BeEquivalentTo([(camp1.Id, userA), (camp2.Id, userA), (camp2.Id, userB)]);
     }
 
     [HumansFact]
@@ -533,6 +533,24 @@ public sealed class CampRepositoryTests : IDisposable
             .Include(a => a.CampMember)
             .SingleAsync(a => a.CampSeasonId == season.Id);
         assignment.CampMember.UserId.Should().Be(target);
+    }
+
+    [HumansFact]
+    public async Task ReassignMembershipsToUserAsync_Leads_MoveWithoutDuplicates()
+    {
+        var (source, target) = (Guid.NewGuid(), Guid.NewGuid());
+        var both = await SeedCampAsync("both-lead");
+        var sourceOnly = await SeedCampAsync("source-leads");
+        _dbContext.CampLeads.AddRange(
+            new CampLead { Id = Guid.NewGuid(), CampId = both.Id, UserId = source },
+            new CampLead { Id = Guid.NewGuid(), CampId = both.Id, UserId = target },
+            new CampLead { Id = Guid.NewGuid(), CampId = sourceOnly.Id, UserId = source });
+        await _dbContext.SaveChangesAsync();
+
+        await _repo.ReassignMembershipsToUserAsync(source, target);
+
+        (await _repo.GetLeadsAsync()).Select(l => (l.CampId, l.UserId)).Should()
+            .BeEquivalentTo([(both.Id, target), (sourceOnly.Id, target)]);
     }
 
     [HumansTheory]

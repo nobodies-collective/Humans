@@ -43,8 +43,8 @@ internal sealed class StoreDemoStory(
             if (!crowd.TryGetValue(DemoCast.HumanKey(number), out var personId)
                 || await users.GetUserInfoAsync(personId, ct) is not { IsFake: true } person || person.Id != personId
                 || !madeCamps.TryGetValue($"camps:camp:{evt.Id:N}:{slug}", out var campId)
-                || (await camps.GetCampByIdAsync(campId, ct))?.GetSeasonForEvent(evt.Id) is not { } season
-                || !season.IsLead(personId))
+                || await camps.GetCampByIdAsync(campId, ct) is not { } camp || !camp.IsLead(personId)
+                || camp.GetSeasonForEvent(evt.Id) is not { } season)
             {
                 world.Report("store: recorded demo barrios with unchanged fake leads are required.");
                 return;

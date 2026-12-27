@@ -22,7 +22,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 ### Who runs a camp
 
-- **Camps-1.** A camp lead belongs to the camp, not to one season: a lead in any of its seasons manages the whole camp.
+- **Camps-1.** A camp lead belongs to the camp, not to a season: they lead it in every season, and a camp can have several.
 - **Camps-2.** The Camp Lead role is the only thing that makes a human a camp's lead.
 - **Camps-3.** A Workshop Lead can submit events for the camp, as a Camp Lead can, but cannot manage the camp.
 
@@ -47,7 +47,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 ### Members and roles
 
 - **Camps-16.** Membership is for one season, and a human has at most one pending or active membership in it. Being removed or rejected does not stop them asking again.
-- **Camps-17.** A human holds a given role at most once per season.
+- **Camps-17.** A human holds a given role at most once per season, and Camp Lead at most once per camp.
 - **Camps-18.** A role never gets more people than it has slots. Lowering the number of slots removes nobody; the camp's leads decide who steps down.
 
 ### Early Entry
@@ -88,7 +88,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 ## Concepts
 
 - **Camp** or **barrio**: the community. It lasts from year to year.
-- **Season**: one camp's registration for one event, with its own name, description, members and roles.
+- **Season**: one camp's registration for one event, with its own name, description, members and roles. The Camp Lead role is the camp's.
 - **Season status**: Pending (waiting for review), Active, Full, Rejected or Withdrawn.
 - **Membership**: a human's place in a camp for one season: Pending, Active or Removed.
 - **Camp role**: a job every camp can fill, such as Camp Lead or Workshop Lead, with a number of slots and a minimum. A minimum of zero means nobody checks whether it is filled.
@@ -98,21 +98,21 @@ Camps are the themed communities, also called barrios, that people build and liv
 ## Triggers
 
 - **Registering a camp** makes its creator an active member and Camp Lead, and leaves the season Pending.
-- **A returning camp** gets last season's details but not its leads or members. It is Active at once if an earlier season was ever approved, otherwise Pending.
+- **A returning camp** gets last season's details and keeps its leads, but not its members. It is Active at once if an earlier season was ever approved, otherwise Pending.
 - **Accepting or refusing a join request**, or **giving someone a role**, notifies that human. Taking a role away does not.
 - **Rejecting or withdrawing a season** tells everyone with a waiting request. The requests stay, and count again if the season is reactivated.
-- **A new join request** shows that season's leads a waiting count, not a notification each. While the season has no lead, the leads of the camp's other seasons see it.
-- **Writing to a camp** emails its contact address and notifies the leads of the season shown, or of the camp's other seasons while that one has none. A human can write to the same camp once every ten minutes.
+- **A new join request** shows the camp's leads a waiting count, not a notification each.
+- **Writing to a camp** emails its contact address and notifies its leads. A human can write to the same camp once every ten minutes.
 - **Changes** to camps, seasons, members, roles, Early Entry and registration, and every download of the export, write an audit entry.
 - **Early Entry** grants join the gate's list once the event has an Early Entry start.
 - **A role with a short name** keeps a Google Group for its holders in each year; events of one year share it. A camp with nobody in the role is represented by its leads.
-- **Merging accounts** moves memberships and roles to the surviving account. Its own camping plan wins, and a plan that moves becomes private.
-- **A data export** includes every membership, role and camping plan. **Erasure** deletes them all.
+- **Merging accounts** moves memberships, roles and camp leads to the surviving account. Its own camping plan wins, and a plan that moves becomes private.
+- **A data export** includes every membership, role, camp led and camping plan. **Erasure** deletes them all.
 
 ## Architecture
 
 **Owning services:** `CampService` (camps, seasons, members, Early Entry, camping plans), `CampRoleService` (role catalogue and assignments), `CampContactService` (messages to camps; owns no table)
-**Owned tables:** `camps`, `camp_seasons`, `camp_members`, `camp_images`, `camp_historical_names`, `camp_settings`, `camp_event_settings`, `camping_plans`, `camp_role_definitions`, `camp_role_assignments`
+**Owned tables:** `camps`, `camp_seasons`, `camp_members`, `camp_images`, `camp_historical_names`, `camp_settings`, `camp_event_settings`, `camping_plans`, `camp_role_definitions`, `camp_role_assignments`, `camp_leads`
 **Caching:** `CachingCampService` keeps every camp with its seasons and members in memory. Who may see a camping plan is worked out per viewer and never cached.
 
 | Public interface | For |
@@ -127,12 +127,11 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 What the code does on purpose, and a change could easily break:
 
-- **Lead checks need the camp with all its seasons.** A renewed season starts without leads, so looking at that season alone locks its leads out.
+- **Leads are read from two places** until the `camps.leads` handover is retired: `camp_leads`, and season assignments not moved yet.
 - **Membership is not where someone camps.** Showing a human's camp to others must go through `GetVisibleCampingAsync`, or it leaks a private plan.
 - **Reads go by event, not by year.** A year can hold several events. Only the public `/api/camps/{year}` and the `camps` tool take a year, and turn it into that year's events.
-- **A camp can end up without a lead** if the system roles were never created: registration still succeeds and logs a warning.
 - **An image file is deleted only after a fresh check** that no row points to it. A failed save must not lose a picture that was stored.
-- **Removing a member removes their roles in the same save**, so nobody keeps a role in a camp they left.
+- **Removing a member removes their roles in the same save**, so nobody keeps a role, or the lead, in a camp they left. Withdrawing a request that was never accepted leaves the lead alone.
 - **Every season has an event.** Start-up files an older install's seasons under the closest one before it drops their year.
 - **Camps reads City Planning's settings table once, in a handover**, to take over the Register page text. Nothing else may.
 

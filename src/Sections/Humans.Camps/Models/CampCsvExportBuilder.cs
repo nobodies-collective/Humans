@@ -18,7 +18,7 @@ internal sealed class CampCsvExportBuilder(
             : [];
 
         var leadUserIds = camps
-            .SelectMany(camp => camp.Seasons.Single().LeadUserIds);
+            .SelectMany(camp => camp.LeadUserIds);
         var leadUsers = await userService.GetUserInfosAsync(leadUserIds, ct);
 
         var rowCount = 0;
@@ -35,7 +35,7 @@ internal sealed class CampCsvExportBuilder(
             {
                 var season = camp.Seasons.Single();
 
-                var leads = string.Join("; ", season.LeadUserIds
+                var leads = string.Join("; ", camp.LeadUserIds
                     .Select(id =>
                     {
                         var user = leadUsers.TryGetValue(id, out var u) ? u : null;

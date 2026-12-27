@@ -37,7 +37,8 @@ internal sealed class EventsDemoStory(
             || !crowd.TryGetValue(DemoCast.HumanKey(12), out var lead)
             || !await IsFakeAsync(person, ct) || !await IsFakeAsync(lead, ct)
             || !madeCamps.TryGetValue($"camps:camp:{context.Id:N}:moon", out var campId)
-            || (await camps.GetCampByIdAsync(campId, ct))?.GetSeasonForEvent(context.Id)?.IsEventManager(lead) != true)
+            || await camps.GetCampByIdAsync(campId, ct) is not { } camp || !camp.IsEventManager(lead)
+            || camp.GetSeasonForEvent(context.Id) is null)
         {
             world.Report("events: unchanged fake cast actors and their recorded demo barrio are required.");
             return;

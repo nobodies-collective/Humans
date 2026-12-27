@@ -60,8 +60,8 @@ public sealed class DemoStoryTests
             var campId = Guid.NewGuid();
             var season = new CampSeasonInfo(Guid.NewGuid(), campId, null, slug, "", "en", [],
                 default, default, default, default, 1, null, null, null, 0, null, null)
-            { EventSettingsId = _event.Id, LeadUserIds = [lead] };
-            var camp = new CampInfo(campId, slug, "demo@localhost", "", false, 0, [season]);
+            { EventSettingsId = _event.Id };
+            var camp = new CampInfo(campId, slug, "demo@localhost", "", false, 0, [season]) { LeadUserIds = [lead] };
             _madeCamps[$"camps:camp:{_event.Id:N}:{slug}"] = campId;
             _camps.GetCampByIdAsync(campId, Arg.Any<CancellationToken>()).Returns(camp);
             _camps.GetCampSeasonByIdAsync(season.Id, Arg.Any<CancellationToken>()).Returns(season);

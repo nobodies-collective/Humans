@@ -242,12 +242,9 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
             Guid.NewGuid(), campId, null, "Lead Camp", string.Empty, string.Empty,
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
-        {
-            LeadUserIds = [_userId],
-            EventSettingsId = RouteEvent,
-        };
+        { EventSettingsId = RouteEvent };
         _campService.GetCampsForEventAsync(RouteEvent, Arg.Any<CancellationToken>())
-            .Returns([new CampInfo(campId, "lead-camp", string.Empty, string.Empty, false, 0, [season])]);
+            .Returns([new CampInfo(campId, "lead-camp", string.Empty, string.Empty, false, 0, [season]) { LeadUserIds = [_userId] }]);
         return campId;
     }
 

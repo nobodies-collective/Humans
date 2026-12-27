@@ -164,8 +164,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             _userService.GetUserInfoAsync(lead, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
                 UserFixtures.MakeUserInfo(lead) with { IsFake = true }));
             var campId = Guid.NewGuid();
-            var season = MakeCampSeasonInfo(Guid.NewGuid(), campId, 2026, slug) with { LeadUserIds = [lead] };
-            var camp = MakeCampInfo(campId, slug, [season]);
+            var season = MakeCampSeasonInfo(Guid.NewGuid(), campId, 2026, slug);
+            var camp = MakeCampInfo(campId, slug, [season]) with { LeadUserIds = [lead] };
             camps.Add(camp);
             _campService.GetCampSeasonByIdAsync(season.Id, Arg.Any<CancellationToken>()).Returns(season);
             madeCamps[$"camps:camp:{EventIdOf(2026):N}:{slug}"] = campId;
@@ -718,15 +718,9 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             .Returns((TeamInfo?)null);
 
         _campService.GetCampSeasonByIdAsync(campSeasonId, Arg.Any<CancellationToken>())
-            .Returns(MakeCampSeasonInfo(campSeasonId, campId, 2026, "Camp") with { LeadUserIds = [userId] });
-        _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
-            .Returns(new List<CampInfo>
-            {
-                MakeCampInfo(campId, "camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Camp") with
-                {
-                    LeadUserIds = [userId],
-                }]),
-            });
+            .Returns(MakeCampSeasonInfo(campSeasonId, campId, 2026, "Camp"));
+        _campService.GetCampByIdAsync(campId, Arg.Any<CancellationToken>())
+            .Returns(MakeCampInfo(campId, "camp", []) with { LeadUserIds = [userId] });
 
         var result = await _sut.CanUserEditAsync(userId, campSeasonId);
         result.Should().BeTrue();
@@ -745,6 +739,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
         _campService.GetCampSeasonByIdAsync(campSeasonId, Arg.Any<CancellationToken>())
             .Returns(MakeCampSeasonInfo(campSeasonId, campId, 2026, "Camp"));
+        _campService.GetCampByIdAsync(campId, Arg.Any<CancellationToken>())
+            .Returns(MakeCampInfo(campId, "camp", []) with { LeadUserIds = [userId] });
 
         var result = await _sut.CanUserEditAsync(userId, campSeasonId);
         result.Should().BeFalse();
@@ -763,40 +759,11 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
         _campService.GetCampSeasonByIdAsync(campSeasonId, Arg.Any<CancellationToken>())
             .Returns(MakeCampSeasonInfo(campSeasonId, campId, 2026, "Camp"));
-        _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
-            .Returns(new List<CampInfo>
-            {
-                MakeCampInfo(Guid.NewGuid(), "other-camp", [MakeCampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), 2026, "Other Camp") with
-                {
-                    LeadUserIds = [userId],
-                }]),
-            });
+        _campService.GetCampByIdAsync(campId, Arg.Any<CancellationToken>())
+            .Returns(MakeCampInfo(campId, "camp", []) with { LeadUserIds = [Guid.NewGuid()] });
 
         var result = await _sut.CanUserEditAsync(userId, campSeasonId);
         result.Should().BeFalse();
-    }
-
-    [HumansTheory]
-    [InlineData(2025)]
-    [InlineData(2027)]
-    public async Task CanUserEditAsync_LeadInOtherSeason_IsDenied(int otherYear)
-    {
-        var userId = NewUserId();
-        var campId = Guid.NewGuid();
-        var seasonId = Guid.NewGuid();
-        await SeedMapSettingsAsync(year: 2026, placementOpen: true);
-        var current = MakeCampSeasonInfo(seasonId, campId, 2026, "Current camp");
-        var other = MakeCampSeasonInfo(Guid.NewGuid(), campId, otherYear, "Other season") with
-        {
-            LeadUserIds = [userId],
-        };
-        _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>()).Returns(current);
-        _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
-            .Returns([MakeCampInfo(campId, "camp", [current, other])]);
-
-        var allowed = await _sut.CanUserEditAsync(userId, seasonId);
-
-        allowed.Should().BeFalse();
     }
 
     [HumansFact]
@@ -813,6 +780,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         // Camp season is for 2027, but settings year is 2026
         _campService.GetCampSeasonByIdAsync(campSeasonId, Arg.Any<CancellationToken>())
             .Returns(MakeCampSeasonInfo(campSeasonId, campId, 2027, "Camp"));
+        _campService.GetCampByIdAsync(campId, Arg.Any<CancellationToken>())
+            .Returns(MakeCampInfo(campId, "camp", []) with { LeadUserIds = [userId] });
 
         var result = await _sut.CanUserEditAsync(userId, campSeasonId);
         result.Should().BeFalse();

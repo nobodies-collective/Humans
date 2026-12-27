@@ -33,8 +33,8 @@ internal sealed class CityPlanningDemoStory(
             if (!crowd.TryGetValue(DemoCast.HumanKey(number), out var personId)
                 || await users.GetUserInfoAsync(personId, ct) is not { IsFake: true } person || person.Id != personId
                 || !made.TryGetValue($"camps:camp:{evt.Id:N}:{slug}", out var campId)
-                || visibleCamps.FirstOrDefault(c => c.Id == campId)?.GetSeasonForEvent(evt.Id) is not { } season
-                || !season.IsLead(personId))
+                || visibleCamps.FirstOrDefault(c => c.Id == campId) is not { } camp || !camp.IsLead(personId)
+                || camp.GetSeasonForEvent(evt.Id) is not { } season)
             {
                 world.Report($"city-planning: recorded demo barrio '{slug}' and its unchanged fake lead are required.");
                 continue;

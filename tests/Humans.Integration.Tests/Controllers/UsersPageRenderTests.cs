@@ -307,12 +307,8 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var season = camp.Seasons.Single();
         await seeding.ApproveSeasonAsync(season.Id, userId, "Integration seed", ct);
 
-        // The Camp Lead definition exists only after the system roles are seeded.
+        // The person already leads the camp they created; the role is shown once its definition exists.
         await roleSeeding.SeedSystemRolesAsync(userId, ct);
-        var leadDefinitionId = await roleSeeding.GetDefinitionIdBySlugAsync(CampSeedRoles.CampLeadSlug, ct);
-        leadDefinitionId.Should().NotBeNull("the Camp Lead role definition must exist after seeding system roles");
-        await seeding.AddMemberWithRoleAsync(
-            camp.Id, leadDefinitionId.Value, userId, userId, ct);
 
         return CampName;
     }

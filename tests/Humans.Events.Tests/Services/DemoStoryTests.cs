@@ -59,8 +59,8 @@ public sealed class DemoStoryTests : IDisposable
         _roles.IsUserAdminAsync(_actor, Arg.Any<CancellationToken>()).Returns(true);
         var season = new CampSeasonInfo(Guid.NewGuid(), _campId, null, "Demo barrio", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
-        { EventSettingsId = _event.Id, LeadUserIds = [_lead] };
-        var camp = new CampInfo(_campId, "demo-barrio", "demo@localhost", "", false, 0, [season]);
+        { EventSettingsId = _event.Id };
+        var camp = new CampInfo(_campId, "demo-barrio", "demo@localhost", "", false, 0, [season]) { LeadUserIds = [_lead] };
         _camps.GetCampByIdAsync(_campId, Arg.Any<CancellationToken>()).Returns(camp);
         _camps.GetCampsForEventAsync(_event.Id, Arg.Any<CancellationToken>()).Returns([camp]);
         var localizer = new StringLocalizer<EventsResource>(new ResourceManagerStringLocalizerFactory(

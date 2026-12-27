@@ -57,7 +57,7 @@ internal sealed class CityPlanningController(
         var isMapAdmin = await IsMapAdminAsync();
         var leadCamps = await cityPlanningService.GetLeadCampsAsync(CurrentUserId, settings.EventSettingsId);
         var userSeasonId = leadCamps.Count > 0
-            ? CityPlanningService.LeadSeasonOf(leadCamps[0], CurrentUserId, settings.EventSettingsId)?.Id
+            ? leadCamps[0].GetSeasonForEvent(settings.EventSettingsId)?.Id
             : null;
         var seasonsWithout = await cityPlanningService.GetCampSeasonsWithoutCampPolygonAsync(settings.EventSettingsId);
 

@@ -14,6 +14,7 @@ internal sealed class CampsDbContext(DbContextOptions<CampsDbContext> options)
     public DbSet<CampEventSettings> CampEventSettings => Set<CampEventSettings>();
     public DbSet<CampingPlan> CampingPlans => Set<CampingPlan>();
     public DbSet<CampMember> CampMembers => Set<CampMember>();
+    public DbSet<CampLead> CampLeads => Set<CampLead>();
     public DbSet<CampRoleDefinition> CampRoleDefinitions => Set<CampRoleDefinition>();
     public DbSet<CampRoleAssignment> CampRoleAssignments => Set<CampRoleAssignment>();
 
@@ -29,6 +30,7 @@ internal sealed class CampsDbContext(DbContextOptions<CampsDbContext> options)
         builder.ApplyConfiguration(new CampEventSettingsConfiguration());
         builder.ApplyConfiguration(new CampingPlanConfiguration());
         builder.ApplyConfiguration(new CampMemberConfiguration());
+        builder.ApplyConfiguration(new CampLeadConfiguration());
         builder.ApplyConfiguration(new CampRoleDefinitionConfiguration());
         builder.ApplyConfiguration(new CampRoleAssignmentConfiguration());
     }
