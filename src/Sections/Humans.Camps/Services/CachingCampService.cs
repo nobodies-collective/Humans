@@ -582,9 +582,9 @@ internal sealed class CachingCampService(
     Task<CampComplianceMatrixData?> ICampRoleService.BuildComplianceMatrixAsync(Guid eventSettingsId, CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.BuildComplianceMatrixAsync(eventSettingsId, ct));
 
-    // Seeding creates definitions only; no assignment, so nothing cached changes.
+    // A camp has its leads before the Camp Lead definition exists; seeding it gives them the role in the projection.
     Task<int> ICampRoleService.SeedSystemRolesAsync(CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.SeedSystemRolesAsync(ct));
+        MutateRolesAsync(inner => inner.SeedSystemRolesAsync(ct), created => created > 0);
 
     Task<IReadOnlyList<CampSpecialRole>> ICampRoleService.GetMissingSpecialRolesAsync(CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.GetMissingSpecialRolesAsync(ct));

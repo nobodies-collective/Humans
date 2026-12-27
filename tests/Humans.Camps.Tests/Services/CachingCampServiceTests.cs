@@ -537,6 +537,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         { nameof(ICampRoleService.ReactivateDefinitionAsync), (t, _, _, ct) => ((ICampRoleService)t._service).ReactivateDefinitionAsync(Guid.NewGuid(), ct) },
         { nameof(ICampRoleService.AssignAsync), (t, _, se, ct) => ((ICampRoleService)t._service).AssignAsync(se, Guid.NewGuid(), Guid.NewGuid(), ct) },
         { nameof(ICampRoleService.UnassignAsync), (t, _, _, ct) => ((ICampRoleService)t._service).UnassignAsync(Guid.NewGuid(), ct) },
+        { nameof(ICampRoleService.SeedSystemRolesAsync), (t, _, _, ct) => ((ICampRoleService)t._service).SeedSystemRolesAsync(ct) },
     };
 
     private static readonly CampRoleDefinitionInput RoleInput =
@@ -757,6 +758,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         _roleInner.AssignAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(AssignCampRoleOutcome.Assigned);
         _roleInner.UnassignAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        _roleInner.SeedSystemRolesAsync(Arg.Any<CancellationToken>()).Returns(2);
     }
 
     private async Task<(Camp camp, CampSeason season)> SeedCampWithSeasonAsync(

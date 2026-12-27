@@ -244,14 +244,16 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         RunAsync(ctx => ReadLeadsAsync(ctx, ct), ct);
 
     // Leads the camps.leads handover has not moved yet still sit on a season. Its retirement PR deletes this half.
+    // Read the season rows first, here and before any delete: a handover landing in between then shows a lead twice,
+    // never not at all.
     private static async Task<IReadOnlyList<CampLead>> ReadLeadsAsync(CampsDbContext ctx, CancellationToken ct)
     {
-        var leads = await ctx.CampLeads.AsNoTracking().Include(l => l.Camp).ToListAsync(ct);
         var unmoved = await SeasonLeads(ctx).AsNoTracking()
             .Where(a => a.CampMember.Status == CampMemberStatus.Active)
             .Include(a => a.CampMember)
             .Include(a => a.CampSeason).ThenInclude(s => s.Camp)
             .ToListAsync(ct);
+        var leads = await ctx.CampLeads.AsNoTracking().Include(l => l.Camp).ToListAsync(ct);
         return
         [
             .. leads.Concat(unmoved.Select(a => new CampLead
@@ -272,9 +274,9 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
     /// <summary>Marks the lead for deletion, with any season assignment it has not been moved from.</summary>
     private static async Task<bool> RemoveLeadAsync(CampsDbContext ctx, Guid campId, Guid userId, CancellationToken ct)
     {
-        var leads = await ctx.CampLeads.Where(l => l.CampId == campId && l.UserId == userId).ToListAsync(ct);
         var unmoved = await SeasonLeads(ctx)
             .Where(a => a.CampSeason.CampId == campId && a.CampMember.UserId == userId).ToListAsync(ct);
+        var leads = await ctx.CampLeads.Where(l => l.CampId == campId && l.UserId == userId).ToListAsync(ct);
         ctx.CampLeads.RemoveRange(leads);
         ctx.CampRoleAssignments.RemoveRange(unmoved);
         return leads.Count + unmoved.Count > 0;
@@ -866,13 +868,12 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Where(m => m.UserId == userId)
             .ToListAsync(ct);
         var plans = await ctx.CampingPlans.Where(p => p.UserId == userId).ToListAsync(ct);
-        var leads = await ctx.CampLeads.Where(l => l.UserId == userId).ToListAsync(ct);
-        if (members.Count == 0 && plans.Count == 0 && leads.Count == 0) return 0;
-
         var memberIds = members.Select(m => m.Id).ToList();
         var assignments = await ctx.CampRoleAssignments
             .Where(a => memberIds.Contains(a.CampMemberId))
             .ToListAsync(ct);
+        var leads = await ctx.CampLeads.Where(l => l.UserId == userId).ToListAsync(ct);
+        if (members.Count == 0 && plans.Count == 0 && leads.Count == 0) return 0;
 
         ctx.CampRoleAssignments.RemoveRange(assignments);
         ctx.CampLeads.RemoveRange(leads);
