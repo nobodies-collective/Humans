@@ -42,7 +42,6 @@ public sealed record SystemRoleSummarySnapshot(
     string RoleName,
     Instant ValidFrom,
     Instant? ValidTo,
-    string? Notes,
     Guid CreatedByUserId)
 {
     public bool IsActive(Instant now) =>

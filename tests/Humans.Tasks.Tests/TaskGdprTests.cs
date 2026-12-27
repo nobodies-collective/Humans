@@ -176,7 +176,7 @@ public sealed class TaskGdprTests
         await service.ReassignAsync(Guid.NewGuid(), to, kit.Actor, Instant.FromUtc(2027, 1, 1, 0, 0), CancellationToken.None);
 
         await kit.Audit.Received(1).LogAsync(
-            TasksAuditActions.TaskAssigned, Arg.Any<string>(), to, Arg.Any<string>(), kit.Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            TasksAuditActions.TaskAssigned, Arg.Any<string>(), to, Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     private static TaskAssignmentState State(List<TaskAssignment> rows, Guid taskId) =>

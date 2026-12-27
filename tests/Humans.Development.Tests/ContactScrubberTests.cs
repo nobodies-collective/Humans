@@ -9,7 +9,6 @@ namespace Humans.Development.Tests;
 
 public class ContactScrubberTests
 {
-    private static readonly Guid Actor = Guid.NewGuid();
 
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IContactFieldService _contactFields = Substitute.For<IContactFieldService>();
@@ -30,7 +29,7 @@ public class ContactScrubberTests
         var real = Person(profile: UserFixtures.Profile(contactFields: [Field(ContactFieldType.Phone), retiredEmail]));
         Returns(real);
 
-        var said = await Sut().ScrubAsync(Actor);
+        var said = await Sut().ScrubAsync();
 
         await _contactFields.Received(1).SaveContactFieldsAsync(
             real.Id,
@@ -38,7 +37,7 @@ public class ContactScrubberTests
             Arg.Any<CancellationToken>(),
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == retiredEmail.Id));
         await _audit.Received(1).LogAsync(DevelopmentAuditActions.ContactDetailsScrubbed, AuditSubjectTypes.User,
-            real.Id, Arg.Any<string>(), Actor);
+            real.Id, Arg.Any<string>());
         said.Should().Be("Real accounts with contact details blanked: 1.");
     }
 
@@ -50,7 +49,7 @@ public class ContactScrubberTests
             emergencyContactName: "Someone", emergencyContactPhone: "+34600000000", emergencyContactRelationship: "Sibling"));
         Returns(real);
 
-        await Sut().ScrubAsync(Actor);
+        await Sut().ScrubAsync();
 
         await _profileEditor.Received(1).SaveProfileAsync(
             real.Id,
@@ -75,11 +74,11 @@ public class ContactScrubberTests
             Person(profile: UserFixtures.Profile()),
             Person(profile: null));
 
-        var said = await Sut().ScrubAsync(Actor);
+        var said = await Sut().ScrubAsync();
 
         await _contactFields.DidNotReceiveWithAnyArgs().SaveContactFieldsAsync(default, default!);
         await _profileEditor.DidNotReceiveWithAnyArgs().SaveProfileAsync(default, default!);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, Guid.Empty);
+        _audit.ReceivedCalls().Should().BeEmpty();
         said.Should().Be("Real accounts with contact details blanked: 0.");
     }
 
@@ -89,9 +88,9 @@ public class ContactScrubberTests
         Returns(Person(profile: UserFixtures.Profile(contactFields: [Field(ContactFieldType.Telegram)])));
         _contactFields.SaveContactFieldsAsync(default, default!).ReturnsForAnyArgs(new ProfileEditResult(false));
 
-        var said = await Sut().ScrubAsync(Actor);
+        var said = await Sut().ScrubAsync();
 
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, Guid.Empty);
+        _audit.ReceivedCalls().Should().BeEmpty();
         said.Should().Be("Real accounts with contact details blanked: 0. Refused: 1, see the logs.");
     }
 

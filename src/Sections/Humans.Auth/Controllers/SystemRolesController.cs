@@ -28,9 +28,6 @@ internal sealed class SystemRolesController(
     ILogger<SystemRolesController> logger,
     IStringLocalizer<SharedResource> localizer) : HumansControllerBase(userService)
 {
-    // Admin-only page: English per memory/code/localization-admin-exempt.md.
-    private const string NotesTooLongMessage = "Notes must be 2,000 characters or fewer.";
-
     [HttpGet("Auth/Admin/Roles")]
     public async Task<IActionResult> Roles(string? role, bool showInactive = false, int page = 1)
     {
@@ -102,15 +99,13 @@ internal sealed class SystemRolesController(
         }
 
         var result = await systemRoleManagement.AssignRoleAsync(
-            id, model.RoleName, CurrentUserId, model.Notes);
+            id, model.RoleName, CurrentUserId);
 
         if (string.Equals(result.ErrorKey, "UserUnavailable", StringComparison.Ordinal))
             return NotFound();
 
         if (result.Success)
             SetSuccess(localizer["Admin_RoleAssigned", model.RoleName]);
-        else if (string.Equals(result.ErrorKey, "NotesTooLong", StringComparison.Ordinal))
-            SetError(NotesTooLongMessage);
         else
             SetError(localizer["Admin_RoleAlreadyActive", model.RoleName]);
 
@@ -123,7 +118,7 @@ internal sealed class SystemRolesController(
     [HttpPost("Auth/Admin/{id:guid}/Roles/{roleId:guid}/Revoke")]
     [Authorize(Policy = UsersPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RevokeRole(Guid roleId, string? notes)
+    public async Task<IActionResult> RevokeRole(Guid roleId)
     {
         var systemRole = await systemRoleManagement.GetByIdAsync(roleId);
 
@@ -149,14 +144,11 @@ internal sealed class SystemRolesController(
             return NotFound();
         }
 
-        var result = await systemRoleManagement.RevokeRoleAsync(
-            roleId, CurrentUserId, notes);
+        var result = await systemRoleManagement.RevokeRoleAsync(roleId, CurrentUserId);
 
         if (result.Success)
             SetSuccess(localizer["Admin_RoleRevoked", systemRole.RoleName,
                 systemRole.UserDisplayName]);
-        else if (string.Equals(result.ErrorKey, "NotesTooLong", StringComparison.Ordinal))
-            SetError(NotesTooLongMessage);
         else
             SetError(localizer["Admin_RoleNotActive"].Value);
 

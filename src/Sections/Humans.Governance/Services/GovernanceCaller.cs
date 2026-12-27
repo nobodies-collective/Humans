@@ -23,13 +23,6 @@ internal sealed class GovernanceCaller(ICurrentUserContext caller, ISystemRoleSe
             ? userId : throw new AccessDeniedException("Only Board or Admin does this.");
     }
 
-    /// <summary>Board, Admin, or a system caller: the demo story runs as a job and looks up what it made.</summary>
-    public async Task RequireAdminViewAsync(CancellationToken ct = default)
-    {
-        if (caller.SystemName is null)
-            await RequireBoardOrAdminAsync(ct);
-    }
-
     public async Task<Guid> RequireAdminAsync(CancellationToken ct = default)
     {
         var userId = RequireUserId();

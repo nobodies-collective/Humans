@@ -76,11 +76,6 @@ namespace Humans.Users.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
-                    b.Property<string>("GoogleEmail")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
-                        .HasColumnName("GoogleEmail");
-
                     b.Property<bool?>("HighContrast")
                         .HasColumnType("boolean");
 
@@ -329,6 +324,36 @@ namespace Humans.Users.Data.Migrations
                     b.HasKey("Fingerprint");
 
                     b.ToTable("erased_addresses", (string)null);
+                });
+
+            modelBuilder.Entity("Humans.Users.Domain.LegalNameRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("user_legal_name_requests", (string)null);
                 });
 
             modelBuilder.Entity("Humans.Users.Domain.Profile", b =>
@@ -654,6 +679,15 @@ namespace Humans.Users.Data.Migrations
                 });
 
             modelBuilder.Entity("Humans.Users.Domain.ContactField", b =>
+                {
+                    b.HasOne("Humans.Users.Contracts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Humans.Users.Domain.LegalNameRequest", b =>
                 {
                     b.HasOne("Humans.Users.Contracts.User", null)
                         .WithMany()

@@ -44,7 +44,7 @@ public class SepaWithdrawTests
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), TestContacts.Holded(), Substitute.For<IHoldedWrite>(),
         Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(FixedNow),
-        _audit, Substitute.For<IAuditViewerService>(), _users, _emailService, TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
+        _audit, _users, _emailService, TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
         Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller, _callerRoles), NullLogger<Service>.Instance);
 
@@ -107,8 +107,7 @@ public class SepaWithdrawTests
             Arg.Is<string>(d => d.Contains("WITHDRAWN", StringComparison.Ordinal)
                                 && d.Contains("ES79****789", StringComparison.Ordinal)
                                 && d.Contains("nobodies-20261018-m929be69.xml", StringComparison.Ordinal)
-                                && !d.Contains("ES7921000813610123456789", StringComparison.Ordinal)),
-            Actor, UserId, nameof(User));
+                                && !d.Contains("ES7921000813610123456789", StringComparison.Ordinal)), UserId, nameof(User));
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.RecipientEmail == "paul@example.org"
                                       && m.TemplateName == "sepa_payout_withdrawn"
@@ -198,7 +197,7 @@ public class SepaWithdrawTests
         await _repo.Received(1).SaveSepaTransfersWithdrawnAsync(
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == TransferId), FixedNow, Actor, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(FinanceAuditActions.SepaPayoutTransferWithdrawn,
-            nameof(SepaPayoutTransfer), TransferId, Arg.Any<string>(), Actor, UserId, nameof(User));
+            nameof(SepaPayoutTransfer), TransferId, Arg.Any<string>(), UserId, nameof(User));
         _emailService.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -240,7 +239,7 @@ public class SepaWithdrawTests
             FixedNow, Actor, Arg.Any<CancellationToken>());
         await _audit.Received(2).LogAsync(
             FinanceAuditActions.SepaPayoutTransferWithdrawn, nameof(SepaPayoutTransfer), Arg.Any<Guid>(),
-            Arg.Is<string>(d => d.Contains("cancelled whole", StringComparison.Ordinal)), Actor, UserId, nameof(User));
+            Arg.Is<string>(d => d.Contains("cancelled whole", StringComparison.Ordinal)), UserId, nameof(User));
         _emailService.ReceivedCalls().Should().BeEmpty();
     }
 

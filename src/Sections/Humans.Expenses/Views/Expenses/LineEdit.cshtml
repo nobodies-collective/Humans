@@ -95,7 +95,7 @@
                         <div class="d-flex align-items-center gap-3 flex-wrap">
                             @if (line.Attachment.IsImage)
                             {
-                                <a href="@Url.Action("AttachmentView", new { attachmentId = line.Attachment.Id })" target="_blank">
+                                <a href="@Url.Action("AttachmentView", new { attachmentId = line.Attachment.Id })" target="_blank" rel="noopener">
                                     <img src="@Url.Action("AttachmentView", new { attachmentId = line.Attachment.Id })"
                                          alt="@line.Attachment.OriginalFileName" class="rounded border object-fit-cover"
                                          width="200" height="120" loading="lazy" />
@@ -103,7 +103,7 @@
                             }
                             <div>
                                 <a href="@Url.Action(line.Attachment.IsInlineViewable ? "AttachmentView" : "Attachment", new { attachmentId = line.Attachment.Id })"
-                                   class="text-decoration-none" target="_blank">
+                                   class="text-decoration-none" target="_blank" rel="noopener">
                                     <i class="fa-solid fa-paperclip me-1"></i>@line.Attachment.OriginalFileName
                                 </a>
                                 <span class="text-muted small">@Localizer["Expenses_AttachmentSize", line.Attachment.SizeBytes / 1024]</span>

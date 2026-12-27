@@ -114,7 +114,7 @@ public class AccountMergeServiceMergeTests
         // Only the failure is audited, so the half-done merge shows on the admin page.
         _audit.ReceivedCalls().Should().ContainSingle();
         await _audit.Received(1).LogAsync(UsersAuditActions.AccountMergeFailed,
-            nameof(User), source.Id, Arg.Any<string>(), actor, target.Id, nameof(User));
+            nameof(User), source.Id, Arg.Any<string>(), target.Id, nameof(User));
     }
 
     private sealed class LostContactMergeAcknowledgement(IOException failure) : SaveChangesInterceptor
@@ -295,7 +295,7 @@ public class AccountMergeServiceMergeTests
         pending.ResolvedByUserId.Should().Be(admin);
         await _mergeRepo.Received(1).UpdateAsync(pending, CancellationToken.None);
         await _audit.Received(1).LogAsync(UsersAuditActions.AccountMergeAccepted, nameof(User), src,
-            Arg.Any<string>(), admin, tgt, nameof(User));
+            Arg.Any<string>(), tgt, nameof(User));
     }
 
     [HumansFact]
@@ -388,6 +388,6 @@ public class AccountMergeServiceMergeTests
             src, tgt, Arg.Any<NodaTime.Instant>(), Arg.Any<CancellationToken>());
         // The half-done merge shows on the admin page's "Recently merged" list.
         await _audit.Received(1).LogAsync(UsersAuditActions.AccountMergeFailed,
-            nameof(User), src, Arg.Any<string>(), admin, tgt, nameof(User));
+            nameof(User), src, Arg.Any<string>(), tgt, nameof(User));
     }
 }

@@ -1,6 +1,4 @@
 using Humans.Base.Authorization;
-using Humans.Base.Demo;
-using Humans.Containers.Services.Demo;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
 using Humans.Containers.Models;
@@ -26,7 +24,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionHandovers
 
         services.AddSingleton<IContainerRepository, Repository>();
         services.AddScoped<ContainersCaller>();
-        services.AddDemoStory<ContainersDemoStory>(configuration);
         services.AddScoped<Service>();
         services.AddScoped<IContainerService>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IAuthorizationHandler, ContainerAuthorizationHandler>();

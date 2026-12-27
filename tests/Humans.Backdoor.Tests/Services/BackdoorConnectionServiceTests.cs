@@ -51,7 +51,7 @@ public sealed class BackdoorConnectionServiceTests
         await _tokens.Received(allowed ? 1 : 0).RevokeByAuthorizationIdAsync(connection.Id.ToString(), Arg.Any<CancellationToken>());
         if (allowed)
             await _audit.Received().LogAsync(BackdoorAuditActions.BackdoorConnectionRevoked,
-                BackdoorAuditSubjectTypes.BackdoorConnection, connection.Id, Arg.Any<string>(), actorId,
+                BackdoorAuditSubjectTypes.BackdoorConnection, connection.Id, Arg.Any<string>(),
                 connection.UserId, AuditSubjectTypes.User);
         else
             _audit.ReceivedCalls().Should().BeEmpty();

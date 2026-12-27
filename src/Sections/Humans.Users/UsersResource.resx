@@ -288,7 +288,6 @@
   <!-- ======================== -->
   <data name="Users_AdminHuman_Information" xml:space="preserve"><value>Member Information</value></data>
   <data name="Users_AdminHuman_UserId" xml:space="preserve"><value>User ID</value></data>
-  <data name="Users_AdminHuman_AdminNotes" xml:space="preserve"><value>Board Notes</value></data>
   <data name="Users_AdminHuman_AdminNotesGdprHint" xml:space="preserve"><value>This member can request to see these notes under GDPR.</value></data>
   <data name="Users_AdminHuman_Applications" xml:space="preserve"><value>Applications</value></data>
   <data name="Users_AdminHuman_AuditHistory" xml:space="preserve"><value>Audit History</value></data>
@@ -527,4 +526,21 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Sample team</value>
   </data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Change name</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>We currently have your legal name as</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Changes need approval.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Waiting for approval: {0}</value></data>
+  <data name="Users_LegalName_Send" xml:space="preserve"><value>Send request</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Changing your legal name needs approval.</value></data>
+  <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Your legal name was changed</value></data>
+  <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>We approved the change you asked for.</value></data>
+  <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>Your legal name change was declined</value></data>
+  <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Your legal name stays as it was.</value></data>
+  <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Your legal name needs fixing</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Your legal name doesn't look right. Enter your name as it is on your official ID.</value></data>
+  <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Your legal name needs fixing&lt;/h2&gt;
+&lt;p&gt;Hi {0},&lt;/p&gt;
+&lt;p&gt;Your legal name doesn't look right. Enter your name as it is on your official ID.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Change name&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

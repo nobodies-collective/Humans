@@ -15,6 +15,7 @@ using Humans.Shifts.Data;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NSubstitute;
+using Xunit;
 using Humans.Permissions.Contracts;
 using Humans.Base.Authorization;
 using Humans.Users.Contracts;
@@ -792,7 +793,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var exact = new Rota { Id = Guid.NewGuid(), Name = "Kitchen" };
         var candidates = new[] { new Rota { Id = Guid.NewGuid(), Name = "A Kitchen" }, exact };
         var repo = Substitute.For<IShiftManagementRepository>();
-        repo.SearchVolunteerVisibleRotasAsync("Kitchen", settings.Id, Arg.Any<CancellationToken>())
+        repo.SearchRotasAsync("Kitchen", settings.Id, Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(candidates);
         var service = new ShiftManagementService(repo, AuditLog,
             TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
@@ -802,6 +803,27 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var results = await service.SearchAsync("Kitchen", 1);
 
         results.Should().ContainSingle().Which.RotaId.Should().Be(exact.Id);
+    }
+
+    [HumansTheory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task SearchAsync_Caller_OnlyShiftAdminsSearchHidden(bool signedIn, bool isAdmin, bool includeHidden)
+    {
+        var (settings, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+        if (!signedIn) Caller.AsNobody();
+        var repo = Substitute.For<IShiftManagementRepository>();
+        repo.SearchRotasAsync("Kitchen", settings.Id, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
+        var service = new ShiftManagementService(repo, AuditLog,
+            TestShiftsCaller.Create(Caller, _permissions, () => isAdmin),
+            new ServiceLocatorBuilder().Build(), NewCalendarResolver(),
+            Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
+
+        await service.SearchAsync("Kitchen", int.MaxValue);
+
+        await repo.Received(1).SearchRotasAsync("Kitchen", settings.Id, includeHidden, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -1030,8 +1052,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         saved.SubPeriodFinishingWeekendStart.Should().Be(-3);
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftSettingsUpdated, nameof(EventSettings), eventId,
-            Arg.Is<string>(d => d.Contains("first crew -28") && d.Contains("finishing weekend -3")),
-            ActorId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("first crew -28") && d.Contains("finishing weekend -3")));
     }
 
     [HumansFact]
@@ -1079,7 +1100,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedSignup(shift, user, SignupStatus.Confirmed);
         await SaveAllAsync();
 
-        var result = await _service.DeleteRotaAsync(rota.Id, Guid.NewGuid());
+        var result = await _service.DeleteRotaAsync(rota.Id);
         result.ErrorKey.Should().Be("Shifts_Delete_ConfirmedSignups");
         result.ConfirmedSignups.Should().Be(1);
         (await ShiftsDb.Rotas.FindAsync(rota.Id)).Should().NotBeNull();
@@ -1114,7 +1135,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var actorUserId = Guid.NewGuid();
-        await _service.DeleteRotaAsync(rota.Id, actorUserId);
+        await _service.As(Caller, actorUserId).DeleteRotaAsync(rota.Id);
 
         // AsNoTracking: the test's context still tracks the seeded rota and signups.
         (await ShiftsDb.Rotas.AsNoTracking()
@@ -1129,8 +1150,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         {
             await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), removed.Id,
                 Arg.Is<string>(text => text.Contains(rota.Name, StringComparison.Ordinal)
-                    && text.Contains("deleted", StringComparison.Ordinal)),
-                actorUserId, removed.UserId, "User");
+                    && text.Contains("deleted", StringComparison.Ordinal)), removed.UserId, "User");
         }
     }
 
@@ -1168,7 +1188,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             nameof(Rota),
             rota.Id,
             Arg.Any<string>(),
-            actorUserId,
             targetTeamId,
             nameof(Team));
     }

@@ -1,10 +1,4 @@
-using Humans.Base.Demo;
-using Humans.Settings.Contracts;
-using Humans.Shifts.Contracts;
-using Humans.Shifts.Services.Demo;
-using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Domain;
-using Humans.Audit.Contracts;
 using AwesomeAssertions;
 using Humans.Shifts.Services;
 using Humans.Shifts.Tests.Infrastructure;
@@ -37,72 +31,6 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
             AuditLog);
     }
 
-    [HumansFact]
-    public async Task DemoAvailability_Lifecycle_PreservesLedgerOwnership()
-    {
-        var eventId = SeedEventSettings();
-        var calendar = Calendars[eventId].ToInfo();
-        var actor = Guid.NewGuid();
-        var people = Enumerable.Range(1, 4).ToDictionary(DemoCast.HumanKey, _ => Guid.NewGuid(), StringComparer.Ordinal);
-        var booked = people[DemoCast.HumanKey(1)];
-        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(actor);
-        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
-                ? people : made.Where(pair => pair.Key.StartsWith(call.Arg<string>(), StringComparison.Ordinal))
-                    .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal)));
-        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
-            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            var key = call.Arg<string>();
-            var ct = call.Arg<CancellationToken>();
-            if (made.TryGetValue(key, out var id)
-                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(id, ct))
-                return id;
-            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(Guid.NewGuid(), ct);
-            made[key] = created;
-            return created;
-        });
-        world.MarkRetiredAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            made.Remove(call.Arg<string>());
-            return Task.CompletedTask;
-        });
-        var rows = Substitute.For<IShiftRotaRows>();
-        var rotaId = Guid.NewGuid();
-        rows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>()).Returns(
-        [
-            new ShiftAdminRota(new RotaInfo(rotaId, eventId, Guid.NewGuid(), "Build", null, null,
-                ShiftPriority.Normal, SignupPolicy.RequireApproval, RotaPeriod.Build, true, []),
-            [new ShiftAdminShift(new ShiftInfo(Guid.NewGuid(), rotaId, null, calendar.BuildStartOffset,
-                LocalTime.Midnight, 24, 1, 2, false, true, true),
-                [new ShiftAdminSignup(Guid.NewGuid(), booked, null, SignupStatus.Confirmed, TestNow)])]),
-        ]);
-        var settings = Substitute.For<ISettingsService>();
-        settings.GetActiveEventSettings().Returns(calendar);
-        var story = new ShiftsDemoStory(Substitute.For<IShiftManagement>(), Substitute.For<IShiftSeeding>(),
-            rows, Substitute.For<IShiftSignupService>(), _service, settings);
-
-        await story.TellAsync(world, CancellationToken.None);
-        var availability = await ShiftsDb.GeneralAvailability.AsNoTracking().ToListAsync();
-        availability.Select(a => a.UserId).Should().BeEquivalentTo(people.Values.Where(id => id != booked));
-        availability.Should().OnlyContain(a => a.AvailableDayOffsets.SequenceEqual(new[] { calendar.BuildStartOffset }));
-        made.Values.Should().BeEquivalentTo(availability.Select(a => a.Id));
-        var editedUser = availability[0].UserId;
-        var extraDay = calendar.BuildStartOffset + 1;
-        await _service.SetDayAvailabilityAsync(editedUser, eventId, extraDay, true, actor);
-
-        await story.TellAsync(world, CancellationToken.None);
-        (await ShiftsDb.GeneralAvailability.AsNoTracking().Select(a => a.Id).ToListAsync())
-            .Should().BeEquivalentTo(availability.Select(a => a.Id));
-        await story.RetireAsync(world, CancellationToken.None);
-        var retired = await ShiftsDb.GeneralAvailability.AsNoTracking().ToListAsync();
-        retired.Single(a => a.UserId == editedUser).AvailableDayOffsets.Should().Equal(extraDay);
-        retired.Where(a => a.UserId != editedUser).Should().OnlyContain(a => a.AvailableDayOffsets.Count == 0);
-        made.Should().BeEmpty();
-    }
-
     [HumansTheory(Timeout = 10000)]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
@@ -122,7 +50,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         record.AvailableDayOffsets.Should().Equal([-3, -2, -1]);
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilitySet,
             "GeneralAvailability", userId,
-            $"EventSettingsId={esId}; AvailableDays=3; self-service update", userId,
+            $"EventSettingsId={esId}; AvailableDays=3; self-service update",
             targetId: esId, targetType: "EventSettings");
     }
 
@@ -161,7 +89,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         record.AvailableDayOffsets.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilityCleared,
             "GeneralAvailability", userId,
-            $"EventSettingsId={esId}; AvailableDays=0; self-service update", userId,
+            $"EventSettingsId={esId}; AvailableDays=0; self-service update",
             targetId: esId, targetType: "EventSettings");
     }
 
@@ -240,7 +168,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         rec.AvailableDayOffsets.Should().BeEquivalentTo([-3, -2]);
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerAvailabilitySet, nameof(GeneralAvailability), userId,
-            "DayOffset=-2; marked available by coordinator", Coordinator);
+            "DayOffset=-2; marked available by coordinator");
     }
 
     [HumansTheory]
@@ -266,7 +194,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         rec.AvailableDayOffsets.Should().BeEquivalentTo([-3]);
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerAvailabilityCleared, nameof(GeneralAvailability), userId,
-            $"DayOffset={dayOffset}; availability cleared by coordinator", Coordinator);
+            $"DayOffset={dayOffset}; availability cleared by coordinator");
     }
 
     [HumansTheory]
@@ -315,14 +243,13 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         var esId = SeedEventSettings();
         await ShiftsDb.SaveChangesAsync();
         await _service.SetAvailabilityAsync(userId, esId, [-2]);
+        AuditLog.ClearReceivedCalls();
 
         var changed = await _service.SetDayAvailabilityAsync(
             userId, esId, -2, true, Coordinator);
 
         changed.Should().BeFalse();
-        await AuditLog.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Coordinator,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -332,14 +259,13 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         var esId = SeedEventSettings();
         await ShiftsDb.SaveChangesAsync();
         await _service.SetAvailabilityAsync(userId, esId, [-3]);
+        AuditLog.ClearReceivedCalls();
 
         var changed = await _service.SetDayAvailabilityAsync(
             userId, esId, -2, false, Coordinator);
 
         changed.Should().BeFalse();
-        await AuditLog.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Coordinator,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

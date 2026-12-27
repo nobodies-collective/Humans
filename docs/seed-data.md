@@ -17,7 +17,7 @@
 |----------|----------|
 | Existing deterministic bootstrap rows | See the `HasData` inventory below. Confirm the rule for new seeds before generating a data operation. |
 | One-time corrective insert/update | [Reviewed backfill or handover](architecture/database-changes.md). Keep EF schema changes separate. |
-| Rich demo data for local dev, preview or QA | The section's demo story (below) |
+| A filled site to look at, on your own machine | `tests/Humans.DemoData` (below) |
 | Test-only records | Test fixtures, not app seed data |
 
 ## Existing Patterns
@@ -36,17 +36,16 @@
 
 | Endpoint | Policy | Seeder | What it does |
 |---|---|---|---|
-| `/Development/Seed/budget` | `FinancePolicies.Manage` | `IBudgetDemoSeeder` | Demo budget year with teams, categories, and line items |
 | `/Development/Seed/camp-roles` | `CampsPolicies.Manage` | `DevelopmentCampRoleSeeder` | The five system camp-role definitions |
-| `/Development/Seed/scrub-contacts` | `AdminOnly` | `ContactScrubber` | Blanks the contact fields and emergency contact of every account that is not a persona or demo cast member |
+| `/Development/Seed/scrub-contacts` | `AdminOnly` | `ContactScrubber` | Blanks the contact fields and emergency contact of every account that is not a test persona |
 
 `DevPersonaSeeder` (Development) is the other runtime seeder: `GET /dev/login/{persona}` (behind the same `DevAuth:Enabled` + non-production gate) calls it to ensure the persona's User, Profile, emails, roles, and dev fixtures (system-team memberships, test department, barrio camp/lead, city-planning team) through the owning sections' services before signing in.
 
-The budget, camp-role and contact-blanking buttons are on the `GET /Development/Seed` page.
+The camp-role and contact-blanking buttons are on the `GET /Development/Seed` page.
 
 Admins reach the page from **Development** in the admin sidebar. **Seed data** appears after the reference tabs only outside Production with `DevAuth:Enabled`.
 
-**The demo world** — the page's "Build or top up demo world" and "Reset demo world" buttons (`POST /Development/Seed/demo`, `AdminOnly`) run every section's `IDemoStory` in the background, on top of whatever the database already holds. The demo departments are Teams' story and their rotas, shifts and signups are Shifts' story. Development's demo ledger records each row made, so a re-run only adds or repairs, and reset retires through existing actions before building a fresh generation. Each section with a DbContext has a story or `[assembly: NoDemoStory("reason")]` (`memory/architecture/every-data-section-has-a-demo-story.md`); the invariants are in `src/Sections/Humans.Development/Docs/Development.md`.
+**Demo data** — [`tests/Humans.DemoData`](../tests/Humans.DemoData/README.md) starts the app on its own local database, filled with an invented association. It is not part of the app, and it cannot fill QA, a preview or production.
 
 ## Guardrails for Dev Seeders
 

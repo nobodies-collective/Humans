@@ -35,7 +35,7 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     {
         var userId = Guid.NewGuid();
 
-        await _sut.OpenContainerPlacementAsync(userId);
+        await AsAdmin(_sut).OpenContainerPlacementAsync();
 
         var settings = (await _sut.GetSettingsAsync())!;
         settings.IsContainerPlacementOpen.Should().BeTrue();
@@ -48,9 +48,9 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     public async Task ContainerPlacement_Close_SetsClosedTimestamp()
     {
         var userId = Guid.NewGuid();
-        await _sut.OpenContainerPlacementAsync(userId);
+        await AsAdmin(_sut).OpenContainerPlacementAsync();
 
-        await _sut.CloseContainerPlacementAsync(userId);
+        await AsAdmin(_sut).CloseContainerPlacementAsync();
 
         var settings = (await _sut.GetSettingsAsync())!;
         settings.IsContainerPlacementOpen.Should().BeFalse();

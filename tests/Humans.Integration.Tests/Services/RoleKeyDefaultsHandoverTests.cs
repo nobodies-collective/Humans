@@ -65,7 +65,8 @@ public class RoleKeyDefaultsHandoverTests(HumansTestDatabase database) : Integra
     {
         var admin = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         using var scope = Factory.Services.CreateScope();
-        return await Copy(scope.ServiceProvider).Apply(scope.ServiceProvider, admin, TestContext.Current.CancellationToken);
+        ActAs(scope.ServiceProvider, admin);
+        return await Copy(scope.ServiceProvider).Apply(scope.ServiceProvider, TestContext.Current.CancellationToken);
     }
 
     private async Task<IReadOnlyList<(string Role, string PermissionKey)>> StoredAsync()

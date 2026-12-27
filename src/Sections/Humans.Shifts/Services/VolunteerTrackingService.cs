@@ -32,7 +32,7 @@ internal sealed class VolunteerTrackingService(
         await audit.LogAsync(
             offsets.Length == 0 ? ShiftsAuditActions.VolunteerAvailabilityCleared : ShiftsAuditActions.VolunteerAvailabilitySet,
             "GeneralAvailability", userId,
-            $"EventSettingsId={eventSettingsId}; AvailableDays={offsets.Length}; self-service update", userId,
+            $"EventSettingsId={eventSettingsId}; AvailableDays={offsets.Length}; self-service update",
             targetId: eventSettingsId, targetType: "EventSettings");
         return true;
     }
@@ -105,10 +105,10 @@ internal sealed class VolunteerTrackingService(
         await (available
             ? audit.LogAsync(
                 ShiftsAuditActions.VolunteerAvailabilitySet, nameof(GeneralAvailability), userId,
-                $"DayOffset={dayOffset}; marked available by coordinator", coordinatorUserId)
+                $"DayOffset={dayOffset}; marked available by coordinator")
             : audit.LogAsync(
                 ShiftsAuditActions.VolunteerAvailabilityCleared, nameof(GeneralAvailability), userId,
-                $"DayOffset={dayOffset}; availability cleared by coordinator", coordinatorUserId)).ConfigureAwait(false);
+                $"DayOffset={dayOffset}; availability cleared by coordinator")).ConfigureAwait(false);
         return true;
     }
 
@@ -149,8 +149,7 @@ internal sealed class VolunteerTrackingService(
             ShiftsAuditActions.VolunteerCampSetupSet,
             nameof(VolunteerBuildStatus),
             targetUserId,
-            $"BarrioSetupStartDate set to {LocalDatePattern.Iso.Format(barrioSetupStartDate)}; notes={notes ?? "—"}",
-            coordinatorUserId).ConfigureAwait(false);
+            $"BarrioSetupStartDate set to {LocalDatePattern.Iso.Format(barrioSetupStartDate)}; notes={notes ?? "—"}").ConfigureAwait(false);
 
         if (trimmed is { Count: > 0 })
         {
@@ -160,8 +159,7 @@ internal sealed class VolunteerTrackingService(
                     ShiftsAuditActions.VolunteerDayOffCleared,
                     nameof(VolunteerBuildStatus),
                     targetUserId,
-                    $"DayOffset={dayOffset}; auto-cleared by camp-setup change",
-                    coordinatorUserId))).ConfigureAwait(false);
+                    $"DayOffset={dayOffset}; auto-cleared by camp-setup change"))).ConfigureAwait(false);
         }
 
         return new VolunteerTrackingMutationResult(true, null);
@@ -184,8 +182,7 @@ internal sealed class VolunteerTrackingService(
             ShiftsAuditActions.VolunteerCampSetupCleared,
             nameof(VolunteerBuildStatus),
             targetUserId,
-            "BarrioSetupStartDate cleared",
-            coordinatorUserId).ConfigureAwait(false);
+            "BarrioSetupStartDate cleared").ConfigureAwait(false);
     }
 
     public async Task<VolunteerTrackingMutationResult> SetDayOffAsync(
@@ -219,8 +216,7 @@ internal sealed class VolunteerTrackingService(
             ShiftsAuditActions.VolunteerDayOffMarked,
             nameof(VolunteerBuildStatus),
             targetUserId,
-            $"DayOffset={dayOffset}; reason={(string.IsNullOrWhiteSpace(reason) ? "—" : reason)}",
-            coordinatorUserId).ConfigureAwait(false);
+            $"DayOffset={dayOffset}; reason={(string.IsNullOrWhiteSpace(reason) ? "—" : reason)}").ConfigureAwait(false);
         return new VolunteerTrackingMutationResult(true, null);
     }
 
@@ -236,8 +232,7 @@ internal sealed class VolunteerTrackingService(
                 ShiftsAuditActions.VolunteerDayOffCleared,
                 nameof(VolunteerBuildStatus),
                 targetUserId,
-                $"DayOffset={dayOffset}; cleared by coordinator",
-                coordinatorUserId).ConfigureAwait(false);
+                $"DayOffset={dayOffset}; cleared by coordinator").ConfigureAwait(false);
         }
         return new ClearDayOffResult(removed);
     }

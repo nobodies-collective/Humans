@@ -38,7 +38,7 @@ internal sealed class Service(
         Stamp(category, userId);
         await repo.SaveCategoryAsync(category, ct);
         await audit.LogAsync(PleoAuditActions.PleoCategoryLinked, AuditEntity, category.Id,
-            $"Linked Pleo category id {pleoCategoryId} to '{category.Name}' (Holded {category.HoldedCode})", userId);
+            $"Linked Pleo category id {pleoCategoryId} to '{category.Name}' (Holded {category.HoldedCode})");
         return null;
     }
 
@@ -52,7 +52,7 @@ internal sealed class Service(
         Stamp(category, userId);
         await repo.SaveCategoryAsync(category, ct);
         await audit.LogAsync(PleoAuditActions.PleoCategoryUnlinked, AuditEntity, category.Id,
-            $"Unlinked Pleo category id {pleoCategoryId} from '{category.Name}' (Holded {category.HoldedCode})", userId);
+            $"Unlinked Pleo category id {pleoCategoryId} from '{category.Name}' (Holded {category.HoldedCode})");
         return null;
     }
 
@@ -71,7 +71,7 @@ internal sealed class Service(
         Stamp(category, userId);
         await repo.SaveCategoryAsync(category, ct);
         await audit.LogAsync(PleoAuditActions.PleoCategoryAdded, AuditEntity, category.Id,
-            $"Added Pleo category '{name}' → Holded {holdedCode}", userId);
+            $"Added Pleo category '{name}' → Holded {holdedCode}");
         return null;
     }
 

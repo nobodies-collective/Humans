@@ -18,7 +18,7 @@ namespace Humans.DemoData.Tickets;
 internal static class TicketScenes
 {
     private const string LastYear = "sale:last-year";
-    private const string ThisYear = "sale:this-year";
+    public const string ThisYear = "sale:this-year";
 
     private static readonly LocalTime Offering = new(11, 30);
 
@@ -238,6 +238,7 @@ internal static class TicketScenes
     {
         await OnMineAsync(world, order, "/Offer");
         await OnMineAsync(world, order, "/Invite", ("inviteeEmail", world.Cast[friend].Email));
+        await world.KeepLinkAsync($"mail:{order}", world.Cast[friend].Email, "/Tickets/Buy/Resale/");
     }
 
     private static Task AskForCompanionAsync(World world, string order, string companion) => OnMineAsync(world, order, "/Companion",

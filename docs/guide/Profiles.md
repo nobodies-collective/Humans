@@ -48,7 +48,7 @@ Go to `/Profile/Me`. You see every field you have filled in, including anything 
 
 ### Edit your profile
 
-From your profile, click Edit (or go to `/Profile/Me/Edit`). The edit page is organised into cards: general information, contributor information, and private information (legal name, emergency contact, board notes). Applying for Colaborador or Asociado happens on the Governance pages, not here. Dietary preferences and allergies are edited on `/Cantina/Dietary`, shift preferences on `/Shifts/ShiftInfo`, and medical conditions on `/Profile/Me/Medical` (linked from your profile) — each opens its own page. Fill in what you want and save — changes take effect immediately. As you type a burner name, the page warns you live if it exactly matches another human's burner name, so you can pick something that tells you apart.
+From your profile, click Edit (or go to `/Profile/Me/Edit`). The edit page is organised into cards: general information, contributor information, and private information (legal name, emergency contact, board notes). Applying for Colaborador or Asociado happens on the Governance pages, not here. Dietary preferences and allergies are edited on `/Cantina/Dietary`, shift preferences on `/Shifts/ShiftInfo`, and medical conditions on `/Profile/Me/Medical` (linked from your profile) — each opens its own page. Fill in what you want and save — changes take effect immediately. Once your legal name has been checked it is locked: use "Change name" next to it, and a reviewer approves or declines the new name. As you type a burner name, the page warns you live if it exactly matches another human's burner name, so you can pick something that tells you apart.
 
 ### Manage your contact fields and their visibility
 
@@ -61,7 +61,7 @@ On the edit page, add contact fields for Phone, Signal, Telegram, WhatsApp, Disc
 
 There is no preselected level — you choose one when you add the field.
 
-![TODO: screenshot — `/Profile/Me/Edit` contact fields section, showing the per-field visibility dropdown with all four levels]
+![Contact fields on the profile edit page, each with a different visibility level](img/profiles-contact-field-visibility.png)
 
 ### Upload a profile picture
 
@@ -99,7 +99,7 @@ Use `/Consent/MyData` to download a JSON file of your account data or request de
 
 ### View any profile in full
 
-Go to `/Users/Admin/{id}` (or the admin list at `/Users/Admin`). The Board can view these pages but not change anything on them; the actions below are for Users Admin and Admin only. All contact fields, emails, admin notes, emergency contact, legal name, and role history are visible regardless of per-field visibility.
+Go to `/Users/Admin/{id}` (or the admin list at `/Users/Admin`). The Board can view these pages but not change anything on them; the actions below are for Users Admin and Admin only. All contact fields, emails, emergency contact, legal name, and role history are visible regardless of per-field visibility.
 
 ### See a human's outbox
 

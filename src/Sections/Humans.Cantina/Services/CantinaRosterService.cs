@@ -41,8 +41,7 @@ internal sealed class CantinaRosterService(
             // people's allergies, not someone looking up one person's health data.
             var scope = $"week of {roster.WeekStartDate.ToInvariantDate() ?? "no active event"}";
             await _audit.LogAsync(disclosure.Action, "EventSettings", burn?.Id ?? Guid.Empty,
-                $"Weekly Cantina roster {disclosure.Verb}: {roster.People.Count} people rows, {scope}",
-                disclosure.ActorUserId).ConfigureAwait(false);
+                $"Weekly Cantina roster {disclosure.Verb}: {roster.People.Count} people rows, {scope}").ConfigureAwait(false);
         }
         return roster;
     }
@@ -181,8 +180,7 @@ internal sealed class CantinaRosterService(
         {
             var scope = $"day {matrix.CalendarDate.ToInvariantDate() ?? "no active event"}";
             await _audit.LogAsync(disclosure.Action, "EventSettings", burn?.Id ?? Guid.Empty,
-                $"Daily Cantina roster {disclosure.Verb}: {matrix.People.Count} people rows, {scope}",
-                disclosure.ActorUserId).ConfigureAwait(false);
+                $"Daily Cantina roster {disclosure.Verb}: {matrix.People.Count} people rows, {scope}").ConfigureAwait(false);
         }
         return matrix;
     }

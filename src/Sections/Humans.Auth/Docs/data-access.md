@@ -35,11 +35,6 @@ No repository, no table. Reads and writes role keys through the internal
 service writes the audit entries); the declared permissions come from every
 `ISectionPermissions` (Base), their titles through `IStringLocalizerFactory`.
 
-### AuthDemoStory (Scoped, non-production only)
-
-No repository. Ticks every system-wide permission onto Teams Admin through
-`ISystemRoleManagement.SetRolePermissionsAsync`, and unticks only the rows it made.
-
 ### RoleKeyDefaultsHandover (static; a registered `Handover`)
 
 No repository. Its statements insert into `auth_role_permissions`, Auth's own table, and are

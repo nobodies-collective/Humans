@@ -220,7 +220,7 @@ internal sealed partial class StoreTransferBooking(
     public async Task<(IReadOnlyList<TransferBookedLine> Lines, string? Refused)> BookAsync(
         int year, CancellationToken ct = default)
     {
-        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
+        await storeCaller.RequireStoreAdminAsync(ct);
         if (!await Gate.WaitAsync(0, ct)) return ([], "Another booking run is going; nothing was booked.");
         try
         {
@@ -272,8 +272,7 @@ internal sealed partial class StoreTransferBooking(
                 await audit.LogAsync(StoreAuditActions.StoreTransferBooked, AuditSubjectType, row.TeamId,
                     string.Create(CultureInfo.InvariantCulture, $"{row.TeamName} / {row.ProductName} {row.Month.Year:D4}-{row.Month.Month:D2} ({row.Date.ToInvariantDate()}): ")
                     + $"Dr {debit} / Cr {credit} {amount.ToEuro()} — {result.Outcome}"
-                    + (result.Error is null ? "" : ": " + result.Error),
-                    actorUserId);
+                    + (result.Error is null ? "" : ": " + result.Error));
                 if (stop) return (results, "Stopped: Holded did not answer.");
             }
 

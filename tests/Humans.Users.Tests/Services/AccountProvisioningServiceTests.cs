@@ -157,6 +157,16 @@ public class AccountProvisioningServiceTests
             throw new NotSupportedException();
         public Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default) =>
             throw new NotSupportedException();
+        public Task<LegalNameRequest?> GetLegalNameRequestAsync(Guid userId, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<LegalNameRequest?> GetLegalNameRequestByIdAsync(Guid requestId, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<IReadOnlyList<LegalNameRequest>> GetLegalNameRequestsAsync(CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task ReplaceLegalNameRequestAsync(LegalNameRequest request, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<bool> CloseLegalNameRequestAsync(Guid requestId, bool applyName, CancellationToken ct = default) =>
+            throw new NotSupportedException();
 
         public List<byte[]> Erased { get; } = [];
         public Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>
@@ -837,12 +847,8 @@ public class AccountProvisioningServiceTests
         profiles.Should().ContainSingle().Which.Should().Be(persistedUser.Id);
         _userRepo.All.Should().ContainSingle();
         await _userManager.Received(imported ? 0 : 1).CreateAsync(Arg.Any<User>());
-        if (imported)
-            await _audit.Received(1).LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), persistedUser.Id,
-                Arg.Any<string>(), nameof(AccountProvisioningService));
-        else
-            await _audit.Received(1).LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), persistedUser.Id,
-                Arg.Any<string>(), persistedUser.Id);
+        await _audit.Received(1).LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), persistedUser.Id,
+            Arg.Any<string>(), nameof(AccountProvisioningService));
         await ProvisionAsync();
         profiles.Should().ContainSingle();
         _audit.ReceivedCalls().Should().HaveCount(1);

@@ -60,6 +60,7 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.MailingList.Controllers.MailingListAdminController"), null, "AdminOnly" },
         { typeof(UsersAdminAccountMergesController), null, "AdminOnly" },
         { typeof(UsersAdminErasedAddressesController), null, "AdminOnly" },
+        { typeof(UsersAdminLegalNamesController), null, "ConsentAdminBoardOrAdmin" },
         { SectionType("Humans.Email.Controllers.EmailController"), null, "AdminOnly" },
         { typeof(AdminController), "Index", "AnyAdminRole" },
         { SectionType("Humans.Audit.Controllers.AuditController"), "Index", "BoardOrAdmin" },
@@ -99,7 +100,8 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Finance.Controllers.FinanceController"), null, FinancePolicies.Read },
         { SectionType("Humans.Finance.Controllers.FinanceController"), "SupplierRecon", FinancePolicies.Read },
         { SectionType("Humans.Finance.Controllers.FinanceController"), "StripeRecon", FinancePolicies.Read },
-        { SectionType("Humans.Finance.Controllers.FinanceController"), "RunCreditorLinkCheck", FinancePolicies.Manage },
+        { SectionType("Humans.Finance.Controllers.FinanceController"), "LinkCreditor", FinancePolicies.Manage },
+        { SectionType("Humans.Finance.Controllers.FinanceController"), "UnlinkCreditor", "AdminOnly" },
         { SectionType("Humans.Finance.Controllers.PaymentDetailsAdminController"), null, "AdminOnly" },
     };
 

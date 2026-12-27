@@ -69,14 +69,17 @@ Members find a person, team, camp, rota, event, task, workgroup, survey or ride 
 - Team, camp-season, rota and workgroup names find those entities; approved event titles and descriptions find events; titles find tasks and surveys; a place finds rides and ride requests.
 - Results link to their owning section's normal surface.
 
-### US-GS.4: A text query surfaces the public-visibility set, never more
-**As an** authenticated viewer of any role
-**I want** text search to use the ordinary public discovery surface
-**So that** hidden entities do not unexpectedly appear
+### US-GS.4: Section admins also find their own hidden items
+**As a** Camps, Shifts or Events Admin
+**I want** text search to include my section's hidden items, marked
+**So that** I find a pending camp without opening the admin page first
 
 **Acceptance Criteria:**
-- Every filter except the person search applies equally to admins and ordinary viewers.
-- Only person search widens for Users Admin, Board and Admin, and only to the fields named above; other privileged searches remain on section-specific admin pages.
+- Members find only public camps, rotas open to volunteers and approved events.
+- Camps Admin also finds camps that are not public, Shifts Admin hidden rotas, and Events Admin events that were sent in but not approved. Admin finds all three. Each one carries its state, such as Pending or Hidden.
+- An unapproved event opens the moderation tab that lists it.
+- A hidden team is never found by text.
+- Person search widens for Users Admin, Board and Admin, and only to the fields named above.
 
 ### US-GS.5: A GUID query resolves straight to the entity
 **As** someone holding an entity ID
@@ -85,11 +88,11 @@ Members find a person, team, camp, rota, event, task, workgroup, survey or ride 
 
 **Acceptance Criteria:**
 - An ID can locate an entity outside the normal text filters where its section permits that lookup.
-- Human eligibility and approved-event eligibility still apply.
+- Human eligibility still applies, and an unapproved event is found only by Events Admin and Admin.
 - Opening a result applies the destination's access and event scope. A result does not promise permission to view it.
 
 ## Functional contract
 
 The rules are in the [Search invariants](../../../src/Sections/Humans.Search/Docs/Search.md#invariants). [Person search](../../../src/Sections/Humans.Users/Docs/Users.md#invariants) owns the shared human-search convention; inline person pickers are a different surface from `/Search`.
 
-Search does not traverse relationships to pull in related entities, and the navigation does not provide cross-section as-you-type autocomplete. A privileged per-category mode remains a separate proposal ([nobodies-collective/Humans#693](https://github.com/nobodies-collective/Humans/issues/693)).
+Search does not traverse relationships to pull in related entities, and the navigation does not provide cross-section as-you-type autocomplete. Finding hidden teams by text remains a separate proposal ([nobodies-collective/Humans#693](https://github.com/nobodies-collective/Humans/issues/693)).

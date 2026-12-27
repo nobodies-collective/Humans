@@ -74,8 +74,7 @@ public sealed class ComposerSelfSendTests
                 && m.Category == MessageCategory.System),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
-            EmailAuditActions.EmailComposerSelfTestSent, Arg.Any<string>(), resolvedId, Arg.Any<string>(), resolvedId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            EmailAuditActions.EmailComposerSelfTestSent, Arg.Any<string>(), resolvedId, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -84,7 +83,7 @@ public sealed class ComposerSelfSendTests
         GivenAddress("me@example.com");
         var failure = new InvalidOperationException("Audit unavailable");
         _audit.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+            Arg.Any<string>())
             .Returns(Task.FromException(failure));
 
         var result = await BuildController(signedIn: true)

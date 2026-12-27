@@ -1,6 +1,4 @@
 using System.Globalization;
-using Humans.Base.Demo;
-using Humans.Campaigns.Services.Demo;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
@@ -110,105 +108,10 @@ public sealed class CampaignServiceTests
     }
 
     [HumansFact]
-    public async Task DemoCampaign_InterruptedLedger_PreparesWithoutDelivery()
-    {
-        var unrelated = await SeedActiveCampaignWithCodesAsync(["UNRELATED"]);
-        var team = SeedTeam("Gate (demo)");
-        foreach (var name in new[] { "Demo one", "Demo two" })
-        {
-            var person = SeedUser(displayName: name);
-            _people[person.Id] = person.WithEmail($"demo-{person.Id:N}@localhost");
-            SeedTeamMember(team.Id, person.Id);
-        }
-        _caller.AsSystem("DemoWorldJob");
-        await FluentActions.Awaiting(() => _service.ActivateAsync(unrelated.Id)).Should().ThrowAsync<AccessDeniedException>();
-        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(_actorId);
-        world.MadeAsync("campaigns:campaign:", Arg.Any<CancellationToken>()).Returns(made);
-        var interrupt = true;
-        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
-            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            var key = call.Arg<string>();
-            var ct = call.Arg<CancellationToken>();
-            if (made.TryGetValue(key, out var existing)
-                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct))
-                return existing;
-            if (!planned.TryGetValue(key, out var id))
-                planned[key] = id = Guid.NewGuid();
-            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
-            if (interrupt)
-            {
-                interrupt = false;
-                throw new IOException("Ledger update interrupted");
-            }
-            made[key] = created;
-            return created;
-        });
-        var story = new CampaignsDemoStory(_service, _roles);
-
-        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
-        interrupted.Should().BeOfType<IOException>();
-        await story.TellAsync(world, CancellationToken.None);
-        await story.TellAsync(world, CancellationToken.None);
-
-        var id = made.Values.Single();
-        (await _service.GetAllAsync()).Select(campaign => campaign.Id).Should().BeEquivalentTo([unrelated.Id, id]);
-        var detail = (await _service.GetDetailPageAsync(id))!;
-        detail.Campaign.Status.Should().Be(CampaignStatus.Active);
-        detail.Stats.TotalCodes.Should().Be(20);
-        detail.Stats.AvailableCodes.Should().Be(20);
-        detail.Stats.TotalGrants.Should().Be(0);
-        var wave = (await _service.GetSendWavePageAsync(id, team.Id))!;
-        wave.CanSendWave.Should().BeTrue();
-        wave.Preview!.EligibleCount.Should().Be(2);
-        wave.Preview.CodesRemainingAfterSend.Should().Be(18);
-        var audits = _audit.ReceivedCalls().Select(call => call.GetArguments()).ToList();
-        audits.Should().HaveCount(3, "retrying must not duplicate creation, import or activation audits");
-        audits.Should().OnlyContain(args => Equals(args[4], _actorId));
-        (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(0);
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        _notifications.ReceivedCalls().Should().BeEmpty();
-        _ticketDiscountCodes.ReceivedCalls().Should().BeEmpty();
-
-        await story.RetireAsync(world, CancellationToken.None);
-
-        (await _service.GetByIdAsync(id))!.Status.Should().Be(CampaignStatus.Completed);
-        (await _service.GetByIdAsync(unrelated.Id))!.Status.Should().Be(CampaignStatus.Active);
-        (await _service.GetDetailPageAsync(id))!.Stats.TotalCodes.Should().Be(20);
-        await world.Received(1).MarkRetiredAsync("campaigns:campaign:distribution", Arg.Any<CancellationToken>());
-        _audit.ReceivedCalls().Should().HaveCount(4);
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        _notifications.ReceivedCalls().Should().BeEmpty();
-        _ticketDiscountCodes.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task DemoReset_RevokedAdmin_LeavesCampaignBehind()
-    {
-        var owned = await SeedActiveCampaignWithCodesAsync(["DEMO-ONLY"]);
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(_actorId);
-        const string key = "campaigns:campaign:distribution";
-        world.MadeAsync("campaigns:campaign:", Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<string, Guid>(StringComparer.Ordinal) { [key] = owned.Id });
-        _roles.IsUserAdminAsync(_actorId, Arg.Any<CancellationToken>()).Returns(false);
-        _caller.AsSystem("DemoWorldJob");
-
-        await new CampaignsDemoStory(_service, _roles).RetireAsync(world, CancellationToken.None);
-
-        (await _service.GetByIdAsync(owned.Id))!.Status.Should().Be(CampaignStatus.Active);
-        await world.Received(1).MarkLeftBehindAsync(key, Arg.Any<string>(), Arg.Any<CancellationToken>());
-        _audit.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task AdminMutations_Committed_AuditActor()
     {
         _audit.LogAsync(CampaignsAuditActions.CampaignCreated, "Campaign", Arg.Any<Guid>(),
-            Arg.Any<string>(), _actorId).Returns(async call =>
+            Arg.Any<string>()).Returns(async call =>
             {
                 var savedId = call.ArgAt<Guid>(2);
                 (await _campaignsDb.Campaigns.AnyAsync(campaign => campaign.Id == savedId)).Should().BeTrue();
@@ -232,8 +135,7 @@ public sealed class CampaignServiceTests
             CampaignsAuditActions.CampaignCodesImported, CampaignsAuditActions.CampaignActivated,
             CampaignsAuditActions.CampaignWaveSent, CampaignsAuditActions.CampaignGrantResent,
             CampaignsAuditActions.CampaignCompleted);
-        entries.Should().OnlyContain(args => (Guid)args[4]! == _actorId);
-        entries.Single(args => (AuditActionDefinition)args[0]! == CampaignsAuditActions.CampaignWaveSent)[5].Should().Be(user.Id);
+        entries.Single(args => (AuditActionDefinition)args[0]! == CampaignsAuditActions.CampaignWaveSent)[4].Should().Be(user.Id);
         ClearAllTrackers();
         (await _campaignsDb.Campaigns.SingleAsync()).Status.Should().Be(CampaignStatus.Completed);
         var reloadedGrant = await _campaignsDb.CampaignGrants.SingleAsync();
@@ -1128,8 +1030,7 @@ public sealed class CampaignServiceTests
         await act.Should().ThrowAsync<OperationCanceledException>();
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaign.Id,
-            Arg.Is<string>(description => description.Contains(grant.Id.ToString(), StringComparison.Ordinal)),
-            _actorId, user.Id, "User");
+            Arg.Is<string>(description => description.Contains(grant.Id.ToString(), StringComparison.Ordinal)), user.Id, "User");
     }
 
     [HumansFact]
@@ -1195,7 +1096,7 @@ public sealed class CampaignServiceTests
             Arg.Is<EmailMessage>(m => m.UserId == user.Id && m.CampaignId == campaign.Id),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignGrantResent, "CampaignGrant", grant.Id,
-            Arg.Any<string>(), _actorId, user.Id, "User");
+            Arg.Any<string>(), user.Id, "User");
     }
 
     [HumansFact]
@@ -1341,7 +1242,7 @@ public sealed class CampaignServiceTests
         (await _campaignsDb.CampaignGrants.SingleAsync()).UserId.Should().Be(user.Id);
         await _emailService.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.UserId == user.Id));
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaign.Id,
-            Arg.Any<string>(), _actorId, user.Id, "User");
+            Arg.Any<string>(), user.Id, "User");
         ((IReadOnlyList<Guid>)_notifications.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[4]!)
             .Should().Equal(user.Id);
     }

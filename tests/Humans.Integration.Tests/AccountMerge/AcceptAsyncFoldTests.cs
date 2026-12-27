@@ -713,6 +713,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             var sut = scope.ServiceProvider.GetRequiredService<IAccountMergeService>();
+            ActAs(scope.ServiceProvider, adminId);
             await sut.MergeAsync(requestSourceId, requestTargetId, adminId); // flip: keep the Source
         }
 
@@ -729,6 +730,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     private async Task MergeRequestedPairAsync(Guid requestId, Guid adminUserId)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
+        ActAs(scope.ServiceProvider, adminUserId);
         // The self-service shape: the account that asked is kept and its pending address confirmed.
         var request = await scope.ServiceProvider.GetRequiredService<UsersDbContext>().AccountMergeRequests
             .AsNoTracking().SingleAsync(r => r.Id == requestId);

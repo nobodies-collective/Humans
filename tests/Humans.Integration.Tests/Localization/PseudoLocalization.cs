@@ -1,16 +1,12 @@
 using System.Globalization;
-using Humans.Integration.Tests.Infrastructure;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 
 namespace Humans.Integration.Tests.Localization;
 
 /// <summary>
 /// Wraps every localized lookup in <see cref="PseudoStringLocalizer.Open"/>/<see cref="PseudoStringLocalizer.Close"/>,
-/// so any unbracketed prose in rendered HTML is a hard-coded literal.
+/// so any unbracketed prose in rendered HTML is a hard-coded literal. Also reaches <c>IViewLocalizer</c> and
+/// <c>IHtmlLocalizer&lt;T&gt;</c>.
 /// </summary>
 internal sealed class PseudoStringLocalizerFactory : IStringLocalizerFactory
 {
@@ -44,28 +40,4 @@ internal sealed class PseudoStringLocalizer : IStringLocalizer
 
     private static LocalizedString Mark(string name, string value) =>
         new(name, $"{Open}{value}{Close}", resourceNotFound: false);
-}
-
-/// <summary>
-/// <see cref="HumansWebApplicationFactory"/> with <see cref="PseudoStringLocalizerFactory"/> in place of the real
-/// factory, which also reaches <c>IViewLocalizer</c> and <c>IHtmlLocalizer&lt;T&gt;</c>.
-/// </summary>
-/// <remarks>
-/// A separate app boot, but a database from the assembly's container. The sweep constructs it itself, so skipped runs
-/// pay nothing.
-/// </remarks>
-public sealed class PseudoLocalizationWebApplicationFactory(string connectionString)
-    : HumansWebApplicationFactory(connectionString)
-{
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        base.ConfigureWebHost(builder);
-        ScreenFixture.Configure(builder);
-
-        builder.ConfigureTestServices(services =>
-        {
-            services.RemoveAll<IStringLocalizerFactory>();
-            services.AddSingleton<IStringLocalizerFactory, PseudoStringLocalizerFactory>();
-        });
-    }
 }

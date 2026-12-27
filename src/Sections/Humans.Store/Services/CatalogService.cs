@@ -37,15 +37,9 @@ internal sealed class CatalogService(
         return p is null ? null : MapProduct(p);
     }
 
-    public Task<CatalogSaveResult> CreateProductAsync(ProductDto draft, CancellationToken ct = default) =>
-        CreateProductAsync(draft, null, null, ct);
-
-    internal async Task<CatalogSaveResult> CreateProductAsync(
-        ProductDto draft, Guid? seededActorUserId, Guid? plannedId, CancellationToken ct)
+    public async Task<CatalogSaveResult> CreateProductAsync(ProductDto draft, CancellationToken ct = default)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await storeCaller.RequireStoreAdminAsync(actor, ct) : await storeCaller.RequireStoreAdminAsync(ct);
-        if (plannedId is { } id && await repo.GetProductByIdAsync(id, ct) is not null) return CatalogSaveResult.Success(created: false);
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var refusal = GetProductDraftRefusal(draft) ?? await GetAccountRefusalAsync(draft, current: null, ct);
         if (refusal is not null)
         {
@@ -59,7 +53,7 @@ internal sealed class CatalogService(
         var now = clock.GetCurrentInstant();
         var product = new Product
         {
-            Id = plannedId ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -67,8 +61,7 @@ internal sealed class CatalogService(
         await repo.AddProductAsync(product, ct);
         await audit.LogAsync(
             StoreAuditActions.StoreProductCreated, StoreAuditSubjectTypes.Product, product.Id,
-            $"Created store product '{product.Name}' for {evt.EventName}",
-            actorUserId);
+            $"Created store product '{product.Name}' for {evt.EventName}");
         return CatalogSaveResult.Success(created: true);
     }
 
@@ -94,15 +87,13 @@ internal sealed class CatalogService(
         await repo.UpdateProductAsync(product, ct);
         await audit.LogAsync(
             StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, product.Id,
-            $"Updated store product '{product.Name}'",
-            actorUserId);
+            $"Updated store product '{product.Name}'");
 
         // A dedicated, queryable price-change event for the order page's audit view.
         if (oldPrice != draft.UnitPriceEur)
             await audit.LogAsync(
                 StoreAuditActions.StoreProductPriceChanged, StoreAuditSubjectTypes.Product, product.Id,
-                string.Create(CultureInfo.InvariantCulture, $"Price for {product.Name} changed from {oldPrice:0.00} to {draft.UnitPriceEur:0.00}"),
-                actorUserId);
+                string.Create(CultureInfo.InvariantCulture, $"Price for {product.Name} changed from {oldPrice:0.00} to {draft.UnitPriceEur:0.00}"));
         return AdminMutationResult.Success;
     }
 
@@ -148,13 +139,9 @@ internal sealed class CatalogService(
         }
     }
 
-    public Task<AdminMutationResult> DeactivateProductAsync(Guid productId, CancellationToken ct = default) =>
-        DeactivateProductAsync(productId, null, ct);
-
-    internal async Task<AdminMutationResult> DeactivateProductAsync(Guid productId, Guid? seededActorUserId, CancellationToken ct)
+    public async Task<AdminMutationResult> DeactivateProductAsync(Guid productId, CancellationToken ct = default)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await storeCaller.RequireStoreAdminAsync(actor, ct) : await storeCaller.RequireStoreAdminAsync(ct);
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var product = await repo.GetProductByIdAsync(productId, ct);
         if (product is null)
             return RefuseCatalogMutation(productId, actorUserId, $"Product {productId} not found");
@@ -165,8 +152,7 @@ internal sealed class CatalogService(
 
         await audit.LogAsync(
             StoreAuditActions.StoreProductDeactivated, StoreAuditSubjectTypes.Product, productId,
-            $"Deactivated store product '{product.Name}'",
-            actorUserId);
+            $"Deactivated store product '{product.Name}'");
         return AdminMutationResult.Success;
     }
 
@@ -255,8 +241,7 @@ internal sealed class CatalogService(
         await audit.LogAsync(
             StoreAuditActions.StoreSettingsUpdated, StoreAuditSubjectTypes.Settings, Guid.Empty,
             string.Create(CultureInfo.InvariantCulture,
-                $"Store settings: Stripe gateway treasury {gateway ?? "none"}, simplified invoice threshold EUR {threshold:0.00}"),
-            actorUserId);
+                $"Store settings: Stripe gateway treasury {gateway ?? "none"}, simplified invoice threshold EUR {threshold:0.00}"));
         return AdminMutationResult.Success;
     }
 
@@ -301,8 +286,7 @@ internal sealed class CatalogService(
             await audit.LogAsync(
                 StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, product.Id,
                 $"Set accounts on store product '{product.Name}': income {Show(row.Income)}, cost {Show(row.Cost)}, "
-                    + $"dept transfers {Show(row.TeamUsage)}",
-                actorUserId);
+                    + $"dept transfers {Show(row.TeamUsage)}");
         }
         return AdminMutationResult.Success;
 

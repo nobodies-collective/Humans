@@ -67,7 +67,7 @@ else
             <status-badge value="@ExpenseReviewMark.SelfEndorsed" localizer="@Localizer" class="ms-1" title="@Localizer["Expenses_SelfEndorsedTitle"]" />
         }</text>;
     Func<ExpenseReportDto, IHtmlContent> creditorCell =
-        @<text>@if (item.HoldedSupplierAccountNum is { } accountNum)
+        @<text>@if (Model.HoldedAccounts.TryGetValue(item.SubmitterUserId, out var accountNum))
         {
             <a href="/Finance/Creditors/@accountNum">@accountNum</a>
         }</text>;
@@ -98,9 +98,9 @@ else
                     : "",
                 c => c.SelectFilter());
         }
-        @* Finance-admin only: the Holded supplier account the report booked to, linking to the
-           creditor statement so both sides of a booking can be compared. No localization keys. *@
-        if (Model.IsFinanceAdmin)
+        @* Finance-admin only: the submitter's Holded account, linking to their creditor statement so both sides of a
+           booking can be compared. No localization keys. *@
+        if (Model.HoldedAccounts.Count > 0)
         {
             builder = builder.Template("Creditor", creditorCell);
         }

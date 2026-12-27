@@ -15,9 +15,9 @@ internal sealed class MailingListAdminController(
     IAudienceSegmentationService audienceService) : HumansControllerBase(users)
 {
     [HttpGet("Audience")]
-    public async Task<IActionResult> Audience(int? year)
+    public async Task<IActionResult> Audience(Guid? eventId)
     {
-        var segmentation = await audienceService.GetAudienceSegmentationAsync(year);
+        var segmentation = await audienceService.GetAudienceSegmentationAsync(eventId);
 
         var model = new AudienceSegmentationViewModel
         {
@@ -26,8 +26,8 @@ internal sealed class MailingListAdminController(
             WithProfile = segmentation.WithProfile,
             WithBoth = segmentation.WithBoth,
             WithNeither = segmentation.WithNeither,
-            AvailableYears = [.. segmentation.AvailableYears.OrderByDescending(availableYear => availableYear)],
-            SelectedYear = segmentation.SelectedYear,
+            Events = [.. segmentation.Events.OrderByDescending(e => e.GateOpeningDate)],
+            SelectedEvent = segmentation.SelectedEvent,
         };
 
         return View(model);
