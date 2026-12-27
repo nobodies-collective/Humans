@@ -208,7 +208,8 @@ up this table as checks get built.
 - R56. Row actions sit in the last column as a button group or a menu, at most two visible. Never a run of text
   links. `look`
 - R101. A row is for reading. Changing its record happens in a dialog opened from the row or on the record's own
-  page, never in text fields standing in the row or in a form that opens under it. A row may carry one compact
+  page, never in text fields standing in the row or in a form that opens under it; on a phone, a member page's row opens its
+  buttons under it. A row may carry one compact
   control (a checkbox, a select, a button group, R56). A grid whose whole job is entering values (a budget sheet,
   a permission matrix) is a form with one Save. `read`
 - R57. The default sort is the one the reader most likely wants: newest first for a log, by name for a directory.
