@@ -26,15 +26,12 @@ internal static partial class SupplierRecon
         "sociedad", "limitada", "anonima", "cooperativa",
     };
 
-    /// <summary>Every contact a member's creditor binding names, directly or by its ledger account.</summary>
+    /// <summary>Every contact on a member's account.</summary>
     internal static HashSet<string> MemberContactIds(
         IReadOnlyList<HoldedCreditorContact> bindings, IReadOnlyList<HoldedContactDto> contacts)
     {
-        var accounts = bindings.Where(b => b.SupplierAccountNum is not null)
-            .Select(b => b.SupplierAccountNum!.Value).ToHashSet();
-        var ids = bindings.Where(b => !string.IsNullOrEmpty(b.HoldedContactId))
-            .Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
-        ids.UnionWith(contacts.Where(c => c.SupplierAccountNum is { } n && accounts.Contains(n)).Select(c => c.Id));
+        var ids = bindings.Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
+        ids.UnionWith(contacts.Where(c => bindings.Any(b => b.IsOn(c))).Select(c => c.Id));
         return ids;
     }
 
