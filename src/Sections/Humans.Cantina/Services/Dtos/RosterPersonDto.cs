@@ -13,6 +13,7 @@ internal sealed record RosterPersonDto(
     LocalDate ArrivesOn,
     IReadOnlyList<LocalDate> NoShift,
     string? DietaryPreference,
+    string? DietaryPreferenceOtherText,
     IReadOnlyList<string> Allergies,
     string? AllergyOtherText,
     IReadOnlyList<string> Intolerances,

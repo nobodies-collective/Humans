@@ -9,6 +9,8 @@ Teams are how Nobodies Collective organises humans around shared interests and r
 3. Click **Join** to become a member
 4. Some teams are managed — a coordinator may review your request
 
+Barrio roles, such as consent lead, are given by the barrio's lead, not here.
+
 ### Team Roles
 
 - **Member** — standard team participant

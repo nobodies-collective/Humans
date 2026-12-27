@@ -37,6 +37,8 @@ internal sealed class EventsController(
         var guideSettings = await guide.GetGuideSettingsAsync();
         var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var isSubmissionOpen = IsSubmissionOpen(guideSettings);
+        // Forced closed: the dates would promise an opening that is not coming.
+        var datesDecide = guideSettings is { SubmissionWindow.Override: null };
 
         var tz = eventSettings?.TimeZone;
 
@@ -83,8 +85,8 @@ internal sealed class EventsController(
         var model = new MySubmissionsViewModel
         {
             IsSubmissionOpen = isSubmissionOpen,
-            SubmissionOpenAt = guideSettings != null ? ToLocalDateTime(guideSettings.SubmissionOpenAt, tz) : null,
-            SubmissionCloseAt = guideSettings != null ? ToLocalDateTime(guideSettings.SubmissionCloseAt, tz) : null,
+            SubmissionOpenAt = datesDecide ? ToLocalDateTime(guideSettings!.SubmissionWindow.OpensAt!.Value, tz) : null,
+            SubmissionCloseAt = datesDecide ? ToLocalDateTime(guideSettings!.SubmissionWindow.ClosesAt!.Value, tz) : null,
             TimeZoneId = eventSettings?.TimeZoneId,
             Personal = new PersonalSubmissionsBlock
             {
@@ -325,7 +327,7 @@ internal sealed class EventsController(
     }
 
     private bool IsSubmissionOpen(EventGuideSettingsView? settings) =>
-        settings?.IsSubmissionOpenAt(clock.GetCurrentInstant()) ?? false;
+        settings?.SubmissionWindow.IsOpenAt(clock.GetCurrentInstant()) ?? false;
 
     private void ValidateSchedule(LocalDate date, LocalTime time, int durationMinutes, EventSettingsInfo settings)
     {

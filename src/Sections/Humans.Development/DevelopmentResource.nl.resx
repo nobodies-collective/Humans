@@ -307,6 +307,18 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
     <value>Geopend via een link, met een destructieve tweede stap</value>
   </data>
+  <data name="Development_Reference_Note_OpenWindow" xml:space="preserve">
+    <value>Bewerkt wanneer iets open is: de status, de datumvelden van de pagina en de handmatige uitzondering. Het formulier en de knop Opslaan blijven van de pagina.</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Label" xml:space="preserve">
+    <value>wat er opengaat, de huidige status en de badgetekst voor een enum zonder gedeelde naam</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Name" xml:space="preserve">
+    <value>het verzonden veld en de waarde; leeg betekent dat de datums bepalen</value>
+  </data>
+  <data name="Development_Reference_Variant_OpenWindow" xml:space="preserve">
+    <value>Open, volgens de datums</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Berichtpagina met een code, een toon, tekst en een knop</value>
   </data>

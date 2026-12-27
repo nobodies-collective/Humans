@@ -1,3 +1,4 @@
+using Humans.Base.Models;
 using Humans.Base.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
@@ -66,7 +67,7 @@ public class EventsControllerTests
         var burn = MakeBurnSettings();
         _settings.GetEventSettingsByIdAsync(burn.Id, Arg.Any<CancellationToken>()).Returns(burn);
         _settings.GetActiveEventSettings().Returns(burn);
-        _guide.SaveGuideSettingsAsync(null, burn.Id, default, default, default, 0).ReturnsForAnyArgs(true);
+        _guide.SaveGuideSettingsAsync(null, burn.Id, default, default, null, default, 0).ReturnsForAnyArgs(true);
         var controller = new EventsAdminController(_guide, _settings,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<EventsAdminController>.Instance, _users)
         {
@@ -114,7 +115,7 @@ public class EventsControllerTests
             result.Should().BeOfType<RedirectResult>();
             controller.ModelState.IsValid.Should().BeTrue();
             await _guide.Received(1).SaveGuideSettingsAsync(null, burn.Id,
-                new LocalDateTime(2026, 7, 1, 12, 0), new LocalDateTime(2026, 7, 31, 12, 0),
+                new LocalDateTime(2026, 7, 1, 12, 0), new LocalDateTime(2026, 7, 31, 12, 0), null,
                 new LocalDateTime(2026, 8, 1, 12, 0), int.Parse(printLimit, CultureInfo.InvariantCulture));
         }
     }
@@ -748,6 +749,21 @@ public class EventsControllerTests
     }
 
     [HumansTheory]
+    [Xunit.InlineData(null, true)]
+    [Xunit.InlineData(false, false)]
+    public async Task MySubmissions_ForcedClosed_HidesDates(bool? forced, bool shown)
+    {
+        var (controller, _, _) = await ArrangeCampLabelsAsync(true);
+        var settings = (await _guide.GetGuideSettingsAsync())!;
+        settings = settings with { SubmissionWindow = settings.SubmissionWindow with { Override = forced } };
+        _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings);
+
+        var model = (MySubmissionsViewModel)((ViewResult)await controller.MySubmissions()).Model!;
+
+        model.SubmissionCloseAt.HasValue.Should().Be(shown);
+    }
+
+    [HumansTheory]
     [Xunit.InlineData(true)]
     [Xunit.InlineData(false)]
     public async Task BarrioSubmit_CampLabel_UsesConfiguredSeason(bool hasSeason)
@@ -776,8 +792,7 @@ public class EventsControllerTests
         StubEditableGuideSettings();
         var settings = (await _guide.GetGuideSettingsAsync())! with
         {
-            SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
+            SubmissionWindow = new OpenWindow(Instant.FromUtc(2026, 5, 1, 0, 0), Instant.FromUtc(2026, 6, 1, 0, 0)),
             GuidePublishAt = Instant.FromUtc(2026, 6, 1, 0, 0),
         };
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings);
@@ -815,8 +830,7 @@ public class EventsControllerTests
         StubEditableGuideSettings();
         var settings = (await _guide.GetGuideSettingsAsync())! with
         {
-            SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
+            SubmissionWindow = new OpenWindow(Instant.FromUtc(2026, 5, 1, 0, 0), Instant.FromUtc(2026, 6, 1, 0, 0)),
         };
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(missingGuide ? null : settings);
         _settings.GetEventSettingsByIdAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
@@ -879,8 +893,7 @@ public class EventsControllerTests
         _camps.GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>()).Returns([camp]);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings with
         {
-            SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
+            SubmissionWindow = new OpenWindow(Instant.FromUtc(2026, 5, 1, 0, 0), Instant.FromUtc(2026, 6, 1, 0, 0)),
         });
         _guide.GetUserSubmissionsSummaryAsync(userId, Arg.Any<CancellationToken>()).Returns(new EventSubmissionsSummary(0, 0, 0, []));
         var older = new EventInfo(
@@ -1183,8 +1196,7 @@ public class EventsControllerTests
             .Returns(new EventGuideSettingsView(
                 Id: Guid.NewGuid(),
                 EventSettingsId: settingsId,
-                SubmissionOpenAt: Instant.MinValue,
-                SubmissionCloseAt: Instant.MaxValue,
+                SubmissionWindow: new OpenWindow(Instant.MinValue, Instant.MaxValue),
                 GuidePublishAt: Instant.MaxValue,
                 MaxPrintSlots: 100,
                 TimeZoneId: "Europe/Madrid"));

@@ -65,6 +65,7 @@ internal sealed class DietaryProfileRepository(IDbContextFactory<CantinaDbContex
     {
         UserId = userId,
         DietaryPreference = v.DietaryPreference,
+        DietaryPreferenceOtherText = v.DietaryPreferenceOtherText,
         Allergies = [.. v.Allergies],
         AllergyOtherText = v.AllergyOtherText,
         Intolerances = [.. v.Intolerances],

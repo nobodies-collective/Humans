@@ -157,7 +157,7 @@ Confirmed addresses and the old `users.Email` value are recorded. Unconfirmed ad
 
 ## AccountMergeRequest
 
-Old merge requests, from when an admin had to approve a merge. Nothing creates new rows.
+Old rows only; nothing creates new ones.
 
 **Table:** `user_account_merge_requests`
 
