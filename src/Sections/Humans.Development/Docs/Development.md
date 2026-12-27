@@ -25,7 +25,7 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any active member | Reads the reference pages, in every environment |
+| Any signed-in person, before their names are filled in too | Reads the reference pages, in every environment |
 | Anyone, outside Production with dev sign-in on | Signs in as a persona or an existing person |
 | Camps Admin | Seeds the camp roles |
 | Admin | Seeds the camp roles and scrubs contacts at `/Development/Seed` |

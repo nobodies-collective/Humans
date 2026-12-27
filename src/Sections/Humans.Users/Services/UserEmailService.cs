@@ -747,7 +747,7 @@ internal sealed class UserEmailService(
         return new OAuthReconcileResult(outcome, previousEmail, affectedRowId, null, null, null);
     }
 
-    /// <summary>The audit entry is about the person signing in, so the address holder is named by id only.</summary>
+    /// <summary>The audit entry is about the person signing in, so the address holder is named by id only (Audit-4).</summary>
     private async Task<string> BuildCrossUserDiagnosticAsync(
         Guid signingUserId,
         IReadOnlyList<UserEmail> signingRows,

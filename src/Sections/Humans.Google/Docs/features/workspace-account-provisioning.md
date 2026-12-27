@@ -8,7 +8,7 @@
 
 # Workspace Account Provisioning
 
-Managed @nobodies.team accounts are provisioned where a person's work needs one. [Google's invariants](../Google.md#invariants) own who may provision and where credentials go. The detailed [rules](#rules) are below.
+Managed @nobodies.team accounts are provisioned where a person's work needs one. [Google's invariants](../Google.md#invariants) own where credentials go. The detailed [rules](#rules) are below.
 
 ## User Stories
 

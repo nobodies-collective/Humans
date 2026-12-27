@@ -21,6 +21,7 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 ## Invariants
 
 - **Audit-1.** Every audit entry says who acted, either a person or a named automated job.
+- **Audit-4.** An audit entry holds personal details only of the person it is about; anyone else is named by id.
 - **Audit-7.** A permanent audit entry is never changed or deleted.
 - **Audit-13.** Erasing a person deletes the temporary audit entries about them; the permanent ones stay, as the record GDPR asks for (Art. 30).
 

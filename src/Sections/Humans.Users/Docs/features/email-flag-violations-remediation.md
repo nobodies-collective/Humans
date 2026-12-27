@@ -55,4 +55,4 @@ Clearing is refused when the row is not primary or is the only confirmed primary
 
 `/Profile/Admin/EmailProblems` is a separate, broader check. It lists accounts with no or several primary addresses, unconfirmed addresses, addresses without an account, Google logins without an address, and domains that cannot receive mail. It asks DNS about every domain each time the page opens, and a lookup that fails is shown as failed, never as fine.
 
-The Workspace address is Google's: see [Google's invariants](../../../Humans.Google/Docs/Google.md#invariants).
+The Workspace address is Google's.

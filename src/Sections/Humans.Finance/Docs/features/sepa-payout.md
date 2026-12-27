@@ -8,7 +8,7 @@
 
 # SEPA payout of creditor balances
 
-Treasurers pay member creditor balances through Banco Sabadell, then account for the money in Holded. Generating a bank file does not itself settle a balance. [Finance.md](../Finance.md#invariants) owns who can be paid, what may be booked, authorization and retention. File format, matching and posting details are under [Rules](#rules). The [expense reimbursement process](../expense-reimbursement-process.md) describes the wider journey from an expense claim to settled books.
+Treasurers pay member creditor balances through Banco Sabadell, then account for the money in Holded. Generating a bank file does not itself settle a balance. The rules on payouts are in [Finance.md](../Finance.md#invariants). File format, matching and posting details are under [Rules](#rules). The [expense reimbursement process](../expense-reimbursement-process.md) describes the wider journey from an expense claim to settled books.
 
 ## Use Cases
 
@@ -84,6 +84,6 @@ As a recipient, I receive payout and individual-withdrawal messages and can obta
 
 ### Limits
 
-- A transfer is matched to bank lines, and can be booked, however old its file is.
+- A transfer from a file more than 90 days old is no longer matched to bank lines; settle it in Holded by hand.
 - A transfer already booked but not yet confirmed by Holded keeps being checked, however old it is.
 - A bank line shared by several transfers is not confirmed again until all of them are booked, so a retry can still finish it.

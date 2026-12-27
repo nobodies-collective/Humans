@@ -33,7 +33,7 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any signed-in person | Downloads their own data, asks for deletion, cancels it |
+| Any signed-in person with their names filled in | Downloads their own data, asks for deletion, cancels it |
 | Suspended or rejected member | The same, and sees why the account is closed at `/Gdpr/Status` |
 | Person waiting for deletion | Lands on `/Gdpr/Deletion`, where they can cancel |
 | Admin | Asks for a deletion on a member's behalf, from the member's admin page |

@@ -49,7 +49,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 |-------|--------------|
 | Finance Admin, Admin | Everything on the Finance pages: accounts, creditor links, payouts, booking, reconciliation |
 | Board | Read the same pages |
-| Board, Admin | Additionally: see a member's masked bank details on their admin page, and reveal the full IBAN |
+| Admin | Additionally: see a member's masked bank details on their admin page, and reveal the full IBAN |
 
 ## Concepts
 

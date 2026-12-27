@@ -60,7 +60,7 @@ Use `/Shifts/Dashboard` to compare staffing across departments and phases, inspe
 
 ## Functional Contract
 
-[Shifts invariants](../Shifts.md#invariants) owns the access, visibility, capacity, overlap and early-entry rules. The same document owns the [access rules](../Shifts.md#actors--roles); the pages are listed under [routes](../routing.md). The details below belong to this spec.
+The rules are in [Shifts](../Shifts.md#invariants), and who may do what in its [actors](../Shifts.md#actors--roles); the pages are listed under [routes](../routing.md). The details below belong to this spec.
 
 ### Signup states
 

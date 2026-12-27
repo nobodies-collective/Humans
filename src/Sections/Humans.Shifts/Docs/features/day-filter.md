@@ -31,7 +31,7 @@ See only shifts on the days I marked as available, and switch to All dates to se
 - Rotas are ranked by open places instead of urgency, in one list without department grouping.
 - The dropdown lists every day that has a shift the viewer may browse. Other filters do not shorten it.
 
-The page's access and visibility rules are in [Shifts invariants](../Shifts.md#invariants).
+Who sees what is in [Shifts](../Shifts.md#actors--roles).
 
 ## Related Features
 
