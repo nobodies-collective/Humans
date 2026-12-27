@@ -56,7 +56,7 @@ internal sealed class GateController(
 
         var decision = await gate.RecordDecisionAsync(
             new GateDecisionInput(barcode, confirmed, childWithAdult, laneId,
-                ClientScanAt: null, Note: null, OverrideEarly: overrideEarly, SupervisorPin: supervisorPin));
+                ClientScanAt: null, OverrideEarly: overrideEarly, SupervisorPin: supervisorPin));
 
         if (decision.InputTooLong) return BadRequest();
 

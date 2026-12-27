@@ -64,7 +64,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 - **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose ([levels](features/contact-fields.md#who-sees-what)); the owner, the Board, Admins, Teams Admins and Consent Admins see all of them except addresses left hidden.
 - **Users-21.** Nobody's contact detail is shared by default: a contact field cannot be saved without choosing an audience, and an address with no valid audience stays hidden.
-- **Users-22.** Any active member can see another's burner name, photo, city and teams, suspended and unapproved people included; admin notes, suspension reasons and consent status stay with admin roles.
+- **Users-22.** Any active member can see another's burner name, photo, city and teams, suspended and unapproved people included; suspension reasons and consent status stay with admin roles.
 - **Users-23.** Only the member, the Board and Admins can read a member's medical conditions, and every time someone else reads them the member can see who did.
 - **Users-24.** Pictures of people are served by Humans itself, never loaded from another company.
 - **Users-25.** Location and camera details are removed from every profile picture on upload.

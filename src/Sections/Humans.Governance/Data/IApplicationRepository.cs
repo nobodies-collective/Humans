@@ -64,7 +64,6 @@ internal interface IApplicationRepository : IRepository
         Guid applicationId,
         Guid boardMemberUserId,
         VoteChoice vote,
-        string? note,
         Instant now,
         CancellationToken ct = default);
 

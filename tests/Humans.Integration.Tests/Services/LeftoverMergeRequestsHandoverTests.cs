@@ -39,9 +39,8 @@ public class LeftoverMergeRequestsHandoverTests(HumansTestDatabase database) : I
         (await ScalarAsync($"""SELECT count(*) FROM user_emails WHERE "Id" = '{pendingEmail}'""")).Should().Be("0");
         (await ScalarAsync($"""
             SELECT "Status" || '|' || coalesce("ResolvedByUserId"::text, 'none') || '|' || ("ResolvedAt" IS NOT NULL)
-                || '|' || "AdminNotes"
             FROM user_account_merge_requests WHERE "Id" = '{pending}'
-            """)).Should().Be("Rejected|none|true|Dismissed: merges are self-service now.");
+            """)).Should().Be("Rejected|none|true");
         (await ScalarAsync($"""
             SELECT "Description" || '|' || "TargetId"
             FROM audit_log_entries WHERE "Action" = 'AccountMergeRejected' AND "SubjectId" = '{pending}'
@@ -49,8 +48,8 @@ public class LeftoverMergeRequestsHandoverTests(HumansTestDatabase database) : I
                 $"Rejected merge request for email {pendingEmail:N}@example.org (target: {target}, source: {source})|{target}");
 
         (await ScalarAsync($"""SELECT count(*) FROM user_emails WHERE "Id" = '{rejectedEmail}'""")).Should().Be("1");
-        (await ScalarAsync($"""SELECT "AdminNotes" FROM user_account_merge_requests WHERE "Id" = '{rejected}'"""))
-            .Should().Be("seeded");
+        (await ScalarAsync($"""SELECT "ResolvedAt" FROM user_account_merge_requests WHERE "Id" = '{rejected}'"""))
+            .Should().BeNullOrEmpty("a request already settled is left alone");
         (await PendingAddressesAsync()).Should().BeEmpty();
         (await ApplyAsync()).Should().Be(0);
     }
@@ -105,7 +104,6 @@ public class LeftoverMergeRequestsHandoverTests(HumansTestDatabase database) : I
             PendingEmailId = emailId,
             Status = status,
             CreatedAt = Asked,
-            AdminNotes = status == AccountMergeRequestStatus.Pending ? null : "seeded",
         });
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return id;

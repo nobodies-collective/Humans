@@ -143,7 +143,7 @@ The hourly job may close a vote whose time has passed and send the reminder. It 
 
 ### Personal data
 
-- **A data export** contains the person's applications, tier, Board office, places on voter lists with their ballots, what they did as an officer (votes drafted, opened or closed, and Peeks), their candidacies, and their Board votes on applications still open, without the note or the applicant.
+- **A data export** contains the person's applications, tier, Board office, places on voter lists with their ballots, what they did as an officer (votes drafted, opened or closed, and Peeks), their candidacies, and their Board votes on applications still open, without the applicant.
 - **Erasing a person** takes them off the voter lists by name but keeps the ballot, because the vote is a legal record of the association (GDPR art. 17(3)(b) and (e)). A candidate's name also stays, without the link to the person or their page.
 - **An erased person's applications** are withdrawn if still open. They lose all their free text and keep the tier, the criteria, the decision and its dates. Notes the person wrote on other people's applications, as a Board member or when recording the decision, are erased too. Their tier record stays whole: the law requires a register of members (LO 1/2002 art. 14). Their Board office is deleted.
 - **Merging two accounts** moves the applications, tier, office and officer actions to the surviving account. If both have a tier record, the survivor's counts, even one that says the term ended. Voter lists and ballots stay as they were, and the audit log notes it. Votes cast as a Board member on undecided applications stay with the old account.

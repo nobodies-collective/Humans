@@ -109,7 +109,7 @@ public sealed class GovernanceIndexServiceTests
             .Returns([viewer]);
         _roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>()).Returns([viewer]);
         _roles.GetByUserIdAsync(viewer, Arg.Any<CancellationToken>()).Returns([
-            new SystemRoleSummarySnapshot(Guid.NewGuid(), viewer, null, RoleNames.Board, seated, null, null,
+            new SystemRoleSummarySnapshot(Guid.NewGuid(), viewer, null, RoleNames.Board, seated, null,
                 Guid.NewGuid())]);
 
         var data = await CreateService(viewer).GetIndexDataAsync();
