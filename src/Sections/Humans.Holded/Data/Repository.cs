@@ -33,11 +33,12 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
 
         var existing = candidates.Where(l => l.EntryId is not null).ToDictionary(l => (l.EntryId, l.Line));
         // All its legs at once, or an entry read again on one account only would be half with an id and half without.
+        // By date too: an entry's legs share one, and a number may come back in another year.
         var numbered = rows.Where(r => r.EntryNumber != 0).ToList();
-        var ids = numbered.ToLookup(r => r.EntryNumber, r => r.EntryId);
-        foreach (var l in candidates.Where(l => l.EntryId is null && ids.Contains(l.EntryNumber)))
+        var ids = numbered.ToLookup(r => (r.EntryNumber, r.Date), r => r.EntryId);
+        foreach (var l in candidates.Where(l => l.EntryId is null && ids.Contains((l.EntryNumber, l.Date))))
         {
-            var id = ids[l.EntryNumber].First();
+            var id = ids[(l.EntryNumber, l.Date)].First();
             if (existing.TryAdd((id, l.Line), l)) l.EntryId = id;
         }
         foreach (var r in rows)

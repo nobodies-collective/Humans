@@ -207,9 +207,8 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task ReplaceLedgerWindow_RowsWithoutId_AdoptEntryId()
     {
-        var before = Instant.FromUtc(2026, 1, 9, 0, 0);
-        var old = Line(1, 1, 40000004, before, credit: 100m);
-        var otherLeg = Line(1, 2, 57200001, before, debit: 100m);
+        var old = Line(1, 1, 40000004, WindowFrom, credit: 100m);
+        var otherLeg = Line(1, 2, 57200001, WindowFrom, debit: 100m);
         old.EntryId = otherLeg.EntryId = null;
         await SeedAsync(old, otherLeg);
 
@@ -219,6 +218,20 @@ public sealed class HoldedRepositoryTests
         // The bank leg was not read again, yet reports must still see one entry.
         (await AllLinesAsync()).Select(l => (l.AccountNum, l.EntryId))
             .Should().BeEquivalentTo([(40000004, "a"), (57200001, "a")]);
+    }
+
+    [HumansFact]
+    public async Task ReplaceLedgerWindow_ReusedNumber_LeavesOldEntry()
+    {
+        var old = Line(1, 1, 40000004, Instant.FromUtc(2026, 1, 9, 0, 0), credit: 100m);
+        old.EntryId = null;
+        await SeedAsync(old);
+
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null,
+            [Line(1, 1, 57200001, WindowFrom, debit: 7m, entryId: "new")], Now);
+
+        (await AllLinesAsync()).Select(l => (l.AccountNum, l.EntryId, l.Credit - l.Debit))
+            .Should().BeEquivalentTo([(40000004, null, 100m), (57200001, "new", -7m)]);
     }
 
     [HumansFact]
