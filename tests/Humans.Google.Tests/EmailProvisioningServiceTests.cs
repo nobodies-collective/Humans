@@ -307,8 +307,7 @@ public class EmailProvisioningServiceTests
                 return Task.CompletedTask;
             });
         f.Audit.LogAsync(GoogleAuditActions.WorkspaceAccountProvisioned,
-                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>())
             .Returns(Task.FromException(new InvalidOperationException("Audit unavailable")));
 
         var result = await f.As(userId).ProvisionNobodiesEmailAsync(userId, "person");
@@ -345,8 +344,7 @@ public class EmailProvisioningServiceTests
         result.WarningMessage.Should().Contain("admin");
         await f.UserEmailService.Received(1).AddVerifiedEmailAsync(userId, "person@nobodies.team", Arg.Any<CancellationToken>());
         await f.Audit.Received(1).LogAsync(GoogleAuditActions.WorkspaceAccountProvisioned,
-            "WorkspaceAccount", userId, Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            "WorkspaceAccount", userId, Arg.Any<string>());
         var notice = f.Notifications.ReceivedCalls().Should().ContainSingle().Which.GetArguments();
         ((string)notice[5]!).Should().Contain("person@nobodies.team")
             .And.NotContain("Check your personal email");

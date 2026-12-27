@@ -58,19 +58,12 @@ internal sealed class CampService(
     async Task<Guid> ICampSeeding.CreateCampForSeedAsync(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         bool isSwissCamp, int timesAtNowhere, CampSeasonData seasonData, Guid eventSettingsId,
-        CancellationToken cancellationToken, Guid? plannedId)
+        CancellationToken cancellationToken)
     {
-        if (plannedId is { } id && await _repo.GetByIdAsync(id, cancellationToken) is { } existing)
-        {
-            await _systemTeamSync.SyncMembershipForUserAsync(
-                existing.CreatedByUserId, SystemTeamType.BarrioLeads, cancellationToken);
-            return id;
-        }
-
         var camp = await CreateCampCoreAsync(
             createdByUserId, name, contactEmail, contactPhone,
             webOrSocialUrl: null, links: [], isSwissCamp, timesAtNowhere,
-            seasonData, historicalNames: [], eventSettingsId, cancellationToken, plannedId);
+            seasonData, historicalNames: [], eventSettingsId, cancellationToken);
         return camp.Value?.Id ?? throw new InvalidOperationException("Camp seed registration was refused.");
     }
 
@@ -176,6 +169,20 @@ internal sealed class CampService(
             "Camp search runs against the cached CampInfo snapshot in CachingCampService. " +
             "If this is being called on the inner CampService it indicates a DI registration " +
             "mistake — ICampService must resolve to the caching decorator.");
+
+    public async Task<IReadOnlyList<CampSearchHit>> SearchHiddenAsync(
+        string query, CancellationToken cancellationToken = default)
+    {
+        if (_caller.UserId is not { } viewerId
+            || !await _caller.IsCampsAdminAsync(viewerId, cancellationToken)
+            || GetActiveEventId() is not { } activeEventId)
+            return [];
+
+        return [.. (await GetCampsForEventAsync(activeEventId, cancellationToken))
+            .SelectMany(camp => camp.Seasons)
+            .Where(season => !season.IsPublic && season.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .Select(season => new CampSearchHit(season.CampId, season.Name, season.Name.NameMatchScore(query)))];
+    }
 
     /// <inheritdoc />
     public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
@@ -1269,7 +1276,7 @@ internal sealed class CampService(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         string? webOrSocialUrl, List<CampLink>? links, bool isSwissCamp, int timesAtNowhere,
         CampSeasonData seasonData, List<string>? historicalNames, Guid eventSettingsId,
-        CancellationToken cancellationToken = default, Guid? plannedId = null)
+        CancellationToken cancellationToken = default)
     {
         var targetEvent = (await GetRegistrationByEventAsync(cancellationToken))
             .FirstOrDefault(r => r.EventSettingsId == eventSettingsId);
@@ -1301,7 +1308,7 @@ internal sealed class CampService(
         var now = _clock.GetCurrentInstant();
         var camp = new Camp
         {
-            Id = plannedId ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             Slug = slug,
             ContactEmail = contactEmail,
             ContactPhone = contactPhone,

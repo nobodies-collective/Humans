@@ -62,7 +62,7 @@ internal sealed class CityPlanningRepository(IDbContextFactory<CityPlanningDbCon
         Guid modifiedByUserId,
         string note,
         Instant now,
-        CancellationToken ct = default, Guid? plannedId = null)
+        CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
@@ -73,7 +73,7 @@ internal sealed class CityPlanningRepository(IDbContextFactory<CityPlanningDbCon
         {
             polygon = new CampPolygon
             {
-                Id = plannedId ?? Guid.NewGuid(),
+                Id = Guid.NewGuid(),
                 CampSeasonId = campSeasonId,
                 GeoJson = geoJson,
                 AreaSqm = areaSqm,

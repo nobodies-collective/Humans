@@ -32,8 +32,7 @@ internal sealed class SurveyResultsService(
             s.Title.Resolve(s.DefaultCulture, s.DefaultCulture),
             StatusOf(s),
             invited.GetValueOrDefault(s.Id),
-            responses.GetValueOrDefault(s.Id),
-            s.CreatedByUserId))];
+            responses.GetValueOrDefault(s.Id)))];
     }
 
     /// <summary>

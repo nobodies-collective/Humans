@@ -11,13 +11,18 @@ public sealed class EmailProjectReferenceTests
     /// emits no metadata reference and would pass that check silently.
     /// </summary>
     [HumansFact]
-    public void Email_ReferencesOnlyItsCurrentSectionContracts() =>
-        ProjectReferencesOf("Humans.Email").Should().BeSubsetOf(
+    public void Email_ReferencesOnlyItsCurrentSectionContracts()
+    {
+        var references = ProjectReferencesOf("Humans.Email").ToList();
+
+        references.Should().Contain("Humans.Base", "every section references Base, so its absence means the csproj was misread");
+        references.Should().BeSubsetOf(
             [
                 "Humans.Audit", "Humans.Base",
                 "Humans.Gdpr", "Humans.Settings", "Humans.Users.Contracts",
             ],
             because: "Email is a crosscut: it may lose section references, never gain one");
+    }
 
     private static IEnumerable<string> ProjectReferencesOf(string projectName)
     {

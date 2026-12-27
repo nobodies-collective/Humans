@@ -109,7 +109,7 @@
     <value>Recomanem molt afegir un web per al teu barri perquè els visitants et puguin conèixer millor.</value>
   </data>
   <data name="Camps_Card_NeedsPhoto" xml:space="preserve">
-    <value>Aquest barri necessita una foto!</value>
+    <value>Aquest barri necessita una foto</value>
   </data>
   <data name="Camps_AboutHeading" xml:space="preserve"><value>Sobre el teu {0}</value></data>
   <data name="Camps_AcceptingMembersLabel" xml:space="preserve"><value>Acceptes nous humans?</value></data>

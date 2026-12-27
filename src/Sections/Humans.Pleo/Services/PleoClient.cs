@@ -33,7 +33,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
 
     protected override int ErrorBodyLength => 300;
 
-    protected override Exception Transient(string message, Exception? inner = null) =>
+    protected override Exception Transient(string message, Exception? inner = null, HttpStatusCode? status = null) =>
         inner is null ? new PleoTransientException(message) : new PleoTransientException(message, inner);
 
     protected override Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) =>

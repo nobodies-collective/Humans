@@ -51,12 +51,17 @@ public sealed class ConsentArchitectureTests
         // This section keeps its own translation file; a type asking for a third gets the key
         // name back instead of the text. SharedResource stays allowed for the Nav_Consents link.
         var allowed = new[] { typeof(ConsentResource), typeof(SharedResource) };
-        var offenders = typeof(Section).Assembly.GetTypes()
+        var localizers = typeof(Section).Assembly.GetTypes()
             .SelectMany(t => t.GetConstructors().SelectMany(c => c.GetParameters()
                 .Where(p => p.ParameterType.IsGenericType
-                         && p.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>)
-                         && !allowed.Contains(p.ParameterType.GetGenericArguments()[0]))
-                .Select(p => $"{t.FullName} takes IStringLocalizer<{p.ParameterType.GetGenericArguments()[0].Name}>")))
+                         && p.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>))
+                .Select(p => (Type: t, Marker: p.ParameterType.GetGenericArguments()[0]))))
+            .ToList();
+        localizers.Should().NotBeEmpty("the section's types take localizers; finding none means they are injected some other way now");
+
+        var offenders = localizers
+            .Where(x => !allowed.Contains(x.Marker))
+            .Select(x => $"{x.Type.FullName} takes IStringLocalizer<{x.Marker.Name}>")
             .Order(StringComparer.Ordinal)
             .ToList();
 

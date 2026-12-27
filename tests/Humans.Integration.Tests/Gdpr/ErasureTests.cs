@@ -85,7 +85,7 @@ public class ErasureTests(HumansTestDatabase database) : IntegrationTestBase(dat
         ticket_checkout_orders.BuyerUserId: AdminUrl, BackendKey, BackendOrderId, Culture, PaymentMethod, PaymentUrl, TermsFolder, TermsVersion, audit_log_entries.Description
         ticket_checkout_tickets.HolderUserId: Barcode, ClassLabel, WaveName
         ticket_orders.MatchedUserId: DiscountCode, PaymentMethod, PaymentMethodDetail, StripePaymentIntentId, VendorDashboardUrl, VendorEventId, VendorOrderId
-        ticket_transfer_requests of ticket_attendees.MatchedUserId: AdminNotes, NewVendorTicketId, ReceiverEmail, ReceiverLegalName, SenderReason, VendorHoldId, VendorMessage
+        ticket_transfer_requests of ticket_attendees.MatchedUserId: NewVendorTicketId, ReceiverEmail, ReceiverLegalName, SenderReason, VendorHoldId, VendorMessage
         ticket_transfer_requests.ReceiverUserId: NewVendorTicketId, SenderReason, VendorHoldId, VendorMessage
         ticket_transfer_requests.SenderUserId: NewVendorTicketId, ReceiverEmail, ReceiverLegalName, VendorHoldId, VendorMessage
         # The gate's record, without who it was (Gate: GateScans).
@@ -93,7 +93,7 @@ public class ErasureTests(HumansTestDatabase database) : IntegrationTestBase(dat
         # The programme of what ran, and its moderation (Events).
         event_moderation_actions of events.SubmitterUserId: Reason
         event_moderation_actions.ActorUserId: Reason
-        events.SubmitterUserId: AdminNotes, Description, LocationNote, RecurrenceDays, Title
+        events.SubmitterUserId: Description, LocationNote, RecurrenceDays, Title
         # Content that stays without its author: comments on others' issues, survey answers, working-group records.
         issue_comments.SenderUserId: Content
         survey_answers of survey_responses.UserId: SelectedOptionValues, TextValue

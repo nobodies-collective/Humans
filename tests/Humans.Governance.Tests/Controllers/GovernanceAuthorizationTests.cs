@@ -13,14 +13,14 @@ namespace Humans.Governance.Tests.Controllers;
 public sealed class GovernanceAuthorizationTests
 {
     [HumansFact]
-    public void Application_admin_views_require_BoardOrAdmin()
+    public void Admin_ApplicationViews_RequireBoardOrAdmin()
     {
         AssertActionPolicy<GovernanceApplicationsController>(nameof(GovernanceApplicationsController.Admin), PolicyNames.BoardOrAdmin);
         AssertActionPolicy<GovernanceApplicationsController>(nameof(GovernanceApplicationsController.AdminDetail), PolicyNames.BoardOrAdmin);
     }
 
     [HumansFact]
-    public void Board_voting_actions_have_their_intended_policy_boundaries()
+    public void BoardVoting_EachAction_RequiresItsOwnPolicy()
     {
         AssertControllerPolicy<GovernanceBoardVotingController>(PolicyNames.BoardOrAdmin);
         AssertActionPolicy<GovernanceBoardVotingController>(nameof(GovernanceBoardVotingController.Vote), PolicyNames.BoardOnly);
@@ -28,7 +28,7 @@ public sealed class GovernanceAuthorizationTests
     }
 
     [HumansFact]
-    public void Assembly_vote_lifecycle_and_peek_require_AdminOnly()
+    public void VotesAdmin_LifecycleActions_RequireAdminOnly()
     {
         AssertControllerPolicy<GovernanceVotesAdminController>(PolicyNames.BoardOrAdmin);
 

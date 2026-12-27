@@ -151,7 +151,7 @@ public sealed class AssemblyVoteFlowTests
     public async Task Results_AgendaItem_OpensAssemblyResults()
     {
         Arrange(Mine(_a), Mine(_b), Mine(_c));
-        _votes.GetResultsAsync(_b, Arg.Any<CancellationToken>()).Returns(Closed(_b, AssemblyVoteMethod.YesNo, _assemblyId));
+        _votes.GetResultsAsync(_b, Arg.Any<CancellationToken>()).Returns(Closed(_b, _assemblyId));
 
         var result = await Controller().Results(_b);
 
@@ -163,23 +163,19 @@ public sealed class AssemblyVoteFlowTests
     }
 
     [HumansTheory]
-    [InlineData(true, true, true)]
-    [InlineData(false, false, true)]
-    [InlineData(false, true, false)]
-    public async Task Results_AssemblyPageLacksIt_KeepsOwnPage(bool inRounds, bool onAgenda, bool mayOpenAgenda)
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Results_NoAgendaToOpen_IsNotFound(bool onAgenda, bool mayOpenAgenda)
     {
-        var method = inRounds ? AssemblyVoteMethod.InstantRunoff : AssemblyVoteMethod.YesNo;
         if (mayOpenAgenda) Arrange(Mine(_a));
-        _votes.GetResultsAsync(_a, Arg.Any<CancellationToken>()).Returns(Closed(_a, method, onAgenda ? _assemblyId : null));
+        _votes.GetResultsAsync(_a, Arg.Any<CancellationToken>()).Returns(Closed(_a, onAgenda ? _assemblyId : null));
 
-        var result = await Controller().Results(_a);
-
-        result.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("~/Views/Governance/Votes/Results.cshtml");
+        (await Controller().Results(_a)).Should().BeOfType<NotFoundResult>();
     }
 
-    private AssemblyVoteResultsView Closed(Guid voteId, AssemblyVoteMethod method, Guid? assemblyId) =>
+    private AssemblyVoteResultsView Closed(Guid voteId, Guid? assemblyId) =>
         new(Detail(voteId) with { GeneralAssemblyId = assemblyId },
-            new(new(0, 0, null, null, null, AssemblyVoteVerdict.Failed, []), null, method, ClosesAt), [], string.Empty);
+            new(new(0, 0, null, null, null, AssemblyVoteVerdict.Failed, []), null, AssemblyVoteMethod.YesNo, ClosesAt), [], string.Empty);
 
     private AssemblyVoteSteps Steps(params AssemblyVoteListItem[] mine) =>
         AssemblyVoteSteps.For(Agenda([.. mine.Select(m => m.Id)]), mine);

@@ -13,6 +13,12 @@ The Tickets section sells event tickets through each event's ticketing platform 
 - **Historical orders** — browse tickets and orders imported from Ticket Tailor
 - **Discount codes** — manage promotional codes for ticket sales
 
+### Your Ticket
+
+- **Where is it?** The QR code is on **My tickets** and in your ticket email. There is no PDF
+- **Can't come?** While resale is open, offer it on **My tickets** or invite a friend there to buy it. A ticket can't be handed over directly, and we don't refund on request
+- **Wrong legal name?** Write to tickets@nobodies.team
+
 ### What Happens Automatically
 
 - Order status is read again from the ticketing platform after payment and every few minutes until it settles

@@ -362,7 +362,7 @@ public class TicketsSupportAdminControllerTests
         save.Capacity.Should().Be(0);
         save.TicketVatRate.Should().Be(0m);
         save.Mode.Should().Be(TicketSalesMode.Closed);
-        save.Switches!.Resale.Should().Be(ResaleScheme.Off);
+        save.Switches.Resale.Should().Be(ResaleScheme.Off);
         save.Switches.PartnerTickets.Should().BeFalse();
         save.Switches.Donations.Should().BeFalse();
         save.Switches.MailingListOptIn.Should().BeFalse();

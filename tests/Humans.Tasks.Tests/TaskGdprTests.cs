@@ -15,7 +15,7 @@ public sealed class TaskGdprTests
     private readonly Guid _person = Guid.NewGuid();
 
     [HumansFact]
-    public async Task Export_ListsThePersonsAssignmentsAndRequestsOnly()
+    public async Task ContributeForUser_SeveralPeoplesTasks_ExportsOnlyTheirs()
     {
         var mine = await _kit.CreateAsync(Input(title: "Mine"));
         var asked = await _kit.CreateAsync(Input(title: "Asked"));
@@ -106,7 +106,7 @@ public sealed class TaskGdprTests
     }
 
     [HumansFact]
-    public async Task Erasure_RemovesTheirPlacesAndLeavesTheFreeTextOnTheTask()
+    public async Task EraseForUser_TaskFreeText_IsKept()
     {
         var task = await _kit.CreateAsync(Input(title: "Chainsaw work", description: "Needs a licence", needsApproval: true, reason: "chainsaw licence"));
         await _kit.Service.AssignAsync(task.Id, _person, _kit.Actor);

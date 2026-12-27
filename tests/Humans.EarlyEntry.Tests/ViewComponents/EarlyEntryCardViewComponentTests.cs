@@ -42,6 +42,6 @@ public sealed class EarlyEntryCardViewComponentTests
         var result = await new EarlyEntryCardViewComponent(_earlyEntry).InvokeAsync(UserId, ProfileCardViewMode.Admin);
 
         result.Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
-        await _earlyEntry.DidNotReceiveWithAnyArgs().GetForUserAsync(default, default);
+        await _earlyEntry.DidNotReceiveWithAnyArgs().GetForUserAsync(default);
     }
 }

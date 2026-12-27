@@ -104,7 +104,6 @@ public sealed class CachingRideshareServiceTests
     public Task SaveSettings_Fails_EvictsSnapshots(bool cancelled) =>
         CheckFailedWriteAsync(cancelled, failure =>
         {
-            var actor = Guid.NewGuid();
             var settings = new RideshareSettingsData("Elsewhere", 43.2, -2.4, July3, July3, July3, July3);
             _inner.SaveSettingsAsync(Event2026, settings).Returns(Task.FromException<RideshareMutationResult>(failure));
             return () => _service.SaveSettingsAsync(Event2026, settings);

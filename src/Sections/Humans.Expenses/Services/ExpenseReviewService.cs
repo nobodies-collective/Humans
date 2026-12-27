@@ -200,7 +200,7 @@ internal sealed class ExpenseReviewService(
     private async Task<string> ReviewerLabelAsync(Guid actorUserId, ExpenseReportDto report, CancellationToken ct) =>
         await ExpenseReportService.IsFinanceAdminAsync(roles, actorUserId, ct) ? "Finance admin" : ReviewerLabel(report);
 
-    internal async Task<ExpenseMutationResult> CoordinatorEndorseCoreAsync(
+    private async Task<ExpenseMutationResult> CoordinatorEndorseCoreAsync(
         Guid reportId, Guid coordinatorUserId, decimal? maxAmount,
         CancellationToken ct = default)
     {
@@ -225,7 +225,7 @@ internal sealed class ExpenseReviewService(
         return ExpenseMutationResult.Success;
     }
 
-    internal async Task<ExpenseMutationResult> CoordinatorRejectCoreAsync(
+    private async Task<ExpenseMutationResult> CoordinatorRejectCoreAsync(
         Guid reportId, Guid coordinatorUserId, string reason,
         CancellationToken ct = default)
     {
@@ -249,8 +249,8 @@ internal sealed class ExpenseReviewService(
         Guid reportId, Guid actorUserId, Guid lineId, string reason, CancellationToken ct)
     {
         var allowedStatuses = await GetDeclineStatusesAsync(actorUserId, ct);
-        var trimmed = reason?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
+        var trimmed = reason.Trim();
+        if (trimmed.Length == 0)
             return ExpenseMutationResult.OperatorFailure("A reason is required to decline a line.");
         if (trimmed.Length > DeclineReasonMaxLength)
             return ExpenseMutationResult.OperatorFailure(

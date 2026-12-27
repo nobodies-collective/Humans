@@ -37,13 +37,17 @@
 
 @* Dropdown <ul> reparented to <body> on show so no parent clips it; position fixed, z-index below navbar (3000). *@
 <div class="human-search-wrapper position-relative flex-fill">
+    @if (Model.Label is not null)
+    {
+        <label for="@inputId" class="form-label">@Model.Label</label>
+    }
     <input type="text"
            id="@inputId"
            class="form-control"
            placeholder="@placeholder"
            value="@selectedBurnerName"
            role="combobox"
-           aria-label="@placeholder"
+           aria-label="@(Model.Label is null ? placeholder : null)"
            aria-autocomplete="list"
            aria-controls="@dropdownId"
            aria-expanded="false"

@@ -187,6 +187,42 @@ public sealed class OpenRouteServiceClientTests
     }
 
     [HumansTheory]
+    [Xunit.InlineData(HttpStatusCode.TooManyRequests)]
+    [Xunit.InlineData(HttpStatusCode.BadGateway)]
+    public async Task Client_FailedAnswer_LogsShortBodyWithoutRetry(HttpStatusCode status)
+    {
+        var client = Make(Key, _ => Json(status, "slow down " + new string('x', 600) + "TAIL"));
+
+        (await client.GeocodeAsync("Calle Mayor 7")).Should().BeNull();
+        (await client.GetRouteGeoJsonAsync(TwoPoints)).Should().BeNull();
+
+        _calls.Should().HaveCount(2);
+        _logger.Entries.Should().HaveCount(2).And.OnlyContain(e => e.Level == LogLevel.Warning && e.Exception == null
+            && e.Message.Contains(((int)status).ToString(System.Globalization.CultureInfo.InvariantCulture)) && e.Message.Contains("slow down")
+            && !e.Message.Contains("TAIL") && !e.Message.Contains("Calle Mayor") && !e.Message.Contains(Key));
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Client_CallerCancels_ThrowsCancellation(bool directions)
+    {
+        using var caller = new CancellationTokenSource();
+        var client = Make(Key, _ =>
+        {
+            caller.Cancel();
+            throw new OperationCanceledException(caller.Token);
+        });
+
+        Func<Task> call = directions
+            ? () => client.GetRouteGeoJsonAsync(TwoPoints, caller.Token)
+            : () => client.GeocodeAsync("Paris", caller.Token);
+
+        await call.Should().ThrowAsync<OperationCanceledException>();
+        _logger.Entries.Should().BeEmpty();
+    }
+
+    [HumansTheory]
     [Xunit.InlineData("null")]
     [Xunit.InlineData("{}")]
     [Xunit.InlineData("""{"type":"Point","coordinates":[2.35,48.85]}""")]

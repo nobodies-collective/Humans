@@ -120,7 +120,7 @@ derivation matches because each step of the pipeline has exactly one home.
 - **The handbook text is not translated.** The markdown is English-only; only the page furniture
   around it is localized.
 - **No repository, no `DbContext`.** The section owns no tables; the service is the cache.
-  `IMemoryCache` is injected directly, allowlisted in `ApplicationServicesTakeNoMemoryCacheRule`.
+  `IMemoryCache` is injected directly, a reviewed exception to HUM0077.
 - **No `Contracts` project.** Nothing outside the section reads a guide page.
 - **`docs/guide/**` stays at the repo root.** The fetch path is a live API against
   `nobodies-collective/Humans@main`; moving the folder breaks every deployed instance until the

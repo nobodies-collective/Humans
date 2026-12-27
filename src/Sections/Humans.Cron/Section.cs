@@ -14,8 +14,6 @@ using Humans.Cron.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Runs come from the jobs themselves, which run on every non-production host.")]
-
 namespace Humans.Cron;
 
 /// <summary>

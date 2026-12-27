@@ -395,6 +395,18 @@ public sealed class GoogleWorkspaceSyncServiceTests
     }
 
     [HumansFact]
+    public async Task GetAllDomainGroups_ClientThrows_ReportsTheReason()
+    {
+        _directory.ListDomainGroupsAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("credentials not configured"));
+
+        var result = await _syncService.GetAllDomainGroupsAsync();
+
+        result.Groups.Should().BeEmpty();
+        result.ErrorMessage.Should().Be("credentials not configured");
+    }
+
+    [HumansFact]
     public async Task CreateSubfolderAsync_Succeeds_ReturnsNewFolderId()
     {
         _syncSettingsService

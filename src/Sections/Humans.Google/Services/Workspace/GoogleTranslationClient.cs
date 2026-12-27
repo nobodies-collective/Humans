@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Humans.Base.Extensions;
 using Humans.Base.Configuration;
+using Humans.Base.Http;
 using Microsoft.Extensions.Options;
 
 namespace Humans.Google.Services.Workspace;
@@ -12,11 +13,13 @@ namespace Humans.Google.Services.Workspace;
 internal sealed class GoogleTranslationClient(
     HttpClient httpClient,
     IOptions<GoogleWorkspaceSettings> settings,
-    ILogger<GoogleTranslationClient> logger) : IGoogleTranslationService
+    ILogger<GoogleTranslationClient> logger) : ApiClientBase(httpClient, Endpoint), IGoogleTranslationService
 {
     private const string Scope = "https://www.googleapis.com/auth/cloud-translation";
     private const string Endpoint = "https://translation.googleapis.com/language/translate/v2";
     private const int BatchSize = 100;
+
+    protected override string ApiName => "Cloud Translation";
 
     public async Task<IReadOnlyList<string>> TranslateAsync(
         IReadOnlyList<string> texts, string sourceLanguage, string targetLanguage, CancellationToken ct = default)
@@ -34,7 +37,7 @@ internal sealed class GoogleTranslationClient(
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             request.Content = JsonContent.Create(new TranslateRequest(chunk, sourceLanguage, targetLanguage, "text"));
 
-            using var response = await httpClient.SendAsync(request, ct);
+            using var response = await SendRawAsync(request, ct);
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(ct);

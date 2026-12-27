@@ -1,5 +1,3 @@
-using Humans.Base.Demo;
-using Humans.CityPlanning.Services.Demo;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
@@ -10,7 +8,6 @@ using Humans.Camps.Contracts;
 using Humans.CityPlanning.Authorization;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Data;
-using Humans.CityPlanning.Models;
 using Humans.CityPlanning.Services;
 using Humans.CityPlanning.ViewComponents;
 using Humans.Issues.Contracts;
@@ -54,8 +51,6 @@ public sealed class Section :
             [BarrioPlacementState.Closed] = "bg-secondary",
             [BarrioPlacementState.Open] = "bg-success",
             [BarrioPlacementState.Changeable] = "bg-warning text-dark",
-            [ContainerPhaseState.Open] = "bg-success",
-            [ContainerPhaseState.Closed] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, CityPlanningAuditActions>();
@@ -66,7 +61,6 @@ public sealed class Section :
         services.AddSingleton<ICityPlanningRepository, CityPlanningRepository>();
         services.AddScoped<CityPlanningCaller>();
         services.AddScoped<CityPlanningService>();
-        services.AddDemoStory<CityPlanningDemoStory>(configuration);
         services.AddScoped<ICampDeletionListener>(sp => sp.GetRequiredService<CityPlanningService>());
         services.AddScoped<ICityPlanningService>(sp => sp.GetRequiredService<CityPlanningService>());
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<CityPlanningService>());

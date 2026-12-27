@@ -241,6 +241,13 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
             .Where(a => a.Status == ApplicationStatus.Approved
                 && (a.TermExpiresAt == null || a.TermExpiresAt >= today));
 
+    public async Task<IReadOnlyList<BoardVote>> GetBoardVotesCastAsync(
+        IReadOnlyCollection<Guid> boardMemberUserIds, CancellationToken ct = default) =>
+        await WithContextAsync(async ctx => await ctx.BoardVotes
+            .AsNoTracking()
+            .Where(v => boardMemberUserIds.Contains(v.BoardMemberUserId))
+            .ToListAsync(ct), ct);
+
     public async Task<int> ScrubFreeTextForUserAsync(
         Guid userId, Instant updatedAt, CancellationToken ct = default)
     {

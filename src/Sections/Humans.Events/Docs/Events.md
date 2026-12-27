@@ -28,7 +28,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 ### Sending in an event
 
-- **Events-1.** New events are accepted only while the submission window is open.
+- **Events-1.** New events are accepted only while the submission window is open: from its opening moment until its closing moment.
 - **Events-2.** Editing, resubmitting and withdrawing stay possible after the window closes, except by CSV upload, which works only while it is open.
 - **Events-3.** An event sent in by a member for themselves needs a shared venue that is in use. A camp's event takes place at the camp and has none.
 - **Events-4.** An event needs a category that is in use when it is sent in or resubmitted.
@@ -37,7 +37,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 ### Review
 
-- **Events-7.** Only approved events appear in the guide, the search, the public API, the exports and the print guide.
+- **Events-7.** Only approved events appear in the guide, the search, the public API, the exports and the print guide. In the search, Events Admin and Admin also find the events that were sent in but not approved, marked with their status.
 - **Events-8.** Only a pending event can be approved, rejected or sent back, and rejecting or sending back needs a reason.
 - **Events-9.** A submitter can change an event that is pending, rejected or sent back, not an approved one. The one exception: a camp's CSV upload can change an approved event, which then leaves the guide until it is approved again.
 - **Events-10.** A moderator can correct any event without changing its status, its camp or its submitter.
@@ -52,6 +52,12 @@ This section makes the event guide: the programme of workshops, performances, ta
 - **Events-16.** The public API needs no sign-in, and shows the host's name, or the submitter's burner name for an individual event.
 - **Events-17.** A category or venue that events use cannot be deleted, only taken out of use.
 
+### Opening and closing
+
+- **Events-18.** While Events is closed, its pages, menu, search results and API are gone. The settings stay, so that it can be opened again.
+- **Events-19.** Events without dates is open.
+- **Events-20.** Forcing Events or the submission window open or closed beats the dates until an Events Admin or Admin goes back to them.
+
 ## Actors & Roles
 
 | Actor | Capabilities |
@@ -61,7 +67,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 | Camp Lead, Workshop Lead | Additionally: send in, edit and withdraw their camp's events, one by one or by CSV |
 | Camps Admin | The same for every camp's events |
 | Board | View the moderation queue, dashboard, categories, venues, export page and print guide |
-| Events Admin, Admin | Everything Board can see. Additionally: approve, reject, send back, correct and withdraw events; manage the guide settings, categories and venues; download the guide as CSV |
+| Events Admin, Admin | Everything Board can see. Additionally: approve, reject, send back, correct and withdraw events; manage the guide settings, categories and venues; open and close Events; download the guide as CSV |
 
 ## Negative Access Rules
 
@@ -87,6 +93,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 - **Sending in an event, approving it, rejecting it or sending it back** emails the submitter. A CSV upload, an edit, a withdrawal and a moderator's correction email nobody.
 - **Saving a favourite** puts the event in the member's schedule and personal calendar feed.
+- **Changing when Events or the submission window is open** writes an audit entry with who did it.
 - **Downloading the guide as CSV** writes an audit entry with who did it and how many rows it held.
 - **Merging accounts** moves events and favourites to the surviving account. Its own excluded categories win.
 - **A data export** includes every event a member sent in, whatever its status, their favourites and their excluded categories, without moderators' internal notes.
@@ -95,8 +102,8 @@ This section makes the event guide: the programme of workshops, performances, ta
 ## Architecture
 
 **Owning services:** `EventService` (events, moderation, favourites, preferences, guide settings), `EventsCaller` (who is a moderator)
-**Owned tables:** `events`, `event_guide_settings`, `event_categories`, `event_venues`, `event_moderation_actions`, `event_favourites`, `event_preferences`
-**Caching:** `CachingEventService` keeps approved events, categories, venues and guide settings in memory. Moderation and the dashboard always read the database.
+**Owned tables:** `events`, `event_guide_settings`, `event_section_settings`, `event_categories`, `event_venues`, `event_moderation_actions`, `event_favourites`, `event_preferences`
+**Caching:** `CachingEventService` keeps approved events, categories, venues, guide settings and the section's own window in memory. Moderation and the dashboard always read the database.
 
 | Public interface | For |
 |---|---|
@@ -105,7 +112,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 What the code does on purpose, and a change could easily break:
 
-- **`Features:Events` turns the whole section off**, pages, menu and API together.
+- **An old `Features:Events` setting of `false` keeps Events closed** until its window is saved for the first time, so an upgrade does not open it.
 - **An existing entry uses its own event's dates and timezone**, not those of the event the guide shows.
 - **All day is stored as midnight plus 1,440 minutes.** A camp's event can last at most 480.
 - **A favourite without a day means every day of the event.** The unique index counts two empty days as the same.

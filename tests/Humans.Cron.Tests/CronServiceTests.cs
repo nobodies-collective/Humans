@@ -77,7 +77,6 @@ public sealed class CronServiceTests
 
         result.Should().Be(RunNowResult.Started);
         await _audit.Received(1).LogAsync(
-            CronAuditActions.CronJobRunByHand, "CronRun", Arg.Any<Guid>(), Arg.Any<string>(), actor,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            CronAuditActions.CronJobRunByHand, "CronRun", Arg.Any<Guid>(), Arg.Any<string>());
     }
 }

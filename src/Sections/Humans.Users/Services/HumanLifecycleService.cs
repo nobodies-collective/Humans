@@ -4,7 +4,6 @@ using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Onboarding.Contracts;
-using Humans.Base.Interfaces;
 using Humans.Users.Contracts;
 
 namespace Humans.Users.Services;
@@ -15,7 +14,7 @@ internal sealed class HumanLifecycleService(
     INotificationAutoResolve notificationAutoResolve,
     IAuditLogService auditLogService,
     UsersCaller usersCaller,
-    ILogger<HumanLifecycleService> logger) : IHumanLifecycleService, IOrchestrator
+    ILogger<HumanLifecycleService> logger) : IHumanLifecycleService
 {
     private static readonly ResourceManager NoticeResources = new(typeof(UsersResource));
 
@@ -23,13 +22,6 @@ internal sealed class HumanLifecycleService(
         Guid userId, string? notes, CancellationToken ct = default)
     {
         var adminId = await usersCaller.RequireUsersAdminAsync(ct);
-        return await SuspendAsync(userId, notes, adminId, ct);
-    }
-
-    // The non-production demo runner supplies its authenticated admin actor.
-    internal async Task<OnboardingResult> SuspendAsync(
-        Guid userId, string? notes, Guid adminId, CancellationToken ct)
-    {
         var result = await userService.SetSuspensionAsync(userId, suspended: true, adminSuspension: true, ct);
         if (!result.Success)
             return result;

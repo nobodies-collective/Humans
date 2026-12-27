@@ -65,6 +65,21 @@ public sealed class TicketJobTests(HumansTestDatabase database) : TicketsFlowTes
     }
 
     [HumansFact]
+    public async Task Reconcile_EventCancelled_StoresRefundedAmount()
+    {
+        var settingsId = await OpenSalesAsync();
+        var admin = await Money.CreateMemberAsync("Ada", RoleNames.Admin);
+        var orderId = await BuyAsync(await Money.CreateMemberAsync("Ana"), settingsId);
+        await admin.PostAsync($"/Tickets/Admin/Sales/{settingsId}/Cancel", ("reason", "Storm"), ("confirmName", EventName));
+
+        await ReconcileAsync();
+
+        var order = await OrderAsync(orderId);
+        order.RefundedMinor.Should().Be(WavePrice);
+        order.CancellationEmailedAt.Should().NotBeNull();
+    }
+
+    [HumansFact]
     public async Task ResaleRefund_SaleHeld_RefundsHolderOnce()
     {
         var (_, soldOrder, _) = await SellInResaleAsync();

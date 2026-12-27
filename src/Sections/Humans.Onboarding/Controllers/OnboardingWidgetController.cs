@@ -128,7 +128,6 @@ internal sealed class OnboardingWidgetController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SignUp(Guid shiftId)
     {
-        var userId = CurrentUserId;
         var result = await signupService.SignUpAsync(shiftId);
         return SignupResponse(result, "Onboarding_ShiftsSignUpFailed");
     }

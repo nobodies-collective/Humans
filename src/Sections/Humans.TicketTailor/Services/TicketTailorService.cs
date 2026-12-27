@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
@@ -43,18 +42,6 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
     }
 
     protected override string ApiName => "TicketTailor";
-
-    // Callers branch on HttpRequestException.StatusCode, 429 included, so every failure keeps that shape.
-    protected override Exception Transient(string message, Exception? inner = null) =>
-        new HttpRequestException(message, inner);
-
-    protected override Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) =>
-        new HttpRequestException(message, null, status);
-
-    protected override Exception Failure(HttpResponseMessage response, string body, string caller) =>
-        new HttpRequestException(
-            $"TicketTailor {caller}: {((int)response.StatusCode).ToString(CultureInfo.InvariantCulture)} {response.ReasonPhrase}",
-            null, response.StatusCode);
 
     public async Task<VendorEventSummaryDto> GetEventSummaryAsync(
         string eventId, CancellationToken ct = default)

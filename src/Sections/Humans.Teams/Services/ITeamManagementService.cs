@@ -91,7 +91,7 @@ internal interface ITeamManagementService : ITeamManagement
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         bool isHidden = false,
-        CancellationToken cancellationToken = default, Guid? plannedId = null);
+        CancellationToken cancellationToken = default);
 
     /// <summary>Returns expected validation and unique-constraint refusals.</summary>
     Task<TeamUpdateResult> UpdateTeamAsync(
@@ -209,6 +209,14 @@ internal interface ITeamManagementService : ITeamManagement
         Guid teamId,
         Guid targetUserId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// As <see cref="AddMemberToTeamAsync"/>, for <paramref name="actorUserId"/>. Checks no permission: for a role
+    /// assignment that has already decided who acts.
+    /// </summary>
+    [InternalContract]
+    Task<TeamJoinReviewResult> AddMemberAsync(
+        Guid teamId, Guid targetUserId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     Task<TeamPageUpdateResult> UpdateTeamPageContentAsync(
         Guid teamId,

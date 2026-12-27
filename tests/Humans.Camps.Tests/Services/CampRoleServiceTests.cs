@@ -121,7 +121,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("already exists");
         (await _service.ListDefinitionsAsync(true)).Should().ContainSingle();
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -157,7 +157,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var stored = (await _service.ListDefinitionsAsync(true)).Should().ContainSingle().Subject;
         stored.Name.Should().Be(definition.Name);
         stored.Slug.Should().Be(definition.Slug);
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -192,8 +192,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             CampsAuditActions.CampRoleDefinitionUpdated,
             nameof(CampRoleDefinition),
             def.Id,
-            Arg.Any<string>(),
-            _actorUserId);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -239,7 +238,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampRoleDefinitionDeactivated,
-            nameof(CampRoleDefinition), def.Id, Arg.Any<string>(), _actorUserId);
+            nameof(CampRoleDefinition), def.Id, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -262,7 +261,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampRoleDefinitionReactivated,
-            nameof(CampRoleDefinition), def.Id, Arg.Any<string>(), _actorUserId);
+            nameof(CampRoleDefinition), def.Id, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -484,7 +483,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampRoleUnassigned, nameof(CampRoleAssignment),
-            assignment.Id, Arg.Any<string>(), _actorUserId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            assignment.Id, Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]

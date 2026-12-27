@@ -26,7 +26,7 @@ async function init(el) {
     const cfg = el.dataset;
     const i18n = key => cfg[`i18n${key}`] ?? key;
 
-    maplibregl = await import('/lib/maplibre-gl/6.22.0/maplibre-gl.mjs');
+    maplibregl = await import('/lib/maplibre-gl/maplibre-gl.mjs');
     const map = new maplibregl.Map({
         container: 'map',
         style: {

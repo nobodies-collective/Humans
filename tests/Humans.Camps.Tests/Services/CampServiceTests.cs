@@ -1,5 +1,4 @@
-using Humans.Base.Demo;
-using Humans.Camps.Services.Demo;
+using Humans.Base.Constants;
 using System.Globalization;
 using Humans.Base.Helpers;
 using Humans.Base.Interfaces;
@@ -48,7 +47,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 UserInfo.Create(new User { Id = id == source ? live : id, PreferredLanguage = "es" }, [], [], null));
         var notices = new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
-            _userService, Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService, CampCaller, Clock,
+            _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
 
         if (notice == CanonicalNotice.SeasonClosure)
@@ -261,73 +260,6 @@ public sealed class CampServiceTests : CampsTestHarness
 
         (await CampsDb.CampMembers.AsNoTracking().CountAsync(m => m.Status == CampMemberStatus.Pending))
             .Should().Be(1);
-    }
-
-    [HumansFact]
-    public async Task CreateCampForSeedAsync_SyncFailure_RetryCompletesRegistration()
-    {
-        await SeedSettingsAsync();
-        var planned = Guid.NewGuid();
-        var lead = Guid.NewGuid();
-        var seeding = (ICampSeeding)_service;
-
-        _systemTeamSync.SyncMembershipForUserAsync(lead, SystemTeamType.BarrioLeads, Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new IOException("Sync failed")), Task.CompletedTask);
-        var first = () => seeding.CreateCampForSeedAsync(lead, "Demo barrio", "demo@localhost", "+34 600 000 000",
-            false, 0, MakeSeasonData(), Event2026.Id, CancellationToken.None, planned);
-        await first.Should().ThrowAsync<IOException>().WithMessage("Sync failed");
-        var retry = await seeding.CreateCampForSeedAsync(lead, "Demo barrio", "demo@localhost", "+34 600 000 000",
-            false, 0, MakeSeasonData(), Event2026.Id, CancellationToken.None, planned);
-
-        retry.Should().Be(planned);
-        await _systemTeamSync.Received(2).SyncMembershipForUserAsync(lead, SystemTeamType.BarrioLeads, Arg.Any<CancellationToken>());
-        (await CampsDb.Camps.CountAsync()).Should().Be(1);
-        (await CampsDb.CampSeasons.CountAsync()).Should().Be(1);
-        await AuditLog.Received(1).LogAsync(CampsAuditActions.CampCreated, nameof(Camp), planned, Arg.Any<string>(), lead);
-    }
-
-    [HumansFact]
-    public async Task DemoSeasons_TopUp_PreservesRegistrations()
-    {
-        await SeedSettingsAsync();
-        var crowd = new Dictionary<string, Guid>(StringComparer.Ordinal)
-        {
-            [DemoCast.HumanKey(11)] = Guid.NewGuid(),
-            [DemoCast.HumanKey(12)] = Guid.NewGuid(),
-        };
-        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(Guid.NewGuid());
-        world.Generation.Returns(1);
-        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
-                ? crowd : made));
-        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
-            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            var key = call.Arg<string>();
-            var ct = call.Arg<CancellationToken>();
-            if (made.TryGetValue(key, out var id)
-                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(id, ct))
-                return id;
-            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(Guid.NewGuid(), ct);
-            made[key] = created;
-            return created;
-        });
-        var story = new CampsDemoStory(_service, _service, _settingsService);
-
-        await story.TellAsync(world, CancellationToken.None);
-        var ids = await CampsDb.Camps.Select(c => c.Id).ToListAsync();
-        made.Values.Should().BeEquivalentTo(ids);
-        (await CampsDb.CampSeasons.Select(season => season.Status).ToListAsync())
-            .Should().BeEquivalentTo([CampSeasonStatus.Pending, CampSeasonStatus.Active]);
-        await story.TellAsync(world, CancellationToken.None);
-        (await CampsDb.Camps.Select(c => c.Id).ToListAsync()).Should().BeEquivalentTo(ids);
-        (await CampsDb.CampSeasons.CountAsync()).Should().Be(2);
-
-        await story.RetireAsync(world, CancellationToken.None);
-        (await CampsDb.Camps.CountAsync()).Should().Be(2);
-        await world.Received(2).MarkLeftBehindAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -1180,6 +1112,47 @@ public sealed class CampServiceTests : CampsTestHarness
             .ContainSingle().Which.Id.Should().NotBe(result.Value.Id);
         (await _service.As(Caller, TestActorId).OptInToSeasonAsync(camp.Id, autumn.Id)).ErrorKey
             .Should().Be("Camps_Flash_SeasonAlreadyExists");
+    }
+
+    [HumansTheory]
+    [InlineData(CampsRoles.CampsAdmin, true)]
+    [InlineData(RoleNames.Admin, true)]
+    [InlineData("ShiftsAdmin", false)]
+    [InlineData(null, false)]
+    public async Task SearchHidden_Caller_OnlyCampsAdminsFindIt(string? role, bool found)
+    {
+        await SeedSettingsAsync();
+        var (campId, seasonId) = await SeedCampWithSeasonAsync();
+        var name = (await CampsDb.CampSeasons.SingleAsync(s => s.Id == seasonId)).Name;
+        SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
+        SystemRoles.HasActiveRoleAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => string.Equals(role, call.Arg<string>(), StringComparison.Ordinal));
+
+        var hits = await _service.As(Caller, Guid.NewGuid()).SearchHiddenAsync(name);
+
+        hits.Select(hit => hit.CampId).Should().Equal(found ? [campId] : []);
+    }
+
+    [HumansFact]
+    public async Task SearchHidden_SignedOut_FindsNothing()
+    {
+        await SeedSettingsAsync();
+        await SeedCampWithSeasonAsync();
+        Caller.AsNobody();
+
+        (await _service.SearchHiddenAsync("camp")).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task SearchHidden_PublicSeason_LeavesItOut()
+    {
+        await SeedSettingsAsync();
+        var (campId, seasonId) = await SeedCampWithSeasonAsync();
+        var name = (await CampsDb.CampSeasons.SingleAsync(s => s.Id == seasonId)).Name;
+        await ApproveLatestSeasonAsync(campId);
+
+        (await _service.As(Caller, TestActorId).SearchHiddenAsync(name)).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -2099,7 +2072,7 @@ public sealed class CampServiceTests : CampsTestHarness
             AuditLog, Notifier, Options.Create(new GoogleWorkspaceOptions()), Clock, NullLogger<CampRoleService>.Instance);
         return new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
             new Lazy<ICampRoleAssignment>(() => roles), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
-            _userService, Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService, CampCaller, Clock,
+            _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
     }
 
@@ -2258,7 +2231,7 @@ public sealed class CampServiceTests : CampsTestHarness
         var repo = new CampRepository(factory);
         var service = new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
-            _userService, Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService, CampCaller, Clock,
+            _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
 
         Func<Task> remove = async () => { await service.As(Caller, TestActorId).RemoveCampMemberAsync(camp.Id, member.Id); };
@@ -2658,7 +2631,7 @@ public sealed class CampServiceTests : CampsTestHarness
             .Returns(Task.FromException(new InvalidOperationException("Save failed")));
         var gallery = new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
-            _userService, Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService, CampCaller, Clock,
+            _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
 
         var act = () => gallery.As(Caller, TestActorId).ReorderImagesAsync(Guid.NewGuid(), []);
@@ -2723,7 +2696,7 @@ public sealed class CampServiceTests : CampsTestHarness
         interceptor.Armed = failureStage is "before" or "after" or "verification";
         var service = new CampService(repository, AuditLog, Substitute.For<ISystemTeamSync>(), storage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
-            _userService, Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService,
+            _userService, Substitute.For<ITicketService>(), _settingsService,
             CampCaller, Clock, NullLogger<CampService>.Instance);
 
         Func<Task> action = async () =>
@@ -2795,7 +2768,7 @@ public sealed class CampServiceTests : CampsTestHarness
             new CampRepository(CampsDbFactory), AuditLog, Substitute.For<ISystemTeamSync>(), storage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
-            _userService, Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService,
+            _userService, Substitute.For<ITicketService>(), _settingsService,
             CampCaller, Clock, NullLogger<CampService>.Instance);
 
         if (deleteCamp)
@@ -2866,7 +2839,7 @@ public sealed class CampServiceTests : CampsTestHarness
             repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
-            _userService, Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService,
+            _userService, Substitute.For<ITicketService>(), _settingsService,
             CampCaller, Clock, NullLogger<CampService>.Instance);
         await using var image = new MemoryStream([1, 2, 3]);
 

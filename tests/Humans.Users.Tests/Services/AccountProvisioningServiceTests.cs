@@ -157,6 +157,16 @@ public class AccountProvisioningServiceTests
             throw new NotSupportedException();
         public Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default) =>
             throw new NotSupportedException();
+        public Task<LegalNameRequest?> GetLegalNameRequestAsync(Guid userId, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<LegalNameRequest?> GetLegalNameRequestByIdAsync(Guid requestId, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<IReadOnlyList<LegalNameRequest>> GetLegalNameRequestsAsync(CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task ReplaceLegalNameRequestAsync(LegalNameRequest request, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<bool> CloseLegalNameRequestAsync(Guid requestId, bool applyName, CancellationToken ct = default) =>
+            throw new NotSupportedException();
 
         public List<byte[]> Erased { get; } = [];
         public Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>

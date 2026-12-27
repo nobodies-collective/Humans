@@ -5,7 +5,7 @@
     var showManage = Model.Rows.Any(r => r.Manage is not null);
     var showAdmin = Model.Rows.Any(r => r.Admin is not null);
 
-    string CellId(Humans.Base.Models.PermissionGridCell cell) => $"{Model.IdPrefix}-{cell.Key.Replace('.', '-')}";
+    string CellId(PermissionGridCell cell) => $"{Model.IdPrefix}-{cell.Key.Replace('.', '-')}";
 }
 
 <div class="table-responsive">

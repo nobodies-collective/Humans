@@ -112,7 +112,11 @@ public sealed record BudgetCategoryGroupSnapshot(
 public sealed record BudgetCategoryYearSnapshot(
     Guid Id,
     string Name,
-    bool IsArchived);
+    bool IsArchived)
+{
+    internal BudgetYearStatus Status { get; init; }
+    internal bool IsReadOnly => IsArchived || Status == BudgetYearStatus.Closed;
+}
 
 public sealed record BudgetCategoryLineItemSnapshot(
     Guid Id,

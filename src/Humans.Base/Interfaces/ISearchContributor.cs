@@ -1,4 +1,5 @@
 using Humans.Base.Attributes;
+using JetBrains.Annotations;
 
 namespace Humans.Base.Interfaces;
 
@@ -14,6 +15,7 @@ namespace Humans.Base.Interfaces;
 /// <param name="Score">Higher is better.</param>
 /// <param name="MatchField">The localized label of the field that matched, when the row shows it.</param>
 /// <param name="MatchSnippet">A long-form excerpt around the match, when there is one.</param>
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 public sealed record SearchHit(Guid Key, string SortKey, int Score, string? MatchField = null, string? MatchSnippet = null);
 
 /// <summary>One result category (filter chip, heading and bucket) on the global <c>/Search</c> page.</summary>

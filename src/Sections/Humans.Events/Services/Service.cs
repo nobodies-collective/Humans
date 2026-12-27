@@ -1,7 +1,9 @@
 using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
 using Humans.Events.Services.Dtos;
+using Humans.Base.Models;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
@@ -30,6 +32,7 @@ internal sealed class EventService(
     EventsEmails emailMessages,
     IClock clock,
     EventsCaller caller,
+    IConfiguration configuration,
     ILogger<EventService> logger,
     IStringLocalizer<EventsResource> localizer)
     : IEventManagement, ICalendarFeedContributor
@@ -105,6 +108,36 @@ internal sealed class EventService(
             "CachingEventService. If this is being called on the inner Service it " +
             "indicates a DI registration mistake — IEventService must resolve to " +
             "the caching decorator.");
+
+    private static readonly EventStatus[] SearchableUnapprovedStatuses =
+        [EventStatus.Pending, EventStatus.ResubmitRequested, EventStatus.Rejected, EventStatus.Withdrawn];
+
+    public async Task<IReadOnlyList<EventSearchHit>> SearchUnapprovedAsync(string query, CancellationToken ct = default)
+    {
+        if (!await caller.IsManagerAsync(ct)) return [];
+
+        var guideEventId = await GetGuideEventIdAsync(ct);
+        var byId = Guid.TryParse(query, out var id);
+        var hits = new List<EventSearchHit>();
+        foreach (var status in SearchableUnapprovedStatuses)
+            foreach (var e in (await repo.GetEventsByStatusAsync(status, ct)).Where(e => e.IsInEvent(guideEventId)))
+            {
+                var score = !byId ? ScoreMatch(e.Title, e.Description, query)
+                    : e.Id == id ? StringSearchExtensions.ExactNameScore : 0;
+                if (score > 0) hits.Add(new EventSearchHit(e.Id, e.Title, score));
+            }
+        return hits;
+    }
+
+    /// <summary>
+    /// Title: 100/80/60 (exact/prefix/contains). Description only: half that, so it ranks below every Title match
+    /// while description-only rows still order sensibly instead of tying.
+    /// </summary>
+    internal static int ScoreMatch(string title, string description, string query)
+    {
+        var titleScore = title.NameMatchScore(query);
+        return titleScore > 0 ? titleScore : description.NameMatchScore(query) / 2;
+    }
 
     public async Task<Dictionary<EventStatus, int>> GetEventStatusCountsAsync(CancellationToken ct = default)
         => await repo.GetModerationStatusCountsAsync(await GetGuideEventIdAsync(ct), ct);
@@ -270,13 +303,9 @@ internal sealed class EventService(
         await repo.SaveEventAsync(guideEvent, ct);
     }
 
-    public Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default) =>
-        ModeratorWithdrawAsync(eventId, null, ct);
-
-    internal async Task<bool> ModeratorWithdrawAsync(Guid eventId, Guid? seededActorUserId, CancellationToken ct)
+    public async Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await caller.RequireManagerAsync(actor, ct) : await caller.RequireManagerAsync(ct);
+        var actorUserId = await caller.RequireManagerAsync(ct);
         var guideEvent = await LoadEventAsync(eventId, ct);
         // A moderator may withdraw whatever the submitter could.
         if (!guideEvent.CanBeWithdrawnBySubmitter)
@@ -325,12 +354,10 @@ internal sealed class EventService(
         var now = clock.GetCurrentInstant();
         if (settings is null)
             logger.LogWarning("Event submission refused: the guide settings have no submission window");
-        else if (now < settings.SubmissionOpenAt)
-            logger.LogWarning("Event submission refused: the submission window opens at {OpensAt}", settings.SubmissionOpenAt);
-        else if (now > settings.SubmissionCloseAt)
-            logger.LogWarning("Event submission refused: the submission window closed at {ClosedAt}", settings.SubmissionCloseAt);
-        else
+        else if (settings.SubmissionWindow.IsOpenAt(now))
             return settings;
+        else
+            logger.LogWarning("Event submission refused: closed by {SubmissionWindow}", settings.SubmissionWindow);
         return null;
     }
 
@@ -381,17 +408,11 @@ internal sealed class EventService(
             campId, submitterUserId, settings.EventSettingsId, rows, gateOpeningDate, eventEndOffset, timeZone, ct);
     }
 
-    public Task<ModerationOutcome> ApplyModerationAsync(
+    public async Task<ModerationOutcome> ApplyModerationAsync(
         Guid eventId, EventModerationActionType actionType, string? reason,
-        string? submitterEditUrl = null, CancellationToken ct = default) =>
-        ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, null, ct);
-
-    internal async Task<ModerationOutcome> ApplyModerationAsync(
-        Guid eventId, EventModerationActionType actionType, string? reason,
-        string? submitterEditUrl, Guid? seededActorUserId, CancellationToken ct)
+        string? submitterEditUrl = null, CancellationToken ct = default)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await caller.RequireManagerAsync(actor, ct) : await caller.RequireManagerAsync(ct);
+        var actorUserId = await caller.RequireManagerAsync(ct);
         if (actionType is EventModerationActionType.Rejected or EventModerationActionType.ResubmitRequested
             && string.IsNullOrWhiteSpace(reason))
             return ModerationOutcome.ReasonRequired;
@@ -444,8 +465,7 @@ internal sealed class EventService(
         return new EventGuideSettingsView(
             Id: settings.Id,
             EventSettingsId: settings.EventSettingsId,
-            SubmissionOpenAt: settings.SubmissionOpenAt,
-            SubmissionCloseAt: settings.SubmissionCloseAt,
+            SubmissionWindow: settings.SubmissionWindow,
             GuidePublishAt: settings.GuidePublishAt,
             MaxPrintSlots: settings.MaxPrintSlots,
             TimeZoneId: burn?.TimeZoneId);
@@ -453,7 +473,8 @@ internal sealed class EventService(
 
     public async Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
-        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, LocalDateTime guidePublishAt,
+        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, bool? submissionOverride,
+        LocalDateTime guidePublishAt,
         int maxPrintSlots, CancellationToken ct = default)
     {
         var burn = await settingsService.GetEventSettingsByIdAsync(eventSettingsId, ct);
@@ -470,16 +491,45 @@ internal sealed class EventService(
         {
             Id = existingId ?? Guid.NewGuid(),
             EventSettingsId = eventSettingsId,
-            SubmissionOpenAt = ToInstant(submissionOpenAt, tz),
-            SubmissionCloseAt = ToInstant(submissionCloseAt, tz),
+            SubmissionWindow = new OpenWindow(
+                ToInstant(submissionOpenAt, tz), ToInstant(submissionCloseAt, tz), submissionOverride),
             GuidePublishAt = ToInstant(guidePublishAt, tz),
             MaxPrintSlots = maxPrintSlots,
             CreatedAt = now,
             UpdatedAt = now,
         };
 
+        var previous = await repo.GetGuideSettingsAsync(ct);
         await repo.UpsertGuideSettingsAsync(settings, ct);
+        if (previous?.SubmissionWindow != settings.SubmissionWindow)
+            await audit.LogAsync(EventsAuditActions.EventsWindowChanged, nameof(EventGuideSettings), previous?.Id ?? settings.Id,
+                $"Event submissions: {Describe(submissionOpenAt, submissionCloseAt, submissionOverride)}");
         return true;
+    }
+
+    public async Task<OpenWindow> GetSectionWindowAsync(CancellationToken ct = default) =>
+        await repo.GetSectionWindowAsync(ct)
+        // An older install that switched Events off in its config stays off until someone saves the setting.
+        ?? new OpenWindow(Override: configuration.GetValue<bool?>("Features:Events") is false ? false : null);
+
+    public async Task SaveSectionWindowAsync(
+        LocalDateTime? opensAt, LocalDateTime? closesAt, bool? forced, CancellationToken ct = default)
+    {
+        await caller.RequireManagerAsync(ct);
+        var tz = DateTimeZoneProviders.Tzdb[await settingsService.GetTimeZoneIdAsync(ct)];
+        var window = new OpenWindow(
+            opensAt is { } opens ? ToInstant(opens, tz) : null,
+            closesAt is { } closes ? ToInstant(closes, tz) : null,
+            forced);
+        var id = await repo.UpsertSectionWindowAsync(window, clock.GetCurrentInstant(), ct);
+        await audit.LogAsync(EventsAuditActions.EventsWindowChanged, nameof(EventSectionSettings), id,
+            $"Events section: {Describe(opensAt, closesAt, forced)}");
+    }
+
+    private static string Describe(LocalDateTime? opensAt, LocalDateTime? closesAt, bool? forced)
+    {
+        var mode = forced switch { true => "forced open", false => "forced closed", null => "follows its dates" };
+        return $"{mode} (opens {opensAt?.ToDateTime() ?? "unset"}, closes {closesAt?.ToDateTime() ?? "unset"})";
     }
 
     public async Task<IReadOnlyList<EventCategoryView>> GetActiveCategoriesAsync(CancellationToken ct = default)

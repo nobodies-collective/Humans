@@ -528,14 +528,9 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
-        var category = await ctx.BudgetCategories
-            .Include(c => c.BudgetGroup)
-            .FirstOrDefaultAsync(c => c.Id == categoryId, ct);
-        if (category is null)
+        if (await LoadWritableCategoryAsync(ctx, categoryId, ct) is not { } target)
             return false;
-
-        var budgetYearId = category.BudgetGroup!.BudgetYearId;
-        await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
+        var (category, budgetYearId) = target;
 
         if (!string.Equals(category.Name, name, StringComparison.Ordinal))
         {
@@ -575,14 +570,9 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
-        var category = await ctx.BudgetCategories
-            .Include(c => c.BudgetGroup)
-            .FirstOrDefaultAsync(c => c.Id == categoryId, ct);
-        if (category is null)
+        if (await LoadWritableCategoryAsync(ctx, categoryId, ct) is not { } target)
             return false;
-
-        var budgetYearId = category.BudgetGroup!.BudgetYearId;
-        await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
+        var (category, budgetYearId) = target;
 
         changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetCategory), category.Id,
             $"Deleted budget category '{category.Name}'"));
@@ -611,13 +601,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
-        var category = await ctx.BudgetCategories
-            .Include(c => c.BudgetGroup)
-            .FirstOrDefaultAsync(c => c.Id == draft.BudgetCategoryId, ct)
+        var (_, budgetYearId) = await LoadWritableCategoryAsync(ctx, draft.BudgetCategoryId, ct)
             ?? throw new InvalidOperationException($"Budget category {draft.BudgetCategoryId} not found");
-
-        var budgetYearId = category.BudgetGroup!.BudgetYearId;
-        await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
 
         var maxSortOrder = await ctx.BudgetLineItems
             .Where(li => li.BudgetCategoryId == draft.BudgetCategoryId)
@@ -936,6 +921,19 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
                 UpdatedAt = now,
             });
         }
+    }
+
+    private static async Task<(BudgetCategory Category, Guid YearId)?> LoadWritableCategoryAsync(
+        BudgetDbContext ctx, Guid categoryId, CancellationToken ct)
+    {
+        var category = await ctx.BudgetCategories.Include(c => c.BudgetGroup)
+            .FirstOrDefaultAsync(c => c.Id == categoryId, ct);
+        if (category is null)
+            return null;
+
+        var yearId = category.BudgetGroup!.BudgetYearId;
+        await EnsureYearNotClosedAsync(ctx, yearId, ct);
+        return (category, yearId);
     }
 
     private static async Task EnsureYearNotClosedAsync(

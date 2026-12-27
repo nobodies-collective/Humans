@@ -224,6 +224,20 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
         return id;
     }
 
+    [HumansFact]
+    public async Task GetByUserIdsAsync_AnyState_LeavesOutOtherPeople()
+    {
+        var person = Guid.NewGuid();
+        var archived = Guid.NewGuid();
+        var done = CreateEvent(person);
+        var waiting = CreateEvent(archived);
+        await _repository.AddRangeAsync([done, waiting, CreateEvent()]);
+        await _repository.MarkProcessedAsync(done.Id, Instant.FromUtc(2026, 4, 23, 14, 0));
+
+        (await _repository.GetByUserIdsAsync([person, archived])).Select(e => e.Id)
+            .Should().BeEquivalentTo([done.Id, waiting.Id]);
+    }
+
     private static GoogleSyncOutboxEvent CreateEvent(Guid? userId = null) => new()
     {
         Id = Guid.NewGuid(),

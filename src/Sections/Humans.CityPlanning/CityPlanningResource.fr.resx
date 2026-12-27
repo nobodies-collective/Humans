@@ -38,12 +38,6 @@
   <data name="CityPlanning_PlacementPhase" xml:space="preserve">
     <value>Phase de placement</value>
   </data>
-  <data name="CityPlanning_StatusOpen" xml:space="preserve">
-    <value>Ouverte</value>
-  </data>
-  <data name="CityPlanning_StatusClosed" xml:space="preserve">
-    <value>Fermée</value>
-  </data>
   <data name="CityPlanning_StatusChangeable" xml:space="preserve">
     <value>Ajustements seulement</value>
   </data>
@@ -171,7 +165,7 @@
     <value>Importer des polygones</value>
   </data>
   <data name="CityPlanning_Admin_ImportDescription" xml:space="preserve">
-    <value>Téléversez une FeatureCollection GeoJSON pour mettre à jour en bloc les polygones des barrios pour {0}. Les entités sont associées par la propriété campName ou campSlug.</value>
+    <value>Téléverse une FeatureCollection GeoJSON pour mettre à jour en bloc les polygones des barrios pour {0}. Les entités sont associées par la propriété campName ou campSlug.</value>
   </data>
   <data name="CityPlanning_Admin_ImportFileLabel" xml:space="preserve">
     <value>Fichier GeoJSON</value>
@@ -201,7 +195,7 @@
     <value>Confirmer l'import</value>
   </data>
   <data name="CityPlanning_Admin_ImportSelectFileError" xml:space="preserve">
-    <value>Sélectionnez un fichier GeoJSON.</value>
+    <value>Sélectionne un fichier GeoJSON.</value>
   </data>
   <data name="CityPlanning_Admin_ImportInvalidJsonError" xml:space="preserve">
     <value>Fichier non valide — JSON non valide.</value>
@@ -210,13 +204,13 @@
     <value>Le fichier doit être une FeatureCollection GeoJSON.</value>
   </data>
   <data name="CityPlanning_Admin_ImportFetchStateError" xml:space="preserve">
-    <value>Impossible de charger la liste des barrios. Réessayez.</value>
+    <value>Impossible de charger la liste des barrios. Réessaie.</value>
   </data>
   <data name="CityPlanning_Admin_ImportNoCampsMatched" xml:space="preserve">
     <value>Aucun barrio correspondant.</value>
   </data>
   <data name="CityPlanning_Admin_ImportTokenMissingError" xml:space="preserve">
-    <value>Jeton de sécurité manquant. Actualisez la page.</value>
+    <value>Jeton de sécurité manquant. Actualise la page.</value>
   </data>
   <data name="CityPlanning_Admin_ImportFileTooLargeError" xml:space="preserve">
     <value>Fichier trop volumineux (max. 10 Mo).</value>
@@ -252,7 +246,7 @@
     <value>Les barrios déjà placés peuvent être ajustés jusqu’au :</value>
   </data>
   <data name="CityPlanning_Help_WhenPlaceholder" xml:space="preserve">
-    <value>La phase de placement dure un temps limité — les dates exactes seront affichées ici bientôt. Place ton barrio avant la fermeture !</value>
+    <value>La phase de placement dure un temps limité — les dates exactes seront affichées ici bientôt. Place ton barrio avant la fermeture.</value>
   </data>
   <data name="CityPlanning_Help_PlacingTitle" xml:space="preserve">
     <value>Placer ton barrio</value>
@@ -294,7 +288,7 @@
     <value>Les zones en pointillés délimitent les zones de camping sécurisées, protégées par des paratonnerres. La couleur des pointillés indique le niveau sonore de la zone — du bleu (plus calme) au rouge (plus bruyant). Camper en dehors est interdit, garde donc ton barrio à l'intérieur de ces limites.</value>
   </data>
   <data name="CityPlanning_Help_OverlapsTitle" xml:space="preserve">
-    <value>Chevauchements ? Parlez-en !</value>
+    <value>Chevauchements ? Parlez-en</value>
   </data>
   <data name="CityPlanning_Help_OverlapsBody" xml:space="preserve">
     <value>Si ton barrio chevauche un autre, contacte-nous sur {0} et réglez ça ensemble. Si des conflits ne sont pas résolus en fin de phase, l'équipe city planning s'en chargera.</value>
@@ -330,7 +324,7 @@
     <value>Urbanisme</value>
   </data>
   <data name="CityPlanning_PolygonSaveFailed" xml:space="preserve">
-    <value>Impossible d’enregistrer le polygone. Réessayez.</value>
+    <value>Impossible d’enregistrer le polygone. Réessaie.</value>
   </data>
   <data name="CityPlanning_DiscardChangesConfirm" xml:space="preserve">
     <value>Abandonner les modifications non enregistrées ?</value>
@@ -374,6 +368,6 @@
     <value>Campement</value>
   </data>
   <data name="CityPlanning_MapRefreshFailed" xml:space="preserve">
-    <value>Impossible d’actualiser les emplacements sur la carte. Rechargez la page pour voir les dernières modifications.</value>
+    <value>Impossible d’actualiser les emplacements sur la carte. Recharge la page pour voir les dernières modifications.</value>
   </data>
 </root>

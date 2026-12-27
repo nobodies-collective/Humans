@@ -32,7 +32,7 @@ out of its jobs; deleting or merging an account cleans up after them.
 | **Fill or empty a slot** | `AssignAsync`, `UnassignAsync`, `IRoleWrite.RemoveAsync` | Seat or unseat a person; the owner's section is asked first. |
 | **Who to talk to** | `GetContactsAsync` | Holders of the nearest coordinator role, walking up. |
 | **Tell other sections** | `IPermissionSource` (holdings), `IGoogleGroupMembershipSource` (`RoleGoogleGroupSource`), `IUserDataContributor`, `IUserMerge` | Fan-outs Roles answers for Permissions, Google, GDPR and merges. |
-| **Seed fixtures** | `IRoleSeeding.SeedCoordinatorsAsync` | Dev and demo fixtures. |
+| **Seed fixtures** | `IRoleSeeding.SeedCoordinatorsAsync` | Dev personas. |
 
 ## 3. Structure
 
@@ -107,8 +107,6 @@ Section.cs                 DI, the RolesAdmin system role, nav, policies, badge 
 
 - **Camps as an owner kind.** Only Teams registers an
   `IRoleOwner`. Not built.
-- **Demo story.** `Section.cs` carries `NoDemoStory`; Teams' demo story seeds coordinator roles
-  through `IRoleSeeding`. No Roles story of its own.
 
 ## 6. Deliberately not done
 

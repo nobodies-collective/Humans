@@ -182,7 +182,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
 
         var marketing = await _preferences.GetPreferenceOrNullAsync(_contactId, MessageCategory.Marketing);
         (marketing!.UpdatedAt, marketing.UpdateSource, marketing.SubscribedAt)
-            .Should().Be((_clock.GetCurrentInstant(), "NewsletterSignup", (Instant?)firstOptIn));
+            .Should().Be((_clock.GetCurrentInstant(), "NewsletterSignup", firstOptIn));
     }
 
     [HumansFact]
@@ -205,7 +205,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
 
         (await MarketingOffAsync(memberId)).Should().BeFalse();
         (await _db.CommunicationPreferences.SingleAsync()).Category.Should().Be(MessageCategory.Marketing);
-        await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default, default, default);
+        await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default, default);
     }
 
     [HumansFact]
@@ -213,7 +213,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     {
         await SignUpAsync(MessageCategory.Marketing);
 
-        await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default, default, default);
+        await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default, default);
         (await _db.NewsletterSignups.AnyAsync()).Should().BeFalse();
     }
 
@@ -227,7 +227,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
             .Returns(new AccountProvisioningResult(_contactId, Created: true));
 
         var token = await SignUpAsync(MessageCategory.Marketing);
-        await _provisioning.DidNotReceiveWithAnyArgs().ReplaceUnverifiedEmailAsync(default, default, default!, default, default, default);
+        await _provisioning.DidNotReceiveWithAnyArgs().ReplaceUnverifiedEmailAsync(default, default, default!, default, default);
 
         await _service.ConfirmAsync(token, Click);
 
