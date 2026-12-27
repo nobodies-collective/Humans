@@ -10,7 +10,7 @@
 
 # Development — Data Access
 
-Development has no repository: nothing reads or writes `demo_ledger`. Every write goes through the owning section's service.
+Development has no table and no repository. Every write goes through the owning section's service.
 
 ## What it uses from other sections
 
