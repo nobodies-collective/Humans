@@ -153,7 +153,7 @@ What the shapes say about the inside:
 - Board, `FinanceAdmin` and `Admin` read every `/Finance/*` page this controller serves; every POST
   needs `FinanceAdmin` or `Admin` (`src/Sections/Humans.Finance/Controllers/FinanceController.cs:17`,
   `src/Sections/Humans.Finance/Section.cs:134`, `src/Sections/Humans.Finance/Section.cs:137`).
-- The creditor statement shows the full IBAN on purpose (Finance-3). On a member's admin page only
+- The creditor statement shows the full IBAN on purpose, because the treasurer needs it. On a member's admin page only
   `Admin` can reveal it, and every reveal is audited
   (`src/Sections/Humans.Finance/Controllers/PaymentDetailsAdminController.cs:12`,
   `src/Sections/Humans.Finance/Services/PaymentDetailsService.cs:52`).

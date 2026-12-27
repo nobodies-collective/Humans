@@ -21,9 +21,8 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
 
 ## Invariants
 
-- **HiEvents-6.** Nothing sells on Hi.Events' public event page: Humans refuses to sell while a product there is visible.
-- **HiEvents-7.** Buyers and holders get their mail from Humans, never from Hi.Events.
-- **HiEvents-8.** Erasing one person removes the personal data of everybody on their Hi.Events order, because all of them carry the buyer's email there.
+- **HiEvents-6.** Nothing sells on Hi.Events' public event page.
+- **HiEvents-8.** Erasing one person on a Hi.Events order removes the personal data of everybody on it.
 
 ## Actors & Roles
 

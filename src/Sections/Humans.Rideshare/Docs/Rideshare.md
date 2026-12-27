@@ -32,43 +32,9 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 ## Invariants
 
-### Access and privacy
-
-- **Rideshare-19.** Every ride, ride request and reply is tied to a member.
-- **Rideshare-2.** Only the member who posted a ride or request can change or cancel it.
-- **Rideshare-20.** A cancelled ride or request cannot be changed.
-- **Rideshare-3.** Only the driver of a ride, Rideshare Admin, Board and Admin can see who was accepted into the ride.
-- **Rideshare-21.** The ride board never shows who was accepted into a ride.
-- **Rideshare-4.** Only Rideshare Admin and Admin can set the destination and travel dates.
-- **Rideshare-5.** Declining a seat request or an offered ride asks for no reason and stores none.
-- **Rideshare-22.** Someone whose seat request or offered ride is declined sees a neutral message.
-- **Rideshare-6.** The ride and request forms ask for a city, never a home address, because the place is posted and sent to the mapping service.
-- **Rideshare-23.** A member can always change the details on a ride or request that were filled in from their profile.
-
-### Posting
-
-- **Rideshare-7.** Every ride, request and interest belongs to one event.
-- **Rideshare-24.** The ride board shows only the active event.
-- **Rideshare-25.** Without an active event, nobody can post a ride or request.
-- **Rideshare-8.** A driver can offer a ride only after the destination and travel dates are set.
-- **Rideshare-26.** A rider can post a request for a ride even before the destination and travel dates are set.
-- **Rideshare-9.** Offering a ride also posts a second ride for the way back.
-- **Rideshare-27.** Changing or cancelling a ride leaves the ride in the other direction unchanged.
-- **Rideshare-10.** A driver cannot offer fewer seats than they have already promised.
-
-### Finding and answering
-
-- **Rideshare-11.** A ride is shown on the ride board only while it still has room.
-- **Rideshare-28.** The ride board shows every request that is still open, also when the person already found a ride.
-- **Rideshare-12.** Nobody can ask for a seat in their own ride, or answer their own request.
-- **Rideshare-13.** A driver can answer a request only with their own ride for the same event, in the same direction and on the day the rider wants.
-- **Rideshare-14.** The driver decides who gets a seat in a ride they posted.
-- **Rideshare-29.** The rider decides whether to accept an offer on a request they posted.
-- **Rideshare-15.** Nobody can be accepted without enough free seats, or once the ride or request no longer fits.
-- **Rideshare-16.** Both the driver and the rider can withdraw a seat request or an offered ride, even after it was accepted.
-- **Rideshare-30.** When a driver or rider withdraws after acceptance, the seats become free again.
-- **Rideshare-17.** A rider can have only one unanswered question on the same ride.
-- **Rideshare-18.** A driver cannot offer the same ride twice on one request while the first offer is unanswered.
+- **Rideshare-3.** Who was accepted into a ride is never shown on the ride board.
+- **Rideshare-6.** Rides and requests ask for a city, never a home address.
+- **Rideshare-14.** The driver decides who gets a seat in their ride, and the rider decides whether to accept an offered ride.
 
 ## Actors & Roles
 
@@ -87,11 +53,7 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 ## Triggers
 
-- **Asking for a seat or answering a request** notifies the member who posted the ride or request.
-- **A seat request or an offered ride** stays in the things to do of the member who must answer until they answer.
-- **Accepting or declining a seat request or an offered ride** notifies the member who asked or offered.
 - **Cancelling a ride or request** notifies everyone who was accepted or is still waiting.
-- **What members do with rides and requests** is not audited.
 
 ## Architecture
 

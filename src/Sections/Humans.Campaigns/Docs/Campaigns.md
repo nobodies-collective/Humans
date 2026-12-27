@@ -22,23 +22,8 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 
 ## Invariants
 
-- **Campaigns-1.** A campaign goes from Draft to Active to Completed, and never back.
-- **Campaigns-13.** A campaign without a code cannot become Active.
-- **Campaigns-2.** Codes are sent only while the campaign is Active.
-- **Campaigns-3.** A code is given to at most one human, ever.
-- **Campaigns-14.** A human holds at most one code per campaign.
-- **Campaigns-4.** A wave goes only to the members of one team who have no code from the campaign yet.
-- **Campaigns-15.** A wave gives no code to members whose account is unavailable or who have no email address.
+- **Campaigns-3.** A code is given to at most one human, and a human holds at most one code per campaign.
 - **Campaigns-5.** If there are not enough free codes for everyone in a wave, nothing is sent.
-- **Campaigns-16.** A failed email never stops the rest of its wave.
-- **Campaigns-17.** After a wave, the Admin is told how many emails failed.
-- **Campaigns-7.** Sending again to a member sends the same code, never a new one.
-- **Campaigns-9.** Discount codes can be generated only while the campaign is a Draft.
-- **Campaigns-18.** A discount is a whole percentage from 0 to 100, or an amount of zero euros or more.
-- **Campaigns-10.** A code import is refused as a whole if any line is invalid or any code is longer than 200 characters.
-- **Campaigns-19.** A code import skips codes that are already in the campaign.
-- **Campaigns-11.** A recorded redemption date is never changed or cleared; it disappears only with its grant.
-- **Campaigns-12.** In a code email, the member's name and the code appear exactly as they are, so they can never add a link, an image or formatting.
 
 ## Actors & Roles
 
@@ -59,9 +44,7 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 
 ## Triggers
 
-- **Sending a wave** gives each member it reaches the next free code in import order and emails it to them.
-- **Sending a wave** also puts a notice in each member's inbox, in their own language, with a link to their profile.
-- **An audit entry about a campaign** never contains a code or the message text.
+None.
 
 ## Architecture
 

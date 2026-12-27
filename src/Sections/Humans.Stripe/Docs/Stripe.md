@@ -20,26 +20,9 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 
 ## Invariants
 
-### Money
-
-- **Stripe-1.** Humans never sends money out through Stripe, except a ticketing platform refunding one paid ticket order, for at most what its tickets cost.
-- **Stripe-2.** Production never holds a full secret Stripe key, only restricted keys, a read-only organization key or test-mode keys.
-- **Stripe-14.** Only the Stripe key for ticketing may have permission to send refunds.
-- **Stripe-15.** No Stripe key may have permission to make a payout or a transfer.
-- **Stripe-3.** Repeating a payment attempt gives back the same payment page.
-- **Stripe-16.** A replaced payment page is closed before the new one is made, so a buyer cannot pay both.
-- **Stripe-4.** If the earlier payment page was already paid, no new one is made.
-- **Stripe-5.** A payment that is not in euros, or does not state its currency, is refused and never turned into euros.
-
-### Answers
-
-- **Stripe-6.** A Stripe message about a payment is believed only if its signature is valid and nothing in the message is missing.
-- **Stripe-8.** A fee Stripe cannot confirm is reported as unknown.
-- **Stripe-9.** A fee that cannot be read never holds up a paid order.
-
-### The copy
-
-- **Stripe-12.** Totals add up euros only; amounts in other currencies are shown and flagged, never summed.
+- **Stripe-1.** Humans never sends money out through Stripe, except to refund a paid ticket order.
+- **Stripe-3.** A buyer never pays the same order twice.
+- **Stripe-5.** Payments are in euros only.
 - **Stripe-13.** Humans never stores the card, bank or address details that a buyer gives to Stripe.
 
 ## Actors & Roles
@@ -61,7 +44,6 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 
 ## Triggers
 
-- **Every night**, Humans copies each Stripe account again.
 - **A data export** holds every payment whose buyer email is one of the member's verified addresses.
 
 ## Architecture

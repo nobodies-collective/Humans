@@ -21,29 +21,9 @@ How work and alerts are divided is in [Notification board](features/notification
 
 ## Invariants
 
-### The bell
-
-- **Notifications-1.** The bell counts only the person's own unread alerts, never the work that is waiting for them.
-- **Notifications-2.** The bell, its popup, the inbox and an outside integration all show the same unread alerts.
-- **Notifications-3.** Everybody gets their own copy of an alert, and reading it changes nobody else's.
 - **Notifications-4.** Reading an alert never finishes the work behind it.
-- **Notifications-13.** The work behind an alert can be finished without reading the alert.
-- **Notifications-5.** The "Mark all read" button marks only the alerts that were on the page, never one that arrived later.
-
-### Requests to act
-
-- **Notifications-6.** A request to act is shown only while the section that owns the work still lists it for that person.
-- **Notifications-7.** A failed read of a section’s waiting work never marks anything as read.
-- **Notifications-8.** Sending an open request again updates its text; it does not make it unread again or change its date.
-- **Notifications-9.** News is shown in the bell only if the person has in-app alerts turned on for its category.
-- **Notifications-14.** A request to act is shown even if the person turned off in-app alerts for its category.
-
-### Keeping and leaving
-
-- **Notifications-10.** An alert disappears after 30 days, or at once when its section ends it.
-- **Notifications-12.** When an alert disappears, the work behind it stays in the person's waiting work until the section that owns the work ends it.
-- **Notifications-11.** An alert links only to pages inside Humans.
-- **Notifications-15.** The page that an alert opens checks for itself whether the person may see it.
+- **Notifications-6.** A request to act is shown only while its section still lists the work for that person.
+- **Notifications-9.** A person can turn off news per category, but a request to act is always shown.
 
 ## Actors & Roles
 
@@ -62,10 +42,7 @@ How work and alerts are divided is in [Notification board](features/notification
 
 ## Triggers
 
-- **When something happens that concerns a person**, the section it belongs to sends them an alert.
-- **When the matter behind an alert is over**, the section that sent the alert ends it.
-- **Sending an alert** does not send the email about the same event, which goes out separately.
-- **A data export** leaves out the text of old group alerts and of kinds of alert that are no longer sent.
+None.
 
 ## Architecture
 

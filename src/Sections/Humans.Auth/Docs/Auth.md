@@ -42,31 +42,21 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 
 **Signing in**
 
-- **Auth-1.** A sign-in link works once, and only for fifteen minutes.
-- **Auth-2.** Opening a sign-in link signs nobody in until the person confirms, so a mail scanner that follows links cannot use the link up.
+- **Auth-1.** A sign-in link works once, and only for a short time.
+- **Auth-2.** Opening a sign-in link signs nobody in until the person confirms, so a mail scanner cannot use it up.
 - **Auth-3.** Asking for a sign-in link never reveals whether an address has an account.
-- **Auth-4.** Only a verified address leads to an account, so an unverified address never signs anyone in to someone else's account.
-- **Auth-5.** A provider such as Google signs someone in to an existing account by address only when the provider says it has verified that address.
-- **Auth-6.** Once a person has proved who they are, no clean-up, merge or conflict stops them from signing in.
-- **Auth-26.** Someone who is not signed in reaches only what a section opens to everyone, or to anyone with a link.
-- **Auth-8.** Someone who is suspended, rejected or waiting for deletion has no access; they reach at most their own pages, and can ask to come back in.
+- **Auth-4.** Only a verified address signs anyone in.
+- **Auth-8.** Someone who is suspended, rejected or waiting for deletion has no access; they reach only their own pages and can ask to come back.
 
 **System roles**
 
-- **Auth-9.** Only an Admin can give or remove the Admin role.
-- **Auth-22.** On the roles page, a Users Admin can give or remove every role except Admin and Board.
-- **Auth-10.** Board seats are given and ended on Governance's Board page and nowhere else.
-- **Auth-11.** A person holds a role at most once at a time.
-- **Auth-12.** Ended roles stay on record.
+- **Auth-9.** Only an Admin can make somebody an Admin.
 - **Auth-13.** A change to someone's roles or to a role's permissions counts from their next request.
-- **Auth-14.** Only an Admin ticks permissions onto a role, and no permission can give that right.
-- **Auth-15.** Admin and Board carry no ticked permissions; their rights are fixed.
 - **Auth-25.** The Board can read everything that an Admin can read, in every section.
 
 **Personal data**
 
-- **Auth-18.** Erasing a person keeps the record of their roles, because the association must be able to show who held office (Ley Orgánica 1/2002, Arts. 11 and 14; GDPR Art. 17(3)(b)).
-- **Auth-24.** Erasing a person ends their roles, without a notice.
+- **Auth-18.** Erasing a person keeps the record of their roles, because the association must be able to show who held office (LO 1/2002).
 
 ## Actors & Roles
 
@@ -92,13 +82,7 @@ More words: [CONTEXT.md](CONTEXT.md).
 
 ## Triggers
 
-- **Asking for another sign-in link within a minute** sends no second link.
-- When a link has expired, was used or is damaged, the page says which.
-- When signup fails after confirming, the link can be used again.
-- When someone stays away for fourteen days, they have to sign in again.
-- **Giving or taking away a role** sends the person an inbox notice.
-- **Too many wrong passwords at the gate terminal** make only that network address wait.
-- **Too many wrong passwords at the gate terminal** never lock the account itself, so nobody can shut the gate out.
+None.
 
 ## Architecture
 

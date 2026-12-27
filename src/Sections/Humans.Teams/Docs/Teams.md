@@ -15,57 +15,16 @@ Teams is how the collective organises people around shared work. It holds who be
 
 **What good looks like.** Any section can ask "which teams exist, who is in them, who coordinates them" from one cached read, without knowing how Teams stores it. Every membership change a person or the sync makes is audited and reaches Google. A coordinator runs their own team without an admin; an admin never has to fix a system team by hand.
 
-**Deliberate choices.** One level of nesting only. System teams are computed, never edited. Hidden teams exist for privacy-sensitive groups; Teams-10 says who sees them. Google resources belong to Google; Teams only says who should have access.
+**Deliberate choices.** One level of nesting only. System teams are computed, never edited. Hidden teams are an old way to give Drive access; only admins see them. Google resources belong to Google; Teams only says who should have access.
 
 **Out of scope.** Shift rotas (Shifts), Google resource administration (Google), the early-entry roster itself (EarlyEntry), tier applications and the governance bodies (Governance).
 
 ## Invariants
 
-**Structure**
-
 - **Teams-1.** A sub-team always sits directly under one department, never under another sub-team.
 - **Teams-2.** On the team page and for Google access, the members of a sub-team count as members of its department.
-- **Teams-26.** Someone who counts as a department member only through a sub-team does not have to sign the department's own consent documents.
-- **Teams-3.** Nobody adds, removes, joins or leaves a system team by hand.
-
-**Joining and leaving**
-
-- **Teams-4.** An open team takes a member at once.
-- **Teams-27.** A team that requires approval takes a member only through an approved request, or when someone who manages the team adds them.
-- **Teams-5.** A person has at most one pending request per team.
-- **Teams-6.** Rejecting a request needs a reason.
-- **Teams-7.** Nobody can join an inactive team, ask to join it or be added to it.
-- **Teams-9.** Ended memberships are kept, unless an Admin erases a deactivated team's members.
-
-**Who sees what**
-
-- **Teams-10.** Only Teams Admin, Board and Admin see a hidden team.
-- **Teams-11.** An anonymous visitor sees only departments with a public page, the names of their sub-teams in the tree, and promoted sub-teams.
-- **Teams-28.** An anonymous visitor sees a team's coordinators only where the team shows them.
-- **Teams-29.** An anonymous visitor never sees members' email addresses.
-- **Teams-12.** Only a department can have a public page.
-- **Teams-22.** Only someone who manages a team can see the list of images uploaded for its page, add an image or delete one.
-- **Teams-30.** Anyone who has the link to an image uploaded for a team page can open the image, even if they may not see the page.
-- **Teams-13.** Only an Admin can mark a team as sensitive or remove the mark.
-- **Teams-31.** Adding or approving someone on a sensitive team asks for confirmation.
-
-**Early entry**
-
-- **Teams-14.** Early entry can be granted only on a team where early entry is switched on.
-- **Teams-32.** Early entry on a team is always granted for one event.
-- **Teams-15.** Only grants for the active event, on an active team with early entry on, give early entry.
-
-**Send as team**
-
-- **Teams-16.** Only a coordinator of an active team can send a message as that team, and no admin role gets around this limit.
-- **Teams-33.** A coordinator can send a message as a team only while the team's Google Group works, so that replies reach the team.
-
-**Records and personal data**
-
-- **Teams-18.** Every membership change is audited, also when members join or leave by themselves.
-- **Teams-20.** Erasing a person ends their team memberships, but the ended memberships stay on record (Teams-9).
-- **Teams-21.** Erasing the members of a deactivated team adds one audit entry with the number of people and no names.
-- **Teams-35.** Audit entries written before the members of a deactivated team were erased stay.
+- **Teams-3.** The members of a system team are computed, never changed by hand.
+- **Teams-15.** An early-entry grant counts only for the active event, on an active team with early entry switched on.
 
 ## Actors & Roles
 
@@ -94,21 +53,7 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 
 ## Triggers
 
-- **Asking to join a team** sends a notice to the team's coordinators.
-- **Asking to join a sub-team** also sends a notice to the coordinators of its department.
-- **Joining a team through an approved request or by being added** sends the person an email and an inbox notice.
-- **Rejecting a request to join a team** sends the person an inbox notice.
-- When someone is added directly, their pending request is approved with it.
-- **Removing someone from a team** sends them an inbox notice.
-- **A coordinator leaving their department** updates the Coordinators team at once.
-- **Choosing or removing a coordinator in Roles** updates the Coordinators team at the next hourly sync.
-- **Every hour** the members of all system teams are worked out again.
-- **Someone waiting for deletion** is in no system team.
 - **The Coordinators team** holds everyone who has the coordinator role on an active department and signed the documents that coordinators must sign.
-- **The Barrio Leads team** holds everyone who leads an active camp.
-- **An Admin deactivating a team** ends every membership, and empties the team's roles and its Google Group.
-- **Deactivating a team that has active sub-teams** is refused.
-- When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles.
 
 ## Architecture
 

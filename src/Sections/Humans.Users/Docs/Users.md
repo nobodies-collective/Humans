@@ -29,65 +29,19 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 ## Invariants
 
-### Account access
-
-- **Users-2.** Everyone can edit their own profile, email addresses and medical conditions.
-- **Users-3.** Only the member, a Users Admin or an Admin can change that member's email addresses by hand.
-- **Users-42.** Only an Admin can add or confirm an address by hand without the emailed link.
-- **Users-43.** Making an @nobodies.team account adds that address as confirmed (Google-19).
-
-### Signing in and email addresses
-
 - **Users-5.** A confirmed address belongs to one account only.
-- **Users-44.** The gmail.com and googlemail.com forms of an address count as the same address.
-- **Users-6.** Signing in never moves an address from one account to another.
-- **Users-7.** An address that the sign-in provider (such as Google) has not verified is added as an ordinary pending address and goes through the normal emailed confirmation.
-- **Users-45.** An address that the sign-in provider has not verified never replaces or confirms an existing address.
-- **Users-8.** Using Google while already signed in links that Google login to the current account and never switches to another account.
-- **Users-46.** A login from a provider such as Google cannot be linked to an account when another account has that login or has confirmed its address.
-- **Users-9.** The text of a saved address changes only when the Google account linked to it signs in with a new address; every other route adds or removes addresses.
-
-### Deleting and erasing
-
-- **Users-13.** An erased person's confirmed addresses never come back through a sign-up, newsletter signup, provider sign-in, import, added address or admin, until an Admin takes the address off the erased list.
-- **Users-14.** Nobody can use the sign-in page to find out whether someone else's address was erased: only someone who controls the address is told.
-- **Users-15.** An account is only ever emptied, never deleted, so that old records still point at something, except when a sign-up fails part-way.
-
-### Merging accounts
-
-- **Users-16.** A merged-away account can never sign in again.
-- **Users-17.** Looking up a merged-away account gives the surviving one.
-- **Users-40.** Changing a merged-away account is an error.
-
-### What others can see
-
+- **Users-13.** An erased person's address cannot be used again until an Admin takes it off the erased list.
+- **Users-15.** An account is only ever emptied, never deleted, so that old records still point at something.
+- **Users-16.** After a merge the surviving account has everything that matters, and changing the old one is an error.
 - **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose.
-- **Users-21.** A contact field cannot be saved without choosing an audience.
 - **Users-22.** Active members can see each other's burner name, photo, city and teams.
 - **Users-37.** Only admin roles see admin notes, suspension reasons and consent status.
-- **Users-23.** Only the member, the Board and Admins can read a member's medical conditions.
-- **Users-51.** Every time someone else reads a member's medical conditions, the member can see who did.
+- **Users-23.** Only the member, the Board and Admins can read a member's medical conditions, and the member sees who did.
 - **Users-24.** Pictures of people are served by Humans itself, never loaded from another company.
 - **Users-25.** Location and camera details are removed from every profile picture on upload.
-- **Users-26.** A picture that was removed or erased is never shown again, even if its file is still on disk.
-
-### Finding people
-
-- **Users-52.** People found by a search are listed best match first, and then by burner name.
-- **Users-28.** Only Users Admin, Board and Admin can search people by legal name, private contact details or unshared addresses.
-- **Users-54.** Nobody can search people by emergency contacts, notes or medical conditions.
-- **Users-29.** A picker that accepts email finds a person by an unshared address only when the whole confirmed address is typed.
-- **Users-55.** A picker that finds a person by an unshared address shows nothing about them that the viewer could not already see.
-- **Users-30.** Rejected, erased and merged-away accounts, and accounts without a profile, never appear in people search; only the admin list can still show them.
-
-### Profile
-
-- **Users-31.** A profile edit that is refused changes nothing, not even the valid parts.
-- **Users-32.** Humans keeps only the day and month of a birthday, never a year or a date of birth.
-- **Users-56.** In the app, a person's day and month of birth are called a birthday.
-- **Users-33.** A new or changed legal first or last name has at least two letters, or one character in a script without capitals, such as Chinese.
+- **Users-28.** Only admins can search people by legal name or private contact details.
+- **Users-32.** Humans keeps only the day and month of a birthday.
 - **Users-34.** Once we've checked a member's legal name, changing it needs our OK.
-- **Users-58.** The consent review is the check of a legal name; a Consent Admin, the Board or an Admin gives the OK.
 
 ## Actors & Roles
 
@@ -121,21 +75,7 @@ The rules per page are in [`authorization.md`](authorization.md).
 
 ## Triggers
 
-- **A suspension** is told to the person in the app, and also by email when it is for missing consents.
-- **Having nothing left to sign** lifts a suspension for missing consents, but not a suspension that an admin gave.
-- **A deletion request** is audited, together with who made it.
-- **Erasing an account** is audited without the person's name.
-- **Erasing an account** sends the person one last email.
-- **A merge** is audited, finished or not.
-- **A merge** moves everything that matters to the surviving account.
-- **Merging one's own two accounts** sends a notice to every confirmed address of both accounts.
-- **A change to an address** by a member, an admin or a Google sign-in is audited.
-- **Confirming an address through the emailed link** is not audited, unless it merges two accounts.
-- **Reading someone's medical conditions** is audited, but seeing only that something is on file is not.
-- **Taking an address off the erased list** is audited by fingerprint, never by address.
-- **Unlinking a Google login** also removes the login's address, even if it is the primary one or a ticket depends on it.
-- **Asking someone to fix their legal name** emails them and tells them in the app.
-- **A legal name request** is audited, and so is the answer, which the member gets in the app.
+None.
 
 ## Architecture
 

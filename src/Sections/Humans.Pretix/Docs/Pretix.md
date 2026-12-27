@@ -25,8 +25,6 @@ pretix is an open-source ticketing system, self-hosted (`deploy/pretix/` for Coo
 
 - **Pretix-6.** A buyer is never asked to pay again for money that was refunded.
 - **Pretix-8.** Humans sends pretix the buyer's email and no names.
-- **Pretix-13.** After the post-event hold, the event's shop in pretix goes offline.
-- **Pretix-11.** Buyers get their mail from Humans, never from pretix.
 
 ## Actors & Roles
 

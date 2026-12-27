@@ -23,13 +23,7 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 
 ## Invariants
 
-- **Debug-1.** Only Board and Admin can open a Debug page, except the two public pages (Debug-3).
-- **Debug-9.** Only an Admin can change anything on a Debug page.
-- **Debug-3.** The two pages open to anyone, `/Debug/DbVersion` and `/api/backfills`, show migration names and counts, never member data.
-- **Debug-4.** An Admin sees every row that a backfill would change before they apply it.
 - **Debug-5.** Visitor statistics hold no user, address or other way to recognise a visitor.
-- **Debug-6.** The error list, which does hold addresses and signed-in users, is kept in memory only and never saved.
-- **Debug-7.** The community figures are counts; no names, addresses or lists of people reach the browser.
 
 ## Actors & Roles
 
@@ -48,7 +42,7 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 
 ## Triggers
 
-- **Resetting the database or cache statistics** writes no audit entry.
+None.
 
 ## Architecture
 

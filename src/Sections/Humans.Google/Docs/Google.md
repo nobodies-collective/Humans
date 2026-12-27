@@ -24,51 +24,11 @@ Google keeps the association's Google Workspace in step with who is in which tea
 
 ## Invariants
 
-**Access**
-
 - **Google-1.** Humans acts in Google as its own service account and never as a person.
-- **Google-31.** The service account of Humans has no domain-wide delegation, the Google right that would let it act as any member.
 - **Google-2.** Managed Drive resources live on Shared Drives, never in someone's My Drive.
-- **Google-4.** Sync takes away any access to a managed Drive item or group that no roster claims, when the sync mode allows removal.
-- **Google-5.** In the mode "None", a sync changes nobody's access.
-- **Google-28.** In the mode "AddOnly", a sync only gives access.
-- **Google-29.** In the mode "AddAndRemove", a sync gives and takes away access.
-- **Google-30.** Scheduled and manual syncs follow the sync mode in the same way.
-- **Google-6.** Previewing a sync never changes anything in Google.
-- **Google-7.** Someone whose signup was rejected, who is suspended or whose account is pending deletion has no right to Google access, even while still on a roster.
-- **Google-8.** Each person gets the highest access level that any team or section asks for them on a Drive item.
-- **Google-9.** If more than one section claims a Google Group, sync reports an error and leaves the members of the group unchanged.
-- **Google-42.** Two teams, two roles or two workgroups never share one group address.
-- **Google-10.** If a section cannot say who should have Drive access, sync takes away or lowers nobody's Drive access, though it may still add people.
-- **Google-11.** If someone raised a person's Drive role by hand, sync in AddAndRemove mode lowers it to the level that the sections claim for that person.
-- **Google-12.** Access inherited from a parent folder is never removed or lowered at the child folder, unless that folder is restricted (Google-13).
-- **Google-13.** A restricted folder does not inherit access from its parent folder.
-- **Google-33.** The daily job flags a restricted folder that inherits access again, and repairs it when the sync mode allows removals.
-
-**Google identity**
-
-- **Google-14.** Google access goes to a member's verified address, in this order: their chosen or only @nobodies.team address, another address they chose, their primary address, the first in the alphabet.
-- **Google-15.** Only the member, a Users Admin or an Admin can choose the member's Google identity.
-- **Google-34.** Provisioning an @nobodies.team account for a member makes that address their Google identity.
-- **Google-35.** Sync never switches a member's Google identity to another address.
-- **Google-17.** After Drive refuses an address, sync stops trying to give it access until someone selects the address again or the member's Google identity changes.
-- **Google-18.** When Google Drive refuses an address, the access that the address already has is not removed.
-- **Google-36.** When Google Drive refuses an address, its Google Groups are not affected.
-
-**@nobodies.team accounts**
-
-- **Google-19.** A Users Admin or Admin can provision an @nobodies.team account for any member.
-- **Google-37.** Someone who manages a team can provision an @nobodies.team account only for members of that team.
-- **Google-20.** A new member account's credentials go to the member's personal address, never to an @nobodies.team mailbox.
-- **Google-21.** Once Google has created an account, reset a password or issued a backup code, a failed audit entry never withholds the credentials.
-- **Google-22.** The combined password reset and backup code is refused for an account that Google reports as already enrolled in 2FA.
-
-**Personal data and records**
-
-- **Google-23.** Erasing a person first suspends every verified @nobodies.team mailbox on their account.
-- **Google-26.** Without Google credentials, sync changes nothing in Google and records nothing as synced.
-- **Google-40.** In Production, all work that needs Google, apart from sync, fails when the credentials are missing, and names the missing setting.
-- **Google-41.** When the Google credentials are missing, only a host outside Production acts as if the Google work was done.
+- **Google-4.** The rosters in Humans decide: sync gives the access they claim and takes away the rest, as far as the sync mode allows.
+- **Google-20.** The credentials of a new @nobodies.team account go to the member's personal address.
+- **Google-23.** Erasing a person suspends every @nobodies.team mailbox on their account.
 
 ## Actors & Roles
 
@@ -93,20 +53,7 @@ Google keeps the association's Google Workspace in step with who is in which tea
 
 ## Triggers
 
-- **Joining a team** gives the person Drive access and asks for their group membership.
-- **Leaving a team or being removed from it** ends the person's group membership at the next hourly sync.
-- **Leaving a team or being removed from it** ends the person's Drive access at the next daily reconciliation.
-- **Every day** a job checks all Drive items, groups, folder names, restricted folders and group settings.
-- When someone loses access, they get a [removal notice](features/google-removal-notifications.md).
-- **Linking a resource to a team** gives the current members access at the next sync.
-- **Unlinking a resource** takes access from nobody, so people keep it until someone removes them in Google.
-- **Deactivating a team** also deactivates its Drive items at the next full Drive sync, if the mode is AddAndRemove and the items synced without an error.
-- When a team claims a group that Google does not have, the group is made, unless nobody is in it.
-- **Giving a team or a role an address that something else in Humans already uses** saves the address with a warning.
-- When a member's chosen address leaves their account, the choice is cleared and the default order applies.
-- **Choosing a new Google address, or choosing a refused address again,** moves the member's access to that address at the next sync.
-- **Every grant and removal of Google access**, applied or failed, is in the sync log.
-- **An action on an @nobodies.team account** is audited under the member the account belongs to.
+- **Unlinking a resource** takes access from nobody.
 
 ## Architecture
 
@@ -130,6 +77,7 @@ Google keeps the association's Google Workspace in step with who is in which tea
 What the code does on purpose, and a change could easily break:
 
 - **An inherited permission can't be deleted on the child folder.** Google lists it there but answers 403. That is final for the pass, not an error to retry.
+- **When a section cannot say who should have access, sync takes nobody's access away.** An empty answer would otherwise empty the folder.
 - **A role change is an update, never delete and recreate.** If the second call failed, the person would be left without access.
 - **Some passing Drive faults look permanent.** Rate limits can come as 403, and "an internal error has occurred" as 400. Both are retried.
 - **Drive file IDs are case-sensitive.**

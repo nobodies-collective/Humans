@@ -21,30 +21,13 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 ## Invariants
 
-### Export
-
-- **Gdpr-1.** A person exports only their own data.
-- **Gdpr-14.** Everyone signed in can export their data and ask for the deletion of their account.
+- **Gdpr-1.** Everyone signed in can export their own data and ask for their account to be deleted.
 - **Gdpr-2.** If any section cannot answer, the export fails and no file is given.
-- **Gdpr-4.** An export leaves out a kind of data that does not exist for the person.
-- **Gdpr-19.** A list with nothing in it shows as empty in an export.
-- **Gdpr-5.** An export is made fresh each time and never kept on the server or in a browser cache.
-
-### Erasure
-
 - **Gdpr-6.** Every kind of personal data in an export is either erased in full or kept for a stated legal reason.
-- **Gdpr-22.** Erasing a person keeps accounting records, such as expense reports, payouts, payments and card spending, names and IBANs included: the law requires six years (Código de Comercio art. 30).
-- **Gdpr-8.** If a section fails to erase its part, the erasure stops, stays pending, and is tried again the next day.
-
-### Deletion grace period
-
-- **Gdpr-10.** A deletion runs 21 days after the member, or an Admin for them, asks for it, unless a ticket delays it (Gdpr-11).
-- **Gdpr-21.** The 21 days keep a deletion within the month GDPR allows (Article 12(3)).
-- **Gdpr-15.** Until a deletion runs, the member can cancel it, also when an Admin asked for it.
-- **Gdpr-18.** A member stops their deletion only by cancelling it.
-- **Gdpr-11.** Holding a ticket, also one taken after the request, delays the erasure until that event's post-event hold ends.
-- **Gdpr-12.** Asking for deletion ends the person's teams and roles at once.
-- **Gdpr-20.** Cancelling a deletion does not bring the person's teams and roles back.
+- **Gdpr-22.** Erasing a person keeps accounting records, names and IBANs included: the law requires six years (Código de Comercio art. 30).
+- **Gdpr-10.** A deletion runs 21 days after it is asked for, unless the member cancels it.
+- **Gdpr-11.** Holding a ticket delays the erasure until that event's post-event hold ends.
+- **Gdpr-12.** Asking for deletion ends the person's teams and roles at once, and cancelling does not bring them back.
 
 ## Actors & Roles
 
@@ -63,8 +46,7 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 
 ## Triggers
 
-- **Downloading an export** notifies nobody.
-- **Asking for deletion** shows the member the deletion date, and sends it to them by email with a link to cancel.
+None.
 
 ## Architecture
 

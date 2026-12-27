@@ -30,9 +30,7 @@ TicketTailor is the connection to Ticket Tailor, the outside ticket shop the ass
 
 ## Invariants
 
-- **TicketTailor-1.** Only production reaches the live Ticket Tailor account, whatever key is configured elsewhere.
-- **TicketTailor-2.** A discount code counts as created only when Ticket Tailor returns it.
-- **TicketTailor-3.** Humans never automatically repeats a failed request for discount codes, because the first request may already have made them.
+None.
 
 ## Actors & Roles
 

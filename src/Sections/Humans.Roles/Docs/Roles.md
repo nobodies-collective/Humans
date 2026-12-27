@@ -20,26 +20,8 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 ## Invariants
 
-**Who holds a role**
-
-- **Roles-1.** A person takes at most one place in a role.
-- **Roles-14.** A place in a role never has more than one holder.
-- **Roles-2.** Someone who holds a role on a team is a member of that team.
-- **Roles-3.** A team has at most one coordinator role.
-- **Roles-4.** Only an Admin or a Roles Admin makes, changes, fills, empties or deletes a coordinator role.
-- **Roles-5.** Apart from Admins and Roles Admins, only coordinators of the team or its department can manage the team's roles.
-- **Roles-6.** A role gives a permission only where that permission can apply to its team.
-- **Roles-7.** A role edit must keep every place that already has a holder.
-- **Roles-8.** Nobody makes, edits or fills a role on an inactive team or a system team.
-
-**Who sees a role**
-
-- **Roles-9.** A private role is seen only by those who manage that team's roles, Admin, Roles Admin and Board.
-
-**Email address**
-
+- **Roles-2.** Whoever holds a role on a team is a member of that team, and leaving the team ends the role.
 - **Roles-10.** A role's email address reaches all holders of the role and nobody else.
-- **Roles-15.** Only an Admin or a Roles Admin sets a role's email address.
 
 ## Actors & Roles
 
@@ -61,10 +43,7 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 ## Triggers
 
-- When someone is given a role on a team they are not in, Teams adds them to it.
-- When someone leaves a team or is removed, when the team is deactivated, or when their account is deleted, their roles there end.
-- **When a coordinator role changes hands**, the rights move at once.
-- When an address is cleared or the role is deleted, the Google Group stays as it was.
+None.
 
 ## Architecture
 

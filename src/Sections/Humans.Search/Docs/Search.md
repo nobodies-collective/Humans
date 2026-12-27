@@ -59,18 +59,7 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 
 ## Invariants
 
-- **Search-1.** Searching by text never finds a hidden team or task.
-- **Search-16.** A camp that is not public, a rota hidden from volunteers and an event that is not approved are found only by admins, marked with their state.
-- **Search-3.** Searching for an exact id finds the thing, whatever its state.
-- **Search-4.** Every match is listed; no list is cut off.
-- **Search-5.** Less than two characters searches nothing and shows a hint.
-- **Search-7.** The agent tool returns only the kind, name and id of each match, never which private detail matched.
-- **Search-8.** A survey is found by the people it waits for, by its maker or work group, and by every member once it is closed with shared results.
-- **Search-13.** An admin role does not let anyone find more surveys than they would find without it.
-- **Search-9.** A workgroup is found by its name only, a sensitive one included, and never by what is inside it.
-- **Search-10.** A ride is found by its place, and only while it is not cancelled and has free seats.
-- **Search-14.** A request for a ride is found by its place, and only while it is open.
-- **Search-15.** A search result for a ride or a ride request names nobody.
+None.
 
 ## Actors & Roles
 
@@ -103,7 +92,7 @@ Search has no public interface. A section joins by implementing `ISearchContribu
 
 What the code does on purpose, and a change could easily break:
 
-- **Do not add a visibility check to the search by id.** Search-3 is a decision, not an oversight.
+- **Do not add a visibility check to the search by id.** Finding anything by its exact id is a decision, not an oversight.
 - **Do not add one privileged mode for all categories.** Each section widens its own, because one admin role must not open every kind.
 - **A hit's `SortKey` is shown by the agent tool as its name**, so it must be the public name.
 - **A shift hit opens the department's shifts**, not the rota, so a rota from a past event leads to a list without it. A ride opens the board on its day.

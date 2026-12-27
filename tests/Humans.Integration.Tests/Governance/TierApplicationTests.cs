@@ -58,7 +58,7 @@ public class TierApplicationTests(HumansTestDatabase database) : GovernanceTestB
             .Status.Should().Be(ApplicationStatus.Submitted);
     }
 
-    /// <summary>Governance-41: a Colaborador approval waits behind an Asociado term, and takes over when it ends.</summary>
+    /// <summary>A Colaborador approval waits behind an Asociado term, and takes over when it ends.</summary>
     [HumansFact(Timeout = 120000)]
     public async Task AsociadoTerm_ColaboradorApprovedMeanwhile_FallsBackAtItsEnd()
     {

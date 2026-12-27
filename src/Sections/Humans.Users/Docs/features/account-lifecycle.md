@@ -22,7 +22,7 @@ An account's state alone decides whether its owner reaches the app. This spec sa
 **As a** member **I want to** delete my account **so that** my personal data is gone.
 
 - The request ends all teams and roles at once and shows the date the account will be erased.
-- The date is the end of the [grace period](../../../Humans.Gdpr/Docs/Gdpr.md#deletion-grace-period), or of the ticket hold when that is later.
+- The date is the end of the [grace period](../../../Humans.Gdpr/Docs/Gdpr.md#invariants), or of the ticket hold when that is later.
 - Until then the member can cancel. Teams and roles do not come back by themselves.
 - A request made while another is pending is refused.
 

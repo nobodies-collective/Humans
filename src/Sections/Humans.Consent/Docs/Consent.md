@@ -21,62 +21,16 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ## Invariants
 
-### Signatures
-
-- **Consent-1.** A consent record can never be changed or deleted, not even directly in the database.
-- **Consent-2.** A signature needs the person's own explicit tick, and their burner and legal names filled in.
-- **Consent-3.** A signature belongs to one version of one document.
-- **Consent-33.** A signature records when it was made, from which network address and browser, and a fingerprint of the exact Spanish text shown.
-- **Consent-4.** A document whose Spanish text is missing or blank cannot be signed.
-- **Consent-5.** A person signs a version once.
-
-### What a person must sign
-
-- **Consent-7.** Everyone must sign the Volunteers team's documents.
-- **Consent-35.** Coordinators must also sign the Coordinators team's documents.
-- **Consent-36.** Members of any other team must sign that team's documents.
-- **Consent-8.** The version a person must sign is the newest one that has taken effect, so a future version counts only from its effective date.
-- **Consent-9.** A new required version makes signatures on earlier versions insufficient.
-- **Consent-10.** The deadline for a version is the day it takes effect plus the document's grace period.
-- **Consent-11.** Only the Volunteers documents have a deadline for signing, and only for people with a system role, such as Board or Tickets Admin.
-- **Consent-32.** Reminder emails about signing go only to people who have a deadline (Consent-11).
-- **Consent-30.** Somebody who misses their deadline for signing (Consent-11) is suspended until they sign.
-
-### Documents
-
-- **Consent-12.** Published text comes only from the configured GitHub repository and branch; nobody types it into Humans.
-- **Consent-13.** A new version of a document appears only when its Spanish file changes, and never when that file is missing or empty.
-- **Consent-14.** A document belongs to an existing team.
-- **Consent-37.** Archiving a document keeps its versions and signatures.
-
-### Messages
-
-- **Consent-16.** A nightly sync that finds new versions sends each member of a required document's team one email, listing only what they still have to sign.
-- **Consent-17.** A consent reminder lists only the Volunteers documents the person has not signed.
-- **Consent-38.** A consent reminder is not repeated within the cooldown.
-
-### The Consent Admin's review
-
-- **Consent-18.** The review queue holds everyone who is flagged and every active member who is not cleared yet, whether or not they have signed everything.
-- **Consent-39.** Rejected people, test accounts and system accounts never appear in the review queue.
-- **Consent-19.** Clearing or flagging a signup, unlike rejecting it, leaves app access and team membership as they were.
-- **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason.
-- **Consent-40.** A mark on a name never clears, flags, rejects or contacts anyone.
-- **Consent-26.** Only the Board and Admins can see the hold list.
-- **Consent-41.** A reviewer learns that a name matches the hold list, never what the list says.
-- **Consent-42.** The audit log records a change to the hold list, but not the name that was added or removed.
-- **Consent-27.** Once a week, Claude Haiku marks for the reviewer which new or changed legal names of active people look made up.
-- **Consent-43.** Claude Haiku gets the legal names to check and nothing else.
-- **Consent-44.** No legal name is sent to Claude Haiku until an Admin starts the first run of the name check.
-- **Consent-45.** The first run of the name check covers every active person.
-- **Consent-28.** Claude Haiku is never asked twice about the same name of the same person once it has answered.
-- **Consent-46.** A mark by Claude Haiku disappears when the person's name changes.
-
-### Personal data
-
-- **Consent-22.** Signatures survive the erasure of an account, as proof that the consent was given (GDPR Articles 7(1) and 17(3)(e)).
-- **Consent-23.** When an account is erased, its review keeps the verdict, the dates and the reviewer, but not the notes or the rejection reason.
-- **Consent-47.** Erasing an account also deletes every hold-list entry of two or more words that matches the person's legal name.
+- **Consent-1.** A signed consent is never changed or deleted, not even when the account is erased.
+- **Consent-2.** A signature needs the person's own explicit tick.
+- **Consent-3.** A signature is for one version of one document, and records when, from where, and a fingerprint of the exact Spanish text shown.
+- **Consent-7.** Everyone signs the Volunteers team's documents; members of another team also sign that team's.
+- **Consent-8.** A person must sign the newest version that has taken effect; a signature on an earlier version is not enough.
+- **Consent-11.** Only people with a system role have a deadline to sign the Volunteers documents; whoever misses it is suspended until they sign.
+- **Consent-12.** Document text comes only from the legal team's repository; nobody types it into Humans.
+- **Consent-25.** A legal name that is on the hold list or looks made up is only marked for the reviewer.
+- **Consent-26.** The hold list is private: a reviewer learns that a name matches, never what the list says.
+- **Consent-43.** The language model that checks names gets the legal names to check and nothing else.
 
 ## Actors & Roles
 
@@ -102,12 +56,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ## Triggers
 
-- **Every night** the document sync publishes new versions.
-- **A new version found by the nightly sync** sends the members of a required document's team a notice.
-- **Syncing one document by hand** sends the notice about a new version but no email.
-- **Signing the last Volunteers document** sets the person's review to pending.
-- **Every night** people near or past their consent deadline get an email.
-- **A name that got no answer from Claude Haiku** is asked about again the next week.
+None.
 
 ## Architecture
 

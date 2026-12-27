@@ -19,19 +19,12 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 ## Invariants
 
-- **LLMs-2.** Every call to a language model is recorded with its section, model, tokens and outcome, even if it stops before the full answer arrives.
-- **LLMs-3.** The record of a language model call never holds the question, the answer, an error message or anything about a member.
-- **LLMs-4.** Nothing is sent to Anthropic that is not described under *What is sent to Anthropic*.
-- **LLMs-5.** When Anthropic refuses a call for lack of credit, Humans shows a warning until the model answers a call again.
-- **LLMs-6.** Only a family and effort level from the model list can become the default.
-- **LLMs-7.** Call records are kept for 90 days.
-
 ### What is sent to Anthropic
 
 | Caller | Sends |
 |---|---|
-| Agent | The Assistant's instructions, the conversation, and the member's context and lookups: see [Agent-16 to Agent-18 and Agent-25](../../Humans.Agent/Docs/Agent.md#personal-data) |
-| Consent | New and changed legal names of active people, numbered, once a week after an Admin starts the first run. No user ids, no hold list, no reviewer notes: see [Consent-27](../../Humans.Consent/Docs/Consent.md#the-consent-admins-review) |
+| Agent | The Assistant's instructions, the conversation, and the member's context and lookups: see [Agent-16 to Agent-18](../../Humans.Agent/Docs/Agent.md#personal-data) |
+| Consent | New and changed legal names of active people, numbered, once a week after an Admin starts the first run. No user ids, no hold list, no reviewer notes: see [Consent-43](../../Humans.Consent/Docs/Consent.md#invariants) |
 | Surveys | One survey draft in its default language, and its audience as counts and facts: recipients, teams, how many people read named answers and how many of those coordinate recipients, and languages. No names, no user ids, no answers |
 
 ## Actors & Roles
@@ -50,7 +43,7 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 ## Triggers
 
-- **Running out of Anthropic credit** turns the Anthropic health check red.
+None.
 
 ## Architecture
 

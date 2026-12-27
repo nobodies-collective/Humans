@@ -22,24 +22,8 @@ Grants is the one record of who is entitled to what, for which event. A grant en
 
 ## Invariants
 
-### Holding a grant
-
-- **Grants-1.** A person holds at most one unrevoked grant per program, and an expired grant counts as one until somebody revokes it.
-- **Grants-2.** A grant ends the day after its expiry date, which is its own date or else the program's; with neither, it never ends.
-- **Grants-3.** A revoked grant can never be restored or revoked again.
-- **Grants-4.** Revoking keeps the grant on record, with who did it, when, and the reason if one was given.
-- **Grants-5.** A person sees all their active grants on their own profile, and an ended one until the end of the year it ended in.
-
-### Programs
-
-- **Grants-6.** Every program belongs to one event.
+- **Grants-1.** A person holds at most one unrevoked grant per program.
 - **Grants-7.** A program gets its grants either from its managers or from the one section it names, never from both.
-- **Grants-8.** A section has at most one open program at a time.
-- **Grants-9.** A closed program takes no new grants; the grants it already gave stay.
-
-### Issuing
-
-- **Grants-10.** If one person in a batch no longer has an account, nobody in that batch gets a grant.
 
 ## Actors & Roles
 
@@ -62,10 +46,7 @@ On a program filled by another section, managers cannot issue but can still revo
 
 ## Triggers
 
-- **Issuing** a grant sends the holder an email and an in-app notice.
-- **Sending the notice about a grant again** works for an active or expired grant.
-- **Revoking a grant** sends the holder an email with the reason, if there is one, and an in-app notice.
-- **Erasing a person** keeps their id on the programs they created, the managers they named and the grants they issued or revoked.
+None.
 
 ## Architecture
 

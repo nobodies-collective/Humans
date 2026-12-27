@@ -23,41 +23,10 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 
 ## Invariants
 
-### Promises
-
-- **Preapprovals-1.** The amounts of a program's open, claimed and used grants together never go above the program's ceiling.
-- **Preapprovals-2.** Issuing to many people at once gives every one of them a grant, or none.
-- **Preapprovals-3.** In a fixed program every grant is issued at the program's amount.
-- **Preapprovals-20.** In a per-grant program the manager sets the amount of each grant.
-- **Preapprovals-4.** A grant's amount changes only when a manager or finance admin changes it.
-- **Preapprovals-21.** Every change of a grant's amount is recorded with the old and the new amount.
-- **Preapprovals-5.** Amounts and ceilings are above zero.
-- **Preapprovals-6.** Whether a program is fixed or per-grant cannot change once it has a grant.
-
-### Life of a grant
-
-- **Preapprovals-7.** An application is either approved, which makes it an Open grant, or declined.
-- **Preapprovals-22.** An Open grant becomes Claimed when an expense report on it is submitted, or Revoked; its status changes in no other way.
-- **Preapprovals-23.** A Claimed grant becomes Consumed when its expense report is approved, Open again when the report is withdrawn or drops it, or Revoked; its status changes in no other way.
-- **Preapprovals-24.** A grant that is Consumed, Declined or Revoked never changes status again.
-- **Preapprovals-8.** A grant is held by one expense report at a time, and used up by one.
+- **Preapprovals-1.** A program never promises more than its ceiling.
+- **Preapprovals-8.** A grant is used once, for one expense report.
 - **Preapprovals-9.** A grant can be claimed up to the claim deadline.
-- **Preapprovals-18.** A report that claimed its grant in time can be sent in again after the claim deadline.
-- **Preapprovals-10.** An unused grant stays Open after the claim deadline, so it still counts toward the amount promised.
-- **Preapprovals-11.** No grant is issued or approved in a closed program or after its deadline.
-- **Preapprovals-12.** Closing a program leaves the grants already given usable until the deadline.
-
-### Applications
-
-- **Preapprovals-13.** A person has at most one pending application per program.
-- **Preapprovals-25.** Applying again to the same program edits the person's pending application.
-- **Preapprovals-14.** A person can apply only while the program is open, accepts applications and its deadline has not passed.
-- **Preapprovals-15.** An application is not a promise until a manager approves it.
-- **Preapprovals-26.** In a per-grant program, the manager may approve another amount than the person asked for.
-
-### People and records
-
-- **Preapprovals-16.** A grant is issued only to a real, current account.
+- **Preapprovals-10.** An unused grant still counts toward the amount promised after the claim deadline.
 - **Preapprovals-28.** Erasing a person keeps every decided grant, as an accounting record.
 
 ## Actors & Roles
@@ -82,15 +51,7 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 
 ## Triggers
 
-- **Issuing a grant or approving an application** sends the person a notification and an email.
-- **Withdrawing an expense report** brings back the person's notification about the grant it claimed, if that grant can still be claimed.
-- **Applying for a pre-approval** sends every manager of the program a notification and an email.
-- **Editing a pending application** sends the managers an email but no new notification.
-- **Declining an application, revoking a grant or changing its amount** sends the person a notification and an email.
-- **Revoking a claimed grant** also asks the person to correct the expense report.
-- **Moving the claim deadline** emails everybody with an open grant, also if the old deadline had passed.
-- **Moving the claim deadline** sends a new notification to everybody whose expired open grant can be claimed again.
-- **Every night** people with an unused grant get a reminder email in the last 14 days and again in the last 3, once each per deadline.
+- **Before the claim deadline** people with an unused grant get a reminder email.
 
 ## Architecture
 

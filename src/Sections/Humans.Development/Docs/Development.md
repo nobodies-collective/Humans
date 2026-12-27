@@ -19,27 +19,7 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 
 ## Invariants
 
-### Production stays clean
-
-- **Development-1.** In Production nobody can sign in as somebody else, and nothing creates test people.
-- **Development-2.** Dev sign-in and seeding work only outside Production, and only with DevAuth enabled.
-- **Development-16.** If Humans cannot tell which environment it runs in, it acts as if it is in Production.
-
-### Nobody becomes Admin through a link
-
-- **Development-3.** Dev sign-in grants an Admin session only on a developer's machine, in automated tests or in a pull request preview.
-- **Development-4.** The Admin sign-in rule covers both the demo Admin and an existing Admin account.
-- **Development-5.** A preview must have its own database before dev sign-in can grant an Admin session.
-
-### Personas
-
-- **Development-6.** A persona is the same account every time, except the guest: each guest sign-in makes a new one.
-- **Development-7.** Every persona except the guest is marked as a fake account, so it stays out of the Consent Admin's queue.
-- **Development-8.** Signing in as a persona first signs the documents the persona has not signed and lifts a suspension for missing consents.
-
-### Real people on a test site
-
-- **Development-14.** The contact scrub empties only the contact fields and the emergency contact of every real account.
+- **Development-1.** Signing in as somebody else and creating test people work only outside Production.
 
 ## Actors & Roles
 
@@ -50,7 +30,7 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 | Camps Admin | Seeds the camp roles |
 | Admin | Seeds the camp roles and scrubs contacts at `/Development/Seed` |
 
-Seeding always needs the two conditions of Development-2.
+Dev sign-in and seeding work only outside Production, with DevAuth enabled.
 
 ## Concepts
 
@@ -58,10 +38,7 @@ Seeding always needs the two conditions of Development-2.
 
 ## Triggers
 
-- **Choosing a persona on the sign-in page** signs the tester in as that persona, which is made first if it does not exist.
-- **Pressing the contact scrub button** empties the contact details before the page returns.
-
-Nothing here runs on a schedule or at start-up.
+None.
 
 ## Architecture
 

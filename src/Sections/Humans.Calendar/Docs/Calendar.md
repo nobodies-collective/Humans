@@ -23,39 +23,7 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 ## Invariants
 
-### Personal feed
-
-- **Calendar-1.** A human has at most one personal feed, and none until they create it.
-- **Calendar-2.** Creating a personal feed again never changes its address.
-- **Calendar-20.** Replacing the address of a personal feed stops the old address at once.
 - **Calendar-3.** The feed's secret never appears in the audit log or in a data export.
-
-### Personal data in events
-
-- **Calendar-6.** Erasing a human's data keeps the calendar events they created, because an event is a team's schedule.
-- **Calendar-22.** A calendar event whose creator was erased shows its creator as a deleted user.
-
-### Events
-
-- **Calendar-7.** Every calendar event belongs to one team, which must be active and not hidden when the event is saved.
-- **Calendar-23.** When the team of a calendar event is no longer active or is hidden, the edit page still shows that team, and the member must choose another one.
-- **Calendar-8.** An event form requires an all-day choice, a repeat choice and a time zone for timed events.
-- **Calendar-9.** A timed event or occurrence never ends before it starts.
-- **Calendar-24.** An all-day event covers at least one whole day.
-- **Calendar-10.** An all-day event falls on the same dates for every viewer, whatever their time zone.
-- **Calendar-11.** A repeating timed event keeps its local clock time when the clocks change.
-- **Calendar-12.** An all-day event cannot repeat more often than daily.
-- **Calendar-13.** A repeat rule Humans cannot read is refused when the event is saved; it never becomes a series without an end.
-- **Calendar-14.** A deleted event, with all its occurrences, disappears from every calendar page.
-
-### Single occurrences
-
-- **Calendar-15.** Only an occurrence that the series produces, or one already changed or cancelled, can be changed or cancelled.
-- **Calendar-16.** Anything left blank on a changed occurrence follows the series.
-- **Calendar-25.** Clearing every change on an occurrence makes it follow the series again, even if it was cancelled.
-- **Calendar-17.** A series with changed or cancelled occurrences cannot switch between all-day and timed.
-- **Calendar-18.** An edit to a series that would leave a changed occurrence with impossible times is refused, and nothing is saved.
-- **Calendar-19.** When a new repeat rule drops an occurrence, that occurrence disappears, unless someone had moved it to another start.
 
 ## Actors & Roles
 
@@ -76,8 +44,6 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 ## Triggers
 
-- **Creating or replacing a feed address** writes an audit entry.
-- **When another section cannot deliver its dates**, the shared calendar leaves out that section's items and shows the rest.
 - **When another section cannot deliver its dates**, a personal feed fails as a whole, so that commitments never silently disappear from someone's phone.
 
 ## Architecture

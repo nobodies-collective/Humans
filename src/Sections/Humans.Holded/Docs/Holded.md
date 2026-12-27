@@ -16,20 +16,9 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 
 ## Invariants
 
-### The copies
-
-- **Holded-2.** A line, document or contact that Holded no longer has disappears from our copy too.
-- **Holded-3.** After every ledger sync the total of each account that is not archived is compared with Holded's, and an account that still disagrees is shown as a mismatch.
-- **Holded-4.** A purchase document counts as approved only when Holded says it is not a draft.
-- **Holded-5.** On the Holded pages, a plus means the association's money went up and a minus means it went down.
-- **Holded-6.** Every call that Holded answers is counted.
-
-### Changing things in Holded
-
-- **Holded-7.** A Holded contact is never updated with only some of its fields, because Holded resets every field left out and gives the contact a new creditor account.
-- **Holded-8.** A name or IBAN is changed only on a contact that carries the creditor account the caller expects.
-- **Holded-9.** A payment or journal entry Holded accepted is never reported as failed, even when its id cannot be read, so nobody sends it twice.
-- **Holded-10.** An issued invoice is never edited; it is corrected with a corrective invoice (*factura rectificativa*).
+- **Holded-3.** An account whose copied lines do not add up to Holded's own total is shown as a mismatch.
+- **Holded-9.** A payment or journal entry that Holded accepted is never reported as failed, so nobody sends it twice.
+- **Holded-10.** Nothing already booked in Holded is edited: a mistake gets a new entry, or a corrective invoice.
 
 ## Actors & Roles
 
@@ -51,7 +40,7 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 
 ## Triggers
 
-- **Every night** purchase documents, contacts and the recent part of the ledger are copied from Holded.
+None.
 
 ## Architecture
 
@@ -68,6 +57,7 @@ The caller writes the audit entry, because it knows why it wrote. The API's own 
 
 What the code does on purpose, and a change could easily break:
 
+- **A contact is always written whole.** Holded resets every field left out, and gives the contact a new creditor account.
 - **Holded has no test company.** A test host must never carry its key.
 - **The association's books in Holded begin in 2026.** There is no earlier year to compare with or roll over from.
 - **The nightly window counts back from today, not from the newest line we have.** Otherwise an entry backdated to a closed month would never be found. The comparison of totals catches anything older.

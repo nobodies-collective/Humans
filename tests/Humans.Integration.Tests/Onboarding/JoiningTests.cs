@@ -86,7 +86,7 @@ public class JoiningTests(HumansTestDatabase database) : IntegrationTestBase(dat
         await SyncTeamsAsync();
 
         (await ReviewAsync(userId)).Status.Should().Be(ConsentCheckStatus.Flagged);
-        (await IsVolunteerAsync(userId)).Should().BeTrue("a flag is a note, not a gate (Consent-19)");
+        (await IsVolunteerAsync(userId)).Should().BeTrue("a flag is a note, not a gate");
         (await StateAsync(userId)).Should().Be(UserState.Active);
     }
 
@@ -100,11 +100,11 @@ public class JoiningTests(HumansTestDatabase database) : IntegrationTestBase(dat
 
         await reviewer.PostFormAsync(ReviewPage, $"{ReviewPage}/{userId}/Reject", ("reason", "Not a real name"));
 
-        (await IsVolunteerAsync(userId)).Should().BeFalse("a rejection does not wait for the sync (Onboarding-16)");
+        (await IsVolunteerAsync(userId)).Should().BeFalse("a rejection does not wait for the sync");
         (await StateAsync(userId)).Should().Be(UserState.Rejected);
         await SyncTeamsAsync();
         (await IsVolunteerAsync(userId)).Should().BeFalse("and the sync does not undo it (Onboarding-13)");
-        (await LandingAsync("/")).Should().Be("/Gdpr/Status", "the account is closed (Onboarding-5)");
+        (await LandingAsync("/")).Should().Be("/Gdpr/Status", "the account is closed");
     }
 
     [HumansFact(Timeout = 120000)]

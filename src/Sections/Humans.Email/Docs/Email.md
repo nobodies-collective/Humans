@@ -19,65 +19,16 @@
 
 ## Invariants
 
-### What a member receives
-
-- **Email-1.** An email in a category that the member turned off is never sent.
-- **Email-2.** System and Campaign Codes mail is always sent, so it has no unsubscribe link and cannot be turned off.
-- **Email-33.** An email that has no category is treated in the same way as System mail.
+- **Email-2.** System mail, campaign codes, and mail about your shift or your ticket for an active event can't be turned off.
 - **Email-3.** A member who has not chosen gets every category except Marketing, which stays off until they opt in.
 - **Email-4.** Every email in a category that the member can turn off has a link to unsubscribe.
-- **Email-34.** The unsubscribe button in a mail app works for every email in a category that the member can turn off.
-- **Email-5.** Mail to an address with no account behind it, such as a sign-up link or a camp's contact address, has no preference to check and no unsubscribe link.
-- **Email-6.** Someone with a ticket for an active event always gets the mail about it.
-- **Email-7.** Turning off email from other members stops the messages that people send them through Humans.
-- **Email-31.** Someone who is on a shift always gets the mail about that shift.
-- **Email-8.** Humans sends each message once.
-- **Email-47.** An email to a member is written in the language that the member chose.
-
-### Preferences and unsubscribe links
-
-- **Email-9.** Every change to a communication preference is audited, with the channel it came through.
-- **Email-10.** The date a member first opted in to a category is never overwritten.
-- **Email-11.** An unsubscribe link works without signing in, for 90 days, and opens nothing but that person's communication preferences.
-- **Email-12.** If you open the communication preferences page from an unsubscribe link while signed in, the page changes your own preferences.
-- **Email-36.** An unsubscribe link for an erased account is refused.
-- **Email-14.** An old campaign unsubscribe link still works, but only turns off Marketing.
-
-### Newsletter signup
-
-- **Email-26.** A newsletter signup creates no account and changes no preference until the person presses Confirm on the page its email links to, because only that proves the address.
-- **Email-37.** Opening the link in a newsletter signup email does not confirm the signup, because mail scanners open links too.
-- **Email-27.** If a person turns off a mail category between signing up for the newsletter and confirming, it stays off after they confirm.
-- **Email-38.** Confirming the same newsletter signup again changes nothing.
-- **Email-39.** The confirmation link of a newsletter signup works for 7 days.
+- **Email-11.** An unsubscribe link works without signing in and opens only that person's communication preferences.
+- **Email-26.** A newsletter signup counts only once the person presses Confirm on the page its email links to.
 - **Email-28.** The newsletter signup form gives the same answer whether or not Humans knows the address.
-- **Email-40.** The newsletter signup form sends a new confirmation link each time.
-- **Email-29.** An address an account holds unconfirmed never signs that account up.
-- **Email-30.** For a confirmed newsletter signup, Humans keeps when and from where it was sent in and confirmed, until the account is erased.
-- **Email-42.** For a newsletter signup that is never confirmed, Humans keeps nothing except the email that it sent.
-
-### Messages between members
-
-- **Email-15.** A member who sends another member a message through Humans cannot see the recipient's address.
-- **Email-43.** A message to a member, to a camp or from a team shows the sender's own address only if the sender chose that for this message.
-- **Email-16.** A member cannot send a message, also not as a team, to themselves, to a deleted account, or to someone who turned off email from other members.
-- **Email-44.** Whether a member may write to another member is checked again when the message is sent.
-- **Email-17.** Every message between members is audited, naming both.
-
-### Sending
-
-- **Email-18.** Pausing the sending of email holds all queued mail, urgent mail included, until an Admin resumes it.
-- **Email-19.** A failed email is tried again several times, and then stays on record until an Admin retries or discards it.
-- **Email-21.** An overlong subject is shortened, and the full subject is put in the body.
-- **Email-22.** The email confirming that an account was erased is sent directly and leaves no record of the address, so it is never retried and ignores the pause.
-- **Email-23.** Text a person typed is cleaned before it is sent: no scripts or styles, and images only over `https://`.
-
-### Records and privacy
-
-- **Email-24.** A member can see a list of the emails that Humans sent them.
-- **Email-45.** The content of an email is shown in the member's list, the admin view and the data export only if it went to an address the account has confirmed.
+- **Email-30.** For a confirmed newsletter signup, Humans keeps when and from where it came, until the account is erased.
+- **Email-15.** A message between members goes through Humans: neither sees the other's address unless the sender chooses to show their own.
+- **Email-22.** The email confirming that an account was erased leaves no record of the address.
 - **Email-25.** Sent mail is deleted after 120 days.
-- **Email-46.** Mail that was not sent, or that failed, is not deleted by age.
 
 ## Actors & Roles
 
@@ -109,9 +60,7 @@ Each section writes its own emails; Email delivers them.
 
 ## Triggers
 
-- **Urgent mail** is sent at once, while other mail waits for the next run of the job.
-- **Deleting old mail** does not touch the daily totals per template, which are kept forever.
-- **A failed email or alert** never undoes what it was about.
+None.
 
 ## Architecture
 

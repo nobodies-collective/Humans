@@ -24,28 +24,15 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 
 ## Invariants
 
-- **Agent-1.** Nobody is asked for consent to use the Assistant.
-- **Agent-20.** A link to the Assistant's terms is always under its question box.
-- **Agent-2.** While the Assistant is switched off, members do not see it.
-- **Agent-21.** While the Assistant is switched off, it answers no question.
-- **Agent-3.** Each member has an hourly and a daily question limit, and a daily limit on how much text the Assistant can process for them.
-- **Agent-4.** The Assistant can look up only the docs of approved sections, feature specs, the Community FAQ, and the asking member's own history and shifts.
-- **Agent-6.** When the Assistant gives no answer, Humans records whether the member hit a limit, got the distress message, or the request failed.
-- **Agent-7.** A member can continue and read only their own conversations with the Assistant.
-- **Agent-23.** A member who tries to read somebody else's conversation cannot find out whether it exists.
 - **Agent-8.** The Assistant can draft an issue, but the member decides whether to file it.
-- **Agent-9.** A conversation is deleted for good once its last message is older than the retention period an Admin set.
-- **Agent-11.** A turn never ends with an empty reply.
-- **Agent-14.** A request to the Assistant that stops early still counts toward the member's limits, and so does the text it had already processed.
-- **Agent-15.** A question with one of the known phrases about self-harm is never sent to Anthropic.
-- **Agent-24.** A question with one of the known phrases about self-harm always gets the fixed distress reply, even when the member is over a limit.
+- **Agent-9.** A conversation is deleted for good once its last message is older than the retention period.
+- **Agent-15.** A question with a known phrase about self-harm gets a fixed reply and never reaches the language model.
 
 ### Personal data
 
-- **Agent-16.** With each question, Anthropic receives the conversation and the member's display name, language, tier, account state, roles and teams.
-- **Agent-25.** With each question, Anthropic also receives the member's unsigned documents, upcoming shifts, and whether they hold a ticket for the current event.
+- **Agent-16.** With each question, the language model gets the conversation and the member's burner name, language, tier, account state, roles, teams, unsigned documents, coming shifts and ticket status.
 - **Agent-17.** What Humans adds to a question about the member never includes their private email address, phone, birthday, picture, or dietary, medical or payment details.
-- **Agent-18.** When a question is about the member's own history or a shift, Anthropic also receives lines of their audit history, which can name other members, or that shift's details.
+- **Agent-18.** For a question about the member's own history or a shift, the language model also gets that history, which can name other members, or the shift's details.
 
 ## Actors & Roles
 
@@ -68,7 +55,7 @@ The words of this section are in its [glossary](CONTEXT.md). The most used:
 
 ## Triggers
 
-- **A handoff from the Assistant** opens the issue form with the draft filled in.
+None.
 
 ## Architecture
 
@@ -84,7 +71,7 @@ The words of this section are in its [glossary](CONTEXT.md). The most used:
 What the code does on purpose, and a change could easily break:
 
 - **The Assistant reads section docs from GitHub's `main`, not from the deployed app.** It gets `Docs/<Section>.md` whole and can also read `Docs/features/*.md`. It cannot open the other files in `Docs/`.
-- **Limits are checked twice**: before the stream starts, where a refusal is a plain error and nothing is saved, and again inside the turn, where Agent-6 applies.
+- **Limits are checked twice**: before the stream starts, where a refusal is a plain error and nothing is saved, and again inside the turn.
 - **The counters are lost on a restart.** They are not worth a table at this size.
 - **The self-harm phrases are a short list in every supported language.** They are checked before the limits.
 - **One question per member at a time.** The next one waits, so two questions cannot both slip under a limit.

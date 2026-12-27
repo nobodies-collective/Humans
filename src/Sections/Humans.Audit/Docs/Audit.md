@@ -20,31 +20,9 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 
 ## Invariants
 
-### What an entry is
-
 - **Audit-1.** Every audit entry says who acted, either a person or a named automated job.
-- **Audit-3.** When an audit write fails, the failure log includes what the entry said.
-- **Audit-4.** An audit description can include personal details about the person it concerns.
-- **Audit-14.** An audit description names anyone else only by ID, with one exception (Audit-15).
-- **Audit-15.** An entry about a permission change found in Google Drive names the email addresses involved, also of people outside the association.
-- **Audit-5.** An audit action is never renamed or removed, so that the old entries that use it can still be read.
-
-### The two sides
-
-- **Audit-6.** Every audit action is declared either permanent or temporary.
-- **Audit-17.** Changing an audit action from permanent to temporary, or back, affects only new entries.
-- **Audit-7.** A permanent entry is never changed or deleted, by anyone or by any job; the database refuses it.
-
-### Reading
-
-- **Audit-9.** An audit history shows permanent and temporary entries together.
-- **Audit-19.** An audit history marks the temporary entries.
-
-### Personal data
-
-- **Audit-12.** A data export lists every audit entry about the member, and every entry where they acted or were affected.
-- **Audit-16.** A data export shows an audit entry's description, except where the member acted on somebody else.
-- **Audit-13.** Erasing a person deletes the temporary entries that name them and keeps the permanent ones, as the record of processing (GDPR Articles 30, 17(3)(b) and 5(1)(f)).
+- **Audit-7.** A permanent audit entry is never changed or deleted.
+- **Audit-13.** Erasing a person deletes the temporary audit entries about them; the permanent ones stay, as the record GDPR asks for (Art. 30).
 
 ## Actors & Roles
 
@@ -65,8 +43,7 @@ More words are in the [glossary](CONTEXT.md).
 
 ## Triggers
 
-- **A change that a job makes, or that a person makes with a role,** gets an audit entry.
-- **Downloading a list with members' data** gets an audit entry with who downloaded it and how many rows it held.
+- **A change by a job or by a person using a role, or a download of members' data,** gets an audit entry.
 
 ## Architecture
 

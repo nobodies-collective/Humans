@@ -20,31 +20,10 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ## Invariants
 
-"Cantina admin" means a human with the Cantina Admin or Admin role.
-
-### Access and privacy
-
-- **Cantina-1.** Only Cantina Admin, Admin and Board can open or download the food roster.
-- **Cantina-2.** Members see and change only their own food answers.
-- **Cantina-3.** The food roster opens with weekly numbers only, and that includes allergies and intolerances.
-- **Cantina-14.** A viewer has to press a button to see who has which allergy or intolerance, how many people have each on one day, and answers typed under Other (Cantina-4).
-- **Cantina-4.** Asking to see the hidden food answers shows them only for the chosen week or day, and only once.
-- **Cantina-16.** Each time someone asks to see hidden food answers, the audit log records who looked, at which week or day, and at how many people.
-- **Cantina-5.** The audit entry for a roster download contains nobody’s food answers.
-- **Cantina-6.** Cantina never shows or stores medical conditions.
-
-### Food answers
-
-- **Cantina-7.** A member can decline to give food answers, which deletes their earlier answers and stops the reminders.
-- **Cantina-17.** A member who declined to give food answers can still answer later, which undoes the decline.
-- **Cantina-8.** Missing food answers never block a shift signup.
-- **Cantina-9.** Choosing "Other" for a diet, allergy or intolerance requires saying what it is.
-
-### Who is counted
-
-- **Cantina-10.** The food roster counts a person on the days they have confirmed shifts and on the day before their first confirmed shift of the event.
-- **Cantina-12.** A week counts each human once, however many days they are there.
-- **Cantina-13.** Humans who declined or have not answered are still counted as people to feed, and shown as unanswered. So is anyone whose stored preference is not one of the options offered, or is "Other" without its text.
+- **Cantina-3.** The food roster opens with numbers only; who has which allergy or intolerance is shown only on request, and every such look is audited.
+- **Cantina-7.** A member can decline to give food answers; that deletes their earlier answers and stops the reminders.
+- **Cantina-10.** People are fed on their shift days and on the day before their first shift.
+- **Cantina-13.** Humans who declined or have not answered are still counted as people to feed.
 
 ## Actors & Roles
 
@@ -62,8 +41,7 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ## Triggers
 
-- **A member who has neither given nor declined food answers** gets an item in their things to do.
-- **A member who has neither given nor declined food answers** also gets a reminder on the shift pages while they have an upcoming full-day shift or one of at least six hours.
+None.
 
 ## Architecture
 

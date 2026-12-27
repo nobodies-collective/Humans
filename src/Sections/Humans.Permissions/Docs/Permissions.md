@@ -20,17 +20,9 @@ Permissions answers one question for the whole app: may this person do this, on 
 
 ## Invariants
 
-- **Permissions-1.** Someone who is not signed in holds no permission.
 - **Permissions-2.** Admin holds every permission everywhere.
 - **Permissions-3.** Whoever holds an owner's coordinator role holds every permission that can apply to that owner.
 - **Permissions-4.** A permission held on an owner also counts on everything below it, and never on what is above or beside it.
-- **Permissions-5.** A permission marked for top-level owners counts only when it is held on a top-level owner, because Google resources belong to a department, not to a sub-team.
-- **Permissions-6.** Permission to manage something includes permission to view it.
-- **Permissions-10.** Permission to view something gives read access only.
-- **Permissions-7.** A role or permission held on a system team, or on a closed team, work group or camp, counts for nothing.
-- **Permissions-11.** Only Admin and other system roles give rights on a system team, or on a closed team, work group or camp.
-- **Permissions-8.** A permission without an owner comes only from a system role, never from a role on a team, work group or camp.
-- **Permissions-9.** Apart from Admin, a system role gives only the permissions listed for it in code or ticked onto it by an Admin.
 
 ## Actors & Roles
 

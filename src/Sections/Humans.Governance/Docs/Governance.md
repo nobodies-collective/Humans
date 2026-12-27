@@ -19,88 +19,24 @@ Governance is where the association decides things about itself on the record: w
 
 ## Invariants
 
-### Who votes in an assembly vote
-
 - **Governance-3.** The voter list is frozen when voting opens.
-- **Governance-51.** Asociados in term and Board members cast official ballots in an assembly vote.
-- **Governance-52.** The settings of an assembly vote say who can vote in the indicative count: nobody, Colaboradores in term, or those Colaboradores plus the Volunteers team.
-- **Governance-5.** A person has only one place on an assembly vote's voter list.
-- **Governance-53.** Somebody who qualifies for both an official and an indicative ballot gets the official one.
-- **Governance-6.** Only official ballots decide the result of an assembly vote.
-- **Governance-54.** Indicative ballots are counted and shown apart, never in the official count, the verdict or the acta.
-
-### Ballot secrecy and the embargo
-
+- **Governance-6.** Asociados in term and Board members cast the official ballots, and only official ballots decide the result.
 - **Governance-8.** An assembly vote is secret: other people only ever see totals.
-- **Governance-48.** A person sees their own ballot only on the vote page, in the voting flow, in "Your votes" and in their own data export.
-- **Governance-9.** The results pages and assembly cards show nobody's ballot, the viewer's included, so they are safe on a projector.
-- **Governance-10.** While a vote is open, no page, export or API gives any role its counts, rankings or ballots, except a voter's own ballot and an Admin's Peek.
-- **Governance-57.** The turnout of an assembly vote is public, even while the vote is open.
-- **Governance-11.** A Peek is recorded and audited before the Admin sees the totals.
-- **Governance-58.** A Peek shows totals only.
-- **Governance-59.** Once a vote closes, its results page lists who peeked and when.
-- **Governance-12.** An audit entry about a ballot names the voter and the vote, never the choice or the ballot record, because the entry outlives erasure and either would link an erased person to their vote.
-- **Governance-13.** When a vote closes, the earlier versions of every ballot are deleted and only the standing ballot is kept.
-- **Governance-60.** A cancelled vote keeps the earlier versions of its ballots until the ballots are shredded.
-- **Governance-14.** Ballots can be shredded from 41 days after the assembly's last item closed or was cancelled: the 40-day challenge period (LO 1/2002, Art. 40.3) plus one day.
-- **Governance-61.** Ballots are shredded only by the Board or an Admin, never automatically.
-- **Governance-62.** Ballots cannot be shredded while an item of the assembly is open, or closed without a stored result.
-- **Governance-15.** Shredding the ballots of an assembly erases what each person chose on its closed and cancelled items.
-- **Governance-63.** Shredding the ballots of an assembly keeps the fact that each person voted, the turnout and the stored results.
-
-### Casting and closing
-
-- **Governance-16.** A ballot can be cast or changed only while the vote is open.
-- **Governance-42.** A person can cast and change only their own vote, and only while signed in.
-- **Governance-43.** A person has one standing ballot in a vote.
-- **Governance-17.** Once a vote opens, its wording, options, kind, number of seats, majority, audience and closing time cannot change.
-- **Governance-18.** A vote closes at its deadline.
-- **Governance-64.** The recorded closing time of a vote is its deadline, or the moment an Admin closed it early.
-- **Governance-19.** Closed and Cancelled are final for an assembly vote, so redoing one takes a new vote.
-- **Governance-65.** Everything published about a vote's result comes from the count stored when the vote closed, never from a recount.
-- **Governance-21.** A ballot the voter was told is recorded is always in the count.
-- **Governance-22.** Cancelling a vote needs a reason and produces no result.
-
-### What decides a vote
-
-- **Governance-23.** A simple-majority question passes with more Yes than No, fails with fewer, and is a tie when they are equal, including when nobody voted either way.
-- **Governance-24.** A two-thirds question passes when the Yes votes reach two thirds of all Yes and No votes, rounded up.
-- **Governance-66.** A two-thirds question fails if nobody voted Yes or No.
-- **Governance-67.** An election cannot use the two-thirds majority.
-- **Governance-25.** An abstention counts neither for nor against, in a question or an election.
-- **Governance-26.** A candidate needs more votes for than against to win a seat.
-- **Governance-68.** A seat stays vacant if no eligible candidate remains for it.
+- **Governance-10.** While a vote is open nobody sees its counts, except in an Admin's Peek, which shows totals only and is recorded first.
+- **Governance-14.** Ballots are shredded only after the 40-day period for challenging the assembly (LO 1/2002, Art. 40.3).
+- **Governance-16.** A person casts or changes their own ballot, signed in, only while the vote is open.
+- **Governance-17.** Once a vote opens, its question, options, rules and closing time cannot change.
+- **Governance-19.** A closed vote is final: its result is the count stored at closing, never a recount.
+- **Governance-23.** Abstentions never count: a question passes with more Yes than No (or two thirds of them, where set), a candidate with more for than against.
 - **Governance-27.** Humans reports a tie in an assembly vote and never resolves it.
-- **Governance-69.** The result of a tied question prints the President's casting-vote rule (statutes Art. 10.2) for the Secretary to record.
-- **Governance-70.** The result of a tied election never prints the President's casting-vote rule.
-- **Governance-28.** Elections in one assembly are decided in agenda order: someone elected in an earlier item cannot take a seat in a later one.
-- **Governance-29.** Later changes to an agenda cannot alter a published election result.
-- **Governance-71.** No ranked item can be created, moved or opened ahead of a ranked item of the same assembly that has opened or closed.
+- **Governance-28.** One person gets at most one seat: elections are decided in agenda order.
 
 [How an election is counted](features/assembly-votes.md#how-an-election-is-counted) has the full method.
-
-### General Assemblies
-
-- **Governance-30.** Every assembly vote is an item on a General Assembly's agenda.
-- **Governance-72.** A General Assembly cannot be deleted while its agenda has items.
-- **Governance-31.** Members see a draft vote only as a read-only item on an announced agenda.
-- **Governance-73.** Before an assembly is announced, only the Board and Admins see its agenda.
-- **Governance-32.** Once any item of an assembly has opened, the assembly gets no new items, keeps its start time and cannot be announced again.
-- **Governance-74.** The place, meeting link and introduction of an assembly can still be changed after an item has opened.
 - **Governance-33.** 24 hours before the assembly, everyone who has not voted gets an email reminder.
-
-### Tier applications and terms
-
 - **Governance-34.** A person counts as Colaborador or Asociado only through an approved application, up to and including the last day of its term.
-- **Governance-35.** A term ends on 31 December of the next odd year, or of the same year if approved before 1 October of an odd year, so that no renewal is almost expired at the start.
-- **Governance-36.** An Asociado application must name at least one of the alternative criteria in the membership policy.
-- **Governance-75.** Board voters see the criteria the applicant ticked on an Asociado application but cannot change them.
-- **Governance-37.** An application is Submitted, then Approved, Rejected or Withdrawn, and that outcome is final.
-- **Governance-38.** Each Board member has one vote per application, which they can change until it is decided.
-- **Governance-39.** A decision on an application needs at least one Board vote and the date of the Board meeting.
-- **Governance-76.** Rejecting an application also needs a note.
-- **Governance-40.** When an application is approved, rejected or withdrawn, the individual Board votes on it are deleted, and only the Board's collective note and the meeting date stay.
-- **Governance-41.** Approval gives the applicant the tier they applied for, except that approving a Colaborador application does not lower an Asociado whose term is still running.
+- **Governance-35.** A term ends on 31 December of the next odd year, or of the same year if approved before 1 October of an odd year.
+- **Governance-39.** An application is decided only after a Board vote.
+- **Governance-40.** When an application is decided or withdrawn, the individual Board votes are deleted; only the Board's collective note and the meeting date stay.
 
 ## Actors & Roles
 
@@ -131,39 +67,7 @@ The hourly job may close a vote whose time has passed and send the reminder. It 
 
 ## Triggers
 
-### Applications, terms and seats
-
-- **Submitting** an application adds it to the to-do count of every Board member who has not voted on it.
-- **Approving or rejecting an application** emails and notifies the applicant.
-- **Approving an application** asks Google to add the person to the group and files of the body they join.
-- **In the last ninety days of a term**, the member gets one reminder, unless they have already applied again.
-- **When a term ends** without a renewal, the member leaves the body (the Asociados or the Colaboradores) at once.
-- **When a term ends** without a renewal, the person's access to the body's Google group and files ends at the next Google run.
-- **After a term ends** without a renewal, a daily job sets the person's tier to another one they still hold in term, otherwise to Volunteer.
-- **Ending a Board seat** also ends the person's office.
-- **Submitting an application and the reminder before a term ends** write no audit entry.
-
-### Assemblies and votes
-
-- **Announcing an assembly** emails the chosen audience.
-- **Announcing an assembly** shows its agenda to members.
-- **Announcing an assembly again** emails only people who have not had that exact text.
-- **Opening the agenda** opens the draft items in order and stops at the first one that cannot be opened.
-- **An agenda that stops opening halfway** leaves the items that were already opened open.
-- **Opening the agenda** sends each voter one email for all the items opened together.
-- **Opening the agenda** also announces the assembly if that had not been done.
-- **Emailing only the Board** at opening is refused for an assembly that was not announced, because the other voters could not find the votes.
-- **Each item that opens** also notifies its voters in the app, until they vote or it closes.
-- **Cancelling a vote** emails everyone on its voter list.
-
-### Personal data
-
-- **A data export** shows the person's Board votes on applications without the applicant and without the note they wrote.
-- **Erasing a person** keeps their ballots, because a vote is a legal record of the association (GDPR art. 17(3)(b) and (e)).
-- **Erasing a candidate** keeps their name in the election, without the link to the person or their page.
-- **Erasing a person** removes all free text from their applications but keeps the tier, the criteria, the decision and its dates.
-- **Erasing a person** withdraws their applications that are still open.
-- **Erasing a person** keeps their tier record whole, because the law requires a register of members (LO 1/2002 art. 14).
+- **Erasing a person** keeps their ballots, tier record and application decisions, because the law requires these records (LO 1/2002 art. 14; GDPR art. 17(3)).
 
 ## Architecture
 

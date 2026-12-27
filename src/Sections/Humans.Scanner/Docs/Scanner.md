@@ -29,18 +29,14 @@ What staff do here is in the [feature spec](features/scanner-barcode.md).
 
 ## Invariants
 
-- **Scanner-1.** The barcode tool and the ticket lookup never check anyone in, and never change a ticket or anything else in Humans.
+- **Scanner-1.** Scanner only reads: it never checks anyone in and never changes anything in Humans.
 - **Scanner-2.** What the barcode tool reads never leaves the browser.
-- **Scanner-3.** The ticket lookup finds only tickets of the current event.
-- **Scanner-4.** Early entry, check-in time, unsigned documents, shifts and offered events are shown only when the ticket is linked to a human.
-- **Scanner-5.** From the moment a new ticket lookup starts, the screen never shows the result of an earlier one.
-- **Scanner-6.** The camera is switched off when the user presses Stop or leaves the page.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Tickets Admin, Board, Admin | Use both tools. The ticket card shows the holder's name and email address, and for a linked human the details in Scanner-4 |
+| Tickets Admin, Board, Admin | Use both tools. The ticket card shows the holder's name and email address |
 
 ## Concepts
 

@@ -24,39 +24,11 @@ City Planning shows everyone where things sit on the festival site, and lets the
 
 ## Invariants
 
-### Who may change the map
-
-- **CityPlanning-1.** Apart from map admins, only a camp's leads in the active event can change its placement; leading it in another season gives no right.
-- **CityPlanning-2.** Camp leads can draw a new placement for their camp only while camp placement is Open.
-- **CityPlanning-19.** Camp leads can edit their camp's existing placement only while camp placement is Open or Changeable.
-- **CityPlanning-4.** Map admins (Admin, Camps Admin and the City Planning team) can draw and edit the placement of any camp at any time.
-
-### When placement is open
-
-- **CityPlanning-5.** Camp placement follows the event's schedule, unless a map admin has forced it open or closed.
-- **CityPlanning-6.** In the schedule, camp placement is Open from the opening day through the closing day, both days included.
-- **CityPlanning-20.** In the schedule, camp placement is Changeable after the closing day, up to and including the last day for edits.
-- **CityPlanning-7.** Camp placement is Closed while there is no active event.
-- **CityPlanning-21.** Camp placement is Closed while the schedule has no opening day, unless a map admin has forced it open.
-- **CityPlanning-22.** Without a closing day in the schedule, camp placement stays Open once it has opened.
-- **CityPlanning-8.** A schedule whose days are out of order, or more than 366 days from the gate opening, is refused as a whole.
-- **CityPlanning-9.** Container placement has no schedule: it is open or closed when a map admin says so.
-
 ### Placements and their history
 
-- **CityPlanning-10.** A camp has at most one placement per season.
-- **CityPlanning-11.** Every save and every restore of a camp's placement adds a version, with who did it and when.
-- **CityPlanning-23.** A version of a camp's placement is never edited.
+- **CityPlanning-11.** Every change to a camp's placement is kept as a version, with who and when.
 - **CityPlanning-12.** A camp's current placement is never deleted, however old it is.
-- **CityPlanning-13.** Overlaps, crossing the boundary and a wrong sound zone give a warning and never block a save.
-- **CityPlanning-14.** A shape that is not a real area on the map is refused, and nothing is saved.
-
-### What members see
-
-- **CityPlanning-16.** Every active member can see all placed camps on the map.
-- **CityPlanning-24.** Every active member can see the past versions of a camp's placement, with the burner name of whoever saved them.
-- **CityPlanning-18.** A placement import saves an area only when its name or web address fits exactly one camp.
-- **CityPlanning-25.** A placement import lists and skips every area that it cannot match to exactly one camp.
+- **CityPlanning-13.** Overlaps, crossing the boundary and a wrong sound zone only warn.
 
 ## Actors & Roles
 
@@ -78,8 +50,7 @@ A **map admin** is an Admin, a Camps Admin, or an active member of the City Plan
 
 ## Triggers
 
-- **Saving or restoring a camp's placement** updates the map of everyone who has it open.
-- **Saving or restoring a camp's placement** adds a version (CityPlanning-11) instead of an audit entry.
+None.
 
 ## Architecture
 

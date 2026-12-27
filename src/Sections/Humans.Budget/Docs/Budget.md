@@ -20,31 +20,8 @@ Budget is where the association plans its money for a year: what it expects to e
 
 ## Invariants
 
-### Access
-
-- **Budget-1.** People with Edit budget can edit line items in categories linked to their department or its sub-teams.
-- **Budget-2.** Holding Edit budget on any team lets a person read every category that is not in a restricted or ticketing group, including other departments' and archived years'.
-- **Budget-3.** A group is saved only when the form says whether it is restricted, so a missing choice never opens a restricted group.
-
-### Budget years
-
 - **Budget-4.** At most one budget year is Active.
-- **Budget-18.** Activating a budget year closes the one that was Active.
-- **Budget-5.** Nothing in a Closed year can change; the year itself can only change status or be archived.
-- **Budget-6.** An Active year cannot be archived; it is closed first.
-- **Budget-7.** An archived year stays Closed and its status can never change.
-
-### Amounts
-
-- **Budget-8.** A fee percentage with more than four decimals is refused, never rounded.
-- **Budget-9.** A VAT rate outside 0 to 21 percent is refused.
-- **Budget-11.** Cashflow-only lines never count toward income, expenses, planned or available totals.
-
-### Ticketing
-
-- **Budget-13.** Ticket sales are added only to the Active budget year.
-- **Budget-19.** A budget year's ticket sales come only from paid orders of the event it is linked to.
-- **Budget-14.** The ticket sales sync and the projection never change or remove a line item someone entered by hand.
+- **Budget-14.** The ticket sales sync and the projection never change or remove a line somebody entered by hand.
 - **Budget-20.** The budget summary counts the amounts of restricted and ticketing groups.
 
 ## Actors & Roles
@@ -70,10 +47,7 @@ Department coordinators hold Edit budget through their role in Roles. A holding 
 
 ## Triggers
 
-- **Every change to the budget** shows in its history.
-- **Saving the projection settings** rebuilds the projected lines in the same save, so if the save fails neither changes.
-- **Every night**, the ticket sales sync updates the Active year's weekly lines and rebuilds the projection.
-- Issues filed about the budget go to FinanceAdmin and Admin.
+None.
 
 ## Architecture
 

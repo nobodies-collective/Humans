@@ -31,11 +31,9 @@ Stripe, which keeps it as the payment processor.
 
 ## Invariants
 
-- **BoxOffice-3.** A refund goes only against the order's own payment.
-- **BoxOffice-5.** A refund counts as refunded only after the money goes back, also when it was made in Stripe's dashboard.
-- **BoxOffice-6.** An order is cancelled only once Stripe confirms nobody can pay it anymore.
+- **BoxOffice-5.** A refund counts as refunded only once the money has gone back.
+- **BoxOffice-6.** An order is cancelled only once nobody can pay it anymore.
 - **BoxOffice-7.** The money of a dispute counts as charged back from the moment the dispute opens, until it is won.
-- **BoxOffice-11.** An inquiry at Stripe does not count as a chargeback.
 
 ## Actors & Roles
 

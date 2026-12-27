@@ -24,45 +24,13 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ## Invariants
 
-"Handler" means an Admin, or someone with a role that the issue's section names for its queue.
-
-### Who sees an issue
-
-- **Issues-1.** A member who is not a handler sees only the issues they reported.
-- **Issues-19.** A handler sees every issue in their queues, and the issues they reported.
-- **Issues-20.** An Admin sees every issue.
-- **Issues-2.** An issue whose area no section claims, or that has no area, is handled by Admin only.
-- **Issues-3.** Give the same answer when an issue is private and when it does not exist.
-- **Issues-4.** A screenshot is shown only to people who may see its issue, never through a direct file address.
-
-### Who changes an issue
-
-- **Issues-6.** Only a handler can change the status, area, assignee or GitHub link of an issue.
-- **Issues-7.** A handler may move an issue out of their own queue.
-- **Issues-21.** The area of a closed issue cannot change.
-- **Issues-8.** An issue can be assigned only to an active member who can handle its queue.
-- **Issues-22.** When an issue moves to a queue that its assignee cannot handle, the assignment is cleared.
-- **Issues-9.** Every issue belongs to a known human, also when somebody else files it for them.
-
-### Lifecycle
-
-- **Issues-10.** A new issue starts in Triage.
-- **Issues-23.** A handler may set any status on an issue at any time.
+- **Issues-1.** An issue is private to its reporter and the people who handle it.
 - **Issues-11.** A comment by the reporter on a closed issue opens it again.
 - **Issues-12.** A closed issue is deleted 180 days after it was closed, with its comments and screenshot.
 
-### Input
-
-- **Issues-13.** A screenshot must be a JPEG, PNG or WebP file of at most 10 MB, and any other file is refused with a reason.
-- **Issues-14.** An issue cannot be reported without a category.
-- **Issues-18.** An issue always has a status.
-
-### Personal data
-
-- **Issues-24.** From issues that others reported, a data export holds only the member's own comments.
-- **Issues-25.** The comments of an erased member on other people's issues stay, without the member's name.
-
 ## Actors & Roles
+
+"Handler" means an Admin, or someone with a role that the issue's section names for its queue.
 
 | Actor | Capabilities |
 |-------|--------------|
@@ -82,15 +50,7 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ## Triggers
 
-- **A handler's comment** emails the reporter.
-- **A reporter's comment** sends no email.
-- **A reporter's comment** moves the issue up in the waiting work of its handlers.
-- **Assigning an issue to somebody else** alerts them.
-- **Closing** an issue tells its reporter, unless they closed it themselves.
-- **An open issue without an assignee** is waiting work for everyone with a role that handles its queue.
-- **An open issue with an assignee** is waiting work only for that person.
-- **Filing an issue through the API** writes an audit entry, because the filer may not be the reporter.
-- **Filing an issue in the app, or commenting on one,** writes no audit entry.
+None.
 
 ## Architecture
 

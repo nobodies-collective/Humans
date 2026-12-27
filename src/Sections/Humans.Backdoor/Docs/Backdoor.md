@@ -35,52 +35,10 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 
 ## Invariants
 
-"Eligible" means an active account that is an Admin, on the Board, or allowed to manage tasks on some team.
-
-### Keys
-
-- **Backdoor-1.** A key belongs to one person, and everything done with it is done as that person.
-- **Backdoor-2.** Only an eligible person can have a key.
-- **Backdoor-3.** A key can do only what its owner can do, so it stops when its owner loses access.
-- **Backdoor-6.** A key is shown only once, when it is made or rotated.
-- **Backdoor-32.** Humans keeps only a fingerprint of a key, so a lost key can only be rotated, not shown again.
-
-### Sign in with Humans
-
-- **Backdoor-8.** Any active member with their names filled in may connect an app.
-- **Backdoor-33.** A connected app acts as the person who connected it, with their rights.
-- **Backdoor-9.** A person is asked every time an app wants to connect, even if they approved the same app before.
+- **Backdoor-1.** A key or a connected app acts as the person it belongs to, with that person's rights.
+- **Backdoor-9.** A person is asked every time an app wants to connect, even for an app they approved before.
 - **Backdoor-10.** The approval page names the app by its web address, never by the name it claims for itself.
-- **Backdoor-11.** Every new or revoked connection of an app is audited.
-- **Backdoor-34.** A person gets a notice of every new connection made in their name.
-- **Backdoor-12.** A revoked connection stops at once.
-- **Backdoor-13.** A connected app has to renew its access within an hour.
-- **Backdoor-35.** A person has to sign in again 30 days after they connected an app.
-
-### What a call may reach
-
-- **Backdoor-15.** Nobody can use a route or tool that does not say who can use it.
-- **Backdoor-16.** A call returns what the same person sees in the browser, except the data about other people that is held back (Backdoor-21, Backdoor-22, Backdoor-38, Backdoor-39).
-- **Backdoor-17.** A person's tool list holds only the tools they may use.
-- **Backdoor-36.** A tool that a person may not use answers as if it did not exist.
-- **Backdoor-18.** A tool that changes something runs only through `write`, so that an app can ask its person before a change.
-- **Backdoor-37.** A tool that only reads runs only through `read`.
-
-### Other people's data
-
-- **Backdoor-21.** Through MCP a person is only a burner name, an id, their public profile text and the contact details they show to all active members.
-- **Backdoor-38.** MCP never gives private contact details, emails, tax codes, birthdays, health or emergency contacts, not even to an Admin, except in the logs (Backdoor-29).
-- **Backdoor-39.** MCP never gives a legal name, not even to an Admin, except in the logs (Backdoor-29) and in the finance tools `holded_accounts`, `sepa_transfers` and `creditor_ledger`.
-- **Backdoor-22.** The key API holds back the same data about people as MCP (Backdoor-21, Backdoor-38, Backdoor-39), except what the work needs (Backdoor-40, Backdoor-41) and the logs (Backdoor-29).
-- **Backdoor-40.** The key API gives the reporter's email on an issue and the payee's name on an expense report.
-- **Backdoor-41.** The key API gives finance admins the names Holded holds, and on a creditor's ledger also the creditor's email, phone, address and tax code.
-- **Backdoor-29.** Board and Admin can read the server logs as written, personal data included, through the `logs` tool, the key API and `/Debug/Logs`.
-- **Backdoor-42.** Only passwords, secrets and calendar feed tokens are hidden in the server logs.
-
-### Personal data
-
-- **Backdoor-26.** A data export never contains a key or its fingerprint.
-- **Backdoor-43.** A key that an erased person made or revoked for someone else stays, without the erased person's name.
+- **Backdoor-21.** A profile read through a key or MCP shows only what all active members can see, also for an Admin.
 
 ## Actors & Roles
 

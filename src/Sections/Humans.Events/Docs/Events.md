@@ -26,45 +26,10 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 ## Invariants
 
-### Sending in an event
-
-- **Events-1.** New events are accepted only while the submission window is open: from its opening moment until its closing moment.
-- **Events-2.** Editing, resubmitting and withdrawing stay possible after the window closes, except by CSV upload, which works only while it is open.
-- **Events-3.** An event that a member sends in for themselves needs a shared venue that is in use.
-- **Events-26.** An event that is sent in for a camp takes place at the camp and has no shared venue.
-- **Events-4.** An event needs a category that is in use when it is sent in or resubmitted.
-- **Events-5.** An entry for the event guide can repeat only on days of the event that the guide is for.
-- **Events-6.** A CSV upload of events is accepted whole or not at all.
-- **Events-27.** Events that are missing from a CSV upload stay as they are.
-
-### Review
-
-- **Events-7.** Only approved events appear in the guide, the search, the public API, the exports and the print guide.
-- **Events-8.** Only a pending event can be approved, rejected or sent back.
-- **Events-28.** An event cannot be rejected or sent back without a reason.
-- **Events-9.** Submitters can edit an event that is pending, rejected or sent back.
-- **Events-21.** A camp can change an approved event through a CSV upload, but the event then leaves the guide until it is approved again.
-- **Events-10.** A moderator can correct any event without changing its status, its camp or its submitter.
-- **Events-11.** A submitter or a moderator can withdraw a pending or approved event.
-- **Events-22.** Withdrawing an event is final.
-- **Events-12.** Every moderator decision, correction and withdrawal is kept with who did it, and is never changed or deleted.
-
-### The guide
-
-- **Events-13.** The guide shows the entries of one event at a time.
-- **Events-23.** Entries for events that the guide is not showing are kept, and stay in their submitter's data export.
-- **Events-14.** A member can favourite an approved event or one day of it.
-- **Events-24.** A member can save the same favourite only once.
-- **Events-15.** A member's excluded categories are left out of what they browse and of their own results in the API.
-- **Events-16.** Anyone can read the public API of the event guide without signing in.
-- **Events-25.** The public API of the event guide shows the host's name, or the submitter's burner name for an individual event.
-- **Events-17.** A category or venue that events use cannot be deleted, only taken out of use.
-
-### Opening and closing
-
-- **Events-18.** While Events is closed, its pages, menu, search results and API are gone. The settings stay, so that it can be opened again.
-- **Events-19.** Events without dates is open.
-- **Events-20.** Forcing Events or the submission window open or closed beats the dates until an Events Admin or Admin goes back to them.
+- **Events-1.** New events are accepted only while the submission window is open; editing and withdrawing stay possible after it closes.
+- **Events-7.** Only approved events are published.
+- **Events-9.** An approved event that its camp changes needs approval again.
+- **Events-16.** The public guide API names the host, or the submitter's burner name for an individual event.
 
 ## Actors & Roles
 
@@ -89,13 +54,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 ## Triggers
 
-- **Sending in an event, approving it, rejecting it or sending it back** emails the submitter.
-- **A CSV upload, an edit, a withdrawal or a moderator's correction** of an event emails nobody.
-- **Saving a favourite** puts the event in the member's schedule and personal calendar feed.
-- **A data export** leaves out the moderators' internal notes on the member's events.
 - **Erasing a member's data** keeps their events as a record of the programme, but clears the host name on them.
-- **Changing when Events or the submission window is open** writes an audit entry with who did it.
-- **Downloading the guide as CSV** writes an audit entry with who did it and how many rows it held.
 
 ## Architecture
 

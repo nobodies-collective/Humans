@@ -25,53 +25,13 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 
 ## Invariants
 
-"Manager" means someone who holds the `Tasks.Manage` permission on the task's team or on a team above it.
-
-### Who sees a task
-
-- **Tasks-1.** A hidden task shows only to its managers, the people on it or asking to join it, Tasks Admin, Board and Admin.
-- **Tasks-2.** A task somebody cannot see appears to them only as "a hidden task" where another task waits on it, without title, status or link.
-- **Tasks-3.** Only a task's managers see who has asked to join it.
-
-### Who changes a task
-
-- **Tasks-4.** Only a manager of the task's team can create, edit, delete, hide or link a task, put people on it or take them off.
-- **Tasks-25.** Only someone who is a manager of both teams can move a task from one team to the other.
-- **Tasks-5.** Someone confirmed on a task may set its status to anything except cancelled.
-
-### The task
-
-- **Tasks-7.** A task is created on, or moved to, an active team that is not a system team.
-- **Tasks-8.** A task needs at least one place.
-- **Tasks-26.** The due date of a task is never before its start date.
-- **Tasks-9.** A task can have a date relative to gate opening only if the task has an event.
-- **Tasks-27.** When the gate opening of an event moves, every task date relative to it moves by the same number of days.
-- **Tasks-10.** A blocked task says what it is blocked by.
-- **Tasks-11.** A task never waits on itself, directly or through other tasks.
 - **Tasks-12.** A task is tied to an event.
-
-### Places and requests
-
-- **Tasks-13.** A person is on a task at most once, either confirmed or asking to join.
-- **Tasks-14.** Only confirmed people fill places; a request takes none.
-- **Tasks-15.** Taking a place on a task that needs approval makes a request, which a manager approves or declines.
-- **Tasks-16.** A member can claim a place only while the task is open and has room.
-- **Tasks-28.** A manager can assign or approve people even when all places on the task are taken.
-- **Tasks-17.** Only a request can be approved or declined, never a confirmed place.
-- **Tasks-29.** Only someone with a confirmed place can be taken off a task, never someone who only asked to join.
+- **Tasks-28.** A task may have more people than places.
 - **Tasks-18.** Being on a task never makes anyone a member of its team.
 
-### Bulk load
-
-- **Tasks-19.** A bulk load creates every task in it or none.
-- **Tasks-30.** A bulk load reports every problem it found.
-- **Tasks-20.** A bulk load is refused as a whole, with the same answer, when it names a team that does not exist or that the caller does not manage.
-
-### Personal data
-
-- **Tasks-31.** Erasing a person never removes a task or its text, which stay with the team.
-
 ## Actors & Roles
+
+"Manager" means someone who holds the `Tasks.Manage` permission on the task's team or on a team above it.
 
 | Actor | Capabilities |
 |-------|--------------|
@@ -95,12 +55,7 @@ Agents use the same rights through the `tasks`, `task_mine` and `task_manage` to
 
 ## Triggers
 
-- **Taking or leaving a place, a request and its answer** each write an audit entry naming the person.
-- **Approving or declining a request to join a task** emails the person.
-- **Approving or declining a request to join a task** puts the manager's optional reason only in the email and the audit entry.
-- **Deleting a task** emails nobody, not even the people who asked to join.
-- **A waiting request to join a task** shows on Home and in the live work list of everyone who manages the team until it is answered, even if the task is finished.
-- **A bulk load** writes the same audit entries as making the tasks by hand.
+None.
 
 ## Architecture
 
