@@ -978,6 +978,21 @@ src/Sections/Humans.Users/Data/Migrations/20261206153347_DropUserProfilePictureU
 # "yes, the Google email column should be gone."
 src/Sections/Humans.Users/Data/Migrations/20261227121213_DropUsersGoogleEmail.cs:DropColumn(name=GoogleEmail,table=users)#1
 
+# Users: the AdminNotes column on user_profiles and the one on user_account_merge_requests (varchar 4000
+# each, nullable): what an admin wrote about a person when suspending them or settling a merge.
+# Evidence: pickaxe over full history (git log -G 'AdminNotes'). Profiles: last written by a suspension
+# until 617394d80 (2026-08-20); from bd4b3d45e (2026-11-21) a merge only carried old text over. Merge
+# requests: written from 6437c52de (2026-03-23). nobodies-collective/Humans#1624 (2026-12-27) removed
+# the last writers of both. Since then only erasure and a merge touch them, to empty them. Old rows may
+# still hold text; the audit log also has a merge's note, since 5f6e9ebad (2026-06-07), but not the note
+# on an older merge or a rejected request. Down() re-adds both empty.
+# Approval: Peter, 2026-12-26, T3 thread, shown a table that names the admin notes on profiles and
+# account merges under "Deleted, unused today" and told that deleted text can't be recovered: "go with
+# your recommendations from before.. 2 remove, 2 keep".
+# AdminNotes on user_profiles; AdminNotes on user_account_merge_requests.
+src/Sections/Humans.Users/Data/Migrations/20261227130149_DropPeopleAdminNotes.cs:DropColumn(name=AdminNotes,table=user_profiles)#1
+src/Sections/Humans.Users/Data/Migrations/20261227130149_DropPeopleAdminNotes.cs:DropColumn(name=AdminNotes,table=user_account_merge_requests)#1
+
 # Agent: the Model column on agent_settings, the Agent's own model choice (seed "claude-sonnet-4-6").
 # Evidence: nothing reads or writes it since the 2026-12-06 debt sweep (peterdrier/Humans#2931),
 # which moved Agent turns to the LLMs default model (set on /LLMs) and removed the settings form's

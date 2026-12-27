@@ -64,9 +64,6 @@ internal sealed class Profile
 
     public Instant UpdatedAt { get; set; }
 
-    /// <summary>Not visible to the member.</summary>
-    public string? AdminNotes { get; set; }
-
     /// <summary>Publicly visible.</summary>
     [PersonalData]
     public string? ContributionInterests { get; set; }

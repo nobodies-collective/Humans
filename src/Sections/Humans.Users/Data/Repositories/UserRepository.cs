@@ -594,7 +594,6 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         sourceProfile.Latitude = null;
         sourceProfile.Longitude = null;
         sourceProfile.PlaceId = null;
-        sourceProfile.AdminNotes = null;
         sourceProfile.Pronouns = null;
         sourceProfile.DateOfBirth = null;
         sourceProfile.ProfilePictureContentType = null;
@@ -626,7 +625,6 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         profile.Latitude = null;
         profile.Longitude = null;
         profile.PlaceId = null;
-        profile.AdminNotes = null;
         profile.Pronouns = null;
         profile.DateOfBirth = null;
         profile.ProfilePictureContentType = null;
