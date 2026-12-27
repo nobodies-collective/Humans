@@ -23,7 +23,7 @@ public partial class VendoredAssetTests
         ["font-awesome/7.3.1"] = "02dba2078a0c374a",
         ["google-fonts/2026-12-11"] = "1f32d83520f6c6a6",
         ["mapbox-gl-draw/1.5.2"] = "2bb8e3a781f051cb",
-        ["maplibre-gl/6.22.0"] = "f07321ccf40a42f9",
+        ["maplibre-gl/6.23.1"] = "ec0be4357c28d791",
         ["marked/18.4.2"] = "902b7549294c06b7",
         ["markerclusterer/2.6.2"] = "7b4c7f6de812b442",
         ["signalr/10.0.11"] = "c151f9815b654d25",
