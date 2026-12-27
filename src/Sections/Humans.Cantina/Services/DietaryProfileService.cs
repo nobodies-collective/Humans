@@ -47,7 +47,13 @@ internal sealed class DietaryProfileService(
         if (person is null)
             return "Cantina_Dietary_SaveFailed";
 
+        var preference = string.IsNullOrWhiteSpace(answers.DietaryPreference) ? null : answers.DietaryPreference;
         // The controller checks first, field-targeted; this is the backstop for other callers.
+        var preferenceIsOther = string.Equals(preference, DietaryOptions.OtherOption, StringComparison.Ordinal);
+        if (preferenceIsOther && string.IsNullOrWhiteSpace(answers.DietaryPreferenceOtherText))
+            return "Cantina_Dietary_PreferenceOther_Required";
+        if (preference is not null && !answers.HasPreference)
+            return "Cantina_Dietary_SaveFailed";
         if (answers.Allergies.Contains(DietaryOptions.OtherOption, StringComparer.Ordinal)
             && string.IsNullOrWhiteSpace(answers.AllergyOtherText))
             return "Cantina_Dietary_AllergyOther_Required";
@@ -57,19 +63,18 @@ internal sealed class DietaryProfileService(
 
         var allergies = answers.Allergies.Where(a => DietaryOptions.AllergyOptions.Contains(a, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToList();
         var intolerances = answers.Intolerances.Where(i => DietaryOptions.IntoleranceOptions.Contains(i, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToList();
-        var preference = string.IsNullOrWhiteSpace(answers.DietaryPreference) ? null : answers.DietaryPreference;
+        var preferenceOther = preferenceIsOther ? answers.DietaryPreferenceOtherText?.Trim() : null;
         var allergyOther = allergies.Contains(DietaryOptions.OtherOption) ? answers.AllergyOtherText?.Trim() : null;
         var intoleranceOther = intolerances.Contains(DietaryOptions.OtherOption) ? answers.IntoleranceOtherText?.Trim() : null;
-        if (preference?.EnumerateRunes().Count() > 200)
-            return "Cantina_Dietary_PreferenceTooLong";
-        if (allergyOther?.EnumerateRunes().Count() > 500 || intoleranceOther?.EnumerateRunes().Count() > 500)
+        if (preferenceOther?.EnumerateRunes().Count() > 500
+            || allergyOther?.EnumerateRunes().Count() > 500 || intoleranceOther?.EnumerateRunes().Count() > 500)
             return "Cantina_Dietary_OtherTextTooLong";
 
         await repo.UpsertAsync(new DietaryProfile
         {
             UserId = person.Id,
-            // Unknown preferences remain valid within the column bound; only the radio group constrains the UI.
             DietaryPreference = preference,
+            DietaryPreferenceOtherText = preferenceOther,
             Allergies = allergies,
             AllergyOtherText = allergyOther,
             Intolerances = intolerances,
@@ -97,7 +102,7 @@ internal sealed class DietaryProfileService(
 
     private static DietaryProfileInfo ToInfo(DietaryProfile row) => new(
         row.UserId, row.DietaryPreference, row.Allergies, row.AllergyOtherText, row.Intolerances, row.IntoleranceOtherText,
-        row.DeclinedToAnswer == true);
+        row.DeclinedToAnswer == true, row.DietaryPreferenceOtherText);
 
     public async Task ReassignAsync(
         Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct)
@@ -112,6 +117,7 @@ internal sealed class DietaryProfileService(
         return [new UserDataSlice(DietaryProfileSlice, profile is null ? null : new
         {
             profile.DietaryPreference,
+            profile.DietaryPreferenceOtherText,
             profile.Allergies,
             profile.AllergyOtherText,
             profile.Intolerances,

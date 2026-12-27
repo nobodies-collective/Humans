@@ -23,7 +23,7 @@ As an authorized roster viewer, I want to navigate between weeks so I can plan b
 
 As a Cantina Admin or Admin, I want weekly and daily CSV downloads so I can plan and prepare food without relying on a live browser session.
 
-The weekly file `cantina-roster-week-of-<date>.csv` has one row per human: Name, ArrivesOn, NoShift, Dietary, Allergies, AllergyOther, Intolerances, IntoleranceOther. `NoShift` lists the days of that week on which the human has no confirmed shift, leaving out their arrival day. The daily file `cantina-day-<date>-matrix.csv` has a column per allergy and intolerance.
+The weekly file `cantina-roster-week-of-<date>.csv` has one row per human: Name, ArrivesOn, NoShift, Dietary, DietaryOther, Allergies, AllergyOther, Intolerances, IntoleranceOther. `NoShift` lists the days of that week on which the human has no confirmed shift, leaving out their arrival day. The daily file `cantina-day-<date>-matrix.csv` has a column per diet, allergy and intolerance.
 
 ## US-36.4 — Protect dietary information
 
