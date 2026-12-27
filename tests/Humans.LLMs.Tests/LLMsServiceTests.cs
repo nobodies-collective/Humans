@@ -293,8 +293,7 @@ public sealed class LLMsServiceTests
         await CreateService().SetDefaultAsync("opus", "xhigh", Xunit.TestContext.Current.CancellationToken);
 
         await _audit.Received().LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, Arg.Any<string>(), Guid.Empty,
-            "Default model changed from sonnet at high effort to opus at xhigh effort", _adminId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            "Default model changed from sonnet at high effort to opus at xhigh effort");
     }
 
     [HumansTheory]
@@ -308,7 +307,7 @@ public sealed class LLMsServiceTests
 
         saved.Should().BeFalse();
         await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, "", Guid.Empty, "", Guid.Empty);
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

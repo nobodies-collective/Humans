@@ -282,7 +282,7 @@ public sealed class TeamServiceEarlyEntryTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), Arg.Any<Guid>(),
-            Arg.Is<string>(description => description.Contains(resolvedId.ToString(), StringComparison.Ordinal)), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(description => description.Contains(resolvedId.ToString(), StringComparison.Ordinal)));
     }
 
     [HumansTheory]
@@ -401,7 +401,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _repo.Received(1).UpdateEarlyEntryGrantAsync(grant, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -429,9 +429,7 @@ public sealed class TeamServiceEarlyEntryTests
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("not found");
         await _repo.DidNotReceive().UpdateEarlyEntryGrantAsync(Arg.Any<TeamEarlyEntryGrant>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -450,7 +448,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _repo.Received(1).RemoveEarlyEntryGrantAsync(grant.Id, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryRevoked, nameof(TeamEarlyEntryGrant), grant.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -462,9 +460,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _service.As(_caller, Guid.NewGuid()).RemoveEarlyEntryGrantAsync(Guid.NewGuid(), Guid.NewGuid());
 
         await _repo.DidNotReceive().RemoveEarlyEntryGrantAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -476,9 +472,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _service.As(_caller, Guid.NewGuid()).RemoveEarlyEntryGrantAsync(Guid.NewGuid(), grant.Id);
 
         await _repo.DidNotReceive().RemoveEarlyEntryGrantAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

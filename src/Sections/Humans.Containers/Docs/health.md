@@ -32,8 +32,8 @@ printed sheets and the placement API over this section's service. No jobs and no
 ## 3. Structure
 
 One contract folder, a controller for the camp page and one for the inventory, one service, one
-class that knows who may do what, one repository over the section's tables, one resource set, a demo
-story, and a start-up handover that upgrades installs whose placements still have a year.
+class that knows who may do what, one repository over the section's tables, one resource set, and a
+start-up handover that upgrades installs whose placements still have a year.
 
 **One rule for who may do what.** `ContainersCaller` decides; the service asks it before a write,
 and the authorization handler only adapts it for pages. A page asks what the person may do and
@@ -110,8 +110,6 @@ through one best-effort helper that ignores request cancellation and logs a fail
 - "Annotated but not on the map" is a real state, and the pages show it.
 - Inventory refusals that only a map admin can meet are English sentences used as their own key;
   operator pages are exempt from translation.
-- The demo story passes its actor and planned id into internal overloads, because it runs with no
-  signed-in caller.
 
 ## History
 

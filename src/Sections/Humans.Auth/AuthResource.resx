@@ -52,8 +52,6 @@
   <data name="Auth_Roles_NoAssignments" xml:space="preserve"><value>No system roles.</value></data>
   <data name="Auth_AddRole_Title" xml:space="preserve"><value>Assign system role</value></data>
   <data name="Auth_AddRole_SelectRole" xml:space="preserve"><value>Select a role...</value></data>
-  <data name="Auth_AddRole_NotesLabel" xml:space="preserve"><value>Notes (optional)</value></data>
-  <data name="Auth_AddRole_NotesPlaceholder" xml:space="preserve"><value>Reason for assignment</value></data>
   <data name="Auth_Notification_RoleAssigned" xml:space="preserve"><value>You were assigned the {0} system role</value><comment>{0}=role name</comment></data>
   <data name="Auth_Notification_RoleRevoked" xml:space="preserve"><value>Your {0} system role was revoked</value><comment>{0}=role name</comment></data>
 </root>

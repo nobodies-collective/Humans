@@ -110,13 +110,14 @@ public class GovernanceBodyHandoversTests(HumansTestDatabase database) : Integra
         var ct = TestContext.Current.CancellationToken;
         var admin = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         using var scope = Factory.Services.CreateScope();
+        ActAs(scope.ServiceProvider, admin);
         var migration = scope.ServiceProvider.GetServices<ISectionHandovers>()
             .SelectMany(s => s.Handovers())
             .Single(c => string.Equals(c.Key, key, StringComparison.Ordinal))
             .AsBackfill();
 
         var pending = (await migration.Status(scope.ServiceProvider, ct)).Pending;
-        var changed = await migration.Apply(scope.ServiceProvider, admin, ct);
+        var changed = await migration.Apply(scope.ServiceProvider, ct);
         if (pending > 0)
             (await migration.Status(scope.ServiceProvider, ct)).Pending.Should().Be(0, "an applied handover has nothing left");
         return changed;

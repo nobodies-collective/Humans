@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Auth.Contracts;
 using System.Security.Cryptography;
 using System.Text;
@@ -32,6 +33,7 @@ internal sealed class DevPersonaSeeder(
     IConsentSubmission consentService,
     IConsentService consentReads,
     IHumanLifecycleService humanLifecycleService,
+    ISystemCallerScope systemCaller,
     IClock clock,
     IOptions<CityPlanningOptions> cityPlanningOptions,
     RoleCatalog catalog,
@@ -42,12 +44,13 @@ internal sealed class DevPersonaSeeder(
     /// <summary>Returns the resolved user id: legacy personas keep their old hardcoded GUIDs.</summary>
     public async Task<Guid> EnsurePersonaAsync(string slug, string displayNameSuffix, Guid id)
     {
+        using var caller = systemCaller.Enter(nameof(DevPersonaSeeder));
         var isGuest = string.Equals(slug, "guest", StringComparison.OrdinalIgnoreCase);
         if (await userService.GetUserInfoAsync(id) is not null)
         {
             // Personas seeded before the fake marker existed pick it up on their next sign-in.
             if (!isGuest)
-                await userWrite.MarkFakeAsync(id, id, PersonaFakeReason);
+                await userWrite.MarkFakeAsync(id, PersonaFakeReason);
             await EnsureActiveAsync(id);
             return id;
         }
@@ -61,7 +64,7 @@ internal sealed class DevPersonaSeeder(
         {
             logger.LogInformation("DEV: found legacy persona {Email} ({OldId}), reusing", email, byEmailUserId.Value);
             if (!isGuest)
-                await userWrite.MarkFakeAsync(byEmailUserId.Value, byEmailUserId.Value, PersonaFakeReason);
+                await userWrite.MarkFakeAsync(byEmailUserId.Value, PersonaFakeReason);
             await EnsureActiveAsync(byEmailUserId.Value);
             return byEmailUserId.Value;
         }
@@ -106,7 +109,7 @@ internal sealed class DevPersonaSeeder(
         if (!save.Succeeded)
             throw new InvalidOperationException("Dev persona profile validation failed.");
 
-        await userWrite.MarkFakeAsync(id, id, PersonaFakeReason);
+        await userWrite.MarkFakeAsync(id, PersonaFakeReason);
 
         await contactFieldService.SaveContactFieldsAsync(
             id,
@@ -158,6 +161,7 @@ internal sealed class DevPersonaSeeder(
     /// </summary>
     public async Task EnsureActiveAsync(Guid userId)
     {
+        using var caller = systemCaller.Enter(nameof(DevPersonaSeeder));
         var info = await userService.GetUserInfoAsync(userId);
 
         // Guest/no-name personas: no profile or blanked legal names. They cannot consent
@@ -211,8 +215,7 @@ internal sealed class DevPersonaSeeder(
 
     private async Task EnsureSeededRoleAsync(Guid userId, string roleName, Guid assignerId)
     {
-        var result = await systemRoleService.AssignRoleAsync(
-            userId, roleName, assignerId, "Dev persona — auto-seeded");
+        var result = await systemRoleService.AssignRoleAsync(userId, roleName, assignerId);
 
         if (!result.Success && !string.Equals(result.ErrorKey, "RoleAlreadyActive", StringComparison.Ordinal))
         {
@@ -225,6 +228,7 @@ internal sealed class DevPersonaSeeder(
     /// <summary>A fresh account per call, so testers can run onboarding in parallel without colliding.</summary>
     public async Task<Guid> EnsureFreshGuestAsync(string displayNameSuffix)
     {
+        using var caller = systemCaller.Enter(nameof(DevPersonaSeeder));
         var newId = Guid.NewGuid();
         var shortId = newId.ToString("N")[..8];
         var email = $"dev-guest-{shortId}@localhost";
@@ -256,6 +260,7 @@ internal sealed class DevPersonaSeeder(
     /// </summary>
     public async Task ResetLegalNamesAsync(Guid userId)
     {
+        using var caller = systemCaller.Enter(nameof(DevPersonaSeeder));
         var info = await userService.GetUserInfoAsync(userId);
         var burnerName = info?.Profile is null ? null : info.BurnerName;
         if (string.IsNullOrWhiteSpace(burnerName))
@@ -307,6 +312,7 @@ internal sealed class DevPersonaSeeder(
 
     public async Task EnsureBarrioCampAsync(string personaSlug, Guid leadUserId)
     {
+        using var caller = systemCaller.Enter(nameof(DevPersonaSeeder));
         var campSlug = personaSlug[..^"-lead".Length];
         var campName = campSlug.Replace('-', ' ');
         campName = string.Concat(campName[..1].ToUpperInvariant(), campName.AsSpan(1));
@@ -445,6 +451,7 @@ internal sealed class DevPersonaSeeder(
 
     public async Task EnsureCoordinatorTeamsAsync(Guid coordinatorUserId)
     {
+        using var caller = systemCaller.Enter(nameof(DevPersonaSeeder));
         var now = clock.GetCurrentInstant();
         var changed = false;
 
@@ -501,12 +508,13 @@ internal sealed class DevPersonaSeeder(
         if (existingMember.Role == expectedRole)
             return false;
 
-        await teamWrite.SetMemberRoleAsync(teamId, userId, expectedRole, userId);
+        await teamWrite.SetMemberRoleAsync(teamId, userId, expectedRole);
         return true;
     }
 
     public async Task EnsureCityPlanningTeamAsync(Guid userId)
     {
+        using var caller = systemCaller.Enter(nameof(DevPersonaSeeder));
         var teamSlug = cityPlanningOptions.Value.CityPlanningTeamSlug;
         if (string.IsNullOrEmpty(teamSlug))
         {

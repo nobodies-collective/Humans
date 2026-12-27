@@ -563,8 +563,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             WorkgroupsAuditActions.WorkgroupCommentHidden, WorkgroupsAuditSubjectTypes.WorkgroupComment, comment.Id,
-            Arg.Is<string>(text => text.Contains("Off-topic", StringComparison.Ordinal)),
-            member, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(text => text.Contains("Off-topic", StringComparison.Ordinal)), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]

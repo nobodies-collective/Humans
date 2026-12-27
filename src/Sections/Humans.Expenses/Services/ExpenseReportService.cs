@@ -135,7 +135,7 @@ internal sealed class ExpenseReportService(
         return await CreateDraftCoreAsync(submitterUserId, actorUserId, holdedAccountNumber, note, preapprovalGrantId, ct);
     }
 
-    internal async Task<ExpenseCreateDraftResult> CreateDraftCoreAsync(
+    private async Task<ExpenseCreateDraftResult> CreateDraftCoreAsync(
         Guid submitterUserId, Guid actorUserId, int holdedAccountNumber, string? note,
         Guid? preapprovalGrantId, CancellationToken ct)
     {
@@ -183,7 +183,6 @@ internal sealed class ExpenseReportService(
                     ExpensesAuditSubjectTypes.Report, report.Id,
                     $"Created expense report on behalf of {await DescribeMemberAsync(submitterUserId, CancellationToken.None)}."
                     + DescribeGrant(preapprovalGrantId),
-                    actorUserId,
                     targetId: submitterUserId,
                     targetType: AuditSubjectTypes.User);
             }
@@ -279,7 +278,7 @@ internal sealed class ExpenseReportService(
     {
         var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
         return await RunMutationAsync(logger, ct,
-            async () => await RemoveAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), lineId, ct),
+            async () => await RemoveAsync(reportId, await EditStatusesAsync(actorUserId, ct), lineId, ct),
             "Error removing attachment from line {LineId} on report {ReportId}", lineId, reportId);
     }
 
@@ -503,7 +502,6 @@ internal sealed class ExpenseReportService(
                 ExpensesAuditActions.ExpenseAttachmentUploaded,
                 ExpensesAuditSubjectTypes.Report, reportId,
                 $"Attachment uploaded to line {lineId}.",
-                actorUserId,
                 targetId: report.SubmitterUserId,
                 targetType: AuditSubjectTypes.User);
         }
@@ -548,7 +546,7 @@ internal sealed class ExpenseReportService(
     }
 
     private async Task<ExpenseMutationResult> RemoveAsync(
-        Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
+        Guid reportId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         Guid lineId, CancellationToken ct)
     {
         var (editableReport, refusal) = await GetEditableReportAsync(reportId, allowedStatuses, ct);
@@ -571,7 +569,6 @@ internal sealed class ExpenseReportService(
                 ExpensesAuditActions.ExpenseAttachmentRemoved,
                 ExpensesAuditSubjectTypes.Report, reportId,
                 $"Attachment removed from line {lineId}.",
-                actorUserId,
                 targetId: report.SubmitterUserId,
                 targetType: AuditSubjectTypes.User);
             return ExpenseMutationResult.Success;
@@ -670,7 +667,7 @@ internal sealed class ExpenseReportService(
         return await SaveSubmitterIbanCoreAsync(report, actorUserId, iban, ct);
     }
 
-    internal async Task<ExpenseIbanSaveResult> SaveSubmitterIbanCoreAsync(
+    private async Task<ExpenseIbanSaveResult> SaveSubmitterIbanCoreAsync(
         ExpenseReportDto report, Guid actorUserId, string? iban, CancellationToken ct)
     {
         var submitterUserId = report.SubmitterUserId;
@@ -707,7 +704,6 @@ internal sealed class ExpenseReportService(
                 ExpensesAuditSubjectTypes.Profile,
                 submitterUserId,
                 await DescribeIbanChangeAsync(submitterUserId, actorUserId, normalized, ct),
-                actorUserId,
                 targetId: submitterUserId,
                 targetType: AuditSubjectTypes.User);
 
@@ -750,7 +746,6 @@ internal sealed class ExpenseReportService(
             ExpensesAuditActions.ExpensePayeeIbanUpdated,
             ExpensesAuditSubjectTypes.Report, report.Id,
             $"{description}.",
-            actorUserId,
             targetId: report.SubmitterUserId,
             targetType: AuditSubjectTypes.User);
     }
@@ -890,7 +885,6 @@ internal sealed class ExpenseReportService(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
             ExpensesAuditSubjectTypes.Report, report.Id,
             $"{whatChanged} on behalf of {await DescribeMemberAsync(report.SubmitterUserId, ct)}.",
-            actorUserId,
             targetId: report.SubmitterUserId,
             targetType: AuditSubjectTypes.User);
     }
@@ -1065,7 +1059,7 @@ internal sealed class ExpenseReportService(
         return (new(true, null, line.Id), report);
     }
 
-    internal async Task<ExpenseAddLineResult> AddLineCoreAsync(
+    private async Task<ExpenseAddLineResult> AddLineCoreAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         string description, decimal amount,
         ExpenseLineType lineType = ExpenseLineType.Receipt,
@@ -1360,7 +1354,7 @@ internal sealed class ExpenseReportService(
         return ExpenseMutationResult.Success;
     }
 
-    internal async Task<ExpenseMutationResult> SubmitCoreAsync(
+    private async Task<ExpenseMutationResult> SubmitCoreAsync(
         Guid reportId, Guid actorUserId, CancellationToken ct = default)
     {
         using var transition = await TransitionLock.AcquireAsync(logger, ct);
@@ -1437,14 +1431,13 @@ internal sealed class ExpenseReportService(
                 ? "Submitted expense report."
                 : $"Submitted expense report on behalf of {await DescribeMemberAsync(report.SubmitterUserId, ct)}.")
             + DescribeGrant(report.PreapprovalGrantId),
-            actorUserId,
             targetId: report.SubmitterUserId,
             targetType: AuditSubjectTypes.User);
 
         return ExpenseMutationResult.Success;
     }
 
-    internal async Task<ExpenseMutationResult> WithdrawCoreAsync(
+    private async Task<ExpenseMutationResult> WithdrawCoreAsync(
         Guid reportId, Guid submitterUserId, CancellationToken ct = default)
     {
         using var transition = await TransitionLock.AcquireAsync(logger, ct);
@@ -1498,8 +1491,7 @@ internal sealed class ExpenseReportService(
             "Withdrew expense report."
             + (releasesGrant
                 ? $" Released pre-approval {report.PreapprovalGrantId}."
-                : heldGrant is not null ? $" Pre-approval {report.PreapprovalGrantId} is {heldGrant.Status}; left as is." : ""),
-            submitterUserId);
+                : heldGrant is not null ? $" Pre-approval {report.PreapprovalGrantId} is {heldGrant.Status}; left as is." : ""));
 
         return ExpenseMutationResult.Success;
     }

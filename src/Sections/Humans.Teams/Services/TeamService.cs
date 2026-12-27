@@ -37,7 +37,7 @@ internal sealed class TeamService(
     IServiceProvider serviceProvider,
     IFileStorage fileStorage,
     IClock clock,
-    ILogger<TeamService> logger) : ITeamManagementService, ITeamDemoWrites, ITeamSeeding, IGoogleGroupMembershipSource, IUserMerge, IEarlyEntryProvider
+    ILogger<TeamService> logger) : ITeamManagementService, ITeamSeeding, IGoogleGroupMembershipSource, IUserMerge, IEarlyEntryProvider
 {
     private IGoogleSyncOutboxService GoogleSyncOutboxService
         => serviceProvider.GetRequiredService<IGoogleSyncOutboxService>();
@@ -255,38 +255,12 @@ internal sealed class TeamService(
         Guid? parentTeamId,
         string? googleGroupPrefix,
         bool isHidden,
-        CancellationToken cancellationToken,
-        Guid? plannedId)
+        CancellationToken cancellationToken)
     {
         var team = await CreateTeamAsync(
-            name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden,
-            cancellationToken, plannedId);
+            name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden, cancellationToken);
         return await GetTeamAsync(team.Id, cancellationToken)
             ?? throw new InvalidOperationException($"Team {team.Id} missing from the read model after creation");
-    }
-
-    async Task ITeamSeeding.UpdateTeamAsync(
-        Guid teamId,
-        string name,
-        string? description,
-        bool requiresApproval,
-        bool isActive,
-        Guid? parentTeamId,
-        string? googleGroupPrefix,
-        string? customSlug,
-        bool? hasBudget,
-        bool? isHidden,
-        bool? isSensitive,
-        bool? isPromotedToDirectory,
-        bool? earlyEntryEnabled,
-        CancellationToken cancellationToken,
-        Guid? actorUserId)
-    {
-        var result = await UpdateTeamCoreAsync(
-            teamId, name, description, requiresApproval, isActive, parentTeamId, googleGroupPrefix,
-            customSlug, hasBudget, isHidden, isSensitive, isPromotedToDirectory, earlyEntryEnabled,
-            actorUserId, cancellationToken);
-        result.RequireSuccess();
     }
 
     Task ITeamSeeding.AddSeededMemberAsync(
@@ -509,13 +483,13 @@ internal sealed class TeamService(
         };
         await repo.AddEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), grant.Id,
-            string.Create(CultureInfo.InvariantCulture, $"EE granted to {userId} on {entryDate} for \"{grant.ProjectName}\" (team {teamId}, event {eventSettingsId})"), actorUserId);
+            string.Create(CultureInfo.InvariantCulture, $"EE granted to {userId} on {entryDate} for \"{grant.ProjectName}\" (team {teamId}, event {eventSettingsId})"));
         return new();
     }
 
     public async Task<TeamEarlyEntryMutationResult> EditEarlyEntryGrantAsync(Guid teamId, Guid grantId, LocalDate entryDate, string projectName, Guid eventSettingsId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireAsync(TeamsPermissions.EarlyEntry, teamId, ct);
+        await RequireAsync(TeamsPermissions.EarlyEntry, teamId, ct);
         var grant = await repo.FindEarlyEntryGrantForMutationAsync(grantId, ct);
         if (grant is null || grant.TeamId != teamId)
             return new(Refusal: $"EE grant {grantId} not found.");
@@ -529,20 +503,20 @@ internal sealed class TeamService(
         grant.UpdatedAt = clock.GetCurrentInstant();
         await repo.UpdateEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            string.Create(CultureInfo.InvariantCulture, $"EE updated for {grant.UserId}: {entryDate}, \"{grant.ProjectName}\", event {eventSettingsId}"), actorUserId);
+            string.Create(CultureInfo.InvariantCulture, $"EE updated for {grant.UserId}: {entryDate}, \"{grant.ProjectName}\", event {eventSettingsId}"));
         return new();
     }
 
     public async Task<TeamEarlyEntryMutationResult> RemoveEarlyEntryGrantAsync(Guid teamId, Guid grantId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireAsync(TeamsPermissions.EarlyEntry, teamId, ct);
+        await RequireAsync(TeamsPermissions.EarlyEntry, teamId, ct);
         var grant = await repo.FindEarlyEntryGrantForMutationAsync(grantId, ct);
         if (grant is null || grant.TeamId != teamId) return new(); // idempotent; another team's grant counts as missing
         if (await GetTeamRefusalAsync(teamId, ct) is { } teamRefusal)
             return new(Refusal: teamRefusal);
         await repo.RemoveEarlyEntryGrantAsync(grantId, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryRevoked, nameof(TeamEarlyEntryGrant), grantId,
-            $"EE revoked for {grant.UserId} (team {grant.TeamId})", actorUserId);
+            $"EE revoked for {grant.UserId} (team {grant.TeamId})");
         return new();
     }
 
@@ -779,7 +753,6 @@ internal sealed class TeamService(
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamJoinedDirectly, nameof(Team), teamId,
             $"Joined {team.Name} directly",
-            userId,
             targetId: userId, targetType: AuditSubjectTypes.User);
 
         await SendAddedToTeamEmailAsync(userId, team, cancellationToken);
@@ -861,7 +834,6 @@ internal sealed class TeamService(
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamJoinRequestApproved, nameof(Team), request.TeamId,
             $"Join request for {request.Team.Name} approved",
-            approverUserId,
             targetId: request.UserId, targetType: AuditSubjectTypes.User);
 
         await ResolveRequestPromptAsync(requestId, approverUserId);
@@ -903,7 +875,6 @@ internal sealed class TeamService(
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamJoinRequestRejected, nameof(Team), request.TeamId,
             $"Join request for team rejected: {reason}",
-            approverUserId,
             targetId: request.UserId, targetType: AuditSubjectTypes.User);
 
         await ResolveRequestPromptAsync(requestId, approverUserId);
@@ -932,10 +903,10 @@ internal sealed class TeamService(
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         bool isHidden = false,
-        CancellationToken cancellationToken = default, Guid? plannedId = null)
+        CancellationToken cancellationToken = default)
     {
         var result = await CreateTeamCoreAsync(name, description, requiresApproval, parentTeamId,
-            googleGroupPrefix, isHidden, cancellationToken, plannedId);
+            googleGroupPrefix, isHidden, cancellationToken);
         result.RequireSuccess();
         return result.Team!;
     }
@@ -947,10 +918,8 @@ internal sealed class TeamService(
         Guid? parentTeamId,
         string? googleGroupPrefix,
         bool isHidden,
-        CancellationToken cancellationToken = default, Guid? plannedId = null)
+        CancellationToken cancellationToken = default)
     {
-        if (plannedId is { } id && await repo.GetByIdAsync(id, cancellationToken) is { } existing)
-            return new(Team: existing);
         var baseSlug = SlugHelper.GenerateSlug(name);
         if (baseSlug.Length == 0)
             baseSlug = "team";
@@ -965,7 +934,7 @@ internal sealed class TeamService(
                 return new(ErrorMessage: parentError);
         }
 
-        var teamId = plannedId ?? Guid.NewGuid();
+        var teamId = Guid.NewGuid();
         for (var attempt = 0; attempt <= ReadableSlugAttempts; attempt++)
         {
             var slug = baseSlug;
@@ -1027,7 +996,7 @@ internal sealed class TeamService(
             : null;
     }
 
-    public Task<TeamUpdateResult> UpdateTeamAsync(
+    public async Task<TeamUpdateResult> UpdateTeamAsync(
         Guid teamId,
         string name,
         string? description,
@@ -1041,27 +1010,7 @@ internal sealed class TeamService(
         bool? isSensitive = null,
         bool? isPromotedToDirectory = null,
         bool? earlyEntryEnabled = null,
-        CancellationToken cancellationToken = default) =>
-        UpdateTeamCoreAsync(teamId, name, description, requiresApproval, isActive, parentTeamId,
-            googleGroupPrefix, customSlug, hasBudget, isHidden, isSensitive, isPromotedToDirectory,
-            earlyEntryEnabled, actorUserId: null, cancellationToken);
-
-    private async Task<TeamUpdateResult> UpdateTeamCoreAsync(
-        Guid teamId,
-        string name,
-        string? description,
-        bool requiresApproval,
-        bool isActive,
-        Guid? parentTeamId,
-        string? googleGroupPrefix,
-        string? customSlug,
-        bool? hasBudget,
-        bool? isHidden,
-        bool? isSensitive,
-        bool? isPromotedToDirectory,
-        bool? earlyEntryEnabled,
-        Guid? actorUserId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var team = await repo.FindForMutationAsync(teamId, cancellationToken);
         if (team is null) return new(ErrorMessage: $"Team {teamId} not found");
@@ -1140,10 +1089,8 @@ internal sealed class TeamService(
         if (isSensitive.HasValue && isSensitive.Value != team.IsSensitive)
         {
             // Only a global Admin writes IsSensitive, enforced here so every caller is held to it. Gated on the change,
-            // not the argument: a caller passing the current value (the seeders do) isn't writing.
-            sensitivityActor = actorUserId is { } actor
-                ? await RequireAdminAsync(actor, cancellationToken)
-                : await RequireAdminAsync(cancellationToken);
+            // not the argument: a caller passing the current value isn't writing.
+            sensitivityActor = await RequireAdminAsync(cancellationToken);
             team.IsSensitive = isSensitive.Value;
         }
         if (isPromotedToDirectory.HasValue)
@@ -1162,17 +1109,12 @@ internal sealed class TeamService(
 
         var updateConflict = await repo.UpdateTeamAsync(team, cancellationToken);
         if (updateConflict != TeamUpdateConflict.None) return new(Conflict: updateConflict);
-        if (sensitivityActor is { } sensitivityActorId)
+        if (sensitivityActor is not null)
             await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId,
-                $"IsSensitive={team.IsSensitive}", sensitivityActorId);
+                $"IsSensitive={team.IsSensitive}");
         foreach (var flagChange in flagChanges)
-        {
-            if ((actorUserId ?? caller.UserId) is { } flagActor)
-                await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagChange, flagActor);
-            else
-                await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagChange);
-        }
-        if (!isActive) await ResolveTeamPromptsAsync(teamId, actorUserId ?? caller.UserId);
+            await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagChange);
+        if (!isActive) await ResolveTeamPromptsAsync(teamId, caller.UserId);
 
         foreach (var userId in coordinatorUserIds)
             await SystemTeamSync.SyncMembershipForUserAsync(userId, SystemTeamType.Coordinators, cancellationToken);
@@ -1185,11 +1127,6 @@ internal sealed class TeamService(
     public async Task<TeamDeactivationResult> DeleteTeamAsync(Guid teamId, CancellationToken cancellationToken = default)
     {
         var actorUserId = await RequireAdminAsync(cancellationToken);
-        return await RetireTeamAsync(teamId, actorUserId, cancellationToken);
-    }
-
-    public async Task<TeamDeactivationResult> RetireTeamAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default)
-    {
         var team = await repo.GetByIdAsync(teamId, cancellationToken);
         if (team is null)
             return new(Refusal: $"Team {teamId} not found");
@@ -1211,11 +1148,10 @@ internal sealed class TeamService(
         foreach (var request in pendingRequests) await ResolveRequestPromptAsync(request.Id, actorUserId);
         foreach (var userId in closedUsers)
         {
-            await RoleWrite.RemoveAsync(TeamOwner.Of(teamId), userId, actorUserId, cancellationToken);
+            await RoleWrite.RemoveAsync(TeamOwner.Of(teamId), userId, cancellationToken);
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamMemberRemoved, nameof(Team), teamId,
-                $"Membership ended when {team.Name} was deactivated",
-                actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+                $"Membership ended when {team.Name} was deactivated", targetId: userId, targetType: AuditSubjectTypes.User);
         }
 
         foreach (var userId in coordinatorUserIds)
@@ -1229,7 +1165,7 @@ internal sealed class TeamService(
 
     public async Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await RequireAdminAsync(cancellationToken);
+        await RequireAdminAsync(cancellationToken);
         var team = await repo.GetByIdAsync(teamId, cancellationToken);
         if (team is null)
             return new(Refusal: $"Team {teamId} not found");
@@ -1240,8 +1176,7 @@ internal sealed class TeamService(
         var people = await repo.EraseMembersAsync(teamId, cancellationToken);
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamMembersErased, nameof(Team), teamId,
-            $"Erased the membership history of {team.Name} ({people} people)",
-            actorUserId);
+            $"Erased the membership history of {team.Name} ({people} people)");
 
         logger.LogInformation("Erased membership history of team {TeamId}; {PeopleCount} people", teamId, people);
         return new();
@@ -1265,13 +1200,12 @@ internal sealed class TeamService(
 
         var wasCoordinator = member.Role == TeamMemberRole.Coordinator;
 
-        await RoleWrite.RemoveAsync(TeamOwner.Of(teamId), userId, userId, cancellationToken);
+        await RoleWrite.RemoveAsync(TeamOwner.Of(teamId), userId, cancellationToken);
         await MarkMemberLeftWithOutboxAsync(member, null, cancellationToken);
 
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamLeft, nameof(Team), teamId,
             $"Left {team.Name}",
-            userId,
             targetId: userId, targetType: AuditSubjectTypes.User);
 
         if (wasCoordinator)
@@ -1325,21 +1259,19 @@ internal sealed class TeamService(
 
         // A merge leaves Roles alone: Roles' own merge step moves the person's roles to the survivor.
         if (mergeTarget is null)
-            await RoleWrite.RemoveAsync(TeamOwner.Of(teamId), userId, actorUserId, cancellationToken);
+            await RoleWrite.RemoveAsync(TeamOwner.Of(teamId), userId, cancellationToken);
         await MarkMemberLeftWithOutboxAsync(member, mergeTarget?.Id, cancellationToken);
 
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamMemberRemoved, nameof(Team), teamId,
             $"Member removed from {team.Name}",
-            actorUserId,
             targetId: userId, targetType: AuditSubjectTypes.User);
 
         if (mergeTarget is not null && wasCoordinator)
         {
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamMemberRoleChanged, nameof(Team), teamId,
-                $"Folded coordinator status from merged account {userId}",
-                actorUserId, mergeTarget.UserId, AuditSubjectTypes.User);
+                $"Folded coordinator status from merged account {userId}", mergeTarget.UserId, AuditSubjectTypes.User);
         }
 
         await SendMemberRemovedNotificationAsync(team, userId, teamId, cancellationToken);
@@ -1446,7 +1378,6 @@ internal sealed class TeamService(
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamMemberAdded, nameof(Team), teamId,
             $"Member added to {team.Name}",
-            actorUserId,
             targetId: targetUserId, targetType: AuditSubjectTypes.User);
 
         await SendAddedToTeamEmailAsync(targetUserId, team, cancellationToken);
@@ -1458,7 +1389,6 @@ internal sealed class TeamService(
         Guid teamId,
         Guid userId,
         TeamMemberRole role,
-        Guid actorUserId,
         CancellationToken cancellationToken = default)
     {
         var newRole = await repo.SetMemberRoleAsync(teamId, userId, role, cancellationToken);
@@ -1468,14 +1398,13 @@ internal sealed class TeamService(
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamMemberRoleChanged, nameof(Team), teamId,
             $"Set member role to {role}",
-            actorUserId,
             targetId: userId, targetType: AuditSubjectTypes.User);
     }
 
     public async Task<int> RevokeAllMembershipsAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         foreach (var membership in await GetUserTeamMembershipsAsync(userId, cancellationToken))
-            await RoleWrite.RemoveAsync(TeamOwner.Of(membership.TeamId), userId, userId, cancellationToken);
+            await RoleWrite.RemoveAsync(TeamOwner.Of(membership.TeamId), userId, cancellationToken);
 
         return await repo.RevokeAllMembershipsAsync(userId, clock.GetCurrentInstant(), cancellationToken);
     }
@@ -1837,20 +1766,7 @@ internal sealed class TeamService(
         bool showCoordinatorsOnPublicPage,
         CancellationToken cancellationToken = default)
     {
-        var updatedByUserId = await RequireAsync(TeamsPermissions.Manage, teamId, cancellationToken);
-        return await UpdatePageAsync(teamId, pageContent, callsToAction, isPublicPage, showCoordinatorsOnPublicPage,
-            updatedByUserId, cancellationToken);
-    }
-
-    public async Task<TeamPageUpdateResult> UpdatePageAsync(
-        Guid teamId,
-        string? pageContent,
-        IReadOnlyList<TeamPageCallToActionInput> callsToAction,
-        bool isPublicPage,
-        bool showCoordinatorsOnPublicPage,
-        Guid actorUserId,
-        CancellationToken cancellationToken = default)
-    {
+        var actorUserId = await RequireAsync(TeamsPermissions.Manage, teamId, cancellationToken);
         var normalizedCallsToAction = callsToAction
             .Where(c => !string.IsNullOrWhiteSpace(c.Text) && !string.IsNullOrWhiteSpace(c.Url))
             .Select(c => new CallToAction { Text = c.Text!.Trim(), Url = c.Url!.Trim(), Style = c.Style })
@@ -1894,8 +1810,7 @@ internal sealed class TeamService(
 
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamPageContentUpdated, nameof(Team), teamId,
-                $"Team page content updated. Public: {isPublicPage}",
-                actorUserId);
+                $"Team page content updated. Public: {isPublicPage}");
 
             return TeamPageUpdateResult.Success();
         }
@@ -1934,12 +1849,6 @@ internal sealed class TeamService(
         Guid teamId, Stream content, string fileName, long length, CancellationToken cancellationToken = default)
     {
         var actorUserId = await RequireAsync(TeamsPermissions.Manage, teamId, cancellationToken);
-        return await AddPageImageAsync(teamId, content, fileName, length, actorUserId, cancellationToken);
-    }
-
-    public async Task<TeamPageImageResult> AddPageImageAsync(
-        Guid teamId, Stream content, string fileName, long length, Guid actorUserId, CancellationToken cancellationToken = default)
-    {
         var name = fileName.Split('/', '\\').Last();
         var extension = Path.GetExtension(name).ToLowerInvariant();
         if (!PageImageExtensions.Contains(extension))
@@ -1958,7 +1867,7 @@ internal sealed class TeamService(
         var image = ToPageImage(key);
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamPageContentUpdated, nameof(Team), teamId,
-            $"Added image '{image.FileName}' to the team page", actorUserId);
+            $"Added image '{image.FileName}' to the team page");
         return new TeamPageImageResult(image);
 
         TeamPageImageResult Refuse(string reason)
@@ -1984,7 +1893,7 @@ internal sealed class TeamService(
         await fileStorage.DeleteAsync($"{PageImagePrefix(teamId)}/{image.FileName}", cancellationToken);
         await auditLogService.LogAsync(
             TeamsAuditActions.TeamPageContentUpdated, nameof(Team), teamId,
-            $"Deleted image '{image.FileName}' from the team page", actorUserId);
+            $"Deleted image '{image.FileName}' from the team page");
         return TeamPageUpdateResult.Success();
     }
 
@@ -2146,11 +2055,9 @@ internal sealed class TeamService(
     }
 
     /// <summary>The signed-in person, once they are a full Admin.</summary>
-    private Task<Guid> RequireAdminAsync(CancellationToken cancellationToken) =>
-        RequireAdminAsync(caller.RequireUserId(), cancellationToken);
-
-    private async Task<Guid> RequireAdminAsync(Guid userId, CancellationToken cancellationToken)
+    private async Task<Guid> RequireAdminAsync(CancellationToken cancellationToken)
     {
+        var userId = caller.RequireUserId();
         if (!await systemRoles.IsUserAdminAsync(userId, cancellationToken))
             throw new AccessDeniedException("Only an Admin does this.");
         return userId;

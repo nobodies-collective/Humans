@@ -118,15 +118,18 @@ internal sealed class GoogleAdminService(
             TemporaryPassword: tempPassword);
     }
 
-    public async Task<WorkspaceAccountActionResult> SuspendAccountAsync(string email, CancellationToken ct = default) =>
-        await SuspendCoreAsync(email, await caller.RequireAdminAsync(ct), omitEmailFromAudit: false, ct);
+    public async Task<WorkspaceAccountActionResult> SuspendAccountAsync(string email, CancellationToken ct = default)
+    {
+        await caller.RequireAdminAsync(ct);
+        return await SuspendCoreAsync(email, omitEmailFromAudit: false, ct);
+    }
 
     public Task<WorkspaceAccountActionResult> SuspendForErasureAsync(
         string email, Guid erasedUserId, CancellationToken ct = default) =>
-        SuspendCoreAsync(email, erasedUserId, omitEmailFromAudit: true, ct);
+        SuspendCoreAsync(email, omitEmailFromAudit: true, ct);
 
     private async Task<WorkspaceAccountActionResult> SuspendCoreAsync(
-        string email, Guid actorUserId, bool omitEmailFromAudit, CancellationToken ct)
+        string email, bool omitEmailFromAudit, CancellationToken ct)
     {
         try
         {
@@ -140,8 +143,7 @@ internal sealed class GoogleAdminService(
                 "WorkspaceAccount", linkedUserId ?? Guid.Empty,
                 omitEmailFromAudit
                     ? $"Suspended @{NobodiesTeamDomain} account under GDPR erasure"
-                    : $"Suspended @{NobodiesTeamDomain} account: {email}",
-                actorUserId);
+                    : $"Suspended @{NobodiesTeamDomain} account: {email}");
 
             return new WorkspaceAccountActionResult(true,
                 Message: $"Account {email} suspended.");
@@ -486,8 +488,7 @@ internal sealed class GoogleAdminService(
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountPasswordReset,
                 "WorkspaceAccount", linkedUserId ?? Guid.Empty,
-                email,
-                actorUserId);
+                email);
         }
         catch (Exception ex)
         {
@@ -538,8 +539,7 @@ internal sealed class GoogleAdminService(
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountBackupCodesGenerated,
                 "WorkspaceAccount", linkedUserId ?? Guid.Empty,
-                $"{codes.Count} code(s), {email}",
-                actorUserId);
+                $"{codes.Count} code(s), {email}");
         }
         catch (Exception ex)
         {

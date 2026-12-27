@@ -45,12 +45,11 @@ public interface IUserEmailService : IApplicationService
         Guid emailId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>As <see cref="AdminMarkVerifiedAsync"/>, for an actor the caller has already checked.</summary>
+    /// <summary>As <see cref="AdminMarkVerifiedAsync"/>, unchecked: for a service that already checked its caller.</summary>
     [InternalContract]
     Task<VerifyEmailResult> MarkVerifiedAsync(
         Guid userId,
         Guid emailId,
-        Guid actorUserId,
         CancellationToken cancellationToken = default);
 
     /// <summary>Sets the notification target. Refuses a missing or unverified row. For the person or a Users Admin.</summary>

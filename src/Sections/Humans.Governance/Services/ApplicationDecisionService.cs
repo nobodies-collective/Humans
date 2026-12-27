@@ -151,8 +151,7 @@ internal sealed class ApplicationDecisionService(
             application.Id,
             keepsHigherTier
                 ? $"{application.MembershipTier} application {decision}; Asociado tier kept until its term ends"
-                : $"{application.MembershipTier} application {decision}",
-            reviewerUserId);
+                : $"{application.MembershipTier} application {decision}");
 
         GovernanceMetricsService.ApplicationsProcessed.Add(1, new KeyValuePair<string, object?>("action", decision));
         logger.LogInformation(
@@ -202,16 +201,9 @@ internal sealed class ApplicationDecisionService(
     public async Task<ApplicationDecisionResult> SubmitAsync(
         MembershipTier tier, string motivation,
         string? additionalInfo, string? significantContribution, string? roleUnderstanding,
-        AsociadoCriteria criteria, string language, CancellationToken ct = default) =>
-        await SubmitAsync(caller.RequireUserId(), tier, motivation, additionalInfo, significantContribution,
-            roleUnderstanding, criteria, language, null, ct);
-
-    /// <summary>Unchecked, for the demo story, which runs as a job.</summary>
-    internal async Task<ApplicationDecisionResult> SubmitAsync(
-        Guid userId, MembershipTier tier, string motivation,
-        string? additionalInfo, string? significantContribution, string? roleUnderstanding,
-        AsociadoCriteria criteria, string language, Guid? plannedId, CancellationToken ct)
+        AsociadoCriteria criteria, string language, CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         var fieldRules = ValidateSubmission(tier, motivation, significantContribution, roleUnderstanding, criteria,
             additionalInfo);
         if (!fieldRules.Success)
@@ -221,8 +213,6 @@ internal sealed class ApplicationDecisionService(
         }
 
         using var submission = await SubmissionLock.AcquireAsync(logger, ct);
-        if (plannedId is { } id && await repository.GetByIdAsync(id, ct) is not null)
-            return new ApplicationDecisionResult(true, ApplicationId: id);
         var hasPending = await repository.AnySubmittedForUserAsync(userId, ct);
         if (hasPending)
             return new ApplicationDecisionResult(false, "AlreadyPending");
@@ -230,7 +220,7 @@ internal sealed class ApplicationDecisionService(
         var now = clock.GetCurrentInstant();
         var application = new MemberApplication
         {
-            Id = plannedId ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             UserId = userId,
             MembershipTier = tier,
             Motivation = motivation,
@@ -274,13 +264,9 @@ internal sealed class ApplicationDecisionService(
         return new ApplicationDecisionResult(true, ApplicationId: application.Id);
     }
 
-    public async Task<ApplicationDecisionResult> WithdrawAsync(Guid applicationId, CancellationToken ct = default) =>
-        await WithdrawAsync(applicationId, caller.RequireUserId(), ct);
-
-    /// <summary>Unchecked, for the demo story, which runs as a job.</summary>
-    internal async Task<ApplicationDecisionResult> WithdrawAsync(
-        Guid applicationId, Guid userId, CancellationToken ct)
+    public async Task<ApplicationDecisionResult> WithdrawAsync(Guid applicationId, CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         var application = await repository.GetByIdAsync(applicationId, ct);
         if (application is null || application.UserId != userId)
             return new ApplicationDecisionResult(false, "NotFound");
@@ -294,8 +280,7 @@ internal sealed class ApplicationDecisionService(
             GovernanceAuditActions.TierApplicationWithdrawn,
             GovernanceAuditSubjectTypes.Application,
             application.Id,
-            $"{application.MembershipTier} application withdrawn",
-            userId);
+            $"{application.MembershipTier} application withdrawn");
 
         logger.LogInformation(
             "User {UserId} withdrew application {ApplicationId}",
@@ -322,7 +307,6 @@ internal sealed class ApplicationDecisionService(
     public async Task<ApplicationDecisionResult> CastBoardVoteAsync(
         Guid applicationId,
         VoteChoice vote,
-        string? note,
         CancellationToken ct = default)
     {
         var boardMemberUserId = await caller.RequireBoardMemberAsync(ct);
@@ -333,16 +317,10 @@ internal sealed class ApplicationDecisionService(
         if (application.Status != ApplicationStatus.Submitted)
             return new ApplicationDecisionResult(false, "NotSubmitted");
 
-        if (note?.Length > 4000)
-        {
-            logger.LogWarning("Rejected overlong board vote note for application {ApplicationId}", applicationId);
-            return new ApplicationDecisionResult(false, "NoteTooLong");
-        }
-
         var now = clock.GetCurrentInstant();
         try
         {
-            await repository.UpsertBoardVoteAsync(applicationId, boardMemberUserId, vote, note, now, ct);
+            await repository.UpsertBoardVoteAsync(applicationId, boardMemberUserId, vote, now, ct);
         }
         finally
         {
@@ -426,7 +404,7 @@ internal sealed class ApplicationDecisionService(
     {
         var votes = await repository.GetBoardVotesCastAsync(allUserIds, ct);
 
-        // Without the note or the applicant: both are about somebody else.
+        // Without the applicant: that is somebody else.
         return [new UserDataSlice(BoardVotes, votes.OrderBy(v => v.VotedAt).Select(v => new
         {
             Vote = v.Vote.ToString(),
@@ -639,7 +617,7 @@ internal sealed class ApplicationDecisionService(
     public async Task<(IReadOnlyList<ApplicationAdminRowDto> Items, int TotalCount)> GetFilteredApplicationsAsync(
         string? statusFilter, string? tierFilter, Guid? userId, int page, int pageSize, CancellationToken ct = default)
     {
-        await caller.RequireAdminViewAsync(ct);
+        await caller.RequireBoardOrAdminAsync(ct);
         ApplicationStatus? status = null;
         if (!string.IsNullOrWhiteSpace(statusFilter)
             && Enum.TryParse<ApplicationStatus>(statusFilter, ignoreCase: true, out var parsedStatus))
@@ -682,7 +660,7 @@ internal sealed class ApplicationDecisionService(
     public async Task<ApplicationAdminDetailDto?> GetApplicationDetailAsync(
         Guid applicationId, CancellationToken ct = default)
     {
-        await caller.RequireAdminViewAsync(ct);
+        await caller.RequireBoardOrAdminAsync(ct);
         var application = await repository.GetByIdAsync(applicationId, ct);
         if (application is null)
             return null;
@@ -711,7 +689,7 @@ internal sealed class ApplicationDecisionService(
     public async Task<BoardVotingDashboardData> GetBoardVotingDashboardAsync(
         CancellationToken ct = default)
     {
-        await caller.RequireAdminViewAsync(ct);
+        await caller.RequireBoardOrAdminAsync(ct);
         var applications = await repository.GetAllSubmittedWithVotesAsync(ct);
 
         var rows = applications.Select(a => new BoardVotingDashboardRow(
@@ -734,7 +712,7 @@ internal sealed class ApplicationDecisionService(
     public async Task<BoardVotingDetailData?> GetBoardVotingDetailAsync(
         Guid applicationId, CancellationToken ct = default)
     {
-        await caller.RequireAdminViewAsync(ct);
+        await caller.RequireBoardOrAdminAsync(ct);
         var application = await repository.GetByIdAsync(applicationId, ct);
         if (application is null)
             return null;
@@ -775,7 +753,6 @@ internal sealed class ApplicationDecisionService(
             .Select(vote => new BoardVoteRow(
                 BoardMemberUserId: vote.BoardMemberUserId,
                 Vote: vote.Vote,
-                Note: vote.Note,
                 VotedAt: vote.VotedAt))];
 
     /// <summary>Submission, then the resolution once there is one: a withdrawal is the applicant's, a decision the

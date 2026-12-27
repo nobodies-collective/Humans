@@ -27,17 +27,17 @@ public sealed class ErasedAddressServiceTests : ServiceTestHarness
         await Db.SaveChangesAsync(ct);
         var admin = Guid.NewGuid();
 
-        (await _service.RemoveAsync("Back@Example.com", admin, ct)).Should().BeTrue();
+        (await _service.RemoveAsync("Back@Example.com", ct)).Should().BeTrue();
 
         (await _service.IsErasedAsync("back@example.com", ct)).Should().BeFalse();
         await AuditLog.Received(1).LogAsync(UsersAuditActions.ErasedAddressRemoved, ErasedAddressService.AuditSubjectType,
-            Arg.Any<Guid>(), Arg.Is<string>(d => !d.Contains("back", StringComparison.OrdinalIgnoreCase)), admin);
+            Arg.Any<Guid>(), Arg.Is<string>(d => !d.Contains("back", StringComparison.OrdinalIgnoreCase)));
     }
 
     [HumansFact]
     public async Task RemoveAsync_NotListed_ReturnsFalse()
     {
-        (await _service.RemoveAsync("never@example.com", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken))
+        (await _service.RemoveAsync("never@example.com", Xunit.TestContext.Current.CancellationToken))
             .Should().BeFalse();
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }

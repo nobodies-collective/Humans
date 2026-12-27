@@ -1,4 +1,7 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Humans.Integration.Tests.Infrastructure;
@@ -26,6 +29,14 @@ public abstract class IntegrationTestBase(HumansTestDatabase database) : IAsyncL
             AllowAutoRedirect = false,
         });
     }
+
+    /// <summary>Makes <paramref name="userId"/> the signed-in caller for services the test calls directly.</summary>
+    protected static void ActAs(IServiceProvider services, Guid userId) =>
+        services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+        };
 
     /// <summary>Override to host extra test-only parts on top of the real app.</summary>
     protected virtual HumansWebApplicationFactory CreateFactory(string connectionString) => new(connectionString);

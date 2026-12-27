@@ -15,8 +15,6 @@ using Humans.LLMs.Services.Anthropic;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Calls come from the sections that call a model; demo hosts make none without an API key.")]
-
 namespace Humans.LLMs;
 
 /// <summary>

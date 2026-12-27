@@ -31,7 +31,6 @@ internal sealed class AdminHumanDetailViewModel
     /// <summary>When a requested deletion will run; null when none is pending.</summary>
     public Instant? DeletionDate { get; set; }
 
-    public string? AdminNotes { get; set; }
     public string? PreferredLanguage { get; set; }
     public IReadOnlyList<UserEmailRowSnapshot> UserEmails { get; set; } = [];
 

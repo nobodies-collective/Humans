@@ -269,9 +269,6 @@
   <data name="Governance_BoardVoting_Vote" xml:space="preserve">
     <value>Voto</value>
   </data>
-  <data name="Governance_BoardVoting_Note" xml:space="preserve">
-    <value>Nota</value>
-  </data>
   <data name="Governance_BoardVoting_Date" xml:space="preserve">
     <value>Fecha</value>
   </data>
@@ -683,7 +680,6 @@
   <data name="Governance_Notification_TermRenewalReminder" xml:space="preserve"><value>Tu período como {0} vence el {1}</value></data>
   <data name="Governance_Notification_TermRenewalReminderBody" xml:space="preserve"><value>Presenta una solicitud de renovación para mantener tu categoría de membresía.</value></data>
   <data name="Governance_Notification_Renew" xml:space="preserve"><value>Renovar →</value></data>
-  <data name="Governance_BoardVoting_NoteTooLong" xml:space="preserve"><value>La nota debe tener como máximo 4000 caracteres. Tu voto no se ha modificado.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteTooLong" xml:space="preserve"><value>La nota de la decisión debe tener como máximo 4000 caracteres. La solicitud no se ha finalizado.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteRequired" xml:space="preserve"><value>Para rechazar una solicitud hace falta una nota de la decisión. La solicitud no se ha finalizado.</value></data>
   <data name="Governance_BoardMembers" xml:space="preserve"><value>Miembros de la Junta</value></data>
@@ -982,9 +978,6 @@
   </data>
   <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
     <value>Motivación de la solicitud</value>
-  </data>
-  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
-    <value>Notas opcionales...</value>
   </data>
   <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>La votación está abierta</value></data>
   <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Vota ahora</value></data>

@@ -107,7 +107,7 @@ internal class MoneyWebApplicationFactory(string connectionString) : HumansWebAp
             await sp.GetRequiredService<DevPersonaSeeder>().EnsureActiveAsync(id);
             await sp.GetRequiredService<ISystemTeamSync>().SyncMembershipForUserAsync(id, SystemTeamType.Volunteers);
             foreach (var role in roles)
-                Require((await sp.GetRequiredService<ISystemRoleWrite>().AssignRoleAsync(id, role, id, "Test member")).Success, role);
+                Require((await sp.GetRequiredService<ISystemRoleWrite>().AssignRoleAsync(id, role, id)).Success, role);
         });
 
         // https, so the browser-side cookie rules of production hold here too.

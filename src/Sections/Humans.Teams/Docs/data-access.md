@@ -30,8 +30,8 @@ calls), both `IApplicationService`; the internal
 (create/update/role-assignment/EE-grant mutation surface, the coordinator-role
 reconciliation the hourly job runs). The leaf also
 carries `ITeamSeeding` (implemented explicitly by `TeamService` /
-`CachingTeamService`) for the dev fixture seeders in `Humans.Development`
-and `Humans.Budget`, and for Teams' own demo story, `ISystemTeamSync` (the reconciler's contract, registered
+`CachingTeamService`) for the dev fixture seeder in `Humans.Development`, and
+`ISystemTeamSync` (the reconciler's contract, registered
 in `Section.cs`).
 
 The section exposes no entity-returning reads — external consumers call

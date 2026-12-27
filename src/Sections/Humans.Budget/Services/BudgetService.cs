@@ -293,7 +293,7 @@ internal sealed class BudgetService(
         {
             if (actorUserId is { } actor)
                 await auditLogService.LogAsync(BudgetAuditActions.BudgetChanged, change.EntityType, change.EntityId,
-                    change.Description, actor, change.BudgetYearId, nameof(BudgetYear));
+                    change.Description, change.BudgetYearId, nameof(BudgetYear));
             else
                 await auditLogService.LogAsync(BudgetAuditActions.BudgetChanged, change.EntityType, change.EntityId,
                     change.Description, TicketingSyncJobName, change.BudgetYearId, nameof(BudgetYear));

@@ -28,6 +28,7 @@ public class BaseRazorBindingTests
         "<markdown-editor",
         "<page-header",
         "authorize-policy=",
+        "<i class=\"fa",
     ];
 
     [HumansFact]

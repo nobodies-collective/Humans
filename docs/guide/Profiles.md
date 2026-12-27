@@ -61,7 +61,7 @@ On the edit page, add contact fields for Phone, Signal, Telegram, WhatsApp, Disc
 
 There is no preselected level — you choose one when you add the field.
 
-![TODO: screenshot — `/Profile/Me/Edit` contact fields section, showing the per-field visibility dropdown with all four levels]
+![Contact fields on the profile edit page, each with a different visibility level](img/profiles-contact-field-visibility.png)
 
 ### Upload a profile picture
 
@@ -99,7 +99,7 @@ Use `/Consent/MyData` to download a JSON file of your account data or request de
 
 ### View any profile in full
 
-Go to `/Users/Admin/{id}` (or the admin list at `/Users/Admin`). The Board can view these pages but not change anything on them; the actions below are for Users Admin and Admin only. All contact fields, emails, admin notes, emergency contact, legal name, and role history are visible regardless of per-field visibility.
+Go to `/Users/Admin/{id}` (or the admin list at `/Users/Admin`). The Board can view these pages but not change anything on them; the actions below are for Users Admin and Admin only. All contact fields, emails, emergency contact, legal name, and role history are visible regardless of per-field visibility.
 
 ### See a human's outbox
 

@@ -188,8 +188,7 @@ internal sealed class RoleService(
         ct = CancellationToken.None; // stored: its audit and sync request must follow
 
         await audit.LogAsync(RolesAuditActions.RoleCreated, AuditSubjectType, role.Id,
-            $"Role '{role.Name}' created on {await OwnerNameAsync(owner, ct)}{PermissionText(role)}{GroupText(role)}",
-            actorUserId, targetId: owner.Id, targetType: owner.Kind);
+            $"Role '{role.Name}' created on {await OwnerNameAsync(owner, ct)}{PermissionText(role)}{GroupText(role)}", targetId: owner.Id, targetType: owner.Kind);
         await RequestGroupSyncAsync(role);
 
         return new(ToInfo(role), Warning: group.Warning);
@@ -245,8 +244,7 @@ internal sealed class RoleService(
         if (groupChanged)
             change += role.GoogleGroupEmail is { } email ? $"; email group set to {email}" : "; email group cleared";
         await audit.LogAsync(RolesAuditActions.RoleUpdated, AuditSubjectType, role.Id,
-            $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} updated{change}",
-            actorUserId, targetId: owner.Id, targetType: owner.Kind);
+            $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} updated{change}", targetId: owner.Id, targetType: owner.Kind);
         if (groupChanged)
             await RequestGroupSyncAsync(role);
 
@@ -268,8 +266,7 @@ internal sealed class RoleService(
             return Refuse(localizer["Roles_Refusal_NoRole"]);
 
         await audit.LogAsync(RolesAuditActions.RoleDeleted, AuditSubjectType, role.Id,
-            $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} deleted with {role.Assignments.Count} holder(s)",
-            actorUserId, targetId: owner.Id, targetType: owner.Kind);
+            $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} deleted with {role.Assignments.Count} holder(s)", targetId: owner.Id, targetType: owner.Kind);
 
         return new(ToInfo(role));
     }
@@ -313,8 +310,7 @@ internal sealed class RoleService(
             return Refuse(localizer["Roles_Refusal_Conflict"]);
 
         await audit.LogAsync(RolesAuditActions.HolderAdded, AuditSubjectType, role.Id,
-            $"Assigned to role '{role.Name}' on {await OwnerNameAsync(owner, ct)}",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            $"Assigned to role '{role.Name}' on {await OwnerNameAsync(owner, ct)}", targetId: userId, targetType: AuditSubjectTypes.User);
         await RequestGroupSyncAsync(role);
 
         role.Assignments.Add(assignment);
@@ -338,14 +334,13 @@ internal sealed class RoleService(
             role.Assignments.Remove(removed);
 
         await audit.LogAsync(RolesAuditActions.HolderRemoved, AuditSubjectType, role.Id,
-            $"Unassigned from role '{role.Name}' on {await OwnerNameAsync(owner, ct)}",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            $"Unassigned from role '{role.Name}' on {await OwnerNameAsync(owner, ct)}", targetId: userId, targetType: AuditSubjectTypes.User);
         await RequestGroupSyncAsync(role);
 
         return new(ToInfo(role));
     }
 
-    public async Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default)
+    public async Task RemoveAsync(Owner owner, Guid userId, CancellationToken ct = default)
     {
         var roles = (await repository.GetAllAsync(ct))
             .Where(r => OwnedBy(r, owner) && r.Assignments.Any(a => a.UserId == userId))
@@ -358,8 +353,7 @@ internal sealed class RoleService(
         foreach (var roleId in removed)
         {
             await audit.LogAsync(RolesAuditActions.HolderRemoved, AuditSubjectType, roleId,
-                $"Unassigned from role '{roles[roleId].Name}' on {ownerName} on leaving",
-                actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+                $"Unassigned from role '{roles[roleId].Name}' on {ownerName} on leaving", targetId: userId, targetType: AuditSubjectTypes.User);
             await RequestGroupSyncAsync(roles[roleId]);
         }
     }
@@ -434,8 +428,7 @@ internal sealed class RoleService(
             return;
 
         await audit.LogAsync(RolesAuditActions.HolderAdded, AuditSubjectTypes.User, mergedToUserId,
-            $"Took over {moved} role slot(s) from merged account {mergedFromUserId}",
-            actorUserId, targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
+            $"Took over {moved} role slot(s) from merged account {mergedFromUserId}", targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
     }
 
     public async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, CancellationToken ct = default) =>

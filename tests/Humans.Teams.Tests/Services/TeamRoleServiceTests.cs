@@ -101,7 +101,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
 
         var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id);
         memberInDb!.LeftAt.Should().NotBeNull();
-        await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(team.Id), user.Id, user.Id, Arg.Any<CancellationToken>());
+        await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(team.Id), user.Id, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -116,8 +116,8 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
 
         await _service.RevokeAllMembershipsAsync(user.Id);
 
-        await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(first.Id), user.Id, user.Id, Arg.Any<CancellationToken>());
-        await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(second.Id), user.Id, user.Id, Arg.Any<CancellationToken>());
+        await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(first.Id), user.Id, Arg.Any<CancellationToken>());
+        await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(second.Id), user.Id, Arg.Any<CancellationToken>());
     }
 
     private TeamMember SeedMember(Team team, User user)
